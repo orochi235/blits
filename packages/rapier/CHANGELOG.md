@@ -8,6 +8,10 @@ section here.
 
 ### Fixed
 
+- Physics replays each fixed step using the inputs of the frame that reached it, including after seeking into a long frame. Alternate tape branches keep separate controls even when their first calls have the same timestamp.
+
+- An authored hold keeps its speed through paused pose changes and updates it on even very small advances in mix time.
+
 - A paged history keeps the recorded physics controls of alternate tape branches.
 
 - A forward seek along a selected tape branch restores that branch's physics controls.

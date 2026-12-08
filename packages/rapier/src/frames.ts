@@ -5,12 +5,17 @@ import { BRANCH, FRAMES, HOLDS, type Pages } from './store.js';
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
 /** Each held body's shown pose, and the one before it if it was held then too, by key. */
-export type Holds = Record<number, { now: Placed; before: Placed | undefined; dt: number }>;
+export type Holds = Record<
+  number,
+  { now: Placed; before: Placed | undefined; dt: number; speedAt?: Placed | undefined }
+>;
 /** Each kinematic body's goal, by key, where a voice on its controls writes one. */
 export type Goals = Record<number, Goal>;
 /** What a frame did to the world: its pushes, the bodies its authored voices held, and the kinematic goals. */
 export interface Frame {
   at: number;
+  /** The last fixed step this frame reached. Missing in older store records. */
+  step?: number;
   seq: number;
   pushes: Pushes;
   holds: Holds;
@@ -28,14 +33,16 @@ export class FrameLog implements Pages {
   /** Earliest first. */
   list: Frame[] = [];
   /**
-   * The frames of each branch the tape keeps aside, logged after `from`, by the host times of the
-   * call it forks after and its first call. `switchBranch` brings a branch's back.
+   * The frames of each branch the tape keeps aside, logged after `from`, keyed by its first call's id.
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
   private readonly bySeq = new Map<number, { at: number; holds: Holds }>();
 
-  constructor(readonly name: string) {}
+  constructor(
+    readonly name: string,
+    private readonly stepAt: (at: number) => number,
+  ) {}
 
   hold(seq: number, at: number, holds: Holds): void {
     this.bySeq.set(seq, { at, holds });
@@ -82,49 +89,76 @@ export class FrameLog implements Pages {
     if (older.length > 0) this.list = older.concat(this.list);
   };
 
-  /** The first frame at or after `t`, else the last. */
-  at(t: number): Frame | undefined {
-    const list = this.list;
+  /** The frame that first reached this fixed step, or the last frame if it is still ahead. */
+  atStep(step: number): Frame | undefined {
+    const n = this.lowerBound((frame) => (frame.step ?? this.stepAt(frame.at)) < step);
+    return this.list[n] ?? this.list[this.list.length - 1];
+  }
+
+  /** The first frame in the open tolerance interval around `t`. */
+  near(t: number, eps: number): Frame | undefined {
+    const n = this.lowerBound((frame) => frame.at <= t - eps && frame.at < t);
+    const frame = this.list[n];
+    return frame !== undefined && Math.abs(frame.at - t) < eps ? frame : undefined;
+  }
+
+  private lowerBound(before: (frame: Frame) => boolean): number {
     let lo = 0;
-    let hi = list.length;
+    let hi = this.list.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if ((list[mid] as Frame).at < t) lo = mid + 1;
+      if (before(this.list[mid] as Frame)) lo = mid + 1;
       else hi = mid;
     }
-    return list[lo] ?? list[list.length - 1];
+    return lo;
   }
 
   /** Whether a frame is logged within `eps` of `t`. */
   has(t: number, eps: number): boolean {
-    const f = this.at(t - eps);
-    return f !== undefined && Math.abs(f.at - t) < eps;
+    return this.near(t, eps) !== undefined;
   }
 
   /** Lets go of every frame after `from`, which is from a future the host has left. */
   cut(from: number): void {
-    this.list.length = this.after(from);
+    this.cutAfter(from);
   }
 
-  /** Moves the frames after `from` aside, as the branch forking after `fork` and starting at `first`. */
-  stash(fork: number | undefined, first: number, from: number): void {
-    const frames = this.list.splice(this.after(from));
-    if (frames.length > 0) this.aside.set(`${fork}:${first}`, { from, frames });
+  /** Moves the frames after `from` aside under their tape branch's id. */
+  stash(branch: number, from: number): void {
+    const frames = this.cutAfter(from);
+    if (frames.length > 0) this.aside.set(String(branch), { from, frames });
   }
 
-  /** Whether the branch forking after `fork` and starting at `first` has frames aside. */
-  kept(fork: number | undefined, first: number): boolean {
-    return this.aside.has(`${fork}:${first}`);
+  /** Whether the branch has frames aside. */
+  kept(branch: number): boolean {
+    return this.aside.has(String(branch));
   }
 
-  /** Puts back the frames after `from` of the branch forking after `fork` and starting at `first`. */
-  unstash(fork: number | undefined, first: number, from: number): void {
-    const key = `${fork}:${first}`;
+  /** Puts back the frames after `from` of the selected branch. */
+  unstash(branch: number, from: number): void {
+    const key = String(branch);
     const kept = this.aside.get(key);
     if (kept === undefined) return;
     this.aside.delete(key);
     this.cut(from);
     for (const f of kept.frames) if (f.at > from) this.list.push(f);
+  }
+
+  private cutAfter(from: number): Frame[] {
+    const start = this.after(from);
+    const prefix = this.prefix(start, from);
+    const removed = this.list.splice(start);
+    if (prefix !== undefined) this.list.push(prefix);
+    return removed;
+  }
+
+  /** The removed frame paid for steps up to the seek too, so keep those inputs at the split. */
+  private prefix(start: number, from: number): Frame | undefined {
+    const old = this.list[start];
+    const before = this.list[start - 1];
+    if (old === undefined || before === undefined || !(before.at < from && from < old.at)) return;
+    const step = this.stepAt(from);
+    if (step > (before.step ?? this.stepAt(before.at))) return { ...old, at: from, step };
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
@@ -169,7 +203,9 @@ export class FrameLog implements Pages {
       ((list[start - 1] as Frame).at > from || (list[start - 1] as Frame).at === at)
     )
       start--;
-    list.splice(start, end - start, frame);
+    const prefix = start < end ? this.prefix(start, from) : undefined;
+    if (prefix === undefined) list.splice(start, end - start, frame);
+    else list.splice(start, end - start, prefix, frame);
   }
 
   /** Takes out the frames older than `t`, but the last of them, which a step at `t` may still read. */

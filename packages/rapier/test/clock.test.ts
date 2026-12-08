@@ -109,11 +109,11 @@ it('replays a frame maxDt capped the same way on a seek', () => {
 });
 
 /** A 1 kg ball with gravity off, on 16 ms steps, synced at the mix times given. */
-function stepped() {
+function stepped(stepMs = 16) {
   const sim = physics<Pose2>(kit<Pose2>(channels2), {
     rapier: R2,
     gravity: [0, 0],
-    stepMs: 16,
+    stepMs,
     history: { ms: 10_000, every: 250, tape },
   });
   const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
@@ -217,4 +217,35 @@ it('bounds reduced-motion catch-up and does not repeat it when motion resumes', 
     step.mockRestore();
     sim.close();
   }
+});
+
+it('uses the sync that actually reached a fractional fixed-step boundary', () => {
+  const { ball, vx, sync } = stepped(1000 / 60);
+  let force = 0;
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+  });
+  sync(0);
+  sync(16.66);
+  force = 60;
+  sync(17);
+  expect(vx()).toBeCloseTo(1, 6);
+});
+
+it('retains the force used before seeking into a frame that took several steps', () => {
+  const { sim, ball, vx, sync } = stepped();
+  let force = 100;
+  ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [force, 0] }), { writes: ['force'] }),
+  });
+  sync(0);
+  sync(48);
+  expect(vx()).toBeCloseTo(4.8, 5);
+  sim.mix.seek(1024);
+  expect(vx()).toBeCloseTo(1.6, 5);
+  force = 200;
+  sync(72);
+  expect(vx()).toBeCloseTo(8, 5);
+  sim.mix.seek(1016);
+  expect(vx()).toBeCloseTo(1.6, 5);
 });

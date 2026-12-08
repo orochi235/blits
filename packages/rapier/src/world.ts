@@ -200,7 +200,7 @@ export function step(
       const handle = state.handles.get(+k);
       const h = holds[k];
       if (handle === undefined || h === undefined) continue;
-      dims.place(world.getRigidBody(handle), h.now, h.before, h.dt);
+      dims.place(world.getRigidBody(handle), h.now, h.before, h.dt, h.speedAt);
       done.add(+k);
     }
   };

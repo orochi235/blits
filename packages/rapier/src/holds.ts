@@ -17,8 +17,6 @@ export interface AuthoredOptions<B> {
   keep: number;
   /** Whether history keeps a store, from which a seek can bring back a voice memory let go of. */
   paged: boolean;
-  /** Two frames' mix times this close are one time. */
-  eps: number;
   bodyOf(key: number): B | undefined;
   /** Whether the live world has the body. */
   present(body: B): boolean;
@@ -122,8 +120,13 @@ export class Authored<B extends Held> {
       const last = this.held.get(body);
       const prior = this.holding[body.key];
       // A frame taking no time keeps the speed the hold had, as it moves the body no further.
-      if (last !== undefined && Math.abs(at - last.at) < this.opts.eps)
-        holds[body.key] = { now, before: prior?.before, dt: prior?.dt ?? 0 };
+      if (last !== undefined && at === last.at)
+        holds[body.key] = {
+          now,
+          before: prior?.before,
+          dt: prior?.dt ?? 0,
+          speedAt: prior?.speedAt ?? prior?.now,
+        };
       else holds[body.key] = { now, before: last?.pose, dt: last === undefined ? 0 : at - last.at };
       this.held.set(body, { pose: now, at });
     }

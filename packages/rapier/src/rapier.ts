@@ -56,7 +56,13 @@ export interface Dims {
   /** Adds `torque`, a number in 2D and three numbers in 3D. */
   torque(body: RapierBody, torque: number | readonly number[]): void;
   /** Puts the body at a pose, moving at the speed it took to get there from `before` over `dt` ms. */
-  place(body: RapierBody, now: Placed, before: Placed | undefined, dt: number): void;
+  place(
+    body: RapierBody,
+    now: Placed,
+    before: Placed | undefined,
+    dt: number,
+    speedAt?: Placed,
+  ): void;
   /** Moves a kinematic body to whichever of a position and rotation is given, over the next step. */
   aim(body: RapierBody, goal: Goal): void;
 }
@@ -85,12 +91,13 @@ const two: Dims = {
   },
   rotation: (b) => b.rotation() as number,
   torque: (b, t) => b.addTorque((typeof t === 'number' ? t : (t[0] ?? 0)) as never, true),
-  place: (b, now, before, dt) => {
+  place: (b, now, before, dt, speedAt = now) => {
     const r = now.rotation as number;
     b.setTranslation(two.vector(now.position), true);
     b.setRotation(r as never, true);
-    b.setLinvel(two.vector(speed(now.position, before?.position, dt)), true);
-    let turn = before === undefined ? 0 : r - (before.rotation as number);
+    b.setLinvel(two.vector(speed(speedAt.position, before?.position, dt)), true);
+    let turn =
+      before === undefined ? 0 : (speedAt.rotation as number) - (before.rotation as number);
     turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
     b.setAngvel((dt > 0 ? turn / (dt / 1000) : 0) as never, true);
   },
@@ -112,14 +119,14 @@ const three: Dims = {
     return [q.x, q.y, q.z, q.w];
   },
   torque: (b, t) => b.addTorque(three.vector(typeof t === 'number' ? [0, 0, t] : t) as never, true),
-  place: (b, now, before, dt) => {
+  place: (b, now, before, dt, speedAt = now) => {
     const [x, y, z, w] = now.rotation as readonly number[];
     b.setTranslation(three.vector(now.position), true);
     b.setRotation({ x, y, z, w } as never, true);
-    b.setLinvel(three.vector(speed(now.position, before?.position, dt)), true);
+    b.setLinvel(three.vector(speed(speedAt.position, before?.position, dt)), true);
     b.setAngvel(
       three.vector(
-        spin(now.rotation as number[], before?.rotation as number[] | undefined, dt),
+        spin(speedAt.rotation as number[], before?.rotation as number[] | undefined, dt),
       ) as never,
       true,
     );
