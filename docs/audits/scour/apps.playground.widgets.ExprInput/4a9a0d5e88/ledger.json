@@ -1,0 +1,202 @@
+{
+ "area": "apps.playground.widgets.ExprInput",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/widgets/ExprInput/ExprInput.module.css",
+  "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx",
+  "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
+  "apps/playground/src/widgets/ExprInput/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.059485600000000007,
+   "minutes": 0.5431833333333334,
+   "at": "2026-12-07T02:15:38.082Z",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.08430559999999998,
+   "minutes": 0.9786,
+   "at": "2026-12-07T02:16:38.149Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.0781192,
+   "minutes": 0.9097833333333334,
+   "at": "2026-12-07T02:17:34.648Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1112176,
+   "minutes": 0.9434333333333333,
+   "at": "2026-12-07T02:18:32.625Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.09744159999999999,
+   "minutes": 0.9516833333333333,
+   "at": "2026-12-07T02:19:31.360Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Keyboard and idle handling can commit an unfinished IME draft",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:31 (ExprInput)",
+   "severity": "medium",
+   "scenario": "Type a Japanese identifier using an IME and press Enter to accept a candidate while the key event is still marked as composing. The key handler can send the intermediate draft before the finalized text reaches onChange. Pausing during composition can also send intermediate text because onChange arms the idle timer. The draft should settle only after composition ends.",
+   "size": "function",
+   "cause": "commit triggers ignore composition state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Escape restores the accepted text but leaves the rejected draft's error visible.",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:32 (ExprInput)",
+   "severity": "medium",
+   "scenario": "Start with a valid anchor, enter malformed JSON, and press Enter. AnchorRow keeps the accepted value and supplies a parse error. Press Escape and the input displays the valid anchor again, but the parse error and invalid state persist, even after blur. The restored anchor should display without the discarded draft's error.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx",
+    "apps/playground/src/app/SpecFields.tsx"
+   ],
+   "size": "function",
+   "cause": "Reverting text leaves the parent's rejected-draft error active",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Mobile keyboard assistance can alter case-sensitive expression text.",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:44 (ExprInput)",
+   "severity": "low",
+   "scenario": "On a phone with automatic sentence capitalization, type a lowercase identifier such as `s` at the start of an empty expression. The keyboard can insert `S`, which changes how the expression resolves the identifier. The code field should request literal text entry so that this keyboard behavior stays off.",
+   "size": "line",
+   "cause": "Expression input leaves automatic capitalization enabled by default",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Retyping a rejected expression after Escape cannot commit it again.",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:32 (ExprInput)",
+   "severity": "low",
+   "scenario": "With prop value `A`, type `B` and commit. The caller rejects it and keeps `A`. Press Escape to restore `A`, then type `B` again after the caller is ready to accept it. Enter, blur and idle all suppress the fresh attempt because Escape only resets the visible draft and the draft hook still remembers `B` as sent.",
+   "fix": [
+    "apps/playground/src/widgets/draft.ts"
+   ],
+   "size": "function",
+   "cause": "reverting the draft preserves the last-sent deduplication state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The Broken story still marks a corrected expression invalid.",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx:19 (Harness)",
+   "severity": "low",
+   "scenario": "In the Broken story, complete `(s) => s.col *` as `(s) => s.col * 80` and press Enter. The story accepts the new value but keeps displaying `Unexpected token '}'` and leaves the field invalid. The displayed error should match the committed expression.",
+   "size": "function",
+   "cause": "the harness updates the value but always passes the initial error",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The single-line editor removes significant newlines from expressions.",
+   "where": "apps/playground/src/widgets/ExprInput/ExprInput.tsx:38 (ExprInput)",
+   "severity": "medium",
+   "scenario": "Paste an arrow function whose block has a `// stagger by column` comment on its own line before `return s.col * 80;`. The native text input strips the line breaks, so the comment swallows the return statement and closing brace. The widget commits invalid source even though the expression compiler accepts the original multiline function.",
+   "size": "function",
+   "cause": "single-line text input sanitizes expression source",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 130
+}
