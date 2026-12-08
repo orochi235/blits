@@ -10,7 +10,7 @@ import {
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { extremes, min } from './extremes.js';
-import { clip, clippedOf, fromLinear, labOf, linearByte } from './oklab.js';
+import { clip, clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
 import {
   blends,
   type OrderedMode,
@@ -192,6 +192,28 @@ export function asColor(v: number[]): number[] {
   return [lab[0] as number, lab[1] as number, lab[2] as number, 1];
 }
 
+/** Whether a folded additive layer has intensity outside the normal sRGB range. */
+function hasHeadroom(v: number[]): boolean {
+  return (
+    tagged(v) === MODES.add &&
+    ((v[0] as number) > 1 || (v[1] as number) > 1 || (v[2] as number) > 1)
+  );
+}
+
+/** Repacks a traveled color as an additive layer so a later weight can use its headroom. */
+function additiveLayer(v: number[]): number[] {
+  const cov = v[3] ?? 0;
+  if (!(cov > 0)) return [0, 0, 0, MODES.add.tag];
+  const rgb = linearOf((v[0] as number) / cov, (v[1] as number) / cov, (v[2] as number) / cov);
+  const alpha = Math.min(cov, 1);
+  return [
+    Math.max(0, rgb[0] as number) * alpha,
+    Math.max(0, rgb[1] as number) * alpha,
+    Math.max(0, rgb[2] as number) * alpha,
+    MODES.add.tag,
+  ];
+}
+
 /**
  * A color channel folding by `mode`, a value traveling between two colors by `lerp`. Its pose is
  * `[x, y, z, tag]`: the layer its voices add up to, in the mode's terms, and the mode's tag, so
@@ -213,7 +235,10 @@ export function blending(
     merge: (a, b) => foldInto(m, foldInto(m, doubles(4, 0), a, 1), b, 1),
     scale: (v, w) => foldInto(m, doubles(4, 0), v, w),
     fold: (into, v, w) => foldInto(m, into, v, w),
-    lerp: (a, b, u) => lerp(asColor(a), asColor(b), u),
+    lerp: (a, b, u) => {
+      const v = lerp(asColor(a), asColor(b), u);
+      return m === MODES.add && (hasHeadroom(a) || hasHeadroom(b)) ? additiveLayer(v) : v;
+    },
   };
   vouch(channel, { op: 'own', axes: 4 });
   foldsInto(channel);

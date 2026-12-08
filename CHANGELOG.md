@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Interpolating a bright additive pose preserves its light intensity when a later weight dims it.
+
 - Reusing a color pose in a blend mode with the opposite encoding preserves the represented layer color.
 
 - Hard Mix renders opaque white over black as white on the CPU and GPU.

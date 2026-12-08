@@ -216,3 +216,14 @@ it('translates tagged color axes when the destination uses the opposite encoding
   const white = scr.scale(oklab(0xffffff), 1);
   expect(toHex(mul.scale(white, 0.5), UNDER)).toBe(UNDER);
 });
+
+it.each([color, ink])('retains additive headroom through color interpolation', (make) => {
+  const channel = make(add());
+  const white = oklab(0xffffff);
+  const double = channel.merge(white, white);
+  const same = channel.lerp(double, double.slice(), 0.5);
+  const between = channel.lerp(double, channel.scale(white, 1), 0.5);
+  expect(toHex(channel.scale(same, 0.25))).toBe(toHex(channel.scale(double, 0.25)));
+  expect(toHex(channel.scale(same, 0.25))).toBe(0xbcbcbc);
+  expect(toHex(channel.scale(between, 0.25))).toBeGreaterThan(0x898989);
+});

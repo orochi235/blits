@@ -365,3 +365,24 @@ test('a multiply pose keeps its represented color when screened', (d) =>
     [0, 400],
     4,
   ));
+
+for (const [name, make] of [
+  ['color', () => color(add())],
+  ['ink', () => ink(add())],
+] as const)
+  test(`${name}: weighted key interpolation keeps an additive layer's headroom`, (d) =>
+    agreeArrays(
+      d,
+      make,
+      keyed([
+        {
+          stops: [
+            { at: 0, delta: { c: [2, 2, 2, -3] } },
+            { at: 1, delta: { c: [2, 2, 2, -3] } },
+          ],
+          weight: 0.25,
+        },
+      ]),
+      [0, 250, 500],
+      4,
+    ));

@@ -1,6 +1,6 @@
 import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
 import { type ChannelLookup, cachedRunner, type Runner } from '../runner.js';
-import { type ChannelCode, helpersOf, lerpWgsl } from '../wgsl/channels.js';
+import { type ChannelCode, freeTravel, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';
 
 /** `shift` and `locate` in `patch.ts`; `locate` gives 0 where the CPU's gives -1. */
@@ -37,7 +37,7 @@ function track(name: string, code: ChannelCode): string {
   const sense = `values[b0 + ${v + w}u]`;
   const interp =
     code.keyHue === 'free'
-      ? `kv = blits_lerp_lch(blits_free_as_color(ka), blits_free_as_color(kb), ke, ${sense});`
+      ? `kv = ${freeTravel('ka', 'kb', 'ke', sense, code.addTravel === true)};`
       : code.keyHue === 'held'
         ? `kv = blits_lerp_lch_held(ka, kb, ke, ${sense});`
         : angle
