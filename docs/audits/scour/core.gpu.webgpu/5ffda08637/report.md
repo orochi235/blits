@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.gpu.webgpu` (8 files, 821 lines) at the
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (11.3%). The next defect should cost about $0.28. `skulkr scour report core.gpu.webgpu` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.28. `skulkr scour report core.gpu.webgpu` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       17 |       20.8 |    3.8 |    11.3% |       – |
 | all sources | Chao2     |         6 |       17 |        3.0 |    3.8 |    11.3% |       – |
 
 ## Defects
