@@ -1,0 +1,122 @@
+{
+ "run": 191,
+ "area": "core.lanes.lane",
+ "commit": "0fbe18bdb87e1c702d471f6f32c397d614f61dd2",
+ "on": "main",
+ "ledgerCommit": "ae10090855db827c024e1890fd51911fc5cced91",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:29:29.925Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0fbe18bdb87e1c702d471f6f32c397d614f61dd2",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts",
+      "src/engine/time/clock.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts",
+      "src/engine/lanes/crowd/sample.ts",
+      "src/engine/lanes/pull/gather.ts",
+      "src/engine/lanes/subjects/lanesubjects.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanevoices.ts",
+      "src/engine/lanes/crowd/rows.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lane.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ccfc8b1fdb (guided)",
+     "sha": "ccfc8b1fdb"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ccfc8b1fdb (guided)",
+     "sha": "ccfc8b1fdb"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ccfc8b1fdb (guided)",
+     "sha": "ccfc8b1fdb"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour191-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "4459f7ae72ff808d78fa2ed3420756f68ea59e3c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.288333333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 191,
+   "area": "core.lanes.lane"
+  },
+  {
+   "run": 192,
+   "area": "core.lanes.subjects"
+  },
+  {
+   "run": 193,
+   "area": "core.motion.easing.penner"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/lanes/keys/fill.ts",
+  "src/engine/time/clock.ts",
+  "src/engine/lanes/crowd/sample.ts",
+  "src/engine/lanes/pull/gather.ts",
+  "src/engine/lanes/subjects/lanesubjects.ts",
+  "src/engine/lanes/lanevoices.ts",
+  "src/engine/lanes/crowd/rows.ts",
+  "src/engine/lanes/lane.ts",
+  "src/engine/lanes/subjects/owed.ts",
+  "scripts/penner/fit.mjs"
+ ]
+}
