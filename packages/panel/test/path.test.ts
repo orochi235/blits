@@ -52,3 +52,27 @@ describe('ChannelPlot paths', () => {
     ).toBe('M0 -1L1 -2');
   });
 });
+
+it('uses finite sample bounds when a requested span is empty', () => {
+  expect(timeSpan([0, 1000, 3000], [2000, 2000])).toEqual([0, 3000]);
+  expect(timeSpan([NaN, 1500, 3000, Infinity])).toEqual([1500, 3000]);
+});
+
+it('lifts the trace at a non-finite timestamp and continues with the next segment', () => {
+  expect(
+    pathOf(
+      [0, NaN, 200, 300],
+      [0, 1, 2, 3],
+      (t) => t,
+      (v) => v,
+    ),
+  ).toBe('M0 0h0M200 2L300 3');
+});
+
+it('scales to the values and segment intersections drawn in the window', () => {
+  const series = [{ id: 'x', hue: 0, values: [10_000, 0, 1, 2] }];
+  expect(rangeOf(series, { times: [0, 1, 2, 3], span: [1, 3] })).toEqual([-0.1, 2.1]);
+  const [lo, hi] = rangeOf(series, { times: [0, 1, 2, 3], span: [1.25, 1.75] });
+  expect(lo).toBeCloseTo(0.225);
+  expect(hi).toBeCloseTo(0.775);
+});

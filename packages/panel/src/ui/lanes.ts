@@ -85,9 +85,13 @@ export function lanesOf(
   return { lanes, announced };
 }
 
-/** The lanes with a voice in [lo, hi], so ones whose voices all ended before it take no row. */
+/** The spans in [lo, hi], grouped by lane. Lanes with no visible spans take no row. */
 export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
-  return lanes.filter((l) => l.spans.some((s) => s.from <= hi && s.to >= lo));
+  return lanes.flatMap((lane) => {
+    const spans = lane.spans.filter((s) => s.from <= hi && s.to >= lo);
+    const first = spans[0];
+    return first === undefined ? [] : [{ ...lane, spans, from: first.from }];
+  });
 }
 
 /**

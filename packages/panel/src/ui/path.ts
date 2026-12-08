@@ -10,15 +10,25 @@ export interface Series {
   thick?: boolean;
 }
 
-export function rangeOf(series: readonly Series[]): [number, number] {
+export function rangeOf(
+  series: readonly Series[],
+  window?: { times: readonly number[]; span: readonly [number, number] },
+): [number, number] {
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
-  for (const s of series)
-    for (const v of s.values)
-      if (Number.isFinite(v)) {
-        if (v < lo) lo = v;
-        if (v > hi) hi = v;
-      }
+  const include = (v: number) => {
+    if (Number.isFinite(v)) {
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+  };
+  for (const { values } of series) {
+    if (window === undefined) {
+      for (const v of values) include(v);
+    } else {
+      visibleValues(window.times, values, window.span, include);
+    }
+  }
   if (!Number.isFinite(lo)) return [-0.5, 0.5];
   // Bounded so the span and its padding stay finite; padded by at least a part in a million of the
   // values, so it stays wider than a value's rounding.
@@ -32,6 +42,33 @@ export function rangeOf(series: readonly Series[]): [number, number] {
   return [lo - pad, hi + pad];
 }
 
+/** Values drawn in the window, including the intersections where a segment crosses an edge. */
+function visibleValues(
+  times: readonly number[],
+  values: readonly number[],
+  span: readonly [number, number],
+  include: (value: number) => void,
+): void {
+  const [lo, hi] = span;
+  let previousTime = Number.NaN;
+  let previousValue = Number.NaN;
+  for (const [i, t] of times.entries()) {
+    const v = values[i] ?? Number.NaN;
+    if (Number.isFinite(t) && Number.isFinite(v)) {
+      if (t >= lo && t <= hi) include(v);
+      if (Number.isFinite(previousTime) && Number.isFinite(previousValue)) {
+        for (const edge of span) {
+          if (edge <= Math.min(previousTime, t) || edge >= Math.max(previousTime, t)) continue;
+          const progress = (edge - previousTime) / (t - previousTime);
+          include((1 - progress) * previousValue + progress * v);
+        }
+      }
+    }
+    previousTime = t;
+    previousValue = v;
+  }
+}
+
 const VALUE_LIMIT = 1e300;
 
 /**
@@ -42,10 +79,15 @@ export function timeSpan(
   times: readonly number[],
   span?: readonly [number, number],
 ): [number, number] {
-  if (span !== undefined && span[1] > span[0]) return [span[0], span[1]];
-  const lo = span?.[0] ?? times[0] ?? 0;
-  const hi = span === undefined ? (times[times.length - 1] ?? lo) : lo;
-  return [lo, Math.max(hi, lo + 1000)];
+  if (span?.every(Number.isFinite) && span[1] > span[0]) return [span[0], span[1]];
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  for (const t of times) {
+    if (!Number.isFinite(t)) continue;
+    lo = Math.min(lo, t);
+    hi = Math.max(hi, t);
+  }
+  return Number.isFinite(lo) ? [lo, Math.max(hi, lo + 1000)] : [0, 1000];
 }
 
 /** Widens [lo, hi] so `px` pixels of a `size`-pixel axis lie beyond each end. */
@@ -69,7 +111,7 @@ export function pathOf(
   };
   times.forEach((t, i) => {
     const v = values[i];
-    if (v === undefined || !Number.isFinite(v)) {
+    if (!Number.isFinite(t) || v === undefined || !Number.isFinite(v)) {
       lift();
       return;
     }

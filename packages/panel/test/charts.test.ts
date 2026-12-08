@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
 import { cellsOf } from '../src/ui/ColorStrip.js';
+import { Plan } from '../src/ui/Plan.js';
 
 const parse = (html: string) => {
   const host = document.createElement('div');
@@ -52,4 +53,54 @@ describe('ColorStrip', () => {
       expect(cells[i]?.x0).toBeGreaterThanOrEqual(cells[i - 1]?.x1 as number);
     expect(cells.every((c) => c.x1 > c.x0)).toBe(true);
   });
+});
+
+it('a missing color sample clears any earlier sample in its pixel', () => {
+  const times = [9, 10.1, 10.8, 12];
+  const cells = cellsOf(times, [['green'], ['red'], undefined, ['blue']], (t) => t, 320);
+  expect(cells).toEqual([
+    { x0: 9, x1: 10, colors: ['green'] },
+    { x0: 12, x1: 13, colors: ['blue'] },
+  ]);
+});
+
+it('a final sample before the range does not paint even a partial pixel', () => {
+  expect(cellsOf([99.5], [['red']], (t) => t - 100, 320)).toEqual([]);
+  expect(cellsOf([99.5, 101], [['red'], ['blue']], (t) => t - 100, 320)[0]).toEqual({
+    x0: 0,
+    x1: 1,
+    colors: ['red'],
+  });
+});
+
+it('merges adjacent voice marks and keeps the final tooltip inside plan geometry', () => {
+  const host = parse(
+    renderToStaticMarkup(
+      createElement(Plan, {
+        marks: [
+          { at: 0, mark: 'start', voice: 1, name: 'first', track: 'lead', tags: [] },
+          { at: 50, mark: 'end', voice: 1, name: 'first', track: 'lead', tags: [] },
+          { at: 50, mark: 'start', voice: 2, name: 'second', track: 'lead', tags: [] },
+          { at: 90, mark: 'end', voice: 2, name: 'second', track: 'lead', tags: [] },
+          { at: 100, mark: 'start', voice: 3, name: 'edge', track: 'lead', tags: [] },
+          { at: 101, mark: 'start', voice: 4, name: 'beyond', track: 'lead', tags: [] },
+          { at: 100, mark: null, voice: null, name: 'long announcement', track: null, tags: [] },
+        ],
+        voices: [],
+        range: [0, 100],
+        playhead: 40,
+        width: 320,
+      }),
+    ),
+  );
+  const middle = host.querySelectorAll('line.bp-plan-tick[x1="160"] title');
+  expect(middle).toHaveLength(1);
+  expect(middle[0]?.textContent).toMatch(/first end.*\nsecond start/);
+  expect(host.querySelector('[aria-label^="beyond"]')).toBeNull();
+  const arrow = host.querySelector('[aria-label^="edge:"] path');
+  expect(arrow?.getAttribute('d')).toBe('M314 10l6 5.5l-6 5.5z');
+  expect(host.querySelector('line.bp-plan-said title')?.textContent).toContain('long announcement');
+  expect([...host.querySelectorAll('text')].map((t) => t.textContent)).not.toContain(
+    'long announcement',
+  );
 });
