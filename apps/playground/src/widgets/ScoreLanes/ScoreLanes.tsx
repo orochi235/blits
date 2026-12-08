@@ -1,5 +1,5 @@
 import { hueColor } from '@msb235/blits-panel';
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useEffectEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
 import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
@@ -27,18 +27,20 @@ const BRACKET_STEP = 5;
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
-  const { open, onScrubbing } = props;
-  useEffect(() => {
-    if (open === undefined) return;
-    return () => onScrubbing?.(false);
-  }, [open, onScrubbing]);
+  const collapsed = props.open === false;
+  const scrubbing = useRef(false);
+  const onScrubbing = (active: boolean) => {
+    if (active === scrubbing.current) return;
+    scrubbing.current = active;
+    props.onScrubbing?.(active);
+  };
+  const endScrub = useEffectEvent(() => onScrubbing(false));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Replacing the score view releases its pointer.
+  useEffect(() => () => endScrub(), [collapsed]);
 
   const playhead = clampScoreTime(props.playhead, props.duration);
-  return open === false ? (
-    <Strips {...props} playhead={playhead} />
-  ) : (
-    <Lanes {...props} playhead={playhead} />
-  );
+  const shared = { ...props, playhead, onScrubbing };
+  return collapsed ? <Strips {...shared} /> : <Lanes {...shared} />;
 }
 
 function Lanes(props: ScoreLanesProps) {

@@ -714,3 +714,16 @@ it('shows the extent and fades of an unsampled collapsed header', () => {
   const points = polygons.map((p) => p.getAttribute('points'));
   expect(points).toEqual(['247.5,29 355,24 785,24 892.5,29', '247.5,29 355,24 785,24 892.5,29']);
 });
+
+it('keeps a collapsed scrub active across callback updates and ends it when the view changes', () => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  const started = vi.fn();
+  const latest = vi.fn();
+  const svg = mount({ open: false, onScrubbing: started });
+  pointer(svg, 'pointerdown', 250);
+  act(() => updateScore({ playhead: 500, onScrubbing: latest }));
+  expect(started.mock.calls).toEqual([[true]]);
+  expect(latest).not.toHaveBeenCalled();
+  act(() => updateScore({ open: true }));
+  expect(latest.mock.calls).toEqual([[false]]);
+});
