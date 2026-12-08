@@ -90,6 +90,9 @@ export const tickText = (t: number): string => `${t / 1000}s`;
 /** Where the clip's first pass begins: its start, after any lead. */
 export const bodyStart = (c: Clip): number => c.start + (c.lead ?? 0);
 
+/** A fade starts at the cue, which may precede the first visible part of the voice. */
+export const fadeStart = (c: Clip): number => Math.min(c.start, c.marks?.start ?? c.start);
+
 /** Where the clip's last pass ends. */
 export function passEnd(c: Clip): number {
   if (!Number.isFinite(c.passes)) return Number.POSITIVE_INFINITY;
@@ -185,7 +188,7 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
     {
       start: bodyStart(c),
       end: shownEnd(c),
-      fadeFrom: Math.min(c.start, c.marks?.start ?? c.start),
+      fadeFrom: fadeStart(c),
       fadeIn: c.fadeIn,
       fadeOut,
     },

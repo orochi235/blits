@@ -171,7 +171,8 @@ export function clipOf(
     clip.stops = stopsOf(v, (loop) => passesLeft(v, loop, delays)).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // A stationary clock books all hits through its initial reading at the cue.
-  if (clock === 0) clip.ticks = v.hits?.filter((h) => h.at <= (v.seek ?? 0)).map(() => 0);
+  if (clock === 0 && v.hits?.length)
+    clip.ticks = v.hits.filter((h) => h.at <= (v.seek ?? 0)).map(() => 0);
   else if (v.hits?.length && clock > 0) {
     clip.ticks = v.hits.map((h) => h.at / k);
     if (v.seek !== undefined && v.seek > 0) clip.tickStart = -v.seek / k;
@@ -267,8 +268,8 @@ function entryOf(
   return { at, end: at, local: 0, spread: 0 };
 }
 
-/** Loop stops measured by the part of each candidate that the reverse owner can play. */
-export const reverseStopsOf = (
+/** Loop stops measured by the part of each candidate that its owners can play. */
+export const windowStopsOf = (
   v: Voice,
   h: Handle<Subject>,
   start: number,
@@ -281,7 +282,7 @@ export const reverseStopsOf = (
     return entry === undefined ? 0 : (entry.end - entry.at) / pass;
   });
 
-/** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
+/** Score ms voice `v` under a group is drawn from, as `entryOf` finds it. */
 export const enteredAt = (
   v: Voice,
   h: Handle<Subject>,
@@ -306,7 +307,9 @@ function assignWindow(
   start: number,
 ): void {
   const local =
-    clock > 0 && window.local < 0 ? ((window.local % period) + period) % period : window.local;
+    period > 0 && clock > 0 && window.local < 0
+      ? ((window.local % period) + period) % period
+      : window.local;
   const play = playOf(period, clock, passes, local);
   const lead = window.at - start;
   replay(clip, {
@@ -352,7 +355,7 @@ export function placeFrom(
     if (clock === 0 && reverse && entry.end > entry.at)
       clip.cut = { at: entry.end + clip.fadeOut, fade: clip.fadeOut };
     if (period > 0 && clock !== 0)
-      clip.stops = reverseStopsOf(v, h, p.start, from, delays).map((stop) => stop.passes);
+      clip.stops = windowStopsOf(v, h, p.start, from, delays).map((stop) => stop.passes);
     if (clip.ticks && clock > 0) clip.tickStart = p.start - entry.at - (v.seek ?? 0) / clock;
   }
   if (shed && p.end === p.start && period > 0 && v.rate > 0) {
@@ -365,7 +368,7 @@ export function placeFrom(
   const end =
     !reverse || v.anchor?.end !== undefined || v.anchor?.out !== undefined ? p.end : undefined;
   if (end !== undefined && end < clipEnd(clip) - 1e-6)
-    clip.cut = { at: end, fade: end - (p.out ?? end) };
+    clip.cut = { at: end, fade: Math.max(0, end - (p.out ?? end)) };
   else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;

@@ -1,4 +1,4 @@
-import { bodyStart, MAX_PASSES, outOf } from './geometry';
+import { bodyStart, fadeStart, MAX_PASSES, outOf } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -87,7 +87,7 @@ export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
 /** The longest a fade can be: a fade in, the clip up to its out; a fade out, which follows it, any. */
 export function fadeRoom(c: Clip, handle: 'fadeIn' | 'fadeOut'): number {
   if (handle === 'fadeOut') return Number.POSITIVE_INFINITY;
-  return Math.max(0, Math.min(outOf(c), c.cut?.at ?? Number.POSITIVE_INFINITY) - bodyStart(c));
+  return Math.max(0, Math.min(outOf(c), c.cut?.at ?? Number.POSITIVE_INFINITY) - fadeStart(c));
 }
 
 /** A bounded editing control moved to its first or last legal value. */

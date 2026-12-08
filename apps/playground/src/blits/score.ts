@@ -10,9 +10,9 @@ import {
   passesLeft,
   passesOf,
   placeFrom,
-  reverseStopsOf,
   startsPartway,
   stopsOf,
+  windowStopsOf,
 } from './clip';
 import type { Built } from './compile';
 import type { Composition, Voice } from './composition';
@@ -133,6 +133,7 @@ function edited(
   v: Voice,
   edit: Exclude<ClipEdit, { kind: 'group' }>,
   built: Built | undefined,
+  cued?: (id: string) => boolean,
 ): Voice {
   switch (edit.kind) {
     case 'move': {
@@ -142,13 +143,12 @@ function edited(
     }
     case 'passes': {
       const h = built?.handles.get(v.id);
-      if (built && h && clockOf(h.owner) < 0) {
-        const placed = placedOf(built);
-        const start = placed.get(v.id)?.start;
-        if (start === undefined) return v;
-        const from = ownerEntry(c, v, built, placed);
+      const placed = h && built ? placedOf(built) : undefined;
+      const start = placed?.get(v.id)?.start;
+      const from = built && placed && h?.owner ? ownerEntry(c, v, built, placed) : undefined;
+      if (built && h && start !== undefined && (clockOf(h.owner) < 0 || (from ?? start) > start)) {
         const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
-        const stops = reverseStopsOf(v, h, start, from, delays);
+        const stops = windowStopsOf(v, h, start, from, delays);
         if (v.loop !== true) {
           // Every loop whose interval is clipped to the same size shares one stop.
           const loop = passesOf(v);
@@ -182,9 +182,6 @@ function edited(
     case 'link': {
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
       if (!to) return v;
-      const cued = built
-        ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
-        : undefined;
       if (cued && !cued(v.id)) return v;
       const query = itemQueryFor(c, v, to, cued);
       if (query === undefined) return v;
@@ -196,7 +193,7 @@ function edited(
       const anchor = waitOn(v.anchor, edit.link.from.edge, query, edit.link.to.edge);
       const same = sameJson(anchor[mark], v.anchor?.[mark]);
       if (same && v.anchor?.[other] === undefined) return v;
-      return waitsOnSelf(c, v, anchor) ? v : { ...v, anchor };
+      return waitsOnSelf(c, v, anchor, cued) ? v : { ...v, anchor };
     }
   }
 }
@@ -211,8 +208,11 @@ function startOf(c: Composition, v: Voice, to: number, built: Built | undefined)
   const start = placed?.get(v.id)?.start;
   if (!h || !placed || start === undefined) return to;
   const ownerClock = clockOf(h.owner);
-  if (ownerClock >= 0) return Math.max(0, v.start + (to - start) * ownerClock);
-  const from = ownerEntry(c, v, built, placed);
+  const from = h.owner ? ownerEntry(c, v, built, placed) : undefined;
+  if (ownerClock >= 0) {
+    if (to === (from === undefined ? start : Math.max(from, start))) return v.start;
+    return Math.max(0, v.start + (to - start) * ownerClock);
+  }
   const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
   const drawn = enteredAt(v, h, start, from, delays) ?? start;
   if (to === drawn) return v.start;
@@ -240,16 +240,20 @@ export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Compos
     const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
     return introducesBlendFault(c, next, role) || waitsOnSelfIn(c, next) ? c : next;
   }
+  const cued =
+    edit.kind === 'link' && built
+      ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
+      : undefined;
   let changed = false;
   const voices = c.voices.map((v) => {
     if (v.id !== edit.clip) return v;
-    const next = edited(c, v, edit, built);
+    const next = edited(c, v, edit, built, cued);
     changed ||= next !== v;
     return next;
   });
   if (!changed) return c;
   const next = syncBlend({ ...c, voices }, edit.clip);
-  return edit.kind === 'link' && waitsOnSelfIn(c, next) ? c : next;
+  return edit.kind === 'link' && waitsOnSelfIn(c, next, cued) ? c : next;
 }
 
 /**

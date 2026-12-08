@@ -1,7 +1,7 @@
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import type { ClipLaneProps } from './ClipLane';
 import { endLoop, endRange, fadeRoom } from './drag';
-import { bodyStart, cutOf, outOf, shownEnd, WIDTH } from './geometry';
+import { bodyStart, cutOf, fadeStart, outOf, shownEnd, WIDTH } from './geometry';
 import { activates, seconds } from './keys';
 import s from './ScoreLanes.module.css';
 
@@ -25,10 +25,7 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
   const inView = (time: number) => Math.min(WIDTH - RADIUS, Math.max(left + RADIUS, scale.x(time)));
   const fadeInAt = Math.min(
     end,
-    Math.max(
-      start,
-      Math.min(c.start, c.marks?.start ?? c.start) + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn')),
-    ),
+    Math.max(start, fadeStart(c) + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn'))),
   );
   const fadeInX = Math.min(scale.x(end), inView(fadeInAt));
   const fadeOutX = inView(outOf(c));
