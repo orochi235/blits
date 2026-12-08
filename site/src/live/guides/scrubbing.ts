@@ -1,5 +1,6 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
+import { frameTime } from '../loop';
 
 interface Dot {
   index: number;
@@ -55,53 +56,70 @@ export default demo((d) => {
   controls.append(scrubber, time);
   wrap.append(row, controls);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const m = mix<Dot, DotPose>(DOT, d.options('scrubbing', {}, MEMORY));
   d.closes(m);
+  m.sync(frameTime());
   m.cue({ patch: bob, loop: true });
   // Each hop is a call on the mix, so the tape records it and a seek forward plays it again.
   for (const dot of dots)
     d.on(dot.el, 'click', () => m.cue({ patch: hop, subjects: [dot.subject] }));
 
-  // Dragging holds the mix: it isn't synced, so nothing new is recorded, and each move seeks it.
-  // Letting go takes the time held off the clock and plays on from where the thumb is.
-  let latest = 0;
+  let latest = m.now;
   let held = false;
-  const seek = () => {
-    m.seek(Math.max(m.horizon, Number(scrubber.value)));
-    held = true;
+  let pointer: number | null = null;
+  const pose: DotPose = { y: 0 };
+  const draw = () => {
+    scrubber.min = String(m.horizon);
+    scrubber.max = String(latest);
+    scrubber.value = String(m.now);
+    scrubber.disabled = m.horizon >= latest;
+    const ahead = m.project(m.now + AHEAD);
+    for (const dot of dots) {
+      m.probe(dot.subject, pose);
+      dot.el.style.transform = `translateY(${pose.y}px)`;
+      ahead.probe(dot.subject, pose);
+      dot.ghost.style.transform = `translateY(${pose.y}px)`;
+    }
+    const behind = (latest - m.now) / 1000;
+    time.textContent = behind > 0.005 ? `${behind.toFixed(2)} s back` : 'live';
   };
+
   const release = () => {
+    pointer = null;
     if (!held) return;
     held = false;
     latest = m.now;
     m.rebase();
+    draw();
   };
-  d.on(scrubber, 'input', seek);
-  d.on(scrubber, 'change', release);
-  d.on(scrubber, 'pointercancel', release);
+  const releasePointer = (e: PointerEvent) => {
+    if (e.pointerId === pointer) release();
+  };
+  d.on(scrubber, 'pointerdown', (e) => {
+    if (e.isPrimary && e.button === 0) pointer = e.pointerId;
+  });
+  d.on(scrubber, 'input', () => {
+    held = true;
+    m.seek(Math.max(m.horizon, Number(scrubber.value)));
+    draw();
+  });
+  // A keyboard or assistive-technology edit keeps the recorded range until focus leaves the slider.
+  d.on(scrubber, 'blur', release);
+  d.on(window, 'blur', release);
+  d.on(window, 'pointerup', releasePointer);
+  d.on(window, 'pointercancel', releasePointer);
+  d.on(scrubber, 'lostpointercapture', releasePointer);
 
-  const pose: DotPose = { y: 0 };
+  draw();
   d.frame(
     m,
     (now) => {
-      if (!held) {
-        m.sync(now);
-        latest = m.now;
-        scrubber.min = String(m.horizon);
-        scrubber.max = String(latest);
-        scrubber.value = String(latest);
-        scrubber.disabled = m.horizon >= latest;
-      }
-      const ahead = m.project(m.now + AHEAD);
-      for (const dot of dots) {
-        m.probe(dot.subject, pose);
-        dot.el.style.transform = `translateY(${pose.y}px)`;
-        ahead.probe(dot.subject, pose);
-        dot.ghost.style.transform = `translateY(${pose.y}px)`;
-      }
-      const behind = (latest - m.now) / 1000;
-      time.textContent = behind > 0.005 ? `${behind.toFixed(2)} s back` : 'live';
+      if (held) return;
+      m.sync(now);
+      latest = m.now;
+      draw();
     },
     { settle: false },
   );
