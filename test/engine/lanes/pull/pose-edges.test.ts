@@ -30,6 +30,8 @@ it.each([false, true])('counts repeated angle writes in a role, lanes %s', (lane
   });
   m.sync(10);
   expect(m.probe(subject).heading).toBeCloseTo(22.5);
+  if (lanes)
+    expect((m as Mixer<object, { heading: number }>).lanes?.bySlot[0]?.name).toBe('heading');
 });
 
 it.each([false, true])(
@@ -98,6 +100,7 @@ it.each([false, true])('returns a one-axis replacement vector as an array, lanes
   });
   m.sync(10);
   expect(m.probe(subject).x).toEqual([7]);
+  if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('x');
 });
 
 it.each([false, true])('detaches aliased array output fields, lanes %s', (lanes) => {
@@ -134,6 +137,7 @@ it.each([false, true])('keeps an out-of-bound leader’s role position, lanes %s
   m.sync(10);
   const expected = rotation.merge(y, x);
   expect(m.probe(subject).q).toEqual(expected);
+  if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('q');
 });
 
 it.each([false, true])(
@@ -211,8 +215,8 @@ it.each([true, false])(
         subjects: [subject],
       });
       m.sync(10);
-      expect((m as Mixer<object, Pose>).lanes?.bySlot.filter(Boolean)).toHaveLength(3);
       const pose = m.probe(subject, {} as Pose);
+      expect((m as Mixer<object, Pose>).lanes?.bySlot.filter(Boolean)).toHaveLength(3);
       expect(Object.getPrototypeOf(pose)).toBe(Object.prototype);
       expect(Object.hasOwn(pose, '__proto__')).toBe(true);
       expect(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toEqual([1, 2]);
