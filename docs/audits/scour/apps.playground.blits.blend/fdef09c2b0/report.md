@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.blend` (5 files, 528 l
 `fdef09c2b0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report apps.playground.blits.blend` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.32, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.23. `skulkr scour report apps.playground.blits.blend` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        8 |   8 |        8 |   8 |   0 |          – |      – |        – | $0.32 |    $0.04 |     2.4 |
 |   2 | codex  |        9 |   3 |       11 |   5 |   6 |       12.0 |    1.0 |     8.7% | $0.30 |    $0.06 |     2.2 |
 |   3 | codex  |        9 |   2 |       13 |   5 |   3 |       15.8 |    2.8 |    12.0% | $0.26 |    $0.07 |     1.8 |
+|   4 | codex  |        6 |   6 |       19 |  11 |   3 |       34.1 |   15.1 |    29.1% | $0.49 |    $0.07 |     2.1 |
+|   5 | codex  |        6 |   2 |       21 |  10 |   6 |       27.7 |    6.7 |    20.2% | $0.54 |    $0.09 |     2.9 |
+|   6 | codex  |        7 |   2 |       23 |  10 |   5 |       31.3 |    8.3 |    18.5% | $0.44 |    $0.10 |     2.3 |
+|   7 | codex  |        6 |   2 |       25 |  11 |   5 |       35.4 |   10.4 |    18.4% | $0.50 |    $0.11 |     2.4 |
 
 ## Estimates
 
@@ -26,7 +30,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       19 |        3.0 |   15.0 |    19.1% |       – |
+| codex       | Chao2     |         4 |       13 |       17.5 |    4.5 |    17.3% |       – |
+| all sources | Chao2     |        10 |       31 |        7.0 |   33.8 |    20.2% |       – |
 
 ## Defects
 
@@ -37,7 +42,7 @@ Each source's column counts the occasions that found the defect.
 | D1  | A fit step's fault counter can overwrite a voice's counter                                                           | apps/playground/src/blits/cueGroups.ts:169 (cueAll, keep)                                            |     2 |     2 | low      |
 | D2  | Dragging an announced mark creates an anchor to the diagram ID suffix                                                | apps/playground/src/blits/wire.ts:106 (wired)                                                        |     1 |     3 | medium   |
 | D3  | Wiring a timing edge can create a placement cycle                                                                    | apps/playground/src/blits/wire.ts:109 (wired)                                                        |     – |     0 | medium   |
-| D4  | A nested span's parent-fit priority overwrites its own span priority                                                 | apps/playground/src/blits/cueGroups.ts:163 (cueAll)                                                  |     1 |     3 | medium   |
+| D4  | A nested span's parent-fit priority overwrites its own span priority                                                 | apps/playground/src/blits/cueGroups.ts:163 (cueAll)                                                  |     1 |     5 | medium   |
 | D5  | Wiring between blend members creates a shared anchor one member cannot resolve                                       | apps/playground/src/blits/wire.ts:80 (placed)                                                        |     – |     0 | medium   |
 | D6  | An invalid blend member's cue error is attributed to the first member.                                               | apps/playground/src/blits/cueGroups.ts:214 (cueMembers)                                              |     – |     0 | medium   |
 | D7  | Extra fields in saved span hints can override unrelated cue settings.                                                | apps/playground/src/blits/cueGroups.ts:163 (ready)                                                   |     1 |     2 | low      |
@@ -85,8 +90,8 @@ Each source's column counts the occasions that found the defect.
 | D49 | Turning a backward owner into a span leaves it unable to compile                                                     | apps/playground/src/blits/groupEdits.ts:113 (setGroup)                                               |     – |     0 | medium   |
 | D50 | Moving a voice can create a cycle between two previously working anchors.                                            | apps/playground/src/blits/groupEdits.ts:119 (joinGroup)                                              |     – |     0 | medium   |
 | D51 | Renaming a group strands voices anchored to its name                                                                 | apps/playground/src/blits/groupEdits.ts:147 (setGroup)                                               |     – |     0 | medium   |
-| D52 | Dragging an announced mark to a grouped item creates a wait that cannot resolve                                      | apps/playground/src/blits/wire.ts:76 (placed)                                                        |     – |     0 | medium   |
-| D53 | Timing drags can create anchor cycles that make a voice fail to cue                                                  | apps/playground/src/blits/wire.ts:109 (wired)                                                        |     – |     0 | medium   |
+| D52 | Dragging an announced mark to a grouped item creates a wait that cannot resolve                                      | apps/playground/src/blits/wire.ts:76 (placed)                                                        |     4 |     1 | medium   |
+| D53 | Timing drags can create anchor cycles that make a voice fail to cue                                                  | apps/playground/src/blits/wire.ts:109 (wired)                                                        |     6 |     1 | medium   |
 | D54 | Wiring one blend member to another installs a self-reference                                                         | apps/playground/src/blits/wire.ts:78 (placed)                                                        |     – |     0 | medium   |
 | D55 | A timing wire can bind to a different voice with the same name.                                                      | apps/playground/src/blits/wire.ts:77 (placed)                                                        |     – |     0 | medium   |
 | D56 | Enabling a blend can turn a valid anchor into a self-wait and silence the blend                                      | apps/playground/src/blits/blend.ts:92 (setBlend)                                                     |     – |     0 | medium   |
@@ -94,3 +99,18 @@ Each source's column counts the occasions that found the defect.
 | D58 | A voice cannot be wired to a host announcement with its own name                                                     | apps/playground/src/blits/wire.ts:76 (placed)                                                        |     – |     0 | medium   |
 | D59 | Wiring rejects a valid dependency with an independent any branch                                                     | apps/playground/src/blits/wire.ts:87 (placed)                                                        |     – |     0 | medium   |
 | D60 | A wire cannot use an explicitly named score to reach another group                                                   | apps/playground/src/blits/wire.ts:80 (placed)                                                        |     – |     0 | low      |
+| D61 | Activating a blend under a default span can silence every voice in the role                                          | apps/playground/src/blits/blend.ts:112 (blendActivationFault)                                        |     4 |     4 | medium   |
+| D62 | When a blend member fails to prepare, it reserves its name even though the blend is never cued                       | apps/playground/src/blits/cueGroups.ts:214 (cueMembers)                                              |     4 |     1 | low      |
+| D63 | Turning a blend off can create a placement cycle through a last-match query                                          | apps/playground/src/blits/blend.ts:139 (setBlend)                                                    |     4 |     3 | medium   |
+| D64 | An announcement in the middle of a score cannot be wired even when its tag is unique                                 | apps/playground/src/blits/wire.ts:79 (queryForMark)                                                  |     4 |     2 | low      |
+| D65 | Activating a blend moves a member to a new owner, so a voice waiting on that member is stranded                      | apps/playground/src/blits/blend.ts:138 (setBlend)                                                    |     4 |     4 | medium   |
+| D66 | When the mixer rejects one blend member, the other blend members are left out of the cue but carry no error mark.    | apps/playground/src/blits/cueGroups.ts:257 (cueAll)                                                  |     5 |     3 | medium   |
+| D67 | An omitted voice can stop a wire to the last announcement from being made.                                           | apps/playground/src/blits/wire.ts:79 (queryForMark)                                                  |     5 |     2 | medium   |
+| D68 | Joining a span-owned blend by role can make every member of the blend unplayable                                     | apps/playground/src/blits/blend.ts:151 (withVoice)                                                   |     6 |     1 | medium   |
+| D69 | Joining a blend moves the joining voice to a new owner, stranding a sibling-scoped anchor that waits on it           | apps/playground/src/blits/blend.ts:151 (withVoice)                                                   |     7 |     1 | medium   |
+| D70 | A wire to a host mark passes the editor's check but fails the engine's cue check                                     | apps/playground/src/blits/wire.ts:82 (queryForMark), apps/playground/src/blits/wire.ts:107 (placed)  |     7 |     1 | medium   |
+| D71 | Editing a group's tags or marks can leave an existing anchor that refers to them unresolved                          | apps/playground/src/blits/groupEdits.ts:149 (setGroup)                                               |     – |     0 | medium   |
+| D72 | Group edits can place an aperiodic function voice inside a span, which cannot play it                                | apps/playground/src/blits/groupEdits.ts:112 (joinGroup)                                              |     – |     0 | medium   |
+| D73 | Setting a group's anchor in the panel accepts a wait that wiring later refuses                                       | apps/playground/src/blits/groupEdits.ts:149 (setGroup)                                               |     – |     0 | medium   |
+| D74 | The letter limit still segments and allocates for the whole of a large paste before truncating                       | apps/playground/src/blits/edit.ts:42 (lettersOf)                                                     |     – |     0 | low      |
+| D75 | Adding an empty group can break a working last-match anchor                                                          | apps/playground/src/blits/groupEdits.ts:67 (addGroup)                                                |     – |     0 | medium   |

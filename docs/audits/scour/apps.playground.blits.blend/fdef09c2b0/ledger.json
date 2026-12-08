@@ -41,6 +41,50 @@
    "at": "2026-12-07T15:26:56.112Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4914246,
+   "minutes": 2.0647333333333333,
+   "at": "2026-12-08T18:04:01.110Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5401646,
+   "minutes": 2.8827833333333333,
+   "at": "2026-12-08T18:06:56.369Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4436654,
+   "minutes": 2.3058833333333335,
+   "at": "2026-12-08T18:09:16.021Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5013762,
+   "minutes": 2.388033333333333,
+   "at": "2026-12-08T18:11:40.839Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -154,7 +198,8 @@
    "fix": [
     "src/types/voice.ts",
     "src/engine/mix/mixer.ts",
-    "src/engine/time/spans.ts"
+    "src/engine/time/spans.ts",
+    "apps/playground/src/blits/cueGroups.ts"
    ],
    "size": "design",
    "cause": "two authored priorities share one engine spec field",
@@ -162,13 +207,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     7
     ]
    },
    "carried": {
@@ -1522,13 +1571,20 @@
    "scenario": "Display a mark announced on a named score by anchoring a top-level voice to it. In Both, drag the mark onto the start of a voice under an owner on that same score. The drag succeeds and stores a bare name, but the engine only considers announcements for a bare-name query at the root. The grouped voice waits indefinitely.",
    "fix": [
     "apps/playground/src/blits/wire.ts",
-    "apps/playground/src/blits/timing.ts"
+    "apps/playground/src/blits/timing.ts",
+    "src/engine/time/check.ts"
    ],
    "size": "function",
    "cause": "mark wiring ignores score and owner lookup scope",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.wire",
     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
@@ -1546,7 +1602,8 @@
       5
      ]
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D53",
@@ -1555,13 +1612,20 @@
    "severity": "medium",
    "scenario": "Wire voice B's end to voice A's start, then A's end to B's start. Both drags succeed because load validates each anchor's shape alone. On recompilation blits refuses the second voice cued, leaving the first waiting for a voice that never appears.",
    "fix": [
-    "apps/playground/src/blits/wire.ts"
+    "apps/playground/src/blits/wire.ts",
+    "src/engine/time/check.ts"
    ],
    "size": "design",
    "cause": "wiring checks shape without checking timing dependencies",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.wire",
     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
@@ -1578,7 +1642,8 @@
       5
      ]
     }
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D54",
@@ -1767,6 +1832,353 @@
      1
     ]
    }
+  },
+  {
+   "id": "D61",
+   "claim": "Activating a blend under a default span can silence every voice in the role",
+   "where": "apps/playground/src/blits/blend.ts:112 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "Put two finite voices of one role under a span with its default queue order and click “blend role”. The button is enabled and setBlend saves the blend, but Mixer.blend rejects every member because its owner is not a together span. The activation should be refused while this span order is in effect, with the reason shown in the blend field.",
+   "size": "function",
+   "cause": "activation ignores the owning span's order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "When a blend member fails to prepare, it reserves its name even though the blend is never cued",
+   "where": "apps/playground/src/blits/cueGroups.ts:214 (cueMembers)",
+   "severity": "low",
+   "scenario": "Give two members the same name and introduce a patch error in the first. The first never gets past ready, yet the second gets a duplicate-name error. Repairing only the name on the second cannot make it play because the blend is already blocked by the first. Report that its blend has errors until the first member can actually claim the name, consistent with ordinary cue preparation.",
+   "size": "line",
+   "cause": "name reserved before member validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.kit",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Turning a blend off can create a placement cycle through a last-match query",
+   "where": "apps/playground/src/blits/blend.ts:139 (setBlend)",
+   "severity": "medium",
+   "scenario": "In authored order A, X, B, Y, make A and B a blend whose shared start waits on Y. Tag X and B as lead, give X a fixed start, and make Y wait on the last lead start. While blended, the cue order A, B, X, Y makes Y follow X and both blend members can start. Unblend and B becomes the last lead, so B and Y now wait on each other and the engine rejects Y's cue. The edit should guard against the new cycle just as blending does.",
+   "size": "function",
+   "cause": "cycle guard skipped when removing a blend",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An announcement in the middle of a score cannot be wired even when its tag is unique",
+   "where": "apps/playground/src/blits/wire.ts:79 (queryForMark)",
+   "severity": "low",
+   "scenario": "Announce beat three times, at 100, 300, and 500 ms, with a unique tag on the 300 ms occurrence. Drag that occurrence's mark to a voice's start. The drop is refused even though a query with that name and tag selects exactly the dragged occurrence. The same restriction also refuses a middle occurrence that is uniquely earliest in time when the host authored the occurrences out of chronological order.",
+   "size": "function",
+   "cause": "selection only considers name and announcement order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Activating a blend moves a member to a new owner, so a voice waiting on that member is stranded",
+   "where": "apps/playground/src/blits/blend.ts:138 (setBlend)",
+   "severity": "medium",
+   "scenario": "Give top-level A and grouped B the same ordinary role. Give B's sibling C a start anchor of { after: 'B' }. Enable blending with A first. B inherits A's top-level owner setting, while C stays grouped and its unqualified query can only see siblings. C loses its only placement target and stays pending. The owner change should preserve or reject the existing link, as joinGroup does.",
+   "size": "function",
+   "cause": "copied owner bypasses anchor-loss validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "When the mixer rejects one blend member, the other blend members are left out of the cue but carry no error mark.",
+   "where": "apps/playground/src/blits/cueGroups.ts:257 (cueAll)",
+   "severity": "medium",
+   "scenario": "Load a blend whose members A and B share a start anchor naming B. The mixer's preflight rejects B's self-wait with a member index and cues neither member. The catch reports only B, so the timing graph still treats A as an available target for a third voice anchored to A. Report the dropped companions as well, as the earlier validation branch does.",
+   "size": "function",
+   "cause": "indexed rejection reports only the member that triggered it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.kit",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "An omitted voice can stop a wire to the last announcement from being made.",
+   "where": "apps/playground/src/blits/wire.ts:79 (queryForMark)",
+   "severity": "medium",
+   "scenario": "Announce beat at 100 and 500 ms. Give a voice named beat a patch expression with a compile error, and expose the last announcement through an existing explicit last-resolver timing query. Drag that mark to another voice's start. The mixer has no cued voice named beat, so a default name query can select the 500 ms announcement. The wire rejects the drop because matchingItems still includes the omitted voice.",
+   "fix": [
+    "apps/playground/src/app/BothPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "mark queries count authored items missing from the mix",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Joining a span-owned blend by role can make every member of the blend unplayable",
+   "where": "apps/playground/src/blits/blend.ts:151 (withVoice)",
+   "severity": "medium",
+   "scenario": "Start with a playing blend of finite key voices inside a together span and a spring voice outside it. Give the spring the blend's role in the voice editor. withVoice copies the lead's owner to the spring and accepts it because capture, shared marks, and anchors pass their checks. A span cannot fit the spring, so cueMembers then omits the whole blend. The role edit should refuse the incompatible join and keep the current blend playing.",
+   "size": "function",
+   "cause": "implicit blend reparenting skips span child validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Joining a blend moves the joining voice to a new owner, stranding a sibling-scoped anchor that waits on it",
+   "where": "apps/playground/src/blits/blend.ts:151 (withVoice)",
+   "severity": "medium",
+   "scenario": "Put the first voice of a role inside an owner and leave a second voice of that role at the top level. Give a third top-level voice a plain-name start anchor to the second. Activating the blend copies the first voice's owner to the second, so the third voice's sibling-scoped query can no longer find it. The same happens when editing the second voice's role to join an already active blend. Group moves already refuse edits that lose an existing anchor target.",
+   "size": "line",
+   "cause": "owner synchronization checks cycles but skips target loss",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A wire to a host mark passes the editor's check but fails the engine's cue check",
+   "where": "apps/playground/src/blits/wire.ts:82 (queryForMark), apps/playground/src/blits/wire.ts:107 (placed)",
+   "severity": "medium",
+   "scenario": "Cue Lead first with a start anchor waiting on Follower. Announce a host mark named Lead and drag it onto Follower's start. wired saves a first-resolver query and the editor's cycle check treats the announcement as the answer. During cueing, checkPlacement follows the already cued Lead for first/last checks even though its matching announcement was registered earlier, finds the cycle, and rejects Follower. The wire should cue and start Follower from the selected announcement. The existing wire test for this sequence checks only the saved query.",
+   "fix": [
+    "src/engine/time/check.ts"
+   ],
+   "size": "function",
+   "cause": "engine cycle preflight omits announcements from first/last candidate ordering",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Editing a group's tags or marks can leave an existing anchor that refers to them unresolved",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Give a group named Intro a custom mark named peak and anchor a sibling with `{\"start\":{\"of\":\"Intro\",\"mark\":\"peak\"}}`. Remove peak in the group panel. The edit skips the dependency checks and leaves the sibling waiting for a mark that no longer exists, even though deleting Intro itself would be refused. Removing the group's only matching tag strands a tag-based anchor the same way.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "dependency validation only runs for owner, name, and score changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D107",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Group edits can place an aperiodic function voice inside a span, which cannot play it",
+   "where": "apps/playground/src/blits/groupEdits.ts:112 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Create a function patch with period 0 and put it in an otherwise empty span through the owner menu. The move is offered and accepted, but a period of 0 remains endless even when the loop is reduced to one pass. The engine refuses the span child and the voice disappears from playback. Converting a plain owner that already holds this voice also fails to catch the endless child in `spanFault` at line 33.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "span eligibility assumes non-motion patches have a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D108",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Setting a group's anchor in the panel accepts a wait that wiring later refuses",
+   "where": "apps/playground/src/blits/groupEdits.ts:149 (setGroup)",
+   "severity": "medium",
+   "scenario": "Create sibling groups A and B and anchor A's start with B. With the JSON anchor field, set B's start to `{\"start\":{\"with\":\"A\"}}`. The edit commits a cycle. During the rebuild blits refuses the second group at cue, leaving the first pending on a group that never cues. The diagram refuses the same edit before committing it, while `setGroup` skips that check on an anchor-only edit.",
+   "size": "function",
+   "cause": "dependency validation skips anchor-only writes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D111",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The letter limit still segments and allocates for the whole of a large paste before truncating",
+   "where": "apps/playground/src/blits/edit.ts:42 (lettersOf)",
+   "severity": "low",
+   "scenario": "Paste a large text selection into the letters stage and commit it. `lettersIn` materializes an array of every grapheme before the editor slices off all but the first 200. Opening a composition with oversized stage text does the same work before rejecting it at load.ts:211. Both paths can stop segmenting as soon as they have enough graphemes to decide the result.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "letter limits checked after eager segmentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D112",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Adding an empty group can break a working last-match anchor",
+   "where": "apps/playground/src/blits/groupEdits.ts:67 (addGroup)",
+   "severity": "medium",
+   "scenario": "Give a top-level source voice a custom mark named peak and anchor a second top-level voice to it with `{\"start\":{\"of\":{\"resolver\":\"last\"},\"mark\":\"peak\"}}`. Add an empty top-level owner. It cues after the voices and becomes the last match, but has no peak, so the anchored voice loses its start. Adding the group should protect the working anchor, as the other group tree edits do.",
+   "size": "function",
+   "cause": "group creation bypasses the anchor-loss check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D113",
+    "sightings": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1809,7 +2221,7 @@
   ]
  },
  "lines": 528,
- "reviewAt": "5fc5d1c84ac6538d868b3aed281a48f2512a497b",
+ "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
  "fixMoves": [
   {
    "run": 67,
@@ -1817,6 +2229,24 @@
    "from": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
    "to": "5fc5d1c84ac6538d868b3aed281a48f2512a497b",
    "changed": true
+  },
+  {
+   "run": 181,
+   "after": 3,
+   "from": "5fc5d1c84ac6538d868b3aed281a48f2512a497b",
+   "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "changed": false
   }
  ]
 }
