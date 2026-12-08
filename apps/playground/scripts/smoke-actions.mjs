@@ -16,7 +16,7 @@ export async function actions(browser, origin, shots) {
     await page.getByLabel('ramp or mute over, ms').fill('300');
     await page.getByRole('button', { name: 'mute' }).click();
     await page.waitForTimeout(800);
-    const rest = await page.getByText(/^subject 0 (at rest|moving)$/).textContent();
+    const rest = await page.getByText(/^subject 0 (at rest|away from rest)$/).textContent();
     if (rest !== 'subject 0 at rest') errors.push(`after a mute over 300 ms, "${rest}"`);
 
     await page.getByRole('tab', { name: 'Voice' }).click();
