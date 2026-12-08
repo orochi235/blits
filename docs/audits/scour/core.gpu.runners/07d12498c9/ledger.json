@@ -1,0 +1,305 @@
+{
+ "area": "core.gpu.runners",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/gpu/runners/keys-pack.ts",
+  "src/gpu/runners/keys.ts",
+  "src/gpu/runners/motion.ts",
+  "src/gpu/runners/wave.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.37401840000000003,
+   "minutes": 1.6975,
+   "at": "2026-12-07T02:57:07.068Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.35670080000000004,
+   "minutes": 2.652966666666667,
+   "at": "2026-12-07T02:59:46.856Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1833232,
+   "minutes": 1.4514999999999998,
+   "at": "2026-12-07T03:01:14.702Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Keyframe packing can reverse the direction of a near-half-turn angle segment",
+   "where": "src/gpu/runners/keys-pack.ts:60 (keysPack)",
+   "severity": "medium",
+   "scenario": "On an angle channel with a 360-degree turn, key a segment from 0 to 179.999999 degrees. The CPU takes the positive short way and reads about +90 degrees halfway through. Packing rounds the second stop to 180, so the GPU's short-way lerp takes the negative half-turn and reads −90 degrees. Moving the sample time by one f32 step does not resolve the disagreement.",
+   "fix": [
+    "src/gpu/runners/keys.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "shortest-path selection after rounding stop values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A large piecewise-linear easing throws while packing a keys patch",
+   "where": "src/gpu/runners/keys-pack.ts:53 (keysPack)",
+   "severity": "low",
+   "scenario": "Give a two-stop scalar keys patch a piecewise-linear easing sampled at 150,000 points. The CPU builds and evaluates it, and the GPU data would take about 1.2 MB. Appending the curve tail spreads about 300,000 numbers into a single push call, which exceeds V8's argument limit and throws during GPU eligibility. The packer should append the data without a variadic call or leave the patch on the CPU.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Stock runner caches retain generated code for every mix layout ever used",
+   "where": "src/gpu/runners/keys.ts:74 (keysRunner)",
+   "severity": "medium",
+   "scenario": "An editor repeatedly opens and closes generated mixes whose tracks use distinct channel names. Each set leaves its runner, generated WGSL, and write names in the module-wide strong cache after the mix closes. Wave and motion runners use the same cache. Keys also retains one signature per distinct channel interpolation definition in its own permanent map, so editing an angle channel's turn repeatedly adds entries even with fixed write names.",
+   "fix": [
+    "src/gpu/runner.ts",
+    "src/gpu/runners/wave.ts",
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "design",
+   "cause": "permanent interning of caller-defined runner keys and signatures",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Large keys patches can round a curve offset to the wrong float in the buffer",
+   "where": "src/gpu/runners/keys-pack.ts:52 (keysPack)",
+   "severity": "low",
+   "scenario": "Pack one scalar track with 2,396,747 stops and a piecewise-linear easing only on the second stop. Its curve head starts at float 11 and its tail starts at 16,777,232. The relative offset 16,777,221 rounds to 16,777,220 in the packed f32 buffer. The shader then starts the curve one float early and treats the final stop's value as the first curve coordinate. The payload fits a 128 MiB storage binding.",
+   "size": "function",
+   "cause": "integer buffer offset stored in f32",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A nearly critically damped spring can pack identical overdamped roots",
+   "where": "src/gpu/runners/motion.ts:73 (motionPack)",
+   "severity": "low",
+   "scenario": "Cue a spring from 1 to 0 with stiffness and mass both 1 and damping 2.0000000000000004. The CPU selects the overdamped law with distinct roots near −1 and evaluates a finite stretch. Both roots round to −1 in the upload, so the GPU's overdamped solver divides by zero when it subtracts them. The packer can decline this law when its packed constants collapse.",
+   "size": "function",
+   "cause": "distinct overdamped roots rounded to the same f32",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Rounding a wave's start phase can flip its initial square-wave value",
+   "where": "src/gpu/runners/wave.ts:36 (wavePack)",
+   "severity": "low",
+   "scenario": "Cue a square wave on a scalar sum channel with depth 1, one cycle, and starting phase 0.499999999. At the first frame, the CPU returns +1. The packed starting phase rounds to 0.5, so the GPU returns −1 at voice phase zero. A one-f32-step change around voice phase zero still leaves the CPU on the positive half of the wave.",
+   "size": "function",
+   "cause": "starting phase rounded across a discontinuity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A short keyframe ramp can be lost when its stop phases round to the same float",
+   "where": "src/gpu/runners/keys-pack.ts:60 (keysPack)",
+   "severity": "low",
+   "scenario": "A numeric track has stops at phases 0, 0.49999999, 0.50000001, and 1 with values 0, 0, 100, and 100 and linear interpolation. At phase 0.5 the CPU returns 50. Both interior phases pack to 0.5, so the GPU search selects the first and returns 0. The original ramp is continuous, so this loses an entire interpolation segment.",
+   "size": "function",
+   "cause": "distinct stop phases collapse during packing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Equivalent vector kits make stock keyframe interpolation fall back to the CPU",
+   "where": "src/gpu/runners/keys-pack.ts:34 (keysPack)",
+   "severity": "medium",
+   "scenario": "A library creates a two-stop patch against a kit with `vec(2, sum())` and the host cues it against a separately constructed `vec(2, sum())` of the same kind. Cue accepts the compatible kits and both lerps perform the same arithmetic. Each vector constructor creates its own lerp closure, so the packer reports that the track interpolates by its own lerp and leaves the channel on the CPU.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "equivalent stock lerps compared by closure identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A stock tween from another copy of the same release loses GPU eligibility",
+   "where": "src/gpu/runners/motion.ts:69 (motionPack)",
+   "severity": "low",
+   "scenario": "A dependency with its own copy of blits hands the host a tween made with the default easing. The host recognizes the tween through the shared motion symbol, then asks its own easing registry for the dependency copy's curve closure. The local registry has no entry, so the GPU rejects the tween as function-eased even though the default curve has a GPU representation.",
+   "fix": [
+    "src/values/motion/easing/easing.ts"
+   ],
+   "size": "function",
+   "cause": "curve metadata is local to the module instance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Large cycle counts erase a wave's starting phase on the GPU",
+   "where": "src/gpu/runners/wave.ts:20 (runnerFor)",
+   "severity": "low",
+   "scenario": "A sine wave with depth 1, cycles 16777216, and starting phase 0.25 is read halfway through its pass. The CPU takes the fractional part of 8388608.25 and returns 1. The shader's f32 addition rounds to 8388608 before taking the fractional part and returns 0, even though the input pass phase of 0.5 was exact.",
+   "size": "function",
+   "cause": "adding the starting offset before reducing the cycle position",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Packing can overflow finite values before a weight scales them down",
+   "where": "src/gpu/runners/keys-pack.ts:60 (keysPack)",
+   "severity": "low",
+   "scenario": "A constant keyframe on a sum channel contributes 1e40 with a voice weight of 1e-10. The CPU folds it to the finite, f32-representable result 1e30. The packer converts the stop to infinity before the kernel multiplies by the weight, so the channel cannot produce the CPU result. A square wave with depth 1e40 at its positive plateau and the same weight overflows the same way.",
+   "fix": [
+    "src/gpu/runners/wave.ts"
+   ],
+   "size": "function",
+   "cause": "finite inputs narrowed to f32 without checking for overflow",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Rounding a stop phase during packing can make a sharp keyframe transition occur early on the GPU.",
+   "where": "src/gpu/runners/keys-pack.ts:60 (keysPack)",
+   "severity": "low",
+   "scenario": "Give a scalar track stops at 0, 0.50000001, and 0.50000002 with values 0, 0, and 1. At phase 0.5 the CPU is still on the flat segment at 0, but both later stops round to 0.5 in the buffer, so the GPU takes the last stop and returns 1.",
+   "size": "function",
+   "cause": "narrowing stop phases without detecting distinct stops that collapse",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 270
+}
