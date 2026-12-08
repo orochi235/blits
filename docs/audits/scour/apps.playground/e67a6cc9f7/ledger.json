@@ -1,0 +1,171 @@
+{
+ "area": "apps.playground",
+ "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+ "files": [
+  "apps/playground/src/Playground.tsx",
+  "apps/playground/src/icons.gen.ts",
+  "apps/playground/src/main.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0584404,
+   "minutes": 0.5524166666666667,
+   "at": "2026-12-07T00:00:08.909Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.10947720000000001,
+   "minutes": 0.6662333333333333,
+   "at": "2026-12-07T00:00:49.055Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.085864,
+   "minutes": 0.5794166666666667,
+   "at": "2026-12-07T00:01:23.935Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1153748,
+   "minutes": 0.7662833333333333,
+   "at": "2026-12-07T00:02:10.009Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.08361600000000001,
+   "minutes": 0.65055,
+   "at": "2026-12-07T00:02:49.196Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed Oswald download raises an unhandled promise rejection",
+   "where": "apps/playground/src/Playground.tsx:17 (Playground)",
+   "severity": "medium",
+   "scenario": "A browser fails to download Oswald, for example on a flaky connection. The finally callback allows the app to render with fallback glyphs, but the promise returned by finally still rejects and reaches the window as an unhandled rejection. The fallback path should handle the font failure.",
+   "fix": [
+    "apps/playground/src/Playground.tsx"
+   ],
+   "size": "line",
+   "cause": "finally preserves the rejection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A slow diagram font download blocks the entire playground",
+   "where": "apps/playground/src/Playground.tsx:26 (Playground)",
+   "severity": "low",
+   "scenario": "Open the playground with an empty font cache on a slow connection. While Oswald is loading, the page renders no playground controls, editor, or stage. Only drawing the diagram's Oswald glyphs needs to wait for the font.",
+   "fix": [
+    "apps/playground/src/Playground.tsx",
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "font readiness gates the entire app",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The standalone playground opens the debug panel for `?panel=off`",
+   "where": "apps/playground/src/main.tsx:5 (module initialization)",
+   "severity": "low",
+   "scenario": "Visit the standalone playground with `?panel=off`, the site's documented URL for turning the panel off. The parameter is present, so the standalone entry point mounts the panel instead.",
+   "fix": [
+    "apps/playground/src/main.tsx"
+   ],
+   "size": "line",
+   "cause": "the condition ignores the parameter value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A failed panel import leaves the requested debug panel absent without feedback",
+   "where": "apps/playground/src/main.tsx:6 (entry point)",
+   "severity": "low",
+   "scenario": "Open the playground with ?panel and the browser fails to fetch the lazy panel chunk, for example after a deployment removes the chunk referenced by a cached entry script → the playground renders without the debug panel and the import raises unhandledrejection. The playground should handle the failure and surface that the requested panel could not load.",
+   "fix": [
+    "apps/playground/src/main.tsx"
+   ],
+   "size": "function",
+   "cause": "unhandled dynamic import rejection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 43
+}
