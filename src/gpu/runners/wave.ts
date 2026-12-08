@@ -17,7 +17,7 @@ function runnerFor(channels: ChannelLookup, writes: readonly string[]): Runner {
   return cachedRunner(channels, `wave:${writes.join(',')}`, () => ({
     helpers: HELPERS,
     wgsl: [
-      'let unit = blits_wave_at(values[base], phase * values[base + 1u] + values[base + 2u]);',
+      'let unit = blits_wave_at(values[base], fract(phase * values[base + 1u]) + values[base + 2u]);',
       ...writes.map(
         (n, k) => `out.${n} = values[base + ${4 + 2 * k}u] + values[base + ${3 + 2 * k}u] * unit;`,
       ),
@@ -31,13 +31,20 @@ function runnerFor(channels: ChannelLookup, writes: readonly string[]): Runner {
 export function wavePack(patch: object, channels: ChannelLookup): Packed | undefined {
   const plan = wavePlanOf(patch);
   if (plan === undefined) return undefined;
-  return {
-    runner: runnerFor(channels, plan.writes),
-    values: Float32Array.from([
-      SHAPES[plan.shape],
-      plan.cycles,
-      plan.start,
-      ...plan.writes.flatMap((_, k) => [plan.depths[k] as number, plan.rests[k] as number]),
-    ]),
-  };
+  const start = plan.start - Math.floor(plan.start);
+  const packed = Math.fround(start);
+  if (plan.shape === 'square' || plan.shape === 'saw') {
+    const half = (u: number) => u - Math.floor(u) >= 0.5;
+    if (half(start) !== half(packed))
+      return { why: 'its initial phase rounds across a wave discontinuity' };
+  }
+  const values = Float32Array.from([
+    SHAPES[plan.shape],
+    plan.cycles,
+    packed,
+    ...plan.writes.flatMap((_, k) => [plan.depths[k] as number, plan.rests[k] as number]),
+  ]);
+  for (const value of values)
+    if (!Number.isFinite(value)) return { why: 'its wave values exceed the finite f32 range' };
+  return { runner: runnerFor(channels, plan.writes), values };
 }

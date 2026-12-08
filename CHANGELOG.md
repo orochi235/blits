@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU keyframes preserve angle direction, long easings, and equivalent stock kits. The CPU takes over when a packed stop, spring, or wave loses essential precision, and large wave cycles retain their starting phase.
+
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 
 - Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.

@@ -1,4 +1,4 @@
-import { numericOf } from '../../engine/fold/channels.js';
+import { hasStockLerp, numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
 import { extremeOf } from '../../values/color/extremes.js';
@@ -31,6 +31,10 @@ export interface ChannelCode {
   readonly roleTurn?: string;
   /** A keys segment carries its hue direction in addition to the stop value. */
   readonly keyHue?: 'free' | 'held';
+  /** The full turn deciding each angle segment's direction before its stops are packed. */
+  readonly keyTurn?: number;
+  /** Whether the constructor vouched for this interpolation function. */
+  readonly stockLerp?: boolean;
   /**
    * The channel's `lerp` where its axes do not interpolate apart, as a hue's do not: a WGSL
    * expression of `x` and `y`, each `array<f32, input>`, and `u`. Takes the place of `lerp`.
@@ -103,7 +107,9 @@ export function codeFor(channel: Channel<unknown>): ChannelCode | { why: string 
   return {
     ...code,
     ...(channel.bounds === undefined ? {} : { bounds: channel.bounds }),
-    ...(code.lerp === undefined && code.lerpAll === undefined ? {} : { source: channel.lerp }),
+    ...(code.lerp === undefined && code.lerpAll === undefined
+      ? {}
+      : { source: channel.lerp, stockLerp: hasStockLerp(channel) }),
   };
 }
 
@@ -148,6 +154,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
       fold: `acc[0] = acc[0] + blits_short_way(v[0], ${t}) * w;`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
       roleTurn: t,
+      keyTurn: n.turn,
     };
   }
   if (n?.turns !== undefined) {
@@ -163,6 +170,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
       fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
       roleTurn: t,
+      keyTurn: t0,
     };
   }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {

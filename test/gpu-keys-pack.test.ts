@@ -4,7 +4,7 @@ import { eligibility } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { packOf } from '../src/gpu/runner.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
-import { type Channel, keys, kit, last, mix, sum, vec } from '../src/index.js';
+import { type Channel, keys, kit, last, mix, spring, sum, tween, vec, wave } from '../src/index.js';
 
 type O = { v: number; p: number[]; s: string };
 const v = sum();
@@ -134,4 +134,64 @@ describe('a keys voice from the current pose', () => {
       "it starts from the subject's current pose",
     ]);
   });
+});
+
+it('packs independently constructed stock vector lerps but refuses an overridden lerp', () => {
+  const local = vec(2, sum());
+  const specs = [
+    { at: 0, delta: { p: [1, 2] } },
+    { at: 1, delta: { p: [3, 4] } },
+  ];
+  expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toHaveProperty('values');
+  local.lerp = (a) => a;
+  expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toEqual({
+    why: 'p interpolates by its own lerp',
+  });
+});
+
+it.each([
+  [0.49999999, 0.50000001],
+  [0.50000001, 0.50000002],
+])('refuses a track whose distinct stop phases collapse (%s, %s)', (a, b) => {
+  const k = keys<unknown, O>(1000, [
+    { at: 0, delta: { v: 0 } },
+    { at: a, delta: { v: 0 } },
+    { at: b, delta: { v: 100 } },
+    { at: 1, delta: { v: 100 } },
+  ]);
+  expect(pack(k)).toEqual({ why: 'distinct stop phases round to the same f32' });
+});
+
+it('keeps stops and wave depths that exceed f32 on the CPU', () => {
+  expect(pack(keys<unknown, O>(1000, [{ at: 0, delta: { v: 1e40 } }]))).toEqual({
+    why: 'a stop holds a value outside the finite f32 range',
+  });
+  expect(pack(wave<unknown, O>(1000, { shape: 'square', depth: { v: 1e40 } }))).toEqual({
+    why: 'its wave values exceed the finite f32 range',
+  });
+});
+
+it('refuses a square wave whose initial phase rounds across its discontinuity', () => {
+  const p = wave<unknown, O>(1000, { shape: 'square', phase: 0.499999999, depth: { v: 1 } });
+  expect(pack(p)).toEqual({ why: 'its initial phase rounds across a wave discontinuity' });
+});
+
+it('declines the overdamped spring whose packed roots coincide', () => {
+  const p = spring<unknown, O>('v', {
+    from: 1,
+    to: 0,
+    stiffness: 1,
+    mass: 1,
+    damping: 2.0000000000000004,
+  });
+  expect(pack(p)).toEqual({ why: 'its overdamped roots round to the same f32' });
+});
+
+it('packs a tween eased by a stock curve from another module instance', async () => {
+  const path = '../src/values/motion/easing/easing.js?copy';
+  const other = (await import(
+    /* @vite-ignore */ path
+  )) as typeof import('../src/values/motion/easing/easing.js');
+  const p = tween<unknown, O>('v', { from: 0, to: 1, ms: 200, ease: other.curve('ease') });
+  expect(pack(p)).toHaveProperty('values');
 });

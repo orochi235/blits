@@ -1,5 +1,5 @@
 import { curveData } from '../../values/motion/easing/easing.js';
-import { BOUND, COAST, EASED, REFLECT, SPEED } from '../../values/motion/laws/closed.js';
+import { BOUND, COAST, EASED, OVER, REFLECT, SPEED } from '../../values/motion/laws/closed.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND } from '../anchors.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
@@ -70,6 +70,8 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
     return {
       why: `it glides inside bounds on ${axes} axes, and the GPU carries the branches of ${BOUND_AXES} at most`,
     };
+  if (form === OVER && Math.fround(law[2] as number) === Math.fround(law[3] as number))
+    return { why: 'its overdamped roots round to the same f32' };
   let curve: readonly number[] = [];
   if (form === EASED) {
     const data = curveData(motions.ease);

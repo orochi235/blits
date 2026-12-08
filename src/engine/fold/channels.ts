@@ -128,6 +128,13 @@ keepsEnds(lerpNumber);
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
 export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
   numerics.set(channel, numeric);
+  stockLerps.set(channel, channel.lerp);
+}
+
+const stockLerps = shared<object, Channel<unknown>['lerp']>('numeric-lerp@1');
+
+export function hasStockLerp(channel: Channel<unknown>): boolean {
+  return stockLerps.get(channel) === channel.lerp;
 }
 
 const widths = shared<object, number>('width@1');
@@ -220,7 +227,7 @@ function numberChannel(
     scale,
     lerp: lerpNumber,
   };
-  numerics.set(channel, { op, axes: 1 });
+  vouch(channel, { op, axes: 1 });
   return channel;
 }
 

@@ -34,8 +34,9 @@ type Cue = {
 };
 
 const make = (cues: Cue[], engine: typeof mixer, subjects: C[]) => {
-  const k = kit<P>({ s: sum(), m: mul(), x: max(), p: vec(3, sum()), a: angle() });
-  const m = mix<C, P>(k, { engine, name: 'keys' });
+  const makeKit = () => kit<P>({ s: sum(), m: mul(), x: max(), p: vec(3, sum()), a: angle() });
+  const k = makeKit();
+  const m = mix<C, P>(makeKit(), { engine, name: 'keys' });
   m.sync(0);
   for (const c of cues)
     m.cue({
@@ -173,3 +174,39 @@ test('keys: a role of two keys voices', (d) =>
   ]));
 
 test('keys: past the end, not looped', (d) => agree(d, [{ stops: MIXED, loop: false }]));
+
+test('keys: an almost half-turn keeps its authored direction before and at the endpoint', (d) =>
+  agree(d, [
+    {
+      stops: [
+        { at: 0, delta: { a: 0 } },
+        { at: 0.5, delta: { a: Math.PI - 1e-8 } },
+        { at: 1, delta: { a: 0 } },
+      ],
+      opts: { ease: 'linear' },
+    },
+  ]));
+
+test('keys: a long piecewise-linear easing after a large stop list', async (d) => {
+  const k = kit<{ s: number }>({ s: sum() });
+  const subjects = [{}];
+  const points = new Array<number>(150_000).fill(0.5);
+  points[0] = 0;
+  points[points.length - 1] = 1;
+  const stops: Keyframe<{ s: number }>[] = Array.from({ length: 10_000 }, (_, index) => ({
+    at: index / 9999,
+    delta: { s: index === 0 ? 0 : 1 },
+  }));
+  (stops[1] as Keyframe<{ s: number }>).ease = { linear: points };
+  const m = mix<object, { s: number }>(k, { engine: gpu({ device: d }), name: 'long-easing' });
+  m.sync(0);
+  m.cue({ patch: keys(9999, stops), subjects });
+  const side = gpuOf(m);
+  side.subjects(subjects, () => ({}));
+  await side.ready;
+  m.sync(0.5);
+  const channel = side.channel('s');
+  if (channel === null) throw new Error('the long keys track is not on the GPU');
+  const result = await readBack(d, channel.buffer, channel.offset, 4);
+  close(result[0] as number, 0.5, 'sample within the prepared long easing');
+});
