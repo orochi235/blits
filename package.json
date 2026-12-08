@@ -58,6 +58,7 @@
     "build": "tsc -b",
     "test": "vitest run",
     "test:gpu": "node test/gpu/run.mjs",
+    "test:hardening": "BLITS_HARDENING=1 vitest run",
     "test:watch": "vitest",
     "test:general": "BLITS_LANES=off vitest run",
     "test:bundles": "npm run build && node test/bundle-guard.mjs",

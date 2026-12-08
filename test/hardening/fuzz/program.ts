@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { kit, mul, sum } from '../../src/engine/fold/channels.js';
-import { mix } from '../../src/engine/mix/mixer.js';
-import { slew } from '../../src/engine/mix/signals/follow.js';
-import type { Handle, Mark, Mix, MixOptions, VoiceSpec } from '../../src/types.js';
-import { keys, patch } from '../../src/values/motion/patch.js';
+import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { slew } from '../../../src/engine/mix/signals/follow.js';
+import type { Handle, Mark, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;

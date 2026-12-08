@@ -188,6 +188,7 @@ Zero runtime dependencies, ESM only, types included.
 npm install
 npm run check          # lint, typecheck, test
 npm run test:general   # the tests again with lanes off
+npm run test:hardening # seeded fuzz and property sweeps (test/hardening), on demand only
 ```
 
 A lane is a channel the mix computes for every subject at once, and the general path is the same

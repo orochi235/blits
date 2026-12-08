@@ -1,6 +1,6 @@
 // Seek-replay fuzz: plays a program straight through, then checks a seek back and playing on, a
 // seek by mix time, and reads back and ahead against what each frame showed.
-import type { Mix } from '../../src/types.js';
+import type { Mix } from '../../../src/types.js';
 import { apply, build, type Env, vecVoices } from './replay-env.js';
 import { type Mode, type Part, type Pose, type Program, SUBJ } from './replay-program.js';
 

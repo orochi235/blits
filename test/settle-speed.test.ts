@@ -1,70 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { kit, sum, vec } from '../src/engine/fold/channels.js';
+import { kit } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { affine } from '../src/values/geometry/affine.js';
 import { glide, spring } from '../src/values/motion/motion.js';
-import { rng } from './fuzz/rng.js';
-
-interface Pose {
-  x: number;
-  p: number[];
-}
-const K = kit<Pose>({ x: sum(), p: vec(2, sum()) });
-interface Part {
-  id: string;
-}
-type Read = { value: number[]; velocity: number[] };
+import { type Part, type Pose, runCoast as run } from './landing.js';
 
 /** Where a coast released at `x0` moving at `v0` stands `t` s on, with friction's time constant `tau`. */
 const coastAt = (x0: number[], v0: number[], tau: number, t: number) =>
   x0.map((x, i) => x + (v0[i] as number) * tau * (1 - Math.exp(-t / tau)));
-
-/**
- * A coast of `tau` s cued on two axes from `x0` at `v0` with `settleOn: 'speed'`, read every
- * `step` ms until its handle reads landed: each frame's value and velocity, and the frame it landed.
- */
-function run(
-  x0: number[],
-  v0: number[],
-  tau: number,
-  settle: number,
-  settleBy: 'axis' | 'length',
-  step: number,
-  as: 'spring' | 'glide',
-) {
-  const m = mix<Part, Pose>(K);
-  const s =
-    as === 'spring'
-      ? spring<Part, Pose, number[]>('p', {
-          from: x0,
-          to: x0,
-          velocity: v0,
-          stiffness: 0,
-          damping: 1 / tau,
-          settle,
-          settleBy,
-          settleOn: 'speed',
-        })
-      : glide<Part, Pose, number[]>('p', {
-          from: x0,
-          velocity: v0,
-          ms: tau * 1000,
-          settle,
-          settleBy,
-          settleOn: 'speed',
-        });
-  const h = m.cue({ patch: s });
-  const a = { id: 'a' };
-  const frames: { t: number; read: Read }[] = [];
-  let landedAt = Number.NaN;
-  for (let t = 0; t < 600_000 && Number.isNaN(landedAt); t += step) {
-    m.sync(t);
-    m.probe(a);
-    frames.push({ t, read: s.read(a) as Read });
-    if (h.landed) landedAt = t;
-  }
-  return { frames, landedAt };
-}
 
 describe("settleOn: 'speed'", () => {
   it('lands a coast the first frame its speed as one length is within settle, where the coast stood then', () => {
@@ -99,46 +42,6 @@ describe("settleOn: 'speed'", () => {
     expect(mid?.read.value[1]).toBeCloseTo(1 * 2 * (1 - 0.5 / 1), 9);
     expect(mid?.read.velocity[0]).toBeGreaterThan(0.5);
     expect(slowStops).toBeLessThan(2);
-  });
-
-  it('agrees with the coast it stops, at random speeds, time constants, settles and frame rates', () => {
-    const r = rng(0x5e771e);
-    for (let n = 0; n < 60; n++) {
-      const v0 = [(r.f() - 0.5) * 2000, (r.f() - 0.5) * 2000];
-      const x0 = [(r.f() - 0.5) * 100, (r.f() - 0.5) * 100];
-      const tau = 0.05 + r.f() * 4;
-      const settle = 10 ** (-3 + r.f() * 3);
-      const settleBy = r.pick(['axis', 'length'] as const);
-      const step = 4 + r.i(30);
-      const { frames, landedAt } = run(
-        x0,
-        v0,
-        tau,
-        settle,
-        settleBy,
-        step,
-        r.pick(['spring', 'glide'] as const),
-      );
-      const slow = (v: number[]) =>
-        settleBy === 'length'
-          ? Math.hypot(...v) <= settle
-          : v.every((vi) => Math.abs(vi) <= settle);
-      // The frame it lands is the first whose coast is that slow.
-      const first = frames.find((f) => {
-        const e = Math.exp(-f.t / 1000 / tau);
-        return slow(v0.map((vi) => vi * e));
-      });
-      expect(landedAt, `case ${n}`).toBe(first?.t);
-      // And it never moves past where it stops, or back.
-      const end = (frames[frames.length - 1] as { read: Read }).read.value;
-      for (let i = 0; i < 2; i++) {
-        const dir = Math.sign(v0[i] as number);
-        for (const f of frames)
-          expect(((end[i] as number) - (f.read.value[i] as number)) * dir).toBeGreaterThanOrEqual(
-            -1e-9,
-          );
-      }
-    }
   });
 
   it('says so in its spec, and refuses what is no coast', () => {

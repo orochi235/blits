@@ -1,5 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+// `npm run test:hardening` runs the seeded fuzz and property sweeps in test/hardening alone; every
+// other run leaves them out.
+const hardening = process.env.BLITS_HARDENING === '1';
 
 export default defineConfig({
   // The engine is not a workspace member, so a package testing against it reads its source.
@@ -25,14 +29,17 @@ export default defineConfig({
     // For the tests that check a mix nobody holds is collected.
     execArgv: ['--expose-gc'],
     setupFiles: ['test/setup.ts'],
-    include: [
-      'test/**/*.test.ts',
-      'packages/*/test/**/*.test.ts',
-      'apps/playground/test/**/*.test.ts',
-      'apps/devtools/test/**/*.test.ts',
-      'apps/stress/test/**/*.test.ts',
-      'apps/fireworks/test/**/*.test.ts',
-      'site/src/**/*.test.ts',
-    ],
+    include: hardening
+      ? ['test/hardening/**/*.test.ts']
+      : [
+          'test/**/*.test.ts',
+          'packages/*/test/**/*.test.ts',
+          'apps/playground/test/**/*.test.ts',
+          'apps/devtools/test/**/*.test.ts',
+          'apps/stress/test/**/*.test.ts',
+          'apps/fireworks/test/**/*.test.ts',
+          'site/src/**/*.test.ts',
+        ],
+    exclude: hardening ? configDefaults.exclude : [...configDefaults.exclude, 'test/hardening/**'],
   },
 });

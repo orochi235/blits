@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { kit, last, max, mul, sum, vec } from '../../src/engine/fold/channels.js';
-import { mix } from '../../src/engine/mix/mixer.js';
-import { slew } from '../../src/engine/mix/signals/follow.js';
-import { level } from '../../src/engine/mix/signals/signals.js';
+import { kit, last, max, mul, sum, vec } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { slew } from '../../../src/engine/mix/signals/follow.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import type {
   Channel,
   Columns,
@@ -12,12 +12,12 @@ import type {
   Mix,
   Patch,
   VoiceSpec,
-} from '../../src/types.js';
-import { color } from '../../src/values/color/color.js';
-import { angle, quat } from '../../src/values/geometry/rotation.js';
-import { wave } from '../../src/values/motion/easing/wave.js';
-import { spring, tween } from '../../src/values/motion/motion.js';
-import { keys, patch } from '../../src/values/motion/patch.js';
+} from '../../../src/types.js';
+import { color } from '../../../src/values/color/color.js';
+import { angle, quat } from '../../../src/values/geometry/rotation.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
+import { spring, tween } from '../../../src/values/motion/motion.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 export interface Pose {
   gain: number;
