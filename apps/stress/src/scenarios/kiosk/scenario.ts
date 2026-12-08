@@ -52,7 +52,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   const host = (f: number) => f * FRAME_MS + hostGap;
 
   function show(f: number, pattern: number): void {
-    current?.fade();
+    current?.fade({ at: host(f) });
     current = m.cue({
       patch: (shows[pattern] as Loop).patch,
       subjects: tiles,
