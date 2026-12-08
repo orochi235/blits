@@ -1,5 +1,13 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { type AstNode, childrenOf, freeReferences, isAst, parseExpression } from './ast';
+import {
+  type AstNode,
+  childrenOf,
+  flatCode,
+  freeReferences,
+  isAst,
+  parseExpression,
+  unwrapped,
+} from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
@@ -59,6 +67,7 @@ const GLOBALS = new Set([
   'isNaN',
   'parseFloat',
   'parseInt',
+  'structuredClone',
   'undefined',
 ]);
 const OPS = new Set(['input', 'gate', 'lag', 'around', 'peak', 'share', 'slew']);
@@ -68,14 +77,10 @@ export const STEPS = ['stagger', 'target', 'weight'] as const;
 const MAX_LABEL = 28;
 
 const clip = (s: string) => {
-  const flat = s.replace(/\s+/g, ' ').trim();
+  const flat = flatCode(s);
   return flat.length > MAX_LABEL ? `${flat.slice(0, MAX_LABEL - 1)}…` : flat;
 };
 const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
-
-/** `n` without the parentheses around it. */
-const unwrapped = (n: AstNode): AstNode =>
-  n.type === 'ParenthesizedExpression' && isAst(n.expression) ? unwrapped(n.expression) : n;
 
 function calleeOf(n: AstNode): AstNode | null {
   if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
@@ -83,16 +88,30 @@ function calleeOf(n: AstNode): AstNode | null {
   return callee.type === 'Identifier' ? callee : null;
 }
 
-function levelNameOf(n: AstNode): string | null {
-  const [first] = n.arguments as AstNode[];
-  if (first === undefined) return null;
-  const arg = unwrapped(first);
+/** Recognize a name written as a string, with optional parentheses or concatenation. */
+function staticName(n: AstNode): string | null {
+  const arg = unwrapped(n);
   if (arg.type === 'Literal' && typeof arg.value === 'string') return arg.value;
   if (arg.type === 'TemplateLiteral') {
     const [text, ...rest] = arg.quasis as (AstNode & { value: { cooked: string | null } })[];
     if (rest.length === 0) return text?.value.cooked ?? null;
   }
+  if (
+    arg.type === 'BinaryExpression' &&
+    arg.operator === '+' &&
+    isAst(arg.left) &&
+    isAst(arg.right)
+  ) {
+    const left = staticName(arg.left);
+    const right = staticName(arg.right);
+    if (left !== null && right !== null) return left + right;
+  }
   return null;
+}
+
+function levelNameOf(n: AstNode): string | null {
+  const [first] = n.arguments as AstNode[];
+  return first === undefined ? null : staticName(first);
 }
 
 function argText(n: AstNode, code: string): string {

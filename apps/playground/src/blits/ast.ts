@@ -1,4 +1,4 @@
-import { parse } from 'acorn';
+import { parse, tokenizer } from 'acorn';
 
 /** A node of acorn's syntax tree, read loosely. */
 export type AstNode = { type: string; start: number; end: number; [k: string]: unknown };
@@ -29,8 +29,31 @@ export function parseExpression(code: string): { root: AstNode; source: string }
   }
 }
 
+/** Unwrap parentheses that acorn retains for source offsets. */
+export function unwrapped(n: AstNode): AstNode {
+  while (n.type === 'ParenthesizedExpression' && isAst(n.expression)) n = n.expression;
+  return n;
+}
+
+/** Compact the gaps between tokens, leaving literal text alone. */
+export function flatCode(code: string): string {
+  let flat = '';
+  let end = 0;
+  try {
+    for (const token of tokenizer(code, { ecmaVersion: 'latest' })) {
+      flat += code.slice(end, token.start).replace(/\s+/g, ' ');
+      flat += code.slice(token.start, token.end);
+      end = token.end;
+    }
+    return flat.trim();
+  } catch {
+    return code.trim();
+  }
+}
+
 const FUNCTIONS = new Set(['FunctionExpression', 'ArrowFunctionExpression', 'FunctionDeclaration']);
-const KEYED = new Set(['Property', 'PropertyDefinition', 'MethodDefinition']);
+const KEYED = new Set(['Property', 'MethodDefinition']);
+const privateName = (node: AstNode): string => `#${node.name}`;
 const BLOCKS = new Set([
   'BlockStatement',
   'ForStatement',
@@ -87,11 +110,19 @@ export function freeReferences(root: AstNode): Set<AstNode> {
     if (!isAst(node)) return;
     const n = node;
     if (n.type === 'Identifier') reads.push({ node: n, scope, binding: n.name as string });
+    else if (n.type === 'PrivateIdentifier')
+      reads.push({ node: n, scope, binding: privateName(n) });
     else if (n.type === 'ThisExpression' || n.type === 'Super' || n.type === 'MetaProperty')
       reads.push({ node: n, scope, binding: RECEIVER });
     else if (n.type === 'MemberExpression') {
       visit(n.object, scope);
-      if (n.computed) visit(n.property, scope);
+      if (n.computed || (isAst(n.property) && n.property.type === 'PrivateIdentifier'))
+        visit(n.property, scope);
+    } else if (n.type === 'PropertyDefinition') {
+      if (n.computed) visit(n.key, scope);
+      const init = scopeOf(scope);
+      init.names.add(RECEIVER);
+      visit(n.value, init);
     } else if (KEYED.has(n.type)) {
       if (n.computed) visit(n.key, scope);
       visit(n.value, scope);
@@ -122,7 +153,14 @@ export function freeReferences(root: AstNode): Set<AstNode> {
       const body = scopeOf(scope);
       bind(n.id, n.type === 'ClassDeclaration' ? scope : body, scope);
       visit(n.superClass, body);
-      visit(n.body, body);
+      const members = scopeOf(body);
+      if (isAst(n.body)) {
+        for (const member of n.body.body as AstNode[]) {
+          if (isAst(member.key) && member.key.type === 'PrivateIdentifier')
+            members.names.add(privateName(member.key));
+        }
+        visit(n.body, members);
+      }
     } else if (n.type === 'LabeledStatement') visit(n.body, scope);
     else if (n.type === 'SwitchStatement') {
       visit(n.discriminant, scope);
@@ -133,6 +171,7 @@ export function freeReferences(root: AstNode): Set<AstNode> {
         BLOCKS.has(n.type) || n.type === 'StaticBlock'
           ? scopeOf(scope, n.type === 'StaticBlock')
           : scope;
+      if (n.type === 'StaticBlock') inner.names.add(RECEIVER);
       for (const child of childrenOf(n)) visit(child, inner);
     }
   };
