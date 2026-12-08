@@ -227,6 +227,12 @@ export function trace(
   ctx.restore();
 }
 
+/** A stage label's width in the same font it is drawn in. */
+export function labelWidth(ctx: CanvasRenderingContext2D, text: string, code = false): number {
+  ctx.font = code ? MONO : LABEL;
+  return ctx.measureText(text).width;
+}
+
 /** A text label on the stage. `code` sets it in the mono face, for an API name like `fade()`. */
 export function label(
   ctx: CanvasRenderingContext2D,
