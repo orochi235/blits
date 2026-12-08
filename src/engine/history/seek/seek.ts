@@ -451,7 +451,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   if (transport.pacedSeq > seq) {
     transport.pace = null;
     transport.pacedSeq = Number.POSITIVE_INFINITY;
-  } else transport.pace?.cut(u);
+  } else transport.pace?.cut(u, seq);
   transport.u = u;
   transport.now = t;
   for (const m of transport.members) back(m, t, seq, frame.at < t);
