@@ -1,0 +1,172 @@
+{
+ "run": 207,
+ "area": "core.time.origin",
+ "commit": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T20:30:23.968Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/clock.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/clock.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/clock.ts",
+      "src/engine/time/owner.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/owner.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/origin.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/origin.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/origin.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/resolve.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/records/held.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed bd1b0ed20f (guided)",
+     "sha": "bd1b0ed20f"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour207-core.time.origin-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "a7cc20af2ba1183c44a8541675f97712ee55c6f8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.863566666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T20:37:13.814Z",
+ "relanded": "2026-12-08T20:41:16.031Z"
+}
