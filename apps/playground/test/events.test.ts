@@ -241,6 +241,41 @@ describe('the event log', () => {
     expect(sound.events.booked.length).toBeGreaterThan(0);
   });
 
+  it('rebooks an exact tag without replacing live handles or changes', () => {
+    const tagged = {
+      ...marksHits,
+      voices: marksHits.voices.map((voice) => ({
+        ...voice,
+        tags: voice.tags?.map((tag) => (tag === 'sound' ? ' sound ' : tag)),
+      })),
+    };
+    const subs = subjectsOf(tagged.stage);
+    const p = new Player(() => compile(tagged, subs, { solos: true }), subs);
+    const id = tagged.voices.find((voice) => voice.tags?.includes(' sound '))?.id;
+    if (id === undefined) throw new Error('missing sound voice');
+    try {
+      playTo(p, 150);
+      const build = p.built;
+      const handle = p.handleOf(id);
+      p.live(id, (h) => {
+        h.weight = 0.25;
+      });
+      const before = p.events.booked.filter((b) => b.when > 150);
+      expect(before.length).toBeGreaterThan(0);
+      p.setTag(' sound ');
+      expect(p.built).toBe(build);
+      expect(p.handleOf(id)).toBe(handle);
+      expect(handle?.weight).toBe(0.25);
+      expect(before.every((b) => b.canceled)).toBe(true);
+      playTo(p, 1600);
+      expect(p.events.booked.length).toBeGreaterThan(0);
+      expect(p.events.booked.every((b) => b.item.tags.includes(' sound '))).toBe(true);
+      expect(p.events.sent).toEqual([]);
+    } finally {
+      p.close();
+    }
+  });
+
   it('keeps its tag filter across a player that replaces it', () => {
     const old = play('sound');
     const subs = subjectsOf(marksHits.stage);

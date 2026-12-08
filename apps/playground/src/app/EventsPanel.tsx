@@ -153,8 +153,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {
-      events.tag = String(value) || undefined;
-      player.rebuild();
+      player.setTag(String(value) || undefined);
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.

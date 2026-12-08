@@ -317,6 +317,12 @@ export class Player {
     this.emit();
   }
 
+  /** Updates event booking and draining on the running mix. */
+  setTag(tag: string | undefined): void {
+    this.events.retag(tag, this.built, () => this.lastHost);
+    this.emit();
+  }
+
   setLevel(name: string, value: number): void {
     const level = this.built.levels.get(name);
     if (!level) return;
