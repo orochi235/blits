@@ -140,11 +140,12 @@ export default function Live({ of }: { of: string }) {
             {playing ? 'Pause' : 'Play'}
           </button>
         )}
-        {allowed && run !== null && (
+        {run !== null && (allowed || failed) && (
           <button
             type="button"
             className="stage-control"
             onClick={() => {
+              if (!allowed) setPermission({ file: of, requested: true });
               setPaused(false);
               setRound((n) => n + 1);
             }}

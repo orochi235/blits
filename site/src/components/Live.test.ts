@@ -191,6 +191,8 @@ it('clears partial startup output, announces the failure, and retries successful
   act(() => window.dispatchEvent(new Event('blur')));
   expect(host.textContent).not.toContain('focus to resume');
   expect(Array.from(host.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Run again']);
+  motion(true);
+  expect(button().textContent).toBe('Run again');
   startup.fail = false;
   act(() => button().click());
   expect(stage().querySelector('[role=status]')).toBeNull();
