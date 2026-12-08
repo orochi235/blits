@@ -855,17 +855,22 @@ it('invalidates the same frame when an inline pointer radius moves with lanes en
       patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
     }),
   ]);
-  const built = compile(c, subjects, { listed: false });
+  const built = compile({ ...c, mix: { lanes: true } }, subjects, { listed: false });
   const s = subjects[0];
   if (s === undefined) throw new Error('expected a subject');
+  const glow = new Float64Array(subjects.length);
+  const read = () => {
+    built.mix.pull(subjects, { glow });
+    return glow[0];
+  };
   try {
     built.transport.sync(0);
     built.pointer.move(s.col, s.row);
-    expect(built.mix.probe(s).glow).toBeCloseTo(0.5);
+    expect(read()).toBeCloseTo(0.5);
     built.pointer.move(s.col + 5, s.row);
-    expect(built.mix.probe(s).glow).toBe(0);
+    expect(read()).toBe(0);
     built.pointer.move(s.col, s.row);
-    expect(built.mix.probe(s).glow).toBeCloseTo(0.5);
+    expect(read()).toBeCloseTo(0.5);
   } finally {
     close(built);
   }

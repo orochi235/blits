@@ -277,7 +277,7 @@ it.each([
   expect(p.built.handles.get('g')?.weightOf(center)).toBe(1);
 });
 
-it('an around asked for on every read adds one circle to the pointer', () => {
+it('caches an inline around circle alongside its pointer dependency', () => {
   const stage = { kind: 'dots' as const, cols: 5, rows: 5 };
   const subjects = subjectsOf(stage);
   const keys = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
@@ -303,7 +303,7 @@ it('an around asked for on every read adds one circle to the pointer', () => {
   };
   const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
   p.seek(500);
-  expect(p.built.pointer.circles).toHaveLength(1);
+  expect(p.built.pointer.circles.map((circle) => circle.r)).toEqual([1, 3]);
 });
 
 it('owner fade: the last letter bobs and the tint blends before the fade finishes', () => {
