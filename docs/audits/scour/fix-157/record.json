@@ -1,0 +1,141 @@
+{
+ "run": 157,
+ "area": "core.subject",
+ "commit": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:14:05.977Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/named.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/named.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/named.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/named.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/named.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/numbers.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/subject/renumber.ts",
+      "src/engine/lanes/pull/columns.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 166b36a7eb (guided)",
+     "sha": "166b36a7eb"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 6,
+   "branch": "scour156-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 372,
+     "total": 372
+    },
+    "tip": "9439716ae07180246935aaf9d23c4abdc9ac6cf2"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.321616666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 156,
+   "area": "core.voice.handle"
+  },
+  {
+   "run": 157,
+   "area": "core.subject"
+  }
+ ]
+}
