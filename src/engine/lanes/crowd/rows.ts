@@ -157,6 +157,8 @@ function compact<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>): void {
   // The rows' stops are copied into a fresh pool, leaving the departed rows' behind.
   const keys = c.keys;
   c.keys = new KeyRows();
+  c.staleRows.clear();
+  c.stale = false;
   let q = 0;
   for (let p = 0; p < c.size; p++) {
     const v = c.voices[p] as Voice<I, O>;
@@ -170,7 +172,13 @@ function compact<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>): void {
       copyRow(c, p, c, q, keys);
       c.odd?.delete(p);
       s.row = q;
-    } else copyKeys(keys, c, q);
+    } else {
+      copyKeys(keys, c, q);
+      if (((c.hot[q * c.stride + Hot.FLAGS] as number) & Flag.STALE) !== 0) {
+        c.stale = true;
+        c.staleRows.add(q);
+      }
+    }
     q++;
   }
   c.list.length = q;
@@ -213,7 +221,7 @@ function copyRow<I, O>(
   copyKeys(keys, to, q);
   if (((from.hot[p * from.stride + Hot.FLAGS] as number) & Flag.STALE) !== 0) {
     to.stale = true;
-    to.staleRows.push(q);
+    to.staleRows.add(q);
   }
   carry(from.samples, p * from.axes, to.samples, q * to.axes, from.axes);
   to.deltas[q] = from.deltas[p] ?? null;

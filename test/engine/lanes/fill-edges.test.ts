@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 type Part = { id: number };
 type Pose = { x: number };
@@ -178,4 +179,163 @@ it('refreshes both named voices sharing a tween after retargeting the first', ()
   expect(read(20)).toEqual([16, 16, 16]);
   glide.set(parts[0] as Part, 90);
   expect(read(30)).toEqual([90, 19, 19]);
+});
+
+it.each([false, true])('keeps crowd motion signal dt at the probe interval, lanes %s', (lanes) => {
+  const { m, parts, read } = scene(lanes);
+  for (const part of parts)
+    m.cue({
+      subjects: [part],
+      patch: tween<Part, Pose>('x', { from: 100, to: 100, ms: 100 }),
+      weight: (_, { dt }) => Math.min(0.1 + dt / 100, 1),
+    });
+  read(0);
+  for (const t of [16, 32, 48, 64]) expect(read(t)).toEqual([26, 26, 26]);
+});
+
+it.each([false, true])(
+  'reads a later crowd tween after an earlier patch retargets it, lanes %s',
+  (lanes) => {
+    const { m, parts, read } = scene(lanes);
+    const first = parts[0] as Part;
+    const glide = tween<Part, Pose>('x', { from: 10, to: 40, ms: 100, ease: 'linear' });
+    let change = false;
+    m.cue({
+      patch: patch<Part, Pose>(
+        100,
+        (_, part) => {
+          if (part === first && change) {
+            change = false;
+            glide.set(first, 90, 30);
+          }
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    for (const part of parts) m.cue({ patch: glide, subjects: [part] });
+    read(0);
+    read(10);
+    expect(read(20)).toEqual([17, 17, 17]);
+    change = true;
+    expect(read(30)).toEqual([91, 20, 20]);
+  },
+);
+
+it('queues a stale stretch only once before the next crowd fill', () => {
+  const { m, parts, read } = scene(true);
+  const first = parts[0] as Part;
+  const glide = tween<Part, Pose>('x', { from: 10, to: 40, ms: 100, ease: 'linear' });
+  for (const part of parts) m.cue({ patch: glide, subjects: [part] });
+  read(0);
+  read(10);
+  expect(read(20)).toEqual([16, 16, 16]);
+  const crowd = m.lanes?.crowds[0];
+  if (crowd === undefined) throw new Error('missing crowd');
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  for (let i = 0; i < 1000; i++) lanes.stretchChanged(crowd.voiceAt(0).id, 0);
+  glide.set(first, 999, 30);
+  expect([...crowd.staleRows]).toHaveLength(3);
+  expect(read(30)).toEqual([999, 19, 19]);
+});
+
+it('refills after a patch changes a level an earlier lane already read', () => {
+  const { m, parts, read } = scene(true);
+  const amplitude = level(1);
+  const changes = parts[0] as Part;
+  let changing = false;
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]), weight: amplitude });
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_, part) => {
+        if (part === changes && changing) {
+          changing = false;
+          amplitude.set(0);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  read(0);
+  read(10);
+  expect(read(20)).toEqual([11, 11, 11]);
+  m.sync(30);
+  changing = true;
+  m.probe(changes);
+  expect(m.probe(parts[1] as Part).x).toBe(1);
+});
+
+it('retries a trailing lane whose first fold threw', () => {
+  const { m, parts, read } = scene(true);
+  const a = parts[0] as Part;
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  read(0);
+  read(10);
+  let failing = true;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      () => {
+        if (failing) {
+          expect(m.lanes?.meeting).toBe(true);
+          failing = false;
+          throw new Error('first fold failed');
+        }
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(() => m.probe(a)).toThrow('first fold failed');
+  expect(m.probe(a).x).toBe(3);
+});
+
+it('keeps the outer first-fold voices when a patch probes another subject', () => {
+  const { m, parts } = scene(true);
+  const [a, b, c] = parts as [Part, Part, Part];
+  const d = { id: 3 };
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(a);
+    m.probe(c);
+  }
+  const write = (x: number) => patch<Part, Pose>(100, () => ({ x }), { writes: ['x'] });
+  m.cue({ patch: write(8), subjects: [b, d] });
+  let nested = false;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, part) => {
+        if (part === a) {
+          expect(m.lanes?.meeting).toBe(true);
+          nested = true;
+          expect(m.probe(b).x).toBe(11);
+        }
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.cue({ patch: write(4), subjects: [a, c] });
+  expect(m.probe(a).x).toBe(7);
+  expect(nested).toBe(true);
+});
+
+it('keeps a bounded touch queue when voices expire without any probes', () => {
+  const { m, parts } = scene(true);
+  const k = keys<Part, Pose>(1, [{ at: 0, delta: { x: 1 } }]);
+  m.sync(0);
+  for (let i = 1; i <= 1000; i++) {
+    m.cue({ patch: k, loop: 1 });
+    m.sync(i * 2);
+  }
+  expect(m.lanes?.touched.length).toBeLessThanOrEqual(256);
+  m.cue({ patch: k, loop: 1 });
+  expect(m.probe(parts[0] as Part).x).toBe(1);
 });

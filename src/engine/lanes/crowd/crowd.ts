@@ -89,6 +89,7 @@ const enum Bare {
     Flag.MOTION |
     Flag.FREEZES |
     Flag.FLAT |
+    Flag.STALE |
     Flag.TWEEN,
   // biome-ignore lint/style/useLiteralEnumMembers: tsc folds the flags into a literal
   WANT = Flag.PLAYING | Flag.FAST | Flag.BARE | Flag.PLACED | Flag.FOLDS | Flag.MOTION | Flag.TWEEN,
@@ -131,7 +132,7 @@ export class Crowd<I, O> implements Positions<I, O> {
   /** Whether some row is `Flag.STALE`, for `freshen` to copy before the fill's loop. */
   stale = false;
   /** The rows marked stale since the last `freshen`, which checks each is still stale. */
-  staleRows: number[] = [];
+  staleRows = new Set<number>();
   readonly xs: Float64Array;
   readonly vs: Float64Array;
   /** What a keys row reads into, folded before the next row reads. */
@@ -171,7 +172,7 @@ export class Crowd<I, O> implements Positions<I, O> {
   restale(p: number, flags: number): void {
     this.hot[p * this.stride + Hot.FLAGS] = (flags | Flag.STALE) & ~Flag.READY;
     this.stale = true;
-    this.staleRows.push(p);
+    this.staleRows.add(p);
   }
 
   /** Samples of another width than the channel's, which `samples` cannot hold, by row. */
@@ -398,7 +399,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     const ms = data[o + Row.MSLOT] as number;
     if (
       ms < 0 ||
-      (f & Flag.BARE) === 0 ||
+      (f & (Flag.BARE | Flag.STALE)) !== Flag.BARE ||
       (probed &&
         ((per[q + Per.LANE_PROBE] as number) > from ||
           (per[q + Per.GENERAL_PROBE] as number) > from))
@@ -534,20 +535,23 @@ function copyVoice<I, O>(c: Crowd<I, O>, p: number): number {
  * went, TurboFan spent its inlining on the copy and stopped inlining every row's ease.
  */
 export function freshen<I, O>(c: Crowd<I, O>): void {
-  c.stale = false;
   const hot = c.hot;
   const H = c.stride;
   const rows = c.staleRows;
-  c.staleRows = [];
-  for (let i = 0; i < rows.length; i++) {
-    const p = rows[i] as number;
-    if (p >= c.list.length) continue;
-    const f = hot[p * H + Hot.FLAGS] as number;
-    if ((f & Flag.STALE) === 0 || (f & Flag.MOTION) === 0) continue;
-    // A row with no stretch yet is marked again once its first sample numbers it.
-    const ms = c.data[p * Row.STRIDE + Row.MSLOT] as number;
-    if (ms >= 0) copyStretch(c, p, ms);
+  for (const p of rows) {
+    if (p < c.list.length) {
+      const h = p * H + Hot.FLAGS;
+      const f = hot[h] as number;
+      if ((f & Flag.STALE) !== 0) {
+        // A row with no stretch yet is marked again once its first sample numbers it.
+        const ms = c.data[p * Row.STRIDE + Row.MSLOT] as number;
+        if ((f & Flag.MOTION) !== 0 && ms >= 0) copyStretch(c, p, ms);
+        else hot[h] = f & ~Flag.STALE;
+      }
+    }
+    rows.delete(p);
   }
+  c.stale = false;
 }
 
 /** Copies a crowd row's current stretch from its patch into `hot`; returns the row's flags. */

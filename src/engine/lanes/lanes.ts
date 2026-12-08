@@ -13,7 +13,7 @@ import { share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { type Crowd, row } from './crowd/crowd.js';
 import { Placed } from './crowd/placed.js';
-import type { Seat } from './crowd/seat.js';
+import { type Seat, seatOf } from './crowd/seat.js';
 import {
   call,
   fillAll,
@@ -282,6 +282,24 @@ export class Lanes<I, O> implements Watcher {
   touch(voice: Voice<I, O>): void {
     this.touched.push(voice);
     this.filledVersion = Number.NaN;
+    if (this.touched.length > Math.max(256, 2 * this.host.voices.length)) this.compactTouches();
+  }
+
+  /** A host can cue and retire voices for a long time without reading its lanes. */
+  private compactTouches(): void {
+    const seen = new Set<Voice<I, O>>();
+    let kept = 0;
+    for (const voice of this.touched) {
+      if (seen.has(voice)) continue;
+      seen.add(voice);
+      if (voice.state === 'done' && !this.byId.has(voice.id) && seatOf(this, voice) === null) {
+        this.known = Math.max(this.known, voice.id);
+        // The retired voice may have closed a channel or owned an off-lane bound.
+        if (voice.offLane !== undefined && voice.offLane !== 'none')
+          this.qualifiedVersion = Number.NaN;
+      } else this.touched[kept++] = voice;
+    }
+    this.touched.length = kept;
   }
 
   /**
