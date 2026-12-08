@@ -249,3 +249,8 @@ describe('rulerTicks', () => {
     expect(((ticks[1] as number) / 60000) * 860).toBeGreaterThanOrEqual(TICK_ROOM);
   });
 });
+
+it('keeps an endpoint label from overlapping the preceding tick on a narrow axis', () => {
+  const s = scaleOf(3_600_000, 1000, 900);
+  expect(clearTicks(rulerTicks(3_600_000, 100), [], s)).toEqual([0, 3_600_000]);
+});

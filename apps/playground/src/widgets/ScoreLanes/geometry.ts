@@ -65,8 +65,7 @@ export function rulerLabel(t: number, s: Scale) {
 export const marksIn = (marks: readonly ScoreMark[], duration: number): ScoreMark[] =>
   marks.filter((m) => m.at >= 0 && m.at <= duration);
 
-/** The ruler's `ticks` whose labels, running right from `x + 3`, clear every mark's label, which
- *  ends at its `x - 3`: the seconds yield to the marks. */
+/** The ruler's labels yield to announced marks and make room for a right-aligned endpoint. */
 export function clearTicks(
   ticks: readonly number[],
   marks: readonly ScoreMark[],
@@ -76,10 +75,13 @@ export function clearTicks(
     const end = s.x(m.at) - 3;
     return [end - m.label.length * CHAR_W, end] as const;
   });
-  return ticks.filter((t) => {
-    const { from, to } = rulerLabel(t, s);
-    return spans.every(([a, b]) => to <= a || from >= b);
-  });
+  const labels = ticks
+    .map((time) => ({ time, ...rulerLabel(time, s) }))
+    .filter(({ from, to }) => spans.every(([a, b]) => to <= a || from >= b));
+  const last = labels.at(-1);
+  return labels
+    .filter((label) => last?.anchor !== 'end' || label === last || label.to <= last.from)
+    .map(({ time }) => time);
 }
 
 /** A ruler tick's label. */
