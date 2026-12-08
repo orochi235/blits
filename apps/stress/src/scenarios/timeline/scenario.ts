@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, type Pose, playhead, readInto, where } from './build';
+import { build, FRAME_MS, playhead, readAt, readInto, where } from './build';
 import { editor } from './script';
 import { draw } from './view';
 
@@ -19,22 +19,26 @@ interface Checkpoint {
 }
 
 const same = (a: number, b: number) =>
-  Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
+  Object.is(a, b) ||
+  (Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b)));
 
 export const timeline: Make = ({ seed, size, lanes }) => {
   const t = build(seed, size, lanes);
   const ed = editor(seed, t);
   const width = t.clips.length * 6;
   const pick = rng(seed + 0x2545f491);
-  const pose: Pose = t.m.pose();
   const kept: Checkpoint[] = [];
   let seen = 0;
-  let at = 0;
+  let wasScrubbing = false;
   let checked = 0;
   let framedAt = 0;
 
   /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play. */
   function sample(f: number): void {
+    const at = playhead(t);
+    if (!Number.isFinite(at) || (f > 0 && at <= 0)) return;
     seen++;
     const slot = kept.length < CHECKPOINTS ? kept.length : pick.int(seen);
     if (slot >= CHECKPOINTS) return;
@@ -50,38 +54,34 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   }
 
   function step(f: number): void {
-    ed.act(f, at);
-    t.m.sync(f * FRAME_MS);
-    at = playhead(t, pose);
+    const scrubbing = ed.act(f, playhead(t));
+    if (!scrubbing) {
+      if (wasScrubbing) t.m.rebase();
+      t.m.sync(f * FRAME_MS);
+    }
+    wasScrubbing = scrubbing;
     sample(f);
   }
 
-  /**
-   * Plays fresh timelines forward at rate 1, each sync landing exactly on a checkpoint's reel time:
-   * one at the live frame rate, the rest at others. Numbers on which they disagree depend on the
-   * frame rate alone, so a live mismatch there says nothing about seeks or rates.
-   */
+  /** Runs fresh references on their own frame grids and projects the checkpoints between syncs. */
   function check(): Finding[] {
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
     const runs = STEPS.map((ms) => {
       const fresh = build(seed, size, lanes);
       fresh.m.sync(0);
-      return { ms, fresh, time: 0, got: new Float64Array(width) };
+      return { ms, fresh, frame: 0, got: new Float64Array(width) };
     });
     try {
       const n0 = t.clips.length;
       let framed: Finding | undefined;
       for (const cp of order) {
         for (const run of runs) {
-          const from = run.time;
-          const n = Math.ceil((cp.at - from) / run.ms - 1e-9);
-          for (let j = 1; j <= n; j++) {
-            run.time = j === n ? cp.at : from + ((cp.at - from) * j) / n;
-            run.fresh.m.sync(run.time);
+          while ((run.frame + 1) * run.ms <= cp.at) {
+            run.fresh.m.sync(++run.frame * run.ms);
             readInto(run.fresh, run.got);
           }
-          readInto(run.fresh, run.got);
+          readAt(run.fresh, cp.at, run.got);
         }
         checked++;
         const base = runs[0] as (typeof runs)[number];
@@ -136,13 +136,13 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     stats: () => ({
       voices: t.m.voices().length,
       now: t.m.now,
-      reel: at,
+      reel: playhead(t),
       checked,
       framedAt,
       ...ed.stats(),
     }),
     check,
-    draw: (ctx, w, h) => draw(t, ctx, w, h, at),
+    draw: (ctx, w, h) => draw(t, ctx, w, h, playhead(t)),
     close: () => t.m.close(),
   };
   return scenario;

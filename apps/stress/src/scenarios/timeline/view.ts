@@ -12,7 +12,16 @@ export function draw(
   t.m.pull(t.clips, { x: t.x, opacity: t.opacity, tint: t.tint });
   const n = t.clips.length;
   const row = h / n;
-  const reach = Math.max(1200, ...t.x) * 1.05;
+  const bar = Math.min(8, row);
+  let lo = 0;
+  let hi = 1200;
+  for (const x of t.x) {
+    if (!Number.isFinite(x)) continue;
+    lo = Math.min(lo, x);
+    hi = Math.max(hi, x);
+  }
+  const width = Math.min(60, w);
+  const scale = (w - width) / ((hi - lo) * 1.05);
   ctx.fillStyle = '#1b1e25';
   for (let q = 1; q < SEQUENCES; q += 2) ctx.fillRect(0, (h * q) / SEQUENCES, w, h / SEQUENCES);
   ctx.fillStyle = '#242934';
@@ -22,9 +31,10 @@ export function draw(
     if (!(a > 0.01) || !((t.tint[i * 4 + 3] as number) > 0.01)) continue;
     ctx.globalAlpha = Math.min(1, a);
     ctx.fillStyle = hex(t.tint.subarray(i * 4, i * 4 + 4));
-    ctx.fillRect(((t.x[i] as number) / reach) * (w - 60), i * row - 4, 60, Math.max(8, row + 1));
+    const x = t.x[i] as number;
+    if (Number.isFinite(x)) ctx.fillRect((x - lo) * scale, i * row + (row - bar) / 2, width, bar);
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, Math.min(h - 1, (playhead / (SEQUENCES * SEQ_MS)) * h), w, 1);
+  ctx.fillRect(0, Math.max(0, Math.min(h - 1, (playhead / (SEQUENCES * SEQ_MS)) * h)), w, 1);
 }

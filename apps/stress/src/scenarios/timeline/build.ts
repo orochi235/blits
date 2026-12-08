@@ -18,8 +18,6 @@ export const PER_SIZE = 10;
 export const SEQ_MS = 6000;
 export const END = SEQUENCES * SEQ_MS;
 export const HISTORY_MS = 60_000;
-/** The tracer runs far past `END`, so it reads the reel's clock wherever the editor takes it. */
-const TRACE_MS = END * 20;
 const PALETTE = [0xd94f3d, 0x3d7dd9, 0x5bbf6a, 0xe8b33c, 0x9a5fd0].map(oklab);
 
 const LAYER = kit<Pose>({ x: sum(), opacity: mul(), tint: color() });
@@ -33,8 +31,6 @@ export interface Timeline {
   voices: Handle<Clip>[];
   /** The sequence each clip plays in, by clip index. */
   seqOf: Int32Array;
-  /** A subject whose `x` is the reel's clock. */
-  tracer: Clip;
   x: Float64Array;
   opacity: Float64Array;
   tint: Float64Array;
@@ -65,29 +61,12 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
   const perScene = Math.max(1, Math.round(size * PER_SIZE));
   const n = SEQUENCES * SCENES * perScene;
   const clips: Clip[] = Array.from({ length: n }, (_, i) => ({ i }));
-  const tracer: Clip = { i: -1 };
   const m = mix<Clip, Pose>(LAYER, {
     name: 'timeline',
     lanes,
     history: { ms: HISTORY_MS, tape },
   });
   const reel = m.owns({ start: 0, name: 'reel' });
-  m.cue({
-    owner: reel,
-    patch: keys<Clip, Pose>(
-      TRACE_MS,
-      [
-        { at: 0, delta: { x: 0 } },
-        { at: 1, delta: { x: TRACE_MS } },
-      ],
-      { ease: 'linear' },
-    ),
-    subjects: [tracer],
-    loop: false,
-    start: 0,
-    freeze: 'both',
-    name: 'tracer',
-  });
   const voices: Handle<Clip>[] = [];
   const seqOf = new Int32Array(n);
   let c = 0;
@@ -105,6 +84,7 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
         duration: SEQ_MS / SCENES,
         order: 'stagger',
         share: 0.5,
+        spill: 'overrun',
         name: `scene${s}`,
       });
       for (let k = 0; k < perScene; k++, c++) {
@@ -116,6 +96,7 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
           loop: false,
           faster: 3,
           slower: 3,
+          overlap: true,
         });
         voices.push(v);
       }
@@ -127,7 +108,6 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
     clips,
     voices,
     seqOf,
-    tracer,
     x: new Float64Array(n),
     opacity: new Float64Array(n),
     tint: new Float64Array(n * 4),
@@ -142,6 +122,23 @@ export function readInto(t: Timeline, out: Float64Array): void {
   out.set(t.tint, t.clips.length * 2);
 }
 
+/** Reads an exact reel time without changing the reference timeline's cadence. */
+export function readAt(t: Timeline, at: number, out: Float64Array): void {
+  if (at === t.m.now) {
+    readInto(t, out);
+    return;
+  }
+  const projection = t.m.project(at);
+  const pose = t.m.pose();
+  const n = t.clips.length;
+  for (let i = 0; i < n; i++) {
+    const { x, opacity, tint } = projection.probe(t.clips[i] as Clip, pose);
+    out[i] = x;
+    out[n + i] = opacity;
+    out.set(tint, 2 * n + 4 * i);
+  }
+}
+
 /** Names the clip and channel a position in `readInto`'s output belongs to. */
 export function where(n: number, k: number): { clip: number; field: string } {
   if (k < n) return { clip: k, field: 'x' };
@@ -150,7 +147,6 @@ export function where(n: number, k: number): { clip: number; field: string } {
   return { clip: Math.floor(j / 4), field: `tint[${j % 4}]` };
 }
 
-export function playhead(t: Timeline, pose: Pose): number {
-  t.m.probe(t.tracer, pose);
-  return pose.x;
+export function playhead(t: Timeline): number {
+  return t.reel.elapsed;
 }

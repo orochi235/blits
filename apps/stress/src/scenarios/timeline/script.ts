@@ -40,11 +40,12 @@ export function editor(seed: number, t: Timeline) {
     const { m } = t;
     const target = Math.max(0, to);
     const from = m.now;
+    const horizon = m.horizon;
     try {
       m.seek(target);
       seeks++;
     } catch (e) {
-      if (target >= from - HISTORY_MS) {
+      if (target >= horizon) {
         found.push({
           kind: 'fail',
           at: f,
@@ -68,12 +69,10 @@ export function editor(seed: number, t: Timeline) {
     return { kind: 'jump', to: r.next() * END };
   }
 
-  function direction(s: number): void {
+  function direction(s: number, over: number): void {
     const { reel } = t;
-    if (Math.sign(s) !== Math.sign(reel.rate)) {
-      reel.rate = Math.sign(s);
-      if (s < 0) reversals++;
-    }
+    if (s < 0 && reel.rate >= 0) reversals++;
+    reel.ramp(Math.sign(s), over);
   }
 
   function apply(f: number, op: Op): void {
@@ -89,16 +88,12 @@ export function editor(seed: number, t: Timeline) {
         return;
       case 'rate':
         log(f, `rate ${op.to}`);
-        direction(op.to);
+        direction(op.to, 0);
         m.rate = Math.abs(op.to);
         return;
       case 'ramp': {
         log(f, `ramp to ${op.to} over ${op.over} ms`);
-        const sign = Math.sign(op.to);
-        if (sign !== Math.sign(reel.rate)) {
-          if (sign < 0) reversals++;
-          reel.ramp(sign, op.over);
-        }
+        direction(op.to, op.over);
         m.ramp(Math.abs(op.to), op.over);
         return;
       }
@@ -109,8 +104,8 @@ export function editor(seed: number, t: Timeline) {
     }
   }
 
-  /** Makes frame `f`'s calls, before its sync. `at` is the reel's clock as the last frame read it. */
-  function act(f: number, at: number): void {
+  /** Makes frame `f`'s calls and reports whether it scrubbed the mix. */
+  function act(f: number, at: number): boolean {
     const { reel } = t;
     if (reel.rate < 0 && at < HEAD_MS) {
       log(f, `head at ${at.toFixed(1)}: forward`);
@@ -118,14 +113,14 @@ export function editor(seed: number, t: Timeline) {
     } else if (reel.rate > 0 && at > END + 1000) {
       apply(f, { kind: 'jump', to: r.next() * END * 0.5 });
     }
-    if (scrub) {
-      seek(f, t.m.now + scrub.per, 'a scrub');
-      if (--scrub.left === 0) scrub = undefined;
-    }
     if (f === next) {
       apply(f, draw());
       next = f + 30 + r.int(61);
     }
+    if (!scrub) return false;
+    seek(f, t.m.now + scrub.per, 'a scrub');
+    if (--scrub.left === 0) scrub = undefined;
+    return true;
   }
 
   return {
