@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU weight signal is multiplied by its voice’s weight before narrowing to f32, preserving small but representable contributions.
+
 - Children folded on the GPU see changes to an owner’s input weight within the same frame.
 
 - GPU eligibility leaves a weight signal’s state initializer for the CPU to run once per subject.

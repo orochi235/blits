@@ -60,7 +60,7 @@ export function rowClock<I, O>(
   // The envelope with the fade in taken as done: under FADE the kernel multiplies each subject's,
   // and where it reads a per-subject weight, that too, clamping after both.
   const w =
-    weigh.base *
+    (slot.weights === undefined ? weigh.base : 1) *
     (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) * weigh.owned);
   rows[o + Col.FADE_IN] = fadeIn;
   if (fading) {

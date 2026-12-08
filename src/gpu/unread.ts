@@ -34,7 +34,6 @@ export function unreadOf<I>(
     const owned = own
       ? mix.envelope(voice, now, origins === null ? Number.NaN : origins(row)) * weigh.owned
       : weigh.faded;
-    const read = reads?.[row];
-    return silent(voice, weighed(read === undefined ? weigh.base : read * weigh.base, owned, 1));
+    return silent(voice, weighed(reads?.[row] ?? weigh.base, owned, 1));
   };
 }

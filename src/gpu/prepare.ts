@@ -123,7 +123,7 @@ export function prepare<I>(
             voice,
             reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
             weigh: weighs[k] as Weighs,
-            reads: reads.of(voice),
+            reads: reads.preciseOf(voice),
           }
         : undefined,
     ),
