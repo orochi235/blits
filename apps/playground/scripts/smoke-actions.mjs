@@ -1,5 +1,6 @@
 // The smoke run's actions beyond playing a preset: the lab's undo and seams, a live ramp and mute on
 // the mix, a save that opens again, and the debug panel on `?panel`. Returns what went wrong, empty when nothing did.
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export async function actions(browser, origin, shots) {
@@ -38,6 +39,16 @@ export async function actions(browser, origin, shots) {
       .setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
     await page.getByText('bad.json holds no composition').waitFor({ timeout: 2000 });
 
+    const text = await readFile(saved, 'utf8');
+    const legacy = JSON.stringify({ ...JSON.parse(text), title: 'Café' });
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'legacy.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(legacy, 'latin1'),
+    });
+    await page.getByText('could not read legacy.json').waitFor({ timeout: 2000 });
+    await deskKeys(page);
+
     await page.goto(`${origin}?panel`, { waitUntil: 'networkidle' });
     errors.push(...(await panelHolds(page)));
     await page.screenshot({ path: join(shots, 'panel.png') });
@@ -46,6 +57,31 @@ export async function actions(browser, origin, shots) {
   }
   await page.close();
   return errors;
+}
+
+/** A strip can be picked and cleared by keyboard, and the buses stay above its hit area. */
+async function deskKeys(page) {
+  await pickPreset(page, 'crossfade');
+  await page.getByRole('tab', { name: 'Desk' }).click();
+  const desk = page.locator('section[aria-label=desk]');
+  const warm = desk.getByRole('button', { name: 'voice warm' });
+  await warm.focus();
+  await page.keyboard.press('Enter');
+  if ((await warm.getAttribute('aria-pressed')) !== 'true')
+    throw new Error('Enter did not pick warm');
+  const layered = await warm.evaluate((strip) => {
+    const svg = strip.ownerSVGElement;
+    const bus = svg?.querySelector('[data-bus] line');
+    if (!bus || !(strip.compareDocumentPosition(bus) & Node.DOCUMENT_POSITION_FOLLOWING))
+      return false;
+    const dot = new DOMPoint(strip.querySelector('rect').getBBox().x + 4, +bus.getAttribute('y1'));
+    const { x, y } = dot.matrixTransform(strip.getScreenCTM());
+    return strip.contains(document.elementFromPoint(x, y));
+  });
+  if (!layered) throw new Error('the desk bus hides the strip or is painted beneath its highlight');
+  await page.keyboard.press('Escape');
+  if ((await warm.getAttribute('aria-pressed')) !== 'false')
+    throw new Error('Escape did not clear the desk selection');
 }
 
 /** The header's preset select, whose trigger is named for its value and the row's label. */

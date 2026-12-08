@@ -302,7 +302,20 @@ export function PatchPanel({
     });
     const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
     renderers['keys.timeline'] = () => (
-      <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
+      <div
+        className={m.timeline}
+        style={{ '--tracks': tracks.length } as CSSProperties}
+        data-scrub-disabled={onSeek === undefined || undefined}
+        onPointerDownCapture={(e) => {
+          // Weasel 2.0 always installs a scrub handler on its ruler. Keep key edits and wheel zoom.
+          if (
+            !onSeek &&
+            e.target instanceof Element &&
+            e.target.closest('[data-testid="timeline-ruler"]')
+          )
+            e.stopPropagation();
+        }}
+      >
         <Timeline
           tracks={tracks}
           duration={p.period}
@@ -321,9 +334,7 @@ export function PatchPanel({
             const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
             setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
           }}
-          onSeek={
-            onSeek ? (t) => onSeek(elapsedForPhase(t, elapsed, p.period, rate, v.loop)) : undefined
-          }
+          onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
           renderKeyEditor={(editor) => {
             const stop = stopOfKey(editor.key.easing);
             const channel = editor.track.label as ChannelName;
