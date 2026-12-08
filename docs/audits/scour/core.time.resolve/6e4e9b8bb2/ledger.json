@@ -573,6 +573,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.owner",
+    "id": "D7"
    }
   },
   {
@@ -607,7 +611,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.time.owner",
+    "id": "D8"
+   }
   },
   {
    "id": "D21",
@@ -630,6 +638,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.time.owner",
+    "id": "D9"
    }
   },
   {
@@ -868,6 +880,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.owner",
+    "id": "D10"
    }
   },
   {
@@ -885,6 +901,89 @@
    ],
    "sources": {
     "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An unresolved replacement can make an all join start at the previous target's time",
+   "where": "src/engine/time/place.ts:317 (member)",
+   "severity": "medium",
+   "scenario": "Cue A for 100 and C for 200, then cue B with an `all` start joining A's and C's starts. Before 100, cue a second A whose start waits on an unannounced reply. At 200 B starts using the first A's cached answer even though the default last resolver now selects the second A, whose start is unknown.",
+   "size": "design",
+   "cause": "cached answers do not distinguish a departed target from a current target with no mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Cycle validation rejects an any join that can resolve on its own",
+   "where": "src/engine/time/place.ts:119 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Announce a beat at 100 and cue A to start with B. Cue B with an `any` start joining A's start and the beat → validation throws on the A–B dependency, although the beat would resolve B at 100 even while A is unknown, then let A follow B.",
+   "size": "design",
+   "cause": "cycle graph treats alternative join members as mandatory dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Cycle checking rejects a resolver that can use an independent known match.",
+   "where": "src/engine/time/place.ts:139 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue a fixed voice tagged `beat` at 500 and another voice tagged `beat` whose start waits on `b`. Cue `b` with a start query for the `earliest` start tagged `beat`. Cycle checking follows both matches and throws. Runtime selection can already resolve the independent 500 mark because `earliest` skips undefined marks, so neither voice needs to wait on itself.",
+   "size": "design",
+   "cause": "cycle check treats every resolver candidate as required",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Cycle checking can reject a next query because of a candidate with no mark.",
+   "where": "src/engine/time/place.ts:140 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue a voice tagged `beat` to start at 100. Cue A to start at the next start tagged `beat`. Before 100, cue another voice B tagged `beat` to start with A. Validation follows A's query to B and rejects the cue, although runtime next can take the original voice's known start at 100 while B has no start of its own.",
+   "size": "design",
+   "cause": "cycle checking treats all candidates for next as dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D21",
+    "sightings": [
      3
     ]
    }
@@ -928,5 +1027,15 @@
    }
   ]
  },
- "lines": 787
+ "lines": 787,
+ "reviewAt": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+ "fixMoves": [
+  {
+   "run": 12,
+   "after": 3,
+   "from": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+   "to": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+   "changed": true
+  }
+ ]
 }

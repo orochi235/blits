@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.time.resolve` (4 files, 787 lines) at t
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (17.8%). The next defect should cost about $0.15. `skulkr scour report core.time.resolve` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report core.time.resolve` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,8 +26,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       31 |       44.4 |   13.4 |    17.8% |       – |
-| all sources | Chao2     |         6 |       31 |        3.0 |   13.4 |    17.8% |       – |
+| all sources | Chao2     |         6 |       35 |        3.0 |   15.1 |    18.3% |       – |
 
 ## Defects
 
@@ -68,3 +67,7 @@ Each source's column counts the occasions that found the defect.
 | D31 | An any join treats an upcoming announcement on a paused mix as a settled answer.             | src/engine/time/resolve.ts:51 (resolve)       |     2 |     1 | medium   |
 | D32 | An owner cued partway through maps a child's start mark to a time before the owner exists.   | src/engine/time/owner.ts:65 (mixTime)         |     3 |     1 | medium   |
 | D33 | A join reuses a stale answer when a new matching voice has no mark yet.                      | src/engine/time/resolve.ts:106 (member)       |     3 |     1 | medium   |
+| D34 | An unresolved replacement can make an all join start at the previous target's time           | src/engine/time/place.ts:317 (member)         |     – |     0 | medium   |
+| D35 | Cycle validation rejects an any join that can resolve on its own                             | src/engine/time/place.ts:119 (checkPlacement) |     – |     0 | medium   |
+| D36 | Cycle checking rejects a resolver that can use an independent known match.                   | src/engine/time/place.ts:139 (checkPlacement) |     – |     0 | medium   |
+| D37 | Cycle checking can reject a next query because of a candidate with no mark.                  | src/engine/time/place.ts:140 (checkPlacement) |     – |     0 | medium   |

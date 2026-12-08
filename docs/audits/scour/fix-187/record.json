@@ -1,0 +1,123 @@
+{
+ "run": 187,
+ "area": "core.time.resolve",
+ "commit": "648e8493b83b8ed7d80646e8465992aee281fb13",
+ "on": "main",
+ "ledgerCommit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:24:21.480Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "648e8493b83b8ed7d80646e8465992aee281fb13",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/owner.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/resolve.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts",
+      "src/engine/voice/voice.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/gone/departed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "not fixed",
+     "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 814b7db4b0 (guided)",
+     "sha": "814b7db4b0"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 814b7db4b0 (guided)",
+     "sha": "814b7db4b0"
+    },
+    {
+     "id": "D25",
+     "verdict": "not fixed",
+     "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 7,
+   "branch": "scour187-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "01f257dfec28bd4cf0cd7df9b7f848c2155d3610"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.250633333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 187,
+   "area": "core.time.resolve"
+  },
+  {
+   "run": 188,
+   "area": "core.time.transport.book"
+  },
+  {
+   "run": 189,
+   "area": "core.time.transport.transport"
+  },
+  {
+   "run": 190,
+   "area": "core.mix.debug.clone"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/time/owner.ts",
+  "src/engine/time/resolve.ts",
+  "src/engine/history/seek/seek.ts",
+  "src/engine/voice/voice.ts",
+  "src/engine/voice/gone/departed.ts",
+  "src/engine/time/transport/book.ts",
+  "src/types/place.ts",
+  "src/engine/mix/hosts.ts",
+  "src/engine/history/frames.ts",
+  "src/engine/mix/debug/outputs.ts",
+  "src/engine/mix/debug/drivercheck.ts"
+ ]
+}
