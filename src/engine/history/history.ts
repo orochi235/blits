@@ -198,6 +198,7 @@ export function copyHeld<I, O>(
     bands: h.bands === null ? null : h.bands.slice(),
     state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
     metSeq: h.metSeq,
+    lifeOrder: h.lifeOrder,
     stepped: h.stepped,
     ticks: h.ticks,
     probed: h.probed,
@@ -260,6 +261,7 @@ export function copyHeldInto<I, O>(
   into.bands = h.bands === null ? null : h.bands.slice();
   into.state = h.state === undefined || shared ? h.state : copyState(voice, h.state);
   into.metSeq = h.metSeq;
+  into.lifeOrder = h.lifeOrder;
   into.stepped = h.stepped;
   into.ticks = h.ticks;
   into.rebuilt = h.rebuilt;
@@ -349,7 +351,16 @@ export function recordInput<I, O>(
   const reach = mix.now - history.ms;
   const out = older(inputs, reach);
   if (out.length > 0)
-    pageOut(mix, 'input', voice.id, mix.keys?.key(subject), out, (e) => e.value, reach);
+    pageOut(
+      mix,
+      'input',
+      voice.id,
+      mix.keys?.key(subject),
+      out,
+      (e) => e.value,
+      reach,
+      held.lifeOrder,
+    );
 }
 
 /**
@@ -388,6 +399,7 @@ export function recordBands<I, O>(
       out,
       (e) => [e.bands && Array.from(e.bands), e.role && Array.from(e.role)],
       reach,
+      held.lifeOrder,
     );
 }
 
@@ -468,6 +480,7 @@ export function remember<I, O>(
         snaps.slice(0, n),
         (e) => packHeld(voice, e.held),
         reach,
+        held.lifeOrder,
       );
     gone = reusable(snaps, n);
     // `shift` moves the list's start where `splice` copies what it keeps and allocates what it cuts.
@@ -523,8 +536,10 @@ export function leave<I, O>(
   const left = voice.left ?? new Leavings<I>();
   voice.left = left;
   watchLeavings(mix, voice);
+  const pager = mix.transport.pager;
   left.push({
     subject,
+    order: pager === null || mix.projecting ? undefined : ++pager.order,
     at: nowSoFar(mix),
     seq: mix.transport.seq,
     sync: beforeRead(mix),

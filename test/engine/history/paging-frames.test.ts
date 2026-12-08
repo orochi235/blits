@@ -1,7 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { GONE, Keys } from '../../../src/engine/history/paging.js';
+import { cover } from '../../../src/engine/history/unpage.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -137,4 +139,95 @@ it('keeps the latest mark known at a recent frame after rewinding to it', () => 
     anchor: { start: { with: 'beat' } },
   });
   expect(h.elapsed).toBe(90);
+});
+
+it('retains a preparation when the store has no frame at the requested time', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  for (const t of [0, 100, 200, 300, 500]) m.sync(t);
+  for (const [key, p] of store.held) if (p.at <= 100) store.held.delete(key);
+  await m.prepare(100);
+  const loaded = m.transport.pager?.loaded;
+  const floor = m.transport.floor;
+  expect(() => m.seek(100)).toThrow();
+  expect(m.now).toBe(500);
+  expect(m.transport.floor).toBe(floor);
+  expect(m.transport.pager?.loaded).toBe(loaded);
+});
+
+it('restores each announcement once when the loaded page repeats it', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const records = await disk.load(t);
+      return [...records, ...records.filter((r) => r.stream === 'mark')];
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  for (const at of [0, 50, 100, 150, 400]) {
+    m.sync(at);
+    if (at < 400) m.announce('beat', { at });
+  }
+  await m.prepare(0);
+  expect(cover(m.transport, 0)).toBe(true);
+  expect(m.transport.announced.filter((r) => r.name === 'beat').map((r) => r.at)).toEqual([
+    0, 50, 100, 150,
+  ]);
+});
+
+it('does not substitute a primitive storage key for a collected object subject', () => {
+  const keys = new Keys(() => 'subject');
+  const object = {};
+  expect(keys.key(object)).toBe('subject');
+  expect(keys.subject('subject')).toBe(object);
+  const ref = vi.spyOn(WeakRef.prototype, 'deref').mockReturnValue(undefined);
+  try {
+    expect(typeof keys.subject('subject')).toBe('symbol');
+    expect(keys.subject('subject')).toBe(GONE);
+    expect(keys.subject('primitive')).toBe('primitive');
+  } finally {
+    ref.mockRestore();
+  }
+});
+
+it('restores a paged same-frame snapshot to the new subject life', async () => {
+  type Pose = { x: number };
+  const store = memoryStore();
+  const m = mix<string, Pose>(K, { history: { ms: 100, every: 0, tape, store } }) as Mixer<
+    string,
+    Pose
+  >;
+  const value = patch<string, Pose, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    pack: (state) => state.x,
+    unpack: (x) => ({ x: x as number }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+  });
+  m.sync(0);
+  m.cue({ patch: value });
+  m.probe('a');
+  m.sync(50);
+  m.drop('a');
+  const dropped = m.seq;
+  m.probe('a');
+  for (const t of [100, 200, 300, 400]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  expect([...store.held.values()].some((r) => r.stream === 'snap' && r.seq === dropped)).toBe(true);
+  await m.prepare(50);
+  expect(cover(m.transport, 50)).toBe(true);
+  const voice = m.cued[0];
+  expect(voice?.subjects.get('a')?.snaps?.some((r) => r.seq === dropped)).toBe(true);
+  expect(voice?.left?.of('a')[0]?.held?.snaps?.some((r) => r.seq === dropped)).toBe(false);
 });

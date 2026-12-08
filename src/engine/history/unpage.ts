@@ -10,7 +10,7 @@ import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { HistoryMiss, type Keys, type Pager } from './paging.js';
+import { GONE, HistoryMiss, type Keys, lifeData, type Pager, pageOrder } from './paging.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -60,6 +60,13 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
     const last = pager.last;
     throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t);
   }
+  if (
+    seq === undefined &&
+    t < transport.now &&
+    transport.frames.at(t) === undefined &&
+    !loaded.records.some((r) => r.stream === 'frame' && r.mix === '' && r.at <= t)
+  )
+    throw new HistoryMiss('', 'frame', t);
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
     const id = m.outs?.missing(loaded.t, seq, (v) =>
@@ -107,7 +114,7 @@ function preparedFrame(transport: Transport, seq: number): Paged | undefined {
 }
 
 function whole(seq: number): void {
-  if (!Number.isInteger(seq))
+  if (!Number.isInteger(seq) || seq < 1)
     throw new RangeError(`blits: a frame is a number \`seq\` read, not ${seq}`);
 }
 
@@ -169,9 +176,14 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     .sort((a, b) => a.seq - b.seq);
   transport.frames.set(before(frames, transport.frames.all()));
   const held = new Set(transport.announced.map((a) => a.order));
-  const marks = own
-    .filter((r) => r.stream === 'mark' && !held.has((r.data as Announced).order))
-    .map((r) => r.data as Announced);
+  const marks: Announced[] = [];
+  for (const r of own) {
+    if (r.stream !== 'mark') continue;
+    const mark = r.data as Announced;
+    if (held.has(mark.order)) continue;
+    held.add(mark.order);
+    marks.push(mark);
+  }
   if (marks.length > 0)
     transport.announced = [...marks, ...transport.announced].sort((a, b) => a.order - b.order);
 }
@@ -212,7 +224,8 @@ function unpageVoice(
   records: readonly Paged[],
   keys: Keys,
 ): void {
-  const of = (stream: Paged['stream']) => records.filter((r) => r.stream === stream);
+  const of = (stream: Paged['stream']) =>
+    records.filter((r) => r.stream === stream && keys.subject(r.subject) !== GONE);
   if (voice.log !== null)
     voice.log = before(
       of('controls').flatMap((r) =>
@@ -226,9 +239,15 @@ function unpageVoice(
     const left = [...(voice.left?.all() ?? [])];
     for (const r of paged) {
       const subject = keys.subject(r.subject);
-      if (left.some((e) => e.seq === r.seq && Object.is(e.subject, subject))) continue;
+      const order = pageOrder(r);
+      if (
+        left.some(
+          (e) => e.seq === r.seq && (e.order ?? 0) === order && Object.is(e.subject, subject),
+        )
+      )
+        continue;
       // A store written before a leaving kept its fades holds two.
-      const [p, sync, ramp = null, parted = null] = r.data as [
+      const [p, sync, ramp = null, parted = null] = lifeData(r).data as [
         PackedRecord | null,
         boolean,
         (Parting | null)?,
@@ -238,13 +257,14 @@ function unpageVoice(
         subject,
         at: r.at,
         seq: r.seq,
+        order,
         sync,
         held: p === null ? null : unpackHeld(voice, p),
         ramp,
         parted,
       });
     }
-    left.sort((a, b) => a.seq - b.seq);
+    left.sort((a, b) => a.seq - b.seq || (a.order ?? 0) - (b.order ?? 0));
     voice.left = Leavings.from(left);
     watchLeavings(mix, voice);
   }
@@ -345,13 +365,16 @@ function lives(
 ): [Subject<unknown>, Paged[]][] {
   const left = voice.left?.of(subject) ?? [];
   const out: [Subject<unknown>, Paged[]][] = [];
-  let from = Number.NEGATIVE_INFINITY;
+  let after = (_r: Paged): boolean => true;
   for (const e of left) {
-    if (e.held !== null) out.push([e.held, records.filter((r) => r.seq > from && r.seq <= e.seq)]);
-    from = e.seq;
+    const within = (r: Paged): boolean =>
+      r.seq < e.seq || (r.seq === e.seq && pageOrder(r) <= (e.order ?? 0));
+    if (e.held !== null)
+      out.push([e.held, records.filter((r) => after(r) && within(r)).map(lifeData)]);
+    after = (r) => !within(r);
   }
   const live = voice.subjects.get(subject);
-  if (live?.reaches) out.push([live, records.filter((r) => r.seq > from)]);
+  if (live?.reaches) out.push([live, records.filter(after).map(lifeData)]);
   return out;
 }
 

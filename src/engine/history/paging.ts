@@ -38,14 +38,35 @@ export class Pager {
   frame: { at: number; seq: number } | null = null;
   /** Collects writes that an asynchronous store snapshot might miss. */
   readonly pending = new Set<Paged[]>();
+  order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
 
   constructor(readonly store: HistoryStore) {}
 }
 
+interface OrderedPage {
+  order: number;
+  value: unknown;
+}
+
+function isOrdered(data: unknown): data is OrderedPage {
+  return typeof data === 'object' && data !== null && 'order' in data && 'value' in data;
+}
+
+export function pageOrder(r: Paged): number {
+  return isOrdered(r.data) ? r.data.order : 0;
+}
+
+export function lifeData(r: Paged): Paged {
+  return isOrdered(r.data) ? { ...r, data: r.data.value } : r;
+}
+
 /** A subject's key in history records; undefined for the unit subject. */
 export type Key = string | number | undefined;
+
+/** An object subject whose key survives its collection. */
+export const GONE = Symbol('collected history subject');
 
 /**
  * Object subjects by key, for a mix with a store, held weakly: a subject the host has let go of
@@ -53,9 +74,13 @@ export type Key = string | number | undefined;
  */
 export class Keys {
   private readonly refs = new Map<string | number, WeakRef<object>>();
+  private readonly collected = new Set<string | number>();
   private readonly gone = new FinalizationRegistry<string | number>((key) => {
     const ref = this.refs.get(key);
-    if (ref !== undefined && ref.deref() === undefined) this.refs.delete(key);
+    if (ref !== undefined && ref.deref() === undefined) {
+      this.refs.delete(key);
+      this.collected.add(key);
+    }
   });
 
   constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
@@ -71,6 +96,7 @@ export class Keys {
       );
     const key = of(subject as never);
     if (this.refs.get(key)?.deref() !== subject) {
+      this.collected.delete(key);
       this.refs.set(key, new WeakRef(subject));
       this.gone.register(subject, key);
     }
@@ -80,7 +106,8 @@ export class Keys {
   /** The subject a key stands for: an object the mix met under it, else the key itself. */
   subject(key: Key): unknown {
     if (key === undefined) return undefined;
-    return this.refs.get(key)?.deref() ?? key;
+    const ref = this.refs.get(key);
+    return ref === undefined ? (this.collected.has(key) ? GONE : key) : (ref.deref() ?? GONE);
   }
 }
 
@@ -96,6 +123,7 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   out: readonly E[],
   data: (e: E) => unknown,
   reach: number,
+  order?: number,
 ): void {
   const pager = mix.transport.pager;
   if (pager === null || out.length === 0) return;
@@ -107,7 +135,13 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     while (end < out.length && (out[end] as E).seq === seq) end++;
     const e = out[end - 1] as E;
     const payload = pageValue(stream, out, from, end, data);
-    const r: Paged = { mix: name, stream, at: e.at, seq, data: payload };
+    const r: Paged = {
+      mix: name,
+      stream,
+      at: e.at,
+      seq,
+      data: order === undefined ? payload : { order, value: payload },
+    };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;
     records.push(r);

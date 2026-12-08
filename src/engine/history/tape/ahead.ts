@@ -3,7 +3,7 @@ import { moveEach } from '../../mix/each.js';
 import { Mixer } from '../../mix/mixer.js';
 import { place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
-import { held, type Stamp } from '../../time/transport/stamps.js';
+import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
@@ -111,7 +111,7 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
   // before the jump moves it, comes after the jump plays again.
   let reach = e;
   if (call?.jump === true) {
-    const from = call.u - held(call.u);
+    const from = jumpFrom(call);
     reach = Math.min(e, c.pace === null ? from : c.pace.reading(from));
   }
   const sooner = (at: number | undefined): void => {

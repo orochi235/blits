@@ -197,7 +197,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const now = this.#host.nowFor(voice);
         // An owner running back over the write takes the clock from before it, as a fit's change.
         // Writes at one moment keep only the clock from before the first.
-        if (voice.owner !== null && voice.anchorNow !== now) replacing(voice);
+        if (voice.owner !== null) {
+          if (voice.anchorNow !== now) replacing(voice);
+          else voice.later = null;
+        }
         leave(voice, now);
         retime(voice, now, r, over);
         this.#host.anchored(voice, now);

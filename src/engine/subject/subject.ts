@@ -11,6 +11,7 @@ export interface Left<I> {
   subject: I;
   at: number;
   seq: number;
+  order?: number;
   sync: boolean;
   held: Subject<unknown> | null;
   /**
@@ -127,6 +128,7 @@ export interface Subject<S> {
    * Infinity on one a seek back put back from after it, until the subject is read again.
    */
   metSeq: number;
+  lifeOrder?: number;
   /** The `now` this subject last caught up to, for this voice. */
   stepped: number;
   /** Under `stepMs`, how many intervals have run since `since`; `stepped` is where that lands. */

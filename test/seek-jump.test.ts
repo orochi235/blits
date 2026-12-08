@@ -2,7 +2,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { transport } from '../src/engine/time/transport/transport.js';
+import { jumpFrom } from '../src/engine/time/transport/stamps.js';
+import { type Transport, transport } from '../src/engine/time/transport/transport.js';
 import type { TransportOptions, VoiceSpec } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
@@ -170,4 +171,22 @@ describe('a read ahead across a jump the tape holds', () => {
       const read = now.slice(3).map((n) => t.project(n).of(m).probe('a').x);
       expect(read).toEqual(seen.slice(3));
     });
+});
+
+it('preserves the held step when a jump reaches a host precision boundary', () => {
+  const t = transport({ history: { ms: 1000, tape }, seek: 'jump' }) as Transport;
+  const before = 2 ** 43 - 2 ** -10;
+  t.sync(before);
+  t.rate = 0;
+  t.seek(before + 100);
+  expect(t.u).toBe(2 ** 43);
+  const recorded = t.tape;
+  if (recorded === undefined) throw new Error('missing tape');
+  const i = recorded.undoDepth() - 1;
+  const k = recorded.timestampAt(i);
+  if (k === undefined) throw new Error('missing jump');
+  const s = t.stamps.of(recorded.timestampAt(i - 1) ?? -Infinity, k, recorded.idAt?.(i));
+  expect(s.jump).toBe(true);
+  expect(s.held).toBe(2 ** -10);
+  expect(jumpFrom(s)).toBe(before);
 });

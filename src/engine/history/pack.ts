@@ -22,6 +22,7 @@ export interface PackedRecord {
   rebuilt: number;
   copied?: true;
   metSeq?: number;
+  lifeOrder?: number;
   /**
    * What `setting.keep` held, in the order its owners first kept it. An owner is code, which no
    * store keeps, and a voice revived from a descriptor has new ones; the same code keeps in the same
@@ -59,6 +60,7 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
+  if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
   if (h.base !== undefined) p.base = clone(h.base);
   if (h.slope !== undefined) p.slope = clone(h.slope);
   if (h.snaps !== undefined) p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held)]);
@@ -95,6 +97,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.rebuilt = p.rebuilt;
   h.copied = p.copied === true;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
+  h.lifeOrder = p.lifeOrder;
   if (p.kept !== null) h.unkept = p.kept.map(clone);
   if (p.base !== undefined) h.base = clone(p.base);
   if (p.slope !== undefined) h.slope = clone(p.slope);

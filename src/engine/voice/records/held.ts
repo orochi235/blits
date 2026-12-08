@@ -117,6 +117,8 @@ export function held<I, O>(
   const delay = delayOf(this, voice, subject);
   held = freshOf(voice, subject, true);
   held.metSeq = this.transport.seq;
+  const pager = this.transport.pager;
+  if (pager !== null && !this.projecting) held.lifeOrder = ++pager.order;
   held.delay = delay;
   originate(this, voice, held);
   const fresh = meet(this, voice, held, now);

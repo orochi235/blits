@@ -4,7 +4,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
-import { held, type Stamp } from '../../time/transport/stamps.js';
+import { above, held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 
@@ -152,8 +152,18 @@ export function record(
     invert: () => undone,
   };
   const early = before.length > 0;
-  t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump, early });
+  const prev = madeTo(tape);
+  const depth = tape.undoDepth();
+  const first = depth > 0 ? tape.timestampAt(0) : undefined;
+  const second = first === undefined ? undefined : stampEntry(t, tape, 1);
+  const siblings = tape.idAt === undefined ? tape.branches() : undefined;
+  const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, early }, siblings);
   tape.recordEntry([op], label);
+  const id = tape.idAt?.(tape.undoDepth() - 1);
+  if (made !== undefined) t.stamps.put(made, id);
+  const oldest = tape.timestampAt(0);
+  if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
+    t.stamps.prune(oldest, oldest === made?.k ? made : second);
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */
@@ -186,7 +196,31 @@ export function nextStamp(transport: Transport): Stamp | undefined {
   const tape = transport.tape;
   if (tape === undefined) return undefined;
   const k = tape.timestampAt(tape.undoDepth());
-  return k === undefined ? undefined : transport.stamps.of(madeTo(tape), k);
+  return k === undefined
+    ? undefined
+    : transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
+}
+
+function stampEntry(transport: Transport, tape: Tape, i: number) {
+  const k = tape.timestampAt(i);
+  if (k === undefined) return undefined;
+  return transport.stamps.entry(
+    tape.timestampAt(i - 1) ?? Number.NEGATIVE_INFINITY,
+    k,
+    tape.idAt?.(i),
+  );
+}
+
+/** Prune using the path that was selected before the tape discarded its fork points. */
+export function pruneTape(transport: Transport, tape: Tape, from: number): void {
+  let i = 0;
+  if (tape.timestampAt(i) !== undefined) {
+    i = tape.depthAt(-above(-from));
+  }
+  const first = stampEntry(transport, tape, i);
+  tape.prune(from);
+  const oldest = tape.timestampAt(0);
+  if (oldest === undefined || oldest >= from) transport.stamps.prune(from, first);
 }
 
 /** The stamp of the last call the tape has made, so a frame knows where on the tape it began. */
@@ -264,7 +298,7 @@ export function replay(
     for (;;) {
       const k = tape.timestampAt(tape.undoDepth());
       if (k === undefined) return last;
-      const s = transport.stamps.of(madeTo(tape), k);
+      const s = transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
       if (!due(s)) return last;
       if (pausedStop !== undefined && prev !== undefined) {
         if (s.seq === seq && early && s.early === false) {
@@ -278,7 +312,7 @@ export function replay(
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
-        const step = held(s.u);
+        const step = s.held ?? held(s.u);
         const from = s.u - step;
         if (s.jump && from > onto.ticked && transport.drive === null) {
           last = from;
@@ -296,7 +330,7 @@ export function replay(
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
         // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
-        const rehold = s.held === true && !s.jump && now !== s.at;
+        const rehold = s.held !== undefined && !s.jump && now !== s.at;
         const stepped = s.jump || rehold;
         if (
           (off || stepped || transport.drive !== null) &&

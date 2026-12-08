@@ -271,3 +271,14 @@ describe('an anchored earliest across a seek', () => {
     expect(again.map((x) => x.toFixed(9))).toEqual(straight.slice(1).map((x) => x.toFixed(9)));
   });
 });
+
+it('anchors a sibling to a start mark before their owner opens', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
+  m.cue({ patch: write(700), owner, start: 0, name: 'lead' });
+  m.cue({ patch: write(700), owner, name: 'follow', anchor: { start: { with: 'lead' } } });
+  expect(at(m, 'follow', 'start')).toEqual([500]);
+  m.sync(1000);
+  expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
+});

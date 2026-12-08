@@ -16,6 +16,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paged state stays with the correct subject life when the subject is dropped and probed again in the same frame.
+
+- Restoring paged history skips collected object subjects instead of reviving them as their storage keys.
+
+- Tape branches retain their own call timing, and bounded tapes release stamp metadata when they evict calls.
+
+- Replay and debugger stepping use the recorded host-time step for jumps and rebases.
+
+- An owned patch that freezes after playback steps to the end again after its owner reverses and resumes forward.
+
+- Anchors before an owner opens resolve on its extended clock. Children can start on remap plateaus, and writing a new rate drops superseded changes.
+
+- Validate paged seeks before consuming prepared history, and restore each paged announcement once.
 - Spatial mutators reject calls made after a transport drops the mix.
 
 - Seeking back preserves the last lane qualification shown by a mix outline.

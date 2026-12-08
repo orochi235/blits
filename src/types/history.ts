@@ -155,6 +155,8 @@ export interface Tape {
   recordEntry(ops: TapeOp[], label: string): void;
   undoDepth(): number;
   timestampAt(i: number): number | undefined;
+  /** The stable id of an entry on the current path, when the tape provides one. */
+  idAt?(i: number): number | undefined;
   depthAt(t: number): number;
   goto(n: number): void;
   redo(): void;

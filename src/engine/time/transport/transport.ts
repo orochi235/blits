@@ -3,7 +3,7 @@ import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
-import { calling, madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
+import { calling, madeTo, pruneTape, record, replay, tapeOf } from '../../history/tape/tape.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -32,7 +32,7 @@ import { type Announced, announce, landAnnounced, markedFrom } from './announce.
 import { dozing } from './doze.js';
 import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
 import { Pace } from './pace.js';
-import { above, held, Stamps } from './stamps.js';
+import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
 
 /** How far the tape's reach moves before it is pruned again, ms of mix time. */
@@ -380,9 +380,10 @@ export class Transport implements TransportApi {
     if (rebased) {
       u = this.u;
       if (this.tape !== undefined && !this.projecting) {
-        u = this.u + held(this.u);
+        const step = held(this.u);
+        u = this.u + step;
         this.paced().hold(this.u, u, this.seq + 1);
-        this.stamps.hold(this.seq + 1);
+        this.stamps.hold(this.seq + 1, step);
       }
       this.offset = timestamp - u;
     }
@@ -405,13 +406,7 @@ export class Transport implements TransportApi {
     // and so does the sync a rebase resumes on, which leaves both where they were.
     const lands = (later && pace !== null) || rebased;
     if (this.tape !== undefined && later) {
-      const last = replay(
-        this,
-        (s) => (s.jump ? s.u - held(s.u) : s.u) <= u + this.lag,
-        this,
-        undefined,
-        lands,
-      );
+      const last = replay(this, (s) => jumpFrom(s) <= u + this.lag, this, undefined, lands);
       if (this.lag !== 0) {
         u += this.lag;
         this.offset -= this.lag;
@@ -455,8 +450,7 @@ export class Transport implements TransportApi {
       const next = this.tape.timestampAt(this.tape.undoDepth());
       const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
       if (from !== undefined) {
-        this.tape.prune(from);
-        this.stamps.prune(from);
+        pruneTape(this, this.tape, from);
       }
       this.taped = reach;
     }
@@ -491,8 +485,10 @@ export class Transport implements TransportApi {
    */
   jump(t: number): number {
     // With no tape there are no calls to tell apart, and a held step would swallow a host time finer.
-    const u = this.tape === undefined ? this.u : this.u + held(this.u);
+    const step = this.tape === undefined ? 0 : held(this.u);
+    const u = this.u + step;
     this.paced().hold(this.u, u, this.seq + 1, t);
+    if (step !== 0) this.stamps.hold(this.seq + 1, step);
     return u;
   }
 

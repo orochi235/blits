@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { Channel, OutlineVoice } from '../../../src/index.js';
 import { color, kit, last, level, max, mix, patch, sum, vec } from '../../../src/index.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   a: number;
@@ -346,6 +347,31 @@ describe('describe: whether a voice runs on a lane', () => {
     m.probe(subject);
     expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
     m.seek(0);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
+  });
+
+  it('remembers the last lane decision when seeking back to a paged voice', async () => {
+    const store = memoryStore();
+    const make = () => ({ name: 'lead', patch: writes('a') });
+    const m = mix<Row, LanePose>(LK, {
+      lanes: true,
+      keyOf: (subject) => subject.id,
+      history: { ms: 100, every: 50, tape, store, revive: make },
+    });
+    const subject = { id: 'x' };
+    m.sync(0);
+    const h = m.cue({ ...make(), as: { kind: 'lead', data: null } });
+    m.sync(20);
+    m.probe(subject);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
+    m.sync(40);
+    h.fade({ over: 0 });
+    m.sync(250);
+    expect([...store.held.values()].some((p) => p.stream === 'voice' && p.voice === h.id)).toBe(
+      true,
+    );
+    await m.prepare(20);
+    m.seek(20);
     expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
   });
 

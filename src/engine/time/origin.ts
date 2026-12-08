@@ -178,6 +178,47 @@ function origin<I, O>(
   return voice.owner === null ? t : origin(voice.owner, ownTimeFor(voice.owner, t), rebuilt, false);
 }
 
+/** The latest forward crossing of an owned voice's end after a prior subject step. */
+export function endOrigin<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  now: number,
+  stepped: number,
+): number {
+  const first = originOf(voice, elapsed, true);
+  if (!(first <= stepped && stepped < now)) return first;
+  const recent = crossing(voice, elapsed, stepped, now, 1);
+  return recent > stepped ? recent : first;
+}
+
+function crossing<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  after: number,
+  now: number,
+  direction: number,
+): number {
+  const past = voice.clocks;
+  const from = past === null ? 0 : fresh(voice);
+  let latest = after;
+  for (let i = past?.length ?? 0; i >= from; i--) {
+    const p = past?.[i];
+    const clock = p ?? voice;
+    for (const way of [direction, -direction]) {
+      if (voice.owner === null && way !== direction) continue;
+      const at = way > 0 ? timeWith(clock, elapsed) : backWith(clock, elapsed);
+      if (!(at >= clock.anchorNow && at <= (p?.until ?? Number.POSITIVE_INFINITY))) continue;
+      if (!(Math.sign(rateWith(clock, at)) === way)) continue;
+      if (voice.owner === null) {
+        if (at <= now) latest = Math.max(latest, at);
+      } else {
+        latest = crossing(voice.owner, ownTimeFor(voice.owner, at), latest, now, direction * way);
+      }
+    }
+  }
+  return latest;
+}
+
 /**
  * What an owner's clock reads at mix time `now`, through every owner above it: -Infinity before it
  * starts, where its children show nothing.
@@ -185,6 +226,12 @@ function origin<I, O>(
 export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReading(owner.owner, now);
   return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
+}
+
+/** Reads an owner's clock for an anchor, whose mark may precede the owner's opening. */
+export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
+  const t = owner.owner === null ? now : ownerAnchor(owner.owner, now);
+  return childTimeFor(owner, elapsedWith(owner, t));
 }
 
 /** Reads the clock an owner ran when a child was cued. */
