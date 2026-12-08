@@ -32,14 +32,17 @@ function track(name: string, code: ChannelCode): string {
   const w = widthOf(code);
   const v = 1 + CURVE_WIDTH;
   const direction = code.keyHue !== undefined;
-  const stride = v + w + Number(direction);
+  const angle = code.keyTurn !== undefined;
+  const stride = v + w + Number(direction) + (angle ? w : 0);
   const sense = `values[b0 + ${v + w}u]`;
   const interp =
     code.keyHue === 'free'
       ? `kv = blits_lerp_lch(blits_free_as_color(ka), blits_free_as_color(kb), ke, ${sense});`
       : code.keyHue === 'held'
         ? `kv = blits_lerp_lch_held(ka, kb, ke, ${sense});`
-        : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');
+        : angle
+          ? `for (var a = 0u; a < ${w}u; a++) { kv[a] = select(mix(ka[a], values[b0 + ${v + w}u + a], ke), kb[a], ke == 1.0); }`
+          : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');
   return [
     '{',
     'let p = blits_keys_shift(values[t], phase, dur);',

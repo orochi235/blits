@@ -1,4 +1,5 @@
 import { clampWeight } from '../../../engine/time/clock.js';
+import { shared } from '../../../shared.js';
 import type { Easing, LinearPoint } from '../../../types.js';
 import { type PennerName, penner } from './penner.js';
 
@@ -14,7 +15,7 @@ const linear: Curve = (u) => u;
 /** Width of a curve's numbers: a kind, then what the kind needs, padded with 0. */
 export const CURVE_WIDTH = 5;
 
-const packed = new WeakMap<Curve, number[]>();
+const packed = shared<Curve, number[]>('curve-pack@1');
 
 function pack(c: Curve, ...nums: number[]): Curve {
   packed.set(c, [...nums, 0, 0, 0, 0, 0].slice(0, CURVE_WIDTH));
@@ -25,8 +26,8 @@ function pack(c: Curve, ...nums: number[]): Curve {
  * A curve as numbers for the GPU: `[0]` for none or linear, `[1, x1, y1, x2, y2]` for a bezier,
  * `[2, n, add, more]` for steps (`add` 1 where the first step is taken at 0, and `n + more` the
  * jumps it makes), each padded to `CURVE_WIDTH`. A `linear` easing is `[3, from, count]` padded so,
- * then its `count` points as input, output pairs, `from` numbers after the 3: a packer that moves
- * the points elsewhere sets `from` to where they went. Undefined for a plain function.
+ * then its `count` points as input, output pairs, `from` numbers after the 3. Moving the points
+ * can use the next slot for the high 16 bits of the offset. Undefined for a plain function.
  */
 export function curveData(c: Curve | undefined): readonly number[] | undefined {
   return c === undefined ? packed.get(linear) : packed.get(c);
@@ -34,7 +35,7 @@ export function curveData(c: Curve | undefined): readonly number[] | undefined {
 
 /** Whether a segment eased by `c` runs in a straight line: no easing, or `linear`. */
 export function straight(c: Curve | undefined): boolean {
-  return c === undefined || c === linear;
+  return c === undefined || curveData(c)?.[0] === 0;
 }
 
 /** A CSS `cubic-bezier`: solves x(t) = u for t, then reads y(t). */
@@ -95,14 +96,14 @@ const named: Record<Exclude<Easing, object | PennerName | ((u: number) => number
 const built = new WeakMap<object, Curve>();
 
 /** Each `steps` curve's count of steps. */
-const stepped = new WeakMap<Curve, number>();
+const stepped = shared<Curve, number>('curve-steps@1');
 
 /** How many steps a curve takes, for one built from `steps`; undefined for any other. */
 export function stepsOf(c: Curve): number | undefined {
   return stepped.get(c);
 }
 
-const piecewise = new WeakMap<Curve, readonly number[]>();
+const piecewise = shared<Curve, readonly number[]>('curve-points@1');
 
 /** Input breakpoints of a CSS linear easing. */
 export function pointsOf(c: Curve): readonly number[] | undefined {
@@ -118,7 +119,8 @@ export function lastStepOf(c: Curve | undefined): number {
 }
 
 /** Each built curve's slope at 0, where its definition gives one: an infinity for a jump. */
-const starts = new WeakMap<Curve, number>([[linear, 1]]);
+const starts = shared<Curve, number>('curve-start@1');
+starts.set(linear, 1);
 
 /** A bezier's slope at u = 0: dy/dx as t leaves 0, by the first control point that moves x. */
 function bezierStart(x1: number, y1: number, x2: number, y2: number): number {

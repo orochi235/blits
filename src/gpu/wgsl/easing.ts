@@ -42,7 +42,7 @@ fn blits_bezier(at: u32, u: f32) -> f32 {
 }
 
 fn blits_ease_points(at: u32, u: f32) -> f32 {
-  let p = at + u32(values[at + 1u]);
+  let p = at + u32(values[at + 1u]) + (u32(values[at + 3u]) << 16u);
   let n = u32(values[at + 2u]);
   var hit = -1;
   var below = -1;

@@ -1,10 +1,11 @@
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { lchPair } from '../../values/color/lch.js';
+import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH, curveData } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, EASING_FUNCTION, type Packed } from '../runner.js';
-import type { ChannelCode } from '../wgsl/channels.js';
+import { type ChannelCode, codeFor } from '../wgsl/channels.js';
 import { keysRunner, widthOf } from './keys.js';
 
 /** A stop's value as `width` numbers, or undefined where the GPU cannot read it. */
@@ -17,6 +18,38 @@ export function numbersOf(value: unknown, width: number): ArrayLike<number> | un
   return list as ArrayLike<number>;
 }
 
+/** Match constructor-supplied lerps across otherwise distinct kit instances. */
+function sameLerp(
+  patch: Patch<unknown, Record<string, unknown>, unknown>,
+  track: string,
+  source: ChannelCode['source'],
+  code: ChannelCode,
+): boolean {
+  if (source === undefined || source === code.source) return true;
+  const channel = patch.kit?.[track];
+  if (channel === undefined || !code.stockLerp) return false;
+  const authored = codeFor(channel);
+  return (
+    authored !== undefined &&
+    !('why' in authored) &&
+    authored.stockLerp === true &&
+    authored.source === source &&
+    widthOf(authored) === widthOf(code) &&
+    authored.lerp === code.lerp &&
+    authored.lerpAll === code.lerpAll &&
+    authored.keyHue === code.keyHue &&
+    authored.keyTurn === code.keyTurn
+  );
+}
+
+/** Keeps a stop rounded to the same side of the half-turn cut as the authored angle. */
+function angleStop(value: number, turn: number): number {
+  const wrapped = shortWay(value, turn);
+  const half = Math.fround(turn) / 2;
+  const rounded = Math.fround(wrapped);
+  return rounded >= half ? Math.fround(half - Math.max(half * 2 ** -24, 2 ** -149)) : rounded;
+}
+
 /**
  * A `keys` patch's runner and numbers: its duration, then per track in `writes` order its delay,
  * its stop count, and per stop its phase, its curve and its value.
@@ -25,6 +58,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
   const p = patch as Patch<unknown, Record<string, unknown>, unknown>;
   if (p.form !== 'keys' || p.keys === undefined) return undefined;
   const built = builtOf(p);
+  if (!Number.isFinite(Math.fround(built.duration))) return { why: 'its duration exceeds f32' };
   const values: number[] = [built.duration];
   const codes: ChannelCode[] = [];
   // A curve whose numbers outrun its slot, by where its head sits: the rest goes after every track.
@@ -33,23 +67,48 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     const code = channels.get(track.channel);
     if (code === undefined || (code.lerp === undefined && code.lerpAll === undefined))
       return { why: `the GPU cannot interpolate ${track.channel}` };
-    if (track.lerp !== undefined && track.lerp !== code.source)
+    if (!sameLerp(p, track.channel, track.lerp, code))
       return { why: `${track.channel} interpolates by its own lerp` };
     if (track.all.length === 0) return { why: `${track.channel} has no stops` };
+    if (Math.fround(track.all.length) !== track.all.length)
+      return { why: 'its stop count does not fit exactly in f32' };
+    if (!Number.isFinite(Math.fround(track.delay))) return { why: 'its track delay exceeds f32' };
     const width = widthOf(code);
     values.push(track.delay, track.all.length);
     const pair = code.keyHue === undefined ? undefined : new Float64Array(8);
     let prior: number[] | undefined;
+    let angles: number[] | undefined;
+    let phase = -Infinity;
     for (const [k, pt] of track.all.entries()) {
       // The first stop's easing shapes no segment, so the GPU never reads it.
       const curve = curveData(k === 0 ? undefined : pt.ease);
       if (curve === undefined) return { why: EASING_FUNCTION };
       const v = numbersOf(pt.value, width);
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
-      values.push(pt.at);
+      const packed = Math.fround(pt.at);
+      if (k > 0 && packed === phase && pt.at !== track.all[k - 1]?.at)
+        return { why: 'distinct stop phases round to the same f32' };
+      phase = packed;
+      values.push(packed);
       if (curve.length > CURVE_WIDTH) tails.push([values.length, curve.slice(CURVE_WIDTH)]);
       const stop = Array.from(v);
-      values.push(...curve.slice(0, CURVE_WIDTH), ...stop);
+      if (stop.some((x) => !Number.isFinite(Math.fround(x))))
+        return { why: 'a stop holds a value outside the finite f32 range' };
+      for (let i = 0; i < CURVE_WIDTH; i++) values.push(curve[i] as number);
+      const turn = code.keyTurn;
+      if (turn === undefined) for (const x of stop) values.push(x);
+      else {
+        for (const x of stop) values.push(angleStop(x, turn));
+        for (let i = 0; i < width; i++) {
+          const x = stop[i] as number;
+          const prev = angles?.[i] ?? x;
+          const endpoint = angleStop(prev, turn) + shortWay(x - prev, turn);
+          if (!Number.isFinite(Math.fround(endpoint)))
+            return { why: 'an unwrapped stop exceeds f32' };
+          values.push(endpoint);
+        }
+        angles = stop;
+      }
       if (pair !== undefined) {
         const current = code.keyHue === 'free' ? asColor(stop) : stop;
         if (prior !== undefined) lchPair(prior, 0, current, 0, pair);
@@ -60,8 +119,11 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     codes.push(code);
   }
   for (const [head, rest] of tails) {
-    values[head + 1] = values.length - head;
-    values.push(...rest);
+    const offset = values.length - head;
+    if (Math.fround(offset) !== offset)
+      return { why: 'a curve offset does not fit exactly in f32' };
+    values[head + 1] = offset;
+    for (const value of rest) values.push(value);
   }
   return {
     runner: keysRunner(

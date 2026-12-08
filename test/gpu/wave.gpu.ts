@@ -111,3 +111,14 @@ test('a looped wave across passes', (d) =>
 
 test('a wave past its end, not looped', (d) =>
   agree(d, [{ opts: { shape: 'triangle', depth: { v: 1 } }, loop: false }], [1300]));
+
+test('a wave adds its start phase after reducing a large integral cycle position', (d) =>
+  agree(
+    d,
+    [
+      {
+        opts: { shape: 'sine', cycles: 16_777_216, phase: 0.25, depth: { v: 1 } },
+      },
+    ],
+    [500],
+  ));
