@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 const a = { id: 'a' };
@@ -41,11 +41,11 @@ it('clears axis scratch when another role channel throws in the same probe', () 
   type Pose = { v: [number, number]; tag: string };
   let whole = 0;
   const base = vec(2, sum());
-  const fold = base.fold!;
+  const fold = base.fold;
   Object.assign(base, {
     fold: (a: Pose['v'], b: Pose['v'], w: number) => {
       whole++;
-      return fold(a, b, w);
+      return fold?.(a, b, w) ?? a;
     },
   });
   const m = mix<Part, Pose>(
@@ -100,7 +100,7 @@ it.each([false, true])(
 it('prunes retired role bands on relink and retains the active role’s band', () => {
   const m = mix<Part, { tag: string }>(kit({ tag: last() }), {
     lanes: false,
-  }) as import('../../../../src/engine/mix/mixer.js').Mixer<Part, { tag: string }>;
+  }) as Mixer<Part, { tag: string }>;
   const tag = patch<Part, { tag: string }>(0, () => ({ tag: 'on' }), { writes: ['tag'] });
   m.cue({ patch: tag, role: 'active' });
   m.sync(0);

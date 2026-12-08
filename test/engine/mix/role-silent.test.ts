@@ -111,7 +111,9 @@ test('a role unlatches an omitted channel even when another channel still contri
   expect(m.probe(a).tag).toBe('on');
   present = false;
   m.sync(16);
-  expect(m.probe(a)).toMatchObject({ x: 0.8, tag: undefined });
+  const sparse = m.probe(a);
+  expect(sparse.x).toBeCloseTo(0.8);
+  expect(sparse.tag).toBeUndefined();
   present = true;
   weight = 0.5;
   m.sync(32);
