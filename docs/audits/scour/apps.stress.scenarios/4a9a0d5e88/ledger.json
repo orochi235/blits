@@ -1,0 +1,368 @@
+{
+ "area": "apps.stress.scenarios",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/stress/src/scenarios/heatmap/scenario.ts",
+  "apps/stress/src/scenarios/heatmap/view.ts",
+  "apps/stress/src/scenarios/idle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.09676839999999999,
+   "minutes": 0.8928666666666667,
+   "at": "2026-12-07T02:22:10.038Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.134542,
+   "minutes": 1.1475,
+   "at": "2026-12-07T02:23:19.816Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.14133679999999998,
+   "minutes": 1.3736833333333331,
+   "at": "2026-12-07T02:24:43.028Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1595216,
+   "minutes": 1.0393166666666667,
+   "at": "2026-12-07T02:25:46.104Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.15387280000000003,
+   "minutes": 1.41525,
+   "at": "2026-12-07T02:27:11.732Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Heatmap hand-animates the heat fade and workload cycle from frame numbers",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:46 (advance)",
+   "severity": "medium",
+   "scenario": "Run the browser heatmap through a burst and let a cell cool. The workload rate uses a sine of the harness frame number and the displayed heat fades by multiplying by 0.97 on every step. Both keep evolving with harness steps even when mix time is paused. CLAUDE.md requires the mix clock to drive demo timing and voices to drive motion and fades.",
+   "fix": [
+    "apps/stress/src/main.ts"
+   ],
+   "size": "design",
+   "cause": "animation state driven by the harness frame loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Heatmap stops retargeting at the low end of its supported size range",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:47 (advance)",
+   "severity": "medium",
+   "scenario": "Run with size 0.001, which creates one cell. At the advertised 20 Hz trough the tick budget is one third per frame, so every frame rounds down to zero and the cell receives no retargets through that part of the cycle. Carry fractional ticks across frames to preserve the configured rate.",
+   "size": "function",
+   "cause": "per-frame rounding discards fractional tick budget",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Heatmap's first check leaves its clock ahead of subsequent checks and steps",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:155 (check)",
+   "severity": "medium",
+   "scenario": "Play through frame 299 and call check twice. The first call syncs the live mix through frame 479 but leaves frame at 299. The next check starts by syncing frame 300, which Mix.sync rejects as a backwards host timestamp. The first check also leaves a subsequent step(300) in the same state. Run the quiet tail without advancing the live clock exposed to callers.",
+   "fix": [
+    "apps/stress/test/heatmap.test.ts"
+   ],
+   "size": "design",
+   "cause": "verification advances shared live state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Heatmap's lane check can miss a divergence between saved frames",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:130 (twinFindings)",
+   "severity": "medium",
+   "scenario": "During a normal headless run, if the lane path returns a different color or value at frame 31 and agrees again by frame 60, the check never compares frame 31. It starts with a 30-frame stride and discards additional snapshots as the run grows. The check can return no failure despite a transient violation of the documented bit-for-bit agreement.",
+   "size": "design",
+   "cause": "sparse checkpoints stand in for a full parity check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Heatmap cannot provide panel scrubbing without mix history",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:30 (engine)",
+   "severity": "medium",
+   "scenario": "Try to rewind the browser heatmap through the panel. The named mix is created without history, so the panel has no tape for restoring earlier retargeted states. CLAUDE.md requires demo mixes to support panel seeking.",
+   "size": "design",
+   "cause": "mix history omitted and displayed heat kept outside the mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/idle.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Heatmap fills spill into empty tiles at fractional row boundaries",
+   "where": "apps/stress/src/scenarios/heatmap/view.ts:17 (draw)",
+   "severity": "low",
+   "scenario": "Draw 101 cells on a 500 × 497 canvas. The grid has 11 columns and 10 rows, with 49.7 units per row. Row nine ends at 447.3, but its rectangles end at 447.6 because their heights round up to 50. Row ten only paints two cells, leaving a strip of row nine's colors across its empty tiles. Use shared boundaries for each rectangle's origin and extent.",
+   "size": "function",
+   "cause": "rounded extents with unrounded origins",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Idle cannot provide panel scrubbing without mix history",
+   "where": "apps/stress/src/scenarios/idle.ts:15 (idle)",
+   "severity": "medium",
+   "scenario": "Try to rewind the browser idle loop through the panel. The mix has a name but no history tape to seek through, contrary to the demo rules in CLAUDE.md.",
+   "size": "design",
+   "cause": "mix history omitted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/idle.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Heatmap animation time advances with the display frame count.",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:59 (advance)",
+   "severity": "medium",
+   "scenario": "Open the stress page on a 120 Hz display → both mixes advance by about two seconds per wall-clock second because the page feeds one integer frame per animation callback and the scenarios multiply it by a fixed 60 Hz interval. The browser demos should sync to the animation frame timestamp while the benchmark can still supply synthetic 60 Hz timestamps.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic benchmark time also drives browser playback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Idle animation time advances with the display frame count.",
+   "where": "apps/stress/src/scenarios/idle.ts:35 (step)",
+   "severity": "medium",
+   "scenario": "Open the stress page on a 120 Hz display → both mixes advance by about two seconds per wall-clock second because the page feeds one integer frame per animation callback and the scenarios multiply it by a fixed 60 Hz interval. The browser demos should sync to the animation frame timestamp while the benchmark can still supply synthetic 60 Hz timestamps.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic benchmark time also drives browser playback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The idle demo renders a constant black square.",
+   "where": "apps/stress/src/scenarios/idle.ts:31 (idle)",
+   "severity": "medium",
+   "scenario": "Select Idle on the stress page → the scenario exposes one changing number and no draw hook, so the fallback grid takes that number as the minimum on every frame and always maps it to black. The canvas should visibly reflect the looping voice, including when its position changes from the panel.",
+   "size": "function",
+   "cause": "single-value output uses per-frame range normalization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Settlement failures report the wrong elapsed time since the cell's last tick.",
+   "where": "apps/stress/src/scenarios/heatmap/scenario.ts:102 (settled)",
+   "severity": "low",
+   "scenario": "A cell was last retargeted ten frames before workload shutdown and fails to settle → the diagnostic says its read was 180 frames after its last tick, although it was 190 frames later. The reported interval should refer to the workload cutoff or use the cell's actual last tick.",
+   "size": "line",
+   "cause": "global quiet interval labeled as cell-specific elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 230,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "changed": false
+  }
+ ]
+}
