@@ -6,6 +6,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- Show kinds must use tags for routing. `play` refuses a score specified by a kind's voice.
+
 ### Added
 
 - MixOptions accepts `listed: false` for mixes that stay out of the debug registry.
@@ -17,6 +21,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Watched pull records report the width of their columns.
 
 ### Fixed
+
+- A show cue that has started keeps the duration set by `length` when its start anchor moves.
+
+- GPU shader fields refresh after `mix.touch`. A stand-in that cannot host its voices leaves pending motion changes for the next fold.
 
 - Quaternion half-turns keep the same arc under equivalent endpoint signs, and a tween easing callback can read another rotation without changing its arc. Angle tweens and keyframes agree at a half-turn, and angle channels reject nonfinite turns.
 
