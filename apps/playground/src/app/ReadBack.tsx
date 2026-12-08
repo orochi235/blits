@@ -47,7 +47,7 @@ export function ReadBack({ player }: { player: Player }) {
       ) : (
         <p className={s.row}>
           <span title={docOf('Mix.atRest')}>
-            subject {picked} {rest.atRest ? 'at rest' : 'moving'}
+            subject {picked} {rest.atRest ? 'at rest' : 'away from rest'}
           </span>
           ·
           <span title={docOf('Mix.inert')}>
