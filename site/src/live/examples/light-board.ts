@@ -17,6 +17,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { gpuGrid, layStack, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { playPause } from '../play';
 import { type BoardLook, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
@@ -187,10 +188,22 @@ export default gpuDemo((d, ready) => {
   root.append(wrap);
   d.stops(() => wrap.remove());
 
+  const show = transport({ history: d.history(4 * HOLD) });
+  const relabel = playPause(d, show, play);
+  let looks: ReturnType<typeof playLooks<Cell, Light>> | undefined;
+  const queued: ((looks: NonNullable<typeof looks>) => void)[] = [];
+  const choose = (pick: (looks: NonNullable<typeof looks>) => void) => {
+    if (looks === undefined) queued.push(pick);
+    else pick(looks);
+  };
+  buttons.forEach((button, i) => {
+    d.on(button, 'click', () => choose((looks) => looks.select(i)));
+  });
+  d.on(auto, 'click', () => choose((looks) => looks.run()));
   ready(start);
 
   function start(device: GpuDevice | null, d: Demo): void {
-    const show = transport({ history: d.history(4 * HOLD) });
+    show.sync(frameTime());
     const m = mix<Cell, Light>(
       BOARD,
       d.options('light-board', {
@@ -200,12 +213,9 @@ export default gpuDemo((d, ready) => {
     );
     d.closes(m);
 
-    const looks = playLooks(m, LOOKS, CELLS, dark);
-    buttons.forEach((button, i) => {
-      d.on(button, 'click', () => looks.select(i));
-    });
-    d.on(auto, 'click', looks.run);
-    const relabel = playPause(d, show, play);
+    const board = playLooks(m, LOOKS, CELLS, dark);
+    looks = board;
+    for (const pick of queued.splice(0)) pick(board);
 
     let draw: () => void;
     let free = () => {};
@@ -252,7 +262,7 @@ export default gpuDemo((d, ready) => {
       (now) => {
         show.sync(now);
         relabel();
-        const { selected, running } = looks.read();
+        const { selected, running } = board.read();
         buttons.forEach((b, i) => {
           b.ariaPressed = String(i === selected);
         });
@@ -261,7 +271,14 @@ export default gpuDemo((d, ready) => {
         drawn = show.seq;
         draw();
       },
-      { settle: false, sleep: false },
+      {
+        // Muting while recorded calls are ahead would cut the show where the panel left it.
+        settle: () => {
+          const tape = show.tape;
+          return tape?.timestampAt(tape.undoDepth()) === undefined ? [m] : [];
+        },
+        sleep: false,
+      },
     );
   }
 });
