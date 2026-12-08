@@ -47,6 +47,7 @@ import {
 import {
   childPlayed,
   Holding,
+  heading,
   mixTime,
   ownedElapsed,
   ownerPatch,
@@ -66,6 +67,8 @@ export const none: readonly string[] = Object.freeze([]);
 /** A voice's clock, weight and fade from one mix time on, kept under `history`. */
 export interface Controls extends Clock {
   rateWritten?: boolean;
+  skipped?: boolean;
+  pendingSeek?: boolean;
   at: number;
   /** The frame it was made in. */
   seq: number;
@@ -118,7 +121,7 @@ interface Writing {
 const writings = new WeakMap<Map<string, number>, Map<string, Writing>>();
 
 function writing(
-  writes: readonly string[],
+  writes: readonly PropertyKey[],
   slotOf: Map<string, number>,
   channels: readonly Channel<unknown>[],
 ): Writing {
@@ -128,7 +131,7 @@ function writing(
     known = new Map();
     writings.set(slotOf, known);
   }
-  const key = writes[0] as string;
+  const key = String(writes[0]);
   let found = known.get(key);
   if (found === undefined) {
     found = written(writes, slotOf, channels);
@@ -138,11 +141,11 @@ function writing(
 }
 
 function written(
-  writes: readonly string[],
+  writes: readonly PropertyKey[],
   slotOf: Map<string, number>,
   channels: readonly Channel<unknown>[],
 ): Writing {
-  const slots = writes.map((k) => slotOf.get(k) as number);
+  const slots = writes.map((k) => slotOf.get(String(k)) as number);
   return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
 }
 
@@ -250,6 +253,8 @@ export class Voice<I, O> {
   }
   /** Seeks that rebuild state; a record stamped with fewer makes its state again before stepping. */
   rebuilds = 0;
+  /** A handle seek while waiting also sets the frame held before starting. */
+  pendingSeek = false;
   /** Whether its span's last fit jumped it to its end, which leaves it no time in that fit. */
   skipped = false;
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
@@ -546,8 +551,12 @@ export class Voice<I, O> {
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
     this.anchorNow = c.anchorNow;
     this.anchorElapsed = c.anchorElapsed;
+    this.pendingSeek = c.pendingSeek ?? false;
     this.rate = c.rate;
     this.rateWritten = c.rateWritten ?? false;
+    const skipped = c.skipped ?? false;
+    if (this.skipped !== skipped) this.seeks++;
+    this.skipped = skipped;
     this.ramp = c.ramp;
     this.weight = c.weight;
     this.out = c.out;
@@ -588,6 +597,7 @@ export class Voice<I, O> {
     this.keeping = false;
     this.parts = null;
     this.parted = null;
+    this.left = null;
     this.opened = Number.NaN;
     this.dueToken++;
     this.early = null;
@@ -637,11 +647,11 @@ export class Voice<I, O> {
     recent?: Recent<I>,
   ) {
     this.holding = patch === ownerPatch ? new Holding() : null;
-    const wrote = writing(patch.writes as readonly string[], slotOf, channels);
+    const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
     this.axes = axisWeights(
       spec.axes as Record<string, readonly number[] | undefined> | undefined,
-      patch.writes as readonly string[],
+      patch.writes,
       slotOf,
       channels,
     );
@@ -747,7 +757,10 @@ export class Voice<I, O> {
       !(cut !== undefined && within(cut, this.begunSeq, true))
     )
       return 'pending';
-    if (this.freezesAfter && this.elapsedAt(t) >= this.span + this.latest) return 'frozen';
+    const elapsed = this.elapsedAt(t);
+    if (heading(this, t) < 0) {
+      if (this.freezesBefore && !this.beginless && elapsed <= this.soonest) return 'frozen';
+    } else if (this.freezesAfter && elapsed >= this.span + this.latest) return 'frozen';
     return 'live';
   }
 
@@ -765,9 +778,9 @@ export class Voice<I, O> {
     if (this.skipped && ownerReading(this.owner as Voice<I, O>, now) < this.start) return true;
     const at = this.elapsedAt(now);
     const end = this.span + this.latest;
-    const back = this.backs !== (this.owner !== null && turnedBack(this));
-    if (at > end || (at === end && !back)) return true;
-    return !this.beginless && (at < this.soonest || (at === this.soonest && back));
+    const way = heading(this, now);
+    if (at > end || (at === end && way >= 0)) return true;
+    return !this.beginless && (at < this.soonest || (at === this.soonest && way <= 0));
   }
 
   /**
@@ -824,6 +837,11 @@ export class Voice<I, O> {
     return this.freezesBefore || (out !== null && (out.back === true || out.opening === true));
   }
 
+  /** A handle seek while waiting holds the chosen frame; an owner opening holds its last. */
+  get readsHeldClock(): boolean {
+    return this.pendingSeek || this.out?.opening === true;
+  }
+
   /**
    * Whether a subject past the end of its passes shows nothing: its clock runs back, so it has yet
    * to reach them, and it does not freeze after.
@@ -832,16 +850,26 @@ export class Voice<I, O> {
     return !this.freezesAfter && this.backs !== (this.owner !== null && turnedBack(this));
   }
 
+  /** The actual direction of a ramp at this frame decides whether the last pass is still ahead. */
+  hidesPastAt(now: number): boolean {
+    if (this.freezesAfter) return false;
+    if (this.owner === null && this.ramp === null) return this.rate < 0;
+    const way = heading(this, now);
+    return way < 0 || (way === 0 && this.hidesPast);
+  }
+
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
-  shownAt(raw: number): number {
+  shownAt(raw: number, now: number): number {
     if (this.beginless) return raw;
-    if (raw > this.span && this.hidesPast) return Number.NaN;
+    if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
     return frozenTime(raw, this.holdsFirst, this.freezesAfter, this.span);
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */
-  shownTime(raw: number, early: boolean): number {
-    return early && !this.holdsFirst ? Number.NaN : this.shownAt(raw);
+  shownTime(raw: number, early: boolean, now: number): number {
+    if (!early) return this.shownAt(raw, now);
+    if (!this.holdsFirst) return Number.NaN;
+    return this.readsHeldClock ? this.shownAt(raw, now) : 0;
   }
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
@@ -854,6 +882,8 @@ export class Voice<I, O> {
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,
       rateWritten: this.rateWritten,
+      skipped: this.skipped,
+      pendingSeek: this.pendingSeek,
       ramp: this.ramp,
       weight: this.weight,
       out: this.out,
@@ -943,7 +973,10 @@ export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): voi
   if (delta === null || typeof delta !== 'object') return;
   const writes = voice.patch.writes as readonly PropertyKey[];
   for (const key in delta)
-    if (!writes.includes(key))
+    if (
+      !writes.includes(key) &&
+      !writes.some((name) => typeof name === 'number' && String(name) === key)
+    )
       warnOnce(
         voice.patch,
         `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,

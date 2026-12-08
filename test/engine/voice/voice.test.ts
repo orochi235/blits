@@ -1,0 +1,70 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it, vi } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { refit } from '../../../src/engine/time/spans.js';
+import { VoiceHandle } from '../../../src/engine/voice/handle.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+it('folds a custom patch that declares a numeric channel key', () => {
+  const m = mix<string, { 0: number }>(kit({ 0: sum() }));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    m.cue({
+      patch: { ...patch<string, { 0: number }>(0, () => ({ 0: 7 }), { writes: [0] }), writes: [0] },
+    });
+    m.sync(0);
+    expect(m.probe('subject')[0]).toBe(7);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    m.close();
+  }
+});
+
+type Pose = { x: number };
+const K = kit<Pose>({ x: sum() });
+const hold = patch<string, Pose>(200, () => ({ x: 1 }), { writes: ['x'] });
+const history = { ms: 2000, tape };
+
+it('restores an unskipped span child when seeking back before a fit skipped it', () => {
+  const m = mix<string, Pose>(K, { history });
+  let skip = false;
+  m.sync(0);
+  const span = m.span({
+    duration: 1000,
+    fit: (_span, kids, plan) => ({ ...plan, skip: kids.map((_child, i) => skip && i === 1) }),
+  });
+  m.cue({ owner: span, patch: hold });
+  const child = m.cue({ owner: span, patch: hold }) as VoiceHandle<string, Pose>;
+  const spanVoice = VoiceHandle.voiceOf(span as VoiceHandle<string, Pose>);
+  const childVoice = VoiceHandle.voiceOf(child);
+  if (!spanVoice || !childVoice) throw new Error('missing span or child');
+  m.sync(50);
+  const frame = (m as Mixer<string, Pose>).seq;
+  m.sync(75);
+  skip = true;
+  refit(m as Mixer<string, Pose>, spanVoice);
+  m.sync(100);
+  expect(childVoice.skipped).toBe(true);
+  m.seek({ frame });
+  expect(childVoice.skipped).toBe(false);
+  m.close();
+});
+
+it('discards subject departures when a seek parks a later cue', () => {
+  const m = mix<string, Pose>(K, { history });
+  m.sync(0);
+  const frame = (m as Mixer<string, Pose>).seq;
+  m.sync(20);
+  const h = m.cue({ patch: hold, subjects: ['a', 'b'] }) as VoiceHandle<string, Pose>;
+  m.probe('a');
+  h.fade({ subject: 'a', over: 0 });
+  m.sync(40);
+  const voice = VoiceHandle.voiceOf(h);
+  expect(voice?.left?.of('a')).toHaveLength(1);
+  m.seek({ frame });
+  expect(voice?.parked).toBe(true);
+  expect(voice?.left).toBeNull();
+  m.close();
+});

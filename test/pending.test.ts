@@ -120,6 +120,22 @@ describe.each([true, false])('a pending voice, lanes %s', (lanes) => {
     expect(m.probe(a).x).toBeCloseTo(250, 9);
   });
 
+  it('restores whether the held frame was chosen by a handle seek', () => {
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: ramp, start: 500, seek: 75, freeze: 'before' });
+    m.sync(100);
+    const frame = m.seq;
+    expect(m.probe(a).x).toBe(0);
+    m.sync(200);
+    h.seek(150);
+    expect(m.probe(a).x).toBeCloseTo(150, 9);
+    m.sync(300);
+    m.seek({ frame });
+    expect(h.state).toBe('pending');
+    expect(m.probe(a).x).toBe(0);
+  });
+
   it('sought past its end has played when it starts', async () => {
     const m = mix<Part, Pose>(K, { lanes });
     m.sync(0);

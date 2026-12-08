@@ -103,7 +103,7 @@ function fnRead<I, O>(
   if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   const raw = at ?? frameOf(mix, voice, subject);
   if (Number.isNaN(raw)) return undefined;
-  const elapsed = voice.shownAt(raw);
+  const elapsed = voice.shownAt(raw, mix.now);
   if (Number.isNaN(elapsed)) return undefined;
   const duration = voice.duration;
   const remap = voice.remap;

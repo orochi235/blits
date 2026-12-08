@@ -36,7 +36,7 @@ export interface Table {
  */
 export function elapsedOf<I, O>(voice: Voice<I, O>, now: number, delay = 0): number {
   const raw = voice.rawAt(now, delay);
-  return voice.shownTime(raw, voice.before(raw, now));
+  return voice.shownTime(raw, voice.before(raw, now), now);
 }
 
 /**

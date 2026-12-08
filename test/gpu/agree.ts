@@ -70,6 +70,7 @@ export interface Cue {
   owner?: number;
   /** When it starts, on its owner's clock where it has one. */
   start?: number;
+  seek?: number;
 }
 
 /** An owner the cues play under; `span` cues it as a span with that budget. */
@@ -167,6 +168,7 @@ export function make(
       ...(c.freeze === undefined ? {} : { freeze: c.freeze }),
       ...(c.owner === undefined ? {} : { owner: held[c.owner] }),
       ...(c.start === undefined ? {} : { start: c.start }),
+      ...(c.seek === undefined ? {} : { seek: c.seek }),
     }) as unknown as Handle;
   });
   return { m, handles, patches, owners: held as unknown as Handle[] };

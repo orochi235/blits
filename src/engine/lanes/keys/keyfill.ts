@@ -28,7 +28,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   const before = voice.freezesBefore;
   const after = voice.freezesAfter;
   const span = voice.span;
-  const hides = voice.hidesPast;
+  const hides = voice.hidesPastAt(lanes.now);
   const flat = lane.flat;
   const parts = voice.parts !== null;
   const whole = clampWeight(voice.weight);

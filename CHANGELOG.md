@@ -61,15 +61,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Fling releases pointer capture when a gesture ends and recovers from a missed release. It reads current bounds while dragging, follows inward motion from beyond an edge, and holds a dragged spring at the pointer. A spring can take a `home` target on release.
 - The velocity tracker preserves sub-millisecond intervals in epoch timestamps. Fling and the tracker reject nonfinite scales and sample times.
 - Mixes agree with their transport at the last sync after a rebase. Dropped mixes keep their clock at the drop time and reject new bookers.
+- Hit booking finds the crossing time when a backward child runs under a backward owner.
 
-- Owners cued by a span’s wake listener stay ordinary owners, and a blend’s stagger callback can cue an unrelated voice without changing its weight.
+- History restores reverse-frozen voices. Paused children stay quiet at their start edge, pending voices freeze on their first frame until sought with a handle, and reversing ramps stay hidden before reaching their passes.
 
-- Input changes do not call wake listeners during a sync, and muting wakes listeners after every voice has been muted.
-- WebGPU rebases large stagger delays to preserve the start and phase of nearby subjects. A stagger whose delay spread exceeds 2^24 ms stays on the CPU.
+- Seeking restores a span child’s earlier skip state and discards subject departures recorded after a parked cue.
 
-- A GPU weight signal is multiplied by its voice’s weight before narrowing to f32, preserving small but representable contributions.
+- Custom patches can declare numeric channel keys and fold into the corresponding kit channels.
 
-- Children folded on the GPU see changes to an owner’s input weight within the same frame.
+- History restores nested setting.keep values to the owners that initialized them.
 
 - GPU eligibility leaves a weight signal’s state initializer for the CPU to run once per subject.
 
@@ -82,6 +82,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Unregistering all GPU subjects releases their per-subject weight records.
 - Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
 - Interpolating a bright additive pose preserves its light intensity when a later weight dims it.
+- A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.
 
 - Reusing a color pose in a blend mode with the opposite encoding preserves the represented layer color.
 
@@ -101,6 +102,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A fully weighted min contribution keeps its value even when its top bound is much larger.
 - Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
+- Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
+- Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
+- Fling releases pointer capture when a gesture ends and recovers from a missed release. It reads current bounds while dragging, follows inward motion from beyond an edge, and holds a dragged spring at the pointer. A spring can take a `home` target on release.
+- The velocity tracker preserves sub-millisecond intervals in epoch timestamps. Fling and the tracker reject nonfinite scales and sample times.
+- Mixes agree with their transport at the last sync after a rebase. Dropped mixes keep their clock at the drop time and reject new bookers.
+
+- Owners cued by a span’s wake listener stay ordinary owners, and a blend’s stagger callback can cue an unrelated voice without changing its weight.
+
+- Input changes do not call wake listeners during a sync, and muting wakes listeners after every voice has been muted.
+- Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
+- WebGPU rebases large stagger delays to preserve the start and phase of nearby subjects. A stagger whose delay spread exceeds 2^24 ms stays on the CPU.
+
+- A GPU weight signal is multiplied by its voice’s weight before narrowing to f32, preserving small but representable contributions.
+
+- Children folded on the GPU see changes to an owner’s input weight within the same frame.
+
+- GPU eligibility leaves a weight signal’s state initializer for the CPU to run once per subject.
+
+- A GPU weight signal continues from the subjects the CPU probed while its channel was on the CPU.
+
+- Dropping a subject clears its GPU weight timing while its registered peers keep theirs.
+
+- GPU weight signals count their first step from the same origin as the CPU while a voice fades back through its start.
+
+- Unregistering all GPU subjects releases their per-subject weight records.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.

@@ -329,7 +329,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
       ? 0
       : Number.NaN
     : raw > voice.span
-      ? voice.hidesPast
+      ? voice.hidesPastAt(this.now)
         ? Number.NaN
         : voice.freezesAfter
           ? voice.span

@@ -248,3 +248,29 @@ describe('a frame that stalls past an item', () => {
     ]);
   });
 });
+
+it('books a child hit where two backward clocks make it play forward', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const parent = m.owns({});
+  m.cue({
+    owner: parent,
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: -1,
+    hits: [{ at: 70, event: 'crossing' }],
+  });
+  m.sync(60);
+  parent.rate = -1;
+  const took: number[] = [];
+  m.book({
+    clock: () => 60,
+    ahead: 35,
+    late: 0,
+    take: (item, when) => {
+      if ('hit' in item) took.push(when);
+      return undefined;
+    },
+  });
+  m.sync(60);
+  expect(took).toEqual([90]);
+});
