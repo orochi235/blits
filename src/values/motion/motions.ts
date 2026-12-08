@@ -37,6 +37,7 @@ import {
 import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws/closed.js';
 import type { Space } from './laws/spaces.js';
 import {
+  axes,
   type Bounds,
   type Change,
   type MotionOwner,
@@ -264,15 +265,8 @@ export class Motions<I> {
     segment.to = unwrapped(segment.x0, segment.to, turns);
   }
 
-  aim(
-    x: number[],
-    v: number[],
-    was: number[] | null,
-    subject: I,
-    put: boolean,
-    box?: Bounds,
-  ): number[] {
-    const to = this.shape.aim(x, v, was, subject, put, box);
+  aim(x: number[], v: number[], goal: number[], subject: I, put: boolean, box?: Bounds): number[] {
+    const to = this.shape.aim(x, v, goal, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
     return this.shortenTargets() ? unwrapped(x, to, turns) : to;
@@ -315,11 +309,14 @@ export class Motions<I> {
 
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
   fresh(subject: I, loan?: Loan<I>): Run {
-    const x = this.shape.from(subject);
+    const from = this.shape.from(subject);
+    const x = axes(from);
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x), loan));
     const box = this.shape.bounds?.(x, subject);
-    const to = this.aim(x, v, null, subject, false, box);
-    const scalar = this.shape.scalar(subject);
+    const start = typeof from === 'number' ? from : x;
+    const target = this.shape.target(subject, start);
+    const to = this.aim(x, v, Object.is(target, start) ? x : axes(target), subject, false, box);
+    const scalar = typeof target === 'number';
     const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
     const edges = this.shape.edges?.(x, subject, false, box);
     if (edges !== undefined) seg.edges = edges;

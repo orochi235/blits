@@ -1,4 +1,4 @@
-import type { MotionSpec } from '../../../types.js';
+import type { MotionSpec, Value } from '../../../types.js';
 import type { Curve } from '../easing/easing.js';
 import type { Motions } from '../motions.js';
 
@@ -137,8 +137,13 @@ export interface Watcher {
 /** A bounded glide's least and greatest edge per axis. */
 export type Bounds = readonly [min: number[], max: number[]];
 
+/** A value's axes as a new array: a number is one axis. */
+export const axes = (value: Value): number[] => (typeof value === 'number' ? [value] : [...value]);
+
 export interface Shape<I> {
-  from: (subject: I) => number[];
+  from: (subject: I) => Value;
+  /** The authored first target, or the resolved start where it supplies the target. */
+  target: (subject: I, start: Value) => Value;
   /** How fast each axis starts moving, given where it starts: still unless the options say. */
   velocity: (subject: I, x: number[]) => number[];
   /**
@@ -148,7 +153,7 @@ export interface Shape<I> {
   aim: (
     x: number[],
     v: number[],
-    was: number[] | null,
+    goal: number[],
     subject: I,
     put: boolean,
     box?: Bounds,
@@ -165,8 +170,6 @@ export interface Shape<I> {
   bounds?: (x: number[], subject: I) => Bounds | undefined;
   /** `[form, settle, k1, k2, k3]`. */
   law: readonly number[];
-  /** Whether a subject's value is a number rather than an array. */
-  scalar: (subject: I) => boolean;
   /** Whether every subject's value is a number; undefined where that depends on the subject. */
   scalarEvery(): boolean | undefined;
   /** A tween's easing, which its law cannot hold; undefined, but present, on every other shape. */
