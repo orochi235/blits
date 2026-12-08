@@ -91,6 +91,19 @@ answer whichever ones we can".
 
 ## Guided fix rounds (2026-12-07)
 
+**Landing by hand (Mike, 2026-12-07 ~21:05: "new plan: cancel all of the blits skulkr merge jobs and we'll merge
+the branches in manually. no tests until everything is merged").** Done for runs 121, 124, 127–132 and 134: their
+nine `--land` processes were stopped, `main` fast-forwarded to skulkr's already-built `batch/2026-12-08-scour129`
+and merged the 124 and 127 batches, the full suite passed at `ef9790f9` (424 files, `onto test`), and `main` was
+pushed ("push", ~21:20). Run 133 then landed through skulkr. Open: runs 135 `core.voice.gone.revive` and 136
+`core.voice.voice` are still fixing under session `01a2518a` (not reachable by SendMessage); merge each by hand once
+its fixer finishes (its `batch/…` or `-b1` branch; see `node $S scour guide ls`), stopping its `--land` if one
+starts, then run `onto test` once. The nine show "landed, unrecorded" in `scour guide ls`; which skulkr command
+records them is unchecked. WebGPU tests (`npm run test:gpu` on teitou) haven't run on these merges.
+Why the skulkr landings stalled: a gated train failed `not fast-forwarded: the main checkout has uncommitted changes`;
+skulkr-60 fixed that (skulkr `860c2ef`, `be5be98`, unpushed): a fast-forward now lands over unrelated dirty files.
+Mike ruled out a per-tenant fleet gate slot (~21:10, skulkr `db74b17`).
+
 Runs 3–31 have all landed on `main` (rounds t-1031 and t-1035 settled). Questions and leftovers are in
 `docs/TODO.md` (Engine, Playground, Site and diagrams); rulings are in `docs/audits/scour/rulings.jsonl`. Nothing
 is in flight. To pick a next round's areas: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing
