@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking restores a span child’s earlier skip state and discards subject departures recorded after a parked cue.
+
 - Custom patches can declare numeric channel keys and fold into the corresponding kit channels.
 
 - History restores nested setting.keep values to the owners that initialized them.

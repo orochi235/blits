@@ -66,6 +66,7 @@ export const none: readonly string[] = Object.freeze([]);
 /** A voice's clock, weight and fade from one mix time on, kept under `history`. */
 export interface Controls extends Clock {
   rateWritten?: boolean;
+  skipped?: boolean;
   at: number;
   /** The frame it was made in. */
   seq: number;
@@ -548,6 +549,9 @@ export class Voice<I, O> {
     this.anchorElapsed = c.anchorElapsed;
     this.rate = c.rate;
     this.rateWritten = c.rateWritten ?? false;
+    const skipped = c.skipped ?? false;
+    if (this.skipped !== skipped) this.seeks++;
+    this.skipped = skipped;
     this.ramp = c.ramp;
     this.weight = c.weight;
     this.out = c.out;
@@ -588,6 +592,7 @@ export class Voice<I, O> {
     this.keeping = false;
     this.parts = null;
     this.parted = null;
+    this.left = null;
     this.opened = Number.NaN;
     this.dueToken++;
     this.early = null;
@@ -854,6 +859,7 @@ export class Voice<I, O> {
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,
       rateWritten: this.rateWritten,
+      skipped: this.skipped,
       ramp: this.ramp,
       weight: this.weight,
       out: this.out,
