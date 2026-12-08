@@ -7,7 +7,7 @@ import { axes, type Value } from '../values/motion/motion.js';
  */
 export interface Track<V extends Value = number> {
   /**
-   * Where it was at `t`, ms; samples must come in time order, each as wide as the last since
+   * Where it was at finite `t`, ms; samples must come in time order, each as wide as the last since
    * `clear`. One at the time of the last replaces it.
    */
   add(t: number, x: V): void;
@@ -45,6 +45,7 @@ export function track<V extends Value = number>(
   let width = 1;
   return {
     add(t, x) {
+      if (!Number.isFinite(t)) throw new RangeError('blits: a track takes finite sample times');
       const at = axes(x);
       if (ts.length > 0 && at.length !== width)
         throw new RangeError(
@@ -72,10 +73,10 @@ export function track<V extends Value = number>(
       const last = ts[n - 1] as number;
       if (n >= 2 && !((at ?? last) - last > stop)) {
         let mt = 0;
-        for (const t of ts) mt += t;
+        for (const t of ts) mt += t - last;
         mt /= n;
         let tt = 0;
-        for (const t of ts) tt += (t - mt) ** 2;
+        for (const t of ts) tt += (t - last - mt) ** 2;
         if (tt > 0)
           for (let k = 0; k < width; k++) {
             let mx = 0;
@@ -83,7 +84,7 @@ export function track<V extends Value = number>(
             mx /= n;
             let tx = 0;
             for (let i = 0; i < n; i++)
-              tx += ((ts[i] as number) - mt) * (((xs[i] as number[])[k] as number) - mx);
+              tx += ((ts[i] as number) - last - mt) * (((xs[i] as number[])[k] as number) - mx);
             out[k] = (tx / tt) * 1000;
           }
       }
