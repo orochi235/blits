@@ -68,6 +68,7 @@ function queryForMark(
   c: Composition,
   item: Voice | Group,
   node: string,
+  cued: (id: string) => boolean,
 ): string | Query | undefined {
   const mark = markOf(node);
   if (mark === undefined) return;
@@ -76,10 +77,25 @@ function queryForMark(
   if (q === undefined) return;
   const query = typeof q === 'string' ? { name: q } : q;
   const members = 'patch' in item ? (blendOf(c, item)?.members ?? [item]) : [item];
-  const otherAnswers = members.some((member) => matchingItems(c, member, query).length > 0);
-  const count = (c.announced ?? []).filter((a) => a.name === name && a.score === score).length;
-  if (!otherAnswers && node === markId(score, name, Math.max(0, count - 1))) return q;
-  if (count > 0 && node === markId(score, name)) return { ...query, resolver: 'first' };
+  const marks = (c.announced ?? []).filter((a) => a.name === name && a.score === score);
+  const rank = marks.findIndex((_, i) => node === markId(score, name, i));
+  const target = marks[rank];
+  const otherAnswers = members.some((member) =>
+    matchingItems(c, member, query).some((answer) => cued(answer.id)),
+  );
+  if (!otherAnswers && node === markId(score, name, Math.max(0, marks.length - 1))) return q;
+  if (target === undefined) return;
+  if (rank === 0) return { ...query, resolver: 'first' };
+  const tag = target.tags?.find((tag) =>
+    marks.every((mark) => mark === target || !mark.tags?.includes(tag)),
+  );
+  if (tag !== undefined) return { ...query, tag, resolver: 'first' };
+  if (!otherAnswers) {
+    if (marks.every((mark) => mark === target || mark.at > target.at))
+      return { ...query, resolver: 'earliest' };
+    if (marks.every((mark) => mark === target || mark.at < target.at))
+      return { ...query, resolver: 'latest' };
+  }
 }
 
 function placed(
@@ -88,23 +104,30 @@ function placed(
   slot: 'start' | 'end',
   from: Voice | Group | string,
   edge: 'start' | 'end',
+  cued: (id: string) => boolean,
 ): Composition {
   const id = idOf(node);
   const item = itemOf(c, node);
   if (
     !item ||
+    !cued(id) ||
     (typeof from !== 'string' && item.id === from.id) ||
     (slot === 'start' && underSpan(c, id))
   )
     return c;
-  const q = typeof from === 'string' ? queryForMark(c, item, from) : itemQueryFor(c, item, from);
+  const q =
+    typeof from === 'string'
+      ? queryForMark(c, item, from, cued)
+      : itemQueryFor(c, item, from, cued);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;
   const next =
-    'patch' in item ? withVoice(c, { ...item, anchor }) : setGroup(c, { ...item, anchor });
+    'patch' in item
+      ? withVoice(c, { ...item, anchor }, cued)
+      : setGroup(c, { ...item, anchor }, cued);
   // A blend passes the anchor to every member, the source among them; a loop closes on itself.
-  return waitsOnSelfIn(c, next) ? c : next;
+  return waitsOnSelfIn(c, next, cued) ? c : next;
 }
 
 /**
@@ -121,6 +144,7 @@ export function wired(
   code: ReadonlyMap<string, string>,
   a: End,
   b: End,
+  cued: (id: string) => boolean = () => true,
 ): Composition | null {
   let [from, to] = [a, b];
   let [rf, rt] = [jobOf(code, a.node, a.port), jobOf(code, b.node, b.port)];
@@ -131,7 +155,8 @@ export function wired(
     if (rt === 'weight') next = weighted(c, to.node, code.get(from.node) ?? '');
   } else if (rf !== 'weight' && (rt === 'start' || rt === 'end')) {
     const source = rf === 'mark' ? from.node : itemOf(c, from.node);
-    if (source !== undefined) next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start');
+    if (source !== undefined)
+      next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start', cued);
   }
   return next !== c && load(next) !== null ? next : null;
 }
