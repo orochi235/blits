@@ -1,0 +1,202 @@
+{
+ "run": 150,
+ "area": "site.src.live.examples.light-board",
+ "commit": "0d33131f558286073c97ca5ce4179771e66f14e0",
+ "on": "main",
+ "ledgerCommit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:01:00.539Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/light-board-looks.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/light-board-looks.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/light-board-looks.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/sequence.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/sequence.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/sequence.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/light-board.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/light-board.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/stack-order.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/stack-order.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/live/demo.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed c47f41f7dc (guided)",
+     "sha": "c47f41f7dc"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 13ca13e897 (guided)",
+     "sha": "13ca13e897"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 13ca13e897 (guided)",
+     "sha": "13ca13e897"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 13ca13e897 (guided)",
+     "sha": "13ca13e897"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour150-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6,
+     "total": 6
+    },
+    "tip": "89bbb7787335169585ff83a7e82dd4f80ace7755"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 12.944783333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 150,
+   "area": "site.src.live.examples.light-board"
+  },
+  {
+   "run": 151,
+   "area": "site.src.live.examples.reveal"
+  }
+ ],
+ "groupFiles": [
+  "site/src/live/examples/light-board-looks.ts",
+  "site/src/live/examples/sequence.ts",
+  "site/src/live/examples/light-board.ts",
+  "site/src/live/examples/stack-order.ts",
+  "site/src/live/demo.ts",
+  "site/src/live/examples/glow.ts",
+  "site/src/live/examples/reveal.ts",
+  "site/src/styles/examples.css"
+ ]
+}

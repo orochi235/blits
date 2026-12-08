@@ -1,0 +1,763 @@
+{
+ "area": "site.src.live.examples.light-board",
+ "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+ "files": [
+  "site/src/live/examples/inks.ts",
+  "site/src/live/examples/light-board-looks.ts",
+  "site/src/live/examples/light-board.ts",
+  "site/src/live/examples/sequence.ts",
+  "site/src/live/examples/stack-order.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.33862519999999996,
+   "minutes": 2.8089500000000003,
+   "at": "2026-12-08T00:11:56.609Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3191544,
+   "minutes": 2.34105,
+   "at": "2026-12-08T00:14:17.947Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3130568,
+   "minutes": 2.4911,
+   "at": "2026-12-08T00:16:48.343Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Rewinding the running light board can discard the recorded show ahead",
+   "where": "site/src/live/examples/light-board.ts:351 (start frame callback)",
+   "severity": "medium",
+   "scenario": "While Auto is running, seek back with the panel to a point just before it replenished the look queue. One scheduled look is still pending and a second is parked by history. As soon as that parked entry is dropped and the pending count falls below two, the frame schedules a replacement and branches the tape, so a subsequent forward seek can lose the recorded look and any later manual selection.",
+   "size": "design",
+   "cause": "frame-driven replenishment mutates the mix during history playback",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/stack-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The light board's playback mode does not rewind with its voices",
+   "where": "site/src/live/examples/light-board.ts:228 (start)",
+   "severity": "medium",
+   "scenario": "Select a manual look, then seek back before the click to a time when the automatic show was running. The earlier voices can return, but the local running flag remains false, so the earlier automatic sequence cannot continue replenishing after a branch.",
+   "size": "design",
+   "cause": "show playback mode lives outside the recorded mix state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Starting the light board show twice can skip the upcoming look",
+   "where": "site/src/live/examples/light-board.ts:295 (Run the show click handler)",
+   "severity": "low",
+   "scenario": "With Warm up, press Run the show twice quickly. The first press cues Cool with a 900 ms fade. Once that cue is live, the second press reads Cool as the current look and cues Chase even while Warm still dominates the scene. Repeated activation advances the show instead of keeping it running from the same starting point.",
+   "size": "function",
+   "cause": "start control restarts an already running sequence",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Light-board CPU and GPU paths composite over different intermediate colors",
+   "where": "site/src/live/examples/light-board.ts:334 (CPU draw callback)",
+   "severity": "low",
+   "scenario": "View a lit look where a gelled pixel receives a spot, or fade that look into Blackout. The CPU rounds the gel and spot results to 8-bit sRGB before using each as the next layer's base. The GPU carries linear values until the final output, so switching engines can change pixel values for the same look and phase.",
+   "size": "function",
+   "cause": "intermediate CPU quantization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Keyboard swaps remove focus from the stack-order controls",
+   "where": "site/src/live/examples/stack-order.ts:209 (drawOrder)",
+   "severity": "medium",
+   "scenario": "Tab to either swap button and press Space. The order changes and the focused button is removed with the rest of the row. A second Space cannot swap those positions again without navigating back to the controls.",
+   "size": "function",
+   "cause": "rebuild replaces the focused DOM node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Each stack-order rebuild leaves two hidden animated mixes attached",
+   "where": "site/src/live/examples/stack-order.ts:324 (rebuild)",
+   "severity": "medium",
+   "scenario": "Repeatedly swap discs or change blend modes. Every rebuild adds two new mixes with three looping disc voices apiece. Closing the earlier pair removes them from the debug panel but leaves them on the transport, so memory and per-sync work grow with every change.",
+   "size": "design",
+   "cause": "close used without transport drop",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D7",
+   "claim": "Light-board look buttons can lose the selected look within the seek window",
+   "where": "site/src/live/examples/light-board.ts:246 (take)",
+   "severity": "medium",
+   "scenario": "Select Warm, wait for it to settle, then select Cool and make at least 16 more look selections within the next few seconds. Once Warm's fade finishes, the entry can be shifted out even though the transport still retains its history. Seek back to when Warm stood alone. Its voices can be restored and draw Warm, but the missing entry leaves the look buttons with no pressed state.",
+   "size": "design",
+   "cause": "count-based eviction ignores the transport's seek horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Parked light-board cues keep the Run the show button pressed in manual mode",
+   "where": "site/src/live/examples/light-board.ts:270 (ahead)",
+   "severity": "low",
+   "scenario": "Rewind Auto across the creation of a future cue, then select a manual look before that cue's original creation time. The manual selection branches the tape and stops running the show, but the parked handle remains pending and the frame still sets the Run the show button's pressed state from that handle until mix time catches up.",
+   "size": "function",
+   "cause": "pending queue count includes parked handles absent from the mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Rapid look changes exceed the spot stack capacity.",
+   "where": "site/src/live/examples/light-board.ts:39 (BOARD)",
+   "severity": "medium",
+   "scenario": "Click Chase three times in quick succession, allowing each incoming look to rise briefly before the next click → at cells where the beams overlap, up to nine spots can still have positive opacity during the 900 ms fades. The six-layer stack drops newer spot contributions, so the visible transition loses lights.",
+   "size": "design",
+   "cause": "fixed stack capacity with overlapping outgoing looks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A paused board retains every look cued during the pause.",
+   "where": "site/src/live/examples/light-board.ts:244 (take)",
+   "severity": "medium",
+   "scenario": "Pause the board and repeatedly select looks → the clock never advances through the outgoing fades, so the oldest look cannot become done and the length check removes nothing. Each click retains another record and makes subsequent clicks and frames scan a longer list.",
+   "size": "design",
+   "cause": "history bookkeeping depends on the oldest fade completing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Pausing can freeze a difference percentage from an earlier image.",
+   "where": "site/src/live/examples/stack-order.ts:368 (frame callback)",
+   "severity": "low",
+   "scenario": "On a WebGPU browser, run an ordered mode such as Difference and pause between two 250 ms sample boundaries → the canvases freeze at the current phase, while the percentage remains the measurement from the start of the current bucket indefinitely. A panel seek within that bucket likewise leaves the old measurement on screen.",
+   "size": "function",
+   "cause": "time-bucket cache ignores pause and seek",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D14",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D12",
+   "claim": "Rebuilding the discs releases the panel's transport hold.",
+   "where": "site/src/live/examples/stack-order.ts:325 (rebuild)",
+   "severity": "low",
+   "scenario": "Hold the transport in the debug panel and then swap neighboring discs in the demo → rebuild unregisters the last listed mix before registering a replacement, which automatically frees the transport hold. The same happens when changing blend mode in either disc order or Hit flash.",
+   "fix": [
+    "site/src/live/examples/hit-flash.ts"
+   ],
+   "size": "function",
+   "cause": "removing the last listed mix before registering replacements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The GPU rounds the difference map's grayscale down.",
+   "where": "site/src/live/examples/stack-order.ts:317 (diffFor)",
+   "severity": "low",
+   "scenario": "Render a pixel within the difference threshold whose left RGB bytes sum to a value with remainder 4 or 5 modulo 6 → the GPU floors its grayscale, while the CPU's ImageData rounds it to the nearest byte. Both paths should produce the same grayscale.",
+   "size": "line",
+   "cause": "different grayscale rounding rules",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Leaving the board window after a rewind cuts off recorded looks.",
+   "where": "site/src/live/examples/light-board.ts:361 (start)",
+   "severity": "medium",
+   "scenario": "Seek the board back to a lit look in the panel, then move focus to another window before replay reaches the original position → the loop settles the live handles by calling fade, which branches the transport tape and discards its recorded future. The repository requires settling to be disabled in this case so the looks can replay.",
+   "size": "line",
+   "cause": "focus settling writes to the rewound tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Sequence maintains a separate frame-time origin",
+   "where": "site/src/live/examples/sequence.ts:86 (demo frame callback)",
+   "severity": "low",
+   "scenario": "On initialization or a history reset, the demo saves a browser timestamp and subtracts it from subsequent frames before syncing the mix. CLAUDE.md requires passing the frame's timestamp directly to the mix and using the mix as the only clock.",
+   "size": "function",
+   "cause": "local frame-time origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The sequence slider can seek before retained history and throw",
+   "where": "site/src/live/examples/sequence.ts:77 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "While the panel holds the sequence near the end, drag its own slider to 0. The panel queues that seek until it releases the hold. Let the panel clock run past 4200 ms before release. The restart closes the mix and releases the hold, which runs the queued seek after 0 has expired and surfaces an error.",
+   "size": "design",
+   "cause": "slider bounds ignore the history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D2",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The sequence slider moves without updating the bars while the stage is paused.",
+   "where": "site/src/live/examples/sequence.ts:75 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "Click the gallery's Pause control, then drag the sequence slider. The input handler seeks the mix, but only the stopped frame loop copies the pose to the bars. The artwork stays at its old position until playback resumes even though the slider shows the new position.",
+   "size": "function",
+   "cause": "explicit seeks have no draw path with the frame loop held",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Keyboard scrubbing skips the sequence endpoint.",
+   "where": "site/src/live/examples/sequence.ts:103 (demo frame)",
+   "severity": "medium",
+   "scenario": "Focus the range input and press End while the demo is playing. The input seeks to 3200 ms and the change event releases the hold before the next draw. That draw immediately wraps the mix back to zero, resets the thumb and shows all three bars at the start. The endpoint should be drawn when explicitly selected.",
+   "size": "function",
+   "cause": "automatic wrap treats a committed scrub as elapsed playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Making room for one incoming spot can cut off three spots that are still fading.",
+   "where": "site/src/live/examples/light-board-looks.ts:84 (room)",
+   "severity": "medium",
+   "scenario": "Select Chase, then Warm, then Cool in successive frames within one fade, and select Cool again before the Chase fade finishes. There are six retained spots, so the new Cool needs one slot. The loop retires all three Chase spots immediately because it checks capacity only between looks. Two spots that still fit should finish their fades.",
+   "size": "line",
+   "cause": "capacity checked outside the spot loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "When the light board loses focus, it stops without settling its lights.",
+   "where": "site/src/live/examples/light-board.ts:268 (start)",
+   "severity": "medium",
+   "scenario": "Switch windows while a look is lit. Passing `settle: false` makes the loop stop immediately with the stage still lit. CLAUDE.md requires demos on a transport to pass their mixes for the 400 ms fade unless the demo itself seeks back. The light board has no such seek in its playback.",
+   "size": "function",
+   "cause": "focus settling explicitly disabled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The light board queues cues from inside its rendering loop.",
+   "where": "site/src/live/examples/light-board.ts:259 (start frame callback)",
+   "severity": "medium",
+   "scenario": "During the automatic show, a frame that finds fewer than two pending looks calls `looks.read()`, which cues the next look and writes to the history tape. This violates CLAUDE.md's sync, probe, and draw rule for frame loops. It also means cue creation depends on how often the host draws.",
+   "fix": [
+    "site/src/live/examples/light-board-looks.ts"
+   ],
+   "size": "design",
+   "cause": "scheduling in the frame callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Light-board controls discard clicks while WebGPU initializes.",
+   "where": "site/src/live/examples/light-board.ts:209 (start)",
+   "severity": "medium",
+   "scenario": "On a cold WebGPU start, click Blackout while the adapter or device request is pending. The button is enabled and visible, but its handler is only installed after that promise resolves. The board starts its automatic show and never applies the requested blackout. The same gap affects Run the show and the play/pause control.",
+   "size": "function",
+   "cause": "controls rendered before handlers are installed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Seeking across an order or mode change restores mixes the stack-order demo no longer draws.",
+   "where": "site/src/live/examples/stack-order.ts:339 (rebuild)",
+   "severity": "medium",
+   "scenario": "Let the discs turn, swap two neighbors, then seek with the debug panel to before the swap. Transport history rejoins the dropped pair and parks the replacement pair's cues. The demo still probes only the replacement pair and retains the replacement captions and grids. It draws bare ramps instead of the earlier discs. It has already closed the restored pair's GPU sides and removed those mixes from the panel.",
+   "size": "design",
+   "cause": "transport membership is rewound independently of rendering and control state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The stack-order Pause button ignores clicks during device initialization.",
+   "where": "site/src/live/examples/stack-order.ts:354 (start)",
+   "severity": "low",
+   "scenario": "Click the visible Pause button before the initial WebGPU device request resolves. The button already says Pause, but the play/pause handler is attached only in `start`. When the device arrives, the discs animate despite the click. Mode and order controls installed during setup do retain their early selections.",
+   "size": "function",
+   "cause": "play handler installed after asynchronous setup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The sequence keeps playing while the scrubber thumb is held.",
+   "where": "site/src/live/examples/sequence.ts:89 (sequence input handlers)",
+   "severity": "medium",
+   "scenario": "Grab the range thumb and hold it still before dragging. The browser emits no `input` event until the value changes, so the mix continues syncing and moves the bars and thumb while the pointer is holding it. The scrubbable sequence promises to hold the mix while the slider is held.",
+   "size": "function",
+   "cause": "scrub hold begins on value change instead of pointer engagement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Cancelled future looks displace the spots that should crossfade.",
+   "where": "site/src/live/examples/light-board-looks.ts:76 (leave)",
+   "severity": "medium",
+   "scenario": "While Warm is live in the automatic show and Cool and Chase are queued, manually select Chase. The pending Cool and Chase spots are put into 900 ms fades instead of being retired, even though they have never contributed light. The room calculation counts those four spots along with the two live Warm spots, so it cuts off both Warm spots immediately to free capacity for the manual Chase. Cancelling the pending spots would let Warm fade normally.",
+   "size": "function",
+   "cause": "pending cues are faded instead of cancelled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The sequence advances once when initialized on an already paused stage.",
+   "where": "site/src/live/examples/sequence.ts:102 (sequence frame registration)",
+   "severity": "low",
+   "scenario": "Pause the demo, scroll it out of view so it is torn down, then scroll it into view still paused. The sequence syncs when it builds the new mix, then again in the initial held draw. The frame wrapper omits the mix timestamp, so the loop supplies the later animation-frame time and the scrubber advances despite the stage hold. The initial held draw should use the timestamp already recorded by the mix.",
+   "size": "line",
+   "cause": "frame clock wrapper omits timestamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The live GPU demos continue drawing to a lost device.",
+   "where": "site/src/live/examples/light-board.ts:216 (start)",
+   "severity": "medium",
+   "scenario": "Lose the WebGPU device after setup, for example after a GPU reset. The GPU side stops supplying its output buffers, but the draw closure still submits through a grid bound to the lost device. The same device is captured by stack-order, including when a new mode rebuilds its grids. Neither demo resumes rendering through a fresh device or its CPU drawing path.",
+   "fix": [
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/gpu-grid.ts"
+   ],
+   "size": "design",
+   "cause": "active rendering stays bound to the initial device",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A look with no fixtures can hang automatic playback.",
+   "where": "site/src/live/examples/light-board-looks.ts:110 (read)",
+   "severity": "low",
+   "scenario": "Supply a valid Warm look followed by a plain unlit look with spots: [] and no gel or blackout. Run the show and read it. Each attempt to queue the unlit look creates zero voices, so current() keeps returning Warm as the last look and the while loop repeatedly queues the same empty look.",
+   "size": "function",
+   "cause": "queue progress depends on a look owning a voice",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Asynchronous canvas setup failures bypass demo cleanup.",
+   "where": "site/src/live/examples/light-board.ts:192 (demo setup), site/src/live/examples/stack-order.ts:249 (demo setup)",
+   "severity": "medium",
+   "scenario": "On a browser that supplies a GPU device but refuses a WebGPU canvas context, grid construction throws inside the device promise callback after setup has returned. The rejection is unhandled, the generic demo failure display never appears, and partial initialization survives. Stack-order also registers mix and grid cleanup only after its initial rebuild succeeds.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "asynchronous setup outside synchronous error handler",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The sequence comment misstates the relationship between the last two bars.",
+   "where": "site/src/live/examples/sequence.ts:48 (demo setup)",
+   "severity": "low",
+   "scenario": "Read the displayed example's comment and scrub to when the second bar first moves. The third bar is still at the start because its anchor uses by: 250. The comment says the third starts with the second.",
+   "size": "line",
+   "cause": "comment omits anchor offset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.examples.stack-order",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2520084,
+    "minutes": 1.7072833333333333,
+    "at": "2026-12-07T04:43:26.225Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2798096,
+    "minutes": 2.2864166666666668,
+    "at": "2026-12-07T04:45:44.051Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.22259359999999997,
+    "minutes": 2.0614666666666666,
+    "at": "2026-12-07T04:47:48.603Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   }
+  ],
+  "after": 3
+ },
+ "lines": 996
+}
