@@ -75,7 +75,17 @@ describe('flowOf', () => {
     expect(node(pointerGlow, 'sig:voice:glow:weight:0')?.label).toBe(
       'slew(riseMs 150, fallMs 900)',
     );
-    expect(edges(pointerGlow)).toContainEqual(['level:mouse', 'sig:voice:glow:weight:0', '']);
+    expect(edges(pointerGlow)).toContainEqual(['level:mouse', 'sig:voice:glow:weight:0.0', '']);
+    expect(edges(pointerGlow)).toContainEqual([
+      'sig:voice:glow:weight:0.0.0',
+      'sig:voice:glow:weight:0.0',
+      '',
+    ]);
+    expect(edges(pointerGlow)).toContainEqual([
+      'sig:voice:glow:weight:0.0',
+      'sig:voice:glow:weight:0',
+      '',
+    ]);
     expect(edges(pointerGlow)).toContainEqual([
       'sig:voice:glow:weight:0',
       'step:voice:glow:weight',

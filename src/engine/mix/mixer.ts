@@ -630,13 +630,15 @@ export class Mixer<I, O> implements Mix<I, O> {
       return own;
     });
     // Every member is checked before any is cued, so a refused one leaves none playing.
-    const roled = owns.map((own) => roleOf(this, own));
-    for (const [i, own] of roled.entries()) {
+    const roled: VoiceSpec<I, O>[] = [];
+    for (const [i, own] of owns.entries()) {
       try {
         this.checkEngine(own.patch);
-        checkPatch(this, own);
-        checkFitted(this, own);
-        checkPlaced(this, own, roled.slice(0, i));
+        const checked = roleOf(this, own);
+        checkPatch(this, checked);
+        checkFitted(this, checked);
+        checkPlaced(this, checked, roled);
+        roled.push(checked);
       } catch (cause) {
         const name = own.name === undefined ? '' : ` (${JSON.stringify(own.name)})`;
         const reason = cause instanceof Error ? cause.message : String(cause);

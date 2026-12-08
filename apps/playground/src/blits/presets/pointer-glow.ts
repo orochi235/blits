@@ -17,7 +17,7 @@ const c: Composition = {
       loop: true,
       fade: {},
       weight: {
-        code: 'slew((s, x) => Math.max(around(3)(s, x), level("mouse")(s, x)), { riseMs: 150, fallMs: 900 })',
+        code: 'slew(peak(around(3), level("mouse")), { riseMs: 150, fallMs: 900 })',
       },
       patch: {
         kind: 'keys',
