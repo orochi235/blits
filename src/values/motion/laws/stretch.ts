@@ -16,6 +16,8 @@ export interface Segment {
   edges?: number[];
   /** The change that released it; undefined for a subject's first stretch. */
   change?: Change;
+  /** The version in force before a later host change rebuilt this stretch. */
+  prior?: { by: Change; segment: Segment };
 }
 
 export interface Change {
@@ -24,6 +26,8 @@ export interface Change {
    * time, for one made while no frame had met the subject.
    */
   at?: number;
+  /** A first-read change’s voice time when made, for reads that do not stamp it. */
+  firstAt?: number;
   to?: number[];
   /** Where it moves from, in place of where its stretch has it then. */
   x?: number[];
@@ -88,6 +92,8 @@ export const enum RunFlag {
 export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
   frame(id: number, subject: unknown): number;
+  /** The subject’s clock at creation, even before the voice first meets it. */
+  firstTime(id: number, subject: unknown): number;
   /**
    * Brings a subject the voice faded out back to it, so a change is not made for nothing: its
    * voice time now, which a change bringing it back is made at; NaN for any other subject.

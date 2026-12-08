@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
-import { spring, tween } from '../src/values/motion/motion.js';
+import { glide, spring, tween } from '../src/values/motion/motion.js';
 
 interface Pose {
   x: number;
@@ -248,4 +248,106 @@ it('does not cache motion runs for IDs only visited by historical projections', 
   const motion = (m as Mixer<string, Pose>).cued[0]?.motion;
   expect(motion).toBeDefined();
   expect(motion?.firsts?.get('projection-only')).toBeUndefined();
+});
+
+it.each([
+  { rate: 1, delay: 0 },
+  { rate: 2, delay: 100 },
+])('reads a first-write on its own rate and stagger clock (%s)', ({ rate, delay }) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = glide<Part, Pose>('x', { from: 0 });
+  m.sync(1000);
+  m.cue({ patch: p, rate, stagger: () => delay });
+  m.sync(1050);
+  p.set(a, 20);
+  expect(m.project(1120).probe(a).x).toBe(20);
+  m.sync(1120);
+  expect(m.probe(a).x).toBe(20);
+});
+
+it('keeps a backdated change queued when rebuilding a later release throws', () => {
+  let calls = 0;
+  let failAt = Infinity;
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (++calls === failAt) throw new Error('cannot release');
+      return 1000;
+    },
+  });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(a);
+  p.to(a, 200, 200);
+  m.sync(250);
+  m.probe(a);
+  p.set(a, 0, 100);
+  m.sync(260);
+  failAt = calls + 2;
+  expect(() => m.probe(a)).toThrow('cannot release');
+  m.sync(280);
+  m.probe(a);
+  expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
+});
+
+it('keeps a change queued ahead of the one whose release callback made it', () => {
+  let insert = false;
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (insert) {
+        insert = false;
+        p.set(a, 0, 100);
+      }
+      return 1000;
+    },
+  });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(a);
+  m.sync(250);
+  p.to(a, 200, 200);
+  insert = true;
+  m.probe(a);
+  expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
+});
+
+it('keeps a tween released before time zero playing through its first frame', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  p.to(a, 100, -50);
+  expect(p.read(a, 0)?.value).toBeCloseTo(50, 9);
+  expect(m.probe(a).x).toBeCloseTo(50, 9);
+});
+
+it('restores the oldest retained stretch to the version before a backdated write', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100, every: 10, tape } });
+  const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(a);
+  m.sync(20);
+  p.to(a, 200, 50);
+  m.sync(50);
+  m.probe(a);
+  m.sync(150);
+  const frame = m.seq;
+  const original = m.probe(a).x;
+  m.sync(200);
+  m.probe(a);
+  p.set(a, 50, 25);
+  m.sync(220);
+  m.probe(a);
+  expect(p.read(a, 150)?.value).toBeGreaterThan(original);
+  expect(m.project({ frame }).probe(a).x).toBeCloseTo(original, 9);
+  m.seek(150);
+  expect(m.probe(a).x).toBeCloseTo(original, 9);
 });

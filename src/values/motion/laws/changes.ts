@@ -1,7 +1,7 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { type Motions, RunField } from '../motions.js';
-import { type Due, dueBy, land, rebuild, retimedOf } from './chain.js';
+import { type Due, dueBy, insertStretch, land, retimedOf, stretchThen } from './chain.js';
 import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
@@ -64,6 +64,10 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     const at = this.frame(subject);
     if (!Number.isNaN(at)) c.at = at;
     else if (!Number.isNaN(back)) c.at = back;
+    else if (c.firstAt === undefined) {
+      const first = this.owner?.firstTime(this.ownerId, subject);
+      if (first !== undefined && !Number.isNaN(first)) c.firstAt = first;
+    }
   }
   const untimed = timeless && c.at !== undefined;
   const list = this.pending?.[s];
@@ -75,7 +79,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   else this.queue(list, c, c.at);
   this.listener?.(s);
   reading.moved++;
-  const made: Change = { at: c.at, to: c.to, x: c.x, v: c.v };
+  const made: Change = { at: c.at, firstAt: c.firstAt, to: c.to, x: c.x, v: c.v };
   if (c.at === undefined) c.taped ??= made;
   if (untimed && this.owner?.doze(this.ownerId, this, subject, c)) {
     c.taped = made;
@@ -197,26 +201,26 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
   const older = this.older?.[s];
   const pending = this.pending?.[s];
   const current = this.latest(s);
-  const stretches = older === undefined ? [current] : [...older, current];
+  const currentChain = older === undefined ? [current] : [...older, current];
   const by = (c: Change | undefined): boolean =>
     c === undefined || c.seq === undefined || !(c.seq > seq);
-  // It plays again from its earliest stretch made by then: one set earlier since goes too.
-  const first = Math.max(
-    0,
-    stretches.findIndex((seg) => by(seg.change)),
-  );
+  const stretches = currentChain.map((seg) => stretchThen(seg, by));
+  const first = stretches.findIndex((seg) => by(seg.change));
   const kept: Change[] = [];
-  let cut = first > 0;
+  let cut = first !== 0 || stretches.some((seg, i) => seg !== currentChain[i]);
   for (const c of [...stretches.slice(first + 1).map((seg) => seg.change), ...(pending ?? [])])
     if (by(c)) {
       if (c !== undefined) kept.push(c);
     } else cut = true;
   if (!cut) return;
+  const subject = this.numbers.subject(s);
+  const base =
+    stretches[first] ?? (subject === absent ? current : this.freshRun(subject, false).stretches[0]);
   if (older !== undefined) {
     (this.older as (Segment[] | undefined)[])[s] = undefined;
     this.flag(s, OLDER, false);
   }
-  this.write(s, stretches[first] as Segment);
+  this.write(s, base as Segment);
   // Applied again in the order they take effect; one never stamped waits for the next read.
   const timed = kept
     .filter((c) => c.at !== undefined)
@@ -322,8 +326,10 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     const seg = latest
       ? appliedLatest(this, subject, s, change, a)
       : this.applied(subject, this.playing(s, a), change, a);
-    list.shift();
     this.insert(s, seg);
+    // A release callback may have put a different change ahead of this one.
+    const index = list.indexOf(change);
+    if (index >= 0) list.splice(index, 1);
   }
   if (list.length === 0) {
     (this.pending as (Change[] | undefined)[])[s] = undefined;
@@ -332,31 +338,37 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
 }
 
 export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
-  let list = this.older?.[s];
+  const list = this.older?.[s];
   const after = seg.at >= (this.runs[this.base(s) + RunField.AT] as number);
   // With nothing older kept and no horizon, `advance`'s prune would let the stretch this replaces
   // go straight after.
-  if (list === undefined && after && reading.horizon === Number.POSITIVE_INFINITY) {
+  if (after && list === undefined && reading.horizon === Number.POSITIVE_INFINITY) {
     this.write(s, seg);
     return;
   }
-  if (list === undefined) {
-    list = [];
-    if (this.older === null) this.older = [undefined];
-    this.older[s] = list;
-    this.flag(s, OLDER, true);
-  }
-  if (after) {
-    list.push(this.latest(s));
-    this.write(s, seg);
-    return;
-  }
-  // Each stretch after it was released from the one before, so each is released again on it.
-  const i = insertByAt(list, seg, seg.at);
   const now = this.latest(s);
-  const chain = [...list, now];
-  rebuild(this, this.numbers.subject(s), chain, i + 1);
-  for (let j = i + 1; j < list.length; j++) list[j] = chain[j] as Segment;
-  const last = chain[chain.length - 1] as Segment;
+  if (after && list !== undefined) {
+    list.push(now);
+    this.write(s, seg);
+    return;
+  }
+  // Do not replace the run or consume the queued change before every release succeeds.
+  const chain = [...(list ?? []), now];
+  insertStretch(
+    this,
+    this.numbers.subject(s),
+    chain,
+    seg,
+    reading.horizon !== Number.POSITIVE_INFINITY,
+  );
+  const last = chain.pop() as Segment;
+  if (chain.length > 0) {
+    this.older ??= [];
+    this.older[s] = chain;
+    if (list === undefined) this.flag(s, OLDER, true);
+  } else if (list !== undefined) {
+    (this.older as (Segment[] | undefined)[])[s] = undefined;
+    this.flag(s, OLDER, false);
+  }
   if (last !== now) this.write(s, last);
 }

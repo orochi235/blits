@@ -23,6 +23,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Owners cued by a span’s wake listener stay ordinary owners, and a blend’s stagger callback can cue an unrelated voice without changing its weight.
 
 - Input changes do not call wake listeners during a sync, and muting wakes listeners after every voice has been muted.
+- Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.

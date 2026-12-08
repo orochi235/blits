@@ -1,4 +1,4 @@
-import { type Due, land, playingIn } from '../../values/motion/laws/chain.js';
+import { type Due, land, playingIn, stretchThen } from '../../values/motion/laws/chain.js';
 import type { Change, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Cut, within } from './seek/cut.js';
@@ -22,7 +22,10 @@ export function sampleThen<I>(
     loan === undefined
       ? (motions.runThen(subject, cut) ?? motions.freshRun(subject, false))
       : motions.freshRun(subject, false, loan);
-  const kept = run.stretches.filter((seg) => seg.change === undefined || madeBy(seg.change, cut));
+  const by = (change: Change) => madeBy(change, cut);
+  const kept = run.stretches
+    .map((seg) => stretchThen(seg, by))
+    .filter((seg) => seg.change === undefined || by(seg.change));
   const due: Due[] = [];
   let chain = kept;
   if (kept.length !== run.stretches.length) {
