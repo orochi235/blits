@@ -129,16 +129,19 @@ other rows +3–8% with overlap. Bisected (`bench/runs/2026-12-07-bisect-since-v
 been mostly cleared and i want to release soon, but first i want to find and fix any perf regressions").** The number:
 each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work is on branch `perf/back-tick`, worktree
 `.worktrees/perf-back-tick`, not merged or pushed (`git log --oneline main..perf/back-tick`). Findings and fixes:
-`bench/README.md`, "Regressions since v1.8.2"; the full comparison against `94aa0604` is
-`bench/runs/2026-12-08-v1.8.2-vs-94aa0604.txt`. Fixed on the branch: `Object.hasOwn` on every delta read (`fn` ~15%)
-and a full `qualify` every frame a voice is replaced (`swap` 5.5 → 2.8 ms). Mike's rulings (2026-12-08): the fold
-reads stay exact (no `constructor` shortcut); the `back` row's per-step times become lazy getters (the `docs/TODO.md`
-Speed entry has the design; not started). Still unexplained against v1.8.2: `churn` ×1.9, `probed` ×1.76, `keys` 1k×1
-×1.48, `tween`/`tweens`/`weasel` ×1.3, `blend` ×1.33, `rest` ×1.26, `seek` ×1.2. Bisects since `7eac013f` on
-`churn`, `probed` and `tween` came out noisy, landing on commits that change no engine code; `tween`'s rise predates
-`7eac013f`. A four-build run (v1.8.2, `7eac013f`, `94aa0604`, the branch) over those rows was in flight at handoff,
-writing `/private/tmp/claude-501/s/040907174724/scratchpad/lineage4.txt` (onto job `blits-perf-four-builds`): read it
-first to see what the fixes recovered and which rows rose before `7eac013f`. `bench/variants.sh` takes a cost apart
+`bench/README.md`, "Regressions since v1.8.2", one bullet a cause with its run in `bench/runs/2026-12-08-*`. Mike's
+rulings (2026-12-08): the fold reads stay exact (no `constructor` shortcut); `back`'s step times are lazy (done,
+`5a8cb5df`). Fixed on the branch: `Object.hasOwn` on every delta read, a full `qualify` every swap, lazy step times,
+the pose-array alias check (`tween`/`tweens`/`weasel`/keys 1k back to `7eac013f`), `retiredWriters` asking `calls`
+afresh (`churn` 1.50 → 1.20). **Uncommitted at handoff, both checked by lint only:** `restedBy` takes the cut's
+fields instead of an object (`ebd7efb7` made one a record a seek: `seek` +2.1 MB a frame, from a kB bisect,
+`bench/bisect.sh` with `BISECT_ON=kB`), and `mix.exclusive`, a per-kit generated alias check (the loop was still 13%
+of `probed`). Their suite and bench were running: `/private/tmp/claude-501/s/079968103271/scratchpad/test4.log` and
+`seek-excl-ab.txt` beside it (`node bench/lineage.mjs <file> kB`); commit each with its numbers if they hold. Left:
+`seek`'s other step, +1.1 MB at the scour47 `core.mix.debug.clone` merge `4126df7f` (and +0.5 MB between `becc7172`
+and `70cd632c`); `probed` still ×1.4 over `7eac013f`; `churn`'s walk over every voice (needs a count of each channel's
+writers); keys 10k×3 and `fn` ×1.2; `blend` ×1.45 and `rest` ×1.25 over v1.8.2. The four-build run finished on the
+fleet: `onto logs 887f926d`. `bench/variants.sh` takes a cost apart
 one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
