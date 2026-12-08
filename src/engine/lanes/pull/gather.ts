@@ -9,7 +9,7 @@ import {
   turnsInto,
   turnToward,
 } from '../../../values/geometry/turns.js';
-import { inherited, plainDelta } from '../../fold/blank.js';
+
 import { foldAxes, foldNumber, lerpNumber } from '../../fold/channels.js';
 import { inside, leave, meetBound } from '../../mix/signals/bound.js';
 import type { Subject } from '../../subject/subject.js';
@@ -309,12 +309,9 @@ export function gather<I, O>(
   delta: Record<string, unknown>,
 ): void {
   const chans = lane.chans;
-  let plain: boolean | undefined;
   for (let i = 0; i < chans.length; i++) {
     const name = (chans[i] as Laned).name;
-    const v = delta[name];
-    plain ??= plainDelta(delta);
-    lane.values[i] = inherited(delta, name, v, plain) ? undefined : v;
+    lane.values[i] = delta[name];
   }
 }
 
@@ -337,15 +334,12 @@ export function foldDelta<I, O>(
 ): void {
   const n = chans.length;
   const arg = this.arg;
-  let plain: boolean | undefined;
   // A plain number is folded where it is read: passed to a `foldInto` V8 did not inline, it is
   // boxed, 16 bytes a channel a subject, and whether V8 inlines it turns on the order its compiles
   // ran (bench/allocs.mjs, 2026-10-20).
   let ch = chans[0] as Laned;
   if (n > 0) {
-    const read = delta[ch.name];
-    plain ??= plainDelta(delta);
-    const v = inherited(delta, ch.name, read, plain) ? undefined : read;
+    const v = delta[ch.name];
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -359,9 +353,7 @@ export function foldDelta<I, O>(
   }
   ch = chans[1] as Laned;
   if (n > 1) {
-    const read = delta[ch.name];
-    plain ??= plainDelta(delta);
-    const v = inherited(delta, ch.name, read, plain) ? undefined : read;
+    const v = delta[ch.name];
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -375,9 +367,7 @@ export function foldDelta<I, O>(
   }
   ch = chans[2] as Laned;
   if (n > 2) {
-    const read = delta[ch.name];
-    plain ??= plainDelta(delta);
-    const v = inherited(delta, ch.name, read, plain) ? undefined : read;
+    const v = delta[ch.name];
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -391,9 +381,7 @@ export function foldDelta<I, O>(
   }
   for (let i = 3; i < n; i++) {
     ch = chans[i] as Laned;
-    const read = delta[ch.name];
-    plain ??= plainDelta(delta);
-    const v = inherited(delta, ch.name, read, plain) ? undefined : read;
+    const v = delta[ch.name];
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {

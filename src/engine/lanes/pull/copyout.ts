@@ -1,4 +1,4 @@
-import { exclusiveArray, ownProto } from '../../fold/blank.js';
+import { exclusiveArray } from '../../fold/blank.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { written } from './written.js';
@@ -56,17 +56,17 @@ export function copier(laned: readonly Laned[], arrayNames: readonly string[]): 
     const write = ch.scalar
       ? `${key} = v;`
       : `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`;
-    if (ch.name === '__proto__') lines.push('if (!Object.hasOwn(o, "__proto__")) proto(o);');
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
   const bind = laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ');
-  const make = written<
-    (chans: readonly Laned[], fill: typeof filled, proto: typeof ownProto) => Copier
-  >(['chans', 'f', 'proto'], `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`);
+  const make = written<(chans: readonly Laned[], fill: typeof filled) => Copier>(
+    ['chans', 'f'],
+    `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`,
+  );
   return make === undefined
     ? (pose, slot) => loop(laned, arrayNames, pose, slot)
-    : make(laned, filled, ownProto);
+    : make(laned, filled);
 }
 
 function loop(
@@ -77,7 +77,6 @@ function loop(
 ): void {
   for (let c = 0; c < laned.length; c++) {
     const ch = laned[c] as Laned;
-    if (ch.name === '__proto__' && !Object.hasOwn(pose, ch.name)) ownProto(pose);
     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
     if (ch.op === 'last' && Number.isNaN(v)) {
       if (pose[ch.name] !== undefined) pose[ch.name] = undefined;

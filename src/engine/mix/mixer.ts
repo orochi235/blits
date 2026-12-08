@@ -33,7 +33,14 @@ import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
-import { type LerpInto, lerpInto, reusesHeld, STOCK_BAND, scalarOp } from '../fold/channels.js';
+import {
+  type LerpInto,
+  lerpInto,
+  namesOf,
+  reusesHeld,
+  STOCK_BAND,
+  scalarOp,
+} from '../fold/channels.js';
 import {
   baseFor,
   contribution,
@@ -497,10 +504,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     /** The lanes an entry was built with; null in one that leaves them out. */
     readonly lanesOf: typeof Lanes | null,
   ) {
-    if (Object.getOwnPropertySymbols(kit).length > 0)
-      throw new TypeError('blits: a kit cannot contain symbol channel names');
     this.retargets = opts.retargets === true;
-    this.names = Object.keys(kit as object) as Key<O>[];
+    this.names = namesOf(kit) as Key<O>[];
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));

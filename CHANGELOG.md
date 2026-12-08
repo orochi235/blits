@@ -9,6 +9,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Breaking
 
 - Show kinds must use tags for routing. `play` refuses a score specified by a kind's voice.
+- `kit` and `mix` refuse a channel named for a property every object inherits, such as `toString`,
+  `constructor` or `__proto__`. Such a channel never folded correctly: a pose or delta read by its
+  name finds `Object.prototype`'s.
 
 ### Added
 
@@ -132,7 +135,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Seeking by number to the current frame leaves future calls on the active run in jump mode.
 - Lane roles preserve repeated angle votes, mixed vector folds, and full color stacks. A bounded first member keeps its group’s folding order.
-- Probe outputs keep distinct channel arrays and preserve one-axis vector shape and prototype-named fields. Probe history preserves present `NaN` values, empty vectors, and mutable snapshots containing callbacks or maps.
+- Probe outputs keep distinct channel arrays and preserve one-axis vector shape. Probe history preserves present `NaN` values, empty vectors, and mutable snapshots containing callbacks or maps.
 
 - Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
 - Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
@@ -239,7 +242,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Tape replay preserves each call's read phase and keeps early and late calls in the same frame during projection. Nested tape replay preserves the outer projection.
 - A rest-less channel turns off when its weight falls below the band even if the patch omits the channel on that frame.
 
-- Folded poses use only a delta’s own channel fields, including when a channel name matches an inherited property.
 
 - Typed-array channels clamp to representable values inside their bounds and reject ranges that the array cannot represent.
 
@@ -454,7 +456,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Retargets use their remapped speed and the last two numeric samples for each channel. A whole
   turn contributes no tangent, and probes before the first sync no longer seed retargets.
-- Poses support channels named `__proto__`.
 
 - A bounded voice keeps its role's position at weight zero and can settle once its subjects leave
   the bound. Rest checks ignore unknown channels, omit settled role members, and stay consistent

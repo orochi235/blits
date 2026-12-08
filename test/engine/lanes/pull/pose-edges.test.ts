@@ -211,7 +211,7 @@ it('keeps present NaNs and distinguishes absent from empty channels in adjacent 
 });
 
 it.each([true, false])(
-  'writes prototype-named fields and refuses readonly ones, generated %s',
+  'writes array fields and refuses readonly ones, generated %s',
   (generated) => {
     const stub = generated
       ? undefined
@@ -219,16 +219,16 @@ it.each([true, false])(
           throw new Error('CSP');
         });
     try {
-      type Pose = { __proto__: number[]; a: number; b: number };
+      type Pose = { v: number[]; a: number; b: number };
       const digit = generated ? 'a' : 'b';
       const channels = generated
-        ? kit<Pose>({ ['__proto__']: vec(2, sum()), a: sum(), b: sum() })
-        : kit<Pose>({ b: sum(), a: sum(), ['__proto__']: vec(2, sum()) });
+        ? kit<Pose>({ v: vec(2, sum()), a: sum(), b: sum() })
+        : kit<Pose>({ b: sum(), a: sum(), v: vec(2, sum()) });
       const m = mix<object, Pose>(channels, { lanes: true }) as Mixer<object, Pose>;
       m.sync(0);
       m.cue({
-        patch: patch<object, Pose>(1000, () => ({ ['__proto__']: [1, 2], a: 5, b: 5 }), {
-          writes: ['__proto__', 'a', 'b'],
+        patch: patch<object, Pose>(1000, () => ({ v: [1, 2], a: 5, b: 5 }), {
+          writes: ['v', 'a', 'b'],
         }),
         subjects: [subject],
       });
@@ -243,7 +243,7 @@ it.each([true, false])(
       const pose = {};
       lanes.copy(head.slot, pose);
       expect.soft(Object.getPrototypeOf(pose)).toBe(Object.prototype);
-      expect.soft(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toEqual([1, 2]);
+      expect.soft((pose as { v?: number[] }).v).toEqual([1, 2]);
       const fixed = Object.defineProperty({}, digit, { value: 0 });
       expect(() => lanes.copy(head.slot, fixed)).toThrow(TypeError);
     } finally {

@@ -97,13 +97,10 @@ it('keeps an outer send attributed to its own subject after a nested probe', () 
   expect(m.drain('outer-tag').map((sent) => sent.subject)).toEqual(['outer']);
 });
 
-it('keeps a prototype-named channel as an own property', () => {
-  const m = mix<string, { __proto__: number }>(kit({ ['__proto__']: sum() }));
-  expect(Object.hasOwn(m.pose(), '__proto__')).toBe(true);
-  expect(Object.getOwnPropertyDescriptor(m.pose(), '__proto__')?.value).toBe(0);
-  m.sync(0);
-  const pose = m.probe('subject', {} as { __proto__: number });
-  expect(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toBe(0);
+it.each(['__proto__', 'toString', 'constructor'])('refuses a channel named %s', (name) => {
+  const channels = { [name]: sum() } as never;
+  expect(() => kit(channels)).toThrow(/cannot be named/);
+  expect(() => mix(channels)).toThrow(/cannot be named/);
 });
 
 it('leaves at the measured speed after a partial pull and a remapped retarget', () => {

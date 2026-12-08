@@ -249,6 +249,11 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   each: `runs/2026-12-08-plain-variants.txt`). Each delta now asks after its first read: `fn`
   1000×3 0.264 → 0.237 ms, 10,000×3 3.074 → 2.675, `role` 4.209 → 3.623, `signal` 5.555 → 4.655,
   against 0.218, 2.661, 3.203 and 4.756 at v1.8.2 (`runs/2026-12-08-plain-late.txt`).
+  Then the check went (Mike, 2026-12-08): a kit refuses a channel named for an inherited property,
+  and a delta is read as JavaScript reads any object, inherited fields included, as at v1.8.2.
+  Medians a frame, rounds overlapping: `fn` 10,000×3 2.845 → 2.684 ms, `role` 4.144 → 3.950,
+  `signal` 4.702 → 4.427, `rest` 1.607 → 1.533; `fn` 1000×3, `swap`, `keys` and `tween` flat
+  (`runs/2026-12-08-direct-reads.txt`).
 - **A full `qualify` every frame a voice is replaced** (`1acf0324`): `retiredWriters` counted only
   laned voices as keeping a channel, not the replacement joining in the same touch. `swap` 5.5 →
   2.8 ms, `swapkeys` 4.5 → 2.0, 10.7 → 2.3 MB a frame.

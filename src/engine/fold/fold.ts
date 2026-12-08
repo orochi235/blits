@@ -8,7 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { inherited, ownProto, plainDelta } from './blank.js';
+
 import { foldNumber, isVec, numericOf } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
@@ -133,14 +133,11 @@ export function apply<I, O>(
   subject: I,
 ): void {
   const slots = voice.slots;
-  let plain: boolean | undefined;
   let banded = false;
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i] as number;
     const key = this.names[slot] as string;
-    const read = delta[key];
-    plain ??= plainDelta(delta);
-    const value = inherited(delta, key, read, plain) ? undefined : read;
+    const value = delta[key];
     if (value === undefined) {
       if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
         held.bands[i] = 2;
@@ -296,7 +293,6 @@ export function foldWith<I, O>(
     const channel = this.channels[i] as Channel<unknown>;
     const rest = channel.rest;
     const key = this.names[i] as string;
-    if (key === '__proto__' && !Object.hasOwn(pose, key)) ownProto(pose);
     // Never `delete`: it drops a reused out object into dictionary mode for good.
     if (rest === undefined) {
       if (pose[key] !== undefined) pose[key] = undefined;

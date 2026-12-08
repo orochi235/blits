@@ -91,16 +91,16 @@ describe('fold', () => {
   });
 });
 
-it('reads only own contribution fields in standalone, general, and lane folds', () => {
-  type Keys = { toString: number; ordinary: number };
-  const channels = kit<Keys>({ toString: sum(), ordinary: sum() });
-  const delta = Object.assign(Object.create({ ordinary: 7 }), {});
-  expect(fold(channels, [delta])).toEqual({ toString: 0, ordinary: 0 });
+it('reads a contribution field a delta inherits in standalone, general, and lane folds', () => {
+  type Keys = { own: number; ordinary: number };
+  const channels = kit<Keys>({ own: sum(), ordinary: sum() });
+  const delta = Object.assign(Object.create({ ordinary: 7 }), { own: 1 });
+  expect(fold(channels, [delta])).toEqual({ own: 1, ordinary: 7 });
   for (const lanes of [false, true]) {
     const m = mix<string, Keys>(channels, { lanes });
-    m.cue({ patch: patch(0, () => delta, { writes: ['toString', 'ordinary'] }) });
+    m.cue({ patch: patch(0, () => delta, { writes: ['own', 'ordinary'] }) });
     m.sync(0);
-    expect(m.probe('a')).toEqual({ toString: 0, ordinary: 0 });
+    expect(m.probe('a')).toEqual({ own: 1, ordinary: 7 });
   }
 });
 

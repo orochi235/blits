@@ -343,5 +343,22 @@ export { axisAt, isVec, type VecOf, vec } from './vec/vec.js';
  * @category channel
  */
 export function kit<O>(channels: Kit<O>): Kit<O> {
+  namesOf(channels);
   return channels;
+}
+
+/**
+ * A kit's channel names, in kit order. A name every object inherits (`toString`, `constructor`,
+ * `__proto__`) is refused: a pose or delta read by it would find `Object.prototype`'s.
+ */
+export function namesOf<O>(channels: Kit<O>): string[] {
+  if (Object.getOwnPropertySymbols(channels).length > 0)
+    throw new TypeError('blits: a kit cannot contain symbol channel names');
+  const names = Object.keys(channels as object);
+  for (const name of names)
+    if (name in Object.prototype)
+      throw new TypeError(
+        `blits: a channel cannot be named "${name}", which every object inherits; rename it`,
+      );
+  return names;
 }

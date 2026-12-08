@@ -1,0 +1,180 @@
+  waiting for room
+msb-uai  chosen: 11.8 cores free, 22.9G available (lineage.sh: 3 past runs, worst 1.3 cores / 2.5G)
+  studio   scored 5.01 against msb-uai's 7.59
+  keiei    scored 0.54 against msb-uai's 7.59
+  orochi   refuses rotation
+  teitou   it runs quiet, and onto jobs there already claim 5.7 of the 5 cores it allows
+  fleet    35.8 cores spare: 37.8 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 18 core-min (1.3 cores for 13m), displaces 0 core-min of other work
+  base   99ee70ed
+  delta  14 file(s), 0 deleted
+  sent   14 new file(s), 0 already there
+  commits sent directly, 111.2 KiB (not on origin)
+  updated blits-wt1 on msb-uai at 99ee70ed + 14 uncommitted file(s)
+  loaded 4.8s: sync blits commits 1.4s, sync blits apply 0.9s, sync blits check 0.9s, sync blits upload 0.6s, start 0.4s, sync blits diff 0.1s, gate 0.0s
+  job    39d4f086 on msb-uai
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built HEAD
+built .
+== round 1/5 HEAD
+ 1/1  fn         N=  1000 V=3     0.364 ms/frame    121 ns/subject·voice  p50    0.283  p99    0.544  worst    3.188  first     7.6 ms  gc    4    2.8 ms     276.7 kB/frame
+== round 1/5 HEAD
+ 1/1  fn         N= 10000 V=3     3.191 ms/frame    106 ns/subject·voice  p50    3.016  p99    4.748  worst   17.760  first    24.1 ms  gc   26   16.9 ms    2526.5 kB/frame
+== round 1/5 HEAD
+ 1/1  role       N= 10000 V=3     4.814 ms/frame    160 ns/subject·voice  p50    4.625  p99    6.938  worst    7.322  first    29.4 ms  gc   15    6.8 ms    2435.3 kB/frame
+== round 1/5 HEAD
+ 1/1  signal     N= 10000 V=3     5.090 ms/frame    170 ns/subject·voice  p50    4.767  p99    8.500  worst   13.991  first    24.8 ms  gc   12    8.9 ms    2432.7 kB/frame
+== round 1/5 HEAD
+ 1/1  swap       N= 10000 V=1     2.373 ms/frame    237 ns/subject·voice  p50    2.298  p99    3.541  worst    4.367  first    72.6 ms  gc   18    7.7 ms    2257.5 kB/frame
+== round 1/5 HEAD
+ 1/1  rest       N= 10000 V=2     1.606 ms/frame     80 ns/subject·voice  p50    1.544  p99    2.700  worst    5.154  first    27.4 ms  gc   13    7.0 ms     889.2 kB/frame
+== round 1/5 HEAD
+ 1/1  keys       N=  1000 V=1     0.115 ms/frame    115 ns/subject·voice  p50    0.114  p99    0.174  worst    0.257  first     6.3 ms  gc    1    1.2 ms      43.9 kB/frame
+== round 1/5 HEAD
+ 1/1  tween      N= 10000 V=1     0.926 ms/frame     93 ns/subject·voice  p50    0.922  p99    0.988  worst    1.011  first    21.0 ms  gc    0    0.0 ms      11.7 kB/frame
+== round 1/5 .
+ 1/1  fn         N=  1000 V=3     0.352 ms/frame    117 ns/subject·voice  p50    0.267  p99    0.550  worst    3.096  first     7.2 ms  gc    4    2.4 ms     277.0 kB/frame
+== round 1/5 .
+ 1/1  fn         N= 10000 V=3     2.673 ms/frame     89 ns/subject·voice  p50    2.521  p99    4.073  worst   12.189  first    21.9 ms  gc   12    5.8 ms    2502.2 kB/frame
+== round 1/5 .
+ 1/1  role       N= 10000 V=3     3.950 ms/frame    132 ns/subject·voice  p50    3.841  p99    5.497  worst    6.481  first    27.9 ms  gc   15    5.9 ms    2436.1 kB/frame
+== round 1/5 .
+ 1/1  signal     N= 10000 V=3     4.348 ms/frame    145 ns/subject·voice  p50    4.039  p99    6.967  worst    7.928  first    25.3 ms  gc   12    7.1 ms    2433.5 kB/frame
+== round 1/5 .
+ 1/1  swap       N= 10000 V=1     2.387 ms/frame    239 ns/subject·voice  p50    2.324  p99    3.562  worst    4.281  first    69.9 ms  gc   18    8.1 ms    2275.4 kB/frame
+== round 1/5 .
+ 1/1  rest       N= 10000 V=2     1.677 ms/frame     84 ns/subject·voice  p50    1.591  p99    2.599  worst    5.420  first    28.6 ms  gc    5    2.9 ms     891.7 kB/frame
+== round 1/5 .
+ 1/1  keys       N=  1000 V=1     0.117 ms/frame    117 ns/subject·voice  p50    0.114  p99    0.179  worst    0.231  first     5.9 ms  gc    1    1.2 ms      46.6 kB/frame
+== round 1/5 .
+ 1/1  tween      N= 10000 V=1     0.945 ms/frame     94 ns/subject·voice  p50    0.934  p99    1.070  worst    1.095  first    21.4 ms  gc    0    0.0 ms      12.0 kB/frame
+== round 2/5 .
+ 1/1  fn         N=  1000 V=3     0.352 ms/frame    117 ns/subject·voice  p50    0.266  p99    0.573  worst    3.042  first     7.5 ms  gc    4    2.3 ms     273.0 kB/frame
+== round 2/5 .
+ 1/1  fn         N= 10000 V=3     2.668 ms/frame     89 ns/subject·voice  p50    2.519  p99    4.001  worst   11.983  first    23.9 ms  gc   13    6.1 ms    2491.8 kB/frame
+== round 2/5 .
+ 1/1  role       N= 10000 V=3     3.985 ms/frame    133 ns/subject·voice  p50    3.918  p99    5.237  worst    5.785  first    31.3 ms  gc   15    5.7 ms    2435.2 kB/frame
+== round 2/5 .
+ 1/1  signal     N= 10000 V=3     4.391 ms/frame    146 ns/subject·voice  p50    4.340  p99    6.744  worst    7.109  first    25.2 ms  gc   12    6.5 ms    2433.4 kB/frame
+== round 2/5 .
+ 1/1  swap       N= 10000 V=1     2.377 ms/frame    238 ns/subject·voice  p50    2.267  p99    3.585  worst    9.799  first    74.8 ms  gc   16   12.7 ms    2085.4 kB/frame
+== round 2/5 .
+ 1/1  rest       N= 10000 V=2     1.533 ms/frame     77 ns/subject·voice  p50    1.482  p99    2.179  worst    8.244  first    28.0 ms  gc    7    2.7 ms     905.8 kB/frame
+== round 2/5 .
+ 1/1  keys       N=  1000 V=1     0.117 ms/frame    117 ns/subject·voice  p50    0.115  p99    0.180  worst    0.213  first     5.9 ms  gc    1    1.0 ms      43.7 kB/frame
+== round 2/5 .
+ 1/1  tween      N= 10000 V=1     0.901 ms/frame     90 ns/subject·voice  p50    0.893  p99    0.978  worst    1.000  first    21.2 ms  gc    0    0.0 ms      10.0 kB/frame
+== round 2/5 HEAD
+ 1/1  fn         N=  1000 V=3     0.355 ms/frame    118 ns/subject·voice  p50    0.272  p99    0.558  worst    3.279  first     7.3 ms  gc    4    2.4 ms     276.9 kB/frame
+== round 2/5 HEAD
+ 1/1  fn         N= 10000 V=3     2.987 ms/frame    100 ns/subject·voice  p50    2.880  p99    3.867  worst   15.990  first    22.6 ms  gc   26   14.3 ms    2529.3 kB/frame
+== round 2/5 HEAD
+ 1/1  role       N= 10000 V=3     4.268 ms/frame    142 ns/subject·voice  p50    4.203  p99    6.390  worst    6.752  first    28.8 ms  gc   15    6.1 ms    2434.9 kB/frame
+== round 2/5 HEAD
+ 1/1  signal     N= 10000 V=3     4.300 ms/frame    143 ns/subject·voice  p50    4.271  p99    6.123  worst    6.802  first    25.0 ms  gc   12    6.3 ms    2431.6 kB/frame
+== round 2/5 HEAD
+ 1/1  swap       N= 10000 V=1     2.464 ms/frame    246 ns/subject·voice  p50    2.347  p99    3.747  worst    8.037  first    77.3 ms  gc   16   11.9 ms    2086.6 kB/frame
+== round 2/5 HEAD
+ 1/1  rest       N= 10000 V=2     1.607 ms/frame     80 ns/subject·voice  p50    1.562  p99    1.913  worst    7.959  first    27.2 ms  gc    7    2.2 ms     903.1 kB/frame
+== round 2/5 HEAD
+ 1/1  keys       N=  1000 V=1     0.116 ms/frame    116 ns/subject·voice  p50    0.114  p99    0.163  worst    0.204  first     6.1 ms  gc    1    1.3 ms      45.0 kB/frame
+== round 2/5 HEAD
+ 1/1  tween      N= 10000 V=1     0.916 ms/frame     92 ns/subject·voice  p50    0.900  p99    1.032  worst    1.564  first    22.6 ms  gc    4    2.8 ms      10.5 kB/frame
+== round 3/5 HEAD
+ 1/1  fn         N=  1000 V=3     0.354 ms/frame    118 ns/subject·voice  p50    0.272  p99    0.588  worst    3.066  first     7.2 ms  gc    4    2.5 ms     275.2 kB/frame
+== round 3/5 HEAD
+ 1/1  fn         N= 10000 V=3     2.694 ms/frame     90 ns/subject·voice  p50    2.579  p99    3.993  worst   12.062  first    22.3 ms  gc   13    5.9 ms    2505.7 kB/frame
+== round 3/5 HEAD
+ 1/1  role       N= 10000 V=3     4.054 ms/frame    135 ns/subject·voice  p50    3.882  p99    6.184  worst    6.810  first    28.4 ms  gc   15    6.5 ms    2437.9 kB/frame
+== round 3/5 HEAD
+ 1/1  signal     N= 10000 V=3     4.517 ms/frame    151 ns/subject·voice  p50    4.251  p99    6.386  worst    7.844  first    24.6 ms  gc   12    6.4 ms    2432.0 kB/frame
+== round 3/5 HEAD
+ 1/1  swap       N= 10000 V=1     2.410 ms/frame    241 ns/subject·voice  p50    2.349  p99    3.532  worst    8.045  first    65.2 ms  gc   16   11.3 ms    2083.4 kB/frame
+== round 3/5 HEAD
+ 1/1  rest       N= 10000 V=2     1.622 ms/frame     81 ns/subject·voice  p50    1.532  p99    2.670  worst    6.182  first    27.9 ms  gc    5    2.7 ms     888.5 kB/frame
+== round 3/5 HEAD
+ 1/1  keys       N=  1000 V=1     0.114 ms/frame    114 ns/subject·voice  p50    0.113  p99    0.168  worst    0.233  first     5.8 ms  gc    1    1.0 ms      37.0 kB/frame
+== round 3/5 HEAD
+ 1/1  tween      N= 10000 V=1     0.923 ms/frame     92 ns/subject·voice  p50    0.915  p99    0.993  worst    1.113  first    21.2 ms  gc    0    0.0 ms      11.3 kB/frame
+== round 3/5 .
+ 1/1  fn         N=  1000 V=3     0.365 ms/frame    122 ns/subject·voice  p50    0.277  p99    0.611  worst    3.452  first     7.8 ms  gc    4    2.6 ms     279.3 kB/frame
+== round 3/5 .
+ 1/1  fn         N= 10000 V=3     2.719 ms/frame     91 ns/subject·voice  p50    2.510  p99    4.628  worst   13.007  first    22.0 ms  gc   14    6.6 ms    2504.8 kB/frame
+== round 3/5 .
+ 1/1  role       N= 10000 V=3     3.938 ms/frame    131 ns/subject·voice  p50    3.845  p99    5.515  worst    6.153  first    30.0 ms  gc   15    5.8 ms    2434.0 kB/frame
+== round 3/5 .
+ 1/1  signal     N= 10000 V=3     4.427 ms/frame    148 ns/subject·voice  p50    4.377  p99    6.327  worst    6.938  first    26.0 ms  gc   12    6.7 ms    2433.0 kB/frame
+== round 3/5 .
+ 1/1  swap       N= 10000 V=1     2.295 ms/frame    229 ns/subject·voice  p50    2.229  p99    3.222  worst    3.577  first    71.4 ms  gc   16    7.0 ms    2086.2 kB/frame
+== round 3/5 .
+ 1/1  rest       N= 10000 V=2     1.647 ms/frame     82 ns/subject·voice  p50    1.586  p99    2.814  worst    6.076  first    29.1 ms  gc    7    3.5 ms     891.9 kB/frame
+== round 3/5 .
+ 1/1  keys       N=  1000 V=1     0.115 ms/frame    115 ns/subject·voice  p50    0.112  p99    0.172  worst    0.234  first     6.0 ms  gc    1    1.1 ms      41.2 kB/frame
+== round 3/5 .
+ 1/1  tween      N= 10000 V=1     0.909 ms/frame     91 ns/subject·voice  p50    0.899  p99    0.988  worst    1.652  first    20.1 ms  gc    0    0.0 ms      11.1 kB/frame
+== round 4/5 .
+ 1/1  fn         N=  1000 V=3     0.355 ms/frame    118 ns/subject·voice  p50    0.270  p99    0.600  worst    3.009  first     7.1 ms  gc    4    2.3 ms     269.9 kB/frame
+== round 4/5 .
+ 1/1  fn         N= 10000 V=3     2.893 ms/frame     96 ns/subject·voice  p50    2.770  p99    4.617  worst   11.740  first    22.2 ms  gc   13    7.1 ms    2513.2 kB/frame
+== round 4/5 .
+ 1/1  role       N= 10000 V=3     4.015 ms/frame    134 ns/subject·voice  p50    3.931  p99    5.822  worst    6.409  first    29.2 ms  gc   15    6.2 ms    2435.3 kB/frame
+== round 4/5 .
+ 1/1  signal     N= 10000 V=3     4.453 ms/frame    148 ns/subject·voice  p50    4.188  p99    6.543  worst    7.625  first    26.9 ms  gc   12    6.3 ms    2433.8 kB/frame
+== round 4/5 .
+ 1/1  swap       N= 10000 V=1     2.478 ms/frame    248 ns/subject·voice  p50    2.343  p99    3.670  worst    4.977  first    70.0 ms  gc   28   30.2 ms    2093.4 kB/frame
+== round 4/5 .
+ 1/1  rest       N= 10000 V=2     1.524 ms/frame     76 ns/subject·voice  p50    1.472  p99    2.029  worst    7.204  first    27.9 ms  gc    7    2.3 ms     906.2 kB/frame
+== round 4/5 .
+ 1/1  keys       N=  1000 V=1     0.113 ms/frame    113 ns/subject·voice  p50    0.107  p99    0.172  worst    0.200  first     5.8 ms  gc    1    1.0 ms      41.4 kB/frame
+== round 4/5 .
+ 1/1  tween      N= 10000 V=1     0.927 ms/frame     93 ns/subject·voice  p50    0.910  p99    1.038  worst    1.055  first    20.2 ms  gc    0    0.0 ms       7.9 kB/frame
+== round 4/5 HEAD
+ 1/1  fn         N=  1000 V=3     0.352 ms/frame    117 ns/subject·voice  p50    0.271  p99    0.551  worst    2.966  first     7.5 ms  gc    4    2.5 ms     277.4 kB/frame
+== round 4/5 HEAD
+ 1/1  fn         N= 10000 V=3     2.784 ms/frame     93 ns/subject·voice  p50    2.661  p99    4.213  worst   12.684  first    22.2 ms  gc   13    6.0 ms    2497.9 kB/frame
+== round 4/5 HEAD
+ 1/1  role       N= 10000 V=3     4.144 ms/frame    138 ns/subject·voice  p50    4.008  p99    5.621  worst    6.281  first    28.4 ms  gc   15    5.9 ms    2441.3 kB/frame
+== round 4/5 HEAD
+ 1/1  signal     N= 10000 V=3     4.702 ms/frame    157 ns/subject·voice  p50    4.385  p99    7.862  worst    8.623  first    25.2 ms  gc   12    7.0 ms    2432.2 kB/frame
+== round 4/5 HEAD
+ 1/1  swap       N= 10000 V=1     2.369 ms/frame    237 ns/subject·voice  p50    2.320  p99    3.358  worst    3.814  first    70.7 ms  gc   16    6.9 ms    2085.0 kB/frame
+== round 4/5 HEAD
+ 1/1  rest       N= 10000 V=2     1.721 ms/frame     86 ns/subject·voice  p50    1.649  p99    2.462  worst    5.620  first    30.2 ms  gc    5    2.6 ms     890.5 kB/frame
+== round 4/5 HEAD
+ 1/1  keys       N=  1000 V=1     0.115 ms/frame    115 ns/subject·voice  p50    0.109  p99    0.173  worst    0.250  first     6.4 ms  gc    1    1.0 ms      50.3 kB/frame
+== round 4/5 HEAD
+ 1/1  tween      N= 10000 V=1     0.922 ms/frame     92 ns/subject·voice  p50    0.902  p99    1.069  worst    1.090  first    21.0 ms  gc    0    0.0 ms      10.8 kB/frame
+== round 5/5 HEAD
+ 1/1  fn         N=  1000 V=3     0.364 ms/frame    121 ns/subject·voice  p50    0.285  p99    0.561  worst    3.013  first     7.4 ms  gc    4    2.8 ms     277.3 kB/frame
+== round 5/5 HEAD
+ 1/1  fn         N= 10000 V=3     2.845 ms/frame     95 ns/subject·voice  p50    2.688  p99    3.418  worst   16.651  first    24.7 ms  gc   26   13.9 ms    2524.3 kB/frame
+== round 5/5 HEAD
+ 1/1  role       N= 10000 V=3     3.971 ms/frame    132 ns/subject·voice  p50    3.888  p99    5.701  worst    6.311  first    30.7 ms  gc   16    6.3 ms    2437.4 kB/frame
+== round 5/5 HEAD
+ 1/1  signal     N= 10000 V=3     4.786 ms/frame    160 ns/subject·voice  p50    4.751  p99    6.559  worst    7.335  first    25.5 ms  gc   12    6.2 ms    2433.7 kB/frame
+== round 5/5 HEAD
+ 1/1  swap       N= 10000 V=1     2.420 ms/frame    242 ns/subject·voice  p50    2.313  p99    3.789  worst    5.132  first    63.8 ms  gc   16    7.9 ms    2084.0 kB/frame
+== round 5/5 HEAD
+ 1/1  rest       N= 10000 V=2     1.572 ms/frame     79 ns/subject·voice  p50    1.489  p99    2.754  worst    5.516  first    29.9 ms  gc    5    2.5 ms     890.9 kB/frame
+== round 5/5 HEAD
+ 1/1  keys       N=  1000 V=1     0.114 ms/frame    114 ns/subject·voice  p50    0.111  p99    0.162  worst    0.216  first     5.9 ms  gc    1    1.0 ms      44.1 kB/frame
+== round 5/5 HEAD
+ 1/1  tween      N= 10000 V=1     0.924 ms/frame     92 ns/subject·voice  p50    0.920  p99    0.981  worst    1.063  first    20.6 ms  gc    0    0.0 ms      12.8 kB/frame
+== round 5/5 .
+ 1/1  fn         N=  1000 V=3     0.353 ms/frame    118 ns/subject·voice  p50    0.268  p99    0.555  worst    2.993  first     7.4 ms  gc    4    2.4 ms     277.8 kB/frame
+== round 5/5 .
+ 1/1  fn         N= 10000 V=3     2.684 ms/frame     89 ns/subject·voice  p50    2.543  p99    4.425  worst   11.994  first    22.2 ms  gc   13    6.8 ms    2497.6 kB/frame
+== round 5/5 .
+ 1/1  role       N= 10000 V=3     3.883 ms/frame    129 ns/subject·voice  p50    3.777  p99    5.907  worst    6.381  first    28.3 ms  gc   15    6.4 ms    2436.7 kB/frame
+== round 5/5 .
+ 1/1  signal     N= 10000 V=3     4.848 ms/frame    162 ns/subject·voice  p50    4.642  p99    7.994  worst    8.944  first    26.7 ms  gc   19   12.1 ms    2433.6 kB/frame
+== round 5/5 .
+ 1/1  swap       N= 10000 V=1     2.404 ms/frame    240 ns/subject·voice  p50    2.323  p99    3.377  worst    4.912  first    69.8 ms  gc   18    7.6 ms    2254.6 kB/frame
+== round 5/5 .
+ 1/1  rest       N= 10000 V=2     1.483 ms/frame     74 ns/subject·voice  p50    1.421  p99    1.842  worst    7.859  first    27.1 ms  gc    7    2.3 ms     904.3 kB/frame
+== round 5/5 .
+ 1/1  keys       N=  1000 V=1     0.116 ms/frame    116 ns/subject·voice  p50    0.114  p99    0.161  worst    0.200  first     5.8 ms  gc    1    1.2 ms      52.8 kB/frame
+== round 5/5 .
+ 1/1  tween      N= 10000 V=1     0.921 ms/frame     92 ns/subject·voice  p50    0.914  p99    1.010  worst    1.189  first    22.5 ms  gc    0    0.0 ms      10.7 kB/frame
