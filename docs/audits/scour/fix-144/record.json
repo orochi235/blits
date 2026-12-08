@@ -1,0 +1,178 @@
+{
+ "run": 144,
+ "area": "core.motion.patch",
+ "commit": "a66a88def1103aefc12bce18655ca4812612992a",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:49:47.663Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a66a88def1103aefc12bce18655ca4812612992a",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts",
+      "src/gpu/runners/keys-pack.ts",
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d5f27bd95c (guided)",
+     "sha": "d5f27bd95c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 45689632c6 (guided)",
+     "sha": "45689632c6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 90cc382d45 (guided)",
+     "sha": "90cc382d45"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 935ddde25d (guided)",
+     "sha": "935ddde25d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bfcf16e49d (guided)",
+     "sha": "bfcf16e49d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 8e7bfd549d (guided)",
+     "sha": "8e7bfd549d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed eed9d49fcf (guided)",
+     "sha": "eed9d49fcf"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 284119febc (guided)",
+     "sha": "284119febc"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 935ddde25d (guided)",
+     "sha": "935ddde25d"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour144-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "ad571c6f7b7e72365a2acd762fb1604152cbf741"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.9273,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 144,
+   "area": "core.motion.patch"
+  },
+  {
+   "run": 145,
+   "area": "apps.stress.scenarios.rig"
+  }
+ ],
+ "groupFiles": [
+  "src/values/motion/patch.ts",
+  "src/engine/lanes/keys/fill.ts",
+  "src/gpu/runners/keys-pack.ts",
+  "apps/stress/src/scenarios/rig/scenario.ts",
+  "apps/stress/src/main.ts",
+  "apps/stress/src/scenario.ts",
+  "apps/stress/src/run.ts",
+  "apps/stress/src/scenarios/rig/view.ts"
+ ]
+}
