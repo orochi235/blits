@@ -208,7 +208,7 @@ export function copyHeld<I, O>(
     copied: h.copied,
     base: h.base === undefined ? undefined : clone(h.base),
     slope: h.slope === undefined ? undefined : clone(h.slope),
-    ends: undefined,
+    keyDerivatives: undefined,
     kept,
     unkept: h.unkept?.map(clone),
     snaps: h.snaps,
