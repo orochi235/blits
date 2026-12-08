@@ -1,0 +1,157 @@
+{
+ "run": 165,
+ "area": "core.lanes.crowd.sample",
+ "commit": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:38:10.661Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/crowd/rows.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/crowd/rows.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanevoices.ts",
+      "src/values/motion/motions.ts",
+      "src/engine/lanes/crowd/crowd.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/crowd/bare.ts",
+      "src/engine/lanes/crowd/crowd.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/crowd/sample.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/crowd/sample.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 618492fbdb (guided)",
+     "sha": "618492fbdb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 56f844825a (guided)",
+     "sha": "56f844825a"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour164-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 372,
+     "total": 372
+    },
+    "tip": "3cc6299b95678956e87941f08deba63e7001dd99"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 26.063883333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 164,
+   "area": "core.lanes.keys"
+  },
+  {
+   "run": 165,
+   "area": "core.lanes.crowd.sample"
+  }
+ ],
+ "verifyRefused": "2026-12-08T04:54:36.797Z"
+}
