@@ -14,6 +14,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
+- Rising after a backdated fade keeps the fade-in weight at the point where it stopped.
+- Frozen voices keep their original step cutoff across rate changes and keep-state seeks. A seek that rebuilds state discards older backward crossings.
+- Child fades keep their own start times when an owner starts backward or pauses.
+
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 
 - Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.

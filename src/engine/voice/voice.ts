@@ -36,7 +36,14 @@ import {
   spanOf,
   timeWith,
 } from '../time/clock.js';
-import { leftCount, ownedRunBack, type Past, pastAt, pastRunBack } from '../time/origin.js';
+import {
+  leftCount,
+  ownedRunBack,
+  type Past,
+  pastAt,
+  pastRunBack,
+  ranBackOn,
+} from '../time/origin.js';
 import {
   childPlayed,
   Holding,
@@ -768,11 +775,8 @@ export class Voice<I, O> {
   ranBackTo(elapsed: number, now: number, from: number): number {
     if (this.beginless) return Number.NaN;
     if (this.owner !== null) return ownedRunBack(this, elapsed, from, now);
-    if (this.backs) {
-      const t = backWith(this, elapsed);
-      if (t >= this.anchorNow && t <= now) return t;
-    }
-    return pastRunBack(this, elapsed);
+    const t = ranBackOn(this, elapsed, now);
+    return Number.isNaN(t) ? pastRunBack(this, elapsed) : t;
   }
 
   /** Whether it has yet to start at mix time `now`: pending, or fading out from before its start. */

@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   type Clock,
   clampWeight,
+  elapsedWith,
+  fadeInAt,
   passAt,
   passesOf,
   phaseAt,
+  phaseBefore,
   rateWith,
   rebaseWith,
+  retime,
+  stalled,
+  timeWith,
 } from '../../../src/engine/time/clock.js';
 
 describe('clock', () => {
@@ -50,4 +56,62 @@ describe('clock', () => {
     expect(c.ramp).toBeNull();
     expect(rateWith(c, short + 1)).toBe(2.3);
   });
+});
+
+it('keeps the fade-in still across a backdated rise that overlaps earlier stalls', () => {
+  const stalls = stalled([100, 200, 220, 250], 50, 300, 1000, 300);
+  expect(fadeInAt(1000, null, undefined, 300, 0, stalls)).toBe(0.05);
+});
+
+it('inverts the first crossing of a ramp that turns forward', () => {
+  const c: Clock = {
+    anchorNow: 0,
+    anchorElapsed: 100,
+    rate: 1,
+    ramp: { from: -1, to: 1, over: 100 },
+  };
+  const t = timeWith(c, 80);
+  expect(t).toBeCloseTo(27.639320225, 8);
+  expect(elapsedWith(c, t)).toBeCloseTo(80);
+});
+
+it('inverts the reachable endpoint of a stopping ramp', () => {
+  const c: Clock = {
+    anchorNow: 0,
+    anchorElapsed: 0,
+    rate: 0,
+    ramp: { from: 0.1, to: 0, over: 11 },
+  };
+  expect(elapsedWith(c, 11)).toBe(0.55);
+  expect(timeWith(c, 0.55)).toBe(11);
+});
+
+it('inverts a shallow ramp from rest', () => {
+  const c: Clock = {
+    anchorNow: 30,
+    anchorElapsed: 0,
+    rate: 1e-6,
+    ramp: { from: 0, to: 1e-6, over: 1e6 },
+  };
+  expect(timeWith(c, 0.125)).toBe(500_030);
+});
+
+it('reads the start of an exact negative loop pass', () => {
+  expect(phaseBefore(-3 * 0.1, 0.1)).toBe(0);
+  expect(phaseBefore(-0.29, 0.1)).toBeCloseTo(0.1);
+});
+
+it('keeps a pending ramp anchored until a rate write supersedes it', () => {
+  const c: Clock = {
+    anchorNow: 100,
+    anchorElapsed: 0,
+    rate: 3,
+    ramp: { from: 1, to: 3, over: 100 },
+  };
+  rebaseWith(c, 50);
+  expect(elapsedWith(c, 100) - elapsedWith(c, 50)).toBe(50);
+  expect(rateWith(c, 100)).toBe(1);
+  retime(c, 50, 2, 25);
+  expect(elapsedWith(c, 50)).toBe(-50);
+  expect(rateWith(c, 75)).toBe(2);
 });
