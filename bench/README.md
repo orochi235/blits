@@ -343,6 +343,19 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   kB and 7.80 → 7.11 ms, `back` 1000×3 1.082 → 0.876 ms a frame, against 7,583 kB, 7.34 ms and
   0.825 ms at v1.8.2 (`runs/2026-12-08-clone-keys.txt`).
 
+- **`endRead` called at the end of every probe** (`d58b2924`, telling `onWake` of a change made
+  inside a read once it ends) cost `tween` 10,000×1 16 B a probe on teitou, 31 → 189 kB a frame
+  (a kB bisect, 600 frames), while studio stayed at 25 → 29. With inlining off both allocate the
+  same, so it is V8's code for `probe`, not new work: a bare `readDepth--` in its place read 28–32
+  kB (`runs/2026-12-08-probe-endread-variants.txt`). Neither a slimmer `endRead` nor `Lanes.filled`
+  reading the clock instead of taking it moved it (`runs/2026-12-08-endread-slim.txt`,
+  `runs/2026-12-08-filled-reads-clock.txt`; the second is kept, `swapkeys` −5%). `probe` and
+  `atRest` now decrement in place and call `endRead` only for the outermost read of a stirred mix:
+  31–42 kB (`runs/2026-12-08-probe-endread-guarded.txt`).
+- **`churn`'s kB against v1.8.2 depend on the node and the run's length**: 195 → 370 kB a frame on
+  teitou over 1,500 frames, but level elsewhere at 600, 1,500 and 3,000 frames (56.6/41.4,
+  35.6/30.6, 21.6/24.7), falling with length as setup amortizes. Judge it on teitou.
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,
