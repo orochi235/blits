@@ -1,4 +1,5 @@
 import type { Channel } from '../../types.js';
+import { written } from '../lanes/pull/written.js';
 import { copy, copyable } from '../mix/debug/clone.js';
 
 /**
@@ -87,4 +88,31 @@ export function exclusiveArray(
   if (!Array.isArray(value)) return false;
   for (const name of arrayNames) if (name !== key && pose[name] === value) return false;
   return true;
+}
+
+/** `exclusiveArray` for one kit's `arrayNames`. */
+export type Exclusive = (
+  pose: Record<string, unknown>,
+  key: string,
+  value: unknown,
+) => value is unknown[];
+
+/**
+ * `exclusiveArray` for one kit, written out with each array channel's name in place: one site
+ * reading every name in turn is a slow lookup, 13% of `probed` with two array channels.
+ */
+export function createExclusive(arrayNames: readonly string[]): Exclusive {
+  const reads = arrayNames
+    .map((n) => {
+      const s = JSON.stringify(n);
+      return `if (k !== ${s} && o[${s}] === h) return false;`;
+    })
+    .join('\n');
+  const make = written<() => Exclusive>(
+    [],
+    `return function exclusive(o, k, h) {\nif (!Array.isArray(h)) return false;\n${reads}\nreturn true;\n};`,
+  );
+  return make === undefined
+    ? (pose, key, value): value is unknown[] => exclusiveArray(pose, arrayNames, key, value)
+    : make();
 }

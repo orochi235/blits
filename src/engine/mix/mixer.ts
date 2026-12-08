@@ -32,7 +32,7 @@ import type {
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
 import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
-import { blanks } from '../fold/blank.js';
+import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
 import { type LerpInto, lerpInto, reusesHeld, STOCK_BAND, scalarOp } from '../fold/channels.js';
 import {
   baseFor,
@@ -458,6 +458,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly reuses: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
+  /** `exclusiveArray` over `arrayNames`. */
+  readonly exclusive: Exclusive;
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
   readonly scalars: ('sum' | 'mul' | 'max' | undefined)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
@@ -504,6 +506,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.arrayNames = this.names.filter((_, i) =>
       Array.isArray(this.channels[i]?.rest),
     ) as string[];
+    this.exclusive = createExclusive(this.arrayNames);
     this.pose = blanks(this.names as string[], this.channels);
     this.scalars = this.channels.map((c) => scalarOp(c));
     this.turns = this.channels.map((c) => turnOf(c));

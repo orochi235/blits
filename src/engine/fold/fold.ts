@@ -8,7 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { exclusiveArray, inherited, ownProto, plainDelta } from './blank.js';
+import { inherited, ownProto, plainDelta } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
@@ -304,7 +304,7 @@ export function foldWith<I, O>(
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.
     const held = this.reuses[i] ? pose[key] : undefined;
     if (
-      exclusiveArray(pose, this.arrayNames, key, held) &&
+      this.exclusive(pose, key, held) &&
       held !== rest &&
       held.length === (rest as unknown[]).length
     ) {
