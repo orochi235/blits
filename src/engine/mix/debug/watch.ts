@@ -105,11 +105,15 @@ const added = new WeakSet<object>();
  * The history a mix or transport made with `opts` keeps: its own, or with none named and no
  * transport, the registry's default. Reads the registry only where one was made.
  */
-export function historyFor(opts: { history?: MixOptions['history']; transport?: unknown }): {
+export function historyFor(opts: {
+  history?: MixOptions['history'];
+  transport?: unknown;
+  listed?: boolean;
+}): {
   history: MixOptions['history'];
   added: boolean;
 } {
-  const fallback = slot[KEY]?.history;
+  const fallback = opts.listed === false ? undefined : slot[KEY]?.history;
   if (opts.history !== undefined || opts.transport !== undefined || fallback === undefined)
     return { history: opts.history, added: false };
   return { history: fallback, added: true };

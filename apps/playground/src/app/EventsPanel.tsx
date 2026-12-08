@@ -161,7 +161,9 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   }
   const who = (voice: number | undefined, fallback?: string) =>
     (voice === undefined ? undefined : names.get(voice)) ?? fallback ?? '';
-  const marks = built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
+  const marks = built.mix
+    .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+    .filter((mark) => mark.score === undefined || !built.soloScores.has(mark.score));
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {

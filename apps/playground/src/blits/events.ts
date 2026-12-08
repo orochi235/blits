@@ -42,6 +42,7 @@ export class EventLog {
       late: Number.POSITIVE_INFINITY,
       ...(this.tag !== undefined ? { tag: this.tag } : {}),
       take: (item, when, lateBy) => {
+        if ('score' in item && item.score !== undefined && built.soloScores.has(item.score)) return;
         const entry: Booked = { item, when, lateBy, canceled: false };
         push(this.booked, entry);
         return {

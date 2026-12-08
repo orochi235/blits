@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- MixOptions accepts `listed: false` for mixes that stay out of the debug registry.
+
 - Mix outlines include a span child’s earliest placement when specified.
 
 - Mix registry entries report whether a debugger holds their transport clock.

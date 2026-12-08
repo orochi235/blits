@@ -981,7 +981,7 @@ export function made<I, O, H>(
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
   if (added) gave(m.transport);
-  register(m as unknown as Mixer<unknown, unknown>);
+  if (opts.listed !== false) register(m as unknown as Mixer<unknown, unknown>);
   return m as unknown as Mix<I, O, H>;
 }
 
