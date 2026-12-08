@@ -1,0 +1,78 @@
+{
+ "run": 199,
+ "area": "core.mix.signals.signals",
+ "commit": "0175d2326fddf4608ba35784c36cd0234e237bd7",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:32:52.670Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0175d2326fddf4608ba35784c36cd0234e237bd7",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c6d59c37e0 (guided)",
+     "sha": "c6d59c37e0"
+    }
+   ],
+   "commits": 48,
+   "branch": "scour194-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 378,
+     "total": 378
+    },
+    "tip": "78d2c42e00045840a4c65c9a7d8d7cb7263baa99"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.681,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 194,
+   "area": "apps.playground"
+  },
+  {
+   "run": 195,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 196,
+   "area": "core.gpu.webgpu"
+  },
+  {
+   "run": 197,
+   "area": "core.gpu.side"
+  },
+  {
+   "run": 198,
+   "area": "core.index"
+  },
+  {
+   "run": 199,
+   "area": "core.mix.signals.signals"
+  }
+ ]
+}
