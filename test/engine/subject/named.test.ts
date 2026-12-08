@@ -157,3 +157,39 @@ describe('Named', () => {
       expect(named.has(c)).toBe(true);
   });
 });
+
+it('reads an array through its own iterator and makes an ordinary list', () => {
+  class Subjects extends Array<string> {
+    override slice() {
+      throw new Error('the cue should not call slice');
+    }
+    override [Symbol.iterator](): ArrayIterator<string> {
+      return ['actually named'].values();
+    }
+  }
+  const subjects = new Subjects();
+  subjects.push('unused');
+  const named = new Named(subjects, (s) => s.length);
+  expect(named.list).toEqual(['actually named']);
+  expect(named.delayOf('actually named')).toBe(14);
+  expect(named.has('unused')).toBe(false);
+});
+
+it('reads each getter once when it makes a long list and its index', () => {
+  const subjects = range(9).map((id) => ({ id }));
+  let count = 0;
+  Object.defineProperty(subjects, '0', { get: () => ({ id: ++count * 10 }) });
+  const named = new Named(subjects, (s) => s.id);
+  const first = named.list[0] as { id: number };
+  expect(count).toBe(1);
+  expect(named.has(first)).toBe(true);
+  expect(named.delayOf(first)).toBe(10);
+});
+
+it('shares lists only if stagger sees the same sign of zero', () => {
+  const recent = new Recent<number>();
+  const first = new Named([-0, ...range(1025).slice(1)], undefined, recent);
+  const second = new Named(range(1025), (s) => (Object.is(s, -0) ? 7 : 13), recent);
+  expect(second.list).not.toBe(first.list);
+  expect(second.delayOf(0)).toBe(13);
+});

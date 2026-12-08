@@ -65,6 +65,25 @@ describe('Numbers', () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
   };
 
+  it.each([true, false])(
+    'releases the first object in a mixed registry, keys first %s',
+    async (keysFirst) => {
+      const freed: number[] = [];
+      const n = new Numbers<object | string>({ forget: (slot) => freed.push(slot) });
+      if (keysFirst) n.take('a');
+      const { ref, slot } = (() => {
+        const subject = {};
+        return { ref: new WeakRef(subject), slot: n.take(subject) };
+      })();
+      if (!keysFirst) n.take('a');
+      await collect(() => ref.deref() !== undefined);
+      expect(ref.deref()).toBeUndefined();
+      expect(n.has(slot)).toBe(false);
+      expect(n.subject(slot)).toBe(absent);
+      expect(freed).toEqual([slot]);
+    },
+  );
+
   it('never hears of a released subject collected after its number went to another', async () => {
     const freed: number[] = [];
     const n = new Numbers<object>({ forget: (slot) => freed.push(slot) });

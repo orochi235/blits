@@ -562,9 +562,12 @@ it('pages an expired subject leaving with no subsequent departures', () => {
 });
 
 it('reports the same rate on a done voice after paging its handle out', () => {
-  const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  const build = () => ({ patch: ramp(100) });
+  const m = mix<string, P>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: build },
+  });
   m.sync(0);
-  const h = m.cue({ patch: ramp(100), subjects: ['a'], rate: 2 });
+  const h = m.cue({ ...build(), subjects: ['a'], rate: 2, as: { kind: 'ramp', data: null } });
   m.sync(80);
   expect(h.state).toBe('done');
   expect(h.rate).toBe(2);
