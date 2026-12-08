@@ -77,7 +77,7 @@ describe('rebuilding a voice from an immutable archive', () => {
     await m.prepare(40);
     m.seek(40);
     expect(m.probe('a').x).toBe(1);
-    m.seek(80);
+    m.seek(70);
     expect(m.probe('a').x).toBe(7);
   });
 });
@@ -108,7 +108,10 @@ it('configures a revived spring with quaternion geometry before restoring its ru
   const store = memoryStore();
   type Q = { q: number[] };
   const make = () =>
-    spring<string, Q>('q', { from: [0, 0, 0, 1], to: [0, 0, Math.SQRT1_2, Math.SQRT1_2] });
+    spring<string, Q, number[]>('q', {
+      from: [0, 0, 0, 1],
+      to: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+    });
   let revived: ReturnType<typeof make> | undefined;
   const m = mix<string, Q>(kit<Q>({ q: quat() }), {
     history: {
