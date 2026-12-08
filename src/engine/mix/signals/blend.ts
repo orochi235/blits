@@ -20,20 +20,13 @@ export interface Blend<I, O> {
   value: number;
   /** Each subject's last selector read and its sampling gap, across both fold paths. */
   reads: Store<I, Read>;
-  /** The same cells by subject number, for lanes; a cell whose `subject` differs is another's. */
-  cells: (Read | undefined)[];
   /** Lanes' reads by subject number: the frame each is from, `reading.inputs` then, and the value. */
   frames: Float64Array;
   inputs: Float64Array;
   values: Float64Array;
 }
 
-/** A forgotten cell's `subject`, so a slot's copy of it is never taken for a live one. */
-const forgotten = Symbol('forgotten');
-
 interface Read {
-  /** Whose read this is; `forgotten` once `unread` drops it. */
-  subject: unknown;
   frame: number;
   heard: number;
   value: number;
@@ -59,7 +52,6 @@ export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Bl
     subject: undefined,
     value: 0,
     reads: new Store(),
-    cells: [],
     frames: new Float64Array(0),
     inputs: new Float64Array(0),
     values: new Float64Array(0),
@@ -101,7 +93,6 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
     of.frame = 0;
     of.subject = undefined;
     of.reads = new Store();
-    of.cells = [];
     of.frames = new Float64Array(0);
     of.inputs = new Float64Array(0);
     of.values = new Float64Array(0);
@@ -112,8 +103,6 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
 
 /** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
 export function unread<I, O>(of: Blend<I, O>, subject: I): void {
-  const cell = of.reads.get(subject);
-  if (cell !== undefined) cell.subject = forgotten;
   of.reads.delete(subject);
   if (of.subject !== subject) return;
   of.subject = undefined;
@@ -158,19 +147,6 @@ class SelectorSetting implements Setting {
   }
 }
 
-/**
- * A subject's read cell; lanes keep each slot's in `cells`, since a `Store` lookup each lane read
- * cost `blend` 10,000×3 10% (`bench/runs/2026-12-08-blend-variants.txt`, `nostore`).
- */
-function cellAt<I, O>(of: Blend<I, O>, subject: I, slot: number): Read | undefined {
-  if (slot < 0) return of.reads.get(subject);
-  const kept = of.cells[slot];
-  if (kept !== undefined && kept.subject === subject) return kept;
-  const cell = of.reads.get(subject);
-  if (cell !== undefined) of.cells[slot] = cell;
-  return cell;
-}
-
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -185,7 +161,7 @@ export function blended<I, O>(
   const heard = reading.inputs;
   if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
     return shareOf(of.value, i, of.stops);
-  const cell = cellAt(of, subject, slot);
+  const cell = of.reads.get(subject);
   if (slot < 0) {
     if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
   } else if (slot >= of.frames.length) {
@@ -222,11 +198,9 @@ export function blended<I, O>(
     of.inputs[slot] = heard;
     of.values[slot] = k;
   }
-  if (cell === undefined) {
-    const made: Read = { subject, frame, heard, value: k, timestamp, gap, capping };
-    of.reads.set(subject, made);
-    if (slot >= 0) of.cells[slot] = made;
-  } else {
+  if (cell === undefined)
+    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping });
+  else {
     cell.frame = frame;
     cell.heard = heard;
     cell.value = k;

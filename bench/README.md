@@ -329,6 +329,12 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   Nor is a `blendRead` that returns nothing and leaves its read in the blend for `blended` to
   share: `blended` then inlines into `base` and `weigh`, and `blend` is flat in time and kB
   (`runs/2026-12-08-blend-read-in-place.txt`), so the boxed share is not where the 230 kB goes.
+  The allocation profile (`allocab.sh`) charges the extra to `signalled`, the lane path, which
+  `blended` inlines into; v1.8.2's lane path passed `voice.setting` to the selector and kept no
+  per-subject cell. `signalled`'s own additions since (the bound check, the closing `probed`
+  block) cost no kB (`runs/2026-12-08-signalled-variants.txt`). Keeping each slot's cell in an
+  array, so a lane read skips the `Store` lookup, is flat too
+  (`runs/2026-12-08-blend-slot-cells.txt`): `nostore`'s 10% was not the lookup. Not to retry.
 
 - **`probe` grew 201 → 416 bytes of bytecode** since v1.8.2 (the read context saved around it,
   `endRead`, the rest stamps). Moving its stamps, early-read check, and owner weights out of line
