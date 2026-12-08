@@ -337,6 +337,7 @@ export default gpuDemo((d, ready) => {
         chosen = name;
         caption.textContent = TITLE[name];
         for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
+        if (one !== view) one?.close();
         one = view;
         oneSweeps = sweeps;
         picked(view);
@@ -345,10 +346,7 @@ export default gpuDemo((d, ready) => {
     );
     const choose = (name: Rule) => {
       const at = place();
-      if (one) {
-        show.drop(one);
-        one.close();
-      }
+      if (one) show.drop(one);
       const view = mix<Cell, Values>(
         kit<Values>({ [name]: RULES[name] } as Kit<Values>),
         d.options('number-rules-large', { transport: show, ...engine }),

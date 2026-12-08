@@ -341,6 +341,7 @@ export default gpuDemo((d, ready) => {
         chosen = name;
         caption.textContent = label(name);
         for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
+        if (one !== view) one?.close();
         one = view;
         oneSweep = sweep;
         picked(view);
@@ -349,10 +350,7 @@ export default gpuDemo((d, ready) => {
     );
     const choose = (name: Mode) => {
       const at = place();
-      if (one) {
-        show.drop(one);
-        one.close();
-      }
+      if (one) show.drop(one);
       const view = mix<Cell, Tint>(
         kit<Tint>({ [name]: MODES[name] }),
         d.options('blend-modes-large', { transport: show, ...engine }),
