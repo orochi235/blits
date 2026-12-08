@@ -1,0 +1,333 @@
+{
+ "area": "core.gpu.table",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/gpu/buffers.ts",
+  "src/gpu/reads.ts",
+  "src/gpu/row-clock.ts",
+  "src/gpu/submit.ts",
+  "src/gpu/table.ts",
+  "src/gpu/weight.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3448064,
+   "minutes": 2.63115,
+   "at": "2026-12-07T02:53:38.236Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2989476,
+   "minutes": 10.764733333333334,
+   "at": "2026-12-07T03:04:25.469Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3321216,
+   "minutes": 2.57665,
+   "at": "2026-12-07T03:07:00.933Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Staggered fractional loops use the wrong pass before the end and the wrong phase at the end",
+   "where": "src/gpu/row-clock.ts:35 (rowClock)",
+   "severity": "medium",
+   "scenario": "A named, staggered voice with a 100 ms duration and loop: 1.5 freezes after. When the voice clock at delay zero is 125 ms, the row selects a base pass of 0.5 and encodes it as 1. A subject delayed 50 ms then receives pass 1 at elapsed 75 ms, where the CPU returns pass 0. Once the subject reaches 150 ms, the GPU returns phase 1 instead of phase 0.5.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/columns.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "fractional pass count used as a clock base and a whole-pass terminal phase assumed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Dropping a subject leaves its GPU weight signal's elapsed step history in place",
+   "where": "src/gpu/reads.ts:225 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a stateless shader voice with weight `(_, s) => Math.min(1, s.dt / 1000)` for two subjects at 900 ms. Drop one with `mix.drop` and read both again at 950 ms while they remain registered. The CPU remakes the dropped subject's record and reads a 950 ms gap from its origin. The GPU keeps sharing the 900 ms last-probe time and reads a 50 ms gap for both. Re-registering a list containing the same subject also carries the old timing through `relist`.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "subject drop never invalidates GPU weight timing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Returning from CPU fallback gives weight signals a gap across frames the CPU already sampled",
+   "where": "src/gpu/reads.ts:181 (Reads.read)",
+   "severity": "medium",
+   "scenario": "A GPU-folded shader voice uses weight `(_, s) => Math.min(1, s.dt / 100)`. Cue a CPU-only voice writing the same channel and sample its CPU fallback for several 16 ms frames. Once the blocker leaves, the GPU resumes the first voice with the last GPU probe time from before the blocker, so it can give the voice weight 1 where the CPU's last probe implies about 0.16.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "design",
+   "cause": "independent CPU and GPU probe timestamps without a handoff",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Per-subject weight underflow discards a valid contribution before it can be scaled",
+   "where": "src/gpu/reads.ts:59 (stored)",
+   "severity": "low",
+   "scenario": "A shader voice has a per-subject signal returning `1e-46` and its handle weight is set to `1e38`. The CPU obtains a weight of `1e-8`, which can produce a visible contribution from a large delta. The GPU rounds the signal to zero before multiplying and drops the contribution entirely.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/unread.ts"
+   ],
+   "size": "design",
+   "cause": "raw signal narrowed to f32 before applying the voice scale",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A staggered shader with infinite duration encodes a NaN clock",
+   "where": "src/gpu/row-clock.ts:37 (rowClock)",
+   "severity": "low",
+   "scenario": "Cue a `shaderPatch(Infinity, spec)` with a finite stagger and a shader that writes a value using `phase`. At 100 ms, its CPU phase and pass are both zero. The row computes `Infinity * 0` for its base and uploads NaN for its clock, then the shader clock uses the NaN in phase and pass arithmetic.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "function",
+   "cause": "infinite duration treated as a finite pass length",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Fade curves can push the values buffer over its storage binding limit",
+   "where": "src/gpu/submit.ts:42 (submit)",
+   "severity": "medium",
+   "scenario": "A staggered shader's parameter tables fit the device's storage binding limit with 16 bytes to spare. Give it a non-linear staggered fade-in whose packed curve takes 20 bytes. The room check counts the shader's values but not the curve, and region compaction still leaves the live values over the limit. Submission binds the entire oversized buffer and WebGPU rejects it. Subsequent smaller folds reuse the oversized allocation and can fail too.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/side.ts",
+    "src/gpu/buffers.ts"
+   ],
+   "size": "function",
+   "cause": "storage budget omits fade curve entries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Unregistering every subject leaves retired voices held by the weight reader",
+   "where": "src/gpu/reads.ts:142 (Reads.relist)",
+   "severity": "low",
+   "scenario": "Fold per-subject-weight shader voices, then register an empty subject list and let those voices finish and leave the mix. Relisting retains each voice as a key with zero-length arrays. While the side stays open with no registered subjects, dispatch returns before the reader's only retirement sweep. The side keeps those voices and their reachable objects alive until a later nonempty dispatch or close.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "empty registration preserves voice keys and bypasses retirement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Per-subject GPU weight reads start dt too early while a voice holds its first frame",
+   "where": "src/gpu/reads.ts:44 (metAt)",
+   "severity": "low",
+   "scenario": "Play a staggered loop backwards with freeze-before off. During its fade out at the start, holdsFirst can be true while freezesBefore is false. First register and read a delayed subject during that fade, with its own origin still ahead in mix time. The CPU's meet uses the future origin as stepped, giving a negative first dt, while Reads uses now and gives zero. This changes the result for signals that branch on dt.",
+   "size": "function",
+   "cause": "first-read timestamp ignores the freezesBefore check",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "GPU eligibility reads run state initializers and discard their results",
+   "where": "src/gpu/reads.ts:88 (Reads.setting.keep)",
+   "severity": "medium",
+   "scenario": "Give a GPU-capable patch a weight signal that uses setting.keep to create per-subject state, with an initializer that assigns the next ID from a counter. The GPU's first eligibility read calls the initializer for every reached subject and throws the states away. The CPU fallback initializes its own records again, so the same subjects receive different IDs depending on whether the host first asked for a GPU channel. The extra calls also repeat any resource acquisition the initializer performs.",
+   "size": "function",
+   "cause": "eligibility detection executes the refused initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Changing a level leaves an owner's children at the old weight for the rest of the frame",
+   "where": "src/gpu/weight.ts:38 (ownerRead)",
+   "severity": "medium",
+   "scenario": "Fold a child of an owner weighted by level(1), call level.set(0), and ask for the GPU channel again before the next sync. The reported input change triggers a fresh dispatch, but the owner cache returns 1 because the frame number stayed the same. A voice reading the same level directly resamples it and goes to zero during that dispatch.",
+   "size": "function",
+   "cause": "owner input cache keyed only by frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Missing subject fields can upload NaN instead of the default zero",
+   "where": "src/gpu/buffers.ts:57 (Buffers.subjects)",
+   "severity": "low",
+   "scenario": "Declare a shader subject field named constructor and use a normal object from fieldsOf with that field omitted. The field name passes shaderPatch validation. The lookup finds Object.prototype.constructor instead of an absent field, so the Float32Array converts the function to NaN where the upload would ordinarily default an omitted number to zero.",
+   "size": "line",
+   "cause": "inherited properties treated as field values",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Long staggers can show a subject before its delay expires",
+   "where": "src/gpu/row-clock.ts:46 (rowClock)",
+   "severity": "low",
+   "scenario": "A looping 1000 ms voice with a subject delayed 18,000,001 ms reaches raw time 18,000,000 ms. The rebased row contains clock 0 and start -18,000,000. The f32 timing block rounds the delay to 18,000,000, so the GPU sees the subject at its start and shows phase 0. The CPU sees raw time -1 ms and hides the subject until its delay expires.",
+   "fix": [
+    "src/gpu/timings.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "absolute delays discard milliseconds before subtraction from the rebased clock",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 812
+}
