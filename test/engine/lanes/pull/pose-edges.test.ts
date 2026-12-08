@@ -1,6 +1,5 @@
 import { expect, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec, vouch } from '../../../../src/engine/fold/channels.js';
-import { copy } from '../../../../src/engine/lanes/pull/copyout.js';
 import { Probes } from '../../../../src/engine/lanes/pull/probes.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
@@ -236,11 +235,11 @@ it.each([true, false])(
       if (lanes === null || head === null) throw new Error('missing lane pose');
       expect(lanes.bySlot.filter(Boolean)).toHaveLength(3);
       const pose = {};
-      copy.call(lanes, head.slot, pose);
+      lanes.copy(head.slot, pose);
       expect.soft(Object.getPrototypeOf(pose)).toBe(Object.prototype);
       expect.soft(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toEqual([1, 2]);
       const fixed = Object.defineProperty({}, digit, { value: 0 });
-      expect(() => copy.call(lanes, head.slot, fixed)).toThrow(TypeError);
+      expect(() => lanes.copy(head.slot, fixed)).toThrow(TypeError);
     } finally {
       stub?.mockRestore();
     }
