@@ -22,6 +22,13 @@ type Step = [kind: keyof typeof INPUT, input: string, stop?: number];
  *  the ids of voices and groups that failed to compile; they are drawn, marked. */
 export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set()): SignalFlow {
   const outline = outlineOf(comp);
+  const errors = new Map<string, Set<string>>();
+  for (const { voice, field } of outline.errors) {
+    if (voice === null) continue;
+    const fields = errors.get(voice) ?? new Set<string>();
+    fields.add(field);
+    errors.set(voice, fields);
+  }
   const ownerOf = (x: { id: string; owner?: string }): string | undefined => {
     const d = outline.voices.get(x.id);
     return d === undefined ? x.owner : d.owner === undefined ? undefined : outline.ids.get(d.owner);
@@ -60,7 +67,9 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       hue: g.hue,
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
-    const steps: Step[] = isExpr(g.weight) ? [['weight', b.field(id, 'weight', g.weight)]] : [];
+    const steps: Step[] = isExpr(g.weight)
+      ? [['weight', b.field(id, 'weight', g.weight, errors.get(g.id)?.has('weight'))]]
+      : [];
     out.set(g.id, chain(id, g.hue, steps));
   }
   // After every chain, since a group can be listed before the group that owns it.
@@ -94,10 +103,16 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
         const { role, by, members } = blend;
         steps.push([
           'blend',
-          b.field(`blend:${role}`, 'weight', by),
+          b.field(
+            `blend:${role}`,
+            'weight',
+            by,
+            members.some((m) => errors.get(m.id)?.has('blend')),
+          ),
           stopOf(members.indexOf(v), members.length),
         ]);
-      } else if (isExpr(e)) steps.push([field, b.field(id, field, e)]);
+      } else if (isExpr(e))
+        steps.push([field, b.field(id, field, e, errors.get(v.id)?.has(field))]);
     }
     const end = chain(id, v.hue, steps);
     const owner = ownerOf(v);

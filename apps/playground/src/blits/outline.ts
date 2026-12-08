@@ -1,11 +1,13 @@
 import type { OutlineChannel, OutlineVoice } from '@msb235/blits';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
+import type { FieldError } from './spec';
 import { subjectsOf } from './stage';
 
 /** What a composition's mix holds, by the voice or group id each outline voice was cued for. */
 export interface Outlined {
   channels: readonly OutlineChannel[];
+  errors: readonly FieldError[];
   voices: ReadonlyMap<string, OutlineVoice>;
   /** The voice or group id of each outline voice's `id`. */
   ids: ReadonlyMap<number, string>;
@@ -28,7 +30,7 @@ export function outlineOf(comp: Composition): Outlined {
       voices.set(id, v);
       ids.set(v.id, id);
     }
-    return { channels: o.channels, voices, ids };
+    return { channels: o.channels, errors: built.errors, voices, ids };
   } finally {
     close(built);
   }

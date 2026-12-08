@@ -172,7 +172,13 @@ export class Builder {
   }
 
   /** The node a signal call stands for, or null when `n` is not one. */
-  signal(at: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string | null {
+  signal(
+    at: AstNode,
+    code: string,
+    path: string,
+    free: ReadonlySet<AstNode>,
+    reusable: boolean,
+  ): string | null {
     const n = unwrapped(at);
     const callee = calleeOf(n);
     if (callee === null || !free.has(callee)) return null;
@@ -185,11 +191,11 @@ export class Builder {
     const parts: string[] = [];
     const inputs: string[] = [];
     for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
-      const input = this.signal(arg, code, `${path}.${i}`, free);
+      const input = this.signal(arg, code, `${path}.${i}`, free, reusable);
       if (input !== null) inputs.push(input);
       else {
         parts.push(argText(arg, code));
-        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free));
+        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free, reusable));
       }
     }
     const id = this.node({
@@ -199,6 +205,7 @@ export class Builder {
     });
     // A copied call can read the same compiler bindings and globals, but no enclosing locals.
     if (
+      reusable &&
       [...freeReferences(n)].every(
         (x) =>
           x.type === 'Identifier' &&
@@ -212,11 +219,17 @@ export class Builder {
   }
 
   /** Every outermost signal call under `root`. */
-  inputs(root: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string[] {
+  inputs(
+    root: AstNode,
+    code: string,
+    path: string,
+    free: ReadonlySet<AstNode>,
+    reusable = true,
+  ): string[] {
     const found: string[] = [];
     let k = 0;
     const walk = (n: AstNode) => {
-      const id = this.signal(n, code, `${path}.${k}`, free);
+      const id = this.signal(n, code, `${path}.${k}`, free, reusable);
       if (id !== null) {
         k++;
         if (!found.includes(id)) found.push(id);
@@ -238,21 +251,22 @@ export class Builder {
   }
 
   /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
-  field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
+  field(owner: string, field: (typeof STEPS)[number], expr: Expr, failed = false): string {
     const path = `${owner}:${field}`;
     const parsed = parseExpression(expr.code);
     const free = parsed ? freeReferences(parsed.root) : new Set<AstNode>();
-    const whole = parsed && this.signal(parsed.root, parsed.source, `${path}:0`, free);
+    const whole =
+      !failed && parsed && this.signal(parsed.root, parsed.source, `${path}:0`, free, true);
     if (whole) return whole;
     const id = this.node({
       id: `expr:${path}`,
       kind: 'expr',
       label: clip(bodyOf(expr.code)),
-      ...(parsed ? {} : { faulted: true }),
+      ...(!parsed || failed ? { faulted: true } : {}),
     });
-    if (parsed && field === 'weight') this.code.set(id, expr.code);
+    if (parsed && !failed && field === 'weight') this.code.set(id, expr.code);
     if (parsed)
-      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`, free))
+      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`, free, !failed))
         this.edge(input, id);
     return id;
   }

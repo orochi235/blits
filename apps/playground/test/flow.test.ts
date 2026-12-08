@@ -478,3 +478,13 @@ it('preserves literal whitespace in a flow label', () => {
   const c = comp([voice({ weight: { code } })]);
   expect(node(c, 'expr:voice:v:weight')?.label).toBe('level("lead  voice")(s)');
 });
+
+it.each(['0.5', 'async () => level("a")()', '(gate(level("a"), 0.5), 0.5)'])(
+  'draws an invalid weight without offering its source for wiring (%s)',
+  (code) => {
+    const c = comp([voice({ weight: { code } })]);
+    const flow = flowOf(c);
+    expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
+    expect([...flow.code.keys()].filter((id) => !id.startsWith('level:'))).toEqual([]);
+  },
+);
