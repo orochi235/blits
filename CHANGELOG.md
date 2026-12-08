@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mutating a standalone keyframe sample’s array leaves later samples and playback intact.
+
 - For repeated keyframe phases, the last stop for each channel wins throughout playback.
 
 - Standalone keyframe reads return a channel named `__proto__` as an own property.

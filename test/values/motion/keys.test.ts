@@ -532,3 +532,17 @@ it('uses the last declaration per channel at each keyframe phase', () => {
   expect(sample(0.75).x).toBe(40);
   expect(sample(1).x).toBe(50);
 });
+
+it('isolates standalone keyframe outputs from subsequent playback', () => {
+  const p = keys<null, { x: number[] }>(100, [
+    { at: 0, delta: { x: [0, 2] } },
+    { at: 1, delta: { x: [10, 12] } },
+  ]);
+  const start = p.at(0, null, {} as never).x as number[];
+  const end = p.at(1, null, {} as never).x as number[];
+  start[0] = 90;
+  end[1] = 90;
+  expect(p.at(0, null, {} as never).x).toEqual([0, 2]);
+  expect(p.at(0.5, null, {} as never).x).toEqual([5, 7]);
+  expect(p.at(1, null, {} as never).x).toEqual([10, 12]);
+});

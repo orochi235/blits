@@ -519,6 +519,12 @@ export function builtOf<I, O, S>(p: Patch<I, O, S>): Built {
   return held;
 }
 
+function sampleKeys<O>(built: Built, phase: number, base?: Partial<O>): Partial<O> {
+  const out = readKeys(built, phase, {}, base as Record<string, unknown> | undefined);
+  for (const channel of Object.keys(out)) out[channel] = arrayCopy(out[channel]);
+  return out as Partial<O>;
+}
+
 /** Evaluates a stop list into a fresh delta. */
 export function evalKeys<O>(
   stops: readonly Keyframe<O>[],
@@ -528,7 +534,7 @@ export function evalKeys<O>(
   opts: KeysOptions<O>,
   base?: Partial<O>,
 ): Partial<O> {
-  return readKeys(build(stops, writes, duration, opts), phase, {}, base as never) as Partial<O>;
+  return sampleKeys(build(stops, writes, duration, opts), phase, base);
 }
 
 /**
@@ -553,7 +559,7 @@ export function keys<I, O>(
     ...given(opts),
     // A copy of the patch carries this `at` with fields of its own, which it is read by.
     at(phase) {
-      return readKeys(this === p ? made : builtOf(this), phase, {}) as Partial<O>;
+      return sampleKeys(this === p ? made : builtOf(this), phase);
     },
   };
   cache.set(p, made);
