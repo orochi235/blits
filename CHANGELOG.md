@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paging a departed subject retains the step sends its restored life already delivered.
+
 - The stretch paging cache releases object subjects when their host has no other reference to them.
 
 - A motion revived into the gone list can page further subject releases under its voice id.

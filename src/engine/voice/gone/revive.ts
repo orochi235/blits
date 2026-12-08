@@ -1,6 +1,6 @@
 import type { Described, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
-import { watchLeavings } from '../../history/leave-expiry.js';
+import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import { type Key, type Keys, pageOut } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
@@ -137,7 +137,12 @@ function pageable<I, O>(voice: Voice<I, O>): boolean {
 export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: number): boolean {
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
-  pageSends(mix, voice, keys, reach);
+  if (mix.sends !== null) {
+    for (const e of voice.left?.all() ?? [])
+      pageSends(mix, voice, keys.key(e.subject), e.held, reach);
+    for (const key of voice.keyed ?? [])
+      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach);
+  }
   const motion = voice.motion;
   if (motion !== undefined && !mix.playing.has(motion) && motion.ownerId === voice.id)
     flushReleased(motion);
@@ -156,21 +161,6 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
   mix.parters.delete(voice);
   return true;
-}
-
-/** Hands the store what each record's log of step sends still keeps in memory, which no later send will. */
-function pageSends<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys, reach: number): void {
-  const sends = mix.sends;
-  if (sends === null || voice.keyed === null) return;
-  for (const key of voice.keyed) {
-    const held = voice.subjects.get(keys.subject(key) as I);
-    const log = held === undefined ? undefined : sends.get(held);
-    if (log === undefined) continue;
-    const out: { seq: number; at: number; n: number }[] = [];
-    for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
-      out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-    pageOut(mix, 'sent', voice.id, key, out, (e) => e.n, reach);
-  }
 }
 
 function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
