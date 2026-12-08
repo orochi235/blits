@@ -294,7 +294,8 @@ function readAll<I, O>(
     const prepared =
       live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
     const changed = mix.version !== version || mix.relinks !== relinks;
-    // A patch can cue or drop a voice while filling; use current chains for the rest of that pull.
+    // A patch keeping state while filling stops its voice sharing a record, which moves the version:
+    // use current chains for the rest of that pull.
     const laned = prepared && !changed;
     if (
       laned &&
@@ -307,7 +308,7 @@ function readAll<I, O>(
     }
     const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
     if (changed && head !== null) lanes?.general(head.slot);
-    // A general-path patch can drop a subject or change the lanes while it runs.
+    // A general-path patch can change the lanes while it runs.
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;

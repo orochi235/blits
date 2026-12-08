@@ -16,7 +16,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   weight signal, `within`, `target`, `stagger` or `reduce`) may read its mix but not change it. A
   call that changes the mix or its transport from one, such as `cue`, `drop`, `sync`, `rate` or a
   handle's `fade`, throws `blits: cannot <call> inside a patch, easing or signal`. `onWake`,
-  `onSeek`, `Mix.call`'s `fn` and a booker's `take` run between reads and are unchanged.
+  `onSeek`, `Mix.call`'s `fn` and a booker's `take` run between reads and are unchanged. A motion
+  patch's own `to`, `push` and `set` change every mix it plays on, and throw while one is read. A
+  sync's own calls to such callbacks count as a read too (a patch's `pack` as a record pages out),
+  and so do `inert` asking whether a motion landed and a seek's `unpack` of a record it brings back.
 
 ### Added
 

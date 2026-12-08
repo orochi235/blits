@@ -293,7 +293,30 @@ it('keeps a backdated change queued when rebuilding a later release throws', () 
   expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
 });
 
-it('keeps a change queued ahead of the one whose release callback made it', () => {
+// Sampled by the host itself, as a patch of its own might: on no mix, so the change is not refused.
+it('keeps a change queued ahead of the one whose release callback made it, sampled on no mix', () => {
+  let insert = false;
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ease: 'linear',
+    ms: () => {
+      if (insert) {
+        insert = false;
+        p.set(a, 0, 100);
+      }
+      return 1000;
+    },
+  });
+  const at = (elapsed: number) => p.at(0, a, { elapsed } as never);
+  at(0);
+  p.to(a, 200, 200);
+  insert = true;
+  at(250);
+  expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
+});
+
+it("refuses a release callback's change to a motion read by a mix it plays on", () => {
   let insert = false;
   const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
   const p = tween<Part, Pose>('x', {
@@ -314,8 +337,7 @@ it('keeps a change queued ahead of the one whose release callback made it', () =
   m.sync(250);
   p.to(a, 200, 200);
   insert = true;
-  m.probe(a);
-  expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
+  expect(() => m.probe(a)).toThrow('blits: cannot set inside a patch, easing or signal');
 });
 
 it('keeps a tween released before time zero playing through its first frame', () => {

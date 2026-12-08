@@ -103,6 +103,7 @@ class MotionPatch<I, O, V extends Value> {
     return { [this.writes[0] as keyof O]: state.value(s, state.xs) } as Partial<O>;
   }
   set(subject: I, value: V, at?: number): void {
+    this.motions.writable('set');
     this.motions.change(subject, { at, x: axes(value) });
   }
   read(subject: I, at?: number): Motion<V> | undefined {
@@ -112,12 +113,14 @@ class MotionPatch<I, O, V extends Value> {
 
 class TweenPatch<I, O, V extends Value> extends MotionPatch<I, O, V> {
   to(subject: I, goal: V, at?: number): void {
+    this.motions.writable('retarget');
     this.motions.change(subject, { at, to: axes(goal) });
   }
 }
 
 class SpringPatch<I, O, V extends Value> extends TweenPatch<I, O, V> {
   push(subject: I, velocity: V, at?: number): void {
+    this.motions.writable('push');
     this.motions.change(subject, { at, v: axes(velocity) });
   }
 }
@@ -131,6 +134,7 @@ class GlidePatch<I, O, V extends Value> extends MotionPatch<I, O, V> {
     super(writes, motions);
   }
   push(subject: I, velocity: V, at?: number): void {
+    this.motions.writable('push');
     this.motions.change(subject, { at, v: axes(velocity) });
   }
   bounds(subject: I): readonly [min: V, max: V] | undefined {

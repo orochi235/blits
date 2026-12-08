@@ -124,6 +124,11 @@ export interface MotionOwner {
   archive(id: number): void;
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
+  /**
+   * Throws where the mix is being read and plays `motion`, which a change to it would change;
+   * false where the mix no longer plays it, or is gone.
+   */
+  writable(motion: object, what: string): boolean;
 }
 
 /**

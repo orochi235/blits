@@ -69,15 +69,21 @@ export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
 export function restful<I, O>(this: Mixer<I, O>): boolean {
   const unseen = this.unseen;
   if (unseen !== null && this.cued.some(unseen)) return false;
-  // Standing still, a voice changes no pose but by its weight signal, or by an anchor or start
-  // that host time may yet reach.
-  if (this.transport.heldStill || this.pace?.stopped(this.u))
-    return this.cued.every(
-      (v) =>
-        v.state === 'done' ||
-        (v.state !== 'pending' && steadyWeight(this, v) && v.spec.anchor === undefined),
-    );
-  return this.cued.every((v) => this.still(v, this.now));
+  // A read: whether a motion landed runs its easing and parameters.
+  this.readDepth++;
+  try {
+    // Standing still, a voice changes no pose but by its weight signal, or by an anchor or start
+    // that host time may yet reach.
+    if (this.transport.heldStill || this.pace?.stopped(this.u))
+      return this.cued.every(
+        (v) =>
+          v.state === 'done' ||
+          (v.state !== 'pending' && steadyWeight(this, v) && v.spec.anchor === undefined),
+      );
+    return this.cued.every((v) => this.still(v, this.now));
+  } finally {
+    this.endRead();
+  }
 }
 
 /**

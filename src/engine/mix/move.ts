@@ -43,10 +43,14 @@ export function waits<I, O>(mix: Mixer<I, O>): boolean {
 /** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
 export function move<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.moving = true;
+  // Counted as a read: what it runs of the host's (`reduce`, a weight signal, a patch's `pack`
+  // paging a record out) may read the mix but not change it.
+  mix.readDepth++;
   try {
     moveTo(mix, now);
   } finally {
     mix.moving = false;
+    mix.endRead();
   }
 }
 

@@ -181,22 +181,6 @@ export class Lanes<I, O> implements Watcher {
    */
   readonly late: number[] = [];
   /**
-   * Voice departures made while a fill holds row positions: a motion retarget a motion parameter
-   * makes mid-fill can bring a subject back to a voice, which parts it from its lane.
-   */
-  leaving: Map<number, Set<number>> | null = null;
-
-  removed(id: number, slot: number): boolean {
-    return this.leaving?.get(id)?.has(slot) === true;
-  }
-
-  finishRemovals(): void {
-    const parts = this.leaving;
-    this.leaving = null;
-    if (parts !== null)
-      for (const [id, slots] of parts) for (const slot of slots) this.part(id, slot);
-  }
-  /**
    * What `writeLater` and `pullRun` have queued, for one set of columns, as runs of rows: each
    * run's first row and how many follow, and its first lane slot where its slots follow one apart
    * too, else -1, when each row's slot is read from `queueFrom` by row.

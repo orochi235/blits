@@ -14,13 +14,6 @@ import { reach } from './meet.js';
 
 /** A voice faded a subject out of itself alone: its lane lets the subject's position go. */
 export function part<I, O>(this: Lanes<I, O>, id: number, slot: number): void {
-  if (this.filling) {
-    this.leaving ??= new Map();
-    const slots = this.leaving.get(id);
-    if (slots === undefined) this.leaving.set(id, new Set([slot]));
-    else slots.add(slot);
-    return;
-  }
   const lane = this.byId.get(id);
   if (lane !== undefined) {
     if (lane.positionOf(slot) < 0) return;
@@ -38,7 +31,7 @@ export function part<I, O>(this: Lanes<I, O>, id: number, slot: number): void {
  * the voice is not on a lane.
  */
 export function weightOf<I, O>(this: Lanes<I, O>, id: number, slot: number): number | undefined {
-  if (slot < 0 || this.removed(id, slot)) return undefined;
+  if (slot < 0) return undefined;
   const lane = this.byId.get(id);
   if (lane !== undefined) return this.reported(lane, slot);
   const s = this.seats.get(id);

@@ -170,6 +170,11 @@ export class Motions<I> {
   owner: MotionOwner | null = null;
   ownerId = -1;
   /**
+   * The mixes that have cued the patch, any of which may still play it: a change to it is a change
+   * to each, refused while one is being read. Those that no longer play it leave as `writable` finds them.
+   */
+  players: MotionOwner[] | null = null;
+  /**
    * The mix that last cued the patch, kept once its voice retires: what leaves memory after that is
    * still paged under `ownerId`, where it would otherwise be lost.
    */
@@ -448,6 +453,21 @@ export class Motions<I> {
       throw new Error('blits: this motion patch is already watched; stop that watch first');
     this.listener = listener;
     this.firstForgotten = listener === null ? null : (forgotten ?? null);
+  }
+
+  /** Notes a mix that cues the patch, which a change to it changes too. */
+  playOn(owner: MotionOwner): void {
+    const players = this.players;
+    if (players === null) this.players = [owner];
+    else if (!players.includes(owner)) players.push(owner);
+  }
+
+  /** Throws where a mix playing the patch is being read: a host's set, retarget or push changes it. */
+  writable(what: string): void {
+    const players = this.players;
+    if (players === null) return;
+    for (let i = players.length - 1; i >= 0; i--)
+      if (!(players[i] as MotionOwner).writable(this, what)) players.splice(i, 1);
   }
 
   /** The easing a tween's stretches follow; undefined for every other shape. */

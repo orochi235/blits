@@ -387,6 +387,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     motion.owner = mix.owner;
     motion.pagedBy = mix.owner;
     motion.ownerId = voice.id;
+    motion.playOn(mix.owner);
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);

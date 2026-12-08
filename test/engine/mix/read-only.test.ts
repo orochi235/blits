@@ -1,9 +1,12 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Mix } from '../../../src/types.js';
+import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 // The contract of docs/decisions.md, "A callback that runs inside a read may read its mix but not
 // change it" (2026-12-08).
@@ -77,8 +80,8 @@ it.each([false, true])(
   },
 );
 
-it('tells onWake of a retarget made inside a read once the read ends, free to cue', async () => {
-  const { tween } = await import('../../../src/index.js');
+/** A tween on `x` for subject `a`, cued on a mix of its own, and a patch of that mix that runs `inside` once armed. */
+function retargeting(inside: (p: ReturnType<typeof tween<object, Pose>>, a: object) => void) {
   const a = {};
   const m = mix<object, Pose>(K);
   const p = tween<object, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
@@ -90,7 +93,7 @@ it('tells onWake of a retarget made inside a read once the read ends, free to cu
       () => {
         if (armed) {
           armed = false;
-          p.to(a, 20, 100);
+          inside(p, a);
         }
         return { x: 0 };
       },
@@ -100,13 +103,131 @@ it('tells onWake of a retarget made inside a read once the read ends, free to cu
   });
   m.sync(0);
   m.probe(a);
-  let cued = 0;
-  m.onWake(() => {
-    m.cue({ patch: hold(1), subjects: [a] });
-    cued++;
-  });
   m.sync(16);
+  return { m, a, p, arm: () => (armed = true) };
+}
+
+it("refuses a motion patch's own retarget from a read of a mix it plays on, and reads on after", () => {
+  const { m, a, arm } = retargeting((p, a) => p.to(a, 20, 100));
+  arm();
+  expect(() => m.probe(a)).toThrow('blits: cannot retarget inside a patch, easing or signal');
+  expect(m.probe(a).x).toBeCloseTo(1.6);
+});
+
+it('lets a patch of one mix retarget a motion that plays on another', () => {
+  const { m, a, p } = retargeting(() => {});
+  const other = mix<object, Pose>(K);
+  other.cue({
+    patch: patch<object, Pose>(
+      1000,
+      () => {
+        p.to(a, 20, 100);
+        return { x: 0 };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: [a],
+  });
+  other.sync(0);
+  expect(() => other.probe(a)).not.toThrow();
+  m.sync(32);
+  expect(m.probe(a).x).toBeGreaterThan(3.2);
+});
+
+it("refuses a write from a store's pack as a sync pages out a subject's leaving", () => {
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const m = mix<{ id: string }, Pose>(K, {
+    history: { ms: 100, every: 50, tape, store: memoryStore() },
+    stepMs: 4,
+    keyOf: (p: { id: string }) => p.id,
+  });
+  let armed = false;
+  const h = m.cue({
+    patch: patch<{ id: string }, Pose, { n: number }>(0, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+      pack: (s) => {
+        if (armed) m.cue({ patch: hold(1), subjects: [a] });
+        return { ...s };
+      },
+      unpack: (d) => ({ ...(d as { n: number }) }),
+    }),
+  });
+  let threw: unknown;
+  for (let t = 0; t <= 600 && threw === undefined; t += 16) {
+    armed = true;
+    try {
+      m.sync(t);
+    } catch (e) {
+      threw = e;
+    }
+    armed = false;
+    m.probe(a);
+    if (t < 208) m.probe(b);
+    if (t === 96) h.fade({ subject: b, over: 50 });
+    if (t === 208) m.drop(b);
+  }
+  expect(String(threw)).toContain('blits: cannot cue inside a patch, easing or signal');
+});
+
+it("refuses a write from a store's unpack as a seek brings a record back", async () => {
+  const a = { id: 'a' };
+  const m = mix<{ id: string }, Pose>(K, {
+    history: { ms: 100, every: 50, tape, store: memoryStore() },
+    stepMs: 4,
+    keyOf: (p: { id: string }) => p.id,
+  });
+  let armed = false;
+  m.cue({
+    patch: patch<{ id: string }, Pose, { n: number }>(0, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+      pack: (s) => ({ ...s }),
+      unpack: (d) => {
+        if (armed) m.cue({ patch: hold(1), subjects: [a] });
+        return { ...(d as { n: number }) };
+      },
+    }),
+  });
+  for (let t = 0; t <= 600; t += 16) {
+    m.sync(t);
+    m.probe(a);
+  }
+  await m.prepare(200);
   armed = true;
-  m.probe(a);
-  expect(cued).toBe(1);
+  expect(() => m.seek(200)).toThrow('blits: cannot cue inside a patch, easing or signal');
+});
+
+it("refuses a write from a motion's easing as inert asks whether it landed", () => {
+  const a = {};
+  const m = mix<object, Pose>(K);
+  let armed = false;
+  const ease = (u: number) => {
+    if (armed) m.cue({ patch: hold(1), subjects: [a] });
+    return u;
+  };
+  const p = tween<object, Pose>('x', { from: 0, to: 10, ms: 100, ease });
+  m.cue({ patch: p, subjects: [a] });
+  let threw: unknown;
+  for (let t = 0; t <= 200 && threw === undefined; t += 16) {
+    m.sync(t);
+    // Past the voice's first stretch, still in the one a retarget began: inert reads it, unread this frame.
+    armed = true;
+    try {
+      void m.inert;
+    } catch (e) {
+      threw = e;
+    }
+    armed = false;
+    m.probe(a);
+    if (t === 48) p.to(a, 20, 100);
+  }
+  expect(String(threw)).toContain('blits: cannot cue inside a patch, easing or signal');
 });

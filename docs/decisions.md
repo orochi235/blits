@@ -101,7 +101,8 @@ DevTools extension's are in their READMEs.
   channel function, easing, motion parameter, weight signal, `within` finder, `reduce`, `target` or
   `stagger` may `probe`, `pull`, `atRest` or ask `velocity`; a call that changes the mix (`cue`,
   `blend`, `span`, `arc`, `mute`, `rate`, `ramp`, `seek`, `sync`, `drop`, `touch`, a handle's
-  writes) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
+  writes, and a motion patch's own `to`, `push` or `set`, which changes every mix it plays on
+  (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
   throws still leaves the mix usable: the repairs after a throw stay.
 

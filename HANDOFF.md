@@ -162,8 +162,9 @@ whether the ~3,300 defect fixes since v1.8.2 were worth it, a 50-entry sample of
 included; the repairs after a throw stay) and built: `877c980e` (per-mix `readDepth`, `refuseInRead` in
 `src/engine/mix/refuse.ts`; full suite passed on the fleet; `fn`/`probed`/`tween`/`keys` within noise,
 `bench/runs/2026-12-08-read-only.txt`) and `972d0d88` (an `onWake` a read stirs waits for the read to end).
-Open from it: a patch's own `p.to` is allowed inside a read while a handle's `to` is refused; callbacks a sync
-runs outside any probe aren't counted as reads; the kept `leaving` deferral lost its only test. (2) and (3) wait.
+Its gaps are closed (Mike, 2026-12-08): a motion patch's own `to`/`push`/`set` is refused while a mix it plays on
+is read (`Motions.players`), and a sync's `move`, `restful` and a seek's unpage count as reads; the lanes'
+`leaving` deferral is gone. (2) and (3) wait.
 Proposed to Mike in this order: (1) **a callback contract** — say which calls a patch,
 easing or `target` may make on its mix mid-fold (`atRest` is one it deliberately supports), refuse the rest with one
 "inside a callback" flag on the mix, and let a throwing callback leave the mix needing a reset; this would let the

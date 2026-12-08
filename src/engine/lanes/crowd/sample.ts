@@ -64,10 +64,6 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
     const o = p * Row.STRIDE;
     const q = slot * Per.SLOT;
     keepProbed(data, o, per, q, fills);
-    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) {
-      data[o + Row.WEIGHT] = 0;
-      continue;
-    }
     if (lately >= 0 && lanes.unread(slot)) {
       unbareLane(lane, p);
       continue;
@@ -111,7 +107,6 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       }
       w = faded;
     }
-    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) w = 0;
     data[o + Row.WEIGHT] = w;
     // A silent first read still clears the motion's outstanding staggered subject.
     if (data[o + Row.MET] === 0) {

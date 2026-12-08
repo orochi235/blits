@@ -5,6 +5,7 @@ import { pageOut } from '../../history/paging.js';
 import { beforeRead } from '../../history/seek/cut.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { refuseInRead } from '../../mix/refuse.js';
 import type { Subject } from '../../subject/subject.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
@@ -121,6 +122,12 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const ms = m?.opts.history?.ms;
       if (m === undefined || m.keys === null || ms === undefined) return;
       pageOut(m, stream, id, m.keys.key(subject), out, (e) => e.data, m.now - ms);
+    },
+    writable(motion, what) {
+      const m = mix.deref();
+      if (m === undefined || !m.playing.has(motion as Motions<I>)) return false;
+      refuseInRead(m, what);
+      return true;
     },
     revive(id, subject) {
       const m = mix.deref();

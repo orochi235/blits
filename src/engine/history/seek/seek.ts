@@ -542,6 +542,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
       motion.owner = mix.owner;
       motion.pagedBy = mix.owner;
       motion.ownerId = voice.id;
+      motion.playOn(mix.owner);
     }
   }
   for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);

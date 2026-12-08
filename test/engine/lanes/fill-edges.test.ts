@@ -195,7 +195,7 @@ it.each([false, true])('keeps crowd motion signal dt at the probe interval, lane
 });
 
 it.each([false, true])(
-  'reads a later crowd tween after an earlier patch retargets it, lanes %s',
+  'refuses a patch setting a crowd tween of its own mix, and reads on after, lanes %s',
   (lanes) => {
     const { m, parts, read } = scene(lanes);
     const first = parts[0] as Part;
@@ -219,7 +219,8 @@ it.each([false, true])(
     read(10);
     expect(read(20)).toEqual([17, 17, 17]);
     change = true;
-    expect(read(30)).toEqual([91, 20, 20]);
+    expect(() => read(30)).toThrow('blits: cannot set inside a patch, easing or signal');
+    expect(read(30)).toEqual([20, 20, 20]);
   },
 );
 

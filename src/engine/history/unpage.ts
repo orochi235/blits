@@ -156,7 +156,15 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
     if (list === undefined) by.set(m, [r]);
     else list.push(r);
   }
-  for (const [m, list] of by) unpageMix(m, list);
+  // Counted as a read of each mix: a patch's `unpack` may read it but not change it.
+  for (const [m, list] of by) {
+    m.readDepth++;
+    try {
+      unpageMix(m, list);
+    } finally {
+      m.endRead();
+    }
+  }
 }
 
 /** The transport's own records: its rate changes, the frames it played and the marks announced on it. */
