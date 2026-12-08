@@ -1,0 +1,3 @@
+nowrite	src/engine/mix/signals/blend.ts	s/\n  else \{\n    cell\.frame = frame;/\n  else if (slot < 0) {\n    cell.frame = frame;/
+nosetting	src/engine/mix/signals/blend.ts	s/of\.by\(subject, new SelectorSetting\(timestamp, gap, from, capping \? this : null\)\)/of.by(subject, from as Setting)/
+noget	src/engine/mix/signals/blend.ts	s/const cell = of\.reads\.get\(subject\);/const cell = slot < 0 ? of.reads.get(subject) : undefined;/
