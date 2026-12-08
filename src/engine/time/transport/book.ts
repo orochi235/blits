@@ -1,5 +1,6 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
+import { turnedBack } from '../owner.js';
 import { furthest, keyOf, type Listed, passStart } from './book-items.js';
 import { throwLater } from './ticker.js';
 
@@ -358,7 +359,8 @@ export class Book<I, O> implements Booker {
     end: number | undefined,
   ): number | undefined {
     if (pass >= voice.passes) return undefined;
-    const t = voice.timeAt(passStart(pass, voice.duration) + (hits[i] as Hit).at);
+    const elapsed = passStart(pass, voice.duration) + (hits[i] as Hit).at;
+    const t = voice.backs && turnedBack(voice) ? voice.reaches(elapsed) : voice.timeAt(elapsed);
     const stop = voice.state === 'done' ? Math.min(end ?? voice.doneAt, voice.doneAt) : end;
     if (!Number.isFinite(t) || (stop !== undefined && t >= stop)) return undefined;
     return this.host.hostOf(t);

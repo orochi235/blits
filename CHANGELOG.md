@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Hit booking finds the crossing time when a backward child runs under a backward owner.
+
 - History restores reverse-frozen voices. Paused children stay quiet at their start edge, pending voices freeze on their first frame, and reversing ramps stay hidden before reaching their passes.
 
 - Seeking restores a span child’s earlier skip state and discards subject departures recorded after a parked cue.

@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
@@ -446,7 +447,7 @@ it('restores a reverse-frozen voice to the same state in its recorded frame', ()
   m.sync(0);
   const h = m.cue({ patch: ramp(), rate: -1, freeze: 'before' });
   m.sync(120);
-  const frame = m.seq;
+  const frame = (m as Mixer<Part, Pose>).seq;
   expect(h.state).toBe('frozen');
   m.sync(200);
   m.seek({ frame });

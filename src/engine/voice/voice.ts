@@ -844,6 +844,7 @@ export class Voice<I, O> {
   /** The actual direction of a ramp at this frame decides whether the last pass is still ahead. */
   hidesPastAt(now: number): boolean {
     if (this.freezesAfter) return false;
+    if (this.owner === null && this.ramp === null) return this.rate < 0;
     const way = heading(this, now);
     return way < 0 || (way === 0 && this.hidesPast);
   }

@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { refit } from '../../../src/engine/time/spans.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -41,10 +41,10 @@ it('restores an unskipped span child when seeking back before a fit skipped it',
   const childVoice = VoiceHandle.voiceOf(child);
   if (!spanVoice || !childVoice) throw new Error('missing span or child');
   m.sync(50);
-  const frame = m.seq;
+  const frame = (m as Mixer<string, Pose>).seq;
   m.sync(75);
   skip = true;
-  refit(m, spanVoice);
+  refit(m as Mixer<string, Pose>, spanVoice);
   m.sync(100);
   expect(childVoice.skipped).toBe(true);
   m.seek({ frame });
@@ -55,7 +55,7 @@ it('restores an unskipped span child when seeking back before a fit skipped it',
 it('discards subject departures when a seek parks a later cue', () => {
   const m = mix<string, Pose>(K, { history });
   m.sync(0);
-  const frame = m.seq;
+  const frame = (m as Mixer<string, Pose>).seq;
   m.sync(20);
   const h = m.cue({ patch: hold, subjects: ['a', 'b'] }) as VoiceHandle<string, Pose>;
   m.probe('a');
