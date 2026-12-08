@@ -114,10 +114,6 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       w = faded;
     }
     data[o + Row.WEIGHT] = w;
-    if (!(w > 0)) {
-      unbareLane(lane, p);
-      continue;
-    }
     if (data[o + Row.MET] === 0) {
       if (Number.isNaN((records[p] as Subject<unknown>).probed)) {
         unbareLane(lane, p);
@@ -125,6 +121,10 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
         continue;
       }
       data[o + Row.MET] = 1;
+    }
+    if (!(w > 0)) {
+      unbareLane(lane, p);
+      continue;
     }
     const ms = data[o + Row.MSLOT] as number;
     // `bareAt` and `scalar` written out: V8 leaves them and `base` out of line here.

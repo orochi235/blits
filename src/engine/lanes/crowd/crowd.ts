@@ -387,7 +387,6 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       lanes.row(c, p, voice, slot);
       continue;
     }
-    if (!(w > 0)) continue;
     if (data[o + Row.MET] === 0) {
       if (Number.isNaN((c.records[p] as Subject<unknown>).probed)) {
         lanes.late.push(slot);
@@ -395,6 +394,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       }
       data[o + Row.MET] = 1;
     }
+    if (!(w > 0)) continue;
     const ms = data[o + Row.MSLOT] as number;
     if (
       ms < 0 ||
