@@ -1,0 +1,188 @@
+{
+ "run": 137,
+ "area": "core.mix.plot",
+ "commit": "249b09697fbcce1726aa3068e0c9a26351890738",
+ "on": "main",
+ "ledgerCommit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:09:53.425Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "249b09697fbcce1726aa3068e0c9a26351890738",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/describe.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/describe.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/describe.ts",
+      "src/engine/lanes/qualify.ts",
+      "src/engine/voice/voice.ts",
+      "src/engine/lanes/crowd/rows.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/around.ts",
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/types/outline.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/plot.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7880466ba6 (guided)",
+     "sha": "7880466ba6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7880466ba6 (guided)",
+     "sha": "7880466ba6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3c4962b141 (guided)",
+     "sha": "3c4962b141"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d5f888cc47 (guided)",
+     "sha": "d5f888cc47"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ae847cec8c (guided)",
+     "sha": "ae847cec8c"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 10,
+   "branch": "scour137-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 368,
+     "total": 368
+    },
+    "tip": "c3f02934a682e95ccf49dd52cb3d3f1367357705"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.054933333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 137,
+   "area": "core.mix.plot"
+  },
+  {
+   "run": 138,
+   "area": "apps.stress.scenarios"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/describe.ts",
+  "src/engine/lanes/qualify.ts",
+  "src/engine/voice/voice.ts",
+  "src/engine/lanes/crowd/rows.ts",
+  "src/engine/mix/signals/bound.ts",
+  "src/engine/mix/signals/around.ts",
+  "src/types/outline.ts",
+  "src/engine/mix/plot.ts",
+  "src/engine/history/seek/places.ts",
+  "src/values/geometry/grid.ts",
+  "apps/stress/src/scenarios/heatmap/scenario.ts",
+  "apps/stress/src/main.ts",
+  "apps/stress/src/scenario.ts",
+  "apps/stress/src/run.ts",
+  "apps/stress/src/scenarios/heatmap/view.ts",
+  "apps/stress/src/scenarios/idle.ts"
+ ]
+}

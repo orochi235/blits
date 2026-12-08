@@ -1,0 +1,348 @@
+{
+ "area": "core.mix.plot",
+ "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+ "files": [
+  "src/engine/mix/describe.ts",
+  "src/engine/mix/plot.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.25622720000000004,
+   "minutes": 1.5418833333333333,
+   "at": "2026-12-07T17:08:29.727Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1679132,
+   "minutes": 1.3922833333333333,
+   "at": "2026-12-07T17:09:53.980Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22362439999999997,
+   "minutes": 1.3472833333333334,
+   "at": "2026-12-07T17:11:15.271Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Placement snapshot drops fields provided by prototype getters",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "low",
+   "scenario": "Cue a voice with an anchor returned by an object exposing `get start() { return 500; }` on its class prototype → placement reads 500 and schedules the voice, but describe returns an empty anchor instead of recording its start. The same loss can occur for a getter on a nested anchor or query.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating own properties instead of reading placement fields",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.describe",
+    "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "An extra circular field on a placement makes describe throw",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "medium",
+   "scenario": "Store `{ start: 500, context: host }` in a variable, with `host.self = host`, and pass that variable as the anchor → cue reads the placement fields and accepts it, but describe recurses through the unrelated host data until it throws a RangeError instead of returning the placement.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "recursively traversing fields outside the placement schema",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.describe",
+    "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Seeking backward makes a previously qualified voice appear new",
+   "where": "src/engine/mix/describe.ts:23 (laneOf)",
+   "severity": "medium",
+   "scenario": "With lanes and history enabled, cue a long-running scalar voice, sync and probe at two recorded frames, then seek back to the first frame and call describe before probing again → restoreVoice clears laned and the last successful qualification left offLane undefined, so the outline says 'new' even though a probe has already qualified this voice. The outline promises the latest probe or pull decision.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "conflating current lane membership with the last qualification decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.describe",
+    "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The outline omits a span child's earliest anchor",
+   "where": "src/engine/mix/describe.ts:44 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Cue a span child with earliest: { after: 'lead' } and no anchor property. The span resolves that dependency and can hold the child and subsequent children pending until it answers. describe() reports no anchor and exposes no earliest field, so a graph drawn from the outline omits the dependency.",
+   "fix": [
+    "src/types/outline.ts"
+   ],
+   "size": "function",
+   "cause": "copying direct placement while omitting the span placement floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.describe",
+    "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+    "id": "D4",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A dropped mix still accepts position mutations.",
+   "where": "src/engine/mix/plot.ts:16 (plot), src/engine/mix/plot.ts:47 (place), src/engine/mix/plot.ts:66 (moved), src/engine/mix/plot.ts:77 (put)",
+   "severity": "medium",
+   "scenario": "Plot a subject at the center of an around voice, then call `transport.drop(mix)` and `mix.put(subject, 100, 100)`. The call succeeds and overwrites the caller's position array even though the dropped mix is documented to take no more calls. Replotting, allocating a place and issuing a move notification also proceed after the drop.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "line",
+   "cause": "missing attachment checks on spatial mutators",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replotting live objects accumulates obsolete finalizer registrations.",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "Keep a stable set of object subjects alive and repeatedly plot them as their membership or ordering is rebuilt. The existing Places instance resets its tokens and registers each object again without unregistering the previous tokens. Its FinalizationRegistry retains one held value per object per replot until the objects die, so bookkeeping grows even with a fixed live subject count.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "replacement discards tokens without unregistering them",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Placing a subject after the plotted list can give it an unwritten position.",
+   "where": "src/engine/mix/plot.ts:50 (place)",
+   "severity": "medium",
+   "scenario": "Plot one subject with a four-element Float64Array containing two positions, then place a second subject without calling put. The second subject gets index 1 and around reads the spare pair as its position immediately, even though the place contract says an index past the plotted list starts with no position. A zero-filled spare pair gives it full weight in a ball centered at the origin.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/signals/around.ts",
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "design",
+   "cause": "spare position storage counts as an assigned position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Replotting can apply a cached finder hit to a different subject",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, plot `[a, b]` and cue a finder that writes the index of `a`. Probe `a` to cache the hit at index 0. Replot `[b, a]` and probe again before the next sync. The indices have changed immediately, but `inBound` still uses this frame's previous index stamps, so the finder rejects `a` and accepts `b`. Those stamps applied to the old index table.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "finder cache keyed by frame without the plot mapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Putting a new subject into a cell can leave it absent from bounded lane reads",
+   "where": "src/engine/mix/plot.ts:86 (put)",
+   "severity": "medium",
+   "scenario": "In one dimension, plot two subjects at 0 with cell size 1 and let a bounded lane build the grid. Replot only the first subject with a two-number buffer and let the grid rebuild. Place the second subject and put it at 0. The grid retained the old `home[1]` value of 0 but its rebuilt order omitted index 1. `Grid.put` sees the matching cell and skips adding the subject to the grid or its strays. A bounded lane misses the placed subject even though the direct distance read sees it at the center.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "line",
+   "cause": "stale cell membership beyond the rebuilt grid's indexed range",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The initial plot clips around weights that read another mix's positions.",
+   "where": "src/engine/mix/plot.ts:61 (placesOf)",
+   "severity": "medium",
+   "scenario": "Plot a shared subject at the center of a ball in mix A, then cue a voice in mix B with `weight: A.around(ball)`. B initially has no positions, so the voice reads the signal at full weight. Plot the subject outside the ball in B and sync again. The first plot retroactively gives the voice a bound that tests B's positions, so it clips the signal to zero even though A's signal still reads 1 for the subject.",
+   "fix": [
+    "src/engine/mix/signals/around.ts",
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "automatic bounds lose the positioning mix",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.describe",
+  "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.152226,
+    "minutes": 1.0177666666666667,
+    "at": "2026-12-07T03:35:40.086Z",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.13630799999999998,
+    "minutes": 0.9621666666666666,
+    "at": "2026-12-07T03:36:39.487Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.15315600000000001,
+    "minutes": 1.1096666666666666,
+    "at": "2026-12-07T03:37:47.349Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   }
+  ],
+  "after": 0
+ },
+ "lines": 149
+}
