@@ -20,6 +20,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   patch's own `to`, `push` and `set` change every mix it plays on, and throw while one is read. A
   sync's own calls to such callbacks count as a read too (a patch's `pack` as a record pages out),
   and so do `inert` asking whether a motion landed and a seek's `unpack` of a record it brings back.
+- Numbers are checked where they are given, with a `RangeError` worded
+  `blits: <constructor> <option> must be <rule>, got <value>`. Newly refused: a `patch`, `keys` or
+  `wave` duration that is NaN or below 0; a `keys` stop `at` outside 0..1; a `wave` `cycles` or
+  `depth` that is not finite, or a `phase` outside 0..1; a `slew` or `lag` `riseMs` or `fallMs`
+  below 0 or NaN, a `from` that is not finite, and a `lag` `floor` below 0; a `gate` band whose `on`
+  is NaN or whose `off` is above `on`; a `level` that starts at a number that is not finite; and
+  `sum`, `mul` or `max` `bounds` with a NaN or a min above the max. The refusals `spring`, `glide`,
+  `tween`, `solveSpring`, `scale`, `curve` and `cue` already made take the same wording, and
+  `scale`'s is a `RangeError` now. A number that arrives each frame or each retarget (a patch's
+  output, a signal's reading, an easing's answer, a motion's `to`, `set` or `push`, `level.set`, a
+  `place` coordinate) is not checked: NaN in gives NaN or another wrong number out, and nothing is
+  owed after. So `scale` with equal ends reads a NaN input as 0 rather than NaN, and a voice laned
+  while its `around` ball's `x` is NaN no longer makes lanes fill again.
 
 ### Added
 
@@ -326,7 +339,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Projected spatial signals read the positions and drops at the projected frame.
 
 - Spatial weights respect the positions of the mix that created them, clamp easing output to
-  the signal range, and handle invalid ball coordinates and shared dependencies consistently.
+  the signal range, and handle shared dependencies consistently.
 - A negative `within` radius excludes every subject on all fold paths.
 - A stepped tween lands when its final plateau begins and reports the time to that plateau.
 

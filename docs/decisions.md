@@ -105,6 +105,16 @@ DevTools extension's are in their READMEs.
   (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
   throws still leaves the mix usable: the repairs after a throw stay.
+- **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
+  owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
+  docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got
+  <value>`; `test/input-contract.test.ts` lists each. A number that arrives each frame or each
+  retarget (a patch's output, a signal's reading, an easing's answer, a motion's `to`, `set` or
+  `push`, `level.set`, a `place` coordinate) is garbage in, garbage out: NaN in may give NaN or
+  another wrong number out, and no recovery is owed after. A value this refuses, or garbage out from
+  garbage in, is not a defect. Guards that keep one bad number from hanging the engine, throwing, or
+  leaving state wrong after the inputs are sane again stay (a follower holding NaN, the grid's
+  non-finite places, NaN as the probe rows' "none").
 
 ## Releases
 
