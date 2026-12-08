@@ -193,6 +193,15 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
+- **[maintainer] `back` allocates 720 kB a frame more since `0eff383f`** (2026-12-07): that
+  commit's `tick` sets `setting.elapsed` and `setting.pass` before every step, as the scour73
+  ruling asked, and computing them (`elapsedAt`, `shownAt`, `passAt`, all inlined into `tick`'s
+  `try`) allocates though none of them does alone. `back:1000:3` went 2751 → 3447 kB a frame and
+  about +25% ms (measured; `bench/runs/2026-12-07-back-allocation.txt`). A voice copy's setting as
+  a class and the computation in its own function changed nothing. Open: compute the per-step
+  time only for a `step` that can see its setting (`step.length` of 0 or 4+), or take the cost.
+  A smaller, spread-out rise (2464 → 2740 kB) came before it across scour32–55; no one commit.
+
 - **[agent] Measure what `metSeq`, `bandLog` and `mix.sends` cost** (2026-11-24): the review
   pass added a field and a band-change log to every record, and a per-record send log under
   history, without timing or weighing them. Run the record-heavy benches against `62ce1c10`.
