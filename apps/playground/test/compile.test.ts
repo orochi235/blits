@@ -846,3 +846,27 @@ it('reserves authored scores before choosing private aliases for solo queries', 
     close(built);
   }
 });
+
+it('invalidates the same frame when an inline pointer radius moves with lanes enabled', () => {
+  const c = comp([
+    voice({
+      id: 'glow',
+      weight: { code: '(s, set) => around(1)(s, set) * 0.5' },
+      patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+    }),
+  ]);
+  const built = compile(c, subjects, { listed: false });
+  const s = subjects[0];
+  if (s === undefined) throw new Error('expected a subject');
+  try {
+    built.transport.sync(0);
+    built.pointer.move(s.col, s.row);
+    expect(built.mix.probe(s).glow).toBeCloseTo(0.5);
+    built.pointer.move(s.col + 5, s.row);
+    expect(built.mix.probe(s).glow).toBe(0);
+    built.pointer.move(s.col, s.row);
+    expect(built.mix.probe(s).glow).toBeCloseTo(0.5);
+  } finally {
+    close(built);
+  }
+});

@@ -96,3 +96,17 @@ describe('waitableOf', () => {
     expect(waitableOf(comp([intro, lead, tail], [g({ id: 'o' })]), lead)?.id).toBe('tail');
   });
 });
+
+it('puts groups with members before empty siblings even without any voices', () => {
+  const c = comp(
+    [],
+    [
+      group('empty'),
+      group('outer'),
+      group('inner-empty', 'owner', 'outer'),
+      group('inner-owner', 'owner', 'outer'),
+      group('child', 'owner', 'inner-owner'),
+    ],
+  );
+  expect(rows(c)).toEqual(['outer:0', 'inner-owner:1', 'child:2', 'inner-empty:1', 'empty:0']);
+});
