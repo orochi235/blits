@@ -29,7 +29,10 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
-    this.endRead();
+    // `endRead` called on every probe cost `tween` 10,000×1 16 B a probe on some machines, ~160 kB
+    // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
+    if (this.readDepth === 1 && this.unwoken) this.endRead();
+    else this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

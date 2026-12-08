@@ -1,0 +1,69 @@
+  waiting for room
+  base   0c3e08b3
+  delta  2 file(s), 0 deleted
+  sent   1 new file(s), 1 already there
+  commits sent directly, 7.1 KiB (not on origin)
+  updated blits-wt1 on teitou at 0c3e08b3 + 2 uncommitted file(s)
+  loaded 4.7s: sync blits commits 1.7s, sync blits check 0.9s, other 0.9s, sync blits apply 0.7s, sync blits diff 0.3s, start 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    6a151920 on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+!! base changed nothing
+built base
+built bare-decrement
+built no-finally-call
+base            1/1  tween      N= 10000 V=1     0.715 ms/frame     72 ns/subject·voice  p50    0.705  p99    0.836  worst    2.474  first    18.5 ms  gc    6    0.7 ms     183.3 kB/frame
+bare-decrement file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7
+        throw new Error(`blits: cannot ${what} inside a patch, easing or signal`);
+              ^
+
+Error: blits: cannot sync inside a patch, easing or signal
+    at refuseInRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7:15)
+    at refuseInAnyRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:22:9)
+    at Transport.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/time/transport/transport.js:272:9)
+    at Mixer.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/mixer.js:631:26)
+    at file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/bench/frame.mjs:735:7
+    at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+    at node:internal/modules/run_main:199:19
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.14.0
+ 1/1  tween      N= 10000 V=1     0.675 ms/frame     68 ns/subject·voice  p50    0.665  p99    0.806  worst    2.720  first    18.5 ms  gc    0    0.0 ms      32.1 kB/frame
+no-finally-call !! no-finally-call failed
+base            1/1  tween      N= 10000 V=1     0.700 ms/frame     70 ns/subject·voice  p50    0.692  p99    0.796  worst    2.248  first    17.3 ms  gc    6    0.7 ms     191.8 kB/frame
+bare-decrement  1/1  tween      N= 10000 V=1     0.718 ms/frame     72 ns/subject·voice  p50    0.710  p99    0.818  worst    2.486  first    17.3 ms  gc    1    0.5 ms      27.7 kB/frame
+no-finally-call !! no-finally-call failed
+base           file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7
+        throw new Error(`blits: cannot ${what} inside a patch, easing or signal`);
+              ^
+
+Error: blits: cannot sync inside a patch, easing or signal
+    at refuseInRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7:15)
+    at refuseInAnyRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:22:9)
+    at Transport.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/time/transport/transport.js:272:9)
+    at Mixer.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/mixer.js:631:26)
+    at file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/bench/frame.mjs:735:7
+    at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+    at node:internal/modules/run_main:199:19
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.14.0
+ 1/1  tween      N= 10000 V=1     0.748 ms/frame     75 ns/subject·voice  p50    0.719  p99    1.136  worst    2.488  first    17.2 ms  gc    6    0.8 ms     196.6 kB/frame
+bare-decrement  1/1  tween      N= 10000 V=1     0.727 ms/frame     73 ns/subject·voice  p50    0.711  p99    0.952  worst    2.950  first    19.5 ms  gc    3    2.8 ms      32.4 kB/frame
+no-finally-call !! no-finally-call failed
+file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7
+        throw new Error(`blits: cannot ${what} inside a patch, easing or signal`);
+              ^
+
+Error: blits: cannot sync inside a patch, easing or signal
+    at refuseInRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:7:15)
+    at refuseInAnyRead (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/refuse.js:22:9)
+    at Transport.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/time/transport/transport.js:272:9)
+    at Mixer.sync (file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/dist/engine/mix/mixer.js:631:26)
+    at file:///private/var/folders/n5/j3kqgk6x5tb51hyh99q3j3fh0000gn/T/tmp.kx9MyeYhaV/no-finally-call/bench/frame.mjs:735:7
+    at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)
+    at node:internal/modules/run_main:199:19
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.14.0
