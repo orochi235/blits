@@ -1,0 +1,96 @@
+{
+ "area": "core.motion.easing.penner",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/values/motion/easing/penner.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1024472,
+   "minutes": 0.7520166666666667,
+   "at": "2026-12-07T03:50:30.776Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.13301480000000002,
+   "minutes": 1.01155,
+   "at": "2026-12-07T03:51:32.088Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.11459,
+   "minutes": 1.1500333333333335,
+   "at": "2026-12-07T03:52:41.739Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The ease-in-out cubic fit briefly moves a value away from its destination",
+   "where": "src/values/motion/easing/penner.ts:50 (penner.easeInOutCubic)",
+   "severity": "low",
+   "scenario": "Animate from 0 to 1000 with `curve('easeInOutCubic')`. At about 5.4% progress (Bézier parameter 0.03), the interpolated value is about −0.68, while the reference cubic has already advanced to about 0.63. The fit also goes past the destination before returning to it. Both reversals can move a view past its edge during a transition whose reference stays between its endpoints.",
+   "fix": [
+    "scripts/penner/fit.mjs"
+   ],
+   "size": "function",
+   "cause": "error-only Bézier fitting allows reversal and overshoot on monotone curves",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Changing exported Penner data can corrupt a named easing for unrelated callers",
+   "where": "src/values/motion/easing/penner.ts:10 (penner)",
+   "severity": "low",
+   "scenario": "A JavaScript exporter assigns `penner.easeInQuad.bezier[0] = 2` while adapting the control points for another format. If the easing has not yet been resolved, a subsequent `curve('easeInQuad')` anywhere in the process throws a RangeError. If it has already been resolved, `curve` returns the cached original while the public table exposes the altered data. The shared named easing and its exported representation should stay consistent.",
+   "fix": [
+    "scripts/penner/fit.mjs"
+   ],
+   "size": "function",
+   "cause": "readonly types leave the exported object and its nested arrays mutable at runtime",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 902
+}
