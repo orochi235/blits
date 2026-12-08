@@ -1,0 +1,398 @@
+{
+ "area": "core.voice.handle",
+ "commit": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+ "files": [
+  "src/engine/voice/handle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23894439999999997,
+   "minutes": 1.79945,
+   "at": "2026-12-08T00:09:00.157Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.30153800000000003,
+   "minutes": 1.8623833333333333,
+   "at": "2026-12-08T00:10:53.063Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2245824,
+   "minutes": 1.5237,
+   "at": "2026-12-08T00:12:25.743Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Motion writes through a parked handle mutate the patch before its cue",
+   "where": "src/engine/voice/handle.ts:269 (VoiceHandle.to, push, set)",
+   "severity": "medium",
+   "scenario": "Cue a spring under history, seek to before its cue, then call `h.set(subject, value, 0)`. The seek leaves the handle's voice pending and parked, but the method dispatches to the patch, whose motion owner was cleared when the voice was parked. The write can change the spring's state outside the tape and be seen when the cue returns. Other handle writes ignore the handle until the cue is reached again.",
+   "size": "function",
+   "cause": "motion mutators bypass the parked-voice guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Reusing a handle options object changes history replay",
+   "where": "src/engine/voice/handle.ts:228 (VoiceHandle.fade, rise, seek)",
+   "severity": "medium",
+   "scenario": "With a tape, call `h.fade(opts)` with `opts.over = 1000`, then reuse the object for another call after setting `opts.over = 0`. On replay the first call cuts the original voice immediately. The original call read 1000 ms, which replay should preserve. The same reference capture applies to rise duration and seek's state mode.",
+   "size": "function",
+   "cause": "replay closures retain mutable options objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A done motion handle can still read a value at an explicit time",
+   "where": "src/engine/voice/handle.ts:288 (VoiceHandle.read)",
+   "severity": "medium",
+   "scenario": "Probe a spring on a subject, cut the voice, and call `h.read(subject, 0)` while the motion patch still has its subject record. The method forwards the explicit time through `readOf` to the patch and can return the old sample even though the handle is done. The handle API says the reading is undefined once the voice is gone.",
+   "size": "line",
+   "cause": "handle reads only guard the paged-out case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Handle writes made from onWake replay out of order.",
+   "where": "src/engine/voice/handle.ts:146 (VoiceHandle.weight setter)",
+   "severity": "medium",
+   "scenario": "With history and after a sync, install a one-shot onWake listener that sets h.weight to 0.25, then set h.weight to 0.5 on a live voice. The outer write wakes the listener in changed(), after setting the value but before recording it. Live weight ends at 0.25, while the tape records 0.25 before 0.5, so replay ends at 0.5.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "reentrant wake fires before a handle write is recorded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A pending rate ramp reports NaN while its start anchor is unresolved.",
+   "where": "src/engine/voice/handle.ts:160 (VoiceHandle.rate)",
+   "severity": "medium",
+   "scenario": "On a synced mix, cue a voice whose start waits on a mark that has yet to appear and call `h.ramp(2, 100)`. Reading `h.rate` gets the fallback start of Infinity and passes it to a ramp anchored at Infinity, so the rate calculation evaluates Infinity minus Infinity and returns NaN. The ramp applies from the start, where the rate is still its initial value.",
+   "size": "function",
+   "cause": "pending rate uses a possibly infinite clock time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Fading before a voice starts makes seek count time before the cue.",
+   "where": "src/engine/voice/handle.ts:226 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "At mix time 0, cue a voice for time 100, fade it over 300 ms, then seek it to 25. The fade set its state to fading although it has yet to start. Seek reanchors the clock at time 0, so at the scheduled start its clock reads 125 at rate 1 instead of 25.",
+   "size": "function",
+   "cause": "checks pending state instead of whether the voice has started",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A rate ramp can run before a fading voice reaches its scheduled start.",
+   "where": "src/engine/voice/handle.ts:188 (VoiceHandle.ramp)",
+   "severity": "medium",
+   "scenario": "At mix time 0, cue a voice for time 100, fade it over 300 ms, then ramp from rate 1 to 2 over 100 ms. The fading voice takes the live retime path, so its ramp has already completed at the scheduled start. It should start the ramp there at rate 1, as it would without the fade.",
+   "size": "function",
+   "cause": "checks pending state instead of whether the voice has started",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Handle option snapshots omit properties supplied by class getters.",
+   "where": "src/engine/voice/handle.ts:249 (VoiceHandle.fade), src/engine/voice/handle.ts:264 (VoiceHandle.rise), src/engine/voice/handle.ts:220 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "Pass an options class instance with a prototype getter for subject and an own over field of 0 to fade. Spreading the instance drops subject, so the entire voice is removed immediately instead of just that subject. The same snapshot drops a prototype over getter for rise and a prototype state getter returning keep for seek, silently substituting the default.",
+   "size": "function",
+   "cause": "object spread copies only own enumerable properties",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Rewriting a child's rate at its restored anchor can leave a stale rate change queued to overwrite the new rate.",
+   "where": "src/engine/voice/handle.ts:200 (VoiceHandle.ramp)",
+   "severity": "medium",
+   "scenario": "Cue a looping child at owner time 0 with rate 1. Set the child to rate 2 at owner time 100, then run the owner back to exactly 0 so unfit restores the original clock and queues the rate-2 clock for later. Set the child to rate 3 at 0 and run the owner forward. Because the new write is at the restored anchor, it skips replacing and leaves the rate-2 clock queued. The child silently snaps back to the old clock at owner time 100.",
+   "size": "line",
+   "cause": "discarding future clocks is tied to saving an earlier anchor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A rejected fade or rise disables history-free readback.",
+   "where": "src/engine/voice/handle.ts:252 (VoiceHandle.fade), src/engine/voice/handle.ts:267 (VoiceHandle.rise)",
+   "severity": "medium",
+   "scenario": "On an otherwise eligible stateless voice in a mix without history, call fade or rise with over set to -1 and catch the RangeError. A subsequent read back that worked before now throws that the handle was written to. The methods set written before the host validates the duration, although the rejected operation changes no fade.",
+   "size": "function",
+   "cause": "marks the voice as modified before validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/mix/hosts.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A done handle reports a rate of zero after its voice is paged out.",
+   "where": "src/engine/voice/handle.ts:170 (VoiceHandle.rate)",
+   "severity": "low",
+   "scenario": "Cue a finite voice at rate 1 with a pageable history descriptor and retain its handle. It reports rate 1 after finishing. Once later syncs move the voice outside the in-memory history window, the same handle reports 0 solely because paging clears its voice reference. The gone snapshot preserves the other scalar control, weight, but loses the rate.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "paged handle snapshot omits rate",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An explicit motion read can return a value for an excluded subject.",
+   "where": "src/engine/voice/handle.ts:327 (VoiceHandle.read)",
+   "severity": "low",
+   "scenario": "Give a spring a known run for subject B using the patch's set method, then cue it with subjects restricted to A. Calling the handle's read for B at time 0 delegates to the spring and returns B's stored value and velocity. The handle API promises undefined for an excluded subject.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "line",
+   "cause": "motion read dispatch bypasses the voice's subject filter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A child seek erases the previous clock segment when its owner rewinds.",
+   "where": "src/engine/voice/handle.ts:229 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "With history, let an owner and child start at 0, set the child's rate from 1 to 2 at owner time 100, and seek the child at owner time 200. Run the owner backward to 150. The seek moved the child's anchor to 200 without saving its rate-2 segment in the owner's rewind stack. The rewind restores the original rate-1 clock, although the rate-2 write should still be in effect between 100 and 200.",
+   "size": "function",
+   "cause": "seek rebases the owned clock without preserving the segment that it replaces",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An infinite handle weight turns a zero-weight subject into NaN.",
+   "where": "src/engine/voice/handle.ts:63 (plainWeight), src/engine/voice/handle.ts:143 (VoiceHandle.weight)",
+   "severity": "low",
+   "scenario": "Set `h.weight = Infinity` on a voice with a weight signal that returns 0 for one subject. Validation accepts the value. The fold multiplies 0 by Infinity and its clamp preserves the resulting NaN. The silent subject gets a NaN weight instead of zero, and the same invalid product is possible when the fade envelope is zero.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "validation allows infinities that can produce NaN in weight multiplication",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.cue",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.37882920000000003,
+    "minutes": 2.8312333333333335,
+    "at": "2026-12-07T04:14:43.247Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.5099768,
+    "minutes": 3.783733333333333,
+    "at": "2026-12-07T04:18:31.325Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4394176,
+    "minutes": 3.21685,
+    "at": "2026-12-07T04:21:45.291Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 3
+ },
+ "lines": 344
+}
