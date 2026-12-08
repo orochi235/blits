@@ -153,7 +153,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {
-      events.tag = String(value).trim() || undefined;
+      events.tag = String(value) || undefined;
       player.rebuild();
       onActed();
     }
