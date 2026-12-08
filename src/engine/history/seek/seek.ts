@@ -61,6 +61,7 @@ function restore<I, O>(
   const bandLog = live.bandLog;
   const snaps = live.snaps;
   if (snaps === undefined) {
+    if (live.metSeq > at.seq && voice.patch.state !== undefined) return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);

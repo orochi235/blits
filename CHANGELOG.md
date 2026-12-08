@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.
+
 - Seeking to a paused frame restores only the fade-to-rest decisions made by that frame.
 
 - A frame created by rewinding keeps the owner’s waiting children when it is itself restored.
