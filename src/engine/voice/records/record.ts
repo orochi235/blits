@@ -28,6 +28,7 @@ export function wholeRecord(
     shown: 0,
     weight: 0,
     restedAt: Number.NaN,
+    restedSeq: Number.POSITIVE_INFINITY,
     rests: undefined,
     bands: null,
     state,

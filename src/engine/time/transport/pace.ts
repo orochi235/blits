@@ -157,7 +157,7 @@ export class Pace {
     }
     retime(next, u, rate, over);
     const log = this.log;
-    if (was.anchorNow < u) log.push(next);
+    if (was.anchorNow < u || (this.keeps && was.anchorNow === u && was.seq < seq)) log.push(next);
     else log[log.length - 1] = next;
     this.shed(reach);
   }
@@ -206,16 +206,21 @@ export class Pace {
 
   /** Puts back clocks a history store kept, ahead of the oldest still held. */
   unshed(back: readonly Paced[]): void {
-    const first = (this.log[0] as Paced).anchorNow;
-    const older = back.filter((c) => c.anchorNow < first).sort((a, b) => a.anchorNow - b.anchorNow);
+    const first = this.log[0] as Paced;
+    const older = back
+      .filter(
+        (c) =>
+          c.anchorNow < first.anchorNow || (c.anchorNow === first.anchorNow && c.seq < first.seq),
+      )
+      .sort((a, b) => a.anchorNow - b.anchorNow || a.seq - b.seq);
     if (older.length > 0) this.log = [...older, ...this.log];
   }
 
-  /** Lets go of the clocks set after host time `u`, for a seek back to then. */
-  cut(u: number): void {
+  /** Lets go of clocks beyond the host time or frame being restored. */
+  cut(u: number, seq = Number.POSITIVE_INFINITY): void {
     const log = this.log;
     let n = 1;
-    while (n < log.length && (log[n] as Paced).anchorNow <= u) n++;
+    while (n < log.length && (log[n] as Paced).anchorNow <= u && (log[n] as Paced).seq <= seq) n++;
     log.length = whole(log, n);
   }
 

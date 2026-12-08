@@ -90,7 +90,7 @@ export function contribution<I, O>(
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
   if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
+    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -228,21 +228,27 @@ export function contribution<I, O>(
   if (history !== undefined) remember(this, voice, subject, held);
   if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
-    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
+    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
     if (!member) return null;
     this.w = weight;
     return NOTHING;
   }
 
   if (voice.out?.rest && !this.stop && this.isRest(delta, voice.patch.writes))
-    return settleAtRest(voice, held, now);
+    return settleAtRest(voice, held, now, this.seq);
   this.w = weight;
   return delta;
 }
 
-function settleAtRest<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number): null {
+function settleAtRest<I, O>(
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  now: number,
+  seq: number,
+): null {
   held.weight = 0;
   held.restedAt = now;
+  held.restedSeq = seq;
   voice.restedCount++;
   voice.restedRecords ??= new Set();
   voice.restedRecords.add(held);
