@@ -158,7 +158,13 @@ more strict about what we accept as input as a matter of course?", then "do the 
 whether the ~3,300 defect fixes since v1.8.2 were worth it, a 50-entry sample of the unreleased CHANGELOG
 (every 12th of 610 entries, judged from the text) read: 12 a user could hit, 28 rare but legal feature combinations,
 8 degenerate input, 2 not fixes. Done: the channel-name rule, `a684590a` (Breaking entry in CHANGELOG; ruling above).
-Proposed to Mike, not yet ruled or built, in this order: (1) **a callback contract** — say which calls a patch,
+(1) is ruled (docs/decisions.md, Behavior, 2026-12-08: reads only inside a read, `target` and `stagger`
+included; the repairs after a throw stay) and built: `877c980e` (per-mix `readDepth`, `refuseInRead` in
+`src/engine/mix/refuse.ts`; full suite passed on the fleet; `fn`/`probed`/`tween`/`keys` within noise,
+`bench/runs/2026-12-08-read-only.txt`) and `972d0d88` (an `onWake` a read stirs waits for the read to end).
+Open from it: a patch's own `p.to` is allowed inside a read while a handle's `to` is refused; callbacks a sync
+runs outside any probe aren't counted as reads; the kept `leaving` deferral lost its only test. (2) and (3) wait.
+Proposed to Mike in this order: (1) **a callback contract** — say which calls a patch,
 easing or `target` may make on its mix mid-fold (`atRest` is one it deliberately supports), refuse the rest with one
 "inside a callback" flag on the mix, and let a throwing callback leave the mix needing a reset; this would let the
 `try`/`finally` in `meet`/`linkAll` and the scratch-list copies in `foldNow` go. (2) Refuse non-finite or
