@@ -1,0 +1,68 @@
+{
+ "run": 175,
+ "area": "site.src.explainers.kit.player",
+ "commit": "9f48227cecbb06e335749d5bbc60f5e2449f3b03",
+ "on": "main",
+ "ledgerCommit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:59:29.365Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9f48227cecbb06e335749d5bbc60f5e2449f3b03",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/scene.ts",
+      "site/src/explainers/kit/player.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed b98adb7891 (guided)",
+     "sha": "b98adb7891"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour173-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "tip": "e6366237e33299b73c361094087f9508a4687bf8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.718033333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 173,
+   "area": "site.src.snippets.guides.scrubbing"
+  },
+  {
+   "run": 174,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 175,
+   "area": "site.src.explainers.kit.player"
+  }
+ ]
+}
