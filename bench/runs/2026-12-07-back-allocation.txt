@@ -1,0 +1,100 @@
+# back:1000:3 allocation since v1.8.2 (2026-12-07): bisected on kB/frame (BISECT_ON=kB), then 0eff383f taken apart.
+
+## bisect-back-kb
+# onto do: BISECT_ON=kB FRAMES=1500 bench/bisect.sh v1.8.2 7eac013f back:1000:3 1 (at a8de9841baf677a36ba61e65e41064e41aad7dc7)
+studio  chosen: 5.3 cores free, 19.7G available (bisect.sh: 5 past runs, worst 1.5 cores / 0.5G)
+
+good v1.8.2: 2460.9 kB
+bad 7eac013f: 3399.8 kB
+threshold 2930.35 kB (back:1000:3, median of 1)
+cbdfd5fb rule fix on scour apps.playground.blits.kit D2: 2463.8 kB, good
+960805a6 Merge branch 'scour55-rapier.physics-b1' into batch/2026-12-07-scour55: 2739.8 kB, good
+6f273d73 rule fixed on scour core.mix.debug.tap D1: 2730.3 kB, good
+88832145 record scour fix 89 on core.mix.debug.watch: 3410.0 kB, bad
+b1395c27 Merge branch 'main' into the batch: 3422.5 kB, bad
+208ed48e rule fixed on scour core.history.tape.project D21: 3414.8 kB, bad
+959ed9aa record scour fix 75 on core.mix.debug.tap: 3427.8 kB, bad
+9e2ea35b Merge branch 'scour75-core.mix.debug.tap-b1' into batch/2026-12-07-scour73: 3422.1 kB, bad
+26d70fdf Merge branch 'scour73-core.fold.contribution-b1' into batch/2026-12-07-scour73: 3422.1 kB, bad
+68e69201 rule fixed on scour site.src.explainers.kit.Ledger D5: 2699.2 kB, good
+first slow: 26d70fdf 2026-12-07 15:38:36 -0500 Merge branch 'scour73-core.fold.contribution-b1' into batch/2026-12-07-scour73
+a merge: bisect its branch with bench/bisect.sh 68e69201ca 92242a53db 'back:1000:3'
+
+## bisect-back-kb-2
+# BISECT_ON=kB bench/bisect.sh 68e69201 92242a53 back:1000:3 1: the scour73 branch merged at 26d70fdf
+keiei  chosen: 4.4 cores free, 7.0G available (bisect.sh: 5 past runs, worst 1.5 cores / 0.8G)
+
+good 68e69201: 2700.0 kB
+bad 92242a53: 3422.3 kB
+threshold 3061.15 kB (back:1000:3, median of 1)
+1fe84136 restore owned voice history and bound frozen child steps to their clocks: 3413.2 kB, bad
+0eff383f preserve fold state, rest decisions, and event context across reads: 3423.9 kB, bad
+first slow: 0eff383f 2026-12-07 15:10:06 -0500 preserve fold state, rest decisions, and event context across reads
+
+## bisect-back-kb-3
+# BISECT_ON=kB bench/bisect.sh cbdfd5fb 960805a6 back:1000:3 1: the smaller step, 2464 → 2740 kB
+keiei  chosen: 2.6 cores free, 6.5G available (bisect.sh: 5 past runs, worst 1.5 cores / 0.8G)
+
+good cbdfd5fb: 2465.8 kB
+bad 960805a6: 2727.5 kB
+threshold 2596.65 kB (back:1000:3, median of 1)
+becc7172 rule fix on scour rapier.physics D13: 2576.5 kB, good
+70cd632c rule fixed on scour apps.playground.blits.kit D3: 2623.3 kB, bad
+c3ab2349 rule fix on scour core.voice.gone.filed D10: 2622.5 kB, bad
+f10d4c68 Merge branch 'scour32-core.mix.debug-b1' into batch/2026-12-07-scour34: 2633.7 kB, bad
+88100891 rule filed on scour core.gpu.side D11: 2567.2 kB, good
+96a19e5b keep the scour ruling brief in the repo and hand off the open rulings: 2574.4 kB, good
+56ac249d record scour fix 33 on core.gpu.runner: 2578.4 kB, good
+7bce72e0 Merge branch 'scour34-core.types.patch-b1' into batch/2026-12-07-scour34: 2577.2 kB, good
+2e2ccc6e Merge branch 'scour35-core.gpu.side-b1' into batch/2026-12-07-scour34: 2493.5 kB, good
+first slow: f10d4c68 2026-12-07 12:23:06 -0500 Merge branch 'scour32-core.mix.debug-b1' into batch/2026-12-07-scour34
+a merge: bisect its branch with bench/bisect.sh 2e2ccc6ec8 8ebaa1b840 'back:1000:3'
+
+## each hunk of 0eff383f taken out alone (FRAMES=600)
+0eff383f: 3447.5 kB
+without hunk 1/13 src/engine/fold/contribution.ts @@ -88,9 +88,16 @@ export function contribution<I, O>( : 3451.4 kB
+without hunk 2/13 src/engine/fold/contribution.ts @@ -303,7 +310,13 @@ function ahead<I, O>( : 3444.6 kB
+without hunk 3/13 src/engine/fold/contribution.ts @@ -371,6 +384,10 @@ export function tick<I, O>( : does not build
+without hunk 4/13 src/engine/fold/contribution.ts @@ -391,6 +408,11 @@ export function tick<I, O>( : 2757.0 kB
+without hunk 5/13 src/engine/fold/contribution.ts @@ -402,6 +424,8 @@ export function tick<I, O>( : 3444.9 kB
+without hunk 6/13 src/engine/fold/contribution.ts @@ -512,7 +536,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sa: 3450.7 kB
+without hunk 7/13 src/engine/fold/contribution.ts @@ -609,7 +633,12 @@ export function slopeFor<I, O>( : 3446.3 kB
+without hunk 8/13 src/engine/fold/contribution.ts @@ -649,6 +678,7 @@ export function read<I, O>( : 3453.1 kB
+without hunk 9/13 src/engine/mix/probe.ts @@ -8,6 +8,8 @@ import { reading } from './signals/reading.js'; : does not build
+without hunk 10/13 src/engine/mix/probe.ts @@ -23,6 +25,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O):: 3446.6 kB
+without hunk 11/13 src/engine/mix/probe.ts @@ -30,10 +34,14 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O: 3449.7 kB
+without hunk 12/13 src/engine/mix/signals/rests.ts @@ -12,10 +12,14 @@ import { awaitInputs } from './sleepers.js'; : 3448.9 kB
+without hunk 13/13 src/engine/mix/signals/rests.ts @@ -38,7 +42,9 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boole: 3448.6 kB
+
+## allocation profile (bench/allocs.mjs), 0eff383f^ then 0eff383f
+== 0eff383f^
+ 1/1  back       N=  1000 V=3     2.877 ms/frame    959 ns/subject·voice  p50    2.294  p99    9.274  worst   11.279  first    15.9 ms  gc   63  235.2 ms    2822.1 kB/frame
+ 27.6%  recall  project.js:229
+ 14.3%  copyHeld  history.js:136
+ 10.2%  contribution  contribution.js:64
+  9.2%  set  :0
+  6.0%  (anon)  frame.mjs:1
+  5.3%  patch.writes  frame.mjs:67
+  4.7%  apply  fold.js:116
+  3.9%  getOwnPropertyDescriptor  :0
+  3.1%  copied  clone.js:73
+  2.1%  copy  voice.js:707
+  2.0%  keys  :0
+  1.8%  patch.writes  frame.mjs:88
+ 1/1  back       N=  1000 V=3     2.883 ms/frame    961 ns/subject·voice  p50    2.508  p99    7.530  worst   14.421  first    11.6 ms  gc   67   77.2 ms    3508.4 kB/frame
+ 22.4%  recall  project.js:229
+ 19.7%  tick  contribution.js:337
+ 11.6%  copyHeld  history.js:136
+  8.2%  contribution  contribution.js:64
+  7.4%  set  :0
+  4.8%  (anon)  frame.mjs:1
+  4.3%  patch.writes  frame.mjs:67
+
+## tick's per-step time, variants at 3c227d3a (FRAMES=600)
+HEAD: 3429.0 kB
+no pass write: 3201.9 kB
+no elapsed write: 3437.2 kB
+neither write: 3207.2 kB
+writes, elapsed fixed 0: 2976.7 kB
+
+## tried, no change in kB/frame: a voice copy's setting as a VoiceSetting; the per-step time in its own function (inlined back into tick)
