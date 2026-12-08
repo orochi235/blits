@@ -41,6 +41,61 @@
    "at": "2026-12-07T19:33:26.172Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5980574,
+   "minutes": 3.0136666666666665,
+   "at": "2026-12-08T18:03:40.767Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7053414,
+   "minutes": 4.107183333333333,
+   "at": "2026-12-08T18:07:49.522Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6679902,
+   "minutes": 3.56365,
+   "at": "2026-12-08T18:11:23.920Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7844966000000001,
+   "minutes": 3.8625833333333333,
+   "at": "2026-12-08T18:15:16.381Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5757866,
+   "minutes": 2.800416666666667,
+   "at": "2026-12-08T18:18:05.457Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -63,6 +118,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D26"
    }
   },
   {
@@ -83,6 +142,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D27"
    }
   },
   {
@@ -103,6 +166,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D28"
    }
   },
   {
@@ -126,6 +193,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D29"
    }
   },
   {
@@ -146,6 +217,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D30"
    }
   },
   {
@@ -184,6 +259,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D31"
    }
   },
   {
@@ -216,6 +295,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D32"
    }
   },
   {
@@ -246,6 +329,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D33"
    }
   },
   {
@@ -276,6 +363,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D34"
    }
   },
   {
@@ -306,6 +397,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D35"
    }
   },
   {
@@ -338,6 +433,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D36"
    }
   },
   {
@@ -376,6 +475,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D37"
    }
   },
   {
@@ -413,6 +516,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D38"
    }
   },
   {
@@ -446,6 +553,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D39"
    }
   },
   {
@@ -476,6 +587,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D40"
    }
   },
   {
@@ -516,6 +631,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D41"
    }
   },
   {
@@ -546,6 +665,10 @@
       "sightings": []
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D42"
    }
   },
   {
@@ -576,6 +699,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D43"
    }
   },
   {
@@ -602,6 +729,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D44"
    }
   },
   {
@@ -628,6 +759,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D45"
    }
   },
   {
@@ -658,6 +793,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D46"
    }
   },
   {
@@ -687,6 +826,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D47"
    }
   },
   {
@@ -734,7 +877,11 @@
     "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
     "apps/playground/src/widgets/ScoreLanes/drag.ts",
     "apps/playground/src/blits/clip.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D48"
+   }
   },
   {
    "id": "D25",
@@ -761,7 +908,11 @@
    "fix": [
     "apps/playground/src/blits/clip.ts",
     "apps/playground/src/blits/score.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D49"
+   }
   },
   {
    "id": "D26",
@@ -927,6 +1078,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D50"
    }
   },
   {
@@ -949,6 +1104,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D51"
    }
   },
   {
@@ -1019,6 +1178,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D52"
    }
   },
   {
@@ -1042,6 +1205,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D53"
    }
   },
   {
@@ -1087,6 +1254,1158 @@
      3
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Live timing lets an any join answer while an unknown branch can still win",
+   "where": "apps/playground/src/blits/timingLive.ts:102 (lit)",
+   "severity": "medium",
+   "scenario": "Nest an any inside an all. Give the inner any a known answer at 1000 ms and an unresolved branch that answers 500 ms before another voice starts. At 1100 ms that branch could still answer before 1000 ms, so blits leaves the inner any unresolved. The timing graph lights the edge from the any into the outer join as met.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "function",
+   "cause": "the diagram ignores the lead of unresolved branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.wire",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Live timing keeps a latest query open when one candidate never reaches its mark",
+   "where": "apps/playground/src/blits/timingLive.ts:117 (lit)",
+   "severity": "medium",
+   "scenario": "Query the latest peak from two tagged voices inside an all join. Both declare peak, but one runs backward and never reaches it. Blits takes the available peak on the forward voice. The incoming query-to-join edge remains unlit because the diagram requires a timestamp from every candidate that declares the mark.",
+   "size": "function",
+   "cause": "the diagram requires all candidate times while blits picks the latest available time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.wire",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D15",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Live timing's next resolver reuses marks that are already behind the running asker",
+   "where": "apps/playground/src/blits/timingLive.ts:125 (lit)",
+   "severity": "medium",
+   "scenario": "A voice starts at 0 and has an out anchor with an all join around a next query for a tagged beat, offset by +1000 ms. Announce matching beats at 100 ms and 500 ms. At 200 ms the voice is already playing and blits resolves next against the current mix time, so the 500 ms beat is next. The diagram resolves it against the asker's start and lights the query-to-join edge using the 100 ms beat.",
+   "size": "function",
+   "cause": "the diagram uses the asker's start as the lower bound after it starts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.wire",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D16",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Live timing applies owner-clock anchor offsets on the host clock",
+   "where": "apps/playground/src/blits/timingLive.ts:98 (lit)",
+   "severity": "medium",
+   "scenario": "Put a source and a target under an owner running at half speed. Give the target a nested join with a member that answers 200 ms after the source's start. If the source starts at host time 1000 ms, blits applies 200 ms of owner time and the member answers at host time 1400 ms. The diagram adds 200 to the host timestamp and lights the nested join's outgoing edge at 1200 ms.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "design",
+   "cause": "offsets on an owner clock are added directly to host timestamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.wire",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D17",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Fitted nested spans place their budget and hits using the authored seek.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:54 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a span with a 500 ms budget, a hit at 200 ms and seek set to 100 ms inside another span. When the parent lays out the pending inner span, the fitter sets its start reading to zero. At effective rate 1, the score puts the budget and hit 400 ms and 100 ms after the inner span starts, while its fitted clock reaches them at 500 ms and 200 ms.",
+   "size": "function",
+   "cause": "the header uses authored seek after fitting replaces the clock origin",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/types/voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D9",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An outer owner masks an inner group's fade when both end together.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:82 (cutUnder)",
+   "severity": "medium",
+   "scenario": "Put a freezing child clip inside a group that fades out from 800 to 1000 ms. Make that group the last child of an owner with no separate fade. The outer owner ends at 1000 ms too. Since its header comes first, the child clip is drawn with a hard cut at 1000 ms even though the inner group fades it from 800 ms.",
+   "size": "function",
+   "cause": "equal end times keep the first header regardless of fade length",
+   "confidence": "sure",
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 8,
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A group header misdraws a fade-in interrupted by a fade-out.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:39 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a group starting at 0 a linear 1000 ms fade-in and anchor its 400 ms fade-out to begin at 400 ms. The engine leaves the in mark absent and fades from the weight reached at 400 ms. The header falls back to the 1000 ms fade-in and draws intersecting ramps that keep rising after 400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "the header has no representation for the weight where a fade reverses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D11",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A stopped group's hit at its initial reading is booked but omitted from the score.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:71 (hitTimes)",
+   "severity": "low",
+   "scenario": "Start a rate-zero owner at time zero with a hit at local time zero and a child that stays held. The initial booker scan reaches local time zero and timeAt returns the owner's start for that hit. The header rejects every hit at rate zero, so it shows no tick for the booked hit.",
+   "size": "function",
+   "cause": "positive-rate gate excludes the stopped clock's initial hit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Dragging a clip under a backward owner uses the wrong starting position",
+   "where": "apps/playground/src/blits/score.ts:225 (startOf)",
+   "severity": "medium",
+   "scenario": "Drag the body of a finite child under a backward owner, chosen so its whole clip fits before its blits start mark. The score draws the body from the earlier entry time, but the edit subtracts the later start mark from the drag result. Even a tiny movement changes the child offset by roughly the full clip length as well as the requested delta.",
+   "size": "function",
+   "cause": "drag origin differs from rendered clip origin",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Redrawing an anchor can silently preserve its old timing",
+   "where": "apps/playground/src/blits/score.ts:208 (edited)",
+   "severity": "medium",
+   "scenario": "Give Lead the anchor {\"start\":{\"before\":\"Intro\",\"by\":200}}, then Alt-drag Lead's start to Intro's start. Both anchors map to the same displayed edge, so the edit does nothing and Lead still starts 200 ms early. The drag should write a start-with anchor as it does for other targets.",
+   "size": "function",
+   "cause": "compares visual endpoints instead of placements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D5",
+     "sightings": [
+      1,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A linked blend can end up with anchors to its own members",
+   "where": "apps/playground/src/blits/score.ts:202 (edited)",
+   "severity": "medium",
+   "scenario": "Alt-drag the start of one blended clip to the start of a sibling clip in the same blend. The handler accepts the target, then syncBlend copies the anchor to every blend member, including the target itself. Cueing cannot honor that placement and can refuse the blend. The edit should reject dependencies within the blend.",
+   "size": "function",
+   "cause": "target check ignores shared blend anchors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The score keeps drawing a clip after its anchored end",
+   "where": "apps/playground/src/blits/score.ts:95 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Give a 1000 ms voice starting at 0 a numeric end anchor at 300 ms. Blits places its end at 300 ms, but the score keeps the natural 1000 ms clip extent because it does not use the placed out or end marks for that boundary. The lane should show where the voice actually stops without changing its pass spacing.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "rendered extent derived only from natural passes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D7",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A score link can create a circular placement between ordinary clips",
+   "where": "apps/playground/src/blits/score.ts:202 (edited)",
+   "severity": "medium",
+   "scenario": "Set B to start after A ends, then Alt-drag A's start to B's end. The second edit is saved, even though each voice now needs the other to end before starting. The engine's cycle check refuses a cue and the score loses a playable placement.",
+   "size": "design",
+   "cause": "link validation checks scope only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Empty query filters turn into unfiltered named links",
+   "where": "apps/playground/src/blits/score.ts:33 (targetOf), apps/playground/src/blits/timing.ts:87 (Builder.source)",
+   "severity": "low",
+   "scenario": "Enter {\"start\":{\"after\":{\"name\":\"Intro\",\"tag\":\"\"}}} and leave Intro untagged. The placement editor accepts the empty string filter and blits requires a matching tag, so the voice stays pending. Both diagrams treat the empty filter as absent and show a direct dependency on Intro. The same issue occurs with an empty writes filter.",
+   "size": "line",
+   "cause": "optional query filters tested for truthiness",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/score.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      1,
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Score links place the built-in in, coast, and out marks at the wrong times.",
+   "where": "apps/playground/src/blits/score.ts:17 (innerMark)",
+   "severity": "medium",
+   "scenario": "The marks and hits preset's reply waits for the lead's coast. With a nonzero fade-out, coast and end occur at different times. The score strips the coast mark from the link and draws it to the lead's right edge. An in mark after a nonzero fade-in similarly draws at the left edge.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "design",
+   "cause": "link geometry collapses five distinct marks to two edges",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D18",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The styling of a score link to a repeated target depends on branch order.",
+   "where": "apps/playground/src/blits/score.ts:145 (joinedLinks)",
+   "severity": "low",
+   "scenario": "Use all of [after A, any of [after A, after B]]. Reverse the order of the two all entries. A remains required in both forms, but its link flips from all to any because the first path to the target wins.",
+   "size": "function",
+   "cause": "first-path deduplication drops a required path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D19",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Creating a fresh score role can activate an unused saved blend.",
+   "where": "apps/playground/src/blits/score.ts:164 (freshRole)",
+   "severity": "low",
+   "scenario": "Load a composition with two ungrouped voices and a saved blends entry for \"group 1\" that no voice currently uses. Drag one clip onto the other's label. Score allocates \"group 1\" as if it were unused, then syncBlend activates the saved signal and copies shared fields onto both voices.",
+   "size": "line",
+   "cause": "role allocation ignores existing blend keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Distinct joined links can collide when imported IDs contain punctuation.",
+   "where": "apps/playground/src/blits/score.ts:142 (joinedLinks)",
+   "severity": "low",
+   "scenario": "Give voice \"a\" an end join waiting on the end of \"b.start-c\", and give voice \"a.end-b\" a start join waiting on the end of \"c\". Both links have key \"a.end-b.start-c.end\", so the second disappears from the score.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "line",
+   "cause": "delimiter-based tuple key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D24",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Score and Timing select a voice when a later announcement should win the same name.",
+   "where": "apps/playground/src/blits/score.ts:108 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Cue a top-level voice named \"beat\" for 900 ms and another top-level voice with `{ with: 'beat' }`. Before either starts, announce \"beat\" at 200 ms through the Events panel. The engine's default last resolver can pick the new announcement, but both diagrams keep pointing to the voice scheduled for 900 ms.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "name matching bypasses the engine's resolver",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D26",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The score draws dependencies on voices that failed to cue.",
+   "where": "apps/playground/src/blits/score.ts:132 (clipsOf), apps/playground/src/blits/score.ts:151 (joinedLinks)",
+   "severity": "medium",
+   "scenario": "An invalid voice tagged \"lead\" remains in the score with a compile error. A valid voice waiting for a voice tagged \"lead\" still gets a link to the invalid voice, even though blits cannot select it and Timing filters it out. The same happens for a plain name referencing the invalid voice.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "score dependency resolution drops the build's fault information",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D36",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Join and query links drop valid IDs containing line breaks.",
+   "where": "apps/playground/src/blits/score.ts:160 (joinedLinks, walk)",
+   "severity": "low",
+   "scenario": "Load a composition with a voice whose unique nonempty id is `lead\\npart` and have another voice wait for its tag. The timing graph identifies the matching voice, but the score omits the link because the regular expression cannot consume the full ID.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "line",
+   "cause": "line-sensitive regular expression used to parse opaque IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D42",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The score displays a start time for a voice blits has yet to place.",
+   "where": "apps/playground/src/blits/score.ts:114 (clipsOf), apps/playground/src/blits/score.ts:118 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Set a clip's start to wait for a host mark that has no announcement. The compiled handle has no start mark, but the score draws the clip at its stored start, commonly 0, with an ordinary playing extent. It should show an unplaced clip until blits fixes its start.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "fixed-start preview used as the fallback for a pending placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D43",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Score links to fade placements terminate at the clip boundary.",
+   "where": "apps/playground/src/blits/score.ts:129 (clipsOf), apps/playground/src/blits/score.ts:183 (joinedLinks)",
+   "severity": "medium",
+   "scenario": "Give a voice a 250 ms fade-in and set its in anchor to another voice's start. The score draws the dependency to the asker's start, 250 ms before the in mark that the anchor actually aligns. An out anchor similarly draws to end when a fade-out separates the two.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/link.ts"
+   ],
+   "size": "design",
+   "cause": "placement slot collapsed to its start or end side",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D44",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Dragging a voice into a blend can copy a self-dependent anchor onto it.",
+   "where": "apps/playground/src/blits/score.ts:264 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Create a blend whose shared start is after a separate clip named \"intro\", then drag intro into that blend. The edit copies the blend's anchor onto intro, making intro wait for its own end. The resulting blend fails to cue.",
+   "size": "function",
+   "cause": "regrouping synchronizes blend fields without checking the resulting placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D46",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A fitted voice's score clip ignores the seek that its clock keeps.",
+   "where": "apps/playground/src/blits/score.ts:81 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Set a span child's 400 ms keys patch to two passes with seek 300 and add a hit at voice ms 350. At rate 1 the fitter retains the seek, leaving 500 ms of playback and placing the hit 50 ms into the fitted clip. The score builds the clip as though it started at voice ms 0, placing the hit 350 ms in and drawing its first pass divider at 400 ms. A cut from the fitted end does not correct either position.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/test/score-placed.test.ts"
+   ],
+   "size": "function",
+   "cause": "fitted layout discards the initial elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Under a reverse owner, entry places pass dividers using the phase before stagger is applied.",
+   "where": "apps/playground/src/blits/clip.ts:204 (entryOf)",
+   "severity": "medium",
+   "scenario": "Give every subject a 200 ms stagger on a two-pass 400 ms keys voice at local start 100, then cue its owner at rate -1 with seek 650. At the owner's entry the child's clock reads 550 and every subject reads 350. The subjects run back through only the first pass. The clip correctly measures 350 ms of visible playback but computes its phase from 550, so it draws a spurious divider after 150 ms.",
+   "size": "function",
+   "cause": "the delay is applied to the interval but omitted from the phase",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ]
+  },
+  {
+   "id": "D66",
+   "claim": "An endless backward child under a reverse owner is drawn on the wrong side of its cue.",
+   "where": "apps/playground/src/blits/clip.ts:190 (entryOf)",
+   "severity": "medium",
+   "scenario": "Under an owner at rate -1 with seek 1000, put an endless 400 ms keys voice at local start 200 and rate -1 with no seek. Blits anchors the beginless child at elapsed 0 and plays its earlier passes while the owner's reading falls from 1000 to 200. The score substitutes Infinity for that cue reading, skips reverse entry, and draws an endless clip forward from 800 ms, where the child instead leaves.",
+   "size": "function",
+   "cause": "finite reverse cue default applied to a beginless voice",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A child of a reverse owner loses the stagger between its subjects' entries.",
+   "where": "apps/playground/src/blits/clip.ts:263 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Cue a one-pass 400 ms keys child at local 100 under a rate -1 owner with seek 1000. Subjects with stagger delays of 100 and 0 enter at score ms 400 and 500 respectively. The clip is moved to 400, but its spread remains zero because the earlier calculation assumed the reverse cue was at the child's end and both subjects had entered together.",
+   "size": "function",
+   "cause": "spread is kept from a different cue origin after reverse placement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A forward voice with no period draws its body and hits before its clock reaches zero.",
+   "where": "apps/playground/src/blits/clip.ts:84 (playOf)",
+   "severity": "medium",
+   "scenario": "Set a function patch's period to 0 in the Patch panel, cue it at rate 1 with seek -200, and add a hit at voice ms 50. Its subjects first show 200 ms after the cue and the hit falls 250 ms after it. The early return drops the lead for a patch without a period, so the clip starts at the cue and draws the hit just 50 ms later.",
+   "size": "function",
+   "cause": "the periodless return skips the forward lead calculation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "An endless backward clip cued before zero loses its pass phase.",
+   "where": "apps/playground/src/blits/clip.ts:93 (playOf)",
+   "severity": "low",
+   "scenario": "Cue an endless 400 ms keys voice at rate -1 with seek -100. A beginless voice plays the pass before zero, so the first divider belongs 300 ms after the cue. The score clamps -100 to zero and draws its first divider after 400 ms.",
+   "size": "function",
+   "cause": "the finite lower bound is used for a beginless loop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A subgroup under a reverse owner is drawn starting at the point where it stops owning its children.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:25 (headerOf)",
+   "severity": "medium",
+   "scenario": "Cue an outer owner at rate -1 with seek 1000 and put an inner owner at local start 400. A 200 ms child at local 100 under the inner owner plays from score ms 300 to 500. The inner owner's local start is crossed backward at score ms 600. Its header uses that exit as the left edge of its bar, leaving the entire playing child interval without a corresponding group bar.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "design",
+   "cause": "a reverse crossing is treated as the start of the visible extent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A paused child under a reverse owner is drawn after the owner has passed the child's cue.",
+   "where": "apps/playground/src/blits/clip.ts:188 (entryOf)",
+   "severity": "medium",
+   "scenario": "Cue an owner from seek 1000 at rate -1 and a keys child inside it at local start 200 with rate 0 and seek 100. With no freeze, the child holds its in-pass pose while the owner reads from 1000 down to 200, then leaves. The reverse placement rejects a zero child clock, so the score starts the held clip at the 800 ms crossing instead of showing the hold from 0 to 800.",
+   "size": "function",
+   "cause": "reverse placement requires a moving child clock",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A child with no period under a reverse owner is drawn starting from its exit.",
+   "where": "apps/playground/src/blits/clip.ts:188 (entryOf)",
+   "severity": "medium",
+   "scenario": "Cue a period-0 function patch at local start 200 at rate 1 under a rate -1 owner with seek 1000. The function has nonnegative local time and contributes from score ms 0 until the owner crosses 200 at score ms 800. The period check bypasses reverse placement, so its open clip starts at 800 and omits the time where the function contributes.",
+   "size": "function",
+   "cause": "reverse placement assumes a finite pass is needed to establish an interval",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "End-handle edits on a fitted voice drop the seek its clock keeps",
+   "where": "apps/playground/src/blits/score.ts:81 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Set a 400 ms one-pass voice under a span to seek to 200 ms when it cues. The engine initializes the voice's elapsed time to 200 and the fit preserves it for a child it places. The score removes the seek, so it draws a full pass and may show the engine's actual end as a cut halfway through it. The passes editor also skips seek-aware conversion at line 153, so it interprets visible remaining passes as the authored loop count.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "span placement assumed to reset the voice clock",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The score draws a link to a valid name that its link editor refuses to accept",
+   "where": "apps/playground/src/blits/score.ts:174 (edited)",
+   "severity": "medium",
+   "scenario": "Keep a voice with an invalid target expression named intro and a second, successfully cued voice also named intro. Drag a sibling's start link to the valid intro lane. The editor rejects the drop because findsOnly checks all authored siblings. The compiled score and engine both resolve the name to the valid voice, as the score-placed test for a broken duplicate demonstrates. The inverse error occurs when the broken voice has a unique name. Its fallback bar can accept the link, leaving the source waiting for a cue that was never created.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "link editing ignores which cues compiled",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A waiting group is drawn as an open-ended bar at its authored start",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:25 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a span a start anchor to a cue that does not exist. The compiled placement has no start, yet the header falls back to g.start and Infinity for its end. HeaderLane draws the bar through the rest of the score even though the group is waiting and the same function withholds its budget and ticks.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "design",
+   "cause": "pending placement falls back to a playing extent",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The clip menu saves freeze settings that motion voices ignore",
+   "where": "apps/playground/src/blits/score.ts:167 (edited)",
+   "severity": "low",
+   "scenario": "Choose Hatch both from a motion voice's score lane menu. The edit writes freeze: both into the composition, but heldIn returns null for motion patches and the engine ignores their freeze setting. The score still checks No hatch after the edit and the saved value is ineffective.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+   ],
+   "size": "design",
+   "cause": "hatch editing is offered for voices that cannot use it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Link edits accept a named mark but silently anchor to the lane edge",
+   "where": "apps/playground/src/blits/score.ts:180 (edited)",
+   "severity": "low",
+   "scenario": "Apply a link edit using a Link produced by clipsOf for a start anchored to a sibling's coast. That Link carries to.edge end and to.mark coast. The editor ignores the mark and writes an after anchor, so a sibling with a fade out now cues the edited voice at its end instead of at its coast. The edit type also accepts a source mark such as in, which the same conversion replaces with start.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "editable links share a type with richer display links",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A staggered child under a reverse owner is drawn across a gap where none of its subjects is playing.",
+   "where": "apps/playground/src/blits/clip.ts:195 (entryOf)",
+   "severity": "medium",
+   "scenario": "Start a reverse group at local time 600 and put a forward 100 ms child at local 200 with a stagger of 0 ms for one subject and 300 ms for another. Their active intervals on the group clock are 200–300 and 500–600. The clip uses the envelope of both as one 400 ms pass extent, and its loop stops count the silent 200 ms between them as played passes.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "design",
+   "cause": "subject interval envelope used as a pass count",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A forward owner's seek can make the score draw its child before the owner begins.",
+   "where": "apps/playground/src/blits/clip.ts:253 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Start an owner at score 1,000 with seek 500, and put a forward 1,000 ms child with no freeze at owner-local 100. The projected cue mark is score 600, but the owner cannot run the child until score 1,000, where the child is already 400 ms into its pass. The score starts a fresh pass at 600 because the forward placement ignores the owner entry.",
+   "size": "function",
+   "cause": "projected cue treated as actual entry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "The score leaves out hits on a stationary cue even though the booker takes them at the cue.",
+   "where": "apps/playground/src/blits/clip.ts:168 (clipOf)",
+   "severity": "low",
+   "scenario": "Cue a 1,000 ms keys voice at score 500 with rate 0, seek 400, and a hit at local 200. The booker initially scans through 400 and the stationary clock maps the hit to the cue at 500. The clip omits all ticks. A group with the same controls and a child that keeps it live exhibits the same omission in headerOf.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "stationary hit projection treated as reverse playback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "When the span sheds one child, the score can mark a different child as skipped.",
+   "where": "apps/playground/src/blits/score.ts:93 (clipsOf)",
+   "severity": "low",
+   "scenario": "Give a 500 ms span a regular 500 ms child, a 100 ms child already sought to its end with no fade, and a 1,000 ms ballast child. Use the shed fit so only the ballast is skipped. The already-finished child also has coincident start and end marks, so the span-wide skipped count makes placeFrom label it skipped and draw a nominal pass for it.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "design",
+   "cause": "aggregate skip count used as per-child status",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A reverse group's header takes its extent from the closing cue mark",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:33 (headerOf)",
+   "severity": "medium",
+   "scenario": "Start an outer owner at 100 ms with rate -1 and seek 600, and give it an inner owner at local 200 with a finite child already playing during the rewind. The inner owner's nominal start mark is at score 500, but its children can play from score 100. The header computes an entry of 100 separately, while HeaderLane draws from start and shows no group extent during those first 400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "header bar uses the anchor mark as the chronological entry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A reverse-owned clip draws a shortened fade at its full authored length",
+   "where": "apps/playground/src/blits/clip.ts:267 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Give a reverse owner rate -1 and seek 800 at score 0, and a one-pass child at local 100 with a 200 ms fade out and a local end anchor at 0. The child's cue mark is at score 700 and its requested end is at 800. Placement clamps the fade to start at 700 and run for 100 ms. The reverse branch returns before applying the actual end and the clip extends to 900.",
+   "size": "function",
+   "cause": "reverse placement bypasses end and fade reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A child nested in two reverse groups can be drawn before either group starts",
+   "where": "apps/playground/src/blits/clip.ts:252 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Start a rate -1 outer owner at score 500 with seek 600. Give it an inner rate -1 owner at local 100 with seek 700 and a one-pass 400 ms child at local 0. At score 500 the inner clock starts reading 200. The score inverts the clocks to a nominal child start of 300 and draws the first 200 ms of its pass before the outer owner has begun. The owner clock cannot supply any readings to its children before score 500.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor entry clipping is gated on the net owner rate being negative",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A seek lead delays the score's fade-in, but the engine fades in from the cue",
+   "where": "apps/playground/src/blits/clip.ts:155 (clipOf)",
+   "severity": "medium",
+   "scenario": "Set a forward keys voice to start at score 1000 with seek -300 and a 200 ms fade in. Blits finishes the fade at score 1200 and the first visible frame at 1300 already has full weight. The score carries the whole fade length into the body starting at 1300 and draws a climb through 1500.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+   ],
+   "size": "function",
+   "cause": "fade geometry starts at body entry instead of cue",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1129,5 +2448,15 @@
   ],
   "after": 3
  },
- "lines": 728
+ "lines": 728,
+ "reviewAt": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+ "fixMoves": [
+  {
+   "run": 79,
+   "after": 3,
+   "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "to": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+   "changed": true
+  }
+ ]
 }
