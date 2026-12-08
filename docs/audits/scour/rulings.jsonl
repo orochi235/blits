@@ -1052,3 +1052,4 @@
 {"area":"apps.playground.app.drafting","commit":"28c6e86d43b08801c14d377d93124215e0d2c0a9","id":"D28","ruling":"fixed","why":"The landed trace limits the observation horizon to ten seconds and samples it adaptively.","in":"d7ca2e9f","date":"2026-12-08T04:41:05.089Z"}
 {"area":"core.gpu.mirror","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D3","ruling":"fixed","why":"The landed mirror registers the motion watch after construction.","in":"c1c08574","date":"2026-12-08T04:45:28.378Z"}
 {"area":"core.gpu.mirror","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D4","ruling":"fixed","why":"The landed reach masks slot only permitted subjects and cover lazy reads.","in":"0b1ca88d","date":"2026-12-08T04:45:29.761Z"}
+{"area":"core.gpu.mirror","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D6","ruling":"fixed","why":"The landed close and device-loss paths both clear GPU regions.","in":"b38d7ea8","date":"2026-12-08T04:45:30.885Z"}
