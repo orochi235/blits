@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Restoring a paged voice accepts immutable control logs from a history store.
+
 - A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.
 
 - Seeking to a paused frame restores only the fade-to-rest decisions made by that frame.

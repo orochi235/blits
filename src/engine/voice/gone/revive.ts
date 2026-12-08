@@ -296,7 +296,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.soonest = d.soonest ?? 0;
   voice.keeping = d.keeping;
   voice.first = d.first;
-  voice.log = d.log;
+  voice.log = d.log?.slice() ?? null;
   voice.state = 'done';
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();
