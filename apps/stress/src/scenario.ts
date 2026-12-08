@@ -37,6 +37,8 @@ export interface MakeOptions {
   lanes?: boolean;
   /** Frames the run will play, for demos that spread checks across it. */
   frames?: number;
+  /** Keep extra debug state when the browser opens the panel. */
+  debug?: boolean;
 }
 
 export type Make = (opts: MakeOptions) => Scenario;

@@ -1,6 +1,7 @@
 import { type Handle, keys, kit, max, mix, spring, sum } from '@msb235/blits';
 import { type Rng, rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
+import { createHistory as tape } from '@weasel-js/history';
 import { poisson } from './poisson';
 import { draw } from './view';
 
@@ -36,6 +37,7 @@ const ROW_PX = 20;
 const EVENT_FRAMES = 180;
 const FADE_MS = 200;
 const GRACE_FRAMES = 60;
+const HISTORY_MS = 10_000;
 const KEEP_DROPPED = 64;
 /** Steady state is an entrance per item plus the spring that moves them all (measured). */
 const STEADY_EXTRA = 1;
@@ -50,13 +52,17 @@ const entrance = keys<Item, Pose>(
   {},
 );
 
-export const feed: Make = ({ seed, size, lanes }) => {
+export const feed: Make = ({ seed, size, lanes, debug }) => {
   if (!Number.isFinite(size) || size <= 0 || size > MAX_FEED_SIZE)
     throw new RangeError(`feed size must be positive and at most ${MAX_FEED_SIZE}`);
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
   const rows = TARGET + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
-  const m = mix<Item, Pose>(ITEM, { name: 'feed', lanes });
+  const m = mix<Item, Pose>(ITEM, {
+    name: 'feed',
+    lanes,
+    ...(debug ? { history: { ms: HISTORY_MS, tape } } : {}),
+  });
   m.sync(0);
   const move = spring<Item, Pose>('y', {
     from: (it) => it.row * ROW_PX,
