@@ -303,6 +303,15 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   changes nothing `restsKey` reads: `probed` 10,000×2 2.222 → 1.661 ms, against 1.649 at v1.8.2;
   `rest` 1.401 → 1.304, rounds overlapping (`runs/2026-12-08-atrest-stamp.txt`).
 
+- **`blended` grew past TurboFan's bytecode limit** (718 bytes against 460) when it began keeping
+  a cell a subject for the selector's `dt`. v1.8.2's was small enough to inline; now its callers
+  box the share it returns, and inside it
+  `capped` was not inlined and boxed the `dt`. The `dt` is now capped only if the selector reads
+  it: 2,378 → 2,221 kB a frame, time within noise (`runs/2026-12-08-blend-lazy-dt.txt`; variants
+  that split the cost in `runs/2026-12-08-blend-variants.tsv` and `.txt`). Taking `blended` under 460 bytes
+  by moving its writes out (446) did not get it inlined into its caller, and saved nothing more.
+  The boxed share, about 230 kB, and `blend` ×1.2 in time are what is left.
+
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
   check with every array channel's name written in (`createExclusive` in

@@ -1,0 +1,2 @@
+nocap	src/engine/mix/signals/blend.ts	s/: this\.capped\(Math\.max\(0, timestamp - cell\.timestamp\)\);/: Math.max(0, timestamp - cell.timestamp);/
+nostore	src/engine/mix/signals/blend.ts	s/const cell = of\.reads\.get\(subject\);/const cell = slot < 0 ? of.reads.get(subject) : undefined;/; s/if \(cell === undefined\) of\.reads\.set\(/if (slot >= 0) {} else if (cell === undefined) of.reads.set(/

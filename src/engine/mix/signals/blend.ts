@@ -31,7 +31,9 @@ interface Read {
   heard: number;
   value: number;
   timestamp: number;
-  dt: number;
+  /** The selector's `dt`, or with `capping` the time since the read before, capped if asked. */
+  gap: number;
+  capping: boolean;
 }
 
 export type RoleKey = string | symbol;
@@ -122,12 +124,22 @@ class SelectorSetting implements Setting {
 
   constructor(
     readonly timestamp: number,
-    readonly dt: number,
+    private readonly gap: number,
     private readonly from: Setting<unknown>,
+    /** The mix to cap `gap` by, null where `gap` is the `dt` already. */
+    private readonly mix: { capped(gap: number): number } | null,
   ) {
     this.elapsed = timestamp;
     this.host = from.host;
     this.send = from.send;
+  }
+
+  /**
+   * Capped only if the selector asks: `capped` called each read was not inlined into `blended`
+   * and boxed what it returned, `blend` 10,000×3 157 kB a frame.
+   */
+  get dt(): number {
+    return this.mix === null ? this.gap : this.mix.capped(this.gap);
   }
 
   get keep(): Setting['keep'] {
@@ -167,13 +179,13 @@ export function blended<I, O>(
   const kept = reading.kept;
   const from = voice.setting;
   const timestamp = from.timestamp;
-  const dt =
-    cell === undefined
-      ? from.dt
-      : cell.frame === frame
-        ? cell.dt
-        : this.capped(Math.max(0, timestamp - cell.timestamp));
-  const k = of.by(subject, new SelectorSetting(timestamp, dt, from));
+  let gap = from.dt;
+  let capping = false;
+  if (cell !== undefined) {
+    capping = cell.frame === frame ? cell.capping : true;
+    gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
+  }
+  const k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
   if (reading.kept !== kept && !this.projecting)
     this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
@@ -186,13 +198,15 @@ export function blended<I, O>(
     of.inputs[slot] = heard;
     of.values[slot] = k;
   }
-  if (cell === undefined) of.reads.set(subject, { frame, heard, value: k, timestamp, dt });
+  if (cell === undefined)
+    of.reads.set(subject, { frame, heard, value: k, timestamp, gap, capping });
   else {
     cell.frame = frame;
     cell.heard = heard;
     cell.value = k;
     cell.timestamp = timestamp;
-    cell.dt = dt;
+    cell.gap = gap;
+    cell.capping = capping;
   }
   return shareOf(k, i, of.stops);
 }

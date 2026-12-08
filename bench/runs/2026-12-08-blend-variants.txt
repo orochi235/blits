@@ -1,0 +1,35 @@
+  waiting for room
+msb-uai  chosen: 7.0 cores free, 12.5G available (env: 5 past runs, worst 1.9 cores / 4.9G)
+  teitou   scored 0.55 against msb-uai's 1.16
+  keiei    scored 0.27 against msb-uai's 1.16
+  studio   scored 0.00 against msb-uai's 1.16
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  fleet    11.3 cores spare: 13.3 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 8 core-min (1.9 cores for 4m), displaces 0 core-min of other work
+  base   9b5d215d
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  updated blits-wt1 on msb-uai at 9b5d215d + 1 uncommitted file(s)
+  loaded 5.6s: other 2.2s, sync blits check 1.3s, sync blits apply 0.9s, sync blits diff 0.8s, sync blits upload 0.2s, start 0.2s, gate 0.0s
+  job    70c2928a on msb-uai
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built base
+built nocap
+built nostore
+base            1/1  blend      N= 10000 V=3     6.588 ms/frame    220 ns/subject·voice  p50    6.545  p99    8.196  worst    9.296  first    34.6 ms  gc   96   33.5 ms    2201.6 kB/frame
+nocap           1/1  blend      N= 10000 V=3     6.533 ms/frame    218 ns/subject·voice  p50    6.516  p99    8.492  worst    9.397  first    35.1 ms  gc   86   31.5 ms    2045.1 kB/frame
+nostore         1/1  blend      N= 10000 V=3     5.887 ms/frame    196 ns/subject·voice  p50    5.818  p99    8.060  worst    9.879  first    33.2 ms  gc   85   34.6 ms    2046.2 kB/frame
+base            1/1  blend      N= 10000 V=3     6.422 ms/frame    214 ns/subject·voice  p50    6.382  p99    8.540  worst    9.641  first    33.5 ms  gc   95   33.7 ms    2206.7 kB/frame
+nocap           1/1  blend      N= 10000 V=3     6.080 ms/frame    203 ns/subject·voice  p50    6.011  p99    8.420  worst    9.308  first    32.9 ms  gc   82   31.5 ms    2046.4 kB/frame
+nostore         1/1  blend      N= 10000 V=3     5.777 ms/frame    193 ns/subject·voice  p50    5.714  p99    7.947  worst    9.116  first    33.8 ms  gc   86   31.5 ms    2045.2 kB/frame
+base            1/1  blend      N= 10000 V=3     6.119 ms/frame    204 ns/subject·voice  p50    6.021  p99    8.639  worst    9.877  first    31.7 ms  gc   95   35.9 ms    2206.8 kB/frame
+nocap           1/1  blend      N= 10000 V=3     5.863 ms/frame    195 ns/subject·voice  p50    5.757  p99    8.270  worst    9.073  first    33.5 ms  gc   87   32.0 ms    2046.8 kB/frame
+nostore         1/1  blend      N= 10000 V=3     4.982 ms/frame    166 ns/subject·voice  p50    4.844  p99    7.312  worst    8.979  first    31.7 ms  gc   86   30.1 ms    2045.2 kB/frame
+base            1/1  blend      N= 10000 V=3    11.349 ms/frame    378 ns/subject·voice  p50    7.414  p99   62.176  worst  109.214  first    32.9 ms  gc   95  268.9 ms    2204.3 kB/frame
+nocap           1/1  blend      N= 10000 V=3    11.337 ms/frame    378 ns/subject·voice  p50    7.556  p99   58.323  worst  207.227  first    43.1 ms  gc   86  156.9 ms    2045.9 kB/frame
+nostore         1/1  blend      N= 10000 V=3    11.637 ms/frame    388 ns/subject·voice  p50    7.204  p99   67.232  worst  136.086  first   254.4 ms  gc   88  163.9 ms    2046.4 kB/frame
+base            1/1  blend      N= 10000 V=3    10.894 ms/frame    363 ns/subject·voice  p50    7.633  p99   53.968  worst   76.715  first    61.7 ms  gc   95  123.2 ms    2202.6 kB/frame
+nocap           1/1  blend      N= 10000 V=3     6.180 ms/frame    206 ns/subject·voice  p50    5.967  p99    8.581  worst   29.397  first    34.7 ms  gc   85   37.0 ms    2045.6 kB/frame
+nostore         1/1  blend      N= 10000 V=3     5.748 ms/frame    192 ns/subject·voice  p50    5.647  p99    7.889  worst    9.697  first    33.2 ms  gc   85   33.6 ms    2044.1 kB/frame
