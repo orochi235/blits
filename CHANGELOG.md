@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tape branches retain their own call timing, and bounded tapes release stamp metadata when they evict calls.
+
 - Replay and debugger stepping use the recorded host-time step for jumps and rebases.
 
 - An owned patch that freezes after playback steps to the end again after its owner reverses and resumes forward.

@@ -3,7 +3,7 @@ import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
-import { calling, madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
+import { calling, madeTo, pruneTape, record, replay, tapeOf } from '../../history/tape/tape.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -406,13 +406,7 @@ export class Transport implements TransportApi {
     // and so does the sync a rebase resumes on, which leaves both where they were.
     const lands = (later && pace !== null) || rebased;
     if (this.tape !== undefined && later) {
-      const last = replay(
-        this,
-        (s) => jumpFrom(s) <= u + this.lag,
-        this,
-        undefined,
-        lands,
-      );
+      const last = replay(this, (s) => jumpFrom(s) <= u + this.lag, this, undefined, lands);
       if (this.lag !== 0) {
         u += this.lag;
         this.offset -= this.lag;
@@ -456,8 +450,7 @@ export class Transport implements TransportApi {
       const next = this.tape.timestampAt(this.tape.undoDepth());
       const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
       if (from !== undefined) {
-        this.tape.prune(from);
-        this.stamps.prune(from);
+        pruneTape(this, this.tape, from);
       }
       this.taped = reach;
     }

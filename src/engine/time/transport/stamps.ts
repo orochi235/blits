@@ -67,8 +67,8 @@ interface Made {
  * by these, since a jump or a drive can part host time from mix time.
  */
 export class Stamps {
-  /** Keyed by `prev` and `k`, oldest first, so a later call wins where a prune makes two alike. */
-  private made = new Map<string, Made>();
+  /** Keyed by the tape id where available, otherwise by adjacent timestamps. */
+  private made = new Map<string | number, Made>();
 
   /** The stamp of the call being recorded, which the tape's clock reads. */
   get current(): number {
@@ -86,37 +86,40 @@ export class Stamps {
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
-  mint(prev: number, s: Stamp): void {
+  mint(prev: number, s: Stamp, sibling = Number.NEGATIVE_INFINITY): Made | undefined {
     if (Number.isNaN(s.u)) {
       this.k = Number.NEGATIVE_INFINITY;
-      return;
+      return undefined;
     }
-    const k = s.u > prev ? s.u : above(prev);
+    const after = Math.max(prev, sibling);
+    const k = s.u > after ? s.u : above(after);
     this.k = k;
-    this.put({ k, prev, s: s.seq === this.heldSeq ? { ...s, held: this.step } : s });
+    return { k, prev, s: s.seq === this.heldSeq ? { ...s, held: this.step } : s };
   }
 
-  private put(m: Made): void {
-    const key = `${m.prev} ${m.k}`;
-    this.made.delete(key);
-    this.made.set(key, m);
+  put(m: Made, id?: number): void {
+    this.made.set(id ?? `${m.prev} ${m.k}`, m);
+  }
+
+  entry(prev: number, k: number, id?: number): Made | undefined {
+    return this.made.get(id ?? `${prev} ${k}`);
   }
 
   /** Where the call stamped `k`, after one stamped `prev`, was made. */
-  of(prev: number, k: number): Stamp {
-    return this.made.get(`${prev} ${k}`)?.s ?? unsynced;
+  of(prev: number, k: number, id?: number): Stamp {
+    return this.entry(prev, k, id)?.s ?? unsynced;
   }
 
-  /**
-   * Lets go of the calls stamped before `from`, which the tape pruned. The first call it keeps is
-   * then first on the tape, looked up as following none.
-   */
-  prune(from: number): void {
-    for (const [key, m] of [...this.made]) {
-      if (m.k < from) this.made.delete(key);
-      else if (m.prev < from && m.prev > Number.NEGATIVE_INFINITY) {
+  /** Lets go of evicted calls and rekeys only the first surviving call on the current path. */
+  prune(from: number, first?: Made): void {
+    for (const [key, m] of this.made) {
+      if (m.k < from || (m.prev < from && m.prev !== Number.NEGATIVE_INFINITY)) {
         this.made.delete(key);
-        this.put({ ...m, prev: Number.NEGATIVE_INFINITY });
+        if (m === first && m.k >= from)
+          this.put(
+            { ...m, prev: Number.NEGATIVE_INFINITY },
+            typeof key === 'number' ? key : undefined,
+          );
       }
     }
   }
