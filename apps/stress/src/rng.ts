@@ -3,6 +3,7 @@ export interface Rng {
   next(): number;
   /** Integer in [0, n) */
   int(n: number): number;
+  /** Draws an item, throwing if the array is empty. */
   pick<T>(xs: readonly T[]): T;
 }
 
@@ -18,6 +19,9 @@ export function rng(seed: number): Rng {
   return {
     next,
     int: (n) => Math.floor(next() * n),
-    pick: (xs) => xs[Math.floor(next() * xs.length)] as (typeof xs)[number],
+    pick: (xs) => {
+      if (xs.length === 0) throw new RangeError('cannot pick from an empty array');
+      return xs[Math.floor(next() * xs.length)] as (typeof xs)[number];
+    },
   };
 }
