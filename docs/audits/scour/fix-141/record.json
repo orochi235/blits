@@ -1,0 +1,107 @@
+{
+ "run": 141,
+ "area": "core.time.owner",
+ "commit": "249b09697fbcce1726aa3068e0c9a26351890738",
+ "on": "main",
+ "ledgerCommit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:09:55.747Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "249b09697fbcce1726aa3068e0c9a26351890738",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/place.ts",
+      "src/engine/time/resolve.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/owner.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/handle.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 86b1c9e57f (guided)",
+     "sha": "86b1c9e57f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3a2b36ee41 (guided)",
+     "sha": "3a2b36ee41"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 3a2b36ee41 (guided)",
+     "sha": "3a2b36ee41"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 3a2b36ee41 (guided)",
+     "sha": "3a2b36ee41"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour139-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "5af97e9cee02270e5c41b91c70d31516b2e54ee3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 38.7296,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 139,
+   "area": "core.history.unpage"
+  },
+  {
+   "run": 140,
+   "area": "core.time.transport.stamps"
+  },
+  {
+   "run": 141,
+   "area": "core.time.owner"
+  }
+ ],
+ "verifyRefused": "2026-12-08T03:29:49.778Z"
+}
