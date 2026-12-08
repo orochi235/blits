@@ -1,0 +1,105 @@
+{
+ "run": 174,
+ "area": "site.src.snippets.guides.patch-library",
+ "commit": "9f48227cecbb06e335749d5bbc60f5e2449f3b03",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:59:29.363Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9f48227cecbb06e335749d5bbc60f5e2449f3b03",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed adc52732ef (guided)",
+     "sha": "adc52732ef"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed adc52732ef (guided)",
+     "sha": "adc52732ef"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed adc52732ef (guided)",
+     "sha": "adc52732ef"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed adc52732ef (guided)",
+     "sha": "adc52732ef"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour173-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "tip": "e6366237e33299b73c361094087f9508a4687bf8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.7177,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 173,
+   "area": "site.src.snippets.guides.scrubbing"
+  },
+  {
+   "run": 174,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 175,
+   "area": "site.src.explainers.kit.player"
+  }
+ ]
+}

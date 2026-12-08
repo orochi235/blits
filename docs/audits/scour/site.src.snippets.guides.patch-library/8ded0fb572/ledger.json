@@ -1,0 +1,134 @@
+{
+ "area": "site.src.snippets.guides.patch-library",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/snippets/guides/patch-library/app.ts",
+  "site/src/snippets/guides/patch-library/check.ts",
+  "site/src/snippets/guides/patch-library/glow.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0925004,
+   "minutes": 0.70165,
+   "at": "2026-12-07T04:54:55.739Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1082056,
+   "minutes": 0.7109,
+   "at": "2026-12-07T04:55:39.306Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.11630760000000001,
+   "minutes": 0.8830166666666666,
+   "at": "2026-12-07T04:56:33.236Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The host example never advances the pulse on the mix clock",
+   "where": "site/src/snippets/guides/patch-library/app.ts:15 (module setup)",
+   "severity": "medium",
+   "scenario": "A reader supplies the lamps and follows the example, probing the mix as the pointer moves → touch invalidates the sampled inputs, but there is no frame sync, so the looping pulse stays at phase zero. Each frame should sync the mix with its timestamp before probing.",
+   "size": "function",
+   "cause": "missing frame sync",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The host example omits history for debugger scrubbing",
+   "where": "site/src/snippets/guides/patch-library/app.ts:14 (module setup)",
+   "severity": "low",
+   "scenario": "A reader runs the named mix and opens the debug panel after it has advanced → the example leaves history to the ambient registry fallback, so an app without that fallback has no tape to scrub. CLAUDE.md requires the example to enable mix history.",
+   "size": "line",
+   "cause": "missing history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The rendered app listing omits its imports",
+   "where": "site/src/snippets/guides/patch-library/app.ts:5 (module scope)",
+   "severity": "medium",
+   "scenario": "A reader supplies a lamp array and copies the rendered host example → it starts at `interface Pose extends GlowPose` and fails to resolve `GlowPose`, `kit`, `mix`, and the imported patches. The listing should show the imports alongside the example.",
+   "size": "line",
+   "cause": "the listing cutoff hides the imports with the checker-only declaration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Remounting the host example accumulates global pointer listeners",
+   "where": "site/src/snippets/guides/patch-library/app.ts:18 (pointermove callback)",
+   "severity": "medium",
+   "scenario": "A reader uses the setup in a screen that can be mounted and unmounted → every mount registers an anonymous window listener that continues to hold its old host and mix and receives later pointer events. Teardown should remove that mount's listener.",
+   "size": "function",
+   "cause": "global listener has no teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 74
+}
