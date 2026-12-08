@@ -34,7 +34,7 @@ export enum Col {
   DURATION = 14,
   /** B / duration. */
   PASS_BASE = 15,
-  /** Its passes less 1, read only under `FINITE`. */
+  /** The index of its last pass, including a partial one, read only under `FINITE`. */
   LAST_PASS = 16,
   /** `fadeInAt`'s `end`, less its timing block's anchor; read only under `FADE`. */
   FADE_END = 17,
