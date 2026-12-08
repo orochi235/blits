@@ -1,0 +1,274 @@
+{
+ "area": "site.src.styles.api",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "site/src/styles/api.css",
+  "site/src/styles/examples.css",
+  "site/src/styles/guide-status-lights.css",
+  "site/src/styles/rig.css",
+  "site/src/styles/site.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.16983879999999998,
+   "minutes": 1.36315,
+   "at": "2026-12-07T05:05:16.776Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1383788,
+   "minutes": 1.5229000000000001,
+   "at": "2026-12-07T05:06:48.928Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.171616,
+   "minutes": 1.5010666666666665,
+   "at": "2026-12-07T05:08:19.583Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The reference sort buttons clip their keyboard focus indicators",
+   "where": "site/src/styles/api.css:181 (.api-order)",
+   "severity": "medium",
+   "scenario": "Tab from the reference search field to By concept or A–Z. The global focus outline sits outside each button, while the buttons fill an overflow-hidden group. The group clips the outline along the outside edges, leaving only a fragment near the divider instead of a visible outline around the focused control.",
+   "size": "line",
+   "cause": "outward focus outline inside a clipping container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The inks example clips its left column on narrow phones",
+   "where": "site/src/styles/examples.css:104 (.live .inks)",
+   "severity": "medium",
+   "scenario": "Open the color and ink comparison at 320 CSS pixels. The 288px stage must fit two 96px swatch columns, 48px of gaps, 32px of padding and the color() label. The centered grid overflows and the stage hides part of the first column instead of fitting all three columns.",
+   "size": "line",
+   "cause": "fixed swatch columns and gaps exceed the available width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/examples.css"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The status-lights demo cuts off its Fetch controls on narrow screens",
+   "where": "site/src/styles/guide-status-lights.css:10 (.live .status-row)",
+   "severity": "medium",
+   "scenario": "Open the guide in a 280 CSS pixel viewport, such as a zoomed browser pane, while a query is fetching. The rig content is 216px wide. The fixed tracks and gaps take 136px before the grid fits the unbroken “fetching” token and Fetch button. The last track extends into the stage's clipped area. The row should reflow so both the state and button remain visible.",
+   "size": "line",
+   "cause": "grid track minimums cannot fit the narrow stage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-status-lights.css"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Unwrapped rig readouts lose their values on narrow screens",
+   "where": "site/src/styles/rig.css:98 (.live .rig-read)",
+   "severity": "medium",
+   "scenario": "Open the retheme example on a 320px phone and change the theme. Its monospace Publish readout puts the current and designed lightness on one line wider than the demo. The stage clips the text instead of allowing it to wrap and keeping both values readable. The in-order budget readout uses the same rule.",
+   "size": "line",
+   "cause": "preserved whitespace forbids line wrapping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/rig.css"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The focused skip link can sit behind the rail logo",
+   "where": "site/src/styles/site.css:76 (.skip:focus)",
+   "severity": "medium",
+   "scenario": "Press Tab on a fresh light-mode page. The focused skip link moves to the top left, in the area occupied by the rail logo. The later sticky rail and its positioned logo paint above the link, so the logo can cover its label and focus indicator. The focused link should be the topmost control in that area.",
+   "size": "line",
+   "cause": "skip link has no stacking priority over the rail",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Light-mode reference badges have low-contrast kind letters",
+   "where": "site/src/styles/api.css:47 (.api-badge)",
+   "severity": "medium",
+   "scenario": "Read the light-mode export index. The tiny const and interface letters use the paper color against gold and green fills. Those combinations are around 3:1, below 4.5:1 for small text, making the only visible kind labels hard to distinguish. The same badge treatment carries over to the entry headings.",
+   "size": "line",
+   "cause": "one glyph color is reused across differently lit fills",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Light-mode signature highlighting makes type names and literals hard to read",
+   "where": "site/src/styles/api.css:82 (.tk-type, .tk-ref, .tk-lit)",
+   "severity": "medium",
+   "scenario": "Read a reference signature in light mode. Type names and links use green and literals use gold over the light gray code background. Their contrast is roughly 3:1 or lower even though the text is small, making parts of a signature harder to read than the surrounding code. The foreground colors should preserve readable contrast against the code panel.",
+   "size": "line",
+   "cause": "voice colors used directly as small text on a light panel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/site.css",
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Stack-order chips make their A and B identifiers hard to read",
+   "where": "site/src/styles/rig.css:81 (.live .rig-chip)",
+   "severity": "medium",
+   "scenario": "Read the labeled order chips in the Stack order demo. The white 0.8rem A and B glyphs sit on orange and teal backgrounds with roughly 2.5:1 contrast. Those glyphs identify the layers and should remain readable without relying on the fill colors.",
+   "size": "line",
+   "cause": "white glyphs on light chip fills",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/styles/rig.css"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Wide documentation tables push the entire page wider than the viewport.",
+   "where": "site/src/styles/site.css:177 (.page table)",
+   "severity": "medium",
+   "scenario": "Open the Engine page on a 320 px phone and reach its five-column example benchmark. Even the minimum column widths from words such as threshold, Subjects, drawing, and plus the cell padding exceed the 288 px content area. The table has no local overflow container, so reading its last columns requires scrolling the entire document sideways.",
+   "fix": [
+    "site/src/styles/site.css"
+   ],
+   "size": "line",
+   "cause": "intrinsic table minimum width escapes page layout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 994
+}
