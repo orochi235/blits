@@ -264,15 +264,14 @@ it('retains departed next marks within paged history for an anchor placed in the
   }
   for (const t of [10, 20, 30, 40, 50]) m.sync(t);
   expect(m.gone).toHaveLength(0);
+  expect([...m.departed.all].map((d) => departedMark(d, 'end'))).toEqual([10, 20, 30]);
   const follower = m.cue({
     patch: hold(100),
     loop: true,
     name: 'follower',
     anchor: { start: 15, out: { of: { name: 'source', resolver: 'next' }, mark: 'end' } },
   });
-  expect(m.marks(0, 100).find((k) => k.voice === follower.id && k.mark === 'out')?.timestamp).toBe(
-    20,
-  );
+  expect(m.cued.find((v) => v.id === follower.id)?.outAt).toBe(20);
 });
 
 it('places a later mix using the departed next mark crossed in the current frame', () => {
@@ -313,8 +312,10 @@ it('replaces a paged departure after seeking back before it left', async () => {
   await m.prepare(50);
   m.seek(50);
   expect(ends()).toEqual([]);
-  h.fade({ over: 10 });
+  expect(h.state).toBe('live');
+  h.fade({ at: 200, over: 10 });
   m.sync(300);
+  m.sync(350);
   expect(ends()).toEqual([60]);
 });
 
