@@ -10,7 +10,7 @@ export interface Players<I, O, C> {
   /** Where the main player's run stands, which the frame loop syncs and a scrub seeks. */
   head: Playhead<I, O, C>;
   /** The twin's player, which follows the main one's time; null for an explainer with no twin. */
-  twin: Player<I, O, C> | null;
+  twin: Playhead<I, O, C> | null;
   scene: Scene<I, O, C>;
   twinScene: Scene<I, O, C> | null;
   config: C;
@@ -38,7 +38,14 @@ export function usePlayers<I, O, C>(
       const twinScene = twin?.(config) ?? null;
       const other = twinScene && new Player(twinScene, config, { name: twinName, duration });
       if (other) close.push(() => other.close());
-      setMade({ main, head: new Playhead(main, duration), twin: other, scene, twinScene, config });
+      setMade({
+        main,
+        head: new Playhead(main, duration),
+        twin: other && new Playhead(other, duration),
+        scene,
+        twinScene,
+        config,
+      });
     } catch (error) {
       try {
         releaseAll(close);

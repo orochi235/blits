@@ -2,7 +2,7 @@ declare const card: Card;
 declare function drawGhost(card: Card, pose: CardPose): void;
 
 // ---
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, patch, sum } from '@msb235/blits';
 
 interface Card {
   el: HTMLElement;
@@ -12,6 +12,12 @@ interface CardPose {
 }
 
 const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), { name: 'cards' });
+
+m.sync(performance.now());
+m.cue({
+  patch: patch(1000, (phase) => ({ y: -60 * phase }), { writes: ['y'] }),
+  subjects: [card],
+});
 
 // Where the card will be half a second from now, with nothing in the mix moved.
 const ahead = m.project(m.now + 500);

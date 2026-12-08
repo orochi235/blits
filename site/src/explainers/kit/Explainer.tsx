@@ -85,6 +85,7 @@ const repeatOf = (kept: string | null): Repeat => REPEATS.find((r) => r === kept
 interface Shown<I, O, C> {
   by: Players<I, O, C>;
   f: Frame<I, O>;
+  other?: Frame<I, O>;
 }
 
 /** `shown`'s frame settled toward rest by `w`, through its own scene's channels. */
@@ -170,10 +171,10 @@ function ExplainerBody<I, O, C>({
 
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
-  const show = useCallback((by: Players<I, O, C>, f: Frame<I, O>) => {
+  const show = useCallback((by: Players<I, O, C>, f: Frame<I, O>, other?: Frame<I, O>) => {
     at.current = by.head.t;
     setT(by.head.t);
-    setFrame({ by, f });
+    setFrame({ by, f, other: other ?? by.twin?.seek(by.head.t) });
   }, []);
   useEffect(() => {
     if (players) show(players, players.head.seek(at.current));
@@ -184,7 +185,7 @@ function ExplainerBody<I, O, C>({
     const { head } = players;
     let id = requestAnimationFrame(function tick(now) {
       const { frame, ended } = head.sync(now, repeat);
-      show(players, frame);
+      show(players, frame, players.twin?.sync(now, repeat).frame);
       if (ended) {
         setPlaying(false);
         return;
@@ -194,6 +195,7 @@ function ExplainerBody<I, O, C>({
     return () => {
       cancelAnimationFrame(id);
       head.pause();
+      players.twin?.pause();
     };
   }, [players, playing, visible, focused, repeat, show]);
 
@@ -226,7 +228,7 @@ function ExplainerBody<I, O, C>({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
     const { by } = frame;
-    const other = by.twin?.at(view.t);
+    const other = frame.other;
     const twinScene = by.twinScene;
     const twinView =
       other &&
