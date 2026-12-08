@@ -180,12 +180,12 @@ it('preserves the held step when a jump reaches a host precision boundary', () =
   t.rate = 0;
   t.seek(before + 100);
   expect(t.u).toBe(2 ** 43);
-  const tape = t.tape;
-  if (tape === undefined) throw new Error('missing tape');
-  const i = tape.undoDepth() - 1;
-  const k = tape.timestampAt(i);
+  const recorded = t.tape;
+  if (recorded === undefined) throw new Error('missing tape');
+  const i = recorded.undoDepth() - 1;
+  const k = recorded.timestampAt(i);
   if (k === undefined) throw new Error('missing jump');
-  const s = t.stamps.of(tape.timestampAt(i - 1) ?? -Infinity, k, tape.idAt?.(i));
+  const s = t.stamps.of(recorded.timestampAt(i - 1) ?? -Infinity, k, recorded.idAt?.(i));
   expect(s.jump).toBe(true);
   expect(s.held).toBe(2 ** -10);
   expect(jumpFrom(s)).toBe(before);

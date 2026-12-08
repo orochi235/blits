@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
+import { nextStamp } from '../src/engine/history/tape/tape.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { TapeMaker } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
@@ -124,4 +125,31 @@ it('drops stamp metadata when a paused bounded tape evicts entries', () => {
   const { made } = m.transport.stamps as unknown as { made: Map<unknown, unknown> };
   expect(m.now).toBe(0);
   expect(made.size).toBe(10);
+});
+
+it('keeps separate first-call stamps on branches at the same host time', () => {
+  const m = mix<{ id: string }, Pose>(K, { history: { ms: 2000, tape } }) as Mixer<
+    { id: string },
+    Pose
+  >;
+  const t = m.transport;
+  m.sync(0);
+  m.sync(100);
+  const fork = m.seq;
+  m.sync(100);
+  const original = m.seq;
+  m.cue({ patch: flat });
+  m.cue({ patch: flat });
+  const recorded = t.tape;
+  if (recorded === undefined) throw new Error('missing tape');
+  const k = recorded.timestampAt(0);
+  if (k === undefined) throw new Error('missing original call');
+  m.seek({ frame: fork });
+  m.cue({ patch: flat });
+  expect(recorded.timestampAt(0)).toBeGreaterThan(k);
+  recorded.goto(0);
+  const branch = recorded.branches().find((b) => b.timestamp === k);
+  if (branch === undefined) throw new Error('missing original branch');
+  recorded.switchBranch(branch.id);
+  expect(nextStamp(t)?.seq).toBe(original);
 });
