@@ -7,9 +7,9 @@
 
 .live .status-row {
   display: grid;
-  grid-template-columns: 1.1rem 5rem 1fr auto;
+  grid-template-columns: 1.1rem minmax(0, 5rem) minmax(min-content, 1fr) auto;
   align-items: center;
-  gap: 0.8rem;
+  gap: clamp(0.35rem, 2vw, 0.8rem);
   font: 500 0.9rem var(--label);
 }
 

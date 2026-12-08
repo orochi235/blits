@@ -109,11 +109,11 @@
 
 .live .inks {
   display: grid;
-  grid-template-columns: auto 6rem 6rem;
+  grid-template-columns: auto repeat(2, minmax(0, 6rem));
   justify-content: center;
   justify-items: center;
   align-items: center;
-  gap: 1rem 1.5rem;
+  gap: 1rem clamp(0.5rem, 4vw, 1.5rem);
   padding: 2rem 1rem;
   font: 500 0.85rem var(--label);
   color: var(--ink);

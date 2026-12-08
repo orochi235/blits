@@ -55,6 +55,97 @@ export async function explainerChecks(browser, base) {
     });
     assert.ok(ratio >= 4.5, `the live badge contrast is ${ratio.toFixed(2)}:1`);
 
+    await visit('engine/');
+    const benchmark = page.getByRole('table').filter({ hasText: 'CPU drawing' });
+    assert.ok(
+      await benchmark.evaluate(
+        (table) =>
+          document.documentElement.scrollWidth === innerWidth &&
+          table.scrollWidth > table.clientWidth &&
+          getComputedStyle(table).overflowX === 'auto',
+      ),
+      'the wide benchmark scrolls within the phone viewport',
+    );
+
+    await visit('channel/');
+    await page
+      .getByRole('heading', { name: 'Two kinds of color' })
+      .locator('xpath=following::figure[contains(@class, "live")][1]')
+      .scrollIntoViewIfNeeded();
+    const swatches = page.locator('.inks');
+    await swatches.waitFor();
+    assert.ok(
+      await swatches.evaluate((grid) => {
+        const stage = grid.closest('.live-stage').getBoundingClientRect();
+        return [...grid.children].every((cell) => {
+          const rect = cell.getBoundingClientRect();
+          return rect.left >= stage.left && rect.right <= stage.right;
+        });
+      }),
+      'ink swatches and labels fit their stage',
+    );
+
+    await visit('examples/retheme/');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
+    const readout = page.locator('.rig-read').filter({ hasText: 'Publish' });
+    await readout.waitFor();
+    assert.ok(
+      await readout.evaluate((el) => {
+        const stage = el.closest('.live-stage').getBoundingClientRect();
+        return (
+          el.scrollWidth <= el.clientWidth + 1 &&
+          el.getBoundingClientRect().left >= stage.left &&
+          el.getBoundingClientRect().right <= stage.right &&
+          getComputedStyle(el).whiteSpace === 'pre-wrap'
+        );
+      }),
+      'the retheme readout wraps inside its stage',
+    );
+
+    await visit('examples/stack-order/');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
+    for (const type of ['a', 'b']) {
+      const chip = page.locator(`.rig-chip-${type}`).first();
+      assert.equal(await style(chip, 'color'), 'rgb(21, 24, 32)');
+    }
+
+    await page.setViewportSize({ width: 280, height: 844 });
+    await visit('guides/status-lights/');
+    const status = page.locator('.status-row').first();
+    await status.getByRole('button', { name: 'Fetch' }).click();
+    assert.ok(
+      await status.evaluate((row) => {
+        const stage = row.closest('.live-stage').getBoundingClientRect();
+        return [row.querySelector('.status-state'), row.querySelector('button')].every((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.left >= stage.left && rect.right <= stage.right;
+        });
+      }),
+      'status text and Fetch both fit at 280 pixels',
+    );
+
+    await page.setViewportSize({ width: 320, height: 844 });
+    await visit('guides/scrubbing/');
+    const slider = page.getByRole('slider', { name: 'Mix time' });
+    await slider.waitFor();
+    await page.waitForFunction(() => {
+      const range = document.querySelector('.scrub-controls input');
+      return Number(range.max) - Number(range.min) > 300;
+    });
+    await slider.press('ArrowLeft');
+    const back = await slider.evaluate((el) => [Number(el.value), Number(el.max)]);
+    await page.waitForTimeout(80);
+    await slider.press('ArrowLeft');
+    const older = await slider.evaluate((el) => [Number(el.value), Number(el.max)]);
+    assert.ok(older[0] < back[0] && older[1] === back[1], 'keyboard steps hold the recorded range');
+    await slider.press('ArrowRight');
+    assert.ok(
+      (await slider.evaluate((el) => Number(el.value))) > older[0],
+      'keyboard scrubbing plays forward too',
+    );
+    await slider.press('End');
+    assert.equal(await slider.evaluate((el) => el.value), await slider.getAttribute('max'));
+
     await page.emulateMedia({ forcedColors: 'active' });
     await visit('guides/scrubbing/');
     const dots = page.locator('.scrub-dot');

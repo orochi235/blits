@@ -81,6 +81,11 @@
   color: #fff;
 }
 
+.live .rig-chip-a,
+.live .rig-chip-b {
+  color: #151820;
+}
+
 .live .rig-chip-a {
   background: #f08a24;
 }
@@ -95,7 +100,9 @@
   margin: 0;
   font: 500 0.8rem var(--mono);
   font-variant-numeric: tabular-nums;
-  white-space: pre;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--ink-soft);
 }
 

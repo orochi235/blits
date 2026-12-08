@@ -74,6 +74,7 @@ a:hover {
 }
 
 .skip:focus {
+  z-index: 2;
   left: 1rem;
   top: 1rem;
   background: var(--paper);
@@ -200,6 +201,11 @@ pre code {
   .page {
     padding: 1.5rem 1rem 4rem;
     border-left: none;
+  }
+  .page > table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
   }
   h1 {
     font-size: 2rem;

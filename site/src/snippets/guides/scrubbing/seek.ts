@@ -18,12 +18,14 @@ const m = mix<Card, CardPose>(CARD, {
   stepMs: 5,
 });
 
-// While the thumb is held the mix isn't synced, so each move seeks it and nothing new is recorded.
+// Keep the recorded range while scrubbing. A drag ends on pointer release; keys keep the
+// range open until focus leaves the slider.
 let held = false;
+let pointer: number | null = null;
 function frame(now: number) {
   if (!held) {
     m.sync(now);
-    scrubber.min = String(Math.max(0, m.now - 10_000));
+    scrubber.min = String(m.horizon);
     scrubber.max = String(m.now);
     scrubber.value = String(m.now);
   }
@@ -31,12 +33,25 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-scrubber.addEventListener('input', () => {
-  held = true;
-  m.seek(Number(scrubber.value));
+scrubber.addEventListener('pointerdown', (event) => {
+  if (event.isPrimary && event.button === 0) pointer = event.pointerId;
 });
-// Letting go leaves the time held out of the clock, and the mix plays on from the thumb.
-scrubber.addEventListener('change', () => {
+scrubber.addEventListener('input', () => {
+  m.seek(Math.max(m.horizon, Number(scrubber.value)));
+  held = true;
+  // Draw the new pose here if the animation loop is paused.
+});
+function resume() {
+  pointer = null;
+  if (!held) return;
   held = false;
   m.rebase();
-});
+}
+function endDrag(event: PointerEvent) {
+  if (event.pointerId === pointer) resume();
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+scrubber.addEventListener('lostpointercapture', endDrag);
+scrubber.addEventListener('blur', resume);
+window.addEventListener('blur', resume);
