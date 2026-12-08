@@ -87,7 +87,8 @@ export function* weighing(
     const { transport, mix, handles, groupHandles } = built;
     const weighed = [...handles, ...groupHandles];
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
-    const columns = Player.columnsFor(subjects.length);
+    const columns = Player.columnsFor(subjects.length, built.colorAxes);
+    const scratch = Player.columnsFor(subjects.length, built.colorAxes);
     let pulled = false;
     yield* frames(
       c,
@@ -95,7 +96,7 @@ export function* weighing(
       (host) => {
         mix.drain();
         transport.sync(host);
-        pulled = tryPull(mix, subjects, columns, columns) === null;
+        pulled = tryPull(mix, subjects, columns, scratch) === null;
       },
       (host) => {
         out.at.push(host);

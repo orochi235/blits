@@ -1,6 +1,6 @@
 import type { Mix } from '@msb235/blits';
 import type { Built } from './compile';
-import { COLOR_AXES, type Mixed } from './kit';
+import { COLOR_AXES, colorAxesOf, type Mixed } from './kit';
 import { messageOf } from './spec';
 import type { Subject } from './stage';
 
@@ -13,12 +13,12 @@ export interface Columns {
   glow: Float64Array;
 }
 
-export function columnsFor(n: number): Columns {
+export function columnsFor(n: number, colorAxes = COLOR_AXES): Columns {
   return {
     offset: new Float64Array(n * 2),
     turn: new Float64Array(n),
     scale: new Float64Array(n),
-    color: new Float64Array(n * COLOR_AXES),
+    color: new Float64Array(n * colorAxes),
     opacity: new Float64Array(n),
     glow: new Float64Array(n),
   };
@@ -31,6 +31,10 @@ export const copied = (p: Mixed): Mixed => ({
   ...(p.color ? { color: [...p.color] } : {}),
 });
 
+const axes = { offset: 2, turn: 1, scale: 1, color: 0, opacity: 1, glow: 1 } as const;
+const keys = Object.keys(axes) as (keyof Columns)[];
+const colors = new WeakMap<Mix<Subject, Mixed>, number>();
+
 /**
  * Pulls `m`'s frame into `out`, and gives what it threw on a value it cannot pull, or null. A mix
  * that throws leaves `out` holding the last frame.
@@ -39,12 +43,32 @@ export function tryPull(
   m: Mix<Subject, Mixed>,
   subjects: readonly Subject[],
   out: Columns,
-  scratch = columnsFor(subjects.length),
+  scratch?: Columns,
 ): string | null {
   try {
-    m.pull(subjects, scratch);
-    if (out !== scratch) {
-      for (const key of Object.keys(out) as (keyof Columns)[]) out[key].set(scratch[key]);
+    let colorAxes = colors.get(m);
+    if (colorAxes === undefined) {
+      colorAxes = colorAxesOf(m.pose().color);
+      colors.set(m, colorAxes);
+    }
+    const n = subjects.length;
+    for (const key of keys) {
+      const needed = n * (key === 'color' ? colorAxes : axes[key]);
+      if (out[key].length < needed)
+        throw new RangeError(
+          `blits: pull's array for ${key} has room for fewer than ${n} subjects`,
+        );
+    }
+    const staged = scratch;
+    const into =
+      staged === undefined ||
+      keys.some((key) => keys.some((other) => staged[key].buffer === out[other].buffer))
+        ? columnsFor(n, colorAxes)
+        : staged;
+    m.pull(subjects, into);
+    for (const key of keys) {
+      const count = n * (key === 'color' ? colorAxes : axes[key]);
+      out[key].set(into[key].subarray(0, count));
     }
     return null;
   } catch (err) {
@@ -82,12 +106,12 @@ export function sampleOf(
     const pose = sample(id, () => copied(solo.probe(subject)));
     if (pose !== undefined) soloPoses.set(id, pose);
   }
+  const full = sample(null, () => copied(mix.probe(subject)));
+  if (full === undefined) return;
   for (const group of [handles, groupHandles])
     for (const [id, handle] of group) {
       const weight = sample(id, () => handle.weightOf(subject));
       if (weight !== undefined) weights.set(id, weight);
     }
-  const full = sample(null, () => copied(mix.probe(subject)));
-  if (full === undefined) return;
   return { full, solos: soloPoses, weights };
 }

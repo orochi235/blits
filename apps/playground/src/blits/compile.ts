@@ -71,7 +71,7 @@ export function compile(
 ): Built {
   const scope = scopeOf(c.levels);
   const base = opts.name ?? (c.title || 'composition');
-  const kit = kitOf(c.rules);
+  const kit = kitOf(c.rules, Math.max(4, c.voices.length));
   const errors: FieldError[] = [];
   const faults = new Map<string, Faults>();
 
