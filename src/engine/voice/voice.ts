@@ -153,6 +153,8 @@ function written(
 }
 
 export interface Ramp {
+  /** A timed fade requested by its handle, whose span refits at the historical clock reading. */
+  authored?: boolean;
   from: number;
   at: number;
   over: number;

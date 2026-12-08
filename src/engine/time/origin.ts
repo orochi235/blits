@@ -1,6 +1,6 @@
 import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backsWith, backWith, type Clock, elapsedWith, rateWith, timeWith } from './clock.js';
+import { type Clock, crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
 export interface Past extends Clock {
@@ -66,14 +66,13 @@ export function pastRunBack<I, O>(voice: Voice<I, O>, elapsed: number): number {
 
 /** Whether the clock has a backward leg before it turns or ends. */
 function canRunBack(clock: Clock): boolean {
-  return backsWith(clock) || (clock.ramp?.from ?? 0) < 0;
+  return clock.rate < 0 || (clock.ramp?.from ?? 0) < 0 || (clock.ramp?.to ?? 0) < 0;
 }
 
 /** A backward crossing on this clock, up to the time it was last read. */
 export function ranBackOn(clock: Clock, elapsed: number, until: number): number {
-  if (!canRunBack(clock) || elapsed > clock.anchorElapsed) return Number.NaN;
-  const t = backWith(clock, elapsed);
-  return t >= clock.anchorNow && t <= until && rateWith(clock, t) <= 0 ? t : Number.NaN;
+  const t = crossingWith(clock, elapsed, -1);
+  return Number.isFinite(t) && t <= until ? t : Number.NaN;
 }
 
 /**
@@ -93,7 +92,7 @@ export function keptEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
 
 function keptLocalEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
   const past = voice.clocks;
-  if (past === null || !(voice.anchorElapsed > elapsed)) return Number.NaN;
+  if (past === null || !(voice.anchorElapsed >= elapsed)) return Number.NaN;
   let at = voice.anchorNow;
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i] as Past;
@@ -215,13 +214,13 @@ function crossing<I, O>(
     const clock = p ?? voice;
     for (const way of [direction, -direction]) {
       if (voice.owner === null && way !== direction) continue;
-      const at = way > 0 ? timeWith(clock, elapsed) : backWith(clock, elapsed);
-      if (!(at >= clock.anchorNow && at <= (p?.until ?? Number.POSITIVE_INFINITY))) continue;
-      if (!(Math.sign(rateWith(clock, at)) === way)) continue;
+      const at = crossingWith(clock, elapsed, way);
+      if (!Number.isFinite(at) || at > (p?.until ?? Number.POSITIVE_INFINITY)) continue;
       if (voice.owner === null) {
         if (at <= now) latest = Math.max(latest, at);
       } else {
-        latest = crossing(voice.owner, ownTimeFor(voice.owner, at), latest, now, direction * way);
+        const up = direction * way;
+        latest = crossing(voice.owner, ownTimeFor(voice.owner, at, up < 0), latest, now, up);
       }
     }
   }
@@ -244,7 +243,7 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
 }
 
 /** The clock a voice ran at local time `t`. */
-function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
+export function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
   if (t < voice.anchorNow && voice.clocks !== null) {
     for (let i = voice.clocks.length - 1; i >= 0; i--) {
       const past = voice.clocks[i] as Past;
@@ -255,7 +254,7 @@ function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
 }
 
 /** Reads the clock an owner ran at mix time `now`, through every owner above it. */
-function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
+export function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now);
   return t >= owner.start
     ? childTimeFor(owner, elapsedWith(clockAt(owner, t), t))
@@ -281,7 +280,7 @@ export function ownedRunBack<I, O>(
   for (;;) {
     const mid = lo + (hi - lo) / 2;
     if (!(mid > lo && mid < hi)) return hi;
-    if (elapsedAt(voice, mid) > elapsed) lo = mid;
+    if (elapsedAt(voice, mid) >= elapsed) lo = mid;
     else hi = mid;
   }
 }

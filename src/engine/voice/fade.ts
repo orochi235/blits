@@ -247,6 +247,7 @@ export function beginFade<I, O>(
     back?: boolean;
     opening?: boolean;
     stays?: boolean;
+    authored?: boolean;
   },
   at?: number,
 ): void {
@@ -284,6 +285,7 @@ export function beginFade<I, O>(
   if (opts.back) voice.out.back = true;
   if (opts.opening) voice.out.opening = true;
   if (opts.stays) voice.out.stays = true;
+  if (opts.authored) voice.out.authored = true;
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
@@ -443,7 +445,7 @@ export function fadeAt<I, O>(
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);
-    beginFade(mix, voice, { over }, from);
+    beginFade(mix, voice, { over, authored: true }, from);
     mix.stir();
     return;
   }
@@ -542,6 +544,6 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     // A child the fit skipped had no time in it, so the rest of the fit stands: fitting again
     // between siblings skipped together would play the ones still to leave.
     else if (span.fitting !== null && span.state !== 'done' && !voice.skipped)
-      refit(mix, span, voice.doneAt);
+      refit(mix, span, voice.doneAt, voice.out?.authored === true);
   }
 }

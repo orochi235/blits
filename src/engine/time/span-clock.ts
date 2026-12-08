@@ -5,7 +5,7 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
-import { MOST } from './origin.js';
+import { clockAt, MOST } from './origin.js';
 import { ownerReading } from './owner.js';
 
 /**
@@ -73,8 +73,8 @@ function take<I, O>(c: Voice<I, O>, e: Earlier): void {
 }
 
 /** A span's own clock at mix time `at`, from 0 while it has not started. */
-export function clockOf<I, O>(span: Voice<I, O>, at: number): number {
-  const t = Number.isNaN(at) ? span.anchorElapsed : readingAt(span, at);
+export function clockOf<I, O>(span: Voice<I, O>, at: number, historical = false): number {
+  const t = Number.isNaN(at) ? span.anchorElapsed : readingAt(span, at, historical);
   return Math.max(0, Number.isFinite(t) ? t : span.anchorElapsed);
 }
 
@@ -84,9 +84,10 @@ export function clockOf<I, O>(span: Voice<I, O>, at: number): number {
  * owner that has started reads on its clock before its start, where a seek of the owner put a time
  * its children left at.
  */
-function readingAt<I, O>(voice: Voice<I, O>, at: number): number {
-  const t = voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at));
+function readingAt<I, O>(voice: Voice<I, O>, at: number, historical: boolean): number {
+  const t =
+    voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at, historical));
   if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !(t >= voice.start)))
     return Number.NEGATIVE_INFINITY;
-  return elapsedWith(voice, t);
+  return elapsedWith(historical ? clockAt(voice, t) : voice, t);
 }

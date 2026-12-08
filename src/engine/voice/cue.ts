@@ -28,6 +28,7 @@ import { type Blend, blendOf } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
+import { startedAt } from '../time/origin.js';
 import { adopt, Holding, ownerPatch, ownerReading, starts, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
@@ -371,7 +372,10 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.cuedSeq = mix.transport.seq;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.now;
-    if (voice.state !== 'pending') voice.begunSeq = mix.transport.seq;
+    if (voice.state !== 'pending') {
+      voice.begunSeq = mix.transport.seq;
+      if (owner !== null && voice.holding !== null) startedAt(voice, mix.now);
+    }
   }
   voice.placing = anchored;
   // A start the host gave by its own clock, where the mix's rate puts it.

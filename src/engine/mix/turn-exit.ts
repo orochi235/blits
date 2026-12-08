@@ -10,7 +10,7 @@ export function exitBeforeTurn<I, O>(
   const r = voice.ramp;
   if (r === null || r.from * r.to >= 0 || voice.holding !== null) return undefined;
   const owner = voice.owner;
-  if (owner !== null && heading(owner, now) <= 0) return undefined;
+  if (owner !== null && heading(owner, now, true) <= 0) return undefined;
   const back = r.from < 0;
   if (
     back

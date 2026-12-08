@@ -318,6 +318,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
     // Kept with its controls, so a seek back to after this puts back the count its records hold.
     voice.note(now, mix.transport.seq, true);
   }
+  if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
   reorigin(mix, voice, now);
   changed(mix, voice);
 }

@@ -46,6 +46,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clock searches find both legs of a reversing ramp and the edge an owner reaches first on a remap plateau. A leaf remap no longer changes its voice's clock direction.
+- Backdated span fades and anchors read the clocks that ran at their marks. Owned fade origins survive compaction before the first probe, and frozen state stops stepping at the correct edge after a pause or keep-state seek.
+
 - Owned fades keep their established origins through clock compaction. Frozen subjects step to crossings on the clocks that ran, including keep-state owner seeks and changes to reverse speed.
 - Reversing owners reach the far edge of a remap plateau first, and rewinding across an owned ramp’s turn preserves the ramp itself.
 - Paged motion stretches retain out-of-order retargets when a history store returns the minimum required records.
