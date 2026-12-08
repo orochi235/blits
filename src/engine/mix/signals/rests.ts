@@ -16,8 +16,8 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   // Asked before the read's context is set up, which a subject probed this frame never needs;
   // linking it changes nothing `restsKey` reads.
   const stamps = this.restStamps;
-  if (stamps !== null) {
-    const since = (stamps.get(subject) ?? Number.NaN) - 2 * this.restsKey();
+  if (stamps !== null && this.restsStamped === this.restsKey()) {
+    const since = (stamps.get(subject) ?? Number.NaN) - 2 * this.restsStamped;
     if (since >= 0) return since === 1;
   }
   const outer = reading.mix;
@@ -51,7 +51,9 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   try {
     const pose = mix.foldWith(subject, scratch, head, laned, true) as Record<string, unknown>;
     const rested = mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
-    mix.restStamps.set(subject, 2 * mix.restsKey() + (rested ? 1 : 0));
+    const key = mix.restsKey();
+    mix.restStamps.set(subject, 2 * key + (rested ? 1 : 0));
+    mix.restsStamped = key;
     return rested;
   } finally {
     mix.restScratch = scratch;

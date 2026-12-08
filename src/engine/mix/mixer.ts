@@ -933,6 +933,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   restStamps: Store<I, number> | null = null;
   /** What a probe's record of rest is good for: moved by a new frame, version, relink, or stir. */
   restsEpoch = 0;
+  /** The `restsEpoch` of the latest stamp: before then, `atRest` has no stamp to look up. */
+  restsStamped = -1;
   restsFrame = Number.NaN;
   restsVersion = Number.NaN;
   restsRelinks = -1;
