@@ -87,7 +87,7 @@ const c: Composition = {
       weight: { code: "slew(level('hover'), { riseMs: 150, fallMs: 500 })" },
       patch: {
         kind: 'fn',
-        period: 2500,
+        period: CYCLE / 10,
         writes: ['color'],
         at: `(() => {\n  const { turnedHex } = (${logoHues.toString()})();\n  return (phase, s) => ({ color: turnedHex(phase * 360 + s.col * 0.015 * 360) });\n})()`,
       },

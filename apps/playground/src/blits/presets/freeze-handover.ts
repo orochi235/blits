@@ -7,6 +7,7 @@ const c: Composition = {
   stage: { kind: 'letters', text: 'blits' },
   length: 5000,
   levels: [],
+  rules: { color: { rule: 'average', type: 'ink' } },
   voices: [
     {
       id: 'rise',

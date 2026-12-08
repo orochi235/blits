@@ -106,7 +106,7 @@ const c: Composition = {
       patch: {
         kind: 'fn',
         period: 1000,
-        writes: ['opacity'],
+        writes: [],
         at: '() => ({})',
         state: '() => ({ pass: -1 })',
         step: '(st, dt, s, set) => {\n  if (set.pass === st.pass) return;\n  st.pass = set.pass;\n  set.send({ pass: set.pass });\n}',
