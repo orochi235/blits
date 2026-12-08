@@ -159,8 +159,8 @@ export function numberChannel({ rule, bounds }: NumberRuleSpec) {
   return RULES[rule](bounds ? { bounds } : undefined);
 }
 
-function colorChannel({ rule, type }: ColorRuleSpec) {
-  const of = rule === 'replace' ? last() : rule === 'average' ? sum() : BLENDS[rule]();
+function colorChannel({ rule, type }: ColorRuleSpec, layers = 4) {
+  const of = rule === 'replace' ? last() : rule === 'average' ? sum() : BLENDS[rule]({ layers });
   return type === 'ink' ? ink(of) : color(of);
 }
 
@@ -178,13 +178,13 @@ export const COLOR_AXES = Math.max(
 );
 
 /** The kit a composition's rules make: each channel the default unless the rules name another. */
-export function kitOf(rules: Partial<Rules> = {}): Kit<Mixed> {
+export function kitOf(rules: Partial<Rules> = {}, colorLayers = 4): Kit<Mixed> {
   const r = { ...DEFAULT_RULES, ...rules };
   return kit<Mixed>({
     offset: vec(2, numberChannel(r.offset)),
     turn: numberChannel(r.turn),
     scale: numberChannel(r.scale),
-    color: colorChannel(r.color),
+    color: colorChannel(r.color, colorLayers),
     opacity: numberChannel(r.opacity),
     glow: numberChannel(r.glow),
   });

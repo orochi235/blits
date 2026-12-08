@@ -60,7 +60,8 @@ export function AimField({ player, id, patch: p, act }: AimFieldProps) {
     const { error, values } = aimOf(p, player.built.scope, player.subjects, src);
     setError(error);
     if (!values) return;
-    act(id, (handle) => {
+    act(id, (handle, _patch, heard) => {
+      if (!heard) return;
       player.subjects.forEach((subject, i) => {
         const value = values[i];
         if (value === undefined) return;

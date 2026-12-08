@@ -17,6 +17,7 @@ const c: Composition = {
   title: 'owner fade',
   stage: { kind: 'letters', text: 'together' },
   length: 3500,
+  rules: { color: { rule: 'average', type: 'ink' } },
   levels: [{ name: 'amount', value: 1, min: 0, max: 1 }],
   groups: [
     {
@@ -35,7 +36,7 @@ const c: Composition = {
     kid({
       id: 'bob',
       hue: 210,
-      stagger: { code: '(s) => s.index * 60' },
+      stagger: { code: '(s) => s.index * 35' },
       patch: {
         kind: 'keys',
         period: 800,

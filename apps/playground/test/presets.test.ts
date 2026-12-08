@@ -305,3 +305,46 @@ it('an around asked for on every read adds one circle to the pointer', () => {
   p.seek(500);
   expect(p.built.pointer.circles).toHaveLength(1);
 });
+
+it('owner fade: the last letter bobs and the tint blends before the fade finishes', () => {
+  const comp = PRESETS.find((x) => x.name === 'owner fade')?.comp;
+  if (!comp) throw new Error('no owner fade');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  const last = subjects[subjects.length - 1] as Subject;
+  p.seek(650);
+  const pose = p.built.mix.probe(last);
+  expect(pose.offset[1]).toBeLessThan(0);
+  const partial = toHex(pose.color, 0x223344);
+  expect(partial).not.toBe(0x223344);
+  expect(partial).not.toBe(0xff9a3c);
+});
+
+it('pointer glow: pointer movement raises a gradual halo and tint at the default slider value', () => {
+  const comp = PRESETS.find((x) => x.name === 'pointer glow')?.comp;
+  if (!comp) throw new Error('no pointer glow');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  const subject = subjects[0] as Subject;
+  p.point(100, 100);
+  for (let i = 0; i < 10; i++) p.sync(p.host + FRAME);
+  expect(p.built.mix.probe(subject).glow).toBe(0);
+  p.point(subject.col, subject.row);
+  for (let i = 0; i < 5; i++) p.sync(p.host + FRAME);
+  const pose = p.built.mix.probe(subject);
+  expect(pose.glow).toBeGreaterThan(0);
+  expect(pose.glow).toBeLessThan(1.5);
+  expect(toHex(pose.color, 0x223344)).not.toBe(0xffe08a);
+  expect(toHex(pose.color, 0x223344)).not.toBe(0x223344);
+});
+
+it('span fit starts the growth pulse at normal dot size', () => {
+  const comp = PRESETS.find((x) => x.name === 'span fit')?.comp;
+  if (!comp) throw new Error('no span fit');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  const subject = subjects[0] as Subject;
+  expect(p.built.mix.probe(subject).scale).toBe(1);
+  p.seek(700);
+  expect(p.built.mix.probe(subject).scale).toBeGreaterThan(1);
+});

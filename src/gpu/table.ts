@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { type RoleKey, roleKey } from '../engine/mix/signals/blend.js';
 import { passAt, phaseAt, phaseBefore, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Col, passBits, ROW } from './columns.js';
@@ -56,7 +57,7 @@ export function voiceTable<I, O>(
   const rows = new Float32Array(Math.max(1, voices.length) * ROW);
   // Offsets go in as u32 bits: an f32 rounds them past 2^24.
   const bits = new Uint32Array(rows.buffer);
-  const roles = new Map<string, number>();
+  const roles = new Map<RoleKey, number>();
   voices.forEach((voice, k) => {
     const slot = slots[k];
     if (slot === undefined) throw new Error('blits: a voice in the GPU table has no slot');
@@ -72,7 +73,7 @@ export function voiceTable<I, O>(
     bits[o + Col.EASE] = slot.ease ?? NONE;
     bits[o + Col.WEIGHTS] = slot.weights ?? NONE;
     const weigh = weighs[k] as Weighs;
-    const role = voice.spec.role;
+    const role = roleKey(voice);
     if (role !== undefined) {
       let r = roles.get(role);
       if (r === undefined) {

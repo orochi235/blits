@@ -3,7 +3,7 @@ import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
-import type { Mixed } from './kit';
+import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
@@ -55,6 +55,7 @@ export class Player {
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
   private readonly scratch: Columns;
+  private readonly soloScratch: Columns;
   // Slider moves outlive a rebuild: a replay plays them at their current value.
   private readonly slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
@@ -81,8 +82,6 @@ export class Player {
     init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
     this.isListed = init?.listed ?? true;
-    this.columns = Player.columnsFor(subjects.length);
-    this.scratch = Player.columnsFor(subjects.length);
     const from = init?.from;
     if (from) {
       this.at = from.at;
@@ -93,6 +92,10 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
+    const colorAxes = Math.max(COLOR_AXES, this.built.colorAxes);
+    this.columns = Player.columnsFor(subjects.length, colorAxes);
+    this.scratch = Player.columnsFor(subjects.length, colorAxes);
+    this.soloScratch = Player.columnsFor(subjects.length, colorAxes);
     if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
@@ -447,7 +450,7 @@ export class Player {
     const { mix, solos } = this.built;
     const blamed = new Set<string>();
     for (const [id, solo] of solos) {
-      const error = tryPull(solo, this.subjects, this.scratch, this.scratch);
+      const error = tryPull(solo, this.subjects, this.soloScratch, this.scratch);
       if (error === null) continue;
       this.report(id, error);
       blamed.add(error);

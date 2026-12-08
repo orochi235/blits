@@ -1,3 +1,4 @@
+import { roleKey } from '../engine/mix/signals/blend.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Built } from './compile.js';
 import type { Runner } from './runner.js';
@@ -63,7 +64,7 @@ export function standIn<I>(
   const run: Runner[] = [];
   const gives = (v: Voice<I, unknown>) =>
     (v.patch.writes as readonly string[]).some((name) => folds.has(name));
-  const roles = new Set(voices.filter(gives).map((v) => v.spec.role));
+  const roles = new Set(voices.filter(gives).map((v) => roleKey(v)));
   voices.forEach((v, k) => {
     if (gives(v)) {
       out.push(v);
@@ -71,7 +72,7 @@ export function standIn<I>(
       return;
     }
     hosted.delete(v);
-    const role = v.spec.role;
+    const role = roleKey(v);
     if (role !== undefined && roles.has(role)) {
       out.push(v);
       run.push(ROLE_PLACEHOLDER);
