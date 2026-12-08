@@ -20,7 +20,7 @@ export class Numbers<I> {
   // Room for one: an empty array written at 0 reserves 17, and most patches number one subject.
   private readonly refs: (I | WeakRef<object> | typeof unit | undefined)[] = [undefined];
   /**
-   * Made at the second object numbered, when the first is registered too: a motion patch per voice
+   * Made when an object has company, when the first is registered too: a motion patch per voice
    * holds a `Numbers`, mostly for one subject, whose collection frees nothing worth a registry.
    * Registered with no unregister token, which costs a token table entry each (about 0.17 µs a
    * subject at 1M): a cell outlives its number's release, so a collection is acted on only where
@@ -48,25 +48,28 @@ export class Numbers<I> {
 
   take(subject: I): number {
     const slot = this.free?.pop() ?? this.next++;
+    const object = typeof subject === 'object' && subject !== null ? subject : null;
+    const ref = object === null ? (subject === undefined ? unit : subject) : new WeakRef(object);
+    this.refs[slot] = ref;
     let dead = -1;
-    if (typeof subject === 'object' && subject !== null) {
-      const ref = new WeakRef(subject as object);
-      this.refs[slot] = ref;
-      if (this.registry === null) {
-        if (this.lone === null) {
-          this.lone = ref;
+    if (this.registry === null) {
+      if (this.lone === null) {
+        if (object === null) return slot;
+        if (this.next - (this.free?.length ?? 0) === 1) {
+          this.lone = ref as WeakRef<object>;
           this.loneSlot = slot;
           return slot;
         }
-        this.registry = this.createRegistry();
+      }
+      this.registry = this.createRegistry();
+      if (this.lone !== null) {
         const first = this.lone.deref();
-        if (first !== undefined) this.registry.register(first, this.loneSlot);
-        // Collected with no registry to hear of it: released here, once this subject is numbered.
-        else dead = this.loneSlot;
+        if (first === undefined) dead = this.loneSlot;
+        else this.registry.register(first, this.loneSlot);
         this.lone = null;
       }
-      this.registry.register(subject as object, slot);
-    } else this.refs[slot] = subject === undefined ? unit : subject;
+    }
+    if (object !== null) this.registry.register(object, slot);
     if (dead >= 0) this.release(dead);
     return slot;
   }

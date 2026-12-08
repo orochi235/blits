@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cues use the subjects their iterable yields, including sparse arrays and custom iterators. Mixes release collected object subjects even when the rest of their subjects are primitive keys.
+
 - Paged state stays with the correct subject life when the subject is dropped and probed again in the same frame.
 
 - Restoring paged history skips collected object subjects instead of reviving them as their storage keys.
