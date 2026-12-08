@@ -174,7 +174,7 @@ it('previews stagger delays with the same level overrides the player replays', (
     expect(grid(player.moved)?.grid?.values).toEqual([0, 30, 60]);
     expect(grid(player.moved)?.params).toContainEqual(['spread', '0 ms–60 ms']);
   } finally {
-    player.close();
+    player.list(false);
   }
 });
 
