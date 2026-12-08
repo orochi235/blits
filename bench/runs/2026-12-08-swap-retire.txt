@@ -1,0 +1,191 @@
+# onto do --quiet --max-cores 1: FRAMES=1500 bench/bisect.sh 7eac013f 94aa0604 swap:10000:1 3
+  waiting for room
+teitou  chosen: 13.0 cores free, 38.3G available (env: 5 past runs, worst 2.3 cores / 1.3G)
+  msb-uai  scored 4.34 against teitou's 4.84
+  studio   scored 3.69 against teitou's 4.84
+  keiei    scored 0.46 against teitou's 4.84
+  orochi   refuses rotation
+  fleet    40.3 cores spare: 42.3 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 2 core-min (2.3 cores for 50s), displaces 0 core-min of other work
+  base   94aa0604
+  delta  9 file(s), 0 deleted
+  updated blits-wt2 on teitou at 94aa0604 + 9 uncommitted file(s)
+  loaded 2.3s: sync blits check 0.9s, sync blits apply 0.8s, sync blits diff 0.1s, start 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    b62aad66 on teitou
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good 7eac013f: 2.206 ms
+onto: progress 1/10
+bad 94aa0604: 6.155 ms
+onto: progress 2/10
+threshold 4.1805 ms (swap:10000:1, median of 3)
+a66a88de record scour fix 143 on apps.playground.widgets.ExprInput: 2.541 ms, good
+onto: progress 3/10
+4c5ec2d6 record scour fix 168 on apps.playground.blits.compile: 5.341 ms, bad
+onto: progress 4/10
+d777df06 rule fixed on scour core.subject D4: 6.116 ms, bad
+onto: progress 5/10
+f217919f Merge branch 'scour144-group-b1' into batch/2026-12-08-scour144: 5.774 ms, bad
+onto: progress 6/10
+66444f90 rule fixed on scour apps.stress.scenarios.rig D1: 2.736 ms, good
+onto: progress 7/10
+0d33131f rule fixed on scour core.lanes.qualify D2: 2.548 ms, good
+onto: progress 8/10
+bd543b29 record scour fix 148 on core.lanes.pull.layout: 6.209 ms, bad
+onto: progress 9/10
+cb3f3062 Merge branch 'scour148-group-b1' into batch/2026-12-08-scour148: 6.419 ms, bad
+onto: progress 10/10
+first slow: cb3f3062 2026-12-07 23:02:30 -0500 Merge branch 'scour148-group-b1' into batch/2026-12-08-scour148
+a merge: bisect its branch with bench/bisect.sh 0d33131f55 c53de9e628 'swap:10000:1'
+# bench/bisect.sh 0d33131f c53de9e6 swap:10000:1 3: the scour148 branch merged at cb3f3062
+  waiting for room
+teitou  chosen: 14.4 cores free, 37.8G available (env: 5 past runs, worst 1.2 cores / 1.5G)
+  msb-uai  scored 7.89 against teitou's 10.54
+  studio   scored 6.11 against teitou's 10.54
+  keiei    scored 0.76 against teitou's 10.54
+  orochi   refuses rotation
+  fleet    38.0 cores spare: 40.0 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 24 core-min (1.2 cores for 20m), displaces 0 core-min of other work
+  base   94aa0604
+  delta  10 file(s), 0 deleted
+  updated blits-wt1 on teitou at 94aa0604 + 10 uncommitted file(s)
+  loaded 2.4s: sync blits apply 0.8s, sync blits check 0.6s, start 0.4s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    a9d30796 on teitou
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good 0d33131f: 2.250 ms
+onto: progress 1/5
+bad c53de9e6: 4.619 ms
+onto: progress 2/5
+threshold 3.4345 ms (swap:10000:1, median of 3)
+c8429381 cover pull reentrancy, overlapping getters, and subject trail order: 4.306 ms, bad
+onto: progress 3/5
+7f32f296 keep pull rows and retained poses stable across overlapping or nested reads: 2.160 ms, good
+onto: progress 4/5
+1acf0324 recheck lane writers and refresh bounds when their inputs change: 4.279 ms, bad
+onto: progress 5/5
+first slow: 1acf0324 2026-12-07 22:53:58 -0500 recheck lane writers and refresh bounds when their inputs change
+  waiting for room
+teitou  chosen: 15.7 cores free, 37.6G available (env: 5 past runs, worst 1.2 cores / 1.3G)
+  msb-uai  scored 8.30 against teitou's 11.46
+  studio   scored 7.23 against teitou's 11.46
+  keiei    scored 0.47 against teitou's 11.46
+  orochi   refuses rotation
+  fleet    39.7 cores spare: 41.7 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 6 core-min (1.2 cores for 4m), displaces 0 core-min of other work
+  base   94aa0604
+  delta  11 file(s), 0 deleted
+  sent   1 new file(s), 10 already there
+  updated blits-wt1 on teitou at 94aa0604 + 11 uncommitted file(s)
+  loaded 2.2s: sync blits check 0.9s, sync blits apply 0.8s, sync blits diff 0.1s, start 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    ddf6edb4 on teitou
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built base
+built noRetired
+src/engine/lanes/off.ts(69,40): error TS2304: Cannot find name 'at'.
+!! noMarkBounds does not build
+base            1/1  swap       N= 10000 V=1     4.286 ms/frame    429 ns/subject·voice  p50    4.196  p99    6.749  worst   11.253  first    50.6 ms  gc  475  140.1 ms   10560.3 kB/frame
+noRetired       1/1  swap       N= 10000 V=1     2.053 ms/frame    205 ns/subject·voice  p50    2.005  p99    3.061  worst    7.882  first    55.4 ms  gc   88   38.0 ms    2262.4 kB/frame
+noMarkBounds    1/1  swap       N= 10000 V=1     4.269 ms/frame    427 ns/subject·voice  p50    4.144  p99    6.908  worst   11.055  first    54.2 ms  gc  476  139.0 ms   10581.1 kB/frame
+base            1/1  swap       N= 10000 V=1     4.311 ms/frame    431 ns/subject·voice  p50    4.193  p99    7.606  worst   11.418  first    53.5 ms  gc  477  161.0 ms   10590.2 kB/frame
+noRetired       1/1  swap       N= 10000 V=1     2.064 ms/frame    206 ns/subject·voice  p50    1.988  p99    3.157  worst    7.930  first    53.8 ms  gc   88   34.7 ms    2260.1 kB/frame
+noMarkBounds    1/1  swap       N= 10000 V=1     4.180 ms/frame    418 ns/subject·voice  p50    4.076  p99    6.629  worst   11.446  first    52.1 ms  gc  478  139.8 ms   10584.4 kB/frame
+base            1/1  swap       N= 10000 V=1     4.208 ms/frame    421 ns/subject·voice  p50    4.121  p99    6.485  worst   10.437  first    51.6 ms  gc  477  133.3 ms   10591.1 kB/frame
+noRetired       1/1  swap       N= 10000 V=1     2.061 ms/frame    206 ns/subject·voice  p50    1.998  p99    3.198  worst    7.784  first    51.8 ms  gc   88   33.8 ms    2259.9 kB/frame
+noMarkBounds    1/1  swap       N= 10000 V=1     4.128 ms/frame    413 ns/subject·voice  p50    3.981  p99    6.361  worst   11.422  first    56.5 ms  gc  476  140.8 ms   10584.7 kB/frame
+  waiting for room
+teitou  chosen: 15.8 cores free, 37.4G available (env: 5 past runs, worst 1.2 cores / 1.3G)
+  msb-uai  scored 8.85 against teitou's 11.51
+  studio   scored 6.15 against teitou's 11.51
+  keiei    scored 0.75 against teitou's 11.51
+  orochi   refuses rotation
+  fleet    40.9 cores spare: 42.9 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 4 core-min (1.2 cores for 3m), displaces 0 core-min of other work
+  base   94aa0604
+  delta  11 file(s), 0 deleted
+  sent   1 new file(s), 10 already there
+  updated blits-wt1 on teitou at 94aa0604 + 11 uncommitted file(s)
+  loaded 2.2s: sync blits apply 0.9s, sync blits check 0.6s, start 0.2s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    ac1ec902 on teitou
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built base
+built loopOnly
+base            1/1  swap       N= 10000 V=1     4.378 ms/frame    438 ns/subject·voice  p50    4.201  p99    7.269  worst   13.638  first    57.8 ms  gc  476  146.7 ms   10603.0 kB/frame
+loopOnly        1/1  swap       N= 10000 V=1     2.140 ms/frame    214 ns/subject·voice  p50    2.105  p99    3.236  worst    7.719  first    51.7 ms  gc   88   38.3 ms    2262.6 kB/frame
+base            1/1  swap       N= 10000 V=1     4.286 ms/frame    429 ns/subject·voice  p50    4.132  p99    6.783  worst   10.660  first    57.5 ms  gc  474  130.8 ms   10567.9 kB/frame
+loopOnly        1/1  swap       N= 10000 V=1     2.096 ms/frame    210 ns/subject·voice  p50    2.028  p99    3.209  worst    7.670  first    56.8 ms  gc   88   34.1 ms    2261.4 kB/frame
+base            1/1  swap       N= 10000 V=1     4.275 ms/frame    428 ns/subject·voice  p50    4.144  p99    6.770  worst   10.448  first    56.9 ms  gc  476  145.3 ms   10588.0 kB/frame
+loopOnly        1/1  swap       N= 10000 V=1     2.172 ms/frame    217 ns/subject·voice  p50    2.145  p99    3.331  worst    7.658  first    49.9 ms  gc   88   34.8 ms    2261.8 kB/frame
+  waiting for room
+msb-uai  chosen: 11.5 cores free, 15.1G available (env: 5 past runs, worst 1.2 cores / 1.3G)
+  studio   scored 6.19 against msb-uai's 8.16
+  teitou   scored 0.00 against msb-uai's 8.16
+  keiei    did not answer: Get "https://keiei.local:7423/v1/caps": context …
+  orochi   refuses rotation
+  fleet    36.0 cores spare: 38.0 free on 4 nodes, 2 held back for quick jobs
+  cost     up to 4 core-min (1.2 cores for 3m), displaces 0 core-min of other work
+  base   94aa0604
+  delta  11 file(s), 0 deleted
+  sent   1 new file(s), 10 already there
+  updated blits-wt1 on msb-uai at 94aa0604 + 11 uncommitted file(s)
+  loaded 2.4s: sync blits apply 0.9s, sync blits check 0.8s, start 0.1s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    52902d6d on msb-uai
+
+onto: perf-back-tick is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built head
+built dirty
+== round 1/3 head
+ 1/1  swap       N= 10000 V=1     5.492 ms/frame    549 ns/subject·voice  p50    5.221  p99    9.001  worst   16.004  first    71.1 ms  gc  450  176.6 ms    9832.3 kB/frame
+== round 1/3 head
+ 1/1  swapkeys   N= 10000 V=1     4.518 ms/frame    452 ns/subject·voice  p50    4.284  p99    7.428  worst   16.248  first    60.9 ms  gc  419  166.5 ms    8919.5 kB/frame
+== round 1/3 head
+ 1/1  churn      N= 10000 V=1     1.445 ms/frame    145 ns/subject·voice  p50    1.414  p99    1.858  worst    3.147  first    56.3 ms  gc    2    2.4 ms      38.2 kB/frame
+== round 1/3 head
+ 1/1  turnover   N= 10000 V=1     1.633 ms/frame    163 ns/subject·voice  p50    1.606  p99    2.293  worst    3.662  first    61.3 ms  gc    7    3.8 ms     153.2 kB/frame
+== round 1/3 dirty
+ 1/1  swap       N= 10000 V=1     2.843 ms/frame    284 ns/subject·voice  p50    2.733  p99    4.138  worst   11.263  first    66.4 ms  gc   81   60.5 ms    2086.4 kB/frame
+== round 1/3 dirty
+ 1/1  swapkeys   N= 10000 V=1     1.937 ms/frame    194 ns/subject·voice  p50    1.909  p99    2.390  worst    4.645  first    63.8 ms  gc   52   12.1 ms    1128.9 kB/frame
+== round 1/3 dirty
+ 1/1  churn      N= 10000 V=1     1.519 ms/frame    152 ns/subject·voice  p50    1.453  p99    1.919  worst    3.181  first    55.2 ms  gc    2    2.4 ms      28.7 kB/frame
+== round 1/3 dirty
+ 1/1  turnover   N= 10000 V=1     1.555 ms/frame    156 ns/subject·voice  p50    1.498  p99    2.158  worst    3.510  first    54.5 ms  gc    7    4.9 ms     142.7 kB/frame
+== round 2/3 dirty
+ 1/1  swap       N= 10000 V=1     2.920 ms/frame    292 ns/subject·voice  p50    2.821  p99    4.646  worst   12.638  first    66.6 ms  gc   88   48.2 ms    2253.5 kB/frame
+== round 2/3 dirty
+ 1/1  swapkeys   N= 10000 V=1     2.011 ms/frame    201 ns/subject·voice  p50    1.933  p99    2.780  worst    5.120  first    58.5 ms  gc   51   13.4 ms    1129.8 kB/frame
+== round 2/3 dirty
+ 1/1  churn      N= 10000 V=1     1.471 ms/frame    147 ns/subject·voice  p50    1.434  p99    1.821  worst    2.929  first    57.0 ms  gc    2    2.3 ms      28.4 kB/frame
+== round 2/3 dirty
+ 1/1  turnover   N= 10000 V=1     1.622 ms/frame    162 ns/subject·voice  p50    1.613  p99    2.255  worst    4.057  first    54.8 ms  gc    6    4.3 ms     144.2 kB/frame
+== round 2/3 head
+ 1/1  swap       N= 10000 V=1     5.586 ms/frame    559 ns/subject·voice  p50    5.329  p99    8.898  worst   14.192  first    65.0 ms  gc  481  192.7 ms   10657.5 kB/frame
+== round 2/3 head
+ 1/1  swapkeys   N= 10000 V=1     4.371 ms/frame    437 ns/subject·voice  p50    4.150  p99    6.982  worst   11.814  first    59.7 ms  gc  417  149.1 ms    8893.5 kB/frame
+== round 2/3 head
+ 1/1  churn      N= 10000 V=1     1.455 ms/frame    146 ns/subject·voice  p50    1.420  p99    1.899  worst    3.030  first    55.5 ms  gc    2    2.3 ms      37.7 kB/frame
+== round 2/3 head
+ 1/1  turnover   N= 10000 V=1     1.632 ms/frame    163 ns/subject·voice  p50    1.563  p99    2.351  worst    3.635  first    63.4 ms  gc   16   14.7 ms     153.7 kB/frame
+== round 3/3 head
+ 1/1  swap       N= 10000 V=1     5.539 ms/frame    554 ns/subject·voice  p50    5.283  p99    9.275  worst   15.558  first    71.8 ms  gc  477  180.2 ms   10618.2 kB/frame
+== round 3/3 head
+ 1/1  swapkeys   N= 10000 V=1     4.479 ms/frame    448 ns/subject·voice  p50    4.255  p99    7.035  worst   13.028  first    57.3 ms  gc  416  150.2 ms    8904.6 kB/frame
+== round 3/3 head
+ 1/1  churn      N= 10000 V=1     1.458 ms/frame    146 ns/subject·voice  p50    1.444  p99    1.854  worst    3.014  first    58.5 ms  gc    2    1.8 ms      37.9 kB/frame
+== round 3/3 head
+ 1/1  turnover   N= 10000 V=1     1.597 ms/frame    160 ns/subject·voice  p50    1.521  p99    2.138  worst    5.178  first    71.2 ms  gc    6    5.4 ms     148.7 kB/frame
+== round 3/3 dirty
+ 1/1  swap       N= 10000 V=1     2.831 ms/frame    283 ns/subject·voice  p50    2.694  p99    4.505  worst    6.416  first    68.0 ms  gc   88   39.2 ms    2254.9 kB/frame
+== round 3/3 dirty
+ 1/1  swapkeys   N= 10000 V=1     2.023 ms/frame    202 ns/subject·voice  p50    1.966  p99    2.904  worst    4.928  first    59.9 ms  gc   51   13.1 ms    1130.8 kB/frame
+== round 3/3 dirty
+ 1/1  churn      N= 10000 V=1     1.483 ms/frame    148 ns/subject·voice  p50    1.443  p99    1.898  worst    3.593  first    56.3 ms  gc    2    2.2 ms      26.2 kB/frame
+== round 3/3 dirty
+ 1/1  turnover   N= 10000 V=1     1.610 ms/frame    161 ns/subject·voice  p50    1.558  p99    2.174  worst    4.152  first    66.8 ms  gc    7    5.1 ms     144.7 kB/frame

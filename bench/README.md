@@ -232,6 +232,26 @@ repeat fill is not shown to be the cost. `glowc` and `glowkeys` read slower on l
 3.0 ms, 2026-10-21) though nothing in them runs on a lane, since the flicker still shares one
 record that every read points at its subject and back.
 
+## Regressions since v1.8.2 (2026-12-08)
+
+Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart with
+`variants.sh` (one build per perl substitution: `runs/2026-12-08-*`).
+
+- **`Object.hasOwn` on every delta read** (`7b7043bd`, a defect fix: a channel named `toString`
+  must not read `Object.prototype.toString`) cost `fn` 1000×3 0.245 → 0.285 ms. `inherited` in
+  `src/engine/fold/blank.ts` now asks `hasOwn` only for a function or `Object.prototype` read from
+  a plain delta, with the prototype checked once a delta. A helper that also did the read was
+  slower than `hasOwn`: each read site needs its own property cache. Checking
+  `delta.constructor === Object` instead of the prototype read 10% faster again, but would read a
+  field an `Object.create(plain)` delta inherits.
+- **A full `qualify` every frame a voice is replaced** (`1acf0324`): `retiredWriters` counted only
+  laned voices as keeping a channel, not the replacement joining in the same touch. `swap` 5.5 →
+  2.8 ms, `swapkeys` 4.5 → 2.0, 10.7 → 2.3 MB a frame.
+- **`back` allocates 700 kB a frame more since `0eff383f`** computing each step's `elapsed` and
+  `pass`; skipping that computation gives it all back, and 30% of the row's time. Not the call
+  boundaries (TurboFan inlines all of it), not Maglev, not the inlining budget, not the stores
+  (writing 0 saves nothing). Open in `docs/TODO.md` Speed.
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,
