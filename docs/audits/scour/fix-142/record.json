@@ -1,0 +1,176 @@
+{
+ "run": 142,
+ "area": "apps.playground.widgets.CodePane",
+ "commit": "249b09697fbcce1726aa3068e0c9a26351890738",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:09:57.570Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "249b09697fbcce1726aa3068e0c9a26351890738",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/CodePane/CodePane.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ee41735f82 (guided)",
+     "sha": "ee41735f82"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour142-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 12,
+     "total": 12
+    },
+    "tip": "20635b33e7ef69bab75244f290454eeba223e94a"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 21.3334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 142,
+   "area": "apps.playground.widgets.CodePane"
+  },
+  {
+   "run": 143,
+   "area": "apps.playground.widgets.ExprInput"
+  }
+ ],
+ "groupFiles": [
+  "apps/playground/src/widgets/CodePane/CodePane.tsx",
+  "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
+  "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx",
+  "apps/playground/src/app/AnchorRow.tsx",
+  "apps/playground/src/app/SpecFields.tsx",
+  "apps/playground/src/widgets/draft.ts"
+ ],
+ "stopped": true,
+ "relanded": "2026-12-08T03:31:17.764Z"
+}
