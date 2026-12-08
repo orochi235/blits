@@ -74,7 +74,7 @@ export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: 
 export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
-  const own = ownTimeFor(owner, t);
+  const own = ownTimeFor(owner, t, owner.backs);
   const up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
   return owner.owner === null ? up : mixTime(owner.owner, up);
 }
@@ -159,7 +159,8 @@ export function ownWeight<I, O>(
   base: (owner: Voice<I, O>) => number,
 ): number {
   const b = typeof owner.spec.weight === 'function' ? base(owner) * owner.weight : owner.weight;
-  return clampWeight(b * voiceEnvelope(owner, reduced, now, shownFrom(owner, startedAt(owner))));
+  const start = startedAt(owner, now);
+  return clampWeight(b * voiceEnvelope(owner, reduced, now, shownFrom(owner, start, start)));
 }
 
 /** What every owner above a voice multiplies into its weight. */

@@ -83,8 +83,17 @@ export function ranBackOn(clock: Clock, elapsed: number, until: number): number 
  * which step as though this clock had always run, and where its past clocks no longer say.
  */
 export function keptEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
+  const t = keptLocalEnd(voice, elapsed);
+  const owner = voice.owner;
+  if (owner === null) return t;
+  const own = ownTimeFor(owner, Number.isNaN(t) ? timeWith(voice, elapsed) : t);
+  const kept = keptEnd(owner, own);
+  return Number.isNaN(kept) && !Number.isNaN(t) ? origin(owner, own, true, false) : kept;
+}
+
+function keptLocalEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
   const past = voice.clocks;
-  if (past === null || voice.owner !== null || !(voice.anchorElapsed > elapsed)) return Number.NaN;
+  if (past === null || !(voice.anchorElapsed > elapsed)) return Number.NaN;
   let at = voice.anchorNow;
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i] as Past;
@@ -234,21 +243,28 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
   return childTimeFor(owner, elapsedWith(owner, t));
 }
 
-/** Reads the clock an owner ran when a child was cued. */
-function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
-  const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now);
-  if (t < owner.start) return Number.NEGATIVE_INFINITY;
-  let clock: Clock = owner;
-  if (t < owner.anchorNow && owner.clocks !== null) {
-    for (let i = owner.clocks.length - 1; i >= 0; i--) {
-      const past = owner.clocks[i] as Past;
-      if (t >= past.anchorNow && t <= past.until) {
-        clock = past;
-        break;
-      }
+/** The clock a voice ran at local time `t`. */
+function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
+  if (t < voice.anchorNow && voice.clocks !== null) {
+    for (let i = voice.clocks.length - 1; i >= 0; i--) {
+      const past = voice.clocks[i] as Past;
+      if (t >= past.anchorNow && t <= past.until) return past;
     }
   }
-  return childTimeFor(owner, elapsedWith(clock, t));
+  return voice;
+}
+
+/** Reads the clock an owner ran at mix time `now`, through every owner above it. */
+function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
+  const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now);
+  return t >= owner.start
+    ? childTimeFor(owner, elapsedWith(clockAt(owner, t), t))
+    : Number.NEGATIVE_INFINITY;
+}
+
+function elapsedAt<I, O>(voice: Voice<I, O>, now: number): number {
+  const t = voice.owner === null ? now : ownerReadingAt(voice.owner, now);
+  return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(clockAt(voice, t), t);
 }
 
 /** Finds the mix-time crossing on a clock that ran through an owner's clock. */
@@ -258,24 +274,54 @@ export function ownedRunBack<I, O>(
   from: number,
   now: number,
 ): number {
-  if (!(from < now && voice.elapsedAt(from) >= elapsed && voice.elapsedAt(now) <= elapsed))
+  if (!(from < now && elapsedAt(voice, from) >= elapsed && elapsedAt(voice, now) <= elapsed))
     return Number.NaN;
   let lo = from;
   let hi = now;
   for (;;) {
     const mid = lo + (hi - lo) / 2;
     if (!(mid > lo && mid < hi)) return hi;
-    if (voice.elapsedAt(mid) > elapsed) lo = mid;
+    if (elapsedAt(voice, mid) > elapsed) lo = mid;
     else hi = mid;
   }
 }
 
+interface Start {
+  local: number;
+  at: number;
+  rebuilds: number[];
+}
+
+const started = new WeakMap<object, Start>();
+
+/** A mix seek puts the voice back on a different set of clocks. */
+export function forgetStart(voice: object): void {
+  started.delete(voice);
+}
+
 /** The mix time a voice started, or will by its owners' controls now: where its clock read 0. */
-export function startedAt<I, O>(voice: Voice<I, O>): number {
+export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   const owner = voice.owner;
   if (owner === null) return voice.start;
+  const had = started.get(voice);
+  if (had?.local === voice.start && had.at <= now) {
+    let o: Voice<I, O> | null = owner;
+    let i = 0;
+    while (o !== null && o.rebuilds === had.rebuilds[i]) {
+      o = o.owner;
+      i++;
+    }
+    if (o === null && i === had.rebuilds.length) return had.at;
+  }
   const t = origin(owner, ownTimeFor(owner, voice.start), false, false);
   // An owner standing still reads the child's start at every mix time since it stopped; the child
   // started no earlier than its cue, so its fade in counts from there.
-  return t < voice.cuedAt && ownerReadingAt(owner, voice.cuedAt) === voice.start ? voice.cuedAt : t;
+  const at =
+    t < voice.cuedAt && ownerReadingAt(owner, voice.cuedAt) === voice.start ? voice.cuedAt : t;
+  if (Number.isFinite(at) && at <= now) {
+    const rebuilds: number[] = [];
+    for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) rebuilds.push(o.rebuilds);
+    started.set(voice, { local: voice.start, at, rebuilds });
+  }
+  return at;
 }

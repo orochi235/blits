@@ -22,6 +22,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Owned fades keep their established origins through clock compaction. Frozen subjects step to crossings on the clocks that ran, including keep-state owner seeks and changes to reverse speed.
+- Reversing owners reach the far edge of a remap plateau first, and rewinding across an owned ramp’s turn preserves the ramp itself.
+- Paged motion stretches retain out-of-order retargets when a history store returns the minimum required records.
+
 - A show cue that has started keeps the duration set by `length` when its start anchor moves.
 
 - GPU shader fields refresh after `mix.touch`. A stand-in that cannot host its voices leaves pending motion changes for the next fold.

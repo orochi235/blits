@@ -290,9 +290,9 @@ export function keyed<I, O>(
 
 /** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
 function endFor<I, O>(voice: Voice<I, O>, end: number, now: number, stepped: number): number {
-  if (voice.owner !== null) return endOrigin(voice, end, now, stepped);
   const kept = keptEnd(voice, end);
-  return Number.isNaN(kept) ? voice.timeAt(end) : kept;
+  if (voice.owner === null) return Number.isNaN(kept) ? voice.timeAt(end) : kept;
+  return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
 }
 
 /** How many whole intervals of `tick` a subject's step grid holds by mix time `to`. */

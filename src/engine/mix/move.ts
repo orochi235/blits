@@ -10,7 +10,7 @@ import { elapsedWith, riseEnd } from '../time/clock.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
-import { unfit } from '../time/span-clock.js';
+import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { bookedFrom, landAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
@@ -268,7 +268,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       mix,
       voice,
       { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver },
-      Math.max(startedAt(voice), voice.outAt),
+      Math.max(startedAt(voice, now), voice.outAt),
     );
   if (voice.state !== 'pending') {
     if (voice.turns) turn(mix, voice, now);
@@ -476,6 +476,11 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const r = voice.ramp as NonNullable<Voice<I, O>['ramp']>;
   const at = voice.anchorNow + (r.over * r.from) / (r.from - r.to);
   if ((voice.owner === null ? now : ownerReading(voice.owner, now)) < at) return;
+  if (voice.owner !== null) {
+    const later = voice.later;
+    replacing(voice);
+    voice.later = later;
+  }
   leaveClock(voice, at);
   voice.anchorElapsed = elapsedWith(voice, at);
   voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };

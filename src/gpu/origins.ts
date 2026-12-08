@@ -11,7 +11,7 @@ export class Origins {
     private readonly mix: Mixer<unknown, unknown>,
     private readonly voice: Voice<unknown, unknown>,
   ) {
-    this.start = startedAt(voice);
+    this.start = startedAt(voice, mix.now);
   }
 
   since(delay: number): number {
