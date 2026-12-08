@@ -1,5 +1,6 @@
 import type { Sought } from '../../../types/mix.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { dozing } from '../../time/transport/doze.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { calling, deferHeldCall, record } from './tape.js';
@@ -59,6 +60,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
   const was = calling.has(transport);
   const from = transport.nextId;
+  const sleeping = transport.tape === undefined || was ? [] : transport.members.filter(dozing);
   // Hushed, so an onWake listener runs once the call is taped, and what it does is taped apart.
   transport.hushed++;
   try {
@@ -68,7 +70,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
     } finally {
       if (!was) calling.delete(transport);
       // What `fn` made before it threw is kept, so it is made again too.
-      recordCall(this, label, fn, from, transport.nextId);
+      recordCall(this, label, fn, from, transport.nextId, sleeping);
     }
   } finally {
     transport.unhush();
@@ -81,26 +83,35 @@ function recordCall<I, O>(
   fn: () => void,
   from: number,
   to: number,
+  sleeping: readonly Mixer<unknown, unknown>[],
 ): void {
   const transport = mix.transport;
-  record(mix, label, (stage) => {
-    // A read ahead holds copies of the mixes, and nothing of what `fn` changes.
-    if (stage.mix(mix) !== mix) return;
-    // What `fn` cues takes the numbers it took the first time, so it sorts among later cues, which
-    // the tape makes again with theirs, as it did then.
-    const top = transport.nextId;
-    transport.nextId = to > from ? from : top;
-    transport.idsTo = to;
-    transport.idsTop = top;
-    try {
-      fn();
-    } catch (err) {
-      // Made again, it throws to no host call: the seek or sync playing it goes on.
-      throwLater(err);
-    } finally {
-      transport.nextId = Math.max(top, transport.nextId);
-      transport.idsTo = Number.NaN;
-      transport.idsTop = Number.NaN;
-    }
-  });
+  record(
+    mix,
+    label,
+    (stage) => {
+      // A read ahead holds copies of the mixes, and nothing of what `fn` changes.
+      if (stage.mix(mix) !== mix) return;
+      // What `fn` cues takes the numbers it took the first time, so it sorts among later cues, which
+      // the tape makes again with theirs, as it did then.
+      const top = transport.nextId;
+      transport.nextId = to > from ? from : top;
+      transport.idsTo = to;
+      transport.idsTop = top;
+      calling.add(transport);
+      try {
+        fn();
+      } catch (err) {
+        // Made again, it throws to no host call: the seek or sync playing it goes on.
+        throwLater(err);
+      } finally {
+        calling.delete(transport);
+        transport.nextId = Math.max(top, transport.nextId);
+        transport.idsTo = Number.NaN;
+        transport.idsTop = Number.NaN;
+      }
+    },
+    false,
+    sleeping,
+  );
 }

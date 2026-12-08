@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Sought } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
@@ -171,23 +171,18 @@ describe('call', () => {
     expect(d.m.now).toBe(200);
   });
 
-  it('plays a call that syncs its own mix once, made again after a seek back', () => {
+  it('refuses to sync its own mix both live and when replayed', () => {
     const d = driven();
-    let host = 0;
+    d.m.sync(100);
     let made = 0;
-    for (host = 100; host <= 500; host += 100) {
-      d.m.sync(host);
-      if (host === 300)
-        d.m.call('drv', () => {
-          made++;
-          d.m.sync(host + 16);
-        });
-    }
-    d.m.seek(200);
-    const errors = thrownLater(() => {
-      for (host = 600; host <= 900; host += 100) d.m.sync(host);
+    d.m.call('drv', () => {
+      made++;
+      expect(() => d.m.sync(116)).toThrow(/cannot sync.*inside Mix.call/);
+      expect(d.m.now).toBe(100);
     });
-    expect(messages(errors)).toEqual([]);
+    d.m.sync(200);
+    d.m.seek(50);
+    d.m.seek(200);
     expect(made).toBe(2);
   });
 
@@ -326,6 +321,80 @@ describe('call', () => {
     bare.sync(100);
     expect(() => bare.call('reverse', () => (bare.rate = -1))).toThrow(/only under history/);
     expect(bare.rate).toBe(1);
+  });
+
+  it('refuses to sync the shared transport both live and when replayed', () => {
+    const t = transport({ history });
+    const a = mix<object, { x: number }>(K, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    const refused: number[] = [];
+    a.call('sync', () => {
+      expect(() => t.sync(150)).toThrow(/cannot sync.*inside Mix.call/);
+      refused.push(t.now);
+    });
+    expect(t.now).toBe(100);
+    t.sync(200);
+    t.seek(50);
+    t.seek(200);
+    expect(refused).toEqual([100, 100]);
+  });
+
+  it('records the pace instead of modifying an active host drive', () => {
+    const t = transport({ history }) as Transport;
+    const m = mix<object, { x: number }>(K, { transport: t });
+    m.cue({ patch: ramp });
+    t.sync(0);
+    t.sync(100);
+    t.rate = -1;
+    m.call('pace', () => {
+      t.rate = 2;
+    });
+    expect(t.rate).toBe(-1);
+    expect(t.pacedRate).toBe(2);
+  });
+
+  it('tapes work from a direct transport wake apart from the callback', () => {
+    const t = transport({ history }) as Transport;
+    const m = mix<object, { x: number }>(K, { transport: t });
+    const dot = {};
+    t.sync(0);
+    t.sync(100);
+    const off = t.onWake(() => {
+      off();
+      m.cue({ patch: ramp, subjects: [dot] });
+    });
+    m.call('wake', () => {
+      t.woke();
+      expect(m.voices()).toHaveLength(0);
+    });
+    t.sync(200);
+    t.sync(300);
+    t.seek(50);
+    t.seek(300);
+    expect(m.voices()).toHaveLength(1);
+  });
+
+  it('replays a callback cue from the wake sync on either of two sleeping mixes', () => {
+    const t = transport({ history });
+    const a = mix<object, { x: number }>(K, { transport: t });
+    const b = mix<object, { x: number }>(K, { transport: t });
+    const dot = {};
+    t.sync(0);
+    t.sync(100);
+    expect(t.inert).toBe(true);
+    a.call('cue', () => {
+      a.cue({ patch: ramp, subjects: [dot] });
+      b.cue({ patch: ramp, subjects: [dot] });
+    });
+    t.sync(200);
+    t.sync(300);
+    expect(a.probe(dot).x).toBeCloseTo(0.1);
+    expect(b.probe(dot).x).toBeCloseTo(0.1);
+    t.seek(50);
+    t.seek(300);
+    expect(a.probe(dot).x).toBeCloseTo(0.1);
+    expect(b.probe(dot).x).toBeCloseTo(0.1);
   });
 
   for (const lanes of [true, false])

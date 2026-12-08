@@ -784,6 +784,22 @@ describe('a read ahead through a frame read between its calls', () => {
   });
 });
 
+it('preserves the initial read of a frame after replaying its late cues', () => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape } });
+  m.cue({ patch: wave });
+  m.sync(0);
+  m.sync(100);
+  const first = m.probe(a).x;
+  const still = patch<Part, Pose>(10_000, () => ({ x: 42 }), { writes: ['x'] });
+  m.cue({ patch: still, subjects: [a] });
+  m.sync(200);
+  m.seek(50);
+  m.seek(200);
+  expect(m.project(100).probe(a).x).toBeCloseTo(first);
+  expect(m.probe(a).x).toBeGreaterThan(first);
+});
+
 it('reads each numbered input at a paused mix time', () => {
   const subject = { id: 'paused' };
   const input = level<Part>(0.2);

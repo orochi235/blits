@@ -3,7 +3,7 @@ import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
-import { madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
+import { calling, madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -267,6 +267,10 @@ export class Transport implements TransportApi {
   /** A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. */
   woke(): void {
     if (this.woken || this.syncing) return;
+    if (this.hushed > 0) {
+      this.wakePending = true;
+      return;
+    }
     this.woken = true;
     for (const fn of [...this.wakeFns])
       try {
@@ -281,6 +285,7 @@ export class Transport implements TransportApi {
    * whole: recorded, and after a seek every mix put back.
    */
   hushed = 0;
+  private wakePending = false;
 
   /** Ends a call `hushed` counted, telling the listeners of each mix it stirred. */
   unhush(): void {
@@ -290,9 +295,14 @@ export class Transport implements TransportApi {
         m.unwoken = false;
         if (!m.syncing) m.wake();
       }
+    if (this.wakePending) {
+      this.wakePending = false;
+      this.woke();
+    }
   }
 
   sync(timestamp: number): void {
+    if (calling.has(this)) throw new Error('blits: cannot sync a transport inside Mix.call');
     const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
@@ -560,6 +570,9 @@ export class Transport implements TransportApi {
   lag = 0;
   /** The host time the last frame began at; NaN before any. */
   ticked = Number.NaN;
+
+  /** Source frame a read ahead paused in, before its late calls. */
+  pausedReplaySeq = Number.NaN;
   /** The stamps on its tape, and where each call was made. */
   readonly stamps = new Stamps();
 
@@ -691,6 +704,10 @@ export class Transport implements TransportApi {
 
   ramp(rate: number, over: number): void {
     this.checkRamp(rate, over);
+    if (calling.has(this) && this.tape !== undefined) {
+      this.rampPaced(rate, over);
+      return;
+    }
     // Put off only while the whole transport sleeps: a member still playing is synced each frame.
     const members = this.members;
     if (!this.replaying && !this.projecting && members.length > 0 && members.every(dozing)) {

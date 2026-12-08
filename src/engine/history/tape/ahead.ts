@@ -7,7 +7,7 @@ import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
-import { hostAhead, nextStamp, replay, replayingTape, takeFramed, takeLate } from './tape.js';
+import { hostAhead, nextStamp, type ReplayReads, replay, replayingTape } from './tape.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
@@ -36,16 +36,15 @@ export function playAhead(
   }
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
-  takeFramed();
   try {
     for (;;) {
       const e = nextEvent(transport, c, t);
       // At `t` itself, a frame's read between its calls stops too.
       const to = e < t ? e : t;
-      const short = playTo(transport, c, copies, to);
       // Where a call there came before its frame's read, `to` was a frame of its mix.
-      const frame = takeFramed();
-      const late = takeLate();
+      const reads: ReplayReads = { frame: new Set(), late: new Map() };
+      const { frame, late } = reads;
+      const short = playTo(transport, c, copies, to, true, reads);
       if (to === t && !short) {
         // Read at `t` after calls made there once the frame was read, it is no frame of their mix.
         for (const [mix, copy] of copies)
@@ -73,9 +72,6 @@ export function playAhead(
   } finally {
     // A call that throws partway has moved the tape already, so this asks the tape, not `playTo`.
     if (tape !== undefined && tape.undoDepth() !== depth) tape.goto(depth);
-    // Let go of the live mixes the last calls named, which would otherwise wait for the next read.
-    takeFramed();
-    takeLate();
   }
   return c;
 }
@@ -142,6 +138,7 @@ function playTo(
   copies: Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   to: number,
   walk = true,
+  reads?: ReplayReads,
 ): boolean {
   const due = (s: Stamp) => s.at <= to;
   const next = walk ? nextStamp(transport) : undefined;
@@ -159,12 +156,13 @@ function playTo(
       mix: <I, O>(of: Mixer<I, O>) =>
         copies.get(of as unknown as Mixer<unknown, unknown>) as Mixer<I, O> | undefined,
     };
-    const last = replay(transport, due, c, stage, false, () => resting(c));
+    const last = replay(transport, due, c, stage, false, () => resting(c), reads);
     c.lag = 0;
     // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
     const after = hostAhead(c, to);
-    c.u = Math.max(last, Number.isFinite(after) ? after : c.u);
+    if (Number.isFinite(after)) c.u = after;
+    if (!Number.isNaN(last)) c.u = Math.max(last, c.u);
   }
   if (!Number.isFinite(hostAhead(c, to))) {
     // A clock that never reaches `to` jumps there a held step on, as a seek there does.
@@ -185,6 +183,8 @@ function restage(c: Transport): Transport {
   next.u = c.u;
   next.nextId = c.nextId;
   next.seq = c.seq;
+  next.pausedReplaySeq = c.pausedReplaySeq;
+  next.ticked = c.ticked;
   next.now = c.now;
   next.pace = c.pace === null ? null : c.pace.until(Number.POSITIVE_INFINITY);
   next.announced = c.announced.map((a) => ({ ...a }));

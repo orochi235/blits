@@ -5,7 +5,7 @@ import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { beforeRead } from '../seek/cut.js';
+import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -17,38 +17,24 @@ export interface Stage {
   mix<I, O>(of: Mixer<I, O>): Mixer<I, O> | undefined;
 }
 
+type Member = Mixer<unknown, unknown>;
+
+/** The read phase of the calls in one projected advance. */
+export interface ReplayReads {
+  frame: Set<Member>;
+  late: Map<Member, number>;
+}
+
 const live: Stage = { transport: (of) => of, mix: (of) => of };
 
-/** The stage the tape is playing calls on; the live one outside a read ahead's replay. */
-let stage = live;
-/** What a call threw on a read ahead's stage, for `replay` to throw once the tape has the entry back. */
-let failed: { error: unknown } | undefined;
-/** The mixes whose frame read after a call a read ahead's stage has made again, since `takeFramed`. */
-let shown = new Set<Mixer<unknown, unknown>>();
-/**
- * The mixes a call a read ahead's stage has made again came after their frame's read, since
- * `takeLate`, each with the mix time of the last such call.
- */
-let late = new Map<Mixer<unknown, unknown>, number>();
-/** The mix time of the call the tape is making again. */
-let playing = Number.NaN;
-
-/**
- * The mixes whose frame at the time of the calls a read ahead's stage made since the last ask read
- * after one of them, so that time was a frame there; and forgets them.
- */
-export function takeFramed(): ReadonlySet<Mixer<unknown, unknown>> {
-  const out = shown;
-  if (out.size > 0) shown = new Set();
-  return out;
+interface ReplayCall {
+  stage: Stage;
+  at: number;
+  reads?: ReplayReads;
+  failure?: { error: unknown };
 }
 
-/** As `takeFramed`, the mixes a call came after their frame's read, and forgets them. */
-export function takeLate(): ReadonlyMap<Mixer<unknown, unknown>, number> {
-  const out = late;
-  if (out.size > 0) late = new Map();
-  return out;
-}
+let playing: ReplayCall | undefined;
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
 export function unplayable(what: string): never {
@@ -116,35 +102,50 @@ export function record(
   label: string,
   again: (stage: Stage) => void,
   jump = false,
+  sleeping?: readonly Mixer<unknown, unknown>[],
 ): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.()) return;
   forkStaggers(on);
-  const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
-  if (slept !== null && dozing(slept)) {
-    slept.woke ??= { at: Number.NaN };
-    again = inSleep(slept, slept.woke, again);
+  const mixes =
+    sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
+  const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
+  for (const m of slept) {
+    m.woke ??= { at: Number.NaN };
+    again = inSleep(m, m.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
-  const mixes = on.members ?? [on as unknown as Mixer<unknown, unknown>];
   const before = mixes.filter(beforeRead);
-  const after = before.length === mixes.length ? [] : mixes.filter((m) => !beforeRead(m));
+  const after = mixes.filter((m) => !before.includes(m));
   const op: TapeOp = {
     label,
     apply() {
-      if (stage === live) {
-        again(stage);
+      const call = playing;
+      if (call === undefined || call.stage === live) {
+        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m)] as const);
+        for (const m of before) replayedBeforeRead.set(m, true);
+        for (const m of after) replayedBeforeRead.set(m, false);
+        try {
+          again(live);
+        } finally {
+          for (const [m, phase] of prior) {
+            if (phase === undefined) replayedBeforeRead.delete(m);
+            else replayedBeforeRead.set(m, phase);
+          }
+        }
         return;
       }
-      for (const m of before) shown.add(m);
-      for (const m of after) late.set(m, playing);
+      if (call.reads !== undefined) {
+        for (const m of before) call.reads.frame.add(m);
+        for (const m of after) call.reads.late.set(m, call.at);
+      }
       // Thrown inside the tape's `redo`, it would leave the tape without the entry.
       try {
-        again(stage);
+        again(call.stage);
       } catch (e) {
-        failed ??= { error: e };
+        call.failure ??= { error: e };
       }
     },
     invert: () => undone,
@@ -163,11 +164,12 @@ function inSleep(
   return (stage) => {
     const m = stage.mix(mix);
     if (m === undefined) return again(stage);
+    const prior = m.wokeTo;
     m.wokeTo = woke.at;
     try {
       again(stage);
     } finally {
-      m.wokeTo = Number.NaN;
+      m.wokeTo = prior;
     }
   };
 }
@@ -244,6 +246,7 @@ export function replay(
   on: Stage = live,
   lands = false,
   pausedStop?: () => boolean,
+  reads?: ReplayReads,
 ): number {
   const tape = transport.tape;
   // A sync or read a replayed call makes would replay that call again, which the tape still holds.
@@ -251,7 +254,8 @@ export function replay(
   const u = onto.u;
   let last = Number.NaN;
   let prev: Stamp | undefined;
-  let seq = Number.NaN;
+  let seq = pausedStop === undefined ? Number.NaN : onto.pausedReplaySeq;
+  onto.pausedReplaySeq = Number.NaN;
   let early = true;
   walking.add(tape);
   try {
@@ -261,8 +265,11 @@ export function replay(
       const s = transport.stamps.of(madeTo(tape), k);
       if (!due(s)) return last;
       if (pausedStop !== undefined && prev !== undefined) {
-        if (s.seq === seq ? early && s.early === false : s.at === prev.at && pausedStop())
+        if (s.seq === seq && early && s.early === false) {
+          onto.pausedReplaySeq = seq;
           return last;
+        }
+        if (s.seq !== seq && s.at === prev.at && pausedStop()) return last;
       }
       prev = s;
       early = s.early !== false;
@@ -303,19 +310,17 @@ export function replay(
         if (stepped) onto.lag += step;
         begin(onto, at, now, lands && at === u);
       }
+      const beforeReplay = transport.replaying;
+      const beforePlaying = playing;
+      const call: ReplayCall = { stage: on, at: s.at, reads };
       transport.replaying = true;
-      stage = on;
-      playing = s.at;
+      playing = call;
       try {
         tape.redo();
+        if (call.failure !== undefined) throw call.failure.error;
       } finally {
-        transport.replaying = false;
-        stage = live;
-      }
-      if (failed !== undefined) {
-        const { error } = failed;
-        failed = undefined;
-        throw error;
+        transport.replaying = beforeReplay;
+        playing = beforePlaying;
       }
     }
   } finally {
