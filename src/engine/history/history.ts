@@ -146,18 +146,24 @@ function past<T extends { at: number }>(list: readonly T[], reach: number): numb
 export function restedBy(
   h: Subject<unknown>,
   restedAt: number,
+  restedSeq: number,
   rests: Subject<unknown>['rests'],
   t: number,
   cut: Cut,
 ): void {
   h.rests = rests;
-  h.restedAt = restedAt <= t ? restedAt : Number.NaN;
+  const wasRested = restedAt < t || (restedAt === t && restedSeq <= cut.seq);
+  h.restedAt = wasRested ? restedAt : Number.NaN;
+  h.restedSeq = wasRested ? restedSeq : Number.POSITIVE_INFINITY;
   if (!Number.isNaN(h.restedAt) || rests === undefined) return;
   for (let i = rests.length - 1; i >= 0; i--) {
-    const [at, until, seq, early] = rests[i] as NonNullable<Subject<unknown>['rests']>[number];
+    const [at, until, seq, early, from = Number.NEGATIVE_INFINITY] = rests[i] as NonNullable<
+      Subject<unknown>['rests']
+    >[number];
     if (until < t || (until === t && within(cut, seq, early))) break;
-    if (at <= t) {
+    if (at < t || (at === t && from <= cut.seq)) {
       h.restedAt = at;
+      h.restedSeq = from;
       break;
     }
   }
@@ -187,6 +193,7 @@ export function copyHeld<I, O>(
     shown: h.shown,
     weight: h.weight,
     restedAt: h.restedAt,
+    restedSeq: h.restedSeq,
     rests: h.rests,
     bands: h.bands === null ? null : h.bands.slice(),
     state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
@@ -248,6 +255,7 @@ export function copyHeldInto<I, O>(
   into.shown = h.shown;
   into.weight = h.weight;
   into.restedAt = h.restedAt;
+  into.restedSeq = h.restedSeq;
   into.rests = h.rests;
   into.bands = h.bands === null ? null : h.bands.slice();
   into.state = h.state === undefined || shared ? h.state : copyState(voice, h.state);

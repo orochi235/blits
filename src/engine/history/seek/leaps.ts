@@ -12,12 +12,13 @@ export function leap<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): void {
   descendants(owner, (v) => {
     if (v.state === 'pending') pending.push(v);
   });
-  // With a store a seek reaches past memory, so nothing ages out; the host bounds the tape.
-  const reach =
-    mix.transport.pager === null
-      ? mix.now - (mix.opts.history as { ms: number }).ms
-      : Number.NEGATIVE_INFINITY;
-  const leaps = (owner.leaps ?? []).filter((l) => l.at >= reach);
+  // With a store a seek reaches past memory, so the host bounds the tape.
+  const transport = mix.transport;
+  const reach = transport.keepsFrom();
+  const leaps =
+    owner.leaps?.filter(
+      (l) => l.at >= reach && (transport.pager !== null || !transport.frames.passed(l.seq)),
+    ) ?? [];
   leaps.push({ seq: mix.transport.seq, at: mix.now, pending });
   owner.leaps = leaps;
 }
@@ -40,5 +41,14 @@ export function leapBack<I, O>(mix: Mixer<I, O>, kept: readonly Voice<I, O>[], s
     // A part the seek took its owner to started in that frame, and stays started.
     for (const v of l.pending)
       if (v.out === null && v.begunSeq > seq && kept.includes(v)) v.state = 'pending';
+  }
+}
+
+/** Carries the restored waiting children onto the new frame a rewind begins. */
+export function carryLeaps<I, O>(mix: Mixer<I, O>, from: number): void {
+  if (mix.leapt === null) return;
+  for (const owner of mix.leapt) {
+    const leap = owner.leaps?.at(-1);
+    if (leap?.seq === from) owner.leaps?.push({ ...leap, seq: mix.transport.seq });
   }
 }

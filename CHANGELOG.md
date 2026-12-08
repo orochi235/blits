@@ -14,6 +14,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.
+
+- Seeking to a paused frame restores only the fade-to-rest decisions made by that frame.
+
+- A frame created by rewinding keeps the owner’s waiting children when it is itself restored.
+
+- Repeated owner seeks release expired leap records while the transport is paused.
+
+- A numbered seek restores the rate from its own frame when several frames share a host timestamp.
+
+- A paused host rate write is applied before a rewind and no longer leaks into the restored frame.
+
+- If moving a mix throws during the final frame of a forward seek, all mixes return to the preceding frame.
+
+- A failed taped seek restores the replay watermark and discards time accumulated by abandoned jumps.
+
+- Seeking by number to the current frame leaves future calls on the active run in jump mode.
+
 - Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
 - Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
 - Fling releases pointer capture when a gesture ends and recovers from a missed release. It reads current bounds while dragging, follows inward motion from beyond an edge, and holds a dragged spring at the pointer. A spring can take a `home` target on release.

@@ -389,12 +389,14 @@ export function beginRise<I, O>(
             last?.[0] !== record.restedAt ||
             last[1] !== at ||
             last[2] !== cut.seq ||
-            last[3] !== early
+            last[3] !== early ||
+            last[4] !== record.restedSeq
           )
-            kept.push([record.restedAt, at, cut.seq, early]);
+            kept.push([record.restedAt, at, cut.seq, early, record.restedSeq]);
           record.rests = kept;
         }
         record.restedAt = Number.NaN;
+        record.restedSeq = Number.POSITIVE_INFINITY;
       }
     voice.restedRecords = null;
     voice.restedCount = 0;
