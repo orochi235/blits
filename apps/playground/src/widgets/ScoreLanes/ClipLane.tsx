@@ -16,7 +16,7 @@ import {
   WIDTH,
 } from './geometry';
 import type { Clip, ClipEdit, Hatch, Track } from './index';
-import { seconds } from './keys';
+import { activates, seconds } from './keys';
 import { ClipTicks, InnerMarks } from './Marks';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
@@ -106,16 +106,28 @@ export function ClipLane(p: ClipLaneProps) {
   // focus or selection, and the passes shrink to ticks along the top.
   const track = c.skipped ? undefined : p.track;
   const tracked = track !== undefined;
+  const label = `${c.label}${factor && ` at ${factor}`}, starts ${seconds(c.start)}${c.skipped ? ', skipped' : c.locked ? ', anchored' : ''}`;
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   return (
     <g className={classes.filter(Boolean).join(' ')}>
-      {/* The label drags onto another lane's label to group; the clip menu is its keyboard path. */}
+      {/* The label is the keyboard selection target when the clip body is outside the viewport. */}
       <text
         className={s.label}
         x={6 + INDENT * (c.depth ?? 0)}
         y={top + h / 2 + 4}
-        aria-hidden
+        role={points ? undefined : 'button'}
+        tabIndex={points ? undefined : 0}
+        aria-hidden={points ? true : undefined}
+        aria-current={!points && p.selected ? 'true' : undefined}
+        aria-label={points ? undefined : label}
         onPointerDown={(e) => p.onBeginGroup(e, raw)}
+        onKeyDown={
+          points
+            ? undefined
+            : (e) => {
+                if (activates(e)) p.onKeyBody(e, raw);
+              }
+        }
       >
         {c.label}
         {factor && <tspan className={s.factor}> {factor}</tspan>}
@@ -144,35 +156,21 @@ export function ClipLane(p: ClipLaneProps) {
           mask={hatchMask}
         />
       )}
-      {/* biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button> */}
-      <polygon
-        className={c.skipped ? `${s.body} ${s.skipped}` : s.body}
-        points={points}
-        fill={c.skipped ? 'none' : fill}
-        pointerEvents={c.skipped ? 'all' : undefined}
-        stroke={fill}
-        role="button"
-        tabIndex={0}
-        aria-current={p.selected ? 'true' : undefined}
-        aria-label={`${c.label}${factor && ` at ${factor}`}, starts ${seconds(c.start)}${c.skipped ? ', skipped' : c.locked ? ', anchored' : ''}`}
-        onPointerDown={(e) => p.onBegin(e, raw, 'body')}
-        onKeyDown={(e) => p.onKeyBody(e, raw)}
-      />
-      {p.selected && (
-        <foreignObject x={p.menuRight - MENU_W} y={top - 2} width={MENU_W - 2} height={h + 4}>
-          {/* Menu presses, portaled or not, must not reach the score's deselect. */}
-          <div className={s.menu} onPointerDown={(e) => e.stopPropagation()}>
-            <MenuButton
-              label={<Glyph name="ui:more" />}
-              aria-label={`${c.label} menu`}
-              items={menuItems(raw, p.clips)}
-              onAction={(v) => {
-                const edit = menuEdit(raw, v);
-                if (edit) p.onEdit(edit);
-              }}
-            />
-          </div>
-        </foreignObject>
+      {points && (
+        // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button>
+        <polygon
+          className={c.skipped ? `${s.body} ${s.skipped}` : s.body}
+          points={points}
+          fill={c.skipped ? 'none' : fill}
+          pointerEvents={c.skipped ? 'all' : undefined}
+          stroke={fill}
+          role="button"
+          tabIndex={0}
+          aria-current={p.selected ? 'true' : undefined}
+          aria-label={label}
+          onPointerDown={(e) => p.onBegin(e, raw, 'body')}
+          onKeyDown={(e) => p.onKeyBody(e, raw)}
+        />
       )}
       {!c.skipped &&
         passLines(c, duration).map((t) => (
@@ -202,15 +200,36 @@ export function ClipLane(p: ClipLaneProps) {
       {c.freezeAfter && !open && !cut && end < duration && (
         <rect
           className={s.hatch}
-          x={scale.x(end)}
+          x={Math.max(labelW, scale.x(end))}
           y={top}
-          width={WIDTH - scale.x(end)}
+          width={WIDTH - Math.max(labelW, scale.x(end))}
           height={h}
           fill={fill}
           mask={hatchMask}
         />
       )}
-      <ClipHandles {...p} top={top} height={h} />
+      {!c.skipped && <ClipHandles {...p} top={top} height={h} />}
+      {p.selected && !c.skipped && (
+        <foreignObject
+          x={Math.max(0, p.menuRight - MENU_W)}
+          y={top - 2}
+          width={MENU_W - 2}
+          height={h + 4}
+        >
+          {/* Menu presses, portaled or not, must not reach the score's deselect. */}
+          <div className={s.menu} onPointerDown={(e) => e.stopPropagation()}>
+            <MenuButton
+              label={<Glyph name="ui:more" />}
+              aria-label={`${c.label} menu`}
+              items={menuItems(raw, p.clips)}
+              onAction={(v) => {
+                const edit = menuEdit(raw, v);
+                if (edit) p.onEdit(edit);
+              }}
+            />
+          </div>
+        </foreignObject>
+      )}
     </g>
   );
 }

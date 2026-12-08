@@ -10,6 +10,7 @@ export function dragEdit(
   dt: number,
   viewEnd = Number.POSITIVE_INFINITY,
 ): ClipEdit | null {
+  if (c.skipped) return null;
   if (handle === 'body')
     return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
   if (handle === 'end') return endEdit(c, dt, viewEnd);
@@ -60,6 +61,7 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   const near = nearest(c, target);
   // Past MAX_PASSES the snap can land behind where it began: never move against the drag.
   if (near !== from && Math.sign(near - from) !== Math.sign(dt)) return null;
+  if (dt > 0 && Number.isFinite(c.passes) && near < c.passes) return null;
   if (near < room && Math.abs(target - near) <= room - target) return passes(near);
   if (c.passes >= room) return null;
   return passes(atCut(c, room));
@@ -84,9 +86,20 @@ export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
 
 /** The longest a fade can be: a fade in, the clip up to its out; a fade out, which follows it, any. */
 export function fadeRoom(c: Clip, handle: 'fadeIn' | 'fadeOut'): number {
-  const out = outOf(c);
-  if (handle === 'fadeOut' || !Number.isFinite(out)) return Number.POSITIVE_INFINITY;
-  return Math.max(0, out - bodyStart(c));
+  if (handle === 'fadeOut') return Number.POSITIVE_INFINITY;
+  return Math.max(0, Math.min(outOf(c), c.cut?.at ?? Number.POSITIVE_INFINITY) - bodyStart(c));
+}
+
+/** A bounded editing control moved to its first or last legal value. */
+export function limitEdit(c: Clip, handle: Handle, last: boolean): ClipEdit | null {
+  if (c.skipped || handle === 'body') return null;
+  if (handle === 'end') {
+    if (c.pass <= 0 || c.stops?.length === 0) return null;
+    const { min, max } = endRange(c);
+    return { clip: c.id, kind: 'passes', passes: last ? max : min };
+  }
+  const room = fadeRoom(c, handle);
+  return Number.isFinite(room) ? { clip: c.id, kind: handle, ms: last ? room : 0 } : null;
 }
 
 export function hatchOf(c: Clip): Hatch {
