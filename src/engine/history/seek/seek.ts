@@ -34,7 +34,7 @@ import {
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
-import { leapBack } from './leaps.js';
+import { carryLeaps, leapBack } from './leaps.js';
 import { Leavings } from './leavings.js';
 import { type Moment, Restored } from './restored.js';
 import { Store } from './store.js';
@@ -61,11 +61,12 @@ function restore<I, O>(
   const bandLog = live.bandLog;
   const snaps = live.snaps;
   if (snaps === undefined) {
+    if (live.metSeq > at.seq && voice.patch.state !== undefined) return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
-    restedBy(h, live.restedAt, live.rests, t, { seq: at.seq, strict: false });
+    restedBy(h, live.restedAt, live.restedSeq, live.rests, t, { seq: at.seq, strict: false });
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
@@ -88,7 +89,7 @@ function restore<I, O>(
   if (i < 0) return undefined;
   const snap = snaps[i] as NonNullable<typeof snaps>[number];
   // What the record replaced held, which a record put back over it would lose.
-  const { ticks, since, rebuilt, state, slot, restored, restedAt, rests } = live;
+  const { ticks, since, rebuilt, state, slot, restored, restedAt, restedSeq, rests } = live;
   const leftSent = lastSent(mix.sends?.get(live));
   let h: Subject<unknown>;
   if (mine && live.reaches) {
@@ -98,7 +99,7 @@ function restore<I, O>(
     h.restored = restored;
   } else h = copyHeld(voice, snap.held, true);
   h.weight = 0;
-  restedBy(h, restedAt, rests, t, { seq: at.seq, strict: false });
+  restedBy(h, restedAt, restedSeq, rests, t, { seq: at.seq, strict: false });
   if (snap.at < t) h.copied = true;
   const kept = i + 1;
   // The record replaced is let go, so its list is cut where it stands.
@@ -262,7 +263,10 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
         voice.restedCount++;
         voice.restedRecords ??= new Set();
         voice.restedRecords.add(h);
-      } else h.restedAt = Number.NaN;
+      } else {
+        h.restedAt = Number.NaN;
+        h.restedSeq = Number.POSITIVE_INFINITY;
+      }
       if (!(h.since <= restored.top)) {
         voice.early ??= new Set();
         voice.early.add(h);
@@ -310,7 +314,8 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const f = coverFrame(transport, to.frame);
     t = f.at;
     // The frame being played is where the mix stands; any other is behind it, whatever its time.
-    if (f.seq !== transport.seq) frame = f;
+    if (f.seq === transport.seq) return { at: t, frame: f.seq, back: false };
+    frame = f;
   }
   // The clock the host gave it, which a seek that leaves the recorded run drives on at.
   const rate = transport.rate;
@@ -321,28 +326,27 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     // Ahead, under the rate the recorded calls up to `t` set, past any frames rate 0 held at `t`.
     // Which rate that is shows only once the calls are played; one that never reaches `t`, paused or
     // slowing to rest short of it, jumps there. A seek that throws puts the mix back where it stood.
-    const seq = transport.seq;
+    const { seq, ticked, lag, pacedSeq } = transport;
+    const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
     const depth = tape.undoDepth();
     const left = transport.left;
-    // The frame being played is its own end: a call ahead that rate 0 holds at `t` is a later one's.
-    const here = typeof to !== 'number';
+    const before = transport.frames.numbered(seq) as Frame;
     let u: number;
     let last = Number.NaN;
     try {
-      if (!here) last = replay(transport, (s) => s.at <= t);
+      last = replay(transport, (s) => s.at <= t);
       transport.lag = 0;
       // Inverting the rate can land an ulp from where the host stood, which every later sync would carry.
-      const at = here
-        ? transport.u
-        : left !== null &&
-            left.t === t &&
-            left.u >= transport.u &&
-            (transport.pace === null ? left.u : transport.pace.reading(left.u)) === t
+      const at =
+        left !== null &&
+        left.t === t &&
+        left.u >= transport.u &&
+        (transport.pace === null ? left.u : transport.pace.reading(left.u)) === t
           ? left.u
           : hostAhead(transport, t);
       u = Number.isNaN(last) ? at : Math.max(last, at);
       if (!Number.isNaN(last) && last > transport.u) transport.u = last;
-      const next = here ? undefined : nextStamp(transport);
+      const next = nextStamp(transport);
       if (next === undefined) {
         // At the end of the tape: a jump is the host's, taped so a replay jumps where it did. One
         // the tape played again may have landed there already.
@@ -359,30 +363,36 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         u = transport.jump(t);
         drives = true;
       }
+      transport.u = u;
+      // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
+      // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
+      transport.tick(t);
+      if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
+      // With no mix on it, its clock still moves, as a sync's does.
+      transport.now = t;
     } catch (e) {
+      transport.lag = lag;
+      transport.ticked = ticked;
       if (transport.seq !== seq || tape.undoDepth() !== depth) {
-        const f = transport.frames.all().find((f) => f.seq === seq) as Frame;
         tape.goto(depth);
-        backTo(transport, f.at, f);
+        transport.pace = pace;
+        transport.pacedSeq = pacedSeq;
+        if (transport.frames.numbered(seq) === undefined)
+          transport.frames.set([...transport.frames.all().filter((f) => f.seq < seq), before]);
+        backTo(transport, before.at, before);
         transport.seq = seq;
         transport.left = left;
         for (const m of transport.members) m.stir();
       }
       throw e;
     }
-    transport.u = u;
-    // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
-    // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
-    transport.tick(t);
-    if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
-    // With no mix on it, its clock still moves, as a sync's does.
-    transport.now = t;
   } else {
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     tape.goto(tape.depthAt(Number.isNaN(end) ? hostBack(transport, t, frame) : end));
     backTo(transport, t, frame);
     transport.tick(t);
+    for (const mix of transport.members) carryLeaps(mix, frame.seq);
   }
   transport.pin(t);
   if (jumped) record(transport, 'jump', () => {}, true);
@@ -449,7 +459,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   if (transport.pacedSeq > seq) {
     transport.pace = null;
     transport.pacedSeq = Number.POSITIVE_INFINITY;
-  } else transport.pace?.cut(u);
+  } else transport.pace?.cut(u, seq);
   transport.u = u;
   transport.now = t;
   for (const m of transport.members) back(m, t, seq, frame.at < t);
