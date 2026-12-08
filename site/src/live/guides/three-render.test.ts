@@ -1,4 +1,4 @@
-import { kit, mix, mul, patch, sum, vec } from '@msb235/blits';
+import { color, kit, mix, mul, patch, quat, sum, vec } from '@msb235/blits';
 import {
   BoxGeometry,
   InstancedMesh,
@@ -15,7 +15,10 @@ it.each([[3], [3, 1]])('writes packed pose rows to their instance IDs (%j)', (..
   const dots = mix<number, Dot>(kit<Dot>({ offset: vec(3, sum()), size: mul() }), {
     name: 'field',
   });
-  const meshes = mix<Part, Pose>(kit<Pose>({}), { name: 'meshes' });
+  const meshes = mix<Part, Pose>(
+    kit<Pose>({ offset: vec(3, sum()), turn: quat(), size: mul(), tint: color() }),
+    { name: 'meshes' },
+  );
   const renderer = {
     domElement: { clientWidth: 300 },
     setPixelRatio() {},
