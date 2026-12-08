@@ -12,33 +12,43 @@ interface Linker<V, I> {
   linkable(voice: V, subject: I, slot: number): Subject<unknown> | null;
 }
 
-type Removal = { readonly id: number; readonly removed: true };
-
 /**
  * The voices over every subject behind each step of a mix's `version`, so a chain linked a few
- * steps back can be brought up to date by those voices alone; null for a step that changed
- * anything else, after which every chain links afresh.
+ * steps back can be brought up to date by those voices alone; a step that changed anything else
+ * sends every chain to link afresh. Kept as parallel arrays, the voice null where it was removed:
+ * a list mixing voices with removal records made each `id` and `sharing` read in `patch`
+ * polymorphic, `swapkeys` 10,000×1 `patch` 7.9% → 12.4% of its time (2026-12-08).
  */
 export class Steps<V extends Ordered, I> {
-  private list: (V | Removal | null)[] = [];
-  /** The version before `list[0]`. */
+  /** Each step's voice id, or -1 for a step that changed anything else. */
+  private ids: number[] = [];
+  /** Each step's voice, null where the step removed it or changed anything else. */
+  private voices: (V | null)[] = [];
+  /** The version before the first step. */
   private from = 0;
 
   /** Records the step to `version`, made by `voice`. */
   push(voice: V | null, version: number, removed = false): void {
-    if (this.list.length >= 64) {
-      this.list = this.list.slice(32);
+    if (this.ids.length >= 64) {
+      this.ids = this.ids.slice(32);
+      this.voices = this.voices.slice(32);
       this.from += 32;
     }
-    if (this.from + this.list.length !== version - 1) {
-      this.list = [];
+    if (this.from + this.ids.length !== version - 1) {
+      this.ids = [];
+      this.voices = [];
       this.from = version - 1;
     }
-    if (removed && voice !== null) {
-      const step: Removal = { id: voice.id, removed: true };
-      for (let i = 0; i < this.list.length; i++) if (this.list[i] === voice) this.list[i] = step;
-      this.list.push(step);
-    } else this.list.push(voice);
+    if (voice === null) {
+      this.ids.push(-1);
+      this.voices.push(null);
+      return;
+    }
+    if (removed)
+      for (let i = 0; i < this.voices.length; i++)
+        if (this.voices[i] === voice) this.voices[i] = null;
+    this.ids.push(voice.id);
+    this.voices.push(removed ? null : voice);
   }
 
   /**
@@ -57,20 +67,21 @@ export class Steps<V extends Ordered, I> {
     slot: number,
   ): Subject<unknown> | null | undefined {
     if (!(version >= this.from)) return undefined;
-    const list = this.list;
-    for (let k = version - this.from; k < list.length; k++) {
-      const voice = list[k];
-      if (voice === null || voice === undefined) return undefined;
-      const live = 'removed' in voice ? null : voice;
+    const ids = this.ids;
+    const voices = this.voices;
+    for (let k = version - this.from; k < ids.length; k++) {
+      const id = ids[k] as number;
+      if (id < 0) return undefined;
+      const live = voices[k] as V | null;
       const want = live === null ? null : mix.linkable(live, subject, slot);
-      if (want === null && live?.sharing) continue;
+      if (want === null && live !== null && live.sharing) continue;
       let prev: Subject<unknown> | null = null;
       let at = head;
-      while (at !== null && (at.voice as V).id < voice.id) {
+      while (at !== null && (at.voice as V).id < id) {
         prev = at;
         at = at.next;
       }
-      const here = at !== null && (at.voice as V).id === voice.id ? at : null;
+      const here = at !== null && (at.voice as V).id === id ? at : null;
       if (want === here) continue;
       const after = here === null ? at : here.next;
       if (here !== null) here.next = null;
