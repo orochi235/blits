@@ -28,7 +28,7 @@ export function FileButtons({ comp, onOpen }: { comp: Composition; onOpen(c: Com
     const request = ++latest.current;
     let text: string;
     try {
-      text = await file.text();
+      text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
     } catch {
       if (request === latest.current) setRefused(`could not read ${file.name}`);
       return;

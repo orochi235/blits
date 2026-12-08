@@ -21,8 +21,12 @@ function buttons() {
   root = createRoot(document.body.appendChild(document.createElement('div')));
   act(() => root?.render(createElement(FileButtons, { comp: comp([]), onOpen })));
   const input = document.querySelector('input[type=file]') as HTMLInputElement;
-  const choose = (name: string, text: () => Promise<string>) => {
-    Object.defineProperty(input, 'files', { configurable: true, value: [{ name, text }] });
+  const choose = (name: string, read: () => Promise<string | Uint8Array>) => {
+    const arrayBuffer = async () => {
+      const raw = await read();
+      return (typeof raw === 'string' ? new TextEncoder().encode(raw) : raw).slice().buffer;
+    };
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ name, arrayBuffer }] });
     act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
   };
   return { choose, onOpen };
@@ -55,6 +59,19 @@ it('reports a file that could not be read', async () => {
   expect(onOpen).not.toHaveBeenCalled();
 });
 
+it('reports invalid UTF-8 instead of opening text with replacement characters', async () => {
+  const { choose, onOpen } = buttons();
+  const text = toFile({ ...comp([]), title: 'Café' });
+  choose('legacy.json', async () => Uint8Array.from(text, (char) => char.charCodeAt(0)));
+  await act(async () => {});
+  expect(document.querySelector('[role=status]')?.textContent).toBe('could not read legacy.json');
+  expect(onOpen).not.toHaveBeenCalled();
+
+  choose('utf8.json', async () => text);
+  await act(async () => {});
+  expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'Café' }));
+});
+
 it('undoes a file open back to the visible draft', async () => {
   const start = comp([]);
   const state: { current?: ReturnType<typeof useComposition> } = {};
@@ -69,7 +86,13 @@ it('undoes a file open back to the visible draft', async () => {
   const input = document.querySelector('input[type=file]');
   if (!input) throw new Error('missing file input');
   Object.defineProperty(input, 'files', {
-    value: [{ name: 'opened.json', text: async () => toFile({ ...start, title: 'opened' }) }],
+    value: [
+      {
+        name: 'opened.json',
+        arrayBuffer: async () =>
+          new TextEncoder().encode(toFile({ ...start, title: 'opened' })).buffer,
+      },
+    ],
   });
   await act(async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));

@@ -1,7 +1,7 @@
 import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd, outOf } from '@pg/widgets/ScoreLanes/geometry';
-import { type Composition, isMotion, periodOf, type Voice } from './composition';
+import { type Group, isMotion, periodOf, type Voice } from './composition';
 import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
@@ -46,17 +46,12 @@ function spreadOf(
 export const passesOf = (v: Voice) =>
   v.loop === true ? Number.POSITIVE_INFINITY : v.loop === false ? 1 : v.loop;
 
-/** The freeze voice `v` was given itself; `heldIn` is the one blits plays. */
+/** The freeze voice `v` was given itself. */
 export const freezeOf = (v: Voice): Hatch => v.freeze ?? null;
 
-/**
- * The freeze blits plays voice `v` with in `c`: none for a motion patch, which keeps its target
- * already, else its own, else the nearest group's above it that has one.
- */
-export function heldIn(c: Composition, v: Voice): Hatch {
+/** The nearest group's freeze that would play without the voice's own freeze. */
+export function groupHatchOf(groups: ReadonlyMap<string, Group>, v: Voice): Hatch {
   if (isMotion(v.patch)) return null;
-  if (v.freeze) return v.freeze;
-  const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
   for (let g = groups.get(v.owner ?? ''); g; g = groups.get(g.owner ?? ''))
     if (g.freeze) return g.freeze;
   return null;
@@ -136,15 +131,16 @@ export function stopsOf(
   return out;
 }
 
-/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms, held by `freeze`. */
+/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms, with its effective freeze. */
 export function clipOf(
   v: Voice,
   lane: number,
   subjects: readonly Subject[],
   scope: Scope,
   clock: number,
-  freeze: Hatch = freezeOf(v),
+  groupHatch: Hatch = null,
 ): Clip {
+  const freeze = isMotion(v.patch) ? null : (v.freeze ?? groupHatch);
   const delays = delaysIn(v, subjects, scope);
   const spread = spreadOf(v, delays, clock);
   const period = periodOf(v.patch) ?? 0;
@@ -164,6 +160,7 @@ export function clipOf(
     freezeBefore: freeze === (clock < 0 ? 'after' : 'before') || freeze === 'both',
     freezeAfter: freeze === (clock < 0 ? 'before' : 'after') || freeze === 'both',
     ...(clock < 0 && freeze !== null ? { hatch: freeze } : {}),
+    ...(groupHatch !== null ? { groupHatch } : {}),
     ...(freeze !== null && v.freeze === undefined ? { inheritedHatch: true } : {}),
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };

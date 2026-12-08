@@ -44,6 +44,40 @@ it('renders both numeric bounds from a loaded rule carrying extra metadata', () 
   const host = show(createElement(RulesPanel, { comp: c, onChange: () => {} }));
   expect(host.querySelector('input[aria-label="offset lower bound"]')).not.toBeNull();
   expect(host.querySelector('input[aria-label="offset upper bound"]')).not.toBeNull();
+  expect(host.textContent).toContain('vec(2,');
+});
+
+it('applies a relative edit to the held bound after an idle commit was refused', () => {
+  vi.useFakeTimers();
+  try {
+    const c = {
+      ...comp([]),
+      rules: { opacity: { bounds: [0, 1] as [number, number], rule: 'mul' as const } },
+    };
+    const onChange = vi.fn();
+    const host = show(createElement(RulesPanel, { comp: c, onChange }));
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="opacity lower bound"]');
+    if (!field) throw new Error('missing lower bound input');
+    const type = (text: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, text);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    act(() => {
+      field.focus();
+      type('2');
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => {
+      type('-=1.5');
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ rules: { opacity: { rule: 'mul', bounds: [-1.5, 1] } } }),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('lets the voice weight commit a number above one', () => {

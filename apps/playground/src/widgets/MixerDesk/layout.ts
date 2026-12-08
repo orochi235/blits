@@ -67,6 +67,14 @@ export function layoutOf(desk: Desk, width: number): DeskLayout {
   };
 }
 
-/** `text` cut to `max` characters, an ellipsis standing for the rest. */
-export const clipped = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text;
+const segmenter = new Intl.Segmenter();
+
+export const characters = (text: string) =>
+  Array.from(segmenter.segment(text), ({ segment }) => segment);
+
+/** `text` cut to `max` displayed characters, an ellipsis standing for the rest. */
+export function clipped(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const parts = characters(text);
+  return parts.length > max ? `${parts.slice(0, Math.max(0, max - 1)).join('')}…` : text;
+}

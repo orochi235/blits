@@ -113,8 +113,29 @@ describe('clipsOf', () => {
     });
     const d = { ...c, groups: [g], voices: [v({ id: 'x', owner: 'g' }), spring] };
     const [x, y] = clipsOf(d, subjects).clips;
-    expect(x).toMatchObject({ freezeBefore: true, freezeAfter: true });
+    expect(x).toMatchObject({ freezeBefore: true, freezeAfter: true, groupHatch: 'both' });
     expect(y).toMatchObject({ freezeBefore: false, freezeAfter: false });
+  });
+  it('keeps the nearest group hatch behind a member override', () => {
+    const g = group({ id: 'g', freeze: 'before' });
+    const inner = group({ id: 'inner', owner: 'g', freeze: 'both' });
+    const d = {
+      ...c,
+      groups: [g, inner],
+      voices: [v({ id: 'x', owner: 'inner', freeze: 'after' })],
+    };
+    expect(clipsOf(d, subjects).clips[0]).toMatchObject({
+      freezeBefore: false,
+      freezeAfter: true,
+      groupHatch: 'both',
+    });
+    const cleared = applyEdit(d, { clip: 'x', kind: 'hatch', hatch: null });
+    expect(clipsOf(cleared, subjects).clips[0]).toMatchObject({
+      freezeBefore: true,
+      freezeAfter: true,
+      inheritedHatch: true,
+      groupHatch: 'both',
+    });
   });
   it('draws no fades when the composition reduces motion, as blits snaps them', () => {
     const g = group({ id: 'g', fade: { in: 300, out: 300 } });

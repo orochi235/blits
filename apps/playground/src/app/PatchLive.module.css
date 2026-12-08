@@ -70,3 +70,8 @@
 .key .values > * {
   flex: 1;
 }
+
+.timeline[data-scrub-disabled]
+  :is([data-testid="timeline-ruler"], [data-testid="timeline-playhead"]) {
+  cursor: default;
+}

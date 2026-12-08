@@ -54,6 +54,13 @@ const DESKS = { unlit: DESK, lit: LIT, crowded: CROWDED };
 
 function Picking({ desk, width }: { desk: Desk; width: number }) {
   const [picked, setPicked] = useState<string | null>(null);
+  if (
+    picked !== null &&
+    !desk.strips.some((s) => s.id === picked) &&
+    !desk.groups?.some((g) => g.id === picked)
+  ) {
+    setPicked(null);
+  }
   return (
     <div>
       <div>picked: {picked ?? 'none'}</div>
