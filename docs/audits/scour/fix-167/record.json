@@ -1,0 +1,153 @@
+{
+ "run": 167,
+ "area": "site.src.live.examples.blend-modes",
+ "commit": "61be840e0dbc8e8752ffde677a17a7649da81bee",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:41:05.859Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "61be840e0dbc8e8752ffde677a17a7649da81bee",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/number-rules.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/number-rules.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/live/play.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/live/play.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/white-balance.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 136b06a189 (guided)",
+     "sha": "136b06a189"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f06ab65ff6 (guided)",
+     "sha": "f06ab65ff6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f06ab65ff6 (guided)",
+     "sha": "f06ab65ff6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f06ab65ff6 (guided)",
+     "sha": "f06ab65ff6"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed f06ab65ff6 (guided)",
+     "sha": "f06ab65ff6"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 115776970d (guided)",
+     "sha": "115776970d"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour166-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "tip": "1359661717d109aacc19afe43a5edabbc8e0e7c8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.52825,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 166,
+   "area": "site.src.explainers.blending"
+  },
+  {
+   "run": 167,
+   "area": "site.src.live.examples.blend-modes"
+  }
+ ]
+}

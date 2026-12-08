@@ -1,0 +1,378 @@
+{
+ "area": "site.src.live.examples.blend-modes",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/live/examples/blend-modes.ts",
+  "site/src/live/examples/number-rules.ts",
+  "site/src/live/examples/white-balance.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22454440000000003,
+   "minutes": 1.6934666666666667,
+   "at": "2026-12-07T04:48:22.179Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2725052,
+   "minutes": 2.1426,
+   "at": "2026-12-07T04:50:31.719Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2876096,
+   "minutes": 1.9369666666666667,
+   "at": "2026-12-07T04:52:28.607Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing the large blend preview leaves every previous preview running",
+   "where": "site/src/live/examples/blend-modes.ts:330 (choose)",
+   "severity": "high",
+   "scenario": "Click different thumbnails repeatedly → each click adds another 16,128-cell mix with a looping sweep to the running transport. The previous display grid is destroyed, but its mix is still advanced and can still fold on the GPU. Only the current preview should keep running.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "design",
+   "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Subtract is presented as order-independent even where the two crossings differ",
+   "where": "site/src/live/examples/blend-modes.ts:86 (ORDERED)",
+   "severity": "medium",
+   "scenario": "Select subtract and scrub the disc center to x≈0.617 → at thumbnail column 29 and symmetric rows y=0.35 and y=0.65, the orange bands have partial coverage and the disc has full coverage. The orange subtraction clips its red target to zero and the blue subtraction consumes the remainder if it comes last. Putting the orange band last leaves a nonzero red remainder. The preview omits the ordered label even though layer order changes the result.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "function",
+   "cause": "order classification ignores partial coverage combined with clipping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The blend sweep slider jumps to the left when moved to its right endpoint",
+   "where": "site/src/live/examples/blend-modes.ts:352 (frame callback)",
+   "severity": "low",
+   "scenario": "Press End on the sweep slider or drag it to 5000 ms → the disc seeks there, but the next frame writes zero back to the slider because the displayed position is taken modulo 5000. The slider should retain its selected endpoint while paused.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "inclusive slider endpoint with a half-open phase calculation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Changing the large number preview leaves every previous preview running",
+   "where": "site/src/live/examples/number-rules.ts:327 (choose)",
+   "severity": "high",
+   "scenario": "Click different rule thumbnails repeatedly → each selection adds another 16,128-cell mix with a looping sweep to the transport. The previous display grid is destroyed, but its mix is still advanced and can still fold on the GPU. Only the current preview should keep running.",
+   "fix": [
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The number sweep slider jumps to the left when moved to its right endpoint",
+   "where": "site/src/live/examples/number-rules.ts:349 (frame callback)",
+   "severity": "low",
+   "scenario": "Press End on the sweep slider or drag it to 5000 ms → the disc seeks there, but the next frame writes zero back to the slider because the displayed position is taken modulo 5000. The slider should retain its selected endpoint while paused.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "inclusive slider endpoint with a half-open phase calculation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Full white-balance correction introduces a tint when the cast is turned down",
+   "where": "site/src/live/examples/white-balance.ts:167 (weigh)",
+   "severity": "medium",
+   "scenario": "Set Cast weight to 0 and Correction weight to 1 → the left gray card is already neutral, but the right card is divided by the full warm or cool light color and acquires a tint. Full correction should undo the cast actually applied, including leaving the original scene alone at zero cast.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "design",
+   "cause": "the divisor uses the raw light color while multiply fades its factor toward one",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "CPU white-balance correction divides a quantized image while WebGPU divides the linear result",
+   "where": "site/src/live/examples/white-balance.ts:229 (draw), site/src/live/examples/white-balance.ts:185 (readouts), site/src/live/examples/white-balance.ts:212 (GPU draw body)",
+   "severity": "low",
+   "scenario": "Pause at the warm end with both weights at 1 and look at the apple. Its source RGB is #c8302a. The CPU path rounds the green channel to byte 30 after multiply and then divides it back to byte 47 instead of 48. WebGPU divides before rounding and restores 48. The CPU rendering and the readouts should use the same compositing precision as the GPU rendering.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate conversion to 8-bit sRGB only in the CPU composition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "White-balance sliders keep future values after a panel seek",
+   "where": "site/src/live/examples/white-balance.ts:167 (weigh), site/src/live/examples/white-balance.ts:242 (frame callback)",
+   "severity": "medium",
+   "scenario": "Change Cast weight from 1 to 0, then use the debug panel to rewind to before the change → the cast returns, but the slider still shows 0. Moving only Correction weight then also writes the stale zero into the cast and removes it again. The controls should reflect the restored weights, and editing one slider should leave the other weight alone.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "function",
+   "cause": "input elements never read the restored handle weights and either input writes both weights",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Seeking to a time before a blend-mode selection clears that mode’s large preview.",
+   "where": "site/src/live/examples/blend-modes.ts:331 (choose)",
+   "severity": "medium",
+   "scenario": "Let the demo run, select multiply, then use the debug panel to seek to before that click → the transport parks the newly cued large mix's voices. The large view still reads that mix and says multiply, so it shows the bare ramp while the multiply thumbnail continues showing the historical layers.",
+   "size": "design",
+   "cause": "the selected view is outside history but its voices are created and rewound on the tape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Seeking to a time before a number-rule selection clears that rule’s large preview.",
+   "where": "site/src/live/examples/number-rules.ts:328 (choose)",
+   "severity": "medium",
+   "scenario": "Let the demo run, select sum, then use the debug panel to seek to before that click → the large sum preview drops to the rule's rest because its voices are parked, while the sum thumbnail still shows the historical bands and disc.",
+   "size": "design",
+   "cause": "the selected view is outside history but its voices are created and rewound on the tape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Rapid Double hit presses silently discard flashes",
+   "where": "site/src/live/examples/hit-flash.ts:151 (choose)",
+   "severity": "medium",
+   "scenario": "With Auto off, press Double hit five times within roughly 250 ms using repeated keyboard activation. All ten flashes can overlap on the center creature, but at most eight contribute, so the displayed composite omits hits the demo accepted.",
+   "size": "design",
+   "cause": "fixed stack capacity with unrestricted cue admission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Double hit can throw before the first animation frame",
+   "where": "site/src/live/examples/hit-flash.ts:192 (hit)",
+   "severity": "low",
+   "scenario": "After the device promise installs the click handlers, activate Double hit before the transport's first frame, for example while the browser delays animation frames. The first cue is added and the delayed cue throws because the transport timestamp is still NaN.",
+   "size": "function",
+   "cause": "delayed cue uses an uninitialized host timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Changing hit-flash modes leaves every old mix running on the transport",
+   "where": "site/src/live/examples/hit-flash.ts:147 (choose)",
+   "severity": "medium",
+   "scenario": "Leave Auto on and click blend-mode buttons repeatedly. Each click closes the old mix and replaces its grid, but close only unlists the mix and releases its GPU side. The shared transport retains and syncs each abandoned mix, including its looping Auto voice, so retained state and per-sync work grow for as long as the demo runs.",
+   "size": "design",
+   "cause": "close used without transport drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Auto can start partway through its first cycle.",
+   "where": "site/src/live/examples/hit-flash.ts:229 (start)",
+   "severity": "medium",
+   "scenario": "Open the example well after navigation, such as by mounting it after client hydration or waiting on the GPU device → choose cues Auto before the first sync, so its start is host time zero and the first sync can skip the initial flash or start on another creature. The first cycle should start at setup.",
+   "size": "line",
+   "cause": "initial cue precedes first sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.stack-order",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 971
+}
