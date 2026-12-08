@@ -43,3 +43,12 @@ export function leapBack<I, O>(mix: Mixer<I, O>, kept: readonly Voice<I, O>[], s
       if (v.out === null && v.begunSeq > seq && kept.includes(v)) v.state = 'pending';
   }
 }
+
+/** Carries the restored waiting children onto the new frame a rewind begins. */
+export function carryLeaps<I, O>(mix: Mixer<I, O>, from: number): void {
+  if (mix.leapt === null) return;
+  for (const owner of mix.leapt) {
+    const leap = owner.leaps?.at(-1);
+    if (leap?.seq === from) owner.leaps?.push({ ...leap, seq: mix.transport.seq });
+  }
+}

@@ -34,7 +34,7 @@ import {
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
-import { leapBack } from './leaps.js';
+import { carryLeaps, leapBack } from './leaps.js';
 import { Leavings } from './leavings.js';
 import { type Moment, Restored } from './restored.js';
 import { Store } from './store.js';
@@ -385,6 +385,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     tape.goto(tape.depthAt(Number.isNaN(end) ? hostBack(transport, t, frame) : end));
     backTo(transport, t, frame);
     transport.tick(t);
+    for (const mix of transport.members) carryLeaps(mix, frame.seq);
   }
   transport.pin(t);
   if (jumped) record(transport, 'jump', () => {}, true);

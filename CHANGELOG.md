@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A frame created by rewinding keeps the owner’s waiting children when it is itself restored.
+
 - Repeated owner seeks release expired leap records while the transport is paused.
 
 - A numbered seek restores the rate from its own frame when several frames share a host timestamp.
