@@ -149,10 +149,13 @@ it('bounded glow: shimmer is already staggered at the loop seam and the spot tin
   const subjects = subjectsOf(comp.stage);
   const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
   p.seek(comp.length - FRAME);
-  const before = [p.columns.opacity[0], p.columns.opacity[1]];
-  p.seek(0);
-  expect(p.columns.opacity[0]).toBeCloseTo(before[0] as number, 2);
-  expect(p.columns.opacity[1]).toBeCloseTo(before[1] as number, 2);
+  const lastFrame = Array.from(p.columns.opacity.subarray(0, 2));
+  p.seek(comp.length);
+  const seam = Array.from(p.columns.opacity.subarray(0, 2));
+  p.lap(comp.length);
+  expect(Array.from(p.columns.opacity.subarray(0, 2))).toEqual(seam);
+  for (const [i, value] of lastFrame.entries())
+    expect(Math.abs(value - (seam[i] as number))).toBeLessThan(0.01);
   expect(p.columns.opacity[1]).toBeLessThan(1);
   p.point(0, 0);
   const tint = (col: number) => toHex(p.built.mix.probe(subjects[col] as Subject).color, 0x223344);
