@@ -6,6 +6,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
+import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { merged, shareAfter, unband } from '../fold.js';
 import { foldTaken } from '../vec/axes.js';
@@ -79,7 +80,10 @@ export function foldRoles<I, O>(
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
-      if (delta === null && (role === undefined || !held.reaches || voice.state === 'pending')) {
+      if (
+        delta === null &&
+        (role === undefined || !held.reaches || voice.state === 'pending' || !isRested(held))
+      ) {
         if (role === undefined && !(held.weight > 0) && unband(held))
           recordBands(this, subject, held);
         continue;
@@ -92,7 +96,7 @@ export function foldRoles<I, O>(
           group = k.names.length;
           k.names.push(role);
         }
-        // An active member holds its place even when it has no contribution for this subject.
+        // A member settling at rest keeps its place; a staggered member still waiting does not.
         if (delta !== null && this.w > 0) {
           const m = k.m++;
           k.mVoices[m] = voice;
