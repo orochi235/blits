@@ -5,6 +5,7 @@ import { originOf } from '../time/origin.js';
 import { ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';
+import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
 import type { Voice } from '../voice/voice.js';
 import { fullIn } from './marks.js';
@@ -128,7 +129,7 @@ export function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (!(at < arc.enter + voice.hold)) return;
   voice.hold = at - arc.enter;
   for (const child of voice.holding?.children ?? [])
-    if (child.part === 2 && child.state === 'pending') startAt(mix, child, at);
+    if (child.part === 2 && child.state !== 'done' && startAt(mix, child, at)) schedule(mix, child);
   noteArc(mix, voice);
 }
 

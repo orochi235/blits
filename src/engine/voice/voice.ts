@@ -661,9 +661,12 @@ export class Voice<I, O> {
     const freezes = this.motion === undefined ? spec.freeze : undefined;
     // A voice with no freeze of its own takes its owner's.
     const inherits = freezes === undefined && this.motion === undefined && owner !== null;
-    this.freezesBefore = inherits
-      ? owner.freezesBefore
-      : freezes === 'before' || freezes === 'both';
+    this.freezesBefore =
+      owner?.arc != null && this.motion !== undefined
+        ? true
+        : inherits
+          ? owner.freezesBefore
+          : freezes === 'before' || freezes === 'both';
     this.freezesAfter = inherits ? owner.freezesAfter : freezes === 'after' || freezes === 'both';
     this.setting = new VoiceSetting(host, send, this);
     this.rate = spec.rate ?? 1;

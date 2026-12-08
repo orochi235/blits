@@ -32,7 +32,7 @@ export function repin<I, O>(mix: Mixer<I, O>, now = mix.now): void {
 }
 
 /**
- * Moves a pending voice's start, its clock with it, as of mix time `now`, default the mix's; false
+ * Moves a voice's start, its clock with it, as of mix time `now`, default the mix's; false
  * where it is already there.
  */
 export function startAt<I, O>(
