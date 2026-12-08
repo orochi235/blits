@@ -169,6 +169,30 @@ it('sets each fixed step’s own elapsed time and pass during a catch-up', () =>
   ]);
 });
 
+it('gives a spread of a step’s setting its elapsed time and pass', () => {
+  const m = mix<Part, Pose>(K, { stepMs: 25 });
+  const copies: { elapsed: number; pass: number }[] = [];
+  m.cue({
+    patch: patch<Part, Pose, object>(100, () => ({}), {
+      writes: [],
+      state: () => ({}),
+      step: (_state, _dt, _subject, s) => copies.push({ ...s }),
+    }),
+    loop: true,
+  });
+  m.sync(0);
+  m.probe(watched);
+  m.sync(125);
+  m.probe(watched);
+  expect(copies.map(({ elapsed, pass }) => [elapsed, pass])).toEqual([
+    [25, 0],
+    [50, 0],
+    [75, 0],
+    [100, 1],
+    [125, 1],
+  ]);
+});
+
 it('replays kept state along with declared state after a fixed-step seek', () => {
   const m = mix<Part, Pose>(K, { stepMs: 10, history: { ms: 1000, every: 50, tape } });
   const owner = {};

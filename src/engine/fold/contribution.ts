@@ -400,8 +400,6 @@ export function tick<I, O>(
   const frameDt = setting.dt;
   const frameElapsed = setting.elapsed;
   const framePass = setting.pass;
-  const duration = voice.duration;
-  const remap = voice.remap;
   let n = held.ticks;
   const due = dueBy(held, tick, to);
   const cap = this.opts.maxDt;
@@ -421,12 +419,9 @@ export function tick<I, O>(
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     for (n++; n <= due; n++) {
-      setting.timestamp = held.since + n * tick;
-      const raw = voice.elapsedAt(setting.timestamp) - held.delay;
-      const elapsed = voice.shownAt(raw, setting.timestamp);
-      setting.elapsed =
-        remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, duration, voice.passes));
-      setting.pass = passAt(elapsed, duration, voice.passes);
+      const at = held.since + n * tick;
+      setting.timestamp = at;
+      setting.defer(at, held.delay);
       if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
       const before = this.sent.length;
       step(held.state as never, tick, subject, setting as never);
@@ -438,8 +433,7 @@ export function tick<I, O>(
     held.stepped = held.since + held.ticks * tick;
     setting.timestamp = now;
     setting.dt = frameDt;
-    setting.elapsed = frameElapsed;
-    setting.pass = framePass;
+    setting.setTimes(frameElapsed, framePass);
     this.heldTo = this.sentTo;
   }
 }
@@ -702,13 +696,9 @@ export function read<I, O>(
       const setting = voice.setting;
       // The setting the probe that read the delta had, but for `dt`: a dry read advances nothing.
       const raw = voice.rawAt(now, held.delay);
-      const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
-      const remap = voice.remap;
       setting.timestamp = now;
       setting.dt = 0;
-      setting.elapsed =
-        remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, voice.duration, voice.passes));
-      setting.pass = passAt(elapsed, voice.duration, voice.passes);
+      setting.placeAt(voice.shownTime(raw, voice.before(raw, now), now));
       setting.weight = 0;
       setting.state = held.state;
       setting.mark = 0;

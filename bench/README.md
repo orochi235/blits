@@ -247,10 +247,12 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
 - **A full `qualify` every frame a voice is replaced** (`1acf0324`): `retiredWriters` counted only
   laned voices as keeping a channel, not the replacement joining in the same touch. `swap` 5.5 →
   2.8 ms, `swapkeys` 4.5 → 2.0, 10.7 → 2.3 MB a frame.
-- **`back` allocates 700 kB a frame more since `0eff383f`** computing each step's `elapsed` and
-  `pass`; skipping that computation gives it all back, and 30% of the row's time. Not the call
-  boundaries (TurboFan inlines all of it), not Maglev, not the inlining budget, not the stores
-  (writing 0 saves nothing). Open in `docs/TODO.md` Speed.
+- **Each step's `elapsed` and `pass` worked out whether read or not** (`0eff383f`) cost `back`
+  1000×3 700 kB a frame. Not the call boundaries (TurboFan inlines all of it), not Maglev, not the
+  inlining budget, not the stores (writing 0 saves nothing). `tick` now defers them and
+  `VoiceSetting` works them out on first read: 3560 → 2874 kB and 1.96 → 1.79 ms a frame, other
+  rows flat (`runs/2026-12-08-lazy-step-times.txt`). They are own accessors, not prototype getters,
+  so a host's `{ ...setting }` still copies them.
 
 ## Still allocating
 

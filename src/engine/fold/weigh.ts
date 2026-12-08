@@ -35,8 +35,7 @@ export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject
   // With no step to move it, `stepped` follows the call before this frame's.
   if (voice.patch.step === undefined && held.probed < now) held.stepped = held.probed;
   setting.dt = this.capped(now - held.stepped);
-  setting.elapsed = elapsed;
-  setting.pass = pass;
+  setting.setTimes(elapsed, pass);
   setting.weight = 0;
   setting.state = held.state;
   setting.mark = 0;
@@ -69,8 +68,7 @@ export function primeLaned<I, O>(
  */
 function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float64Array): void {
   setting.timestamp = now;
-  setting.elapsed = arg[Arg.ELAPSED] as number;
-  setting.pass = arg[Arg.PASS] as number;
+  setting.setTimes(arg[Arg.ELAPSED] as number, arg[Arg.PASS] as number);
   setting.mark = arg[Arg.MARK] as number;
 }
 

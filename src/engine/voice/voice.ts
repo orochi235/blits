@@ -58,7 +58,7 @@ import {
 } from '../time/owner.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Group } from './gone/filed.js';
-import { keeping, VoiceSetting } from './setting.js';
+import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
 import type { Staggers } from './stagger/staggers.js';
 
@@ -927,7 +927,9 @@ export class Voice<I, O> {
     const v = { __proto__: Voice.prototype, ...this } as unknown as Voice<I, O>;
     const w = v as unknown as Record<string, unknown>;
     w.subjects = typeof fill === 'function' ? new Filled<I, Subject<unknown>>(fill) : fill;
-    w.setting = { ...this.setting, keep: keeping(v), send: noSend };
+    const setting = new VoiceSetting(this.setting.host, noSend, v);
+    setting.copyFrom(this.setting);
+    w.setting = setting;
     v.keepOn = null;
     v.ownKept = null;
     v.scratch = [];
