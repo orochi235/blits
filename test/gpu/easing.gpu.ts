@@ -51,8 +51,9 @@ const CASES: Case[] = [
     easing: { linear: [[0, 0.25], [0.5, 0.25], 1] },
     branchy: true,
   },
-  // Penner's, one carried as a Bézier and two as many linear() points.
+  // Penner's, with both cubic Bézier and piecewise linear fits.
   { name: 'easeOutCubic', easing: 'easeOutCubic', branchy: false },
+  { name: 'easeInOutCubic', easing: 'easeInOutCubic', branchy: false },
   { name: 'easeOutBounce', easing: 'easeOutBounce', branchy: true },
   { name: 'easeInOutElastic', easing: 'easeInOutElastic', branchy: true },
 ];
