@@ -20,6 +20,7 @@ export function plot<I, O>(
   xy: Float64Array,
   opts?: PlotOptions | number,
 ): void {
+  this.attached();
   let o: PlotOptions | undefined = opts as PlotOptions | undefined;
   if (typeof opts === 'number') {
     let about = oldShape.get(this);
@@ -47,6 +48,7 @@ export function plot<I, O>(
 
 /** `Mix.place`: the subject's index, its own or a new one, which a `within` finder names it by. */
 export function place<I, O>(this: Mixer<I, O>, subject: I): number {
+  this.attached();
   const places = placesOf(this);
   if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
   return places.place(subject);
@@ -66,6 +68,7 @@ function placesOf<I, O>(mix: Mixer<I, O>): Places<I> {
 
 /** `Mix.moved`: the host wrote new positions into the `xy` it gave `plot`. */
 export function moved<I, O>(this: Mixer<I, O>): void {
+  this.attached();
   if (this.places !== null) this.places.dirty = true;
   this.lanes?.refill();
   this.stir();
@@ -77,6 +80,7 @@ export function moved<I, O>(this: Mixer<I, O>): void {
  * indices have left their cells.
  */
 export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0): void {
+  this.attached();
   const places = this.places;
   const i = places === null ? undefined : places.at.get(subject);
   if (places === null || i === undefined)

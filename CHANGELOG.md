@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Spatial mutators reject calls made after a transport drops the mix.
+
 - Seeking back preserves the last lane qualification shown by a mix outline.
 
 - Mix outlines read placement getters and omit unrelated host data from anchors.
