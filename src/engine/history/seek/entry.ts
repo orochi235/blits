@@ -33,11 +33,11 @@ export function seekUntold(
   transport: Transport,
   to: number | { readonly frame: number },
 ): () => void {
-  transport.unheld();
   transport.hushed++;
   let sought: Sought;
   let n = Number.NaN;
   try {
+    transport.unheld();
     sought = seekTo(transport, to);
     if (sought.back) cutReads(transport, sought.frame);
     n = ++transport.seeks;

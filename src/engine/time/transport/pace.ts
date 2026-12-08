@@ -157,7 +157,7 @@ export class Pace {
     }
     retime(next, u, rate, over);
     const log = this.log;
-    if (was.anchorNow < u || (this.keeps && was.seq < seq)) log.push(next);
+    if (was.anchorNow < u || (this.keeps && was.anchorNow === u && was.seq < seq)) log.push(next);
     else log[log.length - 1] = next;
     this.shed(reach);
   }
