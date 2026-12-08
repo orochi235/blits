@@ -74,14 +74,9 @@ function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
 
 /** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
 function fadeOptions<I>(opts: FadeOptions<I>): FadeOptions<I> {
-  const over = opts.over;
-  if (
-    'subject' in opts &&
-    (opts.subject !== undefined || (!('at' in opts) && !('deadline' in opts)))
-  )
-    return { subject: opts.subject as I, over };
   return {
-    over,
+    over: opts.over,
+    ...('subject' in opts ? { subject: opts.subject as I } : {}),
     ...('at' in opts ? { at: opts.at } : {}),
     ...('deadline' in opts ? { deadline: opts.deadline } : {}),
   };

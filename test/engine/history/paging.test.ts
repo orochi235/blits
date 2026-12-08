@@ -6,6 +6,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
+import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
 import { glide, spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -558,4 +559,16 @@ it('pages an expired subject leaving with no subsequent departures', () => {
   expect([...store.held.values()].some((r) => r.stream === 'left')).toBe(false);
   m.sync(200);
   expect([...store.held.values()].some((r) => r.stream === 'left' && r.subject === 'a')).toBe(true);
+});
+
+it('reports the same rate on a done voice after paging its handle out', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  m.sync(0);
+  const h = m.cue({ patch: ramp(100), subjects: ['a'], rate: 2 });
+  m.sync(80);
+  expect(h.state).toBe('done');
+  expect(h.rate).toBe(2);
+  m.sync(500);
+  expect(VoiceHandle.voiceOf(h as VoiceHandle<string, P>)).toBeNull();
+  expect(h.rate).toBe(2);
 });
