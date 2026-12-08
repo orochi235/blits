@@ -1,0 +1,182 @@
+{
+ "run": 122,
+ "area": "core.fling",
+ "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+ "on": "main",
+ "ledgerCommit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:44:31.322Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/fling.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/fling/track.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/fling/track.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d15b5b4e48 (guided)",
+     "sha": "d15b5b4e48"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 7d9167bebb (guided)",
+     "sha": "7d9167bebb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7d9167bebb (guided)",
+     "sha": "7d9167bebb"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour122-core.fling-b1",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 1,
+     "total": 1
+    },
+    "tip": "d15b5b4e48df1bc979ab83effc4fbe22ec39eb49"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 3.811,
+   "guided": true
+  }
+ ]
+}
