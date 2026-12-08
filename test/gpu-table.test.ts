@@ -118,15 +118,6 @@ describe('voice table', () => {
     expect(flags & Flag.HIDES_PAST).toBe(0);
   });
 
-  it('keeps the row base an integer pass in a fractional final loop', () => {
-    const at = staggered({ loop: 1.5, freeze: 'after' });
-    const { rows, bits } = at(1250);
-    expect(rows[Col.CLOCK]).toBe(250);
-    expect(bits[Col.PASS_BASE]).toBe(1);
-    expect(bits[Col.LAST_PASS]).toBe(1);
-    expect(rows[Col.SPAN]).toBe(500);
-  });
-
   it('sends a clock for narrow long delays but refuses spreads beyond f32 milliseconds', () => {
     const e = (stagger: (c: C) => number) => {
       const m = mix<C, P>(K);

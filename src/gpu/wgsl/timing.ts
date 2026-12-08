@@ -23,7 +23,7 @@ export const NONE = 0xffffffff;
  * `blits_clock(raw, flags, start, span, duration, pass_base, last_pass)`: a subject's clock as
  * `Voice.before`, `Voice.shownAt` and `phaseOf`/`passAt` in `src/engine/fold/contribution.ts` read it, with
  * every time less B, the start of the voice's pass: `start` is -B, `span` is span - B (read only
- * under `FINITE`), `pass_base` is B / duration, `last_pass` is the final pass index. Needs nothing in scope.
+ * under `FINITE`), `pass_base` is B / duration, `last_pass` is passes - 1. Needs nothing in scope.
  */
 export const CLOCK_WGSL = /* wgsl */ `
 struct BlitsClock { shows: bool, elapsed: f32, phase: f32, pass_index: i32 }
@@ -49,10 +49,7 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
     }
   }
   if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, e, 0.0, 0i); }
-  if (finite && e >= span) {
-    let end_phase = span / duration - (f32(last_pass) - f32(pass_base));
-    return BlitsClock(true, e, select(1.0, min(end_phase, 1.0), end_phase > 0.0), last_pass);
-  }
+  if (finite && e >= span) { return BlitsClock(true, e, 1.0, last_pass); }
   // Voice time 0 exactly, which e - start in f32 can't promise once B is large.
   if (at_start) { return BlitsClock(true, e, 0.0, 0i); }
   var q = floor(e / duration);

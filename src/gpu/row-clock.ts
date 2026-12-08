@@ -1,5 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { clampWeight, envelope, passAt } from '../engine/time/clock.js';
+import { clampWeight, envelope } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Col, passBits } from './columns.js';
 import type { Slot } from './table.js';
@@ -28,9 +28,13 @@ export function rowClock<I, O>(
   const duration = Number.isFinite(voice.duration) ? voice.duration : 0;
   const finite = Number.isFinite(span);
   const raw = voice.rawAt(now, timing.delayAnchor);
-  // A beginless voice runs below 0, so its base pass follows it there.
-  const phaseTime = voice.beginless ? raw : Math.max(0, raw);
-  const first = Number.isFinite(raw) && duration > 0 ? passAt(phaseTime, duration, passes) : 0;
+  let first = 0;
+  if (Number.isFinite(raw) && duration > 0) {
+    // A beginless voice runs on below 0 for good, so its B follows it there.
+    const q = Math.floor(raw / duration);
+    const pass = voice.beginless ? q : Math.max(0, q);
+    first = Number.isFinite(passes) ? Math.min(pass, passes - 1) : pass;
+  }
   const base = duration * first;
   let flags =
     (voice.beginless ? Flag.BEGINLESS : 0) |
@@ -46,7 +50,7 @@ export function rowClock<I, O>(
   rows[o + Col.DURATION] = duration;
   rows[o + Col.DELAY_ANCHOR] = timing.delayAnchor;
   bits[o + Col.PASS_BASE] = passBits(first);
-  bits[o + Col.LAST_PASS] = passBits(finite ? Math.ceil(passes) - 1 : 0);
+  bits[o + Col.LAST_PASS] = passBits(finite ? passes - 1 : 0);
 
   const fadeIn = voice.fade.in ?? 0;
   const out = voice.out;

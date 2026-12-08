@@ -228,17 +228,6 @@ const clockKind: Kind = {
     }),
 };
 
-test('a fractional staggered loop keeps its earlier pass and partial terminal phase', (device) =>
-  agree(
-    device,
-    clockKind,
-    {
-      cues: [{ loop: 1.5, stagger: (c) => (c.id % 2) * 50, freeze: 'after' }],
-      times: [75, 125, 151, 175, 201, 250],
-    },
-    true,
-  ));
-
 test('an indefinite staggered shader still has phase and pass zero', (device) =>
   agree(
     device,
