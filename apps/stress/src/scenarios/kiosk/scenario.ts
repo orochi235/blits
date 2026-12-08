@@ -45,7 +45,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   let skipped = 0;
   let halted = false;
   let last = -1;
-  let checks = 0;
+  let finalized = false;
   let current: Handle<Tile> | undefined;
 
   const host = (f: number) => f * FRAME_MS + hostGap;
@@ -100,7 +100,6 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   }
 
   function checkpoint(f: number): void {
-    checks++;
     drift(f, shows[showing] as Loop, f - started - skipped, sample, 'show on the wall');
     drift(f, clock, f - slept, clockTiles, 'clock loop cued at frame 0');
     const n = m.voices().length;
@@ -162,10 +161,15 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     },
     stats: () => ({ voices: m.voices().length, live: m.live ? 1 : 0, now: m.now, sleeps: slept }),
     check: () => {
-      settle();
-      rest();
-      if (checks === 0) found.push({ kind: 'undecided', what: `size ${size}: no drift check ran` });
-      return found;
+      if (!finalized) {
+        finalized = true;
+        if (last < 0) found.push({ kind: 'undecided', what: `size ${size}: no drift check ran` });
+        else {
+          settle();
+          rest();
+        }
+      }
+      return found.slice();
     },
     draw: (ctx, w, h) => {
       m.pull(tiles, { gain, color: tint });

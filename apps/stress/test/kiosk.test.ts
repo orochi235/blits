@@ -100,3 +100,31 @@ test('hourly checks cover all three wall shows', () => {
     watched.mockRestore();
   }
 }, 30_000);
+
+test('a kiosk run without frames reports no coverage and never starts a show', async () => {
+  const s = scenarios.kiosk?.make({ seed: 1, size: 0.000001 });
+  if (!s) throw new Error('kiosk');
+  try {
+    const findings = [{ kind: 'undecided', what: 'size 0.000001: no drift check ran' }];
+    expect(await s.check()).toEqual(findings);
+    expect(await s.check()).toEqual(findings);
+    expect(s.stats().voices).toBe(0);
+    expect(s.stats().now).toBeNaN();
+  } finally {
+    s.close();
+  }
+});
+
+test('checking a completed kiosk again leaves its findings and clock alone', async () => {
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+  if (!s) throw new Error('kiosk');
+  try {
+    s.step(0);
+    expect(await s.check()).toEqual([]);
+    const end = s.stats();
+    expect(await s.check()).toEqual([]);
+    expect(s.stats()).toEqual(end);
+  } finally {
+    s.close();
+  }
+});
