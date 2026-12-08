@@ -51,12 +51,16 @@ export interface FlowDiagramProps {
   hold?: boolean;
 }
 
-const FACE = '400 11px Oswald';
+/** Read the actual faces. FontFaceSet.check can report a fallback ready while Oswald loads. */
+const oswald = (fonts: FontFaceSet | undefined) =>
+  Array.from(fonts ?? []).filter((face) => face.family === 'Oswald');
 
 /** Waits for the diagram's baked text, without blocking the surrounding editor. */
 export function FlowDiagram(props: FlowDiagramProps) {
   const fonts = typeof document === 'undefined' ? undefined : document.fonts;
-  const [ready, setReady] = useState(() => fonts?.check(FACE) ?? true);
+  const [ready, setReady] = useState(() =>
+    oswald(fonts).every((face) => face.status === 'loaded' || face.status === 'error'),
+  );
   useEffect(() => {
     if (ready || fonts === undefined) return;
     let mounted = true;
@@ -64,7 +68,7 @@ export function FlowDiagram(props: FlowDiagramProps) {
       if (mounted) setReady(true);
     };
     // A failed load leaves the canvas's fallback font available.
-    void fonts.load(FACE).then(finish, finish);
+    void Promise.allSettled(oswald(fonts).map((face) => face.load())).then(finish);
     return () => {
       mounted = false;
     };
