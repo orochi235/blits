@@ -117,8 +117,12 @@ export function foldRoles<I, O>(
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
       head.roles = bands;
     }
-    for (const [name, on] of bands) if (!k.names.includes(name)) on.fill(2);
-    const logs = this.opts.history !== undefined && !this.projecting;
+    // Looking up a replacement's base omits a voice and must not change the live role's bands.
+    if (except !== undefined) bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
+    else if (!laned) {
+      for (const [name, on] of bands) if (!k.names.includes(name)) on.fill(2);
+    }
+    const logs = except === undefined && this.opts.history !== undefined && !this.projecting;
 
     for (let n = 0; n < k.n; n++) {
       const group = k.groups[n] as number;
