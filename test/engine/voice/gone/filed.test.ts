@@ -294,3 +294,48 @@ describe('Filed, between syncs', () => {
     expect(f.get(3)).toHaveLength(1);
   });
 });
+
+it('drops the full named list and sweeps only registered subjects of a long group', () => {
+  const f = new Filed<number, V>();
+  const v = voice(1, range(20_000));
+  f.file(v);
+  expect(f.get(19_999)).toEqual([v]);
+  const group = v.group;
+  f.unfile(v);
+  expect(group?.list).toHaveLength(0);
+  f.sweep();
+  expect(dead(f)).toBe(0);
+  expect(raw(f, 19_999)).toBeUndefined();
+});
+
+it('reuses an exact wide list beyond the newest comparison candidates', () => {
+  const f = new Filed<number, V>();
+  const voices = range(9).map((id) => voice(id, range(5000, id * 5000)));
+  for (const v of voices) f.file(v);
+  const fifth = voices[4] as V;
+  const copy = voice(10, fifth.named.list);
+  f.file(copy);
+  expect(copy.group).toBe(fifth.group);
+});
+
+it('coalesces equal wide lists containing NaN', () => {
+  const f = new Filed<number, V>();
+  const list = [NaN, ...range(4096)];
+  const a = voice(1, list);
+  const b = voice(2, [...list]);
+  f.file(a);
+  f.file(b);
+  expect(a.group).toBe(b.group);
+  expect(f.get(NaN)).toEqual([a, b]);
+});
+
+it('preserves narrow voice order when the group between them is swept', () => {
+  const f = new Filed<number, V>();
+  const a = voice(3, [0]);
+  const group = voice(2, range(1024));
+  const b = voice(1, [0]);
+  for (const v of [a, group, b]) f.file(v);
+  f.unfile(group);
+  f.sweep();
+  expect(f.get(0)).toEqual([b, a]);
+});
