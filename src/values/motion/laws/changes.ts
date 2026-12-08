@@ -206,19 +206,26 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
     c === undefined || c.seq === undefined || !(c.seq > seq);
   const stretches = currentChain.map((seg) => stretchThen(seg, by));
   const first = stretches.findIndex((seg) => by(seg.change));
+  let seed = first;
+  for (let i = first; i >= 0 && i < stretches.length; i++) {
+    const change = (stretches[i] as Segment).change;
+    if (!by(change)) break;
+    if (change?.pausedBase) seed = i;
+  }
   const kept: Change[] = [];
   let cut = first !== 0 || stretches.some((seg, i) => seg !== currentChain[i]);
-  for (const c of [...stretches.slice(first + 1).map((seg) => seg.change), ...(pending ?? [])])
+  for (const c of [...stretches.slice(seed + 1).map((seg) => seg.change), ...(pending ?? [])])
     if (by(c)) {
       if (c !== undefined) kept.push(c);
     } else cut = true;
   if (!cut) return;
   const subject = this.numbers.subject(s);
   const base =
-    stretches[first] ?? (subject === absent ? current : this.freshRun(subject, false).stretches[0]);
+    stretches[seed] ?? (subject === absent ? current : this.freshRun(subject, false).stretches[0]);
   if (older !== undefined) {
-    (this.older as (Segment[] | undefined)[])[s] = undefined;
-    this.flag(s, OLDER, false);
+    const earlier = seed > first ? stretches.slice(first, seed) : undefined;
+    (this.older as (Segment[] | undefined)[])[s] = earlier;
+    this.flag(s, OLDER, earlier !== undefined);
   }
   this.write(s, base as Segment);
   // Applied again in the order they take effect; one never stamped waits for the next read.
@@ -367,8 +374,9 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.older[s] = chain;
     if (list === undefined) this.flag(s, OLDER, true);
   } else if (list !== undefined) {
-    (this.older as (Segment[] | undefined)[])[s] = undefined;
-    this.flag(s, OLDER, false);
+    const earlier = seed > first ? stretches.slice(first, seed) : undefined;
+    (this.older as (Segment[] | undefined)[])[s] = earlier;
+    this.flag(s, OLDER, earlier !== undefined);
   }
   if (last !== now) this.write(s, last);
 }

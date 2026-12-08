@@ -410,12 +410,21 @@ export function prune<I>(this: Motions<I>, s: number): void {
         paused.push(i);
     }
   if (n === 0 && paused.length === 0) return;
+  const removed = new Set(paused);
+  for (const i of paused) {
+    if (removed.has(i + 1)) continue;
+    const following = list[i + 1];
+    const change = following === undefined ? this.causes?.[s] : following.change;
+    if (change === undefined || change.pausedBase) continue;
+    const base = { ...change, pausedBase: true as const };
+    if (following !== undefined) list[i + 1] = { ...following, change: base };
+    else if (this.causes !== null) this.causes[s] = base;
+  }
   const subject = this.numbers.subject(s);
   if (owner !== null && subject !== absent) {
     // A store keeps one record per frame, so it holds every stretch in force by that frame, and
     // changes filed in time order can key stretches by frames out of order.
     const records = new Map<number, Paging>();
-    const removed = new Set(paused);
     for (let i = 0; i < list.length; i++) {
       if (i >= n && !removed.has(i)) continue;
       const by = byFrame(this, s, list, i);

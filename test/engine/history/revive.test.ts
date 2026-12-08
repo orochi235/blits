@@ -280,3 +280,29 @@ it('keeps open stretch pages in weak object-subject storage', () => {
   expect(cache?.get(subject)?.size).toBeGreaterThan(0);
   expect(cache).toBeInstanceOf(Store);
 });
+
+it('rewinds a compacted paused spring without dropping its accumulated pushes', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } });
+  const p = motion();
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe('a');
+  m.sync(100);
+  m.rate = 0;
+  let saved = 0;
+  let velocity: number | undefined;
+  for (let frame = 1; frame <= 150; frame++) {
+    m.sync(100 + frame * 5);
+    p.push('a', 1);
+    m.probe('a');
+    if (frame === 145) {
+      saved = m.seq;
+      velocity = p.read('a')?.velocity;
+    }
+  }
+  expect(velocity).toBeGreaterThan(100);
+  expect(motionOf(p)?.pack('a')?.stretches.length).toBeLessThan(60);
+  m.seek({ frame: saved });
+  m.probe('a');
+  expect(p.read('a')?.velocity).toBe(velocity);
+});

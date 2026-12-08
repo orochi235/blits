@@ -40,6 +40,8 @@ export interface Change {
   early?: boolean;
   /** Its place among the changes made to its patch in its frame, so two made alike stay two. */
   ord?: number;
+  /** Its stretch is a seed for a pause whose earlier changes have expired. */
+  pausedBase?: true;
   /** For one made untimed, the tape's copy, which the read stamping it stamps too, so a replay lands it there. */
   taped?: Change;
   /**
