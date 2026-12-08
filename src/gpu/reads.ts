@@ -90,15 +90,17 @@ export class Reads<I> {
     weight: 0,
     state: undefined,
     host: undefined,
-    keep: () => this.refuse(KEEPS),
+    keep: () => {
+      this.refuse(KEEPS);
+      throw REFUSED;
+    },
     send: () => this.refuse(SENDS),
   };
 
-  private refuse(why: string): never {
+  private refuse(why: string): void {
     const s = this.reading;
     if (s !== null && !this.refused.has(s)) this.refused.set(s, why);
     this.refusedNow = true;
-    throw REFUSED;
   }
 
   /**
