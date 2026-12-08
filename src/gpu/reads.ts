@@ -59,6 +59,8 @@ interface ReadSetting {
   send(event: unknown): void;
 }
 
+const REFUSED = Symbol('gpu weight signal refused');
+
 const stored = (x: number): number =>
   Number.isNaN(x) ? 0 : x === Infinity ? MAX_F32 : x === -Infinity ? -MAX_F32 : Math.fround(x);
 
@@ -88,18 +90,15 @@ export class Reads<I> {
     weight: 0,
     state: undefined,
     host: undefined,
-    keep: <K>(_owner: object, init: () => K): K => {
-      this.refuse(KEEPS);
-      return init();
-    },
+    keep: () => this.refuse(KEEPS),
     send: () => this.refuse(SENDS),
   };
 
-  private refuse(why: string): void {
+  private refuse(why: string): never {
     const s = this.reading;
-    if (s === null) return;
-    if (!this.refused.has(s)) this.refused.set(s, why);
+    if (s !== null && !this.refused.has(s)) this.refused.set(s, why);
     this.refusedNow = true;
+    throw REFUSED;
   }
 
   /**
@@ -213,6 +212,8 @@ export class Reads<I> {
         if (!this.by.has(voice) && voice.subjects.size !== 0) this.resume(voice, held, list);
         if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
         else this.readApart(mix, voice, held, list, reach, delays);
+      } catch (error) {
+        if (error !== REFUSED) throw error;
       } finally {
         this.reading = null;
       }

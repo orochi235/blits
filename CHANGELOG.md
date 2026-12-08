@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU eligibility leaves a weight signal’s state initializer for the CPU to run once per subject.
+
 - A GPU weight signal continues from the subjects the CPU probed while its channel was on the CPU.
 
 - Dropping a subject clears its GPU weight timing while its registered peers keep theirs.
