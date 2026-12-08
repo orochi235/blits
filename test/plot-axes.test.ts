@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { kit, mul, patch, mix as plain } from '../src/index.js';
+import { kit, mul, patch, mix as plain, transport } from '../src/index.js';
 import type { Ball, Handle, Signal } from '../src/types.js';
 
 type Dot = { seed: number; at: number[] };
@@ -234,4 +234,18 @@ describe('put on 1, 2 and 3 axes', () => {
     line.probe('a');
     expect([flat.weightOf('a'), flat.weightOf('b'), far.weightOf('a')]).toEqual([0.5, 1, 0.5]);
   });
+});
+
+it('rejects spatial mutations after the mix has been dropped', () => {
+  const clock = transport();
+  const m = plain<Dot, Pose>(K, { transport: clock });
+  const dot = { seed: 0, at: [0, 0] };
+  const xy = new Float64Array([0, 0]);
+  m.plot([dot], xy);
+  clock.drop(m);
+  expect(() => m.put(dot, 100, 100)).toThrow(/dropped/);
+  expect([...xy]).toEqual([0, 0]);
+  expect(() => m.plot([], xy)).toThrow(/dropped/);
+  expect(() => m.place(dot)).toThrow(/dropped/);
+  expect(() => m.moved()).toThrow(/dropped/);
 });

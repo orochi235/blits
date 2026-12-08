@@ -1,4 +1,4 @@
-import type { Described, VoiceSpec } from '../../../types.js';
+import type { Described, OffLane, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
@@ -28,6 +28,7 @@ interface PackedVoice {
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
+  laneDecision?: true | OffLane;
   ramp: { from: number; to: number; over: number } | null;
   weight: number;
   out: Ramp | null;
@@ -220,6 +221,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rateWritten: voice.rateWritten,
     skipped: voice.skipped,
     pendingSeek: voice.pendingSeek,
+    laneDecision: voice.laneDecision,
     ramp: voice.ramp,
     weight: voice.weight,
     out: voice.out,
@@ -310,6 +312,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   }
   voice.clocks = d.clocks;
   voice.take(d);
+  voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
   voice.cuedSeq = d.cuedSeq;
   noteCue(voice, d.cuedEarly ?? true);
