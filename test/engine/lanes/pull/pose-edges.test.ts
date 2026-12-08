@@ -68,7 +68,7 @@ it.each([false, true])(
     const m = mix<object, Pose>(kit({ tint: dest }), { lanes });
     m.sync(0);
     m.cue({
-      patch: patch<object, Pose>(1000, () => ({ tint }), { writes: ['tint'] }),
+      patch: keys<object, Pose>(1000, [{ at: 1, delta: { tint } }]),
       subjects: [subject],
       role: 'tint',
     });
@@ -77,7 +77,7 @@ it.each([false, true])(
     if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
     const second = colors[1] as number[];
     m.cue({
-      patch: patch<object, Pose>(1000, () => ({ tint: second }), { writes: ['tint'] }),
+      patch: keys<object, Pose>(1000, [{ at: 1, delta: { tint: second } }]),
       subjects: [subject],
       role: 'tint',
     });
@@ -197,17 +197,21 @@ it.each([true, false])(
           throw new Error('CSP');
         });
     try {
-      type Pose = { __proto__: number[]; a?: number; b?: number };
+      type Pose = { __proto__: number[]; a: number; b: number };
       const digit = generated ? 'a' : 'b';
-      const m = mix<object, Pose>(kit({ ['__proto__']: vec(2, sum()), [digit]: sum() }), {
-        lanes: true,
-      });
+      const channels = generated
+        ? kit<Pose>({ ['__proto__']: vec(2, sum()), a: sum(), b: sum() })
+        : kit<Pose>({ b: sum(), a: sum(), ['__proto__']: vec(2, sum()) });
+      const m = mix<object, Pose>(channels, { lanes: true });
       m.sync(0);
       m.cue({
-        patch: keys<object, Pose>(1000, [{ at: 1, delta: { ['__proto__']: [1, 2], [digit]: 5 } }]),
+        patch: patch<object, Pose>(1000, () => ({ ['__proto__']: [1, 2], a: 5, b: 5 }), {
+          writes: ['__proto__', 'a', 'b'],
+        }),
         subjects: [subject],
       });
       m.sync(10);
+      expect((m as Mixer<object, Pose>).lanes?.bySlot.filter(Boolean)).toHaveLength(3);
       const pose = m.probe(subject, {} as Pose);
       expect(Object.getPrototypeOf(pose)).toBe(Object.prototype);
       expect(Object.hasOwn(pose, '__proto__')).toBe(true);
