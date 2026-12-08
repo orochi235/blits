@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { reading } from '../engine/mix/signals/reading.js';
 import { heard, subjectFree } from '../engine/mix/signals/signals.js';
 import { ownersWeight } from '../engine/time/owner.js';
 import type { Voice } from '../engine/voice/voice.js';
@@ -32,16 +33,18 @@ export function baseOf<I, O>(voice: Voice<I, O>): number {
 }
 
 /** Each owner's signal read and the `mix.frame` it was read in. */
-const ownerReads = new WeakMap<object, { frame: number; read: number }>();
+const ownerReads = new WeakMap<object, { frame: number; inputs: number; read: number }>();
 
-/** An owner's uniform signal read once per `mix.frame`, as `ownerBase` keeps it on the CPU. */
+/** An owner's uniform signal read once per frame or reported input change. */
 function ownerRead<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): number {
   const hit = ownerReads.get(owner);
-  if (hit !== undefined && hit.frame === mix.frame) return hit.read;
+  if (hit !== undefined && hit.frame === mix.frame && hit.inputs === reading.inputs)
+    return hit.read;
   const read = sampled(owner.spec.weight as Signal<unknown>);
-  if (hit === undefined) ownerReads.set(owner, { frame: mix.frame, read });
+  if (hit === undefined) ownerReads.set(owner, { frame: mix.frame, inputs: reading.inputs, read });
   else {
     hit.frame = mix.frame;
+    hit.inputs = reading.inputs;
     hit.read = read;
   }
   return read;
