@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import type { StageSpec } from '../composition';
 import type { Columns } from '../player';
 import type { Subject } from '../stage';
@@ -66,9 +66,20 @@ export function Stage({
     ro.observe(el);
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
     scheme.addEventListener('change', update);
+    const resolution = () => window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    let pixels = resolution();
+    const resizePixels = () => {
+      pixels.removeEventListener('change', resizePixels);
+      pixels = resolution();
+      pixels.addEventListener('change', resizePixels);
+      update();
+    };
+    pixels.addEventListener('change', resizePixels);
+    update();
     return () => {
       ro.disconnect();
       scheme.removeEventListener('change', update);
+      pixels.removeEventListener('change', resizePixels);
     };
   }, [onAccent]);
 
@@ -88,27 +99,25 @@ export function Stage({
     else drawLetters(ctx, subjects, columns, w, h, picked, palette, colorAxes);
   }, [stage, subjects, columns, colorAxes, frame, picked, box]);
 
+  const point = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    if (onPoint) {
+      const at = dotsAt(stage, subjects.length, r.width, r.height, x, y);
+      onPoint(at.x, at.y);
+    }
+    return { x, y, w: r.width, h: r.height };
+  };
   return (
     <canvas
       ref={canvas}
       className={s.stage}
       aria-label="stage"
-      onPointerMove={(e) => {
-        if (!onPoint) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        const at = dotsAt(
-          stage,
-          subjects.length,
-          r.width,
-          r.height,
-          e.clientX - r.left,
-          e.clientY - r.top,
-        );
-        onPoint(at.x, at.y);
-      }}
+      onPointerMove={point}
       onPointerDown={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        onPick(pickAt(stage, subjects, e.clientX - r.left, e.clientY - r.top, r.width, r.height));
+        const { x, y, w, h } = point(e);
+        onPick(pickAt(stage, subjects, x, y, w, h));
       }}
     />
   );

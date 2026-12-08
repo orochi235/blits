@@ -4,7 +4,7 @@ import type { StageSpec } from '../composition';
 import type { Columns } from '../player';
 import type { Subject } from '../stage';
 
-/** Colors the stage takes from the theme; `base` stands in for an unwritten color (NaN) and for 0. */
+/** Colors the stage takes from the theme; `base` stands in for an unwritten color (NaN). */
 export interface Palette {
   base: string;
   pick: string;
@@ -13,7 +13,21 @@ export interface Palette {
 export const DEFAULT_PALETTE: Palette = { base: '#7aa2ff', pick: '#ff6b8b' };
 
 export const cssColor = (c: number, base = DEFAULT_PALETTE.base) =>
-  c === 0 || !Number.isFinite(c) ? base : hexOf(c);
+  Number.isFinite(c) ? hexOf(c) : base;
+
+/** Normalizes the canvas palette to the packed sRGB value the engine blends over. */
+function packedBase(css: string): number {
+  if (/^#[\da-f]{6}$/i.test(css)) return Number.parseInt(css.slice(1), 16);
+  const one = document.createElement('canvas');
+  one.width = one.height = 1;
+  const ctx = one.getContext('2d', { willReadFrequently: true });
+  if (ctx === null) return 0;
+  ctx.fillStyle = DEFAULT_PALETTE.base;
+  ctx.fillStyle = css;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+  return (r << 16) | (g << 8) | b;
+}
 
 /**
  * Subject `i`'s color in a `pull` column of `axes` numbers each, laid over `under`, as 0xrrggbb;
@@ -32,21 +46,23 @@ export interface Placed {
   size: number;
 }
 
+function axis(size: number, count: number): { pad: number; step: number } {
+  const pad = count > 1 ? Math.min(40, Math.max(0, size / 4)) : size / 2;
+  return { pad, step: count > 1 ? (size - 2 * pad) / (count - 1) : 0 };
+}
+
 export function dotsLayout(
   stage: { cols: number; rows: number },
   w: number,
   h: number,
   i: number,
 ): Placed {
-  const pad = 40;
-  const col = i % stage.cols;
-  const row = Math.floor(i / stage.cols);
-  const dx = stage.cols > 1 ? (w - pad * 2) / (stage.cols - 1) : 0;
-  const dy = stage.rows > 1 ? (h - pad * 2) / (stage.rows - 1) : 0;
+  const x = axis(w, stage.cols);
+  const y = axis(h, stage.rows);
   return {
-    x: stage.cols > 1 ? pad + col * dx : w / 2,
-    y: stage.rows > 1 ? pad + row * dy : h / 2,
-    size: Math.max(3, Math.min(dx || 40, dy || 40) * 0.28),
+    x: x.pad + (i % stage.cols) * x.step,
+    y: y.pad + Math.floor(i / stage.cols) * y.step,
+    size: Math.min(x.pad, y.pad, Math.max(3, Math.min(x.step || 40, y.step || 40) * 0.28)),
   };
 }
 
@@ -63,10 +79,9 @@ export function dotsAt(
     const step = Math.max(0, Math.min(96, (w - 60) / Math.max(1, n)));
     return { x: step > 0 ? (px - w / 2) / step + (n - 1) / 2 : 0, y: 0 };
   }
-  const pad = 40;
-  const dx = stage.cols > 1 ? (w - pad * 2) / (stage.cols - 1) : 0;
-  const dy = stage.rows > 1 ? (h - pad * 2) / (stage.rows - 1) : 0;
-  return { x: dx > 0 ? (px - pad) / dx : 0, y: dy > 0 ? (py - pad) / dy : 0 };
+  const x = axis(w, stage.cols);
+  const y = axis(h, stage.rows);
+  return { x: x.step > 0 ? (px - x.pad) / x.step : 0, y: y.step > 0 ? (py - y.pad) / y.step : 0 };
 }
 
 export function lettersLayout(n: number, w: number, h: number, i: number): Placed {
@@ -83,12 +98,12 @@ function paint(
   palette: Palette,
   shape: Shape,
   axes: number,
+  base: number,
 ) {
   const x = p.x + (cols.offset[i * 2] ?? 0);
   const y = p.y + (cols.offset[i * 2 + 1] ?? 0);
   const r = Math.max(0, p.size * (cols.scale[i] ?? 1));
   const glow = cols.glow[i] ?? 0;
-  const base = Number.parseInt(palette.base.slice(1), 16);
   const color = cssColor(hexAt(cols.color, i, axes, base), palette.base);
   ctx.save();
   ctx.translate(x, y);
@@ -114,13 +129,16 @@ function paint(
 }
 
 const dot: Shape = (ctx, r) => {
+  if (!(r > 0)) return;
+  const tick = Math.min(1, r);
+  const edge = Math.asin(tick / r);
+  // The notch is part of the dot's outline, so filling it leaves earlier marks intact.
   ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, edge, 2 * Math.PI - edge);
+  ctx.lineTo(0, -tick);
+  ctx.lineTo(0, tick);
+  ctx.closePath();
   ctx.fill();
-  // The tick that shows turn, cut out of the fill so it reads at any color.
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fillRect(0, -1, r, 2);
-  ctx.globalCompositeOperation = 'source-over';
 };
 
 export function drawDots(
@@ -135,8 +153,9 @@ export function drawDots(
 ): void {
   ctx.clearRect(0, 0, w, h);
   const n = stage.cols * stage.rows;
+  const base = packedBase(palette.base);
   for (let i = 0; i < n; i++)
-    paint(ctx, dotsLayout(stage, w, h, i), cols, i, i === picked, palette, dot, axes);
+    paint(ctx, dotsLayout(stage, w, h, i), cols, i, i === picked, palette, dot, axes, base);
 }
 
 const fontFor = (r: number) => `700 ${r * 1.8}px Georgia, serif`;
@@ -156,6 +175,7 @@ export function drawLetters(
   if (n === 0) return;
   // Set outside paint's save/restore, so an unscaled letter keeps it without reassigning.
   const base = lettersLayout(n, w, h, 0).size;
+  const under = packedBase(palette.base);
   ctx.font = fontFor(base);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -164,7 +184,7 @@ export function drawLetters(
     c.fillText(subjects[i]?.char ?? '', 0, 0);
   };
   for (let i = 0; i < n; i++)
-    paint(ctx, lettersLayout(n, w, h, i), cols, i, i === picked, palette, letter, axes);
+    paint(ctx, lettersLayout(n, w, h, i), cols, i, i === picked, palette, letter, axes, under);
 }
 
 /** Picks by base position, so a subject that has moved far is picked where it started. */
