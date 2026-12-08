@@ -9,6 +9,7 @@ import { useSize } from './useSize';
 
 export interface DeskPanelProps {
   comp: Composition;
+  accent?: string;
   /** Ids of voices and groups that failed to compile. */
   faulted: ReadonlySet<string>;
   player: Player;
@@ -17,7 +18,7 @@ export interface DeskPanelProps {
   onVoice: (id: string | null) => void;
 }
 
-export function DeskPanel({ comp, faulted, player, selected, onVoice }: DeskPanelProps) {
+export function DeskPanel({ comp, accent, faulted, player, selected, onVoice }: DeskPanelProps) {
   const desk = useMemo(() => deskOf(comp, flowOf(comp, faulted)), [comp, faulted]);
   const { picked, samples } = useSyncExternalStore(player.subscribe, player.getSnapshot);
   const [size, ref] = useSize();
@@ -31,7 +32,7 @@ export function DeskPanel({ comp, faulted, player, selected, onVoice }: DeskPane
       <div ref={ref} className={s.scroll}>
         {size && (
           <MixerDesk
-            desk={litDesk(desk, samples.at(-1))}
+            desk={litDesk(desk, samples.at(-1), accent)}
             width={size.width}
             selected={selected}
             onSelect={onVoice}

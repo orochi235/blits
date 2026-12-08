@@ -22,10 +22,16 @@ export interface Faults {
   first: string | null;
 }
 
+export interface Around {
+  (r: number, opts?: { ease?: Easing }): Signal<Subject>;
+  /** A ball that follows the pointer, for dependencies of functions that create circles lazily. */
+  watch?(): Signal<Subject>;
+}
+
 export interface Scope {
   level(name: string): Signal<Subject>;
   /** The mix's `around` over a circle `r` dots wide that follows the stage's pointer; see `pointer.ts`. */
-  around?(r: number, opts?: { ease?: Easing }): Signal<Subject>;
+  around?: Around;
   /** Every level `level` reads, so code calling it is an input a read back replays. */
   levels?: ReadonlyMap<string, Signal<Subject>>;
 }
@@ -88,7 +94,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   code: string,
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
-  reads: readonly object[] = [],
+  reads?: () => readonly object[],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -126,7 +132,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
     return {
       fn: input(
         fn as unknown as Signal<unknown>,
-        [inner, ...reads] as Signal<unknown>[],
+        [inner, ...(reads?.() ?? [])] as Signal<unknown>[],
       ) as unknown as F,
       faults,
     };
@@ -158,7 +164,12 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
   scope: Scope,
   fallback: ReturnType<F>,
 ): Compiled<F> =>
-  compileIn<F>(expr.code, namesOf(scope), () => fallback, levelsReadBy(expr.code, scope));
+  compileIn<F>(
+    expr.code,
+    namesOf(scope),
+    () => fallback,
+    () => readsBy(expr.code, scope),
+  );
 
 /** A weight or blend selector contributes zero if its result is not a finite number. */
 export function compileNumberSignal(
@@ -185,14 +196,18 @@ export function compileNumberSignal(
 const SOME_LEVEL = level<Subject>(0);
 
 /**
- * The levels `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
+ * The levels and pointer that `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
  * its function's own input mark never shows.
  */
-function levelsReadBy(code: string, scope: Scope): readonly object[] {
+function readsBy(code: string, scope: Scope): readonly object[] {
   const parsed = parseExpression(code);
-  if (parsed === null || !freeOf(parsed.root).has('level')) return [];
-  const levels = [...(scope.levels?.values() ?? [])];
-  return levels.length > 0 ? levels : [SOME_LEVEL];
+  if (parsed === null) return [];
+  const free = freeOf(parsed.root);
+  const reads = free.has('level') ? [...(scope.levels?.values() ?? [])] : [];
+  if (free.has('level') && reads.length === 0) reads.push(SOME_LEVEL);
+  const pointer = free.has('around') ? scope.around?.watch?.() : undefined;
+  if (pointer !== undefined) reads.push(pointer);
+  return reads;
 }
 
 /** Snapshot the fields so fit consumers never need to read a user-defined getter again. */

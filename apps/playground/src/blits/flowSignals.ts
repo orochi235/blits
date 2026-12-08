@@ -218,7 +218,7 @@ export class Builder {
     return id;
   }
 
-  /** Every outermost signal call under `root`. */
+  /** Outermost signal calls and conservative level reads through aliases or dynamic names. */
   inputs(
     root: AstNode,
     code: string,
@@ -235,6 +235,11 @@ export class Builder {
         if (!found.includes(id)) found.push(id);
         return;
       }
+      if (n.type === 'Identifier' && n.name === 'level' && free.has(n))
+        for (const name of this.levels.keys()) {
+          const input = this.level(name);
+          if (!found.includes(input)) found.push(input);
+        }
       for (const child of childrenOf(n)) walk(child);
     };
     walk(root);

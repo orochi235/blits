@@ -1,3 +1,5 @@
+import { toHex } from '@msb235/blits';
+import { hexOf } from '@pg/blits/color';
 import type { PatchSource } from '@pg/blits/composition';
 import { deskOf, litDesk, readoutOf } from '@pg/blits/desk';
 import { flowOf } from '@pg/blits/flow';
@@ -102,11 +104,11 @@ describe('litDesk', () => {
     expect(red.swatch).toBe(red.value);
     const filter = readoutOf('color', { ...pose, color: [0.2, 0.4, 0.6, -1] });
     expect(filter.value).toBe('multiply');
-    expect(filter.swatch).toMatch(/^oklab\(/);
+    expect(filter.swatch).toBe(hexOf(toHex([0.2, 0.4, 0.6, -1], 0x7aa2ff)));
     const stack = [-6, 1, 0.2, 0.4, 0.6, 0.5, ...new Array(12).fill(0)];
-    const laid = readoutOf('color', { ...pose, color: stack });
+    const laid = readoutOf('color', { ...pose, color: stack }, 0x6d4314);
     expect(laid.value).toBe('overlay');
-    expect(laid.swatch).toMatch(/^oklab\(.* \/ 0\.5\)$/);
+    expect(laid.swatch).toBe(hexOf(toHex(stack, 0x6d4314)));
     const empty = [-6, 0, ...new Array(16).fill(0)];
     expect(readoutOf('color', { ...pose, color: empty })).toEqual({ value: 'none' });
     const subtracted = [-13, 1, 1, 0, 0, 1, ...new Array(12).fill(0)];

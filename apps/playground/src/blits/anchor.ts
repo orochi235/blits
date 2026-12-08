@@ -198,16 +198,19 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
 
 const plainOwner = (x: Item): boolean => 'kind' in x && x.kind === 'owner';
 
-/** Whether a voice or group whose anchor `next` changed from `c`'s waits on itself in `next`. */
+/** Whether an edit introduces a wait on the asker's own marks. */
 export function waitsOnSelfIn(c: Composition, next: Composition): boolean {
   const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
-  const was = new Map(all(c).map((x) => [x.id, JSON.stringify(x.anchor)]));
-  return all(next).some(
-    (x) =>
-      x.anchor !== undefined &&
-      was.get(x.id) !== JSON.stringify(x.anchor) &&
-      waitsOnSelf(next, x, x.anchor),
-  );
+  const before = new Map(all(c).map((x) => [x.id, x]));
+  return all(next).some((x) => {
+    if (x.anchor === undefined || !waitsOnSelf(next, x, x.anchor)) return false;
+    const old = before.get(x.id);
+    return (
+      old?.anchor === undefined ||
+      JSON.stringify(old.anchor) !== JSON.stringify(x.anchor) ||
+      !waitsOnSelf(c, old, old.anchor)
+    );
+  });
 }
 
 /**

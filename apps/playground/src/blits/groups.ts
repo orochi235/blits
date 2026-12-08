@@ -81,7 +81,8 @@ export function rowsOf(c: Composition): Row[] {
   };
   const rows: Row[] = [];
   const emit = (parent: string | undefined, depth: number) => {
-    const siblings = kids.get(parent) ?? [];
+    const empty = (row: Omit<Row, 'depth'>) => Number(row.kind === 'group' && !kids.has(row.id));
+    const siblings = [...(kids.get(parent) ?? [])].sort((a, b) => empty(a) - empty(b));
     const blends = new Map<string, Omit<Row, 'depth'>[]>();
     for (const row of siblings) {
       const role = roleOf(row);

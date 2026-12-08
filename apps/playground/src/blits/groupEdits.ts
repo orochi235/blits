@@ -1,4 +1,4 @@
-import { losesAnchor } from './anchor';
+import { losesAnchor, waitsOnSelfIn } from './anchor';
 import { syncBlend } from './blend';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { groupsFull } from './edit';
@@ -92,7 +92,7 @@ export function deleteGroup(c: Composition, id: string): Composition {
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
   const next = { ...c, voices: c.voices.map(up), groups };
-  return losesAnchor(c, next) ? c : inCueOrder(next);
+  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : inCueOrder(next);
 }
 
 /**
@@ -116,7 +116,7 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
         id,
       )
     : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) };
-  return losesAnchor(c, next) ? c : inCueOrder(next);
+  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : inCueOrder(next);
 }
 
 /**
@@ -144,6 +144,11 @@ export function setGroup(c: Composition, next: Group): Composition {
   const placed = moved ? placedUnder(g, parent) : g;
   const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
   const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
-  if (fitted === null || (moved && losesAnchor(c, fitted))) return c;
+  if (fitted === null) return c;
+  if (
+    (moved || was.name !== placed.name || was.score !== placed.score) &&
+    (losesAnchor(c, fitted) || waitsOnSelfIn(c, fitted))
+  )
+    return c;
   return moved ? inCueOrder(fitted) : fitted;
 }

@@ -498,3 +498,32 @@ it.each(['0.5', 'async () => level("a")()', '(gate(level("a"), 0.5), 0.5)'])(
     expect([...flow.code.keys()].filter((id) => !id.startsWith('level:'))).toEqual([]);
   },
 );
+
+it('includes conservative level edges for a helper alias in weights and patch callbacks', () => {
+  const c = comp(
+    [
+      voice({ weight: { code: 's => { const read = level; return read("amount")(s); }' } }),
+      voice({
+        id: 'patch',
+        patch: {
+          kind: 'fn',
+          period: 1000,
+          writes: ['glow'],
+          at: '(p, s) => { const read = level; return { glow: read("amount")(s) }; }',
+        },
+      }),
+    ],
+    [
+      { name: 'amount', min: 0, max: 1, value: 0.2 },
+      { name: 'other', min: 0, max: 1, value: 0.9 },
+    ],
+  );
+  expect(edges(c)).toEqual(
+    expect.arrayContaining([
+      ['level:amount', 'expr:voice:v:weight', ''],
+      ['level:other', 'expr:voice:v:weight', ''],
+      ['level:amount', 'voice:patch', ''],
+      ['level:other', 'voice:patch', ''],
+    ]),
+  );
+});

@@ -274,3 +274,31 @@ it('refuses a move that leaves the selected last tag match without the custom ma
   );
   expect(joinGroup(c, 'third', 'owner')).toBe(c);
 });
+
+it('refuses a move that retargets a sibling query into a cycle', () => {
+  const c = comp(
+    [
+      vv('a', {
+        owner: 'g',
+        score: 'main',
+        tags: ['lead'],
+        anchor: { start: { with: { name: 'b', score: 'main' } } },
+      }),
+      vv('b', { score: 'main', anchor: { start: { with: { tag: 'lead' } } } }),
+      vv('c', { score: 'main', tags: ['lead'] }),
+    ],
+    [group({ id: 'g' })],
+  );
+  expect(joinGroup(c, 'b', 'g')).toBe(c);
+  const safe = { ...c, voices: c.voices.map((v) => (v.id === 'a' ? without(v, 'anchor') : v)) };
+  expect(vo(joinGroup(safe, 'b', 'g'), 'b')?.owner).toBe('g');
+});
+
+it('refuses to rename the group that a voice still anchors to', () => {
+  const intro = group({ id: 'g', name: 'intro' });
+  const opening = { ...intro, name: 'opening' };
+  const c = comp([vv('follow', { anchor: { start: { after: 'intro' } } })], [intro]);
+  expect(setGroup(c, opening)).toBe(c);
+  const unanchored = comp([vv('follow')], [intro]);
+  expect(g(setGroup(unanchored, opening), 'g').name).toBe('opening');
+});
