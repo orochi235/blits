@@ -15,7 +15,7 @@ import {
   stopsOf,
 } from './clip';
 import type { Built } from './compile';
-import { type Composition, periodOf, type Voice } from './composition';
+import type { Composition, Voice } from './composition';
 import { scopeOf } from './expr';
 import { ancestorsOf, rowsOf, underSpan } from './groups';
 import { without } from './keyed';
