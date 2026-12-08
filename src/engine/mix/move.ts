@@ -5,7 +5,7 @@ import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
-import { scoredLeft, scoredRemove } from '../marks/scored.js';
+import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
@@ -566,13 +566,14 @@ function indexOf<I, O>(voices: readonly Voice<I, O>[], voice: Voice<I, O>): numb
 
 /** Lets go of a retired voice's place in the mix; whether it was among the voices naming no subject. */
 function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
-  scoredRemove(mix, [voice]);
+  scoredRemove(mix, voice);
   if (mix.opts.history) {
     mix.gone.push(voice);
     scoredLeft(mix, voice);
   } else {
     mix.parters.delete(voice);
     mix.departed.add(mix, voice);
+    if (voice.spec.score !== undefined) unholdEmpty(mix, voice.spec.score);
     mix.markIx.drop(mix, voice);
   }
   unplay(mix, voice);

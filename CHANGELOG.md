@@ -19,6 +19,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Frozen voices keep their original step cutoff across rate changes and keep-state seeks. A seek that rebuilds state discards older backward crossings.
 - Child fades keep their own start times when an owner starts backward or pauses.
 - WebGPU keyframes preserve angle direction, long easings, and equivalent stock kits. The CPU takes over when a packed stop, spring, or wave loses essential precision, and large wave cycles retain their starting phase.
+- An incoming arc motion contributes its starting value throughout the lead-in to its blend. Releasing an arc after seeking back places its exit at the new boundary.
+- Rewinding releases score membership for mixes that no longer have any voices or departures on the score.
 
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 

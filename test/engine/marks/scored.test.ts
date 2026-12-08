@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { transport } from '../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../src/engine/time/transport/transport.js';
 import { K, type Pose, part, type Row } from '../../arc-fixtures.js';
 
 describe('a score anchor across mixes', () => {
@@ -67,4 +67,20 @@ it('omits a dropped sibling’s score announcements', () => {
   t.drop(a);
   expect(b.marks(400, 400)).toEqual([]);
   expect(t.marks(400, 400)).toEqual([]);
+});
+
+it('releases score membership when rewind parks the last voice, and restores it on replay', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+  t.sync(0);
+  a.cue({ patch: part('a', 100), score: 'kept' });
+  t.sync(100);
+  a.cue({ patch: part('b', 100), score: 'later' });
+  t.sync(300);
+  expect(t.holders.get('later')).toEqual([a]);
+  t.seek(50);
+  expect(t.holders.has('later')).toBe(false);
+  expect(t.holders.get('kept')).toEqual([a]);
+  t.seek(300);
+  expect(t.holders.get('later')).toEqual([a]);
 });

@@ -78,6 +78,11 @@ export class DepartedIndex {
   /** Buckets holding departures with a mark still ahead. */
   private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
+  private readonly scores = new Map<string, number>();
+
+  hasScore(score: string): boolean {
+    return this.scores.has(score);
+  }
 
   add<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     const now = nowSoFar(mix);
@@ -132,7 +137,7 @@ export class DepartedIndex {
         for (const b of buckets) {
           this.waiting.delete(b);
           for (const d of membersOf(b)) {
-            this.all.delete(d);
+            this.remove(d);
             d.held = 0;
             if (score !== undefined) moved.push(fixed(d));
           }
@@ -221,6 +226,7 @@ export class DepartedIndex {
     this.scopes.clear();
     this.waiting.clear();
     this.all.clear();
+    this.scores.clear();
     for (const d of retained) {
       d.held = 0;
       const scope = d.owner >= 0 && d.clock === null ? shared : d.owner;
@@ -235,12 +241,23 @@ export class DepartedIndex {
   }
 
   private hold(d: Departed, n: number): void {
+    if (d.held === 0) {
+      this.all.add(d);
+      const score = d.score;
+      if (score !== undefined) this.scores.set(score, (this.scores.get(score) ?? 0) + 1);
+    }
     d.held += n;
-    this.all.add(d);
   }
 
   private release(d: Departed): void {
-    if (--d.held === 0) this.all.delete(d);
+    if (--d.held === 0) this.remove(d);
+  }
+
+  private remove(d: Departed): void {
+    if (!this.all.delete(d) || d.score === undefined) return;
+    const count = this.scores.get(d.score) as number;
+    if (count === 1) this.scores.delete(d.score);
+    else this.scores.set(d.score, count - 1);
   }
 }
 

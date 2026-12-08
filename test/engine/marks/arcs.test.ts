@@ -251,3 +251,35 @@ it('leaves no owner when a replacement enter is refused on a future arc', () => 
   ).toThrow(/starts at its cue/);
   expect(marksOf(m, 'arc')).toEqual({});
 });
+
+it.each([true, false])(
+  'blends the initial incoming motion value before its cue, lanes %s',
+  (lanes) => {
+    const m = make({ lanes });
+    m.arc({
+      enter: { patch: part('a', 100) },
+      active: { patch: spring<Row, Pose>('b', { from: 1, to: 3 }) },
+      hold: 200,
+      blend: 40,
+    });
+    expect(at(m, 90)).toEqual([0.75, 0.25, 0]);
+    const [, active] = at(m, 110);
+    expect(active).toBeGreaterThan(0.75);
+  },
+);
+
+it('moves an already visited exit when released after a backward handle seek', () => {
+  const m = make({ history: { ms: 10_000, tape } });
+  const falling = patch<Row, Pose>(100, (u) => ({ c: 1 - u }), { writes: ['c'] });
+  const h = m.arc({
+    name: 'arc',
+    active: { patch: part('b', 100) },
+    hold: 500,
+    exit: { patch: falling, name: 'exit' },
+  });
+  expect(at(m, 550)).toEqual([0, 0, 0.5]);
+  h.seek(200);
+  h.release();
+  expect(marksOf(m, 'exit').start).toBe(550);
+  expect(at(m, 600)).toEqual([0, 0, 0.5]);
+});
