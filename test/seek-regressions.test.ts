@@ -1,0 +1,213 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { transport } from '../src/engine/time/transport/transport.js';
+import { VoiceHandle } from '../src/engine/voice/handle.js';
+import type { TapeMaker } from '../src/types.js';
+import { patch } from '../src/values/motion/patch.js';
+
+type Pose = { x: number };
+const K = kit<Pose>({ x: sum() });
+const hold = patch<string, Pose>(0, () => ({ x: 1 }), { writes: ['x'] });
+const run = (ms: number) =>
+  patch<string, Pose>(ms, (phase) => ({ x: 1 + phase }), { writes: ['x'] });
+const H = { ms: 2000, tape };
+
+describe('numbered seeks with held timestamps', () => {
+  it('meets a stateful subject afresh when its first snapshot belongs to a later frame', () => {
+    let initializations = 0;
+    const m = mix<string, Pose>(K, { history: H });
+    m.sync(0);
+    m.rate = 0;
+    m.cue({
+      patch: patch<string, Pose, number>(0, (_p, _s, st) => ({ x: st.state }), {
+        writes: ['x'],
+        state: () => ++initializations,
+      }),
+    });
+    m.sync(10);
+    const saved = m.seq;
+    m.sync(20);
+    expect(m.probe('a').x).toBe(1);
+    m.seek({ frame: saved });
+    expect(m.probe('a').x).toBe(2);
+  });
+
+  it.each([false, true])(
+    'cuts a paused rest decision from a later frame, stateful %s',
+    (stateful) => {
+      const m = mix<string, Pose>(K, { history: H });
+      let restful = false;
+      m.sync(0);
+      const h = m.cue({
+        patch: patch<string, Pose, object>(0, (_p, s) => ({ x: s === 'a' && restful ? 0 : 1 }), {
+          writes: ['x'],
+          ...(stateful ? { state: () => ({}) } : {}),
+        }),
+        subjects: ['a', 'b'],
+      });
+      m.probe('a');
+      m.probe('b');
+      m.sync(20);
+      h.fade({ at: 'rest' });
+      m.rate = 0;
+      m.sync(30);
+      const saved = m.seq;
+      restful = true;
+      m.sync(40);
+      expect(m.probe('a').x).toBe(0);
+      restful = false;
+      m.seek({ frame: saved });
+      expect(m.probe('a').x).toBe(1);
+    },
+  );
+
+  it('restores the earlier rate when two frames have identical host time', () => {
+    const t = transport({ history: H });
+    const m = mix<string, Pose>(K, { transport: t });
+    m.cue({ patch: hold });
+    t.sync(0);
+    t.rate = 2;
+    const saved = t.seq;
+    t.sync(0);
+    expect(t.seq).toBeGreaterThan(saved);
+    t.rate = 3;
+    t.sync(10);
+    t.seek({ frame: saved });
+    expect(t.rate).toBe(2);
+  });
+
+  it('does not carry a deferred sleep rate into a restored frame', () => {
+    const m = mix<string, Pose>(K, { history: H });
+    m.sync(0);
+    const saved = m.seq;
+    m.sync(10);
+    expect(m.inert).toBe(true);
+    m.rate = 2;
+    expect(m.rate).toBe(2);
+    m.seek({ frame: saved });
+    expect(m.rate).toBe(1);
+  });
+
+  it('keeps future cue calls when seeking the current numbered frame in jump mode', () => {
+    const t = transport({ history: H, seek: 'jump' });
+    const m = mix<string, Pose>(K, { transport: t });
+    t.sync(0);
+    const saved = t.seq;
+    t.sync(50);
+    m.cue({ patch: hold });
+    t.sync(100);
+    t.seek({ frame: saved });
+    const current = t.seq;
+    t.seek({ frame: current });
+    expect(t.seq).toBe(current);
+    t.sync(170);
+    expect(m.probe('a').x).toBe(1);
+  });
+});
+
+describe('owner leaps recorded by history', () => {
+  it('releases the old leap records while the mix is paused', () => {
+    const m = mix<string, Pose>(K, { history: { ms: 20, tape } });
+    m.sync(0);
+    const h = m.owns({});
+    m.cue({ patch: run(1000), owner: h, loop: true });
+    m.rate = 0;
+    for (let frame = 1; frame <= 150; frame++) {
+      m.sync(frame * 5);
+      h.seek(frame);
+    }
+    const owner = VoiceHandle.voiceOf(h as VoiceHandle<string, Pose>);
+    const frames = (m as Mixer<string, Pose>).transport.frames;
+    expect(m.now).toBe(0);
+    expect(owner?.leaps?.length).toBeGreaterThan(0);
+    expect(owner?.leaps?.every((l) => !!frames.numbered(l.seq))).toBe(true);
+  });
+
+  it('keeps a waiting child pending when restored to a frame made by a rewind', () => {
+    const m = mix<string, Pose>(K, { history: H });
+    m.sync(0);
+    const span = m.span({ duration: 1000 });
+    m.cue({ patch: run(100), owner: span });
+    const child = m.cue({ patch: run(100), owner: span, earliest: 300 });
+    m.sync(20);
+    span.rate = 0;
+    span.seek(350);
+    const leap = m.seq;
+    expect(child.state).toBe('pending');
+    m.sync(30);
+    expect(child.state).toBe('live');
+    m.seek({ frame: leap });
+    expect(child.state).toBe('pending');
+    const rewind = m.seq;
+    m.sync(40);
+    expect(child.state).toBe('live');
+    m.seek({ frame: rewind });
+    expect(child.state).toBe('pending');
+  });
+});
+
+describe('a forward seek that throws', () => {
+  it('restores jump lag and the replay watermark before a retry', () => {
+    let remaining = Infinity;
+    const fault = new Error('replay fault');
+    const throwsOnce: TapeMaker = (adapter, options) => {
+      const made = tape(adapter, options);
+      return {
+        ...made,
+        redo() {
+          if (--remaining === 0) throw fault;
+          return made.redo();
+        },
+      };
+    };
+    const t = transport({ history: { ms: 2000, tape: throwsOnce }, seek: 'jump' });
+    const m = mix<string, Pose>(K, { transport: t }) as Mixer<string, Pose>;
+    t.sync(0);
+    const saved = t.seq;
+    t.seek(100);
+    t.sync(30);
+    m.cue({ patch: hold });
+    const due = t.now;
+    t.sync(60);
+    t.seek({ frame: saved });
+    const clock = m.transport;
+    const before = { seq: t.seq, u: clock.u, ticked: clock.ticked, lag: clock.lag };
+    remaining = 2;
+    expect(() => t.seek(due)).toThrow(fault);
+    expect({ seq: t.seq, u: clock.u, ticked: clock.ticked, lag: clock.lag }).toEqual(before);
+    t.seek(due);
+    expect(m.probe('a').x).toBe(1);
+    expect(clock.lag).toBe(0);
+  });
+
+  it('rolls back both mixes when the last frame move throws in a span fit', () => {
+    const t = transport({ history: H });
+    const first = mix<string, Pose>(K, { name: 'first', transport: t });
+    const second = mix<string, Pose>(K, { name: 'second', transport: t });
+    const fault = new Error('fit fault');
+    let fail = false;
+    t.sync(0);
+    first.cue({ patch: run(100), freeze: 'after' });
+    const span = second.span({
+      duration: 1000,
+      fit: (_span, _kids, plan) => {
+        if (fail) throw fault;
+        return plan;
+      },
+    });
+    const a = second.cue({ patch: run(100), owner: span });
+    const b = second.cue({ patch: run(100), owner: span, earliest: 300 });
+    t.sync(50);
+    const before = { at: t.now, frame: t.seq, x: first.probe('a').x };
+    fail = true;
+    expect(() => t.seek(150)).toThrow(fault);
+    fail = false;
+    expect({ at: t.now, frame: t.seq, x: first.probe('a').x }).toEqual(before);
+    expect(a.state).toBe('live');
+    expect(b.state).toBe('pending');
+    t.seek(150);
+    expect(t.now).toBe(150);
+  });
+});
