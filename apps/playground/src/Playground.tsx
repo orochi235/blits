@@ -3,24 +3,15 @@ import '@weasel-js/labkit/styles.css';
 import { App } from '@pg/app/App';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
-import { StrictMode, useEffect, useState } from 'react';
-
-// The diagrams bake Oswald's glyphs from a canvas, which draws a fallback face until the file is in.
-const FACE = '400 12px Oswald';
+import { StrictMode } from 'react';
 
 /** The whole playground, for a page to mount: its own `index.html`, or the docs site's. */
-export function Playground() {
-  const [faceIn, setFaceIn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void document.fonts.load(FACE).finally(() => live && setFaceIn(true));
-    return () => {
-      live = false;
-    };
-  }, []);
+export function Playground({ panelFailed = false }: { panelFailed?: boolean }) {
   return (
     <StrictMode>
-      <IconRegistryProvider icons={kitIcons}>{faceIn && <App />}</IconRegistryProvider>
+      <IconRegistryProvider icons={kitIcons}>
+        <App panelFailed={panelFailed} />
+      </IconRegistryProvider>
     </StrictMode>
   );
 }

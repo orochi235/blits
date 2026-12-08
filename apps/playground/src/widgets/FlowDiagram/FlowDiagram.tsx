@@ -9,7 +9,7 @@ import {
   registerOutline,
   roundRectOutline,
 } from '@weasel-js/diagram';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
 import { labelsOf, withBoxPortLabels } from './portLabels';
 import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
@@ -51,7 +51,29 @@ export interface FlowDiagramProps {
   hold?: boolean;
 }
 
-export function FlowDiagram({
+/** Waits for the diagram's baked text, without blocking the surrounding editor. */
+export function FlowDiagram(props: FlowDiagramProps) {
+  const [ready, setReady] = useState(() => document.fonts?.check('400 11px Oswald') ?? true);
+  useEffect(() => {
+    if (ready) return;
+    let mounted = true;
+    const finish = () => {
+      if (mounted) setReady(true);
+    };
+    // A failed load leaves the canvas's fallback font available.
+    void document.fonts.load('400 11px Oswald').then(finish, finish);
+    return () => {
+      mounted = false;
+    };
+  }, [ready]);
+  return ready ? (
+    <DrawnFlowDiagram {...props} />
+  ) : (
+    <div aria-busy="true" style={{ width: props.width, height: props.height }} />
+  );
+}
+
+function DrawnFlowDiagram({
   flow,
   width,
   height,

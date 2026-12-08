@@ -1,8 +1,11 @@
 import { Playground } from '@pg/Playground';
 import { createRoot } from 'react-dom/client';
 
-// blits' debug panel, over every mix the playground names, as on the site.
-if (new URLSearchParams(location.search).has('panel'))
-  void import('@msb235/blits-panel').then(({ mount }) => mount());
+const root = createRoot(document.getElementById('root') as HTMLElement);
+const panel = new URLSearchParams(location.search).get('panel');
+if (panel !== null && panel !== 'off')
+  void import('@msb235/blits-panel')
+    .then(({ mount }) => mount())
+    .catch(() => root.render(<Playground panelFailed />));
 
-createRoot(document.getElementById('root') as HTMLElement).render(<Playground />);
+root.render(<Playground />);
