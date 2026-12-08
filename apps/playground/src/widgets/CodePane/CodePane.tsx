@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useRef } from 'react';
+import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
 import { useDraft } from '../draft';
 import s from './CodePane.module.css';
 
@@ -15,19 +15,37 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
   const { draft, setDraft, commit } = useDraft(value, onCommit);
   const errorId = `${useId()}-error`;
   const gutter = useRef<HTMLOListElement>(null);
+  const code = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const list = gutter.current;
+    const el = code.current;
+    if (!list || !el) return;
+    const align = () => {
+      list.style.height = `${el.clientHeight}px`;
+      list.scrollTop = el.scrollTop;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // Escape lets the next Tab move focus on, so the pane is no keyboard trap.
   const release = useRef(false);
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    const released = release.current;
-    release.current = e.key === 'Escape';
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) commit();
-    if (e.key === 'Tab' && !e.shiftKey && !released) {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Escape') release.current = true;
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      const el = e.currentTarget;
-      const at = el.selectionStart;
-      setDraft(`${draft.slice(0, at)}  ${draft.slice(el.selectionEnd)}`);
-      requestAnimationFrame(() => el.setSelectionRange(at + 2, at + 2));
+      commit();
     }
+    if (e.key !== 'Tab') return;
+    const released = release.current;
+    release.current = false;
+    if (released || e.shiftKey) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end');
+    setDraft(el.value);
   };
   const lines = Math.max(rows, draft.split('\n').length);
   return (
@@ -37,12 +55,13 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
         <ol ref={gutter} className={s.gutter} aria-hidden="true">
           {Array.from({ length: lines }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the gutter is positional
-            <li key={i} className={i + 1 === errorLine ? s.marked : undefined}>
+            <li key={i} className={error && i + 1 === errorLine ? s.marked : undefined}>
               {i + 1}
             </li>
           ))}
         </ol>
         <textarea
+          ref={code}
           className={s.code}
           value={draft}
           rows={lines}
@@ -55,7 +74,10 @@ export function CodePane({ value, onCommit, error, errorLine, label, rows = 6 }:
             if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
           }}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
+          onBlur={() => {
+            release.current = false;
+            commit();
+          }}
           onKeyDown={key}
         />
       </div>
