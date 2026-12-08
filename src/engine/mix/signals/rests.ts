@@ -12,6 +12,14 @@ import { followed, reporters, steadyAt } from './signals.js';
 import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
+  // A probe this frame answers for the pose it gave the host, before the lanes' latest fill.
+  // Asked before the read's context is set up, which a subject probed this frame never needs;
+  // linking it changes nothing `restsKey` reads.
+  const stamps = this.restStamps;
+  if (stamps !== null) {
+    const since = (stamps.get(subject) ?? Number.NaN) - 2 * this.restsKey();
+    if (since >= 0) return since === 1;
+  }
   const outer = reading.mix;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
@@ -30,9 +38,6 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   const head = mix.linked(subject);
   const laned = mix.linkedLaned;
   const lanes = mix.lanes as Lanes<I, O>;
-  // A probe this frame answers for the pose it gave the host.
-  const since = (mix.restStamps.get(subject) ?? Number.NaN) - 2 * mix.restsKey();
-  if (since >= 0) return since === 1;
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;

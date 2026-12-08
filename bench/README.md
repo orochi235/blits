@@ -297,6 +297,12 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   Most of the rest is two fields every record gained (`rests`, `restedSeq`), which `back`
   copies a record a subject a frame.
 
+- **`atRest` setting up a read's context before asking whether a probe already answered**
+  (`0eff383f` saved and restored `sending` around every `atRest`; `fe18b384` put the probe's answer
+  first). The answer is now looked up before the context is touched, since linking a subject
+  changes nothing `restsKey` reads: `probed` 10,000×2 2.222 → 1.661 ms, against 1.649 at v1.8.2;
+  `rest` 1.401 → 1.304, rounds overlapping (`runs/2026-12-08-atrest-stamp.txt`).
+
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
   check with every array channel's name written in (`createExclusive` in
