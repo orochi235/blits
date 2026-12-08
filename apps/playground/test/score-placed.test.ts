@@ -526,7 +526,7 @@ it.each([
   const a = drawn(c).clip('a');
   expect(a).toMatchObject({ pass: 0, passes });
   if (passes === 0 && a !== undefined) {
-    expect(clipPolygon(a, scaleOf(2000, 120), 0, 20, 2000)).toBe('');
+    expect(clipPolygon(a, scaleOf(2000, 1000, 120), 0, 20, 2000)).toBe('');
   }
 });
 
@@ -545,7 +545,7 @@ it('does not draw passes for a backward stagger that has no playing subjects', (
   expect(none).toMatchObject({ passes: 0, empty: true, stops: [] });
   for (const a of [late, none]) {
     if (a === undefined) throw new Error('missing clip');
-    expect(clipPolygon(a, scaleOf(2000, 120), 0, 20, 2000)).toBe('');
+    expect(clipPolygon(a, scaleOf(2000, 1000, 120), 0, 20, 2000)).toBe('');
   }
 });
 
