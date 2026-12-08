@@ -103,6 +103,24 @@ follow it exactly. Your area: <area>", returns a table; record each line with `s
 --why "<direction>"`. Bring `question` lines to Mike with AskUserQuestion (recommended option first), then record his
 call as `fix` with "maintainer ruled (date): …". A `fix` ruling queues the area for a fix run by itself.
 
+Maintainer `[maintainer]` questions in `docs/TODO.md` get the same treatment: agents draft picks with
+`scripts/scour-guided/question-brief.md`, Mike answers via AskUserQuestion, the answer is ruled `fix` over the
+old `filed` (the last ruling on a defect stands), and the entry leaves the TODO. Today's 2026-12-07 batch is done;
+the grouped 2026-12-06 entry ("Scour questions on the playground and the engine, waiting on rulings") and the
+older ones are not.
+
+**Perf since v1.8.2 (Mike's ask 2026-12-07: "can we benchmark the current build vs. 2.0 and see if all of these
+"fixes" have impacted perf?" — there is no 2.0; v1.8.2 is the last release).** `bench/runs/2026-12-07-v1.8.2-vs-7eac013f.txt`
+(teitou, 5 rounds, FRAMES=1500; reduce with `node bench/lineage.mjs <file> [kB]`): runs not overlapping, `blend`
+10k×3 +81% (kB/frame ×4.95), `back` 1k×3 +52%, `churn` +29%, `seek` 10k×3 +13%, `swap` +13%, `rest` +10%; most
+other rows +3–8% with overlap. Mike said "ok" to bisecting `blend`, `back` and `churn`: three `onto` jobs
+(`blits-bisect-<row>`, `onto jobs`) run `bench/bisect.sh v1.8.2 7eac013f <row> 3`, output in
+`/private/tmp/claude-501/s/035224027589/scratchpad/bisect-<row>.txt` (outside the synced tree on purpose:
+writing into it during upload fails the hash check). Next: read each "first slow:" line (a merge prints the
+branch range to bisect next), copy the outputs into `bench/runs/`, and report the culprit commits to Mike.
+The fix should keep the behavior the scour ruling asked for; measure the fix against its parent with
+`AB_EACH=1 bench/ab.sh`.
+
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
 
