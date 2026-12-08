@@ -46,6 +46,29 @@ describe('where an explainer run stands', () => {
     p.close();
   });
 
+  it('uses each browser frame timestamp and the rate of the mix it draws', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-clock', duration: 2000 });
+    const head = new Playhead(p, 2000);
+    try {
+      const m = mixOf(p);
+      head.sync(423.5, 'once');
+      expect(m.timestamp).toBe(423.5);
+      head.sync(442.75, 'once');
+      expect(m.timestamp).toBe(442.75);
+      expect(head.t).toBeCloseTo(19.25);
+      m.rate = 2;
+      head.sync(461, 'once');
+      expect(m.timestamp).toBe(461);
+      expect(head.t).toBeCloseTo(55.75);
+      head.pause();
+      head.sync(927, 'once');
+      expect(m.timestamp).toBe(927);
+      expect(head.t).toBeCloseTo(55.75);
+    } finally {
+      p.close();
+    }
+  });
+
   it('holds a time past a shortened run at its end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
     const head = new Playhead(p, 1000);

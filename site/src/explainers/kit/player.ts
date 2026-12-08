@@ -48,7 +48,7 @@ export class Player<I, O, C> {
   private readonly main: Played<I, O>;
   /** One single-voice mix per voice, played in step, so the ledger can itemize the fold. */
   private readonly solos: Played<I, O>[];
-  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek'>;
+  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek' | 'rebase'>;
   /** The clock's sequence after each visible frame. */
   private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
@@ -65,10 +65,11 @@ export class Player<I, O, C> {
   /** The furthest frame played; events up to it are on the tape, and play from there. */
   private reached = -1;
   /**
-   * The host clock every sync passes. It never goes back past the mix's last sync; a seek back sets
-   * it so the next sync counts the frames from the one sought to, hidden ones included.
+   * The timestamp used to sample fixed frames for an offline preview or a seek into unplayed time.
+   * Live playback uses the frame's actual timestamp instead.
    */
-  private wall = 0;
+  private sampleAt = 0;
+  private needsRebase = true;
   private closed = false;
   /** True while this player is the one calling the mix, so a wake it causes is not a debugger's. */
   private own = false;
@@ -201,6 +202,7 @@ export class Player<I, O, C> {
       }
     }
     const target = Math.max(0, Math.floor(t / FRAME + 1e-6));
+    this.needsRebase = true;
     this.own = true;
     try {
       if (target !== this.k) this.attached?.moving?.(playing && target > this.k);
@@ -212,6 +214,76 @@ export class Player<I, O, C> {
       this.own = false;
     }
     return this.frame();
+  }
+
+  /**
+   * Plays at a browser frame timestamp and reads the elapsed time from the mix. A scene may
+   * model a hidden tab by skipping some syncs while leaving host time running.
+   */
+  sync(timestamp: number): { frame: Frame<I, O>; t: number } {
+    if (this.k < 0) this.at(0);
+    const m = this.main.mix;
+    if (this.sought && Number.isFinite(m.now)) {
+      this.attached?.moving?.(false);
+      this.follow(m.now);
+    }
+    const previous = this.lastNow(this.k);
+    const anchored = this.needsRebase && previous !== undefined;
+    const lead = previous?.lead ?? 0;
+    const predicted = anchored ? previous.now : m.time(timestamp);
+    const planned = Number.isFinite(predicted) ? predicted - lead : 0;
+    const k = Math.max(this.k, frameOf(planned));
+    const t = k * FRAME;
+    this.own = true;
+    try {
+      if (k > this.k || !anchored) this.attached?.moving?.(true);
+      const held = this.held;
+      const reached = this.reached;
+      const ran = !held && this.due(k, reached, false);
+      this.k = k;
+      if (!held) this.reached = Math.max(reached, k);
+      if (this.hiddenAt(k)) {
+        if (!this.hidden || this.history.at(-1)?.t !== t) this.keep(t);
+        this.hidden = true;
+        return { frame: this.frame(), t: Math.max(t, planned) };
+      }
+      this.hidden = false;
+      const was = m.now;
+      if (!held) this.scene.beforeSync?.(t, this.config);
+      if (anchored) this.clock.rebase();
+      this.clock.sync(timestamp);
+      this.needsRebase = false;
+      this.sampleAt = timestamp;
+      const now = m.now;
+      const moved = now !== was;
+      if (moved) this.held = false;
+      else if (!anchored && predicted !== was && Number.isFinite(was)) this.held = true;
+      const nextLead =
+        previous === undefined || (ran && moved && Math.abs(now - predicted) > 1e-6)
+          ? now - planned
+          : lead;
+      if (this.held || frameOf(now - nextLead) !== k) {
+        this.follow(now);
+        return { frame: this.frame(), t: Math.max(0, now - nextLead) };
+      }
+      this.nows[k] = { now, lead: nextLead };
+      this.seqs[k] = m.seq;
+      if (moved) {
+        if (held) {
+          this.scene.beforeSync?.(t, this.config);
+          this.due(k, reached, false);
+        }
+        if (this.due(k, reached, true)) this.seqs[k] = m.seq;
+        this.reached = Math.max(this.reached, k);
+      }
+      this.placeEnd(k, timestamp + (this.end ?? 0) - (now - nextLead));
+      this.read(t);
+      if (this.history.at(-1)?.t === t) this.history.pop();
+      this.keep(t);
+      return { frame: this.frame(), t: Math.max(0, now - nextLead) };
+    } finally {
+      this.own = false;
+    }
   }
 
   /** Switches live contributions on the main and solo mixes while keeping their clocks. */
@@ -238,6 +310,7 @@ export class Player<I, O, C> {
 
   /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
   halt(): void {
+    this.needsRebase = true;
     this.attached?.moving?.(false);
   }
 
@@ -298,7 +371,7 @@ export class Player<I, O, C> {
     this.k = k;
     if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
-    this.wall += FRAME;
+    this.sampleAt += FRAME;
     if (this.hiddenAt(k)) {
       this.hidden = true;
       this.keep(t);
@@ -308,7 +381,7 @@ export class Player<I, O, C> {
     const before = this.lastNow(k - 1);
     const was = this.main.mix.now;
     if (!held) this.scene.beforeSync?.(t, this.config);
-    this.clock.sync(this.wall);
+    this.clock.sync(this.sampleAt);
     this.seqs[k] = this.main.mix.seq;
     const moved = this.main.mix.now !== was;
     if (moved) this.held = false;
@@ -328,13 +401,16 @@ export class Player<I, O, C> {
     }
     // The tape replays the mark where a seek back went before it; announced again only where a
     // later call cut that branch off.
-    if (moved && this.unmarked && this.end !== null && k >= this.endFrame) {
-      this.unmarked = false;
-      if (!this.marked()) this.main.mix.announce('end', { at: this.wall + this.end - t });
-    }
+    if (moved) this.placeEnd(k, this.sampleAt + (this.end ?? 0) - t);
     this.read(t);
     this.keep(t);
     return true;
+  }
+
+  private placeEnd(k: number, at: number): void {
+    if (!this.unmarked || this.end === null || k < this.endFrame) return;
+    this.unmarked = false;
+    if (!this.marked()) this.main.mix.announce('end', { at });
   }
 
   /** Whether the main mix holds the `end` mark this player announces. */
@@ -438,7 +514,7 @@ export class Player<I, O, C> {
         this.follow(main.now);
         return;
       }
-      this.wall = (k + 1) * FRAME;
+      this.sampleAt = (k + 1) * FRAME;
       this.k = k;
       this.hidden = this.hiddenAt(k);
       this.fresh(k);
@@ -453,7 +529,7 @@ export class Player<I, O, C> {
     this.switches.restore();
     this.seqs[last.k] = main.seq;
     if (this.end !== null) this.unmarked = true;
-    this.wall = main.timestamp + (k - last.k) * FRAME;
+    this.sampleAt = main.timestamp + (k - last.k) * FRAME;
     this.k = k;
     this.hidden = this.hiddenAt(k);
     if (last.k > k) {
