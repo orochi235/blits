@@ -1,0 +1,153 @@
+{
+ "run": 176,
+ "area": "rapier.frames",
+ "commit": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+ "on": "main",
+ "ledgerCommit": "b624dd4612c4d4b95c911040986144dc215dd376",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:04:20.777Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "packages/rapier/src/tape.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "packages/rapier/src/store.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/frames.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/frames.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/holds.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/rapier.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 668eec4779 (guided)",
+     "sha": "668eec4779"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour176-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "ef1760aefb64890ba1c545efb65ab94c44c0907e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.937333333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 176,
+   "area": "rapier.frames"
+  },
+  {
+   "run": 177,
+   "area": "core.geometry.sphere"
+  }
+ ],
+ "groupFiles": [
+  "packages/rapier/src/physics.ts",
+  "packages/rapier/src/tape.ts",
+  "packages/rapier/src/store.ts",
+  "packages/rapier/src/frames.ts",
+  "packages/rapier/src/holds.ts",
+  "packages/rapier/src/rapier.ts",
+  "src/values/geometry/sphere.ts",
+  "src/values/geometry/rotation.ts",
+  "src/values/motion/motions.ts"
+ ]
+}

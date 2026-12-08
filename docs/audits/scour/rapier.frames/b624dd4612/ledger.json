@@ -1,0 +1,229 @@
+{
+ "area": "rapier.frames",
+ "commit": "b624dd4612c4d4b95c911040986144dc215dd376",
+ "files": [
+  "packages/rapier/src/frames.ts",
+  "packages/rapier/src/holds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2335756,
+   "minutes": 1.9255,
+   "at": "2026-12-07T15:29:23.566Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2126296,
+   "minutes": 2.0273833333333333,
+   "at": "2026-12-07T15:31:28.168Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22999920000000001,
+   "minutes": 1.4867333333333335,
+   "at": "2026-12-07T15:32:58.797Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Authored voices from unreachable futures stay tracked forever",
+   "where": "packages/rapier/src/holds.ts:88 (Authored.hold)",
+   "severity": "medium",
+   "scenario": "With in-memory history, cue an authored voice, seek to a frame before its cue, and make a different host call to leave the old branch aside. The mix removes the voice and sets its handle to pending for tape replay. Advance until the tape prunes past the fork. The cue is no longer reachable, but hold keeps the pending handle and checks it on every frame. Repeating the sequence grows the per-body voice list and frame cost without bound.",
+   "fix": [
+    "packages/rapier/src/physics.ts",
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "design",
+   "cause": "detached pending handles are treated as live forever",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Changing a held pose while paused changes its calculated release speed",
+   "where": "packages/rapier/src/holds.ts:126 (Authored.hold)",
+   "severity": "medium",
+   "scenario": "Move a held 2D body from x=0 to x=1 over a frame. Pause at x=1, change the authored position to x=10, and sync at the same mix time. The hold keeps the old before pose and dt but replaces now with x=10, so Rapier computes ten times the prior linear speed on the next step. The paused pose change should preserve the previous hold speed.",
+   "fix": [
+    "packages/rapier/src/rapier.ts"
+   ],
+   "size": "function",
+   "cause": "same-time sample changes one velocity endpoint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A frame on the tolerance boundary masks a frame at the requested time",
+   "where": "packages/rapier/src/frames.ts:72 (FrameLog.has)",
+   "severity": "low",
+   "scenario": "With frames at 0 and 1, call has(1, 1). The lookup picks the frame at 0 and the strict comparison rejects it, so has returns false even though there is an exact match at 1. A same-time sync can then replace the frame whose inputs the step already read.",
+   "size": "function",
+   "cause": "inclusive lower-bound lookup with exclusive tolerance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Paged history discards physics inputs for tape branches still reachable through the store",
+   "where": "packages/rapier/src/frames.ts:104 (FrameLog.forget)",
+   "severity": "medium",
+   "scenario": "With a store and short in-memory history, play a branch with a nonzero control force and an impulse. Seek back, create a different branch, and play it until the fork falls outside the frame log's memory window. Prepare and seek back to the fork, then switch to the original branch. The tape still keeps the original branch, but its stashed frames were deleted without paging them. The frame that replays the impulse reads current control inputs instead of those recorded on the selected branch.",
+   "fix": [
+    "packages/rapier/src/physics.ts",
+    "packages/rapier/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "branch eviction uses the memory horizon for a store-backed tape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Branches with the same first call time share one physics frame-log key",
+   "where": "packages/rapier/src/frames.ts:84 (FrameLog.stash)",
+   "severity": "medium",
+   "scenario": "Play past an impulse, seek back before it, and issue a different impulse at the same host timestamp on the new branch. Both branches can have the same preceding call and first call timestamps. Their frame suffixes therefore share one key, and switching between them can fail to detect the switch or overwrite a stashed suffix. The selected branch should read its own recorded pushes, holds, and goals.",
+   "fix": [
+    "packages/rapier/src/physics.ts",
+    "packages/rapier/src/tape.ts"
+   ],
+   "size": "design",
+   "cause": "timestamps used as branch identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A frame just before a fixed-step boundary can supply the next frame's force",
+   "where": "packages/rapier/src/frames.ts:58 (FrameLog.at)",
+   "severity": "medium",
+   "scenario": "Use a 1000/60 ms fixed step and sync at mix times 0, 16.66 and 17 ms. Change the force after the 16.66 ms sync. The first step ends at roughly 16.667 ms and is owed by the 17 ms frame, but the lookup uses end minus EPS and returns the 16.66 ms frame, which took no step. The step uses the old force, hold and goal instead of the new frame's data.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "tolerant timestamp lookup admits frames before the step they are queried for",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Replaying from inside a long frame overwrites inputs for steps before the seek point",
+   "where": "packages/rapier/src/frames.ts:125 (FrameLog.record)",
+   "severity": "medium",
+   "scenario": "With 16 ms steps, sync at 0 and then 48 ms with force A, so the 48 ms record covers steps ending at 16, 32 and 48 ms. Seek to 24 ms, change the sampled force to B, and sync to 48 ms again. Replacing the record at 48 throws away the only copy of A for the step ending at 16. A later replay from the initial snapshot to 16 then uses B, even though that step precedes the seek point.",
+   "size": "design",
+   "cause": "a frame spanning the seek point has no retained prefix",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Sustained slow motion never establishes a held body's velocity.",
+   "where": "packages/rapier/src/holds.ts:125 (Authored.hold)",
+   "severity": "low",
+   "scenario": "With the default physics step, start an authored hold from rest at rate 0.0005 and sync at 60 Hz. Every frame advances by about 0.0083 ms of mix time, under EPS. The first hold has dt=0, and each subsequent hold keeps that dt while resetting last.at, even after hundreds of frames have moved the body. On release Rapier gets zero velocity despite the pose having moved steadily in mix time.",
+   "size": "function",
+   "cause": "resetting the sample timestamp before small deltas accumulate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 277
+}
