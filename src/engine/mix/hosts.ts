@@ -42,6 +42,8 @@ import { heard } from './signals/signals.js';
 
 export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Booker {
   if (mix.projecting) throw new Error('blits: a projection books nothing');
+  if (!(opts.ahead >= 0 && opts.ahead < Infinity))
+    throw new RangeError(`blits: ahead is a finite number of ms, not ${opts.ahead}`);
   const host: BookHost<I, O> = {
     get voices() {
       return mix.cued;
