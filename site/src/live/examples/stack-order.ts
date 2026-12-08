@@ -371,20 +371,21 @@ export default gpuDemo((d, ready) => {
       const pick = pairs.findLast((p) => p.left.voices().length > 0);
       if (pick !== undefined) display(pick);
     };
+    const replaying = () => {
+      const tape = show.tape;
+      return tape?.timestampAt(tape.undoDepth()) !== undefined;
+    };
     const retire = () => {
       for (let i = pairs.length - 1; i >= 0; i--) {
         const pick = pairs[i] as Pair;
         if (pick === shown) continue;
-        if (pick.drop >= show.horizon && (pick.at >= show.horizon || pick.left.voices().length > 0))
-          continue;
+        const dropped = pick.drop < show.horizon;
+        const abandoned = pick.at < show.horizon && pick.left.voices().length === 0;
+        if (!dropped && (!abandoned || replaying())) continue;
         pairs.splice(i, 1);
         for (const mix of [pick.left, pick.right]) {
-          // A pair from a discarded future can still be on the transport with its cues parked.
-          try {
-            show.drop(mix);
-          } catch {
-            // An earlier selection already dropped it.
-          }
+          // An abandoned future pair can still be on the transport with its cues parked.
+          if (!dropped) show.drop(mix);
           mix.close();
           kept.delete(mix);
         }
@@ -461,12 +462,7 @@ export default gpuDemo((d, ready) => {
         retire();
       },
       {
-        settle: () => {
-          const tape = show.tape;
-          return shown !== undefined && tape?.timestampAt(tape.undoDepth()) === undefined
-            ? [shown.left, shown.right]
-            : [];
-        },
+        settle: () => (shown !== undefined && !replaying() ? [shown.left, shown.right] : []),
       },
     );
   }

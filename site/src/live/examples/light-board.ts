@@ -190,9 +190,10 @@ export default gpuDemo((d, ready) => {
 
   const show = transport({ history: d.history(4 * HOLD) });
   const relabel = playPause(d, show, play);
-  let looks: ReturnType<typeof playLooks<Cell, Light>> | undefined;
-  const queued: ((looks: NonNullable<typeof looks>) => void)[] = [];
-  const choose = (pick: (looks: NonNullable<typeof looks>) => void) => {
+  type Board = ReturnType<typeof playLooks<Cell, Light>>;
+  let looks: Board | undefined;
+  const queued: ((board: Board) => void)[] = [];
+  const choose = (pick: (board: Board) => void) => {
     if (looks === undefined) queued.push(pick);
     else pick(looks);
   };
@@ -214,9 +215,6 @@ export default gpuDemo((d, ready) => {
     d.closes(m);
 
     const board = playLooks(m, LOOKS, CELLS, dark);
-    looks = board;
-    for (const pick of queued.splice(0)) pick(board);
-
     let draw: () => void;
     let free = () => {};
     if (device !== null) {
@@ -256,7 +254,12 @@ export default gpuDemo((d, ready) => {
     }
 
     let drawn = -1;
-    d.stops(() => free());
+    d.stops(() => {
+      looks = undefined;
+      free();
+    });
+    looks = board;
+    for (const pick of queued.splice(0)) pick(board);
     d.frame(
       show,
       (now) => {

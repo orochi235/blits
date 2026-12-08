@@ -119,13 +119,14 @@ export default demo((d) => {
 
   // A seek back asked this pass, which a debugger holding the clock keeps waiting.
   let asked = false;
-  d.frame(
-    {
-      rebase: () => m.rebase(),
-      get timestamp() {
-        return m.timestamp;
-      },
+  const clock = {
+    rebase: () => m.rebase(),
+    get timestamp() {
+      return m.timestamp;
     },
+  };
+  d.frame(
+    clock,
     (now) => {
       if (!held) {
         m.sync(now);
