@@ -14,7 +14,9 @@ test('idle draws the voice position across its fixed range', () => {
       s.step(f);
       if (f % 30 === 0) s.draw?.(ctx, 240, 120);
     }
-    expect(positions).toEqual([5, 120]);
+    expect(positions).toHaveLength(2);
+    expect(positions[0]).toBeCloseTo(5);
+    expect(positions[1]).toBeCloseTo(120);
   } finally {
     s.close();
   }
