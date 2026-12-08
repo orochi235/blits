@@ -1,6 +1,6 @@
 import { losesAnchor, waitsOnSelfIn } from './anchor';
-import { syncBlend } from './blend';
-import { type Composition, type Group, isMotion, type Voice } from './composition';
+import { introducesBlendFault, syncBlend } from './blend';
+import { type Composition, type Group, isMotion, spanPatchFault, type Voice } from './composition';
 import { groupsFull } from './edit';
 import { ancestorsOf, rowsOf } from './groups';
 import { withKey, without } from './keyed';
@@ -33,8 +33,11 @@ function placedUnder<T extends Member>(x: T, parent: Group | undefined): T {
 export function spanFault(c: Composition, id: string): string | null {
   if (c.groups?.some((x) => x.owner === id && x.kind === 'owner'))
     return 'a span cannot hold an owner';
-  if (c.voices.some((v) => v.owner === id && isMotion(v.patch)))
-    return 'a span cannot fit a motion voice';
+  for (const v of c.voices) {
+    if (v.owner !== id) continue;
+    const fault = spanPatchFault(v.patch);
+    if (fault !== null) return fault;
+  }
   return null;
 }
 
@@ -81,7 +84,8 @@ export function addGroup(c: Composition, kind: Group['kind']): Composition {
     fade: {},
     ...(kind === 'span' ? { span: {} } : {}),
   };
-  return { ...c, groups: [...groups, g] };
+  const next = { ...c, groups: [...groups, g] };
+  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : next;
 }
 
 /** Group `id` removed; what it held moves up to its parent. */
@@ -110,13 +114,16 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
     if (g.kind === 'owner' && target.kind === 'span') return c;
     if (target.id === g.id || ancestorsOf(c, target.id).some((x) => x.id === g.id)) return c;
   }
+  if (v && target?.kind === 'span' && spanPatchFault(v.patch) !== null) return c;
   const next = v
     ? syncBlend(
         { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
         id,
       )
     : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) };
-  return losesAnchor(c, next) || waitsOnSelfIn(c, next) ? c : inCueOrder(next);
+  if (v && introducesBlendFault(c, next, v.role)) return c;
+  const ordered = inCueOrder(next);
+  return losesAnchor(c, ordered) || waitsOnSelfIn(c, ordered) ? c : ordered;
 }
 
 /**
@@ -125,7 +132,7 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
  * changed `owner` moves it as `joinGroup` does. Refused (returning `c`) where a span would hold an
  * owner or a motion voice or run back, or where the move would make a cycle.
  */
-export function setGroup(c: Composition, next: Group): Composition {
+export function setGroup(c: Composition, next: Group, cued?: (id: string) => boolean): Composition {
   const was = c.groups?.find((x) => x.id === next.id);
   if (!was) return c;
   const g: Group =
@@ -145,10 +152,7 @@ export function setGroup(c: Composition, next: Group): Composition {
   const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
   const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
   if (fitted === null) return c;
-  if (
-    (moved || was.name !== placed.name || was.score !== placed.score) &&
-    (losesAnchor(c, fitted) || waitsOnSelfIn(c, fitted))
-  )
-    return c;
-  return moved ? inCueOrder(fitted) : fitted;
+  const ordered = moved ? inCueOrder(fitted) : fitted;
+  if (c.voices.some((v) => v.owner === g.id && introducesBlendFault(c, ordered, v.role))) return c;
+  return losesAnchor(c, ordered) || waitsOnSelfIn(c, ordered, cued) ? c : ordered;
 }

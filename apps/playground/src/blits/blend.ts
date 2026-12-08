@@ -1,5 +1,12 @@
-import { waitsOnSelfIn } from './anchor';
-import { type Composition, type Expr, inPass, periodOf, type Voice } from './composition';
+import { losesAnchor, waitsOnSelfIn } from './anchor';
+import {
+  type Composition,
+  type Expr,
+  inPass,
+  periodOf,
+  spanPatchFault,
+  type Voice,
+} from './composition';
 import { sameJson } from './same';
 
 /**
@@ -109,8 +116,31 @@ function blendMarkFault(c: Composition, role: string | undefined): string | null
     : null;
 }
 
-export const blendActivationFault = (c: Composition, role: string | undefined): string | null =>
-  blendFromFault(c, role) ?? blendMarkFault(c, role);
+function blendSpanFault(c: Composition, role: string | undefined): string | null {
+  const members = c.voices.filter((v) => v.role === role);
+  const owner = c.groups?.find((g) => g.id === members[0]?.owner);
+  if (owner?.kind !== 'span') return null;
+  if (owner.span?.order !== 'together')
+    return 'a span must play its children together to hold a blend';
+  for (const member of members) {
+    const fault = spanPatchFault(member.patch);
+    if (fault !== null) return fault;
+  }
+  return null;
+}
+
+const blendFaults = [blendFromFault, blendMarkFault, blendSpanFault];
+
+export function blendActivationFault(c: Composition, role: string | undefined): string | null {
+  for (const check of blendFaults) {
+    const fault = check(c, role);
+    if (fault !== null) return fault;
+  }
+  const lead = c.voices.find((v) => v.role === role);
+  if (lead === undefined) return null;
+  const next = { ...c, voices: c.voices.map((v) => (v.role === role ? follow(v, lead) : v)) };
+  return losesAnchor(c, next) ? 'a voice would lose an anchor target' : null;
+}
 
 /** Whether a blend edit introduces a shared option that one of its patches cannot play. */
 export function introducesBlendFault(
@@ -120,7 +150,7 @@ export function introducesBlendFault(
 ): boolean {
   if (blendBy(next, role) === undefined) return false;
   const hadBlend = blendBy(before, role) !== undefined;
-  return [blendFromFault, blendMarkFault].some(
+  return blendFaults.some(
     (fault) => fault(next, role) !== null && (!hadBlend || fault(before, role) === null),
   );
 }
@@ -136,20 +166,28 @@ export function setBlend(c: Composition, role: string, by: Expr | undefined): Co
   ]);
   const lead = c.voices.find((v) => v.role === role);
   const synced = syncBlend({ ...c, blends }, lead?.id);
-  return by !== undefined && waitsOnSelfIn(c, synced) ? c : synced;
+  return losesAnchor(c, synced) || waitsOnSelfIn(c, synced) ? c : synced;
 }
 
 /**
  * `c` with voice `next` in place of the one it edits. A blend it is in follows the edit; one it
  * has just joined gives it the fields its voices already share.
  */
-export function withVoice(c: Composition, next: Voice): Composition {
+export function withVoice(
+  c: Composition,
+  next: Voice,
+  cued?: (id: string) => boolean,
+): Composition {
   const was = c.voices.find((v) => v.id === next.id);
   const placed = { ...c, voices: c.voices.map((v) => (v.id === next.id ? next : v)) };
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
   const synced = syncBlend(placed, (lead ?? next).id);
   if (introducesBlendFault(c, synced, next.role)) return c;
-  if (blendBy(synced, next.role) !== undefined && waitsOnSelfIn(c, synced)) return c;
+  if (
+    (blendBy(synced, next.role) !== undefined || blendBy(c, was?.role) !== undefined) &&
+    (losesAnchor(c, synced) || waitsOnSelfIn(c, synced, cued))
+  )
+    return c;
   return synced;
 }

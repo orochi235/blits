@@ -1,5 +1,5 @@
 import { CHANNELS, KIT } from '@pg/blits/kit';
-import { subjectsOf } from '@pg/blits/stage';
+import { lettersIn, subjectsOf } from '@pg/blits/stage';
 import { describe, expect, it } from 'vitest';
 
 describe('subjectsOf', () => {
@@ -20,6 +20,10 @@ describe('subjectsOf', () => {
   it('a single column or row sits at 0', () => {
     expect(subjectsOf({ kind: 'dots', cols: 1, rows: 1 })[0]).toMatchObject({ x: 0, y: 0 });
   });
+});
+
+it('caps segmentation without splitting grapheme clusters', () => {
+  expect(lettersIn('é👩‍🚀' + 'a'.repeat(300), 2)).toEqual(['é', '👩‍🚀']);
 });
 
 describe('the kit', () => {

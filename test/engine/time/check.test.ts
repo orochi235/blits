@@ -61,6 +61,33 @@ describe('a placement that waits on itself', () => {
     expect([v.state, startOf(m, 'beat')]).toEqual(['live', 500]);
   });
 
+  it.each([
+    { resolver: 'first', early: true, places: true },
+    { resolver: 'first', early: false, places: false },
+    { resolver: 'last', early: true, places: false },
+    { resolver: 'last', early: false, places: true },
+  ] as const)(
+    'uses host announcement order for $resolver placement, announced early $early',
+    ({ resolver, early, places }) => {
+      const m = mix<Row, Pose>(K);
+      m.sync(0);
+      if (early) m.announce('Lead', { at: 500 });
+      m.cue({ patch: hold(100), name: 'Lead', anchor: { start: { with: 'Reply' } } });
+      if (!early) m.announce('Lead', { at: 500 });
+      const cue = () =>
+        m.cue({
+          patch: hold(100),
+          name: 'Reply',
+          anchor: { start: { with: { name: 'Lead', resolver } } },
+        });
+      if (places) {
+        const reply = cue();
+        m.sync(550);
+        expect([reply.state, startOf(m, 'Reply')]).toEqual(['live', 500]);
+      } else expect(cue).toThrow(/itself/);
+    },
+  );
+
   it('is taken where its query names a tag the voice lacks', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

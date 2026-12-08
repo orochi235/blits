@@ -1,7 +1,14 @@
 import type { Handle, Kit, Mix, Patch, SpanSpec } from '@msb235/blits';
 import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
-import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
+import {
+  type Composition,
+  type Group,
+  inPass,
+  isExpr,
+  spanPatchFault,
+  type Voice,
+} from './composition';
 import { cueBlend } from './cueBlend';
 import { compileFit, compileNumberSignal, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
@@ -92,7 +99,8 @@ function spanRefusals(x: Voice | Group): FieldError[] {
   if (placesStart(x.anchor)) no('anchor', SPAN_PLACES_START);
   if (x.start !== 0) no('start', 'a span places it, so it takes no start');
   if ('patch' in x) {
-    if (isMotion(x.patch)) no('patch', 'a span cannot fit a motion voice, which never ends');
+    const fault = spanPatchFault(x.patch);
+    if (fault !== null) no('patch', fault);
     else if (x.loop === true) no('loop', 'a span cannot fit a voice that loops for good');
   }
   return out;

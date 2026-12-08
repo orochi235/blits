@@ -101,13 +101,14 @@ describe('joinGroup', () => {
     expect(vo(bare, 'a')).not.toHaveProperty('anchor');
   });
 
-  it('joining a span makes an endless loop one pass; a motion voice keeps its loop', () => {
+  it('joining a span makes a finite patch loop once and refuses a motion voice', () => {
     const spring = voice({ id: 'm', patch: { kind: 'spring', channel: 'scale', opts: {} } });
     const c = comp([vv('a', { loop: true }), vv('b', { loop: 3 }), spring], [span('s')]);
     const d = ['a', 'b', 'm'].reduce((x, id) => joinGroup(x, id, 's'), c);
     expect(vo(d, 'a')?.loop).toBe(1);
     expect(vo(d, 'b')?.loop).toBe(3);
-    expect(vo(d, 'm')?.loop).toBe(true);
+    expect(vo(d, 'm')).toBe(spring);
+    expect(joinGroup(d, 'm', 's')).toBe(d);
     loads(d);
   });
 
@@ -301,4 +302,40 @@ it('refuses to rename the group that a voice still anchors to', () => {
   expect(setGroup(c, opening)).toBe(c);
   const unanchored = comp([vv('follow')], [intro]);
   expect(g(setGroup(unanchored, opening), 'g').name).toBe('opening');
+});
+
+it('protects a custom mark when a new group would take precedence', () => {
+  const c = comp([
+    vv('lead', { marks: { peak: 1 } }),
+    vv('reply', { anchor: { start: { of: { resolver: 'last' }, mark: 'peak' } } }),
+  ]);
+  expect(addGroup(c, 'owner')).toBe(c);
+});
+
+it('refuses aperiodic children on a direct move or a span conversion', () => {
+  const a = vv('a', {
+    owner: 'owner',
+    patch: { kind: 'fn', period: 0, writes: [], at: '() => ({})' },
+  });
+  const owner = group({ id: 'owner' });
+  const c = comp([a], [owner, span('span')]);
+  expect(joinGroup(c, 'a', 'span')).toBe(c);
+  expect(setGroup(c, { ...owner, kind: 'span' })).toBe(c);
+});
+
+it('keeps a group tag and mark while a sibling anchor uses them', () => {
+  const lead = group({ id: 'lead', tags: ['lead'], marks: { peak: 1 } });
+  const c = comp(
+    [vv('reply', { anchor: { start: { of: { tag: 'lead' }, mark: 'peak' } } })],
+    [lead],
+  );
+  expect(setGroup(c, { ...lead, marks: {} })).toBe(c);
+  expect(setGroup(c, { ...lead, tags: [] })).toBe(c);
+});
+
+it('refuses a group anchor that closes a placement cycle', () => {
+  const a = group({ id: 'a', anchor: { start: { with: 'b' } } });
+  const b = group({ id: 'b' });
+  const c = comp([], [a, b]);
+  expect(setGroup(c, { ...b, anchor: { start: { with: 'a' } } })).toBe(c);
 });

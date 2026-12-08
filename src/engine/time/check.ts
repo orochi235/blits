@@ -82,8 +82,17 @@ export function checkPlacement<I, O>(
         if (departedMatches(d, q, score, anywhere, owner?.id ?? -1)) return true;
     return false;
   };
-  const announced = (q: Query, score: string | undefined, anywhere: boolean) =>
-    mix.announced.some((a) => hears(a, q, score, anywhere, owner === null, mix.slot));
+  const announcesTo = (asker: Placed<I, O>, q: Query) =>
+    mix.announced.filter((a) =>
+      hears(
+        a,
+        q,
+        q.score ?? asker.spec.score,
+        q.score !== undefined,
+        asker.owner === null,
+        asker.slot,
+      ),
+    );
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
@@ -150,17 +159,20 @@ export function checkPlacement<I, O>(
       (q.writes === undefined || (self.writes as readonly unknown[]).includes(q.writes)) &&
       score === spec.score &&
       !forgotten(q, score, anywhere) &&
-      !announced(q, score, anywhere)
+      announcesTo(asker, q).length === 0
     )
       return true;
     if (met.length === 0) return false;
     const resolver = q.resolver ?? 'last';
     if (resolver === 'first' || resolver === 'last') {
       const v = met.reduce((p, v) => ((resolver === 'last' ? v.id > p.id : v.id < p.id) ? v : p));
-      return waits(v, sideOf(v, mark));
+      const hostWins = announcesTo(asker, q).some((a) =>
+        resolver === 'last' ? a.order > v.id : a.order < v.id,
+      );
+      return !hostWins && waits(v, sideOf(v, mark));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
-    if (announced(q, score, anywhere)) return false;
+    if (announcesTo(asker, q).length > 0) return false;
     return met.every((v) => waits(v, sideOf(v, mark)));
   };
   for (const side of ['start', 'out'] as const) {

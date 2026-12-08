@@ -336,5 +336,83 @@ it('lets a first host announcement break a cycle through a same-named voice', ()
     announced: [{ name: 'lead', at: 100 }],
   };
   const next = wired(c, new Map(), end(markId(undefined, 'lead'), 's'), end('voice:follower', 'w'));
-  expect(next?.voices[1]?.anchor).toEqual({ start: { with: { name: 'lead', resolver: 'first' } } });
+  if (next === null) throw new Error('expected the first announcement wire');
+  expect(next.voices[1]?.anchor).toEqual({ start: { with: { name: 'lead', resolver: 'first' } } });
+  expectPlacement(next, 'follower', 100);
+});
+
+function expectPlacement(c: ReturnType<typeof comp>, id: string, at: number) {
+  const built = compile(c, subjects, { listed: false });
+  try {
+    expect(built.handles.has(id)).toBe(true);
+    built.transport.sync(0);
+    built.transport.sync(600);
+    expect(liveOf(built, 600).at(id, 'start')).toBe(at);
+  } finally {
+    built.mix.close();
+  }
+}
+
+it.each([
+  [
+    [
+      { name: 'beat', at: 100 },
+      { name: 'beat', at: 300, tags: ['accent'] },
+      { name: 'beat', at: 500 },
+    ],
+    300,
+  ],
+  [
+    [
+      { name: 'beat', at: 300 },
+      { name: 'beat', at: 100 },
+      { name: 'beat', at: 500 },
+    ],
+    100,
+  ],
+  [
+    [
+      { name: 'beat', at: 300 },
+      { name: 'beat', at: 500 },
+      { name: 'beat', at: 100 },
+    ],
+    500,
+  ],
+])('wires a tagged or uniquely time-extreme middle occurrence', (announced, at) => {
+  const c = {
+    ...comp([voice({ id: 'reply', patch: keys })]),
+    announced: structuredClone([...announced]),
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat', 1), 's'), end('voice:reply', 'w'));
+  if (next === null) throw new Error('expected an expressible middle occurrence');
+  expectPlacement(next, 'reply', at);
+});
+
+it('ignores omitted same-name items when wiring to the last announcement', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'beat', patch: { kind: 'fn', period: 500, writes: ['glow'], at: '=>' } }),
+      voice({ id: 'reply', patch: keys }),
+    ]),
+    announced: [
+      { name: 'beat', at: 100 },
+      { name: 'beat', at: 500 },
+    ],
+  };
+  const built = compile(c, subjects, { listed: false });
+  try {
+    expect(built.handles.has('beat')).toBe(false);
+    const next = wired(
+      c,
+      new Map(),
+      end(markId(undefined, 'beat', 1), 's'),
+      end('voice:reply', 'w'),
+      (id) => built.handles.has(id) || built.groupHandles.has(id),
+    );
+    if (next === null)
+      throw new Error('expected the last announcement to resolve without the omitted voice');
+    expectPlacement(next, 'reply', 500);
+  } finally {
+    built.mix.close();
+  }
 });

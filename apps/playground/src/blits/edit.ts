@@ -40,7 +40,7 @@ export function sizeDots(
 /** A letters stage of `text`, cut to `MAX_TEXT` letters as `load` counts them. */
 export const lettersOf = (text: string): StageSpec => ({
   kind: 'letters',
-  text: lettersIn(text).slice(0, MAX_TEXT).join(''),
+  text: lettersIn(text, MAX_TEXT).join(''),
 });
 
 /** The composition with that length in whole ms, clamped to 1..MAX_LENGTH; a non-number changes nothing. */

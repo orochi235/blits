@@ -1,5 +1,5 @@
 import { keys, mix } from '@msb235/blits';
-import { setBlend, stopOf, syncBlend, withVoice } from '@pg/blits/blend';
+import { blendActivationFault, setBlend, stopOf, syncBlend, withVoice } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
 import { flowOf } from '@pg/blits/flow';
@@ -10,7 +10,7 @@ import { applyEdit, clipsOf } from '@pg/blits/score';
 import type { Subject } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
 import { describe, expect, it } from 'vitest';
-import { comp, same, subjects, voice } from './helpers';
+import { comp, group, same, subjects, voice } from './helpers';
 
 const stopsOf = (scale: number) => [
   { at: 0, delta: { scale: 1 } },
@@ -432,4 +432,65 @@ it('silences only values when a keys blend captures the current value', () => {
   expect(built.errors).toEqual([]);
   expect(built.solos.get('m0')?.probe(sample).scale).toBeGreaterThan(1);
   expect(built.solos.get('m1')?.probe(sample).scale).toBe(1);
+});
+
+it('allows blending under a span only when its children play together', () => {
+  const voices = [
+    member(0, { owner: 'span', loop: false }),
+    member(1, { owner: 'span', loop: false }),
+  ];
+  const queued = comp(voices, [group({ id: 'span', kind: 'span', span: {} })]);
+  expect(blendActivationFault(queued, 'tone')).toMatch(/together/);
+  expect(setBlend(queued, 'tone', { code: BY })).toBe(queued);
+
+  const together = comp(voices, [group({ id: 'span', kind: 'span', span: { order: 'together' } })]);
+  const next = setBlend(together, 'tone', { code: BY });
+  const built = compile(next, subjects);
+  try {
+    expect(built.blendMembers.get('tone')).toEqual(['m0', 'm1']);
+  } finally {
+    close(built);
+  }
+  const spring = voice({ id: 'spring', patch: { kind: 'spring', channel: 'scale', opts: {} } });
+  const withSpring = { ...next, voices: [...next.voices, spring] };
+  expect(withVoice(withSpring, { ...spring, role: 'tone' })).toBe(withSpring);
+});
+
+it('protects sibling-scoped anchors when blending or joining a blend', () => {
+  for (const [leadOwner, memberOwner] of [
+    [undefined, 'g'],
+    ['g', undefined],
+  ]) {
+    const a = member(0, { ...(leadOwner === undefined ? {} : { owner: leadOwner }) });
+    const b = member(1, { ...(memberOwner === undefined ? {} : { owner: memberOwner }) });
+    const follower = member(2, {
+      role: 'solo',
+      ...(memberOwner === undefined ? {} : { owner: memberOwner }),
+      anchor: { start: { after: b.name } },
+    });
+    const groups = [group({ id: 'g' })];
+    const c = comp([a, b, follower], groups);
+    expect(blendActivationFault(c, 'tone')).toMatch(/anchor/);
+    expect(setBlend(c, 'tone', { code: BY })).toBe(c);
+    const active = {
+      ...comp([a, { ...b, role: 'solo' }, follower], groups),
+      blends: { tone: { code: BY } },
+    };
+    expect(withVoice(active, b)).toBe(active);
+  }
+});
+
+it('keeps a blend whose cue order prevents a last-match anchor cycle', () => {
+  const c = blended([
+    member(0, { anchor: { start: { with: 'reply' } } }),
+    member(1, { role: 'solo', tags: ['lead'], start: 100 }),
+    member(2, { tags: ['lead'], anchor: { start: { with: 'reply' } } }),
+    member(0, {
+      id: 'reply',
+      name: 'reply',
+      role: 'solo',
+      anchor: { start: { with: { tag: 'lead' } } },
+    }),
+  ]);
+  expect(setBlend(c, 'tone', undefined)).toBe(c);
 });
