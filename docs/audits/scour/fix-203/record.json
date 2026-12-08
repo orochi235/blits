@@ -1,0 +1,93 @@
+{
+ "run": 203,
+ "area": "site.src.live.guides.three",
+ "commit": "94aa060465ab49571f631c58950d62b3577e952f",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T14:12:43.114Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "94aa060465ab49571f631c58950d62b3577e952f",
+   "defects": [
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/redraw.ts",
+      "site/src/live/guides/in-order.ts",
+      "site/src/live/guides/three.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/three.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed d98d856b85 (guided)",
+     "sha": "d98d856b85"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed d98d856b85 (guided)",
+     "sha": "d98d856b85"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed d98d856b85 (guided)",
+     "sha": "d98d856b85"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed d98d856b85 (guided)",
+     "sha": "d98d856b85"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour203-site.src.live.guides.three-b1",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "tip": "d45226bc88ec8ab32ee136a2a5deecc84d24df4c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.345866666666666,
+   "guided": true
+  }
+ ]
+}
