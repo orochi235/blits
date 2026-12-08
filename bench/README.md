@@ -319,6 +319,9 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   that split the cost in `runs/2026-12-08-blend-variants.tsv` and `.txt`). Taking `blended` under 460 bytes
   by moving its writes out (446) did not get it inlined into its caller, and saved nothing more.
   The boxed share, about 230 kB, and `blend` ×1.2 in time are what is left.
+  Splitting `blended`'s cache hits from its read (`blendRead`) so the hits inline is no better:
+  the read's return is boxed each miss instead, `blend` 10,000×3 3,259 → 3,366 kB a frame, time
+  flat (`runs/2026-12-08-blend-split-hits.txt`). Not to retry.
 
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
