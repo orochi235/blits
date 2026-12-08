@@ -134,12 +134,20 @@ rulings (2026-12-08): the fold reads stay exact (no `constructor` shortcut); `ba
 `5a8cb5df`). Each fix is a commit with its run and a README bullet. Where it stands: every row, alone on teitou
 (`onto do --solo`), `bench/runs/2026-12-08-v1.8.2-vs-2be53e7e.txt`. Within 10% of v1.8.2 or faster: `fn`, `keys`
 10k×3, `signal`, `glow*`, `named`, `spring*`, `tweens`, `churn`, `mixed`, `weasel`, `probed`, `kept`, `seek`, `back`,
-`role`. Left over 10%: `blend` ×1.20 (+230 kB: `blended`, past TurboFan's inlining limit since it began keeping a
-cell a subject, has its returned share boxed; under the limit it still was not inlined: README "`blended` grew
-past"), `swap` ×1.17 and `swapkeys` ×1.13 (`Steps.patch` in `relink.ts` grew 4.9% → 8.2% of `swap`; a `Removal`
-class in place of `'removed' in voice` changed nothing), `rest` ×1.13, `keys` 1000×1 ×1.15, `tween` ×1.10.
+`role`. Since then `c2d801c9` (`retiredWriters` asks the joining voices first): `swap` −7% in an A/B.
+The rows left, solo again at `c2d801c9` (`bench/runs/2026-12-08-v1.8.2-vs-c2d801c9.txt`): `blend` ×1.22, `swap`
+×1.16, `swapkeys` ×1.24, `rest` ×1.23, `keys` 1000×1 ×1.12, `tween` ×1.13, `churn` ×1.11. Kept the same, `rest` and
+`swapkeys` read ×1.13 in the earlier solo run: two solo runs differ by ±10% too. Only `blend` has a known
+cause (+230 kB: `blended`, past TurboFan's inlining limit since it began keeping a cell a subject, has its returned
+share boxed; under the limit it still was not inlined: README "`blended` grew past"). The rest have no single cause:
+a `swapkeys` bisect (`bench/bisect.sh`, 5 rounds) crept 1.09 → 1.23 ms over many commits and named a JSON-only commit.
 Ms from a run sharing its node with another job are good to ±10% at best; judge by kB or a `--solo` run. Ruled out
-and not to retry: reusing one `SelectorSetting` (V8 already removes it), a loop in place of `restore`'s `filter`.
+and not to retry: reusing one `SelectorSetting` (V8 already removes it), a loop in place of `restore`'s `filter`, a
+`Removal` class in place of `'removed' in voice` in `Steps.patch`; dropping `atRest`'s stamp get and set (`rest`
+within noise, so the defect fixes that need them cost under ~3%); dropping `foldWith`'s `__proto__` check (`keys`
+1000×1 and `tween` within noise). Looked at and not a lead: `Lane.positionOf` (4.9% of `swapkeys` with inlining
+off, 0.5% at v1.8.2) is called the same 6.3M times at both and its class's fields are all declared; `churn`'s
+extra kB are cue and qualify setup, not per frame; `tween`'s total allocation is 460 → 465 MB over 300 frames.
 `bench/variants.sh` takes a cost apart
 one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
