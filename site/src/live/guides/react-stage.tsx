@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { frameTime, loop } from '../loop';
+import { frameTime, isHeld, loop } from '../loop';
 import { redraws } from './redraw';
 
 interface CardPose {
@@ -22,6 +22,8 @@ const CARD = kit<CardPose>({ y: sum(), scale: mul() });
 interface Stage {
   mix: Mix<HTMLElement, CardPose> | null;
   track(el: HTMLElement | null): (() => void) | undefined;
+  /** Requests a frame for a control change while the demo is paused. */
+  redraw(): void;
   /** Calls `fn` after every frame, until the returned function is called. */
   everyFrame(fn: () => void): () => void;
 }
@@ -45,6 +47,7 @@ function StageProvider({
 }) {
   const elements = useRef(new Set<HTMLElement>()).current;
   const frames = useRef(new Set<() => void>()).current;
+  const requestDraw = useRef<(() => void) | null>(null);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
   // The latest callback, read each frame, so a new one does not make a new mix under the cards.
@@ -69,6 +72,7 @@ function StageProvider({
       frameFn.current();
     };
     const redraw = redraws(m, draw);
+    requestDraw.current = redraw.request;
     const stop = loop(m, root, (now) => {
       m.sync(now);
       draw();
@@ -76,6 +80,7 @@ function StageProvider({
     return () => {
       stop();
       redraw.stop();
+      requestDraw.current = null;
       m.close();
     };
   }, [elements, frames, root]);
@@ -92,12 +97,15 @@ function StageProvider({
           m?.drop(el);
         };
       },
+      redraw() {
+        if (isHeld(root)) requestDraw.current?.();
+      },
       everyFrame(fn) {
         frames.add(fn);
         return () => frames.delete(fn);
       },
     }),
-    [m, elements, frames],
+    [m, elements, frames, root],
   );
   return <StageContext.Provider value={stage}>{children}</StageContext.Provider>;
 }
@@ -152,12 +160,15 @@ function Card({ title }: { title: string }) {
               fade: { in: 150, out: 300 },
               tags: [hovers],
             });
+          stage.redraw();
         }}
         onPointerLeave={() => {
           for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
+          stage.redraw();
         }}
         onClick={(e) => {
           stage.mix?.cue({ patch: lift, subjects: [e.currentTarget], tags: [lifts] });
+          stage.redraw();
         }}
       >
         {title}
@@ -181,7 +192,7 @@ const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
   m.voices('breathe').some((v) => v.state !== 'fading');
 
 function Breathe() {
-  const { mix } = useStage();
+  const { mix, redraw } = useStage();
   useRendered();
   const mounted = useRef(false);
   useEffect(() => {
@@ -192,6 +203,7 @@ function Breathe() {
       const fading = mix.voices('breathe').find((voice) => voice.state === 'fading');
       if (fading) fading.rise({ over: 400 });
       else mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
+      redraw();
     }
     return () => {
       mounted.current = false;
@@ -200,9 +212,10 @@ function Breathe() {
       queueMicrotask(() => {
         if (mounted.current) return;
         for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+        redraw();
       });
     };
-  }, [mix]);
+  }, [mix, redraw]);
   return null;
 }
 

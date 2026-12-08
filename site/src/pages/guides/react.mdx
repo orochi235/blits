@@ -39,7 +39,7 @@ useEffect(() => {
 
 [`fade`](Handle.fade) ramps the voice out over its `fade.out` and then removes it, so a component that cued a voice for as long as it is mounted takes it out on the way.
 
-Here is that tree running: one provider, four cards, and the breathing voice above. Hover a card to raise it, and click it to lift it; each is a voice on that card's element, folded with the breathing one, which **Stop breathing** fades out by unmounting its component. The label under a card is React state, set when a lift starts and again when its `done` resolves, and the counters show how few times React rendered while the loop drew every frame.
+Here is that tree running: one provider, four cards, and the breathing voice above. Hover a card to raise it, and click it to lift it; each is a voice on that card's element, folded with the breathing one, which **Stop breathing** fades out by unmounting its component. After each draw, the guide checks whether a lift voice is active and updates the card's React label when that answer changes. This also keeps the label in step when you seek with the debug panel. The counters compare React renders with drawn frames.
 
 <Live client:only="react" of="guides/react.ts" />
 
