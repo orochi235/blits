@@ -57,17 +57,20 @@ export const Controls: StoryObj<ControlsArgs> = {
     width: { control: { type: 'range', min: 160, max: 720, step: 10 } },
     height: { control: { type: 'range', min: 40, max: 240, step: 5 } },
     span: { control: 'boolean', description: 'Draw a set span of time, not the samples’ own' },
-    from: { control: { type: 'range', min: -1000, max: 3000, step: 50 }, if: { arg: 'span' } },
-    to: { control: { type: 'range', min: 0, max: 4000, step: 50 }, if: { arg: 'span' } },
+    from: { control: { type: 'range', min: 0, max: 2950, step: 50 }, if: { arg: 'span' } },
+    to: { control: { type: 'range', min: 50, max: 3000, step: 50 }, if: { arg: 'span' } },
   },
-  render: ({ series, span, from, to, ...rest }) => (
-    <ChannelPlot
-      times={times}
-      series={SERIES[series]}
-      {...(span ? { range: [from, to] as const } : {})}
-      {...rest}
-    />
-  ),
+  render: ({ series, span, from, to, ...rest }) => {
+    if (span && from >= to) return <p role="status">Set From earlier than To.</p>;
+    return (
+      <ChannelPlot
+        times={times}
+        series={SERIES[series]}
+        {...(span ? { range: [from, to] as const } : {})}
+        {...rest}
+      />
+    );
+  },
 };
 
 export const TwoVoicesAndTheFold: StoryObj<typeof ChannelPlot> = {
