@@ -86,6 +86,15 @@ const near = (got: readonly number[], want: readonly number[], digits = 9) => {
 };
 
 describe('a motion on an angle', () => {
+  it('takes the same half-turn direction as a keyed angle', () => {
+    const got = play(
+      tween<Part, Pose>('r', { from: 0, to: TURN / 2, ms: 100, ease: 'linear' }),
+      'r',
+      [0, 50],
+    );
+    expect(got[1]).toBeCloseTo(CH.r.lerp(0, TURN / 2, 0.5), 12);
+  });
+
   it('tweens the short way across ±π, as the channel lerps', () => {
     const got = play(
       tween<Part, Pose>('r', { from: 3, to: -3, ms: 1000, ease: 'linear' }),
@@ -176,6 +185,53 @@ function times(a: readonly number[], b: readonly number[]): number[] {
 }
 
 describe('a motion on a quat', () => {
+  it('takes the same exact half-turn arc for either sign of either endpoint', () => {
+    const identity: Vec<4> = [0, 0, 0, 1];
+    const half: Vec<4> = [0, 0, 1, 0];
+    const want = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+    for (const a of [identity, identity.map((x) => -x) as Vec<4>]) {
+      for (const b of [half, half.map((x) => -x) as Vec<4>]) {
+        sameRotation(CH.q.lerp(a, b, 0.5), want);
+        for (const lanes of [true, false]) {
+          const got = play(
+            tween<Part, Pose, number[]>('q', { from: a, to: b, ms: 100, ease: 'linear' }),
+            'q',
+            [0, 50],
+            lanes,
+          );
+          sameRotation(got[1] as number[], want);
+        }
+      }
+    }
+  });
+
+  it('keeps its arc when custom easing probes a different rotation motion', () => {
+    const other = mix<Part, Pose>(K, { lanes: false });
+    other.cue({
+      patch: spring<Part, Pose, number[]>('q', {
+        from: [0, 0, 0, 1],
+        to: [Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+      }),
+    });
+    other.sync(0);
+    other.sync(50);
+    const got = play(
+      tween<Part, Pose, number[]>('q', {
+        from: [0, 0, 0, 1],
+        to: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+        ms: 100,
+        ease: (u) => {
+          other.probe(a);
+          return u;
+        },
+      }),
+      'q',
+      [0, 50],
+      false,
+    );
+    sameRotation(got[1] as number[], [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)]);
+  });
+
   const FROM = about([0, 0, 1], 0.3) as Vec<4>;
   // 170° away, and written on the far side of the sphere from FROM.
   const TO = times(FROM, about([1, 1, 0], (170 * Math.PI) / 180)).map((x) => -x) as Vec<4>;

@@ -7,7 +7,7 @@ import {
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
-import { closedSphere, landsAfterSphere, placedSphere } from './sphere.js';
+import { closedSphere, landsAfterSphere, placedSphere, sphereSide } from './sphere.js';
 import { shortWay } from './turns.js';
 
 /** A rotation: a motion turns it about an axis, never off the unit sphere. */
@@ -45,7 +45,8 @@ export interface AngleOptions {
  */
 export function angle(opts?: AngleOptions): Channel<number> {
   const turn = opts?.turn ?? 360;
-  if (!(turn > 0)) throw new RangeError('blits: an angle takes a positive turn');
+  if (!(turn > 0 && Number.isFinite(turn)))
+    throw new RangeError('blits: an angle takes a finite positive turn');
   const channel: Channel<number> = {
     kind: `angle(${turn})`,
     rest: 0,
@@ -80,7 +81,7 @@ function multiply(out: number[], a: Q, b: Q): number[] {
 function slerp(out: number[], a: Q, b: Q, u: number): number[] {
   let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   // `q` and `-q` are one rotation; the nearer of the two is the short way.
-  const sign = dot < 0 ? -1 : 1;
+  const sign = sphereSide(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], dot);
   dot *= sign;
   let p = 1 - u;
   let q = u;

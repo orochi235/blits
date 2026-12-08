@@ -102,7 +102,7 @@ function unwrapped(
   return target.map((to, i) => {
     const from = x[i] as number;
     const turn = turns[i] ?? 0;
-    return turn > 0 ? from - shortWay(from - to, turn) : to;
+    return turn > 0 ? from + shortWay(to - from, turn) : to;
   });
 }
 
