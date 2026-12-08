@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject’s mix releases role-band entries for roles that have retired.
+
 - A role turns off a rest-less channel when all its members stop writing that channel.
 
 - Active role members keep their fold order when their bound or a fade at rest leaves them silent.

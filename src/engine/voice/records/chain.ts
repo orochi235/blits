@@ -1,6 +1,7 @@
 import { insertById } from '../../history/sorted.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../voice.js';
 import type { Share } from './everyone.js';
@@ -57,6 +58,11 @@ export function relink<I, O>(
   }
   const head = first ?? stub();
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
+  const bands = was?.roles;
+  if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
+    const live = new Set(this.cued.filter((voice) => voice.state !== 'done').map(roleKey));
+    for (const key of bands.keys()) if (!live.has(key)) bands.delete(key);
+  }
   if (was !== undefined && was !== head) {
     if (!sought) head.roles = was.roles;
     was.roles = null;
