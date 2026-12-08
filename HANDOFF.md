@@ -158,21 +158,14 @@ more strict about what we accept as input as a matter of course?", then "do the 
 whether the ~3,300 defect fixes since v1.8.2 were worth it, a 50-entry sample of the unreleased CHANGELOG
 (every 12th of 610 entries, judged from the text) read: 12 a user could hit, 28 rare but legal feature combinations,
 8 degenerate input, 2 not fixes. Done: the channel-name rule, `a684590a` (Breaking entry in CHANGELOG; ruling above).
-(1) is ruled (docs/decisions.md, Behavior, 2026-12-08: reads only inside a read, `target` and `stagger`
-included; the repairs after a throw stay) and built: `877c980e` (per-mix `readDepth`, `refuseInRead` in
-`src/engine/mix/refuse.ts`; full suite passed on the fleet; `fn`/`probed`/`tween`/`keys` within noise,
-`bench/runs/2026-12-08-read-only.txt`) and `972d0d88` (an `onWake` a read stirs waits for the read to end).
-Its gaps are closed (Mike, 2026-12-08): a motion patch's own `to`/`push`/`set` is refused while a mix it plays on
-is read (`Motions.players`), and a sync's `move`, `restful` and a seek's unpage count as reads; the lanes'
-`leaving` deferral is gone. (2) and (3) wait.
-Proposed to Mike in this order: (1) **a callback contract** — say which calls a patch,
-easing or `target` may make on its mix mid-fold (`atRest` is one it deliberately supports), refuse the rest with one
-"inside a callback" flag on the mix, and let a throwing callback leave the mix needing a reset; this would let the
-`try`/`finally` in `meet`/`linkAll` and the scratch-list copies in `foldNow` go. (2) Refuse non-finite or
-out-of-range numbers where `scale`, tweens and springs are made, and treat NaN arriving each frame as garbage in,
-garbage out. (3) Write the contract where scour reads it, so an out-of-contract input getting a clear error is not
-filed as a defect; move tests for degenerate input to the on-demand hardening set. Bring (1) as a concrete design
-before building it.
+(1) the callback contract is built: `877c980e`, `972d0d88`, `7facbc3d` (docs/decisions.md, Behavior, 2026-12-08:
+reads only inside a read, `target`, `stagger` and a motion's own `to`/`push`/`set` included; repairs after a throw
+stay). (2) and (3) are built (my calls, Mike said "you decide"): `45a5822c`..`328ef480`, decisions.md "Numbers are
+checked where they are given, not each frame"; creation refusals pinned in `test/input-contract.test.ts`; seeded
+sweeps in `test/hardening/` (`npm run test:hardening`, out of the gate); scour's `rules` point at both entries
+(+~58 tokens a job). Kept, since without them garbage outlives the input: the follower NaN snap, `grid.ts`'s
+`finite()`, the probe rows' NaN sentinel guard. Full suite and hardening passed on the fleet. `churn` read 4% slower
+after `7facbc3d`, rounds overlapping. Next: rebase this branch onto `main` (20+ behind) and land it.
 
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
