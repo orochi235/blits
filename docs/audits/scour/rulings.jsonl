@@ -975,3 +975,4 @@
 {"area":"core.mix.mixer","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D7","ruling":"fixed","why":"Closing a sleeping mix unregisters its input wait.","in":"59501557","date":"2026-12-08T00:51:28.744Z"}
 {"area":"core.mix.mixer","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D12","ruling":"fixed","why":"Nested pulls and probes restore the calling event context.","in":"0eff383f","date":"2026-12-08T00:51:31.777Z"}
 {"area":"apps.stress.scenarios.feed","commit":"d8b31a915a333e45b6325147cd78ab129f6784bb","id":"D1","ruling":"fixed","why":"The CLI already rejects an oversized feed before allocation.","in":"a0a6dfb9","date":"2026-12-08T00:59:42.091Z"}
+{"area":"apps.stress.scenarios.feed","commit":"d8b31a915a333e45b6325147cd78ab129f6784bb","id":"D2","ruling":"fixed","why":"The browser scenario clock already uses elapsed animation-frame time.","in":"e44ce5a0","date":"2026-12-08T00:59:43.897Z"}
