@@ -33,7 +33,10 @@ export function scaleOf(duration: number, width: number, labelWidth: number): Sc
 
 /** The score time under `x`, held to the score. */
 export const timeAt = (s: Scale, x: number, duration: number): number =>
-  Math.min(duration, Math.max(0, s.t(x)));
+  clampScoreTime(s.t(x), duration);
+
+export const clampScoreTime = (time: number, duration: number): number =>
+  Math.min(duration, Math.max(0, Number.isNaN(time) ? 0 : time));
 
 /** Least room, in score units, between two of the ruler's labels. */
 export const TICK_ROOM = 36;
@@ -51,12 +54,18 @@ export function rulerTicks(duration: number, span: number): number[] {
 /** Score units a label's character takes, estimated, as the mixer desk estimates its own. */
 const CHAR_W = 6.2;
 
+export function rulerLabel(t: number, s: Scale) {
+  const x = s.x(t);
+  const w = tickText(t).length * CHAR_W;
+  if (x + 3 + w > WIDTH) return { x: x - 3, anchor: 'end' as const, from: x - 3 - w, to: x - 3 };
+  return { x: x + 3, anchor: 'start' as const, from: x + 3, to: x + 3 + w };
+}
+
 /** The marks drawn on a score `duration` ms long: those inside it. */
 export const marksIn = (marks: readonly ScoreMark[], duration: number): ScoreMark[] =>
   marks.filter((m) => m.at >= 0 && m.at <= duration);
 
-/** The ruler's `ticks` whose labels, running right from `x + 3`, clear every mark's label, which
- *  ends at its `x - 3`: the seconds yield to the marks. */
+/** The ruler's labels yield to announced marks and make room for a right-aligned endpoint. */
 export function clearTicks(
   ticks: readonly number[],
   marks: readonly ScoreMark[],
@@ -66,11 +75,13 @@ export function clearTicks(
     const end = s.x(m.at) - 3;
     return [end - m.label.length * CHAR_W, end] as const;
   });
-  return ticks.filter((t) => {
-    const from = s.x(t) + 3;
-    const to = from + tickText(t).length * CHAR_W;
-    return spans.every(([a, b]) => to <= a || from >= b);
-  });
+  const labels = ticks
+    .map((time) => ({ time, ...rulerLabel(time, s) }))
+    .filter(({ from, to }) => spans.every(([a, b]) => to <= a || from >= b));
+  const last = labels.at(-1);
+  return labels
+    .filter((label) => last?.anchor !== 'end' || label === last || label.to <= last.from)
+    .map(({ time }) => time);
 }
 
 /** A ruler tick's label. */
@@ -103,6 +114,17 @@ export interface Extent {
   end: number; // Infinity = open-ended
   fadeIn: number;
   fadeOut: number;
+}
+
+/** A header's bar, with a small minimum width so an instantaneous group is visible. */
+export function headerExtent(h: Header, scale: Scale): Extent {
+  const start = Math.max(0, h.start);
+  return {
+    start,
+    end: Math.max(h.end, scale.t(scale.x(start) + 4)),
+    fadeIn: h.fadeIn ?? 0,
+    fadeOut: h.fadeOut ?? 0,
+  };
 }
 
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut

@@ -1,10 +1,11 @@
 import { hueColor } from '@msb235/blits-panel';
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useEffectEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
 import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
+  clampScoreTime,
   groupBrackets,
   labelWidthOf,
   laneCount,
@@ -26,13 +27,20 @@ const BRACKET_STEP = 5;
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
-  const { open, onScrubbing } = props;
-  useEffect(() => {
-    if (open === undefined) return;
-    return () => onScrubbing?.(false);
-  }, [open, onScrubbing]);
+  const collapsed = props.open === false;
+  const scrubbing = useRef(false);
+  const onScrubbing = (active: boolean) => {
+    if (active === scrubbing.current) return;
+    scrubbing.current = active;
+    props.onScrubbing?.(active);
+  };
+  const endScrub = useEffectEvent(() => onScrubbing(false));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Replacing the score view releases its pointer.
+  useEffect(() => () => endScrub(), [collapsed]);
 
-  return props.open === false ? <Strips {...props} /> : <Lanes {...props} />;
+  const playhead = clampScoreTime(props.playhead, props.duration);
+  const shared = { ...props, playhead, onScrubbing };
+  return collapsed ? <Strips {...shared} /> : <Lanes {...shared} />;
 }
 
 function Lanes(props: ScoreLanesProps) {
@@ -106,7 +114,7 @@ function Lanes(props: ScoreLanesProps) {
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
   const ahead = `url(#${uid}-ahead)`;
-  const playedWidth = scale.x(Math.max(0, Math.min(playhead, duration)));
+  const playedWidth = scale.x(playhead);
   const dropLane = g.dropLane;
 
   return (
@@ -252,13 +260,7 @@ function Lanes(props: ScoreLanesProps) {
         </text>
       )}
       <MarkLines marks={props.marks ?? []} scale={scale} duration={duration} height={height} />
-      <line
-        className={s.playhead}
-        x1={scale.x(playhead)}
-        x2={scale.x(playhead)}
-        y1={0}
-        y2={height}
-      />
+      <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );
 }

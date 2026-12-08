@@ -744,7 +744,260 @@
      5
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "The ruler clips its last label when the duration lands on a tick",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:45 (Ruler)",
+   "severity": "low",
+   "scenario": "With the default label width and a 5000 ms score, the 5s label starts at x=1003 beyond the 1000-unit SVG, so the endpoint label disappears.",
+   "size": "function",
+   "cause": "Every tick label is offset to the right",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D29",
+   "claim": "Collapsing the score hides announced marks",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:58 (Strips)",
+   "severity": "medium",
+   "scenario": "Load a score with an announced mark at 1.5 s and collapse the lanes. Both the mark's ruler label and its line disappear even though the score still has a ruler and a strip for each lane, and the mark is documented as drawn down every lane.",
+   "size": "function",
+   "cause": "The collapsed view never renders the marks prop",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D2",
+    "sightings": [
+     2
+    ]
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D30",
+   "claim": "The closed score mixes scrub input from multiple fingers.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)",
+   "severity": "medium",
+   "scenario": "Start scrubbing with one finger, then touch the ruler with a second finger and lift it. The playhead jumps to the second finger and the first finger can no longer scrub because either pointer's release clears the shared flag.",
+   "size": "function",
+   "cause": "shared boolean tracks capture for all pointers",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D31",
+   "claim": "The ruler can expose a value above its ARIA maximum.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)",
+   "severity": "medium",
+   "scenario": "Set the score duration to 1000.6 ms and press End on its ruler. When the caller echoes that position, the slider reports a current value of 1001 against a maximum of 1000.6. The current value should stay inside the slider's advertised range.",
+   "size": "function",
+   "cause": "rounding applies only to the current value",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+   ],
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D32",
+   "claim": "A skipped clip looks played when the lanes are closed.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)",
+   "severity": "medium",
+   "scenario": "Close the lanes in the Groups story, where the skipped flash clip has no sampled track. The closed strip fills its natural-length polygon and brightens the portion behind the playhead as if it ran. The open lane uses a dashed outline and suppresses that fallback fill for skipped clips.",
+   "size": "function",
+   "cause": "collapsed fallback ignores skipped state",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D33",
+   "claim": "The collapsed scrubber ignores the pointer's release coordinate.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:45 (Strips)",
+   "severity": "low",
+   "scenario": "Release a captured scrub at a different x from the last delivered move. The handler clears the hold without scrubbing there, leaving the playhead at the last move or press.",
+   "size": "line",
+   "cause": "pointerup only clears the hold",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D6",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D34",
+   "claim": "The ruler's playhead disappears when its position exceeds the score duration.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)",
+   "severity": "medium",
+   "scenario": "In the Controls story, shorten duration to 1000 ms while the playhead is 1300 ms. The slider exposes 1300 against a maximum of 1000, and both score views place the playhead outside the SVG even though their played fill clamps to the end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+   ],
+   "size": "function",
+   "cause": "played fill and playhead use different bounds",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D7",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D35",
+   "claim": "Secondary mouse clicks seek the closed score.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)",
+   "severity": "low",
+   "scenario": "Right-click a closed strip with the mouse buttons initially released. The pointer-down handler captures and seeks before the context menu opens. Opening the context menu should leave the playhead where it was.",
+   "size": "line",
+   "cause": "pointer-down handler accepts all mouse buttons",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Browser panning can cancel a touch scrub on the closed score.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:35 (Strips)",
+   "severity": "medium",
+   "scenario": "Touch and drag along the closed score with some vertical movement in a scrollable page. The score allows native panning, so the browser can take the gesture and emit pointercancel even after capture. The playhead then stops following the finger. The scrub surface should declare how it reserves the scrub gesture.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+   ],
+   "size": "line",
+   "cause": "scrub surface leaves touch-action at its default",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D9",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Closing the lanes removes the extent and fades of unsampled headers.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)",
+   "severity": "medium",
+   "scenario": "In the Controls story, select Groups and close the lanes. The scene header runs from 500 to 4200 ms with fades, but with no sampled track its strip is a uniform band across the entire score. It should retain the header's extent and fades, just as unsampled clips retain their outline in the closed view.",
+   "size": "function",
+   "cause": "fallback geometry is supplied only for clips",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The collapsed playhead disappears when the score duration shrinks past it.",
+   "where": "apps/playground/src/widgets/ScoreLanes/Strips.tsx:87 (Strips)",
+   "severity": "low",
+   "scenario": "Close the lanes in the Controls story, set the playhead to 8000 ms, and set the duration to 6000 ms. The played shading ends at the right edge, but the line uses the unclamped playhead and is rendered outside the SVG. The playhead line and the played boundary should use the same in-range position.",
+   "size": "function",
+   "cause": "played clip and playhead line use different bounds",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.Ruler",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
   }
  ],
- "lines": 777
+ "lines": 777,
+ "reviewAt": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
+ "fixMoves": [
+  {
+   "run": 10,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "3448fb7e218c2b207d0ff62f8d7d5f62f64622f7",
+   "changed": true
+  }
+ ]
 }

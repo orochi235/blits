@@ -650,3 +650,80 @@ it('previews the fade clamp while a pass is being removed', () => {
   pointer(svg, 'pointerup', 250);
   expect(control(svg, 'a fade in')?.getAttribute('aria-valuetext')).toBe('1000 ms');
 });
+
+it.each([false, true])(
+  'keeps the ruler and line inside a fractional score when open=%s',
+  (open) => {
+    const onScrub = vi.fn();
+    const svg = mount({ open, playhead: 1300, duration: 1000.6, onScrub });
+    const ruler = svg.querySelector('[role="slider"]');
+    expect(ruler?.getAttribute('aria-valuenow')).toBe('1000.6');
+    expect(ruler?.getAttribute('aria-valuemax')).toBe('1000.6');
+    expect(svg.querySelector('line[x1="1000"][y1="0"]')).not.toBeNull();
+    act(() => ruler?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })));
+    expect(onScrub).toHaveBeenCalledWith(1000.6);
+  },
+);
+
+it('anchors the last ruler label inside the score', () => {
+  const svg = mount({ duration: 5000 });
+  const label = [...svg.querySelectorAll('[role="slider"] text')].find(
+    (t) => t.textContent === '5s',
+  );
+  expect(label?.getAttribute('text-anchor')).toBe('end');
+  expect(Number(label?.getAttribute('x'))).toBeLessThan(1000);
+});
+
+it('shows announced labels and their lines down the collapsed score', () => {
+  const svg = mount({
+    open: false,
+    duration: 2000,
+    clips: [clip({})],
+    marks: [
+      { at: 1500, label: 'curtain' },
+      { at: 2500, label: 'outside' },
+    ],
+  });
+  const label = [...svg.querySelectorAll('text')].find((t) => t.textContent === 'curtain');
+  const line = label?.parentElement?.querySelector('line');
+  expect(line?.getAttribute('x1')).toBe('785');
+  expect(line?.getAttribute('y2')).toBe('31');
+  expect(svg.textContent).not.toContain('outside');
+});
+
+it('does not paint a played layer for a skipped collapsed clip', () => {
+  const svg = mount({
+    open: false,
+    clips: [clip({ skipped: true })],
+    playhead: 500,
+    tracks: new Map([['a', { at: [0, 500], length: 1000, weights: [1, 1] }]]),
+  });
+  const polygons = svg.querySelectorAll('polygon');
+  expect(polygons).toHaveLength(1);
+  expect(polygons[0]?.getAttribute('fill')).toBe('none');
+  expect(svg.querySelector('path')).toBeNull();
+});
+
+it('shows the extent and fades of an unsampled collapsed header', () => {
+  const svg = mount({
+    open: false,
+    duration: 4000,
+    headers: [{ ...group, start: 500, end: 3500, fadeIn: 500, fadeOut: 500 }],
+  });
+  const polygons = [...svg.querySelectorAll('polygon')];
+  const points = polygons.map((p) => p.getAttribute('points'));
+  expect(points).toEqual(['247.5,29 355,24 785,24 892.5,29', '247.5,29 355,24 785,24 892.5,29']);
+});
+
+it('keeps a collapsed scrub active across callback updates and ends it when the view changes', () => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  const started = vi.fn();
+  const latest = vi.fn();
+  const svg = mount({ open: false, onScrubbing: started });
+  pointer(svg, 'pointerdown', 250);
+  act(() => updateScore({ playhead: 500, onScrubbing: latest }));
+  expect(started.mock.calls).toEqual([[true]]);
+  expect(latest).not.toHaveBeenCalled();
+  act(() => updateScore({ open: true }));
+  expect(latest.mock.calls).toEqual([[false]]);
+});

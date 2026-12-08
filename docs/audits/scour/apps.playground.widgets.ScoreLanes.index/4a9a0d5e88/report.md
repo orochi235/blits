@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       27 |       49.0 |   22.0 |    13.8% |       – |
 | all sources | Chao2     |         5 |       27 |        5.0 |   22.0 |    13.8% |       – |
 
 ## Defects
@@ -64,3 +63,14 @@ Each source's column counts the occasions that found the defect.
 | D25 | The open-loop end handle ignores how far it was dragged.                         | apps/playground/src/widgets/ScoreLanes/drag.ts:30 (endEdit)            |     5 |     1 | medium   |
 | D26 | Increasing a long clip with the keyboard can shorten it.                         | apps/playground/src/widgets/ScoreLanes/drag.ts:18 (nearest)            |     5 |     1 | low      |
 | D27 | Links to missing marks appear attached to an unrelated edge.                     | apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx:154 (Lanes)      |     5 |     1 | medium   |
+| D28 | The ruler clips its last label when the duration lands on a tick                 | apps/playground/src/widgets/ScoreLanes/Ruler.tsx:45 (Ruler)            |     – |     0 | low      |
+| D29 | Collapsing the score hides announced marks                                       | apps/playground/src/widgets/ScoreLanes/Strips.tsx:58 (Strips)          |     – |     0 | medium   |
+| D30 | The closed score mixes scrub input from multiple fingers.                        | apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)          |     – |     0 | medium   |
+| D31 | The ruler can expose a value above its ARIA maximum.                             | apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)            |     – |     0 | medium   |
+| D32 | A skipped clip looks played when the lanes are closed.                           | apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)          |     – |     0 | medium   |
+| D33 | The collapsed scrubber ignores the pointer's release coordinate.                 | apps/playground/src/widgets/ScoreLanes/Strips.tsx:45 (Strips)          |     – |     0 | low      |
+| D34 | The ruler's playhead disappears when its position exceeds the score duration.    | apps/playground/src/widgets/ScoreLanes/Ruler.tsx:38 (Ruler)            |     – |     0 | medium   |
+| D35 | Secondary mouse clicks seek the closed score.                                    | apps/playground/src/widgets/ScoreLanes/Strips.tsx:39 (Strips)          |     – |     0 | low      |
+| D36 | Browser panning can cancel a touch scrub on the closed score.                    | apps/playground/src/widgets/ScoreLanes/Strips.tsx:35 (Strips)          |     – |     0 | medium   |
+| D37 | Closing the lanes removes the extent and fades of unsampled headers.             | apps/playground/src/widgets/ScoreLanes/Strips.tsx:80 (Strips)          |     – |     0 | medium   |
+| D38 | The collapsed playhead disappears when the score duration shrinks past it.       | apps/playground/src/widgets/ScoreLanes/Strips.tsx:87 (Strips)          |     – |     0 | low      |
