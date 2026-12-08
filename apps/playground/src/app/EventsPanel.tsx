@@ -45,7 +45,8 @@ const BOOKER = resolveConfigSchema(
 const SHOWN = 60;
 
 /** The last `n` of an earliest-first list, newest first. */
-export const newest = <T,>(list: readonly T[], n = SHOWN): T[] => list.slice(-n).reverse();
+export const newest = <T,>(list: readonly T[], n = SHOWN): T[] =>
+  n > 0 ? list.slice(-n).reverse() : [];
 const text = (event: unknown) => (typeof event === 'string' ? event : JSON.stringify(event));
 
 type Cells = { id: string; canceled?: boolean } & Record<

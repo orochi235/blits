@@ -37,6 +37,7 @@ describe('the event tables', () => {
     expect(newest(list, 3)).toEqual([199, 198, 197]);
     expect(newest(list)).toHaveLength(60);
     expect(newest([1, 2], 5)).toEqual([2, 1]);
+    expect(newest([1, 2], 0)).toEqual([]);
   });
 });
 
