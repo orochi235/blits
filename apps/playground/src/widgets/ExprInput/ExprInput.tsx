@@ -54,7 +54,7 @@ export function ExprInput({
       value={draft}
       placeholder={placeholder}
       spellCheck="false"
-      autoCapitalize="none"
+      ref={(el) => el?.setAttribute('autocapitalize', 'none')}
       autoCorrect="off"
       invalid={Boolean(error)}
       errorMessage={error ?? undefined}
