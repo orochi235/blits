@@ -39,6 +39,18 @@ describe('packing a keys patch', () => {
     );
     expect(got.runner.writes).toEqual(['v']);
   });
+  it('packs a patch-kit lerp as the receiving GPU channel without an explicit override', () => {
+    const k = keys<unknown, O>(
+      1000,
+      [
+        { at: 0, delta: { v: 0 } },
+        { at: 1, delta: { v: 1 } },
+      ],
+      { kit: { v: { ...v, lerp: (a, b, u) => a + (b - a) * u * u } } },
+    );
+    expect(pack(k)).toMatchObject({ runner: { writes: ['v'] } });
+  });
+
   it('packs tracks in writes order, each with its delay and its axes', () => {
     const k = keys<unknown, O>(
       500,

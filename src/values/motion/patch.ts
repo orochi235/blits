@@ -114,7 +114,9 @@ export interface Track {
   ats: number[];
   tailAts: number[] | null;
   delay: number;
-  lerp: ((a: never, b: never, u: number) => unknown) | undefined;
+  lerp: Lerp | undefined;
+  /** The patch kit's lerp for standalone samples. */
+  standaloneLerp: Lerp | undefined;
   /** Where every stop is a plain number lerped straight across: the stops flat, for `readNumber`. */
   numbers: { ats: Float64Array; values: Float64Array; eases: (Curve | undefined)[] } | null;
 }
@@ -151,7 +153,7 @@ function build<O>(
     points.sort((x, y) => x.at - y.at);
     const all = points.filter((pt, i) => pt.at !== points[i + 1]?.at);
     const tail = all.filter((pt) => pt.at !== 0);
-    const lerp = opts.lerpBy?.(name) ?? (opts.kit?.[channel]?.lerp as Track['lerp']);
+    const lerp = opts.lerpBy?.(name);
     const plain =
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&
@@ -164,6 +166,7 @@ function build<O>(
       tailAts: null,
       delay: opts.delayBy?.(name) ?? 0,
       lerp,
+      standaloneLerp: opts.kit?.[channel]?.lerp as Lerp | undefined,
       numbers: plain
         ? {
             ats: Float64Array.from(all, (pt) => pt.at),
@@ -337,11 +340,12 @@ function read(
   index: number,
 ): unknown {
   const numbers = track.numbers;
+  const by = track.lerp ?? lerp ?? track.standaloneLerp;
   if (
     numbers !== null &&
     base === undefined &&
     slope === undefined &&
-    (lerp === undefined || lerp === (lerpNumber as Lerp) || track.lerp !== undefined)
+    (by === undefined || by === (lerpNumber as Lerp))
   )
     return readNumber(numbers, phase);
   const found = segment(track, phase, base);
@@ -359,7 +363,6 @@ function read(
     value = into(reuse, aValue, bValue, eased);
     lastRead.wrote = value;
   } else {
-    const by = track.lerp ?? lerp;
     value = by ? by(aValue as never, bValue as never, eased) : interpolate(aValue, bValue, eased);
   }
   // Leaving a retarget's base, bend the first segment so it starts at the slope the subject had:
@@ -371,7 +374,6 @@ function read(
     (s * span * len - (z - a) * e0) * u * (1 - u) * (1 - u);
   // The segment's travel is the lerp's own, from its ends: an angle's short way round, or a
   // quaternion's b at the sign nearer a, not the stops as written.
-  const by = track.lerp ?? lerp;
   const kept = by === undefined ? into === undefined : endsKept(by);
   let own = kept ? undefined : endsAt(ends, index, into, by, aValue, bValue);
   if (typeof value === 'number' && typeof slope === 'number') {

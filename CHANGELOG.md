@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keyed voices interpolate through the receiving mix’s kit unless `lerpBy` overrides it. A patch kit still interpolates standalone samples.
+
 - Keyframe option callbacks type numeric channel names as strings, matching the names they receive.
 
 - Mutating a standalone keyframe sample’s array leaves later samples and playback intact.

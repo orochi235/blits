@@ -568,3 +568,22 @@ it('passes reflected numeric channel names as strings to keyframe options', () =
   expectTypeOf<NonNullable<typeof p.lerpBy>>().parameter(0).toEqualTypeOf<'0' | '1'>();
   expect(p.at(0.1, null, {} as never)).toEqual({ 0: 0, 1: 1 });
 });
+
+it.each([false, true])('uses the receiving mix lerp without an override, lanes %s', (lanes) => {
+  const scalar = sum();
+  const stops = [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 10 } },
+  ];
+  const squared = (a: number, b: number, u: number) => a + (b - a) * u * u;
+  const p = keys<string, { x: number }>(100, stops, {
+    kit: { x: { ...scalar, lerp: squared } },
+  });
+  const m = mix<string, { x: number }>(kit({ x: scalar }), { lanes });
+  expect(p.at(0.5, 'dot', {} as never).x).toBe(2.5);
+  m.cue({ patch: p, start: 0 });
+  m.sync(0);
+  m.sync(50);
+  expect(m.probe('dot').x).toBe(5);
+  if (lanes) expect(m.describe().voices[0]?.lane).toEqual({ on: true });
+});
