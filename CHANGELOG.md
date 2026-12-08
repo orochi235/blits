@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- High-power norm folds keep representable results when the unscaled powers would overflow or underflow.
+
 - A fully weighted min contribution keeps its value even when its top bound is much larger.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.

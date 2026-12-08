@@ -82,6 +82,15 @@ describe('norm', () => {
     expect(folded(norm(), [[0.8, 0.5]])).toBeCloseTo(0.4, 12);
   });
 
+  it('normalizes high powers before folding large and small finite values', () => {
+    const channel = norm({ power: 1024 });
+    const factor = 2 ** (1 / 1024);
+    expect(channel.merge(2, 2)).toBeCloseTo(2 * factor, 14);
+    expect(channel.merge(0.25, 0.25)).toBeCloseTo(0.25 * factor, 14);
+    expect(channel.merge(-2, -2)).toBeCloseTo(-2 * factor, 14);
+    expect(channel.merge(-2, 2)).toBe(0);
+  });
+
   it('names its power in its kind, and refuses one below 1', () => {
     expect(norm().kind).toBe('norm(2)');
     expect(norm({ power: 3, bounds: [0, 1] }).kind).toBe('norm(3)[0, 1]');

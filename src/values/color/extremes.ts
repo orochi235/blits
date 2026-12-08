@@ -69,13 +69,20 @@ export function norm(opts?: NormOptions): Channel<number> {
   const p = opts?.power ?? 2;
   if (!(p >= 1 && Number.isFinite(p)))
     throw new RangeError(`blits: norm takes a finite power of at least 1, not ${p}`);
-  const up = (v: number) => (v < 0 ? -((-v) ** p) : v ** p);
-  const down = (s: number) => (s < 0 ? -((-s) ** (1 / p)) : s ** (1 / p));
+  const q = 1 / p;
+  const up = (v: number) => Math.sign(v) * Math.abs(v) ** p;
   const channel: Channel<number> = {
     kind: kindOf(`norm(${p})`, opts?.bounds),
     bounds: opts?.bounds,
     rest: 0,
-    merge: (a, b) => (a === 0 ? b : b === 0 ? a : down(up(a) + up(b))),
+    merge: (a, b) => {
+      if (a === 0) return b;
+      if (b === 0) return a;
+      const scale = Math.max(Math.abs(a), Math.abs(b));
+      if (p === 1 || !Number.isFinite(scale)) return a + b;
+      const sum = up(a / scale) + up(b / scale);
+      return Math.sign(sum) * Math.abs(sum) ** q * scale;
+    },
     scale: times,
     lerp: lerpNumber,
   };
