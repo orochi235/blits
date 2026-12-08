@@ -1,7 +1,7 @@
 import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { answers, hears as hearsHost, MARKS } from './anchor';
-import type { Composition, Group, Voice } from './composition';
+import type { Announced, Composition, Group, Voice } from './composition';
 import { orderedItems } from './groups';
 import { markId } from './markNode';
 import type { QueryPick, Slot, TimingEdge } from './timing';
@@ -14,6 +14,9 @@ type Leaf = Exclude<Anchor, { all: unknown } | { any: unknown }>;
 const isVoice = (x: Item): x is Voice => 'patch' in x;
 export const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
 export const ms = (n: number) => `${n} ms`;
+
+export const announcementDetail = (a: Announced, at = a.at) =>
+  `announced at ${ms(at)}${a.score === undefined ? '' : ` on ${a.score}`}`;
 
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 
@@ -40,6 +43,7 @@ export class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
   readonly picks: Record<string, QueryPick> = {};
+  readonly announced = new Map<string, Announced>();
   readonly ranks: Record<string, number> = {};
   /** What blits can find: every voice and group but those that failed to compile. */
   private readonly items: readonly Item[];
@@ -71,6 +75,7 @@ export class Builder {
     const said = all[k];
     const on = score === undefined ? '' : ` on ${score}`;
     const id = markId(score, name, k);
+    if (said !== undefined) this.announced.set(id, said);
     this.ranks[id] = said
       ? all.filter((a, i) => a.at < said.at || (a.at === said.at && i < k)).length
       : 0;
@@ -78,7 +83,7 @@ export class Builder {
       id,
       kind: 'mark',
       label: name,
-      detail: said ? `announced at ${ms(said.at)}${on}` : `when the host announces it${on}`,
+      detail: said ? announcementDetail(said) : `when the host announces it${on}`,
     });
   }
 

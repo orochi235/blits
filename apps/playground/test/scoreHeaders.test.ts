@@ -113,3 +113,33 @@ it('reads a fitted subgroup’s budget and hits from the seek its clock retains'
   expect(built.groupHandles.get('inner')?.elapsed).toBe(100);
   expect(score.headers[1]).toMatchObject({ budget: 400, ticks: [0] });
 });
+
+it('shows a fade reversal where the group starts fading out below full weight', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'o' })],
+    [group({ id: 'o', fade: { in: 1000, out: 400 }, anchor: { out: 400 } })],
+  );
+  expect(laid(c).headers[0]).toMatchObject({
+    fadeIn: 400,
+    fadeOut: 400,
+    fadePeak: { at: 400, weight: 0.4 },
+    end: 800,
+  });
+});
+
+it('shows only the hit a stopped group reaches at its initial reading', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'o' })],
+    [
+      group({
+        id: 'o',
+        rate: 0,
+        hits: [
+          { at: 0, event: 'now' },
+          { at: 50, event: 'later' },
+        ],
+      }),
+    ],
+  );
+  expect(laid(c).headers[0]?.ticks).toEqual([0]);
+});

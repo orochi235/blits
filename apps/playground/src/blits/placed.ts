@@ -1,6 +1,7 @@
 import type { Handle, MarkName } from '@msb235/blits';
 import type { BuiltIn, ScoreMark } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
+import type { Announced } from './composition';
 import type { Subject } from './stage';
 
 /**
@@ -28,6 +29,21 @@ export function placedOf(built: Built): Map<string, Placed> {
     const p = out.get(id) ?? (Object.create(null) as Placed);
     out.set(id, p);
     p[m.mark] = m.timestamp;
+  }
+  return out;
+}
+
+/** The host times and score readings at the authored announcements in a live build. */
+export function placedAnnouncements(
+  built: Built,
+): ReadonlyMap<Announced, { host: number; at: number }> {
+  const out = new Map<Announced, { host: number; at: number }>();
+  if (built.announcements.size === 0) return out;
+  for (const mark of built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)) {
+    if (mark.voice !== undefined || mark.tags === undefined) continue;
+    const authored = built.announcements.get(mark.tags);
+    if (authored !== undefined)
+      out.set(authored, { host: mark.timestamp, at: built.transport.time(mark.timestamp) });
   }
   return out;
 }

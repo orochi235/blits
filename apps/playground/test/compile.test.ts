@@ -812,3 +812,37 @@ it('keeps an invalid function output out of its role handoff', () => {
     close(built);
   }
 });
+
+it('keeps a read-only compile out of registry notifications from construction to close', () => {
+  const changes: string[] = [];
+  const off = watched().on((change) => changes.push(change.kind));
+  try {
+    close(compile(comp([]), subjects, { listed: false }));
+    expect(changes).toEqual([]);
+  } finally {
+    off();
+  }
+});
+
+it('reserves authored scores before choosing private aliases for solo queries', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'a', score: 'intro', patch: { kind: 'keys', period: 100, stops: [] } }),
+      voice({ id: 'b', score: 'intro · solo a', patch: { kind: 'keys', period: 100, stops: [] } }),
+    ]),
+    announced: [{ score: 'intro', at: 50, name: 'beat' }],
+  };
+  const built = compile(c, subjects, { solos: true, listed: false });
+  try {
+    expect(built.soloScores).not.toContain('intro · solo a');
+    const copied = built.mix
+      .marks(0, 100)
+      .filter((m) => m.name === 'beat')
+      .map((m) => m.score);
+    expect(copied).toContain('intro');
+    expect(copied).toContain('intro · solo a 2');
+    expect(copied).not.toContain('intro · solo a');
+  } finally {
+    close(built);
+  }
+});

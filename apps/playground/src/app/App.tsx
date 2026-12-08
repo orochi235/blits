@@ -3,6 +3,7 @@ import { compile } from '@pg/blits/compile';
 import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, setGroup } from '@pg/blits/groupEdits';
+import { placedAnnouncements } from '@pg/blits/placed';
 import { Player, type SeekBy } from '@pg/blits/player';
 import { DEFAULT, PRESETS } from '@pg/blits/presets';
 import { applyEdit } from '@pg/blits/score';
@@ -101,7 +102,11 @@ export function App() {
     tick();
   }, [comp, player, tick]);
 
-  const { clips, links, headers, marks, built, fold } = useScore(comp, subjects);
+  const { clips, links, headers, built, fold } = useScore(comp, subjects);
+  const marks = [...placedAnnouncements(player.built)].map(([mark, { at }]) => ({
+    at,
+    label: mark.name,
+  }));
   const [tracksOpen, toggleTracks] = useTracksOpen();
   const [accent, setAccent] = useState<string>();
   const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, accent);

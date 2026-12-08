@@ -90,7 +90,7 @@ export interface Voice {
   marks?: Record<string, number>;
 }
 
-/** A mark the host puts on a score with `mix.announce`, at a time on the composition's clock. */
+/** A mark the host puts on a score with `mix.announce`, at a host time from the opening frame. */
 export interface Announced {
   name: string;
   at: number;

@@ -1,9 +1,11 @@
 import type { Handle, MarkName } from '@msb235/blits';
 import type { Flow, FlowTone } from '@pg/widgets/FlowDiagram/types';
 import type { Built } from './compile';
+import type { Announced } from './composition';
 import { markOf } from './markNode';
-import { clockOf } from './placed';
+import { clockOf, placedAnnouncements } from './placed';
 import type { Timing, TimingEdge } from './timing';
+import { announcementDetail } from './timingBuilder';
 import { hostLead, hostOffset, itemOf } from './timingClock';
 
 export type Phase = Handle<unknown>['state'];
@@ -20,6 +22,7 @@ export interface Live {
   clockOf?(id: string): number | undefined;
   shift?(id: string, host: number, by: number): number | undefined;
   /** A scheduled mark can already be known to a latest query beyond the graph's lookahead. */
+  announcedAt?(authored: Announced, future?: boolean): { host: number; at: number } | undefined;
   futureAt?(id: string, mark: MarkName): number | undefined | null;
   futureHeardAt?(score: string | undefined, name: string, rank: number): number | undefined;
   phaseOf(id: string): Phase | undefined;
@@ -80,6 +83,7 @@ export function liveOf(built: Built, host: number, ahead: number | Timing = 0): 
     return { heard, passed };
   };
   const marks = collect(host + look);
+  let announced: ReturnType<typeof placedAnnouncements> | undefined;
   let future: ReturnType<typeof collect> | undefined;
   const far = () => (future ??= collect(Number.POSITIVE_INFINITY));
   const at = (id: string, mark: MarkName, times: ReadonlyMap<string, number>) => {
@@ -88,6 +92,11 @@ export function liveOf(built: Built, host: number, ahead: number | Timing = 0): 
   };
   return {
     host,
+    announcedAt: (authored, future = false) => {
+      announced ??= placedAnnouncements(built);
+      const point = announced.get(authored);
+      return point && (future || point.host <= host + look) ? point : undefined;
+    },
     clockOf: clock,
     shift,
     phaseOf: (id) => handleOf(id)?.state,
@@ -162,6 +171,8 @@ export function lit(t: Timing, live: Live): Flow {
   const read = (node: string, mark: MarkName, future: boolean): number | undefined | null => {
     const n = kind.get(node);
     if (n?.kind === 'mark') {
+      const authored = t.announced?.get(node);
+      if (authored && live.announcedAt) return live.announcedAt(authored, future)?.host;
       const m = markOf(node);
       const heardAt = (future && live.futureHeardAt) || live.heardAt;
       return m && heardAt(m.score, m.name, t.ranks[node] ?? 0);
@@ -249,7 +260,13 @@ export function lit(t: Timing, live: Live): Flow {
     return p === undefined ? x : { ...x, tone: TONE[p] };
   };
   return {
-    nodes: t.nodes.map(toned),
+    nodes: t.nodes.map((node) => {
+      const authored = t.announced?.get(node.id);
+      const point = authored === undefined ? undefined : live.announcedAt?.(authored, true);
+      return toned(
+        authored && point ? { ...node, detail: announcementDetail(authored, point.at) } : node,
+      );
+    }),
     boxes: t.boxes.map(toned),
     edges: t.edges.map((edge) => {
       const { mark: _mark, sets: _sets, by: _by, asker: _asker, ...e } = edge;
