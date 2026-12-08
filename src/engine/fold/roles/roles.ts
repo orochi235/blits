@@ -114,6 +114,7 @@ export function foldRoles<I, O>(
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
       head.roles = bands;
     }
+    for (const [name, on] of bands) if (!k.names.includes(name)) on.fill(2);
     const logs = this.opts.history !== undefined && !this.projecting;
 
     for (let n = 0; n < k.n; n++) {
@@ -143,11 +144,10 @@ export function foldRoles<I, O>(
         if (logs) keepRole(this, subject, lead, on ?? null);
         continue;
       }
-      if (on === undefined) {
-        on = new Uint8Array(this.channels.length);
-        bands.set(name, on);
+      if (on !== undefined) {
+        for (let slot = 0; slot < on.length; slot++)
+          if (on[slot] === 1 && k.values[slot] === undefined) on[slot] = 2;
       }
-      if (!this.passes(true, weight)) on.fill(2);
       for (let t = 0; t < k.touched.length; t++) {
         const slot = k.touched[t] as number;
         const value = k.values[slot];
@@ -170,13 +170,17 @@ export function foldRoles<I, O>(
             : merged(channel, pose[key], channel.scale(value, w));
           continue;
         }
+        if (on === undefined) {
+          on = new Uint8Array(this.channels.length);
+          bands.set(name, on);
+        }
         const band = on[slot] as number;
         const passes = this.passes(band === 0 ? undefined : band === 1, w);
         on[slot] = passes ? 1 : 2;
         if (passes)
           pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
       }
-      if (logs) keepRole(this, subject, lead, on);
+      if (logs) keepRole(this, subject, lead, on ?? null);
     }
     return pose as O;
   } finally {
