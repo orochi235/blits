@@ -101,6 +101,7 @@ export default demo((d) => {
   read.className = 'rig-read';
   wrap.append(card, controls, read);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const m = mix<Part, Pose>(POSE, d.options('in-order', {}, KEPT));
   d.closes(m);
@@ -132,8 +133,11 @@ export default demo((d) => {
     freeze: 'after',
   });
 
+  let far = start;
   const onLoad = () => {
     m.announce('loaded');
+    far = m.now;
+    scrub.max = String(far);
     // Its shine starts at the next sync; until then the button says it is done.
     load.disabled = true;
   };
@@ -160,7 +164,6 @@ export default demo((d) => {
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
 
-  let far = start;
   const earliest = () => Math.max(start, m.horizon);
   const refresh = () => {
     far = Math.max(far, m.now);

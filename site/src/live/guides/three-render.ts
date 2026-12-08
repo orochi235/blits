@@ -79,15 +79,15 @@ export function drawThree({
 
     dots.pull(instances, { offset, size });
     const out = field.instanceMatrix.array;
-    for (const i of instances) {
+    for (const [row, i] of instances.entries()) {
       const { x, z } = grid(i);
-      const s = size[i] ?? 1;
+      const s = size[row] ?? 1;
       const o = i * 16;
       out.fill(0, o, o + 16);
       out[o] = out[o + 5] = out[o + 10] = s;
-      out[o + 12] = x + (offset[i * 3] ?? 0);
-      out[o + 13] = offset[i * 3 + 1] ?? 0;
-      out[o + 14] = z + (offset[i * 3 + 2] ?? 0);
+      out[o + 12] = x + (offset[row * 3] ?? 0);
+      out[o + 13] = offset[row * 3 + 1] ?? 0;
+      out[o + 14] = z + (offset[row * 3 + 2] ?? 0);
       out[o + 15] = 1;
     }
     field.instanceMatrix.needsUpdate = true;

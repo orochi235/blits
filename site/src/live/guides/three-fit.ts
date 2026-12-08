@@ -24,3 +24,17 @@ export function createFit(
     camera.updateProjectionMatrix();
   };
 }
+
+/** A resolution query stops matching when the density changes, even at the same CSS size. */
+export function watchPixelRatio(request: () => void): () => void {
+  const currentQuery = () => window.matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+  let query = currentQuery();
+  const change = () => {
+    query.removeEventListener('change', change);
+    query = currentQuery();
+    query.addEventListener('change', change);
+    request();
+  };
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+}

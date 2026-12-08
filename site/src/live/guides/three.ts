@@ -20,6 +20,7 @@ import {
 import { demo } from '../demo';
 import { frameTime } from '../loop';
 import { redraws } from './redraw';
+import { watchPixelRatio } from './three-fit';
 import { type Dot, drawThree, type Part, type Pose } from './three-render';
 
 const HEIGHT = 360;
@@ -176,8 +177,7 @@ export default demo((d) => {
   // Focus settles the scene, while the pointer alone controls hover glows.
   d.on(window, 'blur', () => {
     focused = false;
-    pointer = undefined;
-    hover();
+    leave();
   });
   d.on(window, 'focus', () => {
     focused = true;
@@ -249,6 +249,7 @@ export default demo((d) => {
   const resize = new ResizeObserver(redraw.request);
   resize.observe(canvas);
   d.stops(() => resize.disconnect());
+  d.stops(watchPixelRatio(redraw.request));
   const meshesAtRest = {
     get now() {
       return m.now;

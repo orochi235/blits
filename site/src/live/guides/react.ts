@@ -28,6 +28,8 @@ export default function run(root: HTMLElement): () => void {
   app.render(createElement(StrictMode, null, createElement(Demo, { root, onRender, onFrame })));
   return () => {
     // Live stops this from inside its own React commit, where a synchronous unmount is refused.
+    host.remove();
+    counts.remove();
     queueMicrotask(() => app.unmount());
   };
 }

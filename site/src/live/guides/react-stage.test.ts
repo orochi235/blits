@@ -78,3 +78,17 @@ it('clears the tracked transform when React releases the card', async () => {
   await act(async () => root.render(null));
   expect(el.style.transform).toBe('');
 });
+
+it('redraws after each paused card edit without advancing the mix clock', async () => {
+  await advance(1000);
+  setHeld(host, true);
+  const now = entry().mix.now;
+  const cards = [...host.querySelectorAll<HTMLButtonElement>('button.card')];
+  const labels = () => [...host.querySelectorAll('.react-card-state')].map((el) => el.textContent);
+  for (const index of [0, 1]) {
+    await act(async () => cards[index]?.click());
+    await advance(32);
+    expect(labels().slice(0, index + 1)).toEqual(Array.from({ length: index + 1 }, () => 'lifted'));
+    expect(entry().mix.now).toBe(now);
+  }
+});
