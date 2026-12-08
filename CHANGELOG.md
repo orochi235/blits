@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Unregistering all GPU subjects releases their per-subject weight records.
+
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.
 - Frozen voices keep their original step cutoff across rate changes and keep-state seeks. A seek that rebuilds state discards older backward crossings.

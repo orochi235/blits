@@ -138,6 +138,10 @@ export class Reads<I> {
 
   /** Moves each voice's reads from the subjects in `was` to the same subjects in `list`. */
   relist(was: readonly I[], list: readonly I[]): void {
+    if (list.length === 0) {
+      this.clear();
+      return;
+    }
     this.by.clear();
     this.placed = [];
     this.length = 0;
