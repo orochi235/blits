@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Ordered colors retain the layer capacity chosen by another installed copy of blits.
+
 - High-power norm folds keep representable results when the unscaled powers would overflow or underflow.
 
 - A fully weighted min contribution keeps its value even when its top bound is much larger.

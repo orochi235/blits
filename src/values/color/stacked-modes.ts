@@ -29,7 +29,7 @@ const LAYERS = 4;
 export const blends = shared<object, BlendRule>('blend-rule@1');
 
 /** Each rule's layer count, where it was given one. */
-const capacities = new WeakMap<object, number>();
+const capacities = shared<object, number>('stack-capacity@1');
 
 /**
  * The mode a stack was folded by, or undefined for any other value. A stack is

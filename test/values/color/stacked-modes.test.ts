@@ -325,6 +325,23 @@ describe('blend modes that lay a whole color', () => {
   });
 });
 
+it('keeps a stack capacity set by another copy of blits', async () => {
+  const path = '../../../src/values/color/stacked-modes.js?copy';
+  const other = (await import(
+    /* @vite-ignore */ path
+  )) as typeof import('../../../src/values/color/stacked-modes.js');
+  expect(other.layersOf).not.toBe(layersOf);
+  const channel = color(other.rule('overlay', { layers: 6 }));
+  expect(
+    layersOf(
+      pose(
+        channel,
+        Array.from({ length: 6 }, () => [0xffffff, 1]),
+      ),
+    ),
+  ).toHaveLength(6);
+});
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));
