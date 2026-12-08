@@ -266,7 +266,10 @@ export default demo((d) => {
     show,
     (now) => {
       show.sync(now);
-      draw();
+      redraw.draw(now);
+      const tape = show.tape;
+      if (stale && (tape === undefined || tape.depthAt(Infinity) <= tape.undoDepth()))
+        stale = false;
       // After the render, which moves each mesh's world matrix to the pose just drawn.
       hover();
     },

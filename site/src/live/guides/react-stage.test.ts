@@ -93,3 +93,45 @@ it('redraws after each paused card edit without advancing the mix clock', async 
     expect(entry().mix.now).toBe(now);
   }
 });
+
+it('clears a restored hover when a different card cuts the recorded leave', async () => {
+  await advance(1000);
+  const m = entry().mix;
+  const [channel, patch] = [...host.querySelectorAll<HTMLButtonElement>('button.card')];
+  if (channel === undefined || patch === undefined) throw new Error('missing demo cards');
+  let pointed: HTMLElement | null = channel;
+  for (const button of [channel, patch])
+    vi.spyOn(button, 'matches').mockImplementation(
+      (selector) => selector === ':hover' && pointed === button,
+    );
+  await act(async () => {
+    channel.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  });
+  await advance(200);
+  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
+  const before = m.seq;
+  await advance(32);
+  pointed = null;
+  await act(async () => {
+    channel.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+  });
+  await advance(400);
+  expect(m.voices('hover Channel')).toHaveLength(0);
+
+  setHeld(host, true);
+  await act(async () => m.seek({ frame: before }));
+  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
+  const tape = m.tape;
+  expect(tape?.depthAt(Infinity)).toBeGreaterThan(tape?.undoDepth() ?? 0);
+  await advance(34);
+  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
+
+  pointed = patch;
+  await act(async () => {
+    patch.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  });
+  setHeld(host, false);
+  await advance(400);
+  expect(m.voices('hover Channel')).toHaveLength(0);
+  expect(m.voices('hover Patch').some((v) => v.state === 'live')).toBe(true);
+});
