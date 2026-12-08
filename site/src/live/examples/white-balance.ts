@@ -153,20 +153,21 @@ export default gpuDemo((d, ready) => {
       subjects: CELLS,
       loop: true,
       name: 'cast',
+      weight: Number(castWeight.input.value),
     });
     const fixed: Handle = m.cue({
       patch: fix,
       subjects: CELLS,
       loop: true,
       name: 'correction',
+      weight: Number(fixWeight.input.value),
     });
-    const weigh = () => {
+    d.on(castWeight.input, 'input', () => {
       lit.weight = Number(castWeight.input.value);
+    });
+    d.on(fixWeight.input, 'input', () => {
       fixed.weight = Number(fixWeight.input.value);
-    };
-    d.on(castWeight.input, 'input', weigh);
-    d.on(fixWeight.input, 'input', weigh);
-    weigh();
+    });
     const relabel = playPause(d, show, play);
 
     // The gray card's middle, for the readouts.
@@ -237,6 +238,8 @@ export default gpuDemo((d, ready) => {
       (now) => {
         show.sync(now);
         relabel();
+        castWeight.input.value = String(lit.weight);
+        fixWeight.input.value = String(fixed.weight);
         if (show.seq === drawn) return;
         drawn = show.seq;
         draw();
