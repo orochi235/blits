@@ -7,7 +7,7 @@ import type {
   SeekOptions,
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
-import { rampTime, retime } from '../time/clock.js';
+import { elapsedWith, rampTime, retime } from '../time/clock.js';
 import { leave } from '../time/origin.js';
 import { replacing } from '../time/span-clock.js';
 import type { Voice } from './voice.js';
@@ -223,14 +223,17 @@ export class VoiceHandle<I, O> implements Handle<I> {
       voice.written = true;
       // A pending voice's clock is anchored at its start, so it starts there on time.
       let ahead = false;
-      if (voice.state !== 'pending') {
+      if (voice.state === 'pending') voice.anchorElapsed = elapsed;
+      else {
         const u = this.#host.nowFor(voice);
+        const before = elapsedWith(voice, u);
         leave(voice, u, true, options?.state === 'keep');
         voice.rebase(u);
         this.#host.anchored(voice, u);
-        ahead = elapsed > voice.anchorElapsed;
+        ahead = elapsed > before;
+        voice.anchorElapsed =
+          voice.anchorNow === u ? elapsed : voice.anchorElapsed + (elapsed - before);
       }
-      voice.anchorElapsed = elapsed;
       voice.seeks++;
       const doubt = this.#host.sought(voice, options?.state !== 'keep', ahead);
       this.#host.changed(voice);

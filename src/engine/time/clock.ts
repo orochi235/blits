@@ -109,8 +109,9 @@ export function stalled(
 ): number[] {
   const s = stalls ?? [];
   let n = s.length;
-  if (n > 0 && a <= (s[n - 1] as number)) {
-    a = s[n - 2] as number;
+  while (n > 0 && a <= (s[n - 1] as number)) {
+    a = Math.min(a, s[n - 2] as number);
+    b = Math.max(b, s[n - 1] as number);
     n -= 2;
   }
   let stood = Math.max(0, Math.min(b, by) - a);
@@ -257,11 +258,12 @@ export function elapsedWith(c: Clock, now: number): number {
   const r = c.ramp;
   if (r === null) return c.anchorElapsed + run(c.rate, dt);
   if (dt <= 0) return c.anchorElapsed + run(r.from, dt);
-  if (ended(c, now))
-    return (
-      c.anchorElapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2 + run(r.to, dt - r.over)
-    );
+  if (ended(c, now)) return rampEnd(c.anchorElapsed, r) + run(r.to, dt - r.over);
   return c.anchorElapsed + r.from * dt + ((r.to - r.from) * dt * dt) / (2 * r.over);
+}
+
+function rampEnd(elapsed: number, r: NonNullable<Clock['ramp']>): number {
+  return elapsed + r.from * r.over + ((r.to - r.from) * r.over) / 2;
 }
 
 /** How far `rate` carries a clock over `dt`; a clock at rest goes nowhere, however long the gap. */
@@ -307,21 +309,43 @@ export function timeWith(c: Clock, elapsed: number): number {
     if (c.rate > 0) return c.anchorNow + (elapsed - e0) / c.rate;
     return elapsed <= e0 ? c.anchorNow : Number.POSITIVE_INFINITY;
   }
-  if (elapsed <= e0) return r.from > 0 ? c.anchorNow + (elapsed - e0) / r.from : c.anchorNow;
-  const a = (r.to - r.from) / (2 * r.over);
-  const atEnd = e0 + r.from * r.over + a * r.over * r.over;
-  // A ramp that turns the clock back reads furthest where its rate crosses 0, not at its end.
-  const top = r.from > 0 && r.to < 0 ? e0 - (r.from * r.from) / (4 * a) : atEnd;
+  const change = r.to - r.from;
+  const turn = r.from * r.to < 0 ? -r.from / change : 1;
+  if (elapsed <= e0) {
+    if (elapsed === e0) return c.anchorNow;
+    if (r.from > 0) return c.anchorNow + (elapsed - e0) / r.from;
+    if (!(r.from < 0 && r.to > 0)) return c.anchorNow;
+    const bottom = e0 + (r.from * turn * r.over) / 2;
+    if (elapsed < bottom) return Number.POSITIVE_INFINITY;
+    if (elapsed === bottom) return c.anchorNow + turn * r.over;
+    return c.anchorNow + rampTimeTo(r, elapsed - e0, -1);
+  }
+  const atEnd = rampEnd(e0, r);
+  const top = r.from > 0 && r.to < 0 ? e0 + (r.from * turn * r.over) / 2 : atEnd;
   if (elapsed <= top) {
-    const k = e0 - elapsed;
-    const dt =
-      Math.abs(a) < 1e-12
-        ? -k / r.from
-        : (-r.from + Math.sqrt(Math.max(0, r.from * r.from - 4 * a * k))) / (2 * a);
-    return c.anchorNow + dt;
+    if (elapsed === top) return c.anchorNow + (r.from > 0 && r.to < 0 ? turn * r.over : r.over);
+    if (r.from < 0) {
+      const at = (-r.from + rootRate(r, elapsed - e0)) / change;
+      return c.anchorNow + at * r.over;
+    }
+    return c.anchorNow + rampTimeTo(r, elapsed - e0, 1);
   }
   if (r.to <= 0) return Number.POSITIVE_INFINITY;
   return c.anchorNow + r.over + (elapsed - atEnd) / r.to;
+}
+
+/** The magnitude of the rate at a crossing, scaled to keep shallow ramps in range. */
+function rootRate(r: NonNullable<Clock['ramp']>, delta: number): number {
+  const scale = Math.max(Math.abs(r.from), Math.abs(r.to));
+  if (scale === 0) return 0;
+  const from = r.from / scale;
+  const change = r.to / scale - from;
+  return scale * Math.sqrt(Math.max(0, from * from + 2 * change * (delta / r.over / scale)));
+}
+
+/** Time to the first crossing along the starting direction, without subtracting nearly equal rates. */
+function rampTimeTo(r: NonNullable<Clock['ramp']>, delta: number, direction: number): number {
+  return delta / (r.from / 2 + (direction * rootRate(r, delta)) / 2);
 }
 
 /**
@@ -361,6 +385,7 @@ export function phaseOf(elapsed: number, duration: number, passes: number): numb
  */
 export function phaseBefore(elapsed: number, duration: number): number {
   if (!(duration > 0)) return 0;
+  if (elapsed === Math.round(elapsed / duration) * duration) return 0;
   const into = elapsed % duration;
   return (into < 0 ? into + duration : into) / duration;
 }
@@ -376,6 +401,7 @@ export function rateWith(c: Clock, now: number): number {
 
 /** Moves a clock's anchor to `now`, carrying what is left of a ramp. */
 export function rebaseWith(c: Clock, now: number): void {
+  if (c.ramp !== null && now < c.anchorNow) return;
   const rate = rateWith(c, now);
   c.anchorElapsed = elapsedWith(c, now);
   const r = c.ramp;
@@ -389,8 +415,9 @@ export function rebaseWith(c: Clock, now: number): void {
  * has then, so what it reads stays continuous and so does its speed.
  */
 export function retime(c: Clock, now: number, rate: number, over: number): void {
-  rebaseWith(c, now);
   const from = rateWith(c, now);
+  c.anchorElapsed = elapsedWith(c, now);
+  c.anchorNow = now;
   c.ramp = over > 0 && rate !== from ? { from, to: rate, over } : null;
   c.rate = rate;
 }
