@@ -344,3 +344,14 @@ it('never records a jump during a driven hold', () => {
   hold.free();
   m.close();
 });
+
+it('rejects impossible frame numbers synchronously while held', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  m.sync(0);
+  const hold = entryOf(m).hold();
+  try {
+    expect(() => m.seek({ frame: -1 })).toThrow(RangeError);
+  } finally {
+    hold.free();
+  }
+});

@@ -381,7 +381,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     );
   voice.met = d.met ? new Set(d.met.filter(live).map(subjectOf)) : null;
   voice.metRead =
-    (d.metRead === undefined ? undefined : entries(d.metRead))?.map(([key, seq]) => ({
+    (d.metRead == null ? undefined : entries(d.metRead))?.map(([key, seq]) => ({
       subject: subjectOf(key),
       seq,
     })) ?? null;

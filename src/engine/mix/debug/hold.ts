@@ -154,8 +154,7 @@ export function hold(t: Transport): Hold {
     while (!freed && t.now < target) {
       const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
       const next = nextStamp(t);
-      const boundary =
-        next === undefined ? Number.POSITIVE_INFINITY : jumpFrom(next);
+      const boundary = next === undefined ? Number.POSITIVE_INFINITY : jumpFrom(next);
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && next.at <= target && t.drive === null) {
         const depth = tape?.undoDepth();

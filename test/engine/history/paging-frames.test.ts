@@ -138,3 +138,41 @@ it('keeps the latest mark known at a recent frame after rewinding to it', () => 
   });
   expect(h.elapsed).toBe(90);
 });
+
+it('retains a preparation when the store has no frame at the requested time', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  for (const t of [0, 100, 200, 300, 500]) m.sync(t);
+  for (const [key, p] of store.held) if (p.at <= 100) store.held.delete(key);
+  await m.prepare(100);
+  expect(() => m.seek(100)).toThrow();
+  expect(m.now).toBe(500);
+  await m.prepare(100);
+  expect(store.loads).toBe(1);
+  await expect(m.prepare(50)).resolves.toBeUndefined();
+  expect(store.loads).toBe(2);
+});
+
+it('restores each announcement once when the loaded page repeats it', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const records = await disk.load(t);
+      return [...records, ...records.filter((r) => r.stream === 'mark')];
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  for (const at of [0, 50, 100, 150, 400]) {
+    m.sync(at);
+    if (at < 400) m.announce('beat', { at });
+  }
+  await m.prepare(0);
+  m.seek(0);
+  expect(
+    m
+      .marks(0, 150)
+      .filter((r) => r.name === 'beat')
+      .map((r) => r.timestamp),
+  ).toEqual([0, 50, 100, 150]);
+});
