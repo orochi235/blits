@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeated owner seeks release expired leap records while the transport is paused.
+
 - A numbered seek restores the rate from its own frame when several frames share a host timestamp.
 
 - A paused host rate write is applied before a rewind and no longer leaks into the restored frame.
