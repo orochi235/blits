@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Restoring paged history skips collected object subjects instead of reviving them as their storage keys.
+
 - Tape branches retain their own call timing, and bounded tapes release stamp metadata when they evict calls.
 
 - Replay and debugger stepping use the recorded host-time step for jumps and rebases.

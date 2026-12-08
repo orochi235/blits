@@ -10,7 +10,7 @@ import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { HistoryMiss, type Keys, type Pager } from './paging.js';
+import { GONE, HistoryMiss, type Keys, type Pager } from './paging.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -224,7 +224,8 @@ function unpageVoice(
   records: readonly Paged[],
   keys: Keys,
 ): void {
-  const of = (stream: Paged['stream']) => records.filter((r) => r.stream === stream);
+  const of = (stream: Paged['stream']) =>
+    records.filter((r) => r.stream === stream && keys.subject(r.subject) !== GONE);
   if (voice.log !== null)
     voice.log = before(
       of('controls').flatMap((r) =>

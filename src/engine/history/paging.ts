@@ -47,15 +47,22 @@ export class Pager {
 /** A subject's key in history records; undefined for the unit subject. */
 export type Key = string | number | undefined;
 
+/** An object subject whose key survives its collection. */
+export const GONE = Symbol('collected history subject');
+
 /**
  * Object subjects by key, for a mix with a store, held weakly: a subject the host has let go of
  * can never be probed again, so nothing it kept is put back.
  */
 export class Keys {
   private readonly refs = new Map<string | number, WeakRef<object>>();
+  private readonly collected = new Set<string | number>();
   private readonly gone = new FinalizationRegistry<string | number>((key) => {
     const ref = this.refs.get(key);
-    if (ref !== undefined && ref.deref() === undefined) this.refs.delete(key);
+    if (ref !== undefined && ref.deref() === undefined) {
+      this.refs.delete(key);
+      this.collected.add(key);
+    }
   });
 
   constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
@@ -71,6 +78,7 @@ export class Keys {
       );
     const key = of(subject as never);
     if (this.refs.get(key)?.deref() !== subject) {
+      this.collected.delete(key);
       this.refs.set(key, new WeakRef(subject));
       this.gone.register(subject, key);
     }
@@ -80,7 +88,8 @@ export class Keys {
   /** The subject a key stands for: an object the mix met under it, else the key itself. */
   subject(key: Key): unknown {
     if (key === undefined) return undefined;
-    return this.refs.get(key)?.deref() ?? key;
+    const ref = this.refs.get(key);
+    return ref === undefined ? (this.collected.has(key) ? GONE : key) : (ref.deref() ?? GONE);
   }
 }
 

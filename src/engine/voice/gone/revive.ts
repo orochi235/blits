@@ -2,7 +2,7 @@ import type { Described, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
-import { type Key, type Keys, pageOut } from '../../history/paging.js';
+import { GONE, type Key, type Keys, pageOut } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
@@ -323,21 +323,27 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.resolve();
   const keys = mix.keys as Keys;
   const subjectOf = (key: Key) => keys.subject(key) as I;
+  const live = (key: Key) => keys.subject(key) !== GONE;
+  const entries = <T extends [Key, ...unknown[]]>(rows: readonly T[]) =>
+    rows.filter(([key]) => live(key));
   voice.keyed = new Set();
   if (d.staggers !== undefined) {
-    voice.staggers = Staggers.unpack(d.staggers, subjectOf);
+    voice.staggers = Staggers.unpack(
+      { ...d.staggers, entries: d.staggers.entries.filter(({ key }) => live(key)) },
+      subjectOf,
+    );
     if (voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
   }
-  for (const [key, p] of d.records) {
+  for (const [key, p] of entries(d.records)) {
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);
   }
-  for (const [key, run] of d.runs) {
+  for (const [key, run] of entries(d.runs)) {
     voice.motion?.unpack(subjectOf(key), run);
     voice.keyed.add(key);
   }
   voice.left = Leavings.from(
-    d.left.map(([key, at, seq, p, sync, ramp = null, parted = null]) => ({
+    entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null]) => ({
       subject: subjectOf(key),
       at,
       seq,
@@ -350,20 +356,24 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   watchLeavings(mix, voice);
   if (d.parts.length > 0)
     voice.parts = new Map(
-      d.parts.map(([key, at, over, seq, early]) => [
+      entries(d.parts).map(([key, at, over, seq, early]) => [
         subjectOf(key),
         { at, over, seq, early: early ?? undefined },
       ]),
     );
   if (d.parted.length > 0)
     voice.parted = new Map(
-      d.parted.map(([key, at, seq, ramp, early]) => [
+      entries(d.parted).map(([key, at, seq, ramp, early]) => [
         subjectOf(key),
         { at, seq, ramp: ramp ?? undefined, early: early ?? undefined },
       ]),
     );
-  voice.met = d.met ? new Set(d.met.map(subjectOf)) : null;
-  voice.metRead = d.metRead?.map(([key, seq]) => ({ subject: subjectOf(key), seq })) ?? null;
+  voice.met = d.met ? new Set(d.met.filter(live).map(subjectOf)) : null;
+  voice.metRead =
+    (d.metRead === undefined ? undefined : entries(d.metRead))?.map(([key, seq]) => ({
+      subject: subjectOf(key),
+      seq,
+    })) ?? null;
   const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;
   if (h === undefined) voice.handle = handle(mix, voice);
   else {
