@@ -129,7 +129,7 @@ export function stopsOf(
   const out: { loop: number; passes: number }[] = [];
   if (period <= 0 || v.rate === 0) return out;
   for (let loop = 1; loop <= MAX_PASSES; loop++) {
-    const passes = visiblePasses?.(loop) ?? playOf(period, v.rate, loop, v.seek).passes;
+    const passes = visiblePasses?.(loop) ?? passesLeft(v, loop, null);
     const last = out.at(-1)?.passes ?? 0;
     if (passes > last + 1e-9) out.push({ loop, passes });
   }
@@ -149,11 +149,7 @@ export function clipOf(
   const spread = spreadOf(v, delays, clock);
   const period = periodOf(v.patch) ?? 0;
   const passes = passesOf(v);
-  const total = period * passes;
-  const back =
-    clock < 0 && period > 0 && Number.isFinite(total) && delays !== null
-      ? passWindow(v.seek ?? total, clock, total, 0, delays)
-      : undefined;
+  const back = staggeredBack(period, passes, clock, v.seek, delays);
   const k = clock !== 0 ? Math.abs(clock) : 1;
   const clip: Clip = {
     id: v.id,
@@ -173,7 +169,8 @@ export function clipOf(
   };
   if (spread.at !== 0) clip.spreadAt = spread.at;
   if (back !== undefined) assignWindow(clip, period, clock, passes, back, 0);
-  if (startsPartway(v) && clip.pass > 0) clip.stops = stopsOf(v).map((s) => s.passes);
+  if (startsPartway(v) && clip.pass > 0)
+    clip.stops = stopsOf(v, (loop) => passesLeft(v, loop, delays)).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // blits books no hit of a voice running backward.
   if (v.hits?.length && clock > 0) {
@@ -212,6 +209,26 @@ function passWindow(
     end = Math.max(end, exit);
   }
   return Number.isFinite(first) ? { at: first, end, local, spread: lastEntry - first } : undefined;
+}
+
+function staggeredBack(
+  period: number,
+  passes: number,
+  clock: number,
+  seek: number | undefined,
+  delays: readonly number[] | null,
+): PassWindow | undefined {
+  const total = period * passes;
+  if (clock >= 0 || period <= 0 || !Number.isFinite(total) || delays === null) return undefined;
+  return passWindow(seek ?? total, clock, total, 0, delays);
+}
+
+/** Visible passes at an authored loop count, for drawing and applying the same snap points. */
+export function passesLeft(v: Voice, loop: number, delays: readonly number[] | null): number {
+  const period = periodOf(v.patch) ?? 0;
+  const window = staggeredBack(period, loop, v.rate, v.seek, delays);
+  if (window !== undefined) return ((window.end - window.at) * Math.abs(v.rate)) / period;
+  return playOf(period, v.rate, loop, v.seek).passes;
 }
 
 /** A reverse owner's child can enter before its cue mark and stay past it. */
@@ -319,7 +336,8 @@ export function placeFrom(
     if (entry === undefined) return;
     clip.start = entry.at;
     assignWindow(clip, period, clock, passesOf(v), entry, entry.at);
-    if (clock === 0 && entry.end > entry.at) clip.cut = { at: entry.end, fade: clip.fadeOut };
+    if (clock === 0 && entry.end > entry.at)
+      clip.cut = { at: entry.end + clip.fadeOut, fade: clip.fadeOut };
     clip.stops = reverseStopsOf(v, h, p.start, from, delays).map((stop) => stop.passes);
     return;
   }

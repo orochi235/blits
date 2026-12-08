@@ -7,9 +7,9 @@ import {
   enteredAt,
   freezeOf,
   heldIn,
+  passesLeft,
   passesOf,
   placeFrom,
-  playOf,
   reverseStopsOf,
   startsPartway,
   stopsOf,
@@ -155,9 +155,13 @@ function edited(
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
       }
       // Its clip shows what is left to play, so the loop is the fewest that leave that much.
-      const left = playOf(periodOf(v.patch) ?? 0, v.rate, passesOf(v), v.seek).passes;
-      if (edit.passes === left) return v;
-      const stop = stopsOf(v).find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
+      const delays =
+        v.rate < 0 && v.stagger
+          ? delaysIn(v, subjectsOf(c.stage), built?.scope ?? scopeOf(c.levels))
+          : null;
+      const visible = (loop: number) => passesLeft(v, loop, delays);
+      if (edit.passes === visible(passesOf(v))) return v;
+      const stop = stopsOf(v, visible).find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
       return stop && stop.loop !== v.loop ? { ...v, loop: stop.loop } : v;
     }
     case 'fadeIn':

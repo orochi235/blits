@@ -375,3 +375,12 @@ it('shows the first-to-last entry spread under a reverse owner', () => {
   );
   expect(drawn(c).clip('a')).toMatchObject({ start: 100, spread: 100, passes: 1.25 });
 });
+
+it('resizes a backward staggered clip to the drawn loop stops', () => {
+  const c = comp([once('a', { rate: -1, stagger: { code: '() => -200' } })]);
+  const { built, clip } = drawn(c);
+  expect(clip('a')).toMatchObject({ passes: 1.5, stops: expect.arrayContaining([1.5, 2.5]) });
+  const edited = applyEdit(c, { clip: 'a', kind: 'passes', passes: 2.5 }, built);
+  expect(edited.voices[0]?.loop).toBe(2);
+  expect(drawn(edited).clip('a')?.passes).toBe(2.5);
+});
