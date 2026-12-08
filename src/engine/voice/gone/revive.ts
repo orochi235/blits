@@ -133,6 +133,34 @@ function pageable<I, O>(voice: Voice<I, O>): boolean {
   );
 }
 
+/** A former voice's runs, saved before a later cue takes ownership of the patch. */
+const archived = new WeakMap<object, PackedVoice['runs']>();
+
+export function archiveRuns<I, O>(mix: Mixer<I, O>, id: number): void {
+  const { keys, owner } = mix;
+  if (keys === null || owner === null) return;
+  const voice = mix.gone.find((v) => v.id === id) ?? mix.retired.find((v) => v.id === id);
+  if (voice === undefined || voice.motion === undefined || !pageable(voice)) return;
+  archived.set(voice, runsOf(voice, keys));
+  pageVoiceReleases(voice.motion, owner, id);
+}
+
+/** A rewind made this voice own the live patch again. */
+export function unarchiveRuns(voice: object): void {
+  archived.delete(voice);
+}
+
+function runsOf<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice['runs'] {
+  const motion = voice.motion;
+  const runs: PackedVoice['runs'] = [];
+  if (motion !== undefined)
+    for (const subject of subjectsOf(motion)) {
+      const run = motion.pack(subject);
+      if (run !== undefined) runs.push([keys.key(subject), run]);
+    }
+  return runs;
+}
+
 /** Pages out a voice that left before `reach`; false for one that has to stay in memory. */
 export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: number): boolean {
   if (!pageable(voice)) return false;
@@ -166,23 +194,11 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
 function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
   const subjectOf = (key: Key) => keys.subject(key) as I;
   const records: [Key, PackedRecord][] = [];
-  const runs: [Key, Run][] = [];
   for (const key of voice.keyed ?? []) {
-    const subject = subjectOf(key);
-    const held = voice.subjects.get(subject);
+    const held = voice.subjects.get(subjectOf(key));
     if (held?.reaches) records.push([key, packHeld(voice, held)]);
-    const run = voice.motion?.pack(subject);
-    if (run !== undefined) runs.push([key, run]);
   }
-  // A subject changed before any read has a run and no record.
-  const motion = voice.motion;
-  if (motion !== undefined)
-    for (const subject of subjectsOf(motion)) {
-      const key = keys.key(subject);
-      if (voice.keyed?.has(key)) continue;
-      const run = motion.pack(subject);
-      if (run !== undefined) runs.push([key, run]);
-    }
+  const runs = archived.get(voice) ?? runsOf(voice, keys);
   const settled = voice.settled;
   return {
     as: voice.spec.as as Described,

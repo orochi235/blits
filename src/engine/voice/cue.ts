@@ -373,6 +373,8 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (motion !== undefined && !mix.projecting) {
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
     mix.owner ??= motionOwner(new WeakRef(mix));
+    if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
+      motion.pagedBy?.archive(motion.ownerId);
     motion.owner = mix.owner;
     motion.pagedBy = mix.owner;
     motion.ownerId = voice.id;

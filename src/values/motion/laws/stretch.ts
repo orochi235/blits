@@ -118,6 +118,8 @@ export interface MotionOwner {
    * Keeps a change made while the mix sleeps, whose time is the next sync's; whether it was one.
    */
   doze<I>(id: number, motion: Motions<I>, subject: I, change: Change): boolean;
+  /** Save a retired voice’s runs before another cue takes ownership of its patch. */
+  archive(id: number): void;
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
 }

@@ -8,6 +8,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
+import { archiveRuns } from '../gone/revive.js';
 import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
@@ -110,6 +111,10 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       if (m === undefined) return;
       if (taping(m)) recordChange(m, id, motion, subject, change);
       unshow(m, id, subject as unknown as I);
+    },
+    archive(id) {
+      const m = mix.deref();
+      if (m !== undefined) archiveRuns(m, id);
     },
     page(id, stream, subject, out) {
       const m = mix.deref();
