@@ -232,7 +232,10 @@ it('queues a stale stretch only once before the next crowd fill', () => {
   expect(read(20)).toEqual([16, 16, 16]);
   const crowd = m.lanes?.crowds[0];
   if (crowd === undefined) throw new Error('missing crowd');
-  for (let i = 0; i < 1000; i++) glide.set(first, i, 30);
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  for (let i = 0; i < 1000; i++) lanes.stretchChanged(crowd.voiceAt(0).id, 0);
+  glide.set(first, 999, 30);
   expect([...crowd.staleRows]).toHaveLength(3);
   expect(read(30)).toEqual([999, 19, 19]);
 });
@@ -273,10 +276,12 @@ it('retries a trailing lane whose first fold threw', () => {
   read(10);
   let failing = true;
   m.cue({
+    stagger: () => 0,
     patch: patch<Part, Pose>(
       100,
       () => {
         if (failing) {
+          expect(m.lanes?.meeting).toBe(true);
           failing = false;
           throw new Error('first fold failed');
         }
@@ -303,10 +308,12 @@ it('keeps the outer first-fold voices when a patch probes another subject', () =
   m.cue({ patch: write(8), subjects: [b, d] });
   let nested = false;
   m.cue({
+    stagger: () => 0,
     patch: patch<Part, Pose>(
       100,
       (_, part) => {
         if (part === a) {
+          expect(m.lanes?.meeting).toBe(true);
           nested = true;
           expect(m.probe(b).x).toBe(11);
         }
