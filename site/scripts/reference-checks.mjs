@@ -74,7 +74,61 @@ export async function referenceChecks(browser, root, viewport) {
     const sibling = page.locator('.rail .sub a[href$="/guides/in-order/"]');
     assert.equal(await sibling.isVisible(), true, 'mobile sibling link is hidden');
 
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${root}reference/`);
+    await page.keyboard.press('Tab');
+    const skip = page.locator('.skip');
+    assert.ok(
+      await skip.evaluate((link) => {
+        const box = link.getBoundingClientRect();
+        return (
+          document.activeElement === link &&
+          document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link
+        );
+      }),
+      'the focused skip link is above the rail',
+    );
+    await page.locator('.api-filter').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(
+      await page
+        .locator('.api-order button')
+        .first()
+        .evaluate(
+          (button) =>
+            document.activeElement === button &&
+            parseFloat(getComputedStyle(button).outlineOffset) < 0,
+        ),
+      'the reference sort focus outline stays inside its button',
+    );
+    const contrast = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      const luminance = (color) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
+          const s = n / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return [
+        ...document.querySelectorAll('.api-badge, .api-sig :is(.tk-type, .tk-lit, .tk-ref)'),
+      ].map((el) => {
+        const bg = luminance(getComputedStyle(el.closest('.api-sig') ?? el).backgroundColor);
+        const fg = luminance(getComputedStyle(el).color);
+        return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+      });
+    });
+    assert.ok(
+      contrast.length > 0 && Math.min(...contrast) >= 4.5,
+      'reference text meets 4.5:1 contrast',
+    );
+    await page.setViewportSize(viewport);
     const filter = page.locator('.api-filter');
     await filter.fill('offlane');
     assert.equal(
