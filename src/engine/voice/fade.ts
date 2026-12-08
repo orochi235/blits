@@ -442,7 +442,7 @@ export function fadeAt<I, O>(
   const now = nowFor(mix, voice);
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
-    const from = voice.state === 'pending' ? at : Math.max(startedAt(voice), at);
+    const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);
     beginFade(mix, voice, { over }, from);
     mix.stir();
     return;

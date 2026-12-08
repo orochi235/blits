@@ -104,26 +104,27 @@ export function childTime(r: Remapped, t: number): number {
 }
 
 /**
- * The time an owner's own clock first reads where its children read `s`, inverting `childTime`. A
- * curve that stands still answers where it reached `s`.
+ * Inverts `childTime` at the edge where the owner's clock first reaches `s` in its direction.
  */
-export function ownTime(r: Remapped, s: number): number {
-  if (!(s > r.from)) return s === r.from ? 0 : (s - r.from) / slope(r);
+export function ownTime(r: Remapped, s: number, backs = false): number {
+  if (Number.isNaN(s)) return s;
+  if (s < r.from || (!backs && s === r.from)) return (s - r.from) / slope(r);
   if (s > r.to) return r.length + (s - r.to) / slope(r);
   const c = r.curve;
   const want = (s - r.from) / (r.to - r.from);
   if (c === null) return want * r.length;
   // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
   // immediately before the end look equal to it.
-  if (s === r.to && curveData(c)?.[0] === 1) return r.length;
+  if (s === r.to && (backs || curveData(c)?.[0] === 1)) return r.length;
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (c(mid) < want) lo = mid;
+    const at = c(mid);
+    if (at < want || (backs && at === want)) lo = mid;
     else hi = mid;
   }
-  return hi * r.length;
+  return (backs ? lo : hi) * r.length;
 }
 
 /** How many ms an owner's children's clock runs in one ms of its own, at its own time `t`. */
@@ -179,7 +180,11 @@ export function childTimeFor(owner: { readonly remap: Remapped | null }, t: numb
   return owner.remap === null ? t : childTime(owner.remap, t);
 }
 
-/** Where the own clock of `owner` first reads what its children read as `s`. */
-export function ownTimeFor(owner: { readonly remap: Remapped | null }, s: number): number {
-  return owner.remap === null ? s : ownTime(owner.remap, s);
+/** Where the own clock of `owner` first reads `s` in its direction. */
+export function ownTimeFor(
+  owner: { readonly remap: Remapped | null },
+  s: number,
+  backs = false,
+): number {
+  return owner.remap === null ? s : ownTime(owner.remap, s, backs);
 }

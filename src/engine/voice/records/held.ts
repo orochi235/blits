@@ -258,15 +258,11 @@ export function sinceOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, delay: numb
  * read it, as `since` is, not where they would by their controls now.
  */
 export function shownOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, since: number): number {
-  return shownFrom(voice, since);
+  return shownFrom(voice, since, startedAt(voice, this.now));
 }
 
 /** As `shownOf`, for a caller with no mix at hand, or one that worked out `startedAt` already. */
-export function shownFrom<I, O>(
-  voice: Voice<I, O>,
-  since: number,
-  start: number = startedAt(voice),
-): number {
+export function shownFrom<I, O>(voice: Voice<I, O>, since: number, start: number): number {
   const from = since < start ? start : since;
   return voice.freezesBefore && voice.opened < from ? voice.opened : from;
 }

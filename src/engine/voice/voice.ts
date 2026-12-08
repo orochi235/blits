@@ -36,6 +36,7 @@ import {
   timeWith,
 } from '../time/clock.js';
 import {
+  forgetStart,
   leftCount,
   ownedRunBack,
   type Past,
@@ -552,6 +553,7 @@ export class Voice<I, O> {
 
   /** Takes on a set of controls: its clock, weight, fades and where its anchors put it. */
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
+    forgetStart(this);
     this.anchorNow = c.anchorNow;
     this.anchorElapsed = c.anchorElapsed;
     this.pendingSeek = c.pendingSeek ?? false;
