@@ -1,0 +1,114 @@
+{
+ "run": 153,
+ "area": "apps.playground.blits.presets.owner-fade",
+ "commit": "0d33131f558286073c97ca5ce4179771e66f14e0",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:01:25.423Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/presets/owner-fade.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/presets/owner-fade.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/presets/pointer-glow.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/presets/pointer-glow.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/presets/span-fit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour152-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "fc70a9f57f4905cb8aaf452eba8c41415ed5bf37"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.64835,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 152,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 153,
+   "area": "apps.playground.blits.presets.owner-fade"
+  }
+ ]
+}
