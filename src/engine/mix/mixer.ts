@@ -272,9 +272,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** A signal's input reported a change while the mix slept. */
   nudge(): void {
-    if (this.stirred) return;
-    this.stirred = true;
-    this.wake();
+    this.queueWake();
   }
 
   /** Stops waiting for an input to report a change. */
@@ -313,6 +311,10 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.stirs++;
     // A change a sync makes follows from the clock; one a host makes does not.
     if (!this.moving) this.transport.settle();
+    this.queueWake();
+  }
+
+  private queueWake(): void {
     if (this.stirred) return;
     this.stirred = true;
     if (this.syncing) return;
@@ -801,11 +803,16 @@ export class Mixer<I, O> implements Mix<I, O> {
   mute(opts?: VoiceFade): void {
     this.attached();
     const owners = opts?.at === 'rest' ? { ...opts, at: undefined } : opts;
-    for (const voice of this.cued) {
-      voice.written = true;
-      fadeVoice(this, voice, voice.holding === null ? opts : owners);
+    this.transport.hushed++;
+    try {
+      for (const voice of this.cued) {
+        voice.written = true;
+        fadeVoice(this, voice, voice.holding === null ? opts : owners);
+      }
+      record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
+    } finally {
+      this.transport.unhush();
     }
-    record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
   }
 
   touch(...subjects: [subject?: I]): void {
