@@ -254,6 +254,14 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   rows flat (`runs/2026-12-08-lazy-step-times.txt`). They are own accessors, not prototype getters,
   so a host's `{ ...setting }` still copies them.
 
+- **A pose-array alias check reading every channel name** (`81241e26`, a defect fix: a host's
+  `out` holding one array under two channels must not have both written through it) cost `tween`,
+  `tweens`, `weasel` and `keys` 1000×1 20–30%: `exclusiveArray` read `pose[name]` for each name at
+  one site, a slow keyed lookup. Only channels whose rest is an array are written in place, so it
+  now checks only those (`mix.arrayNames`), and the lane copier names each in its generated code:
+  `tween` 0.950 → 0.824 ms, `keys` 1000×1 0.090 → 0.069, against 0.850 and 0.067 at `7eac013f`
+  (`runs/2026-12-08-alias-check.txt`).
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,

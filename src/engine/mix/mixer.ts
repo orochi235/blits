@@ -456,6 +456,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly lerpsInto: (LerpInto | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
+  /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
+  readonly arrayNames: readonly string[];
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
   readonly scalars: ('sum' | 'mul' | 'max' | undefined)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
@@ -499,6 +501,9 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
     this.reuses = this.channels.map((c) => reusesHeld(c));
+    this.arrayNames = this.names.filter((_, i) =>
+      Array.isArray(this.channels[i]?.rest),
+    ) as string[];
     this.pose = blanks(this.names as string[], this.channels);
     this.scalars = this.channels.map((c) => scalarOp(c));
     this.turns = this.channels.map((c) => turnOf(c));

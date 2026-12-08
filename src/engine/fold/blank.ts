@@ -74,14 +74,17 @@ export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void
     );
 }
 
-/** Whether a pose field can reuse its array without changing another channel. */
+/**
+ * Whether a pose field can reuse its array without changing another channel. Only `arrayNames`
+ * can share it to harm: every other channel's field is given a fresh value in the same probe.
+ */
 export function exclusiveArray(
   pose: Record<string, unknown>,
-  names: readonly string[],
+  arrayNames: readonly string[],
   key: string,
   value: unknown,
 ): value is unknown[] {
   if (!Array.isArray(value)) return false;
-  for (const name of names) if (name !== key && pose[name] === value) return false;
+  for (const name of arrayNames) if (name !== key && pose[name] === value) return false;
   return true;
 }

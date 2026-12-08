@@ -304,7 +304,7 @@ export function foldWith<I, O>(
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.
     const held = this.reuses[i] ? pose[key] : undefined;
     if (
-      exclusiveArray(pose, this.names, key, held) &&
+      exclusiveArray(pose, this.arrayNames, key, held) &&
       held !== rest &&
       held.length === (rest as unknown[]).length
     ) {

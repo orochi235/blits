@@ -84,6 +84,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     },
     channels: mix.channels,
     names: mix.names,
+    arrayNames: mix.arrayNames,
     clock: mix,
     unfit: (voice) => unfit(mix, voice),
     meet: (voice, subject, head, slot) => {
