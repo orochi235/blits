@@ -1,5 +1,6 @@
 import { RunFlag } from '../../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../../values/motion/motions.js';
+import { ownProto } from '../../fold/blank.js';
 import { doubles } from '../../fold/channels.js';
 import { sampleThen } from '../../history/then.js';
 import { reading } from '../../mix/signals/reading.js';
@@ -38,6 +39,7 @@ export function moved<I>(
   }
   const xs = run.xs;
   const delta = rec.delta ?? {};
+  if (key === '__proto__' && !Object.hasOwn(delta, key)) ownProto(delta);
   if (scalar) {
     delta[key] = xs[0] as number;
     return delta;

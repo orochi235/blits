@@ -79,13 +79,14 @@ export class KeyRows {
    * Copies a voice's stops for channels `chans` and returns the row's offset; -1 where a stop's
    * value is not one a lane folds as a number per axis, so the row reads its voice's stops instead.
    */
-  add(built: Built, chans: readonly KeyChannel[]): number {
+  add(built: Built, chans: readonly KeyChannel[], lerps: readonly unknown[]): number {
     let len = HEAD;
     let stops = 0;
     for (let i = 0; i < built.tracks.length; i++) {
       const track = built.tracks[i];
       const ch = chans[i];
       if (track === undefined || ch === undefined || !ch.plain || !ch.straight) return -1;
+      if (ch.scalar && lerps[i] !== lerpNumber) return -1;
       for (const pt of track.all) if (!flat(pt.value, ch)) return -1;
       len += 2 + track.all.length * (1 + ch.axes);
       stops += track.all.length;
@@ -114,6 +115,11 @@ export class KeyRows {
       }
     }
     return off;
+  }
+
+  /** An easing is read again in a new fill, even when the row's phase is unchanged. */
+  reset(): void {
+    this.lastTiming = -1;
   }
 
   /** Copies another pool's row at `off` into this one, returning its offset here. */

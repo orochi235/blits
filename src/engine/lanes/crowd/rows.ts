@@ -244,7 +244,7 @@ function newRow<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, v: Voice<I,
   const run = motionOf<I>(v.patch);
   const h = p * c.stride;
   c.hot.fill(0, h, h + c.stride);
-  const at = v.built === null ? -1 : c.keys.add(v.built, c.chans);
+  const at = v.built === null ? -1 : c.keys.add(v.built, c.chans, v.lerps);
   if (at >= 0) {
     c.hot[h + Hot.AT] = at;
     c.hot[h + Hot.X0] = v.duration;

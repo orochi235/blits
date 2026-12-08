@@ -12,11 +12,11 @@ import {
 import { foldNumber, lerpNumber } from '../../fold/channels.js';
 import { unband } from '../../fold/fold.js';
 import { snapBalls } from '../../mix/signals/around.js';
-import { runBounded } from '../../mix/signals/bound.js';
+import { inBound, runBounded } from '../../mix/signals/bound.js';
 import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
-import { passAt, phaseAt, same, silent, weighed } from '../../time/clock.js';
+import { fadeInAt, passAt, phaseAt, same, silent, weighed } from '../../time/clock.js';
 import { open as openRecord, shut as shutRecord } from '../../voice/records/everyone.js';
 import { checkWrites, type Voice } from '../../voice/voice.js';
 import { crowdsUpTo, freshen, reline } from '../crowd/crowd.js';
@@ -90,6 +90,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
         else if (c.idle ? share >= c.line.start : share < c.line.stop) flip(lanes, c);
       }
       c.cursor = 0;
+      c.keys.reset();
       if (c.stale) freshen(c);
       if (!c.idle && c.size > 0) busy = true;
     }
@@ -125,6 +126,9 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     lanes.inputs = reading.inputs;
     if (lanes.balls.length > 0) snapBalls(lanes);
     lanes.holds = lanes.lookups !== lookups;
+  } catch (error) {
+    lanes.filledVersion = Number.NaN;
+    throw error;
   } finally {
     lanes.filling = false;
     lanes.late.length = 0;
@@ -142,7 +146,8 @@ function pace<I, O>(lanes: Lanes<I, O>, lane: Paced): void {
   const line = lane.line;
   const from = lanes.lastFrom;
   const to = lanes.lastTo;
-  const step = primeFrom(Math.floor(list.length / 256));
+  const span = Math.floor(list.length / 256);
+  const step = span < 2 ? 1 : primeFrom(Math.max(span, 5));
   let looked = 0;
   let probed = 0;
   for (let p = lanes.fills % step; p < list.length; p += step) {
@@ -205,12 +210,22 @@ export function signalled<I, O>(
     arg[Arg.WEIGHT] = 0;
     return true;
   }
+  const bound = voice.bound;
+  if (bound !== null && !inBound(bound.mix, bound, subject)) {
+    arg[Arg.WEIGHT] = 0;
+    return false;
+  }
   this.host.signal(voice, subject, rec, slot);
   arg[Arg.WEIGHT] = weighed(
     arg[Arg.WEIGHT] as number,
     fade,
     voice.parts === null ? 1 : this.host.parting(voice, subject),
   );
+  if (voice.built !== null) {
+    rec.probed = this.now;
+    rec.seeks = voice.seeks;
+    rec.delta = null;
+  }
   return true;
 }
 
@@ -240,13 +255,21 @@ export function reset<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
   lane.read = false;
   lane.weighed = false;
   // With no fade in or out the envelope is 1 for every subject, which is what it would return.
-  // So is a fade in that every subject has climbed: none started later than `latestSince`.
+  // The uneased progress says whether every subject finished its fade, even if the curve hits 1 early.
   lane.flat =
     voice.out === null &&
     voice.back === null &&
     voice.owner === null &&
     (!((voice.fade.in ?? 0) > 0) ||
-      (!Number.isNaN(lane.latestSince) && this.host.envelope(voice, lane.latestSince) === 1));
+      (!Number.isNaN(lane.latestSince) &&
+        fadeInAt(
+          voice.fade.in as number,
+          null,
+          undefined,
+          this.now,
+          lane.latestSince,
+          voice.stalls,
+        ) === 1));
   lane.fade = 1;
 }
 
@@ -371,19 +394,12 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
   this.folding = lane;
   this.rec = lane.records[p] ?? null;
   if (voice.built !== null) {
+    if (!(w > 0) && this.into === null) return false;
     if (!lane.read || !same(elapsed, lane.readAt)) {
       this.readKeyed(voice, lane.phase, lane.delta, lane.scratch);
       lane.read = true;
       lane.readAt = elapsed;
       this.gather(lane, lane.delta);
-    }
-    // A signal is handed the gap since the subject's last read, which this read is, as it is on
-    // the general path; the record's delta is not this read's, so a probe reads it again.
-    if (typeof voice.spec.weight === 'function') {
-      const rec = lane.records[p] as Subject<unknown>;
-      rec.probed = this.now;
-      rec.seeks = voice.seeks;
-      rec.delta = null;
     }
     if (w > 0) {
       arg[Arg.WEIGHT] = w;
