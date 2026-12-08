@@ -310,7 +310,8 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const f = coverFrame(transport, to.frame);
     t = f.at;
     // The frame being played is where the mix stands; any other is behind it, whatever its time.
-    if (f.seq !== transport.seq) frame = f;
+    if (f.seq === transport.seq) return { at: t, frame: f.seq, back: false };
+    frame = f;
   }
   // The clock the host gave it, which a seek that leaves the recorded run drives on at.
   const rate = transport.rate;
@@ -324,25 +325,22 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const seq = transport.seq;
     const depth = tape.undoDepth();
     const left = transport.left;
-    // The frame being played is its own end: a call ahead that rate 0 holds at `t` is a later one's.
-    const here = typeof to !== 'number';
     let u: number;
     let last = Number.NaN;
     try {
-      if (!here) last = replay(transport, (s) => s.at <= t);
+      last = replay(transport, (s) => s.at <= t);
       transport.lag = 0;
       // Inverting the rate can land an ulp from where the host stood, which every later sync would carry.
-      const at = here
-        ? transport.u
-        : left !== null &&
-            left.t === t &&
-            left.u >= transport.u &&
-            (transport.pace === null ? left.u : transport.pace.reading(left.u)) === t
+      const at =
+        left !== null &&
+        left.t === t &&
+        left.u >= transport.u &&
+        (transport.pace === null ? left.u : transport.pace.reading(left.u)) === t
           ? left.u
           : hostAhead(transport, t);
       u = Number.isNaN(last) ? at : Math.max(last, at);
       if (!Number.isNaN(last) && last > transport.u) transport.u = last;
-      const next = here ? undefined : nextStamp(transport);
+      const next = nextStamp(transport);
       if (next === undefined) {
         // At the end of the tape: a jump is the host's, taped so a replay jumps where it did. One
         // the tape played again may have landed there already.

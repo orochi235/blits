@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking by number to the current frame leaves future calls on the active run in jump mode.
+
 - Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
 - Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
 - Fling releases pointer capture when a gesture ends and recovers from a missed release. It reads current bounds while dragging, follows inward motion from beyond an edge, and holds a dragged spring at the pointer. A spring can take a `home` target on release.
