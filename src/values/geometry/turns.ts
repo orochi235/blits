@@ -1,6 +1,5 @@
 import { doubles } from '../../engine/fold/channels.js';
 import type { Laned, Role } from '../../engine/lanes/lane.js';
-import { blendRuleOf } from '../color/blend-modes.js';
 
 /** `d` less whole turns, so within half a turn of 0: the short way round a circle of `turn`. */
 export function shortWay(d: number, turn: number): number {
@@ -117,7 +116,8 @@ export function gatherTurn<I, O>(
     g.turnWeights[k] = ws;
   }
   vs[slot * m + member] = value;
-  ws[slot * m + member] = w;
+  const i = slot * m + member;
+  ws[i] = (ws[i] as number) + w;
 }
 
 /** Folds a role's angles for the subject at `slot` into its laned value, at weight `w`. */
@@ -164,7 +164,7 @@ export function gatherTurns<I, O>(
     if (!((turns[a] as number) > 0)) continue;
     const i = (slot * axes + a) * m + member;
     vs[i] = arr === null ? ch.rest : (arr[a] ?? ch.rest);
-    ws[i] = w;
+    ws[i] = (ws[i] as number) + w;
   }
 }
 
@@ -186,6 +186,15 @@ export function foldTurns<I, O>(
   const ws = g.turnWeights[ch.index] as Float64Array;
   const into = ch.values;
   const base = slot * axes;
+  if (ch.op === 'own') {
+    for (let a = 0; a < axes; a++) {
+      const t = turns[a] as number;
+      const from = (base + a) * m;
+      if (t > 0) values[base + a] = meanTurn(vs, ws, from, from + m, t);
+    }
+    turnFrom(ch, into, base, values, base, w);
+    return;
+  }
   for (let a = 0; a < axes; a++) {
     const t = turns[a] as number;
     const from = (base + a) * m;
@@ -263,6 +272,7 @@ export function turnToward(
   value: unknown,
   taken: number,
   u: number,
+  raw?: number[],
 ): void {
   if (ch.turn > 0) {
     const was = values[base] as number;
@@ -272,16 +282,10 @@ export function turnToward(
   }
   const axes = ch.axes;
   let out = value as ArrayLike<number>;
-  // A stack keeps a first contribution as it is, padded: its fold and lerp tell one from a stack,
-  // and laying it as a layer now would clip its color before the next member is lerped in.
-  if (taken === 0 && out.length < axes && blendRuleOf(ch.channel)?.kind === 'stack') {
-    for (let a = 0; a < axes; a++) values[base + a] = (out[a] as number | undefined) ?? 0;
-    return;
-  }
   // A first value of other axes than the lane's, as an ink contribution is, widens through the lerp.
   if (taken !== 0 || out.length !== axes) {
     held = lift(values, base, axes, held);
-    out = (ch.channel.lerp as unknown as Lerp)(held, value, u);
+    out = (ch.channel.lerp as unknown as Lerp)(raw ?? held, value, u);
   }
   for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
 }

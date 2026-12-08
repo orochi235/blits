@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A failed taped seek restores the replay watermark and discards time accumulated by abandoned jumps.
 
 - Seeking by number to the current frame leaves future calls on the active run in jump mode.
+- Lane roles preserve repeated angle votes, mixed vector folds, and full color stacks. A bounded first member keeps its group’s folding order.
+- Probe outputs keep distinct channel arrays and preserve one-axis vector shape and prototype-named fields. Probe history preserves present `NaN` values, empty vectors, and mutable snapshots containing callbacks or maps.
 
 - Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
 - Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.

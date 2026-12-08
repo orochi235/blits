@@ -65,6 +65,7 @@ export function gatherRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
       for (let p = 0; p < list.length; p++) {
         const slot = list[p] as number;
         if (b !== null && !inside(b, slot, fills)) {
+          meetRole(lanes, g, slot);
           leave(lanes, lane, p, slot);
           continue;
         }
@@ -91,6 +92,8 @@ function meetRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
   for (let k = 0; k < takens.length; k++) {
     const taken = takens[k];
     if (taken !== undefined) taken[slot] = 0;
+    const raw = g.raw[k];
+    if (raw !== undefined) raw[slot] = undefined;
     const tw = g.turnWeights[k];
     if (tw !== undefined) {
       const span = g.members.length * (lanes.laned[k] as Laned).axes;
@@ -148,7 +151,16 @@ function gatherInto<I, O>(
   if (ch.turn > 0) gatherTurn(g, k, lanes.cap, slot, lanes.intoMember, value as number, w);
   else if (ch.turns !== null) {
     gatherTurns(g, ch, lanes.cap, slot, lanes.intoMember, value, w);
-    gatherStraight(ch, values, slot, value, taken, u);
+    if (ch.op === 'own') turnToward(ch, values, slot * ch.axes, value, taken, u);
+    else gatherStraight(ch, values, slot, value, taken, u);
+  } else if (ch.rawStack) {
+    g.raw[k] ??= [];
+    const raws = g.raw[k];
+    if (taken === 0) raws[slot] = Array.from(value as ArrayLike<number>);
+    else {
+      turnToward(ch, values, slot * ch.axes, value, taken, u, raws[slot]);
+      raws[slot] = undefined;
+    }
   } else if (!ch.plain || !ch.straight) turnToward(ch, values, slot * ch.axes, value, taken, u);
   else if (ch.scalar) {
     values[slot] =
@@ -212,7 +224,12 @@ function foldAt<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
       continue;
     }
     if (!ch.plain) {
-      turnFrom(ch, into, base, values, base, w);
+      const raws = g.raw[k];
+      const raw = raws?.[slot];
+      if (raw !== undefined && raws !== undefined) {
+        raws[slot] = undefined;
+        turnInto(ch, into, base, raw, w);
+      } else turnFrom(ch, into, base, values, base, w);
       continue;
     }
     foldAxes(ch.op, into, base, values, base, ch.axes, w);
@@ -453,7 +470,8 @@ export function unplain<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value:
   const values = ch.values;
   // An angle here and not through `turnInto`, where its weight would cross a call as a boxed double.
   if (ch.turn > 0) values[slot] = (values[slot] as number) + shortWay(value as number, ch.turn) * w;
-  else if (ch.turns !== null) turnsInto(ch.turns, values, slot * ch.axes, value, ch.rest, w);
+  else if (ch.turns !== null && ch.op !== 'own')
+    turnsInto(ch.turns, values, slot * ch.axes, value, ch.rest, w);
   else turnInto(ch, values, slot * ch.axes, value, w);
   return false;
 }

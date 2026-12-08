@@ -1,7 +1,7 @@
 import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
-import { copy } from '../../mix/debug/clone.js';
+import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
@@ -45,10 +45,10 @@ export function keep<I, O>(
     return;
   }
   if (!asked) return;
-  const kept = {} as O;
+  const kept = Object.create(null) as O;
   for (const key of this.names) {
     const v = (pose as Record<string, unknown>)[key];
-    if (v !== undefined) (kept as Record<string, unknown>)[key] = copy(v);
+    if (v !== undefined) (kept as Record<string, unknown>)[key] = copySample(v);
   }
   const rec = this.lastPoses.get(subject);
   if (rec === undefined)
