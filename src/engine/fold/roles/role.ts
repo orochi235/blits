@@ -76,6 +76,22 @@ export function roleScratch<I, O>(channels: number): RoleScratch<I, O> {
   };
 }
 
+/** Keeps a keyed delta's borrowed interpolation arrays stable through later patch calls. */
+export function keepDelta<I, O>(
+  voice: Voice<I, O>,
+  delta: Record<string, unknown>,
+): Record<string, unknown> {
+  const tracks = voice.built?.tracks;
+  if (tracks === undefined || voice.scratch.length === 0) return delta;
+  const kept = { ...delta };
+  for (let i = 0; i < tracks.length; i++) {
+    const key = tracks[i]?.channel as string;
+    const value = voice.scratch[i];
+    if (value !== undefined && delta[key] === value) kept[key] = value.slice();
+  }
+  return kept;
+}
+
 /**
  * `value` copied into the array `k` owns for the slot, as long as the channel's rest, where a
  * shorter value leaves the rest's own fill: what the channel's fold and lerp read past its end.

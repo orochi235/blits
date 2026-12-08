@@ -9,7 +9,7 @@ import type { Share } from '../../voice/records/everyone.js';
 import type { Voice } from '../../voice/voice.js';
 import { merged, unband } from '../fold.js';
 import { foldTaken } from '../vec/axes.js';
-import { roleScratch } from './role.js';
+import { keepDelta, roleScratch } from './role.js';
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.
 
@@ -71,7 +71,8 @@ export function foldRoles<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const held: Subject<unknown> = rec;
       if (!mine) (this.share as Share).open(voice, held, head.slot);
-      const delta = this.read(voice, subject, now, dry, held);
+      const read = this.read(voice, subject, now, dry, held);
+      const delta = read === null || !(this.w > 0) ? read : keepDelta(voice, read);
       if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!mine) q = this.shared(voice, head.slot, held, q);
       const role = roleKey(voice);
