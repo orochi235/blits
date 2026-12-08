@@ -63,3 +63,13 @@ test('ending a recorder twice removes its completion listeners', async () => {
   await rec.end();
   expect(counts()).toEqual(baseline);
 });
+
+test('rejects values that do not serialize to JSON', async () => {
+  const { out, text } = sink();
+  const rec = createRecorder(out, 100);
+  expect(() => rec.write(undefined)).toThrow(TypeError);
+  expect(() => rec.write(Symbol('record'))).toThrow(TypeError);
+  rec.write(null);
+  await rec.end();
+  expect(text()).toBe('null\n');
+});

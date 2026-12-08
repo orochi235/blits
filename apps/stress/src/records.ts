@@ -25,7 +25,9 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
   return {
     write(rec, f = 0) {
       if (capped) return;
-      const line = `${JSON.stringify(rec)}\n`;
+      const json = JSON.stringify(rec);
+      if (json === undefined) throw new TypeError('record must serialize to JSON');
+      const line = `${json}\n`;
       const size = Buffer.byteLength(line);
       if (bytes + size + MARKER_ROOM > cap) {
         capped = true;
