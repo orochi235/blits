@@ -1,4 +1,4 @@
-import { parse } from '@stress/flags';
+import { MAX_WINDOW, parse } from '@stress/flags';
 import { expect, test } from 'vitest';
 
 test('reports a flag named for an object property as unknown', () => {
@@ -15,4 +15,11 @@ test('takes a seed only within the generator’s 32 bits', () => {
 
 test('rejects an empty output root', () => {
   expect(parse(['--root', ''])).toBe('--root cannot be ""');
+});
+
+test('caps the samples retained for one aggregation window', () => {
+  expect(parse(['--window', String(MAX_WINDOW)])).toEqual({ window: MAX_WINDOW });
+  for (const size of [0, 1.5, MAX_WINDOW + 1]) {
+    expect(parse(['--window', String(size)])).toContain(String(MAX_WINDOW));
+  }
 });

@@ -53,6 +53,25 @@ describe('an anchored voice whose target has no time now', () => {
     expect(startOf(m, v.id)).toBe(Number.POSITIVE_INFINITY);
   });
 
+  it('discards a join answer learned only on the old branch', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    const follower = m.cue({
+      patch: hold(100),
+      anchor: { start: { all: [{ with: 'A' }, { with: 'B' }] } },
+    });
+    m.sync(50);
+    m.sync(100);
+    m.cue({ patch: hold(100), name: 'A', start: 500 });
+    m.sync(200);
+    expect(startOf(m, follower.id)).toBe(Infinity);
+    m.seek(50);
+    m.announce('B', { at: 300 });
+    m.sync(700);
+    expect(follower.state).toBe('pending');
+    expect(startOf(m, follower.id)).toBe(Infinity);
+  });
+
   it('keeps an all join waiting on a member whose target is still there but unknown', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

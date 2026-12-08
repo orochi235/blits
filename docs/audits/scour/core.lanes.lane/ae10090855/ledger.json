@@ -1,0 +1,142 @@
+{
+ "area": "core.lanes.lane",
+ "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+ "files": [
+  "src/engine/lanes/lane.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23182840000000002,
+   "minutes": 1.73675,
+   "at": "2026-12-07T03:24:59.604Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2179652,
+   "minutes": 1.5036666666666667,
+   "at": "2026-12-07T03:26:30.803Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.25994880000000004,
+   "minutes": 1.6251666666666669,
+   "at": "2026-12-07T03:28:09.159Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A fill callback can read an older weight for a subject whose row has yet to run",
+   "where": "src/engine/lanes/lane.ts:95 (keepProbed)",
+   "severity": "medium",
+   "scenario": "Probe A and B from the lanes on consecutive frames, with B's reported weight changing from 1 to 0.5. On the next fill, have a laned patch or weight signal running for A call the voice handle's weightOf(B) before B's row runs. The fill counter has already advanced, so reported reads Row.PROBED, which still contains 1 until keepProbed reaches B. The last probe of B read 0.5.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "fill-wide read switch with lazy per-row snapshots",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Synchronous subject removal invalidates the lane row a fill is processing",
+   "where": "src/engine/lanes/lane.ts:430 (Lane.remove)",
+   "severity": "medium",
+   "scenario": "Put a stateless weight signal on a laned keys voice with at least two probed subjects. On a later fill, have the signal call the handle's fade({ subject, over: 0 }) for its current subject and return a positive weight. If the current subject occupies the last position, Lane.remove clears records[p], so the keys branch resumes and throws when it assigns rec.probed. Otherwise the removal can move the last subject into p, where the resumed call stamps that subject's record and overwrites its weight. The loop then advances past the moved subject without folding its contribution.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/crowd/sample.ts",
+    "src/engine/lanes/pull/gather.ts",
+    "src/engine/lanes/subjects/lanesubjects.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous swap-removal during position iteration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A lane can mark an unfinished staggered fade as fully opaque.",
+   "where": "src/engine/lanes/lane.ts:293 (Lane.latestSince)",
+   "severity": "medium",
+   "scenario": "A keys voice reaches two subjects 25 ms apart and fades in over 100 ms with `ease: { linear: [0, 1, 0.5, 0.5, 1] }`. Once both subjects have been probed and their fade progress is 0.25 and 0.5, the lane's latest start has eased weight 1, so its flat-fade check gives both subjects weight 1. The earlier subject's weight should be 0.5, as on the general path. The cached start bounds raw fade progress, but that ordering does not carry through the easing curve.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "eased weight used as a completion test",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Removing a collected subject can clear the live mapping for a recycled motion number.",
+   "where": "src/engine/lanes/lane.ts:435 (Lane.remove)",
+   "severity": "low",
+   "scenario": "In a multi-subject tween lane, an object subject is collected and its motion registry releases its number before the mix registry releases its position. A new subject receives that motion number and `Lane.numbered` maps it to the new position. When the mix registry later removes the old position, `remove` clears the mapping unconditionally. If another subject occupies the last row, swap removal does not repair the new subject's mapping. A subsequent retarget of the new subject misses `stretchChanged`'s lookup, so the lane can reconstruct its last bare sample from the changed stretch instead of preserving the sample it gave.",
+   "size": "line",
+   "cause": "recycled motion number cleared without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "lines": 454
+}

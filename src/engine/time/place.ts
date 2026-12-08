@@ -110,7 +110,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
             ? voice.start + length
             : by === undefined
               ? null
-              : resolve(mix, by, voice);
+              : resolve(mix, by, voice, undefined, 'out');
         if (t === undefined) {
           if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
             voice.outAt = Number.POSITIVE_INFINITY;

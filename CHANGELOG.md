@@ -25,6 +25,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A show cue that has started keeps the duration set by `length` when its start anchor moves.
 
 - GPU shader fields refresh after `mix.touch`. A stand-in that cannot host its voices leaves pending motion changes for the next fold.
+- An any join can take a known start despite a member waiting on itself. Rewinding restores the answers an unfinished join had learned by that frame.
+- Booking refuses nonfinite or negative lookahead. Driver checks detect emissions into rolling logs while paused and retain independent copies of shared output bytes.
 
 - Quaternion half-turns keep the same arc under equivalent endpoint signs, and a tween easing callback can read another rotation without changing its arc. Angle tweens and keyframes agree at a half-turn, and angle channels reject nonfinite turns.
 

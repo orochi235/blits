@@ -304,6 +304,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.stamps",
+    "id": "D1"
    }
   },
   {
@@ -332,6 +336,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.stamps",
+    "id": "D2"
    }
   },
   {
@@ -358,7 +366,11 @@
    },
    "fix": [
     "src/engine/time/transport/transport.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.time.transport.stamps",
+    "id": "D3"
+   }
   },
   {
    "id": "D14",
@@ -385,6 +397,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.book",
+    "id": "D24"
    }
   },
   {
@@ -521,6 +537,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.book",
+    "id": "D25"
    }
   },
   {
@@ -630,6 +650,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.stamps",
+    "id": "D4"
    }
   },
   {
@@ -693,8 +717,22 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.book",
+    "id": "D26"
    }
   }
  ],
- "lines": 973
+ "lines": 973,
+ "reviewAt": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+ "fixMoves": [
+  {
+   "run": 8,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+   "changed": true
+  }
+ ]
 }

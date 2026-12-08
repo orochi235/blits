@@ -30,6 +30,8 @@ export interface DriverRun {
   /**
    * What the driver has put out, as plain data compared with `same`: all of it so far, or what
    * this frame put out where that is what a paused mix holds still, as values written ahead.
+   * The checker reads this only after `frame()`. A host showing the output while scrubbing
+   * calls `frame()` after each seek.
    */
   output(): unknown;
   /** How much the driver keeps, checked not to grow as the mix plays on. */

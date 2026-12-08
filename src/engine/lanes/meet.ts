@@ -247,6 +247,7 @@ function place<I, O>(
   c.data[o + Row.SINCE] = held.shown;
   c.data[o + Row.WEIGHT] = 0;
   c.data[o + Row.PROBED] = 0;
+  c.data[o + Row.WEIGHED] = 0;
   c.data[o + Row.MSLOT] = -1;
   c.data[o + Row.SAMPLED] = -1;
   c.data[o + Row.MET] = 0;

@@ -1,0 +1,92 @@
+{
+ "area": "core.lanes.subjects",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/engine/lanes/subjects/bits.ts",
+  "src/engine/lanes/subjects/grow.ts",
+  "src/engine/lanes/subjects/lanesubjects.ts",
+  "src/engine/lanes/subjects/owed.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22520679999999998,
+   "minutes": 1.2358333333333333,
+   "at": "2026-12-07T05:14:25.124Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19775239999999997,
+   "minutes": 1.2805166666666667,
+   "at": "2026-12-07T05:15:42.760Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1600432,
+   "minutes": 0.9138999999999999,
+   "at": "2026-12-07T05:16:38.725Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Dropping a subject leaves its lane debt attached to a reusable number",
+   "where": "src/engine/lanes/subjects/lanesubjects.ts:58 (forget)",
+   "severity": "low",
+   "scenario": "A moving laned spring leaves subject A owing a voice this fill. Drop A and number B without advancing mix time or otherwise forcing a lane refill. The allocator hands A's number to B, and `owes(B's slot)` still returns true. Even before reuse, the dropped subject's debt can block `pull` from renumbering a surviving subject into the hole for the rest of the fill.",
+   "fix": [
+    "src/engine/lanes/subjects/owed.ts"
+   ],
+   "size": "function",
+   "cause": "release never clears the slot's fill debt",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Lane debts stop being recognized after 2³¹ fills",
+   "where": "src/engine/lanes/subjects/owed.ts:44 (owe)",
+   "severity": "low",
+   "scenario": "A continuously running mix reaches fill 2,147,483,648, about 414 days at 60 fills per second. When a moving laned spring defers a subject to the general fold, `owe` stores −2,147,483,648 and `owes` compares it with the positive fill counter. The fold skips the deferred spring, leaving its contribution out of the pose.",
+   "size": "function",
+   "cause": "signed 32-bit storage for an untruncated fill counter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 194
+}

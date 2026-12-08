@@ -7,6 +7,12 @@ const STALE = 1024;
 /** What `refs` holds for a subject that is itself `undefined`, the unit subject of some mixes. */
 const unit: unique symbol = Symbol('unit');
 
+interface NumberOwner {
+  forget(slot: number): void;
+  /** Keeps the number out of the free list until the owner can safely remove its rows. */
+  deferRelease?(slot: number): boolean;
+}
+
 /**
  * Hands each subject a small number to index flat arrays by, and takes it back when the subject is
  * released or, for an object, when the host lets it go. Objects are held weakly, as `Store` holds
@@ -34,10 +40,10 @@ export class Numbers<I> {
   private loneSlot = -1;
 
   /** Takes the owner rather than a callback, which would cost a closure and its context per patch. */
-  constructor(private owner: { forget(slot: number): void }) {}
+  constructor(private owner: NumberOwner) {}
 
   /** Hands the numbers to a new owner, which hears of every release from now on. */
-  adopt(owner: { forget(slot: number): void }): void {
+  adopt(owner: NumberOwner): void {
     this.owner = owner;
   }
 
@@ -122,7 +128,7 @@ export class Numbers<I> {
 
   release(slot: number): void {
     const ref = this.refs[slot];
-    if (ref === undefined) return;
+    if (ref === undefined || this.owner.deferRelease?.(slot)) return;
     const live = ref instanceof WeakRef && ref !== this.lone && ref.deref() !== undefined;
     if (ref === this.lone) this.lone = null;
     this.refs[slot] = undefined;

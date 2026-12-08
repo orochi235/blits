@@ -16,6 +16,9 @@ import DebugPanel from '../components/DebugPanel.astro';
     <link rel="icon" type="image/svg+xml" href={icon} />
   </head>
   <body>
+    <noscript>
+      <p class="playground-fallback">The blits Playground requires JavaScript.</p>
+    </noscript>
     <Playground client:only="react" />
     <DebugPanel />
   </body>
@@ -27,5 +30,9 @@ import DebugPanel from '../components/DebugPanel.astro';
     height: 100%;
     margin: 0;
     overflow: hidden;
+  }
+  .playground-fallback {
+    margin: 1rem;
+    font: 1rem system-ui, sans-serif;
   }
 </style>

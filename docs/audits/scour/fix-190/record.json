@@ -1,0 +1,96 @@
+{
+ "run": 190,
+ "area": "core.mix.debug.clone",
+ "commit": "648e8493b83b8ed7d80646e8465992aee281fb13",
+ "on": "main",
+ "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:24:21.484Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "648e8493b83b8ed7d80646e8465992aee281fb13",
+   "defects": [
+    {
+     "id": "D77",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D75",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D64",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D77",
+     "verdict": "fixed",
+     "line": "[D77] (scour): fixed 7f4314731f (guided)",
+     "sha": "7f4314731f"
+    },
+    {
+     "id": "D75",
+     "verdict": "fixed",
+     "line": "[D75] (scour): fixed 7f4314731f (guided)",
+     "sha": "7f4314731f"
+    },
+    {
+     "id": "D64",
+     "verdict": "fixed",
+     "line": "[D64] (scour): fixed 7f4314731f (guided)",
+     "sha": "7f4314731f"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour187-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "01f257dfec28bd4cf0cd7df9b7f848c2155d3610"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.251116666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 187,
+   "area": "core.time.resolve"
+  },
+  {
+   "run": 188,
+   "area": "core.time.transport.book"
+  },
+  {
+   "run": 189,
+   "area": "core.time.transport.transport"
+  },
+  {
+   "run": 190,
+   "area": "core.mix.debug.clone"
+  }
+ ]
+}

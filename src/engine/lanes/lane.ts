@@ -76,7 +76,7 @@ export interface Role<I, O> {
  */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 export const enum Row {
-  STRIDE = 8,
+  STRIDE = 9,
   DELAY = 0,
   SINCE = 1,
   /** The weight the last fill gave the subject. */
@@ -89,6 +89,8 @@ export const enum Row {
   SEEKS = 6,
   /** 1 once the general path has made the voice's first call for the subject, which never undoes. */
   MET = 7,
+  /** The latest fill to prepare this row to write a new weight. */
+  WEIGHED = 8,
 }
 
 /**
@@ -103,8 +105,17 @@ export function keepProbed(
   fills: number,
 ): void {
   const w = data[o + Row.WEIGHT] as number;
-  if ((w !== data[o + Row.PROBED] || w === 0) && per[q + Per.LANE_FILL] === fills - 1)
+  if (
+    (w !== data[o + Row.PROBED] || w === 0) &&
+    (data[o + Row.WEIGHED] as number) <= (per[q + Per.LANE_FILL] as number)
+  )
     data[o + Row.PROBED] = w;
+  data[o + Row.WEIGHED] = fills;
+}
+
+/** The live weight still holds the last probe until the row is ready to overwrite it. */
+export function probedWeight(data: Float64Array, o: number, fill: number): number | undefined {
+  return data[o + ((data[o + Row.WEIGHED] as number) <= fill ? Row.WEIGHT : Row.PROBED)];
 }
 
 /** What `begin` found: the general path, or lanes filled. */
@@ -400,6 +411,7 @@ export class Lane<I, O> implements Positions<I, O> {
     this.noteSince(held.shown);
     this.data[o + Row.WEIGHT] = 0;
     this.data[o + Row.PROBED] = 0;
+    this.data[o + Row.WEIGHED] = 0;
     this.data[o + Row.MSLOT] = -1;
     this.data[o + Row.SAMPLED] = -1;
     this.data[o + Row.MET] = 0;
@@ -435,10 +447,10 @@ export class Lane<I, O> implements Positions<I, O> {
     if (p < 0) return;
     const last = this.list.length - 1;
     const ms = this.data[p * Row.STRIDE + Row.MSLOT] as number;
-    if (ms >= 0) this.byMotion[ms] = 0;
+    if (ms >= 0 && this.byMotion[ms] === p + 1) this.byMotion[ms] = 0;
     if (p !== last) {
       const number = this.data[last * Row.STRIDE + Row.MSLOT] as number;
-      if (number >= 0) this.byMotion[number] = p + 1;
+      if (number >= 0 && this.byMotion[number] === last + 1) this.byMotion[number] = p + 1;
       const moved = this.list[last] as number;
       this.list[p] = moved;
       this.at[moved] = p + 1;

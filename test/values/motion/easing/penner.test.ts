@@ -39,3 +39,31 @@ describe("Penner's curves by name", () => {
     expect(() => curve('easeInNothing' as PennerName)).toThrow(/no easing named/);
   });
 });
+
+it('keeps monotone curves inside their endpoints without reversals', () => {
+  for (const name of names) {
+    if (/Back|Bounce|Elastic/.test(name)) continue;
+    const read = curve(name);
+    let previous = 0;
+    for (let i = 1; i <= 2000; i++) {
+      const value = read(i / 2000);
+      if (value < previous - 1e-12 || value > 1 + 1e-12) {
+        throw new Error(`${name} reverses or overshoots at ${i / 2000}: ${value}`);
+      }
+      previous = value;
+    }
+  }
+});
+
+it('freezes the table, records, Bézier controls and linear points', () => {
+  expect(Object.isFrozen(penner)).toBe(true);
+  for (const ease of Object.values(penner)) {
+    expect(Object.isFrozen(ease)).toBe(true);
+    if ('bezier' in ease) {
+      expect(Reflect.set(ease.bezier, '0', 2)).toBe(false);
+    } else {
+      expect(Object.isFrozen(ease.linear)).toBe(true);
+      expect(Reflect.set(ease.linear[0] as readonly [number, number], '0', 2)).toBe(false);
+    }
+  }
+});

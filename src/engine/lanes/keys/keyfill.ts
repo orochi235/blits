@@ -42,6 +42,10 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
     keepProbed(data, o, per, slot * Per.SLOT, fills);
+    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) {
+      data[o + Row.WEIGHT] = 0;
+      continue;
+    }
     if (lately >= 0 && lanes.unread(slot)) continue;
     const raw = elapsedNow - (data[o + Row.DELAY] as number);
     const elapsed = raw > span && hides ? Number.NaN : frozenTime(raw, before, after, span);
@@ -70,6 +74,10 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
       lane.readAt = elapsed;
       lanes.gather(lane, lane.delta);
       flatten(chans, read, nums, kinds);
+    }
+    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) {
+      data[o + Row.WEIGHT] = 0;
+      continue;
     }
     let k = 0;
     for (let i = 0; i < n; i++) {

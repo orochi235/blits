@@ -92,6 +92,11 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   scoreTouched(mix, voice, true);
   mix.stir();
   schedule(mix, voice);
+  noteControls(mix, voice);
+}
+
+/** Records controls without moving the score or changing when the voice next wakes. */
+export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);

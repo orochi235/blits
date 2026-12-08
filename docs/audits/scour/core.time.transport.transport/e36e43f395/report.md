@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.time.transport.transport` (3 files, 973
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (9.0%). The next defect should cost about $0.26. `skulkr scour report core.time.transport.transport` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.26. `skulkr scour report core.time.transport.transport` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       28 |       31.0 |    3.0 |     9.0% |       – |
 | all sources | Chao2     |         3 |       28 |        3.0 |    3.0 |     9.0% |       – |
 
 ## Defects

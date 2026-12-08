@@ -1,0 +1,121 @@
+{
+ "run": 184,
+ "area": "site.src",
+ "commit": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:19:25.406Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/pages/404.astro"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/pages/404.astro"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/site.css"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/pages/playground.astro"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 74e5ddb8a9 (guided)",
+     "sha": "74e5ddb8a9"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 74e5ddb8a9 (guided)",
+     "sha": "74e5ddb8a9"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 5,
+   "branch": "scour184-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4,
+     "total": 4
+    },
+    "tip": "211f04eb12bc581d0371ce806d57313a16e20db6"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.32125,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 184,
+   "area": "site.src"
+  },
+  {
+   "run": 185,
+   "area": "site.src.pages"
+  },
+  {
+   "run": 186,
+   "area": "apps.stress.main"
+  }
+ ],
+ "groupFiles": [
+  "site/src/pages/404.astro",
+  "site/src/styles/site.css",
+  "site/src/pages/playground.astro",
+  "site/src/pages/locus.astro",
+  "site/src/pages/reference.astro",
+  "apps/stress/src/scenarios/idle.ts",
+  "apps/stress/src/scenarios/heatmap/scenario.ts",
+  "apps/stress/src/scenarios/feed/scenario.ts",
+  "apps/stress/src/scenarios/cues/scenario.ts",
+  "apps/stress/src/scenarios/kiosk/scenario.ts",
+  "apps/stress/src/scenarios/rig/scenario.ts",
+  "apps/stress/src/flags.ts",
+  "apps/stress/src/run.ts",
+  "apps/stress/src/dirs.ts"
+ ]
+}

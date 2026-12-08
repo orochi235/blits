@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
 import { prune } from '@stress/dirs';
-import { parse } from '@stress/flags';
+import { MAX_WINDOW, parse } from '@stress/flags';
 import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -310,4 +310,12 @@ test('verifies each frame after reading it and before checking the run', async (
   } finally {
     delete scenarios.verifyOrder;
   }
+});
+
+test('rejects oversized aggregation windows before claiming a run directory', async () => {
+  const root = scratch();
+  await expect(
+    run({ name: 'idle', size: 1, frames: 1, seed: 1, root, window: MAX_WINDOW + 1 }),
+  ).rejects.toThrow(`--window must be a whole number from 1 to ${MAX_WINDOW}`);
+  expect(readdirSync(root)).toEqual([]);
 });

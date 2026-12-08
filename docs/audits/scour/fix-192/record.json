@@ -1,0 +1,79 @@
+{
+ "run": 192,
+ "area": "core.lanes.subjects",
+ "commit": "0fbe18bdb87e1c702d471f6f32c397d614f61dd2",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:29:29.927Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0fbe18bdb87e1c702d471f6f32c397d614f61dd2",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/subjects/owed.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/subjects/owed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ccfc8b1fdb (guided)",
+     "sha": "ccfc8b1fdb"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed ccfc8b1fdb (guided)",
+     "sha": "ccfc8b1fdb"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour191-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "4459f7ae72ff808d78fa2ed3420756f68ea59e3c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.288466666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 191,
+   "area": "core.lanes.lane"
+  },
+  {
+   "run": 192,
+   "area": "core.lanes.subjects"
+  },
+  {
+   "run": 193,
+   "area": "core.motion.easing.penner"
+  }
+ ]
+}

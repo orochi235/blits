@@ -1,5 +1,4 @@
 import type {
-  Anchor,
   Channel,
   FadeSpec,
   FitResult,
@@ -94,6 +93,8 @@ export interface Controls extends Clock {
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
   fitted?: { end: number; report: FitResult } | null;
+  /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
+  answers?: ReadonlyMap<string, number> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -400,7 +401,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<Anchor, number> | null = null;
+  answers: Map<string, number> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
@@ -568,6 +569,7 @@ export class Voice<I, O> {
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
+    this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
     this.hold = c.hold;
     this.earlier = c.earlier ?? null;
@@ -897,6 +899,7 @@ export class Voice<I, O> {
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,
+      ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
       hold: this.hold,
       past: leftCount(this.clocks),
@@ -942,6 +945,7 @@ export class Voice<I, O> {
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
     if (controls) v.take(controls);
+    else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.clocks === this.clocks && v.clocks !== null) v.clocks = v.clocks.slice();
     v.quiet = true;
     v.unreached = null;

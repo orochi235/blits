@@ -1,0 +1,113 @@
+{
+ "run": 186,
+ "area": "apps.stress.main",
+ "commit": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "on": "main",
+ "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:19:25.414Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "defects": [
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/idle.ts",
+      "apps/stress/src/scenarios/heatmap/scenario.ts",
+      "apps/stress/src/scenarios/feed/scenario.ts",
+      "apps/stress/src/scenarios/cues/scenario.ts",
+      "apps/stress/src/scenarios/kiosk/scenario.ts",
+      "apps/stress/src/scenarios/rig/scenario.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/flags.ts",
+      "apps/stress/src/run.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/dirs.ts",
+      "apps/stress/src/run.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/run.ts",
+      "apps/stress/src/scenarios/feed/scenario.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed ab51ecf337 (guided)",
+     "sha": "ab51ecf337"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 465152e5fe (guided)",
+     "sha": "465152e5fe"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 211f04eb12 (guided)",
+     "sha": "211f04eb12"
+    },
+    {
+     "id": "D39",
+     "verdict": "not fixed",
+     "line": "[D39] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 5,
+   "branch": "scour184-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4,
+     "total": 4
+    },
+    "tip": "211f04eb12bc581d0371ce806d57313a16e20db6"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.321533333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 184,
+   "area": "site.src"
+  },
+  {
+   "run": 185,
+   "area": "site.src.pages"
+  },
+  {
+   "run": 186,
+   "area": "apps.stress.main"
+  }
+ ]
+}

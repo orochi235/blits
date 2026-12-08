@@ -546,7 +546,89 @@
      3
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Waking can retime a motion call that a seek already took back",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "With history, let a met motion voice settle, read inert, and retarget it without a time. Before the waking sync, seek back to a frame where the voice already existed but the retarget did not. When that seek moves the mix, wakeMotions still finds the voice by ID and calls retime on the removed change. Retime rewrites the tape's linked copy even though the change is absent from the live motion, so the old future replays with a time computed from the seek destination.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "deferred motion changes survive the rewind that removes them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Reading ahead writes a subject's deferred fade into the live voice",
+   "where": "src/engine/time/transport/doze.ts:61 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Let a voice rest, read inert as true, and request a fade of one subject over 100 ms. Without syncing, project ahead on a mix with no tape. The projection copies the ramp object but writes it into the parts map it shares with the live voice. The real waking sync then sees waking already cleared and leaves the fade anchored to the projection time instead of the sync time.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "copying the ramp does not isolate the map entry that holds it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D20",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Waking an already sampled retarget can reverse its order relative to an explicit change.",
+   "where": "src/engine/time/transport/doze.ts:96 (wakeMotions)",
+   "severity": "medium",
+   "scenario": "On a resting motion whose subject was met in an earlier frame, sync at 100 and read inert before probing that frame. Make an untimed retarget and probe so it commits at the old time. Queue another retarget explicitly for the subject's time corresponding to 150, then wake at 200. The slept retarget should execute after the explicit one. Instead, retime moves the already committed stretch in place. Without history, the pending explicit retarget subsequently replaces that stretch, leaving the explicit target last.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "retiming an applied stretch changes its timestamp without reapplying changes in order",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D28",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
- "lines": 738
+ "lines": 738,
+ "reviewAt": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+ "fixMoves": [
+  {
+   "run": 19,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+   "changed": true
+  }
+ ]
 }

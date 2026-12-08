@@ -4,7 +4,7 @@ import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { claim, prune, type RunName } from '@stress/dirs';
-import { parse, USAGE } from '@stress/flags';
+import { parse, USAGE, windowFault } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { type PlayOptions, play } from '@stress/play';
 import { createRecorder } from '@stress/records';
@@ -39,6 +39,10 @@ export async function run(o: RunOptions): Promise<string> {
   if (fault !== null) throw new RangeError(fault);
   if (!playable(o.frames))
     throw new Error(`frames must be a positive safe integer, not ${o.frames}`);
+  if (o.window !== undefined) {
+    const window = windowFault(o.window);
+    if (window !== null) throw new RangeError(window);
+  }
   const root = o.root ?? DEFAULT_ROOT;
   mkdirSync(root, { recursive: true });
   prune(root, o.name);
