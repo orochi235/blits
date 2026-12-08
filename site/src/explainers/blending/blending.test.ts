@@ -58,6 +58,7 @@ test('coincident marks stack and late captions stay inside the chart', () => {
   timeline(ctx, box, {} as Ink, [], {
     t: 500,
     duration: 1000,
+    label: 'Lift',
     marks: [
       { at: 500, text: 'fade()' },
       { at: 500, text: 'deadline' },
@@ -66,6 +67,7 @@ test('coincident marks stack and late captions stay inside the chart', () => {
   });
   expect(labels.get('fade()')?.y).not.toBe(labels.get('deadline')?.y);
   for (const [text, { x }] of labels) {
+    if (text === 'Lift') continue;
     expect(x).toBeGreaterThanOrEqual(box.x);
     expect(x + text.length * 7).toBeLessThanOrEqual(box.x + box.w);
   }
