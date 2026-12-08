@@ -84,7 +84,7 @@ function StageProvider({
         return m.rate;
       },
       get reduced() {
-        return m.reduced;
+        return 'reduced' in m && m.reduced === true;
       },
       voices() {
         const hovers = new Set(TITLES.flatMap((title) => m.voices(`hover ${title}`)));
