@@ -1,0 +1,169 @@
+{
+ "run": 129,
+ "area": "site.src.snippets.guides.status-lights",
+ "commit": "5ca9b519de27490efd9f6096afefa91974db2ece",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:00:47.820Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5ca9b519de27490efd9f6096afefa91974db2ece",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/app.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/app.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/app.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/socket.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/socket.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/socket.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/lights.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/lights.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/queries.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/status-lights/queries.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a0103378cc (guided)",
+     "sha": "a0103378cc"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed a0103378cc (guided)",
+     "sha": "a0103378cc"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a0103378cc (guided)",
+     "sha": "a0103378cc"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7eb8d92ed5 (guided)",
+     "sha": "7eb8d92ed5"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7eb8d92ed5 (guided)",
+     "sha": "7eb8d92ed5"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 7eb8d92ed5 (guided)",
+     "sha": "7eb8d92ed5"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c774324e77 (guided)",
+     "sha": "c774324e77"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c774324e77 (guided)",
+     "sha": "c774324e77"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c774324e77 (guided)",
+     "sha": "c774324e77"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour129-site.src.snippets.guides.status-lights-b1",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3,
+     "total": 3
+    },
+    "tip": "4bf8a2a280f4057033307bb856356035baa54854"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.8541,
+   "guided": true
+  }
+ ]
+}
