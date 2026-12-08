@@ -28,7 +28,9 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   try {
     return restsNow(this, subject);
   } finally {
-    this.endRead();
+    // As in `probe`: `endRead` only with a wake to give.
+    if (this.readDepth === 1 && this.unwoken) this.endRead();
+    else this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
