@@ -1,5 +1,6 @@
 import { scenarios } from '@stress/registry';
 import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 
 test('three simulated minutes with a nap show no drift, no growth, and a return to rest', async () => {
@@ -46,5 +47,31 @@ test('starts the old show fading at the incoming show timestamp', () => {
   } finally {
     s.close();
     fade.mockRestore();
+  }
+});
+
+test('reports an extra quiet voice at the first checkpoint', async () => {
+  const voices = Mixer.prototype.voices;
+  const count = vi.spyOn(Mixer.prototype, 'voices').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+  ) {
+    const live = voices.call(this);
+    const extra = live[0];
+    return this.name === 'kiosk' && live.length === 2 && extra !== undefined
+      ? [...live, extra]
+      : live;
+  });
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+  if (!s) throw new Error('kiosk');
+  try {
+    s.step(0);
+    expect(await s.check()).toContainEqual({
+      kind: 'fail',
+      at: 120,
+      what: 'hour 0: 3 voices at a quiet moment; expected 2',
+    });
+  } finally {
+    s.close();
+    count.mockRestore();
   }
 });

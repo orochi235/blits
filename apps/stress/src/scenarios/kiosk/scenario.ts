@@ -18,7 +18,7 @@ const SETTLE_FRAMES = 120;
 const MUTE_FRAMES = 60;
 const TOL = 1e-6;
 const SAMPLE = 8;
-const GROWTH_SLACK = 2;
+const QUIET_VOICES = 2;
 const HISTORY_MS = 10_000;
 
 export const kiosk: Make = ({ seed, size, lanes, browser }) => {
@@ -45,7 +45,6 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   let skipped = 0;
   let halted = false;
   let last = -1;
-  let baseline = -1;
   let checks = 0;
   let current: Handle<Tile> | undefined;
 
@@ -105,12 +104,11 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     drift(f, shows[showing] as Loop, f - started - skipped, sample, 'show on the wall');
     drift(f, clock, f - slept, clockTiles, 'clock loop cued at frame 0');
     const n = m.voices().length;
-    if (baseline < 0) baseline = n;
-    if (n > baseline + GROWTH_SLACK) {
+    if (n !== QUIET_VOICES) {
       found.push({
         kind: 'fail',
         at: f,
-        what: `hour ${hour(f)}: ${n} voices at a quiet moment; the first checkpoint had ${baseline}`,
+        what: `hour ${hour(f)}: ${n} voices at a quiet moment; expected ${QUIET_VOICES}`,
       });
     }
   }
