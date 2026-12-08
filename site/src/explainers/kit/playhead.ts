@@ -59,15 +59,12 @@ export class Playhead<I, O, C> {
     return this.time;
   }
 
-  /**
-   * Jumps to `to`, held within the run, and returns the frame there. `playing` says play goes on
-   * in time rather than jumping, as a scrub or a step does.
-   */
-  seek(to: number, playing = false): Frame<I, O> {
+  /** Jumps to `to`, held within the run, and returns the frame there. */
+  seek(to: number): Frame<I, O> {
     const t = this.within(to);
     // An end between two frames plays to the later, so the mix reaches the `end` it announces.
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
-    const f = playing ? this.player.at(ask, true) : this.player.seek(ask);
+    const f = this.player.seek(ask);
     // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
     // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
     const on = Math.floor(ask / FRAME + 1e-6) * FRAME;
@@ -98,17 +95,19 @@ export class Playhead<I, O, C> {
     const previous = this.time;
     const t = Math.abs(live.t - this.duration) < 1e-6 ? this.duration : live.t;
     this.time = this.within(t);
-    if (t < this.duration || (previous === this.duration && t === this.duration))
+    if (
+      this.duration <= 0 ||
+      t < this.duration ||
+      (previous === this.duration && t === this.duration)
+    )
       return { frame: live.frame, ended: repeat === 'once' && this.time >= this.duration };
     if (repeat === 'once') return { frame: live.frame, ended: true };
 
+    const over = t - this.duration;
     const step =
-      t === this.duration
-        ? {
-            t: repeat === 'loop' ? 0 : this.duration,
-            way: repeat === 'loop' ? (1 as const) : (-1 as const),
-          }
-        : advance(this.duration, t - this.duration, 1, this.duration, repeat);
+      repeat === 'loop'
+        ? { t: over % this.duration, way: 1 as const }
+        : advance(this.duration, over, -1, this.duration, repeat);
     this.way = step.way;
     this.reversingAt = this.way === -1 ? now : null;
     const frame = this.seek(step.t);

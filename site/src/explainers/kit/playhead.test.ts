@@ -69,6 +69,35 @@ describe('where an explainer run stands', () => {
     }
   });
 
+  it('shows the real hidden gap and resumes a scene that rebases at its end', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...sceneWith(),
+      syncing: (t) => t < 200 || t >= 400,
+      events: () => [{ at: 400, run: (m) => m.rebase(), replays: true }],
+    };
+    const p = new Player(hiding, {}, { name: 'playhead-hidden-clock', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    try {
+      const m = mixOf(p);
+      head.sync(1000, 'once');
+      head.sync(1100, 'once');
+      const before = m.now;
+      expect(head.sync(1250, 'once').frame.hidden).toBe(true);
+      expect(m.timestamp).toBe(1100);
+      head.pause();
+      expect(head.sync(3250, 'once').frame.hidden).toBe(true);
+      expect(head.t).toBeCloseTo(250);
+      expect(head.sync(3400, 'once').frame.hidden).toBe(false);
+      expect(head.t).toBeCloseTo(400);
+      expect(m.now).toBeCloseTo(before);
+      head.sync(3450, 'once');
+      expect(head.t).toBeCloseTo(450);
+      expect(m.timestamp).toBe(3450);
+    } finally {
+      p.close();
+    }
+  });
+
   it('holds a time past a shortened run at its end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
     const head = new Playhead(p, 1000);

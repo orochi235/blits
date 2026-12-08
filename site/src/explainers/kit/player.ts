@@ -70,6 +70,7 @@ export class Player<I, O, C> {
    */
   private sampleAt = 0;
   private needsRebase = true;
+  private lastRaf: number | undefined;
   private closed = false;
   /** True while this player is the one calling the mix, so a wake it causes is not a debugger's. */
   private own = false;
@@ -256,14 +257,27 @@ export class Player<I, O, C> {
       this.follow(m.now);
     }
     const previous = this.lastNow(this.k);
-    const anchored = this.needsRebase && previous !== undefined;
     const lead = previous?.lead ?? 0;
-    const predicted = anchored ? previous.now : m.time(timestamp);
-    const planned = Number.isFinite(predicted) ? predicted - lead : 0;
-    const k = Math.max(this.k, frameOf(planned));
-    const t = k * FRAME;
     this.own = true;
     try {
+      if (
+        this.needsRebase &&
+        this.hidden &&
+        this.lastRaf !== undefined &&
+        Number.isFinite(m.timestamp)
+      ) {
+        // Keep the part of the simulated hidden gap before the real pause.
+        const elapsed = Math.max(0, this.lastRaf - m.timestamp);
+        this.clock.rebase();
+        this.clock.sync(timestamp - elapsed);
+        this.needsRebase = false;
+      }
+      this.lastRaf = timestamp;
+      const anchored = this.needsRebase && previous !== undefined;
+      const predicted = anchored ? previous.now : m.time(timestamp);
+      const planned = Number.isFinite(predicted) ? predicted - lead : 0;
+      const k = Math.max(this.k, frameOf(planned));
+      const t = k * FRAME;
       const advances = k > this.k;
       if (!anchored) this.attached?.moving?.(true);
       const held = this.held;
@@ -284,20 +298,18 @@ export class Player<I, O, C> {
       this.needsRebase = false;
       this.sampleAt = timestamp;
       const now = m.now;
-      const moved = now !== was;
-      if (moved) this.held = false;
+      const changedByScene = ran && Math.abs(now - predicted) > 1e-6;
+      const accepted = now !== was || changedByScene;
+      if (accepted) this.held = false;
       else if (!anchored && predicted !== was && Number.isFinite(was)) this.held = true;
-      const nextLead =
-        previous === undefined || (ran && moved && Math.abs(now - predicted) > 1e-6)
-          ? now - planned
-          : lead;
+      const nextLead = previous === undefined || changedByScene ? now - planned : lead;
       if (this.held || frameOf(now - nextLead) !== k) {
         this.follow(now);
         return { frame: this.frame(), t: Math.max(0, now - nextLead) };
       }
       this.nows[k] = { now, lead: nextLead };
       this.seqs[k] = m.seq;
-      if (moved && advances) {
+      if (accepted && advances) {
         if (held) {
           this.scene.beforeSync?.(t, this.config);
           this.due(k, reached, false);
