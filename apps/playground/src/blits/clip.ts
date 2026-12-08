@@ -2,46 +2,8 @@ import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd, outOf } from '@pg/widgets/ScoreLanes/geometry';
 import { type Group, isMotion, periodOf, type Voice } from './composition';
-import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
-import { delaysIn } from './stagger';
-
-/**
- * When the first subject the voice reaches starts, score ms after the voice's start at `clock`
- * voice ms per score ms, and how long until the last does. A subject starts once the voice's own
- * time reaches its delay: at once where it already has at the cue, as every delay up to where a
- * voice running back starts from has, and never where a voice running back starts short of it.
- */
-function spreadOf(
-  v: Voice,
-  delays: readonly number[] | null,
-  clock: number,
-): { at: number; ms: number } {
-  const none = { at: 0, ms: 0 };
-  if (delays === null) return none;
-  const end = (periodOf(v.patch) ?? 0) * passesOf(v);
-  const from = v.seek ?? (clock < 0 ? end : 0);
-  let first = Number.POSITIVE_INFINITY;
-  let last = Number.NEGATIVE_INFINITY;
-  for (const d of delays) {
-    if (Number.isNaN(d)) continue;
-    if (clock < 0 && d > from) continue;
-    if (clock === 0 && d > from) continue;
-    const at =
-      clock < 0
-        ? Number.isFinite(end)
-          ? Math.max(0, from - d - end) / -clock
-          : 0
-        : clock > 0
-          ? Math.max(0, (d - from) / clock)
-          : 0;
-    if (Number.isNaN(at)) continue;
-    first = Math.min(first, at);
-    last = Math.max(last, at);
-  }
-  return Number.isFinite(first) ? { at: first, ms: last - first } : none;
-}
 
 export const passesOf = (v: Voice) =>
   v.loop === true ? Number.POSITIVE_INFINITY : v.loop === false ? 1 : v.loop;
@@ -136,17 +98,13 @@ export function stopsOf(
 export function clipOf(
   v: Voice,
   lane: number,
-  subjects: readonly Subject[],
-  scope: Scope,
+  delays: readonly number[] | null,
   clock: number,
   groupHatch: Hatch = null,
 ): Clip {
   const freeze = isMotion(v.patch) ? null : (v.freeze ?? groupHatch);
-  const delays = delaysIn(v, subjects, scope);
-  const spread = spreadOf(v, delays, clock);
   const period = periodOf(v.patch) ?? 0;
   const passes = passesOf(v);
-  const back = staggeredBack(period, passes, clock, v.seek, delays);
   const k = clock !== 0 ? Math.abs(clock) : 1;
   const clip: Clip = {
     id: v.id,
@@ -157,7 +115,7 @@ export function clipOf(
     ...playOf(period, clock, passes, v.seek),
     fadeIn: v.fade.in ?? 0,
     fadeOut: v.fade.out ?? 0,
-    spread: spread.ms,
+    spread: 0,
     freezeBefore: freeze === (clock < 0 ? 'after' : 'before') || freeze === 'both',
     freezeAfter: freeze === (clock < 0 ? 'before' : 'after') || freeze === 'both',
     ...(clock < 0 && freeze !== null ? { hatch: freeze } : {}),
@@ -165,9 +123,12 @@ export function clipOf(
     ...(freeze !== null && v.freeze === undefined ? { inheritedHatch: true } : {}),
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };
-  if (spread.at !== 0) clip.spreadAt = spread.at;
-  if (back !== undefined) assignWindow(clip, period, clock, passes, back, 0);
-  if (startsPartway(v) && clip.pass > 0)
+  if (delays !== null) {
+    const window = staggeredWindow(period, passes, clock, v.seek, delays);
+    if (window === undefined) replay(clip, { pass: clip.pass, passes: 0 });
+    else assignWindow(clip, period, clock, passes, window, 0);
+  }
+  if ((startsPartway(v) || delays !== null) && clip.pass > 0)
     clip.stops = stopsOf(v, (loop) => passesLeft(v, loop, delays)).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // A stationary clock books all hits through its initial reading at the cue.
@@ -201,7 +162,7 @@ function passWindow(
     const full = ((beginless ? 0 : total) + delay - cued) / clock;
     const entry = Math.max(from, Math.min(zero, full));
     const exit = Math.max(zero, full);
-    if (!Number.isFinite(entry) || exit < entry) continue;
+    if (!Number.isFinite(entry) || exit <= entry) continue;
     if (entry < first) {
       first = entry;
       const at = cued + clock * entry - delay;
@@ -213,24 +174,36 @@ function passWindow(
   return Number.isFinite(first) ? { at: first, end, local, spread: lastEntry - first } : undefined;
 }
 
-function staggeredBack(
+/** A clip can have staggered subjects without any visible pass window. */
+function staggeredWindow(
   period: number,
   passes: number,
   clock: number,
   seek: number | undefined,
-  delays: readonly number[] | null,
+  delays: readonly number[],
 ): PassWindow | undefined {
-  const total = period * passes;
-  if (clock >= 0 || period <= 0 || !Number.isFinite(total) || delays === null) return undefined;
-  return passWindow(seek ?? total, clock, total, 0, delays);
+  const total = period > 0 ? period * passes : Infinity;
+  const cued = seek ?? (clock < 0 && Number.isFinite(total) ? total : 0);
+  if (clock === 0 || (clock < 0 && period > 0 && total === Infinity)) {
+    const endlessBack = clock < 0;
+    for (const delay of delays) {
+      if (!Number.isFinite(delay)) continue;
+      const local = cued - delay;
+      if (endlessBack || (local >= 0 && local < total))
+        return { at: 0, end: Infinity, local, spread: 0 };
+    }
+    return undefined;
+  }
+  return passWindow(cued, clock, total, 0, delays);
 }
 
 /** Visible passes at an authored loop count, for drawing and applying the same snap points. */
 export function passesLeft(v: Voice, loop: number, delays: readonly number[] | null): number {
   const period = periodOf(v.patch) ?? 0;
-  const window = staggeredBack(period, loop, v.rate, v.seek, delays);
-  if (window !== undefined) return ((window.end - window.at) * Math.abs(v.rate)) / period;
-  return playOf(period, v.rate, loop, v.seek).passes;
+  if (delays === null || period <= 0 || v.rate === 0)
+    return playOf(period, v.rate, loop, v.seek).passes;
+  const window = staggeredWindow(period, loop, v.rate, v.seek, delays);
+  return window === undefined ? 0 : ((window.end - window.at) * Math.abs(v.rate)) / period;
 }
 
 /** The interval the child can read once all its owners have entered. */
@@ -333,9 +306,17 @@ export function placeFrom(
   v: Voice,
   h: Handle<Subject>,
   p: Placed,
-  from?: number,
-  delays?: readonly number[],
-  shed = false,
+  {
+    from,
+    delays,
+    shed,
+    fitted,
+  }: {
+    from?: number;
+    delays?: readonly number[];
+    shed: boolean;
+    fitted: boolean;
+  },
 ) {
   if (p.start === undefined) return;
   clip.start = p.start;
@@ -365,8 +346,10 @@ export function placeFrom(
   }
   // An anchored end before its fade out is over stops it there, fading from its out; a later end
   // than its own, after an out blits put past its last pass, is where its fade out ends.
-  const end =
-    !reverse || v.anchor?.end !== undefined || v.anchor?.out !== undefined ? p.end : undefined;
+  const anchored = v.anchor?.end !== undefined || v.anchor?.out !== undefined;
+  // The unprobed natural mark need not cover every staggered subject's pass. A fit or authored
+  // anchor can still close that window.
+  const end = anchored || (!reverse && (delays === undefined || fitted)) ? p.end : undefined;
   if (end !== undefined && end < clipEnd(clip) - 1e-6)
     clip.cut = { at: end, fade: Math.max(0, end - (p.out ?? end)) };
   else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);

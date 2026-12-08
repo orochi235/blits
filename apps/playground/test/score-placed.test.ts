@@ -6,6 +6,7 @@ import {
   bodyStart,
   clipPolygon,
   headerExtent,
+  passEnd,
   passLines,
   scaleOf,
   shownEnd,
@@ -263,12 +264,12 @@ it('moves a clipped reverse clip to its requested position', () => {
   expect(drawn(moved).clip('a')?.start).toBe(150);
 });
 
-it('includes a hit the booker takes late after a positive seek', () => {
+it('omits a hit before the cue even if the booker takes it late', () => {
   const { clip } = drawn(
     comp([once('a', { start: 1000, seek: 200, hits: [{ at: 100, event: 'hit' }] })]),
   );
   const a = clip('a');
-  expect(a && tickTimes(a, 2000)).toEqual([900]);
+  expect(a && tickTimes(a, 2000)).toEqual([]);
 });
 
 it('omits broken cue targets from query links', () => {
@@ -515,4 +516,73 @@ it('draws a reverse-owned header from its chronological entry, preserving the cu
   if (!h) throw new Error('missing inner header');
   expect(h).toMatchObject({ start: 500, entry: 100 });
   expect(headerExtent(h, scaleOf(1000, 1000, 0)).start).toBe(100);
+});
+
+it.each([
+  { seek: 0, delay: 100, passes: 0 },
+  { seek: 500, delay: 200, passes: Infinity },
+])('projects a paused stagger at seek $seek and delay $delay', ({ seek, delay, passes }) => {
+  const c = comp([once('a', { rate: 0, seek, stagger: { code: `() => ${delay}` } })]);
+  expect(drawn(c).clip('a')).toMatchObject({ pass: 0, passes });
+});
+
+it('does not draw passes for a backward stagger that has no playing subjects', () => {
+  const expired = once('late', { rate: -1, stagger: { code: '() => 500' } });
+  const unmatched = once('none', {
+    rate: -1,
+    loop: 2,
+    stagger: { code: '() => 100' },
+    target: { code: '() => false' },
+  });
+  const { clip } = drawn(comp([expired, unmatched]));
+  expect(clip('late')?.passes).toBe(0);
+  expect(clip('none')).toMatchObject({ passes: 0, stops: [] });
+});
+
+it('ignores an already expired subject when locating a backward stagger', () => {
+  const { clip } = drawn(
+    comp([once('a', { rate: -1, stagger: { code: 's => s.col === 0 ? 400 : -100' } })]),
+  );
+  const a = clip('a');
+  expect(a).toMatchObject({ pass: 400, passes: 1, lead: 100, spread: 0 });
+  expect(a && passEnd(a)).toBe(500);
+});
+
+it('starts the forward pass after the first delayed subject enters', () => {
+  const { clip } = drawn(comp([once('a', { seek: 200, stagger: { code: '() => 300' } })]));
+  const a = clip('a');
+  expect(a).toMatchObject({ pass: 400, passes: 1, lead: 100, spreadAt: 100 });
+  expect(a && bodyStart(a)).toBe(100);
+  expect(a && shownEnd(a)).toBe(500);
+  expect(a && passLines(a, 2000)).toEqual([]);
+});
+
+it('keeps a forward pass open until the late subject finishes, including when edited', () => {
+  const c = comp([once('a', { seek: 200, stagger: { code: 's => s.col === 0 ? 0 : 500' } })]);
+  const { built, clip } = drawn(c);
+  const a = clip('a');
+  expect(a).toMatchObject({ pass: 400, passes: 1.75, into: 200, spread: 300 });
+  expect(a && shownEnd(a)).toBe(700);
+  const edited = applyEdit(c, { clip: 'a', kind: 'passes', passes: 2.75 }, built);
+  expect(edited.voices[0]?.loop).toBe(2);
+  expect(drawn(edited).clip('a')?.passes).toBe(2.75);
+});
+
+it('keeps hit phase relative to the cue after a reverse owner moves the clip entry', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        rate: -1,
+        start: 500,
+        seek: 100,
+        patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+        hits: [{ at: 50, event: 'hit' }],
+      }),
+    ],
+    [group({ id: 'o', rate: -1, seek: 1000 })],
+  );
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ start: 400, marks: { start: 500 } });
+  expect(a && tickTimes(a, 2000)).toEqual([450]);
 });

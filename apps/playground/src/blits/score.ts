@@ -78,28 +78,23 @@ export function clipsOf(
       const h = o.built?.handles.get(v.id);
       const p = o.placed?.get(v.id);
       const fitted = underSpan(c, v.id);
-      const clip = clipOf(
-        v,
-        lane,
-        subjects,
-        scope,
-        h ? clockOf(h) : v.rate,
-        groupHatchOf(groups, v),
-      );
+      const delays = delaysIn(v, subjects, scope);
+      const clip = clipOf(v, lane, delays, h ? clockOf(h) : v.rate, groupHatchOf(groups, v));
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
       if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
       const owner = above.at(-1);
       if (h && p?.start !== undefined) {
-        const delays =
-          clockOf(h.owner) < 0 || (owner?.entry ?? owner?.start ?? -Infinity) > p.start
-            ? (delaysIn(v, subjects, scope) ?? undefined)
-            : undefined;
         const fit = fitted ? (h.owner as SpanHandle<Subject> | undefined)?.result : undefined;
         const shed =
           (fit?.skipped ?? 0) > 0 && v.anchor?.end === undefined && v.anchor?.out === undefined;
-        placeFrom(clip, v, h, p, owner?.entry ?? owner?.start, delays, shed);
+        placeFrom(clip, v, h, p, {
+          from: owner?.entry ?? owner?.start,
+          delays: delays ?? undefined,
+          fitted,
+          shed,
+        });
       } else if (h && o.placed !== undefined) {
         clip.pending = true;
         delete clip.ticks;
@@ -158,15 +153,12 @@ function edited(
         const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
         return stop ? { ...v, loop: stop.loop } : v;
       }
-      if (!startsPartway(v)) {
+      const delays = delaysIn(v, subjectsOf(c.stage), built?.scope ?? scopeOf(c.levels));
+      if (!startsPartway(v) && delays === null) {
         if (edit.passes === passesOf(v)) return v;
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
       }
       // Its clip shows what is left to play, so the loop is the fewest that leave that much.
-      const delays =
-        v.rate < 0 && v.stagger
-          ? delaysIn(v, subjectsOf(c.stage), built?.scope ?? scopeOf(c.levels))
-          : null;
       const visible = (loop: number) => passesLeft(v, loop, delays);
       if (edit.passes === visible(passesOf(v))) return v;
       const stop = stopsOf(v, visible).find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
