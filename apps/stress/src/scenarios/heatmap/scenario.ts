@@ -40,11 +40,14 @@ function engine({ seed, size, lanes }: MakeOptions) {
   const value = new Float64Array(n);
   const hue = new Float64Array(n * HEAT);
   let retargets = 0;
+  let tickBudget = 0;
 
   function advance(f: number, ticking: boolean): void {
     if (ticking) {
       const hz = 40 + 20 * Math.sin((2 * Math.PI * f * FRAME_MS) / 10_000);
-      const ticks = Math.round((n * hz * FRAME_MS) / 1000);
+      tickBudget += (n * hz * FRAME_MS) / 1000;
+      const ticks = Math.floor(tickBudget);
+      tickBudget -= ticks;
       for (let t = 0; t < ticks; t++) {
         const i = rand.int(n);
         const step = (rand.next() - 0.5) * 10;

@@ -31,3 +31,19 @@ test('the same seed plays the same bits, lanes on or off', () => {
   on.s.close();
   off.s.close();
 });
+
+test('a single cell keeps retargeting at the 20 Hz trough', () => {
+  const entry = scenarios.heatmap;
+  if (!entry) throw new Error('missing heatmap');
+  const s = entry.make({ seed: 1, size: 0.001 });
+  try {
+    for (let f = 0; f < 420; f++) s.step(f);
+    const before = s.stats().retargets ?? 0;
+    for (let f = 420; f < 480; f++) s.step(f);
+    const ticks = (s.stats().retargets ?? 0) - before;
+    expect(ticks).toBeGreaterThanOrEqual(20);
+    expect(ticks).toBeLessThanOrEqual(21);
+  } finally {
+    s.close();
+  }
+});
