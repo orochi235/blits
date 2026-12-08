@@ -6,6 +6,7 @@ import {
   made,
   outlived,
   pack,
+  pausedStretch,
   prune,
   type Released,
   reclaim,
@@ -176,7 +177,7 @@ export class Motions<I> {
    * By subject and frame, the stretches paged where a stretch still kept may be in force by the
    * same frame, which a store keeps one record of: paged again with them. Null until one is.
    */
-  paged: Map<I, Map<number, Paging>> | null = null;
+  paged: Store<I, Map<number, Paging>> | null = null;
   /** Whether the channel it was cued on holds a number; undefined until it is cued. */
   private holdsNumber: boolean | undefined = undefined;
   private channel = '';
@@ -597,6 +598,23 @@ export class Motions<I> {
         next === undefined
           ? outlived(this, runs[b + RunField.AT] as number, this.causes?.[s])
           : outlived(this, next.at, next.change)
+      )
+        return false;
+      const owner = this.owner ?? this.pagedBy;
+      const now = owner?.now() ?? Number.NaN;
+      const first = owner?.firstFrame(now);
+      if (
+        first !== undefined &&
+        list.some((seg, i) => {
+          const after = list[i + 1];
+          return pausedStretch(
+            seg,
+            after?.at ?? (runs[b + RunField.AT] as number),
+            after === undefined ? this.causes?.[s] : after.change,
+            now,
+            first,
+          );
+        })
       )
         return false;
     }

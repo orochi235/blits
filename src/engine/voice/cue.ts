@@ -276,7 +276,11 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     throw new Error('blits: a voice cued with as needs history.revive to rebuild it from');
 }
 
-function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O, unknown>, apply: boolean): void {
+export function motionChannel<I, O>(
+  mix: Mixer<I, O>,
+  patch: Patch<I, O, unknown>,
+  apply: boolean,
+): void {
   const motion = motionOf<I>(patch);
   if (motion === undefined) return;
   const channel = patch.writes[0] as keyof O;
@@ -376,6 +380,8 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (motion !== undefined && !mix.projecting) {
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
     mix.owner ??= motionOwner(new WeakRef(mix));
+    if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
+      motion.pagedBy?.archive(motion.ownerId);
     motion.owner = mix.owner;
     motion.pagedBy = mix.owner;
     motion.ownerId = voice.id;

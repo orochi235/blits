@@ -17,6 +17,7 @@ import { schedule } from '../../voice/due.js';
 import { fadesThen } from '../../voice/fade.js';
 import { departureReach } from '../../voice/gone/departed.js';
 import { resetGoneIndex } from '../../voice/gone/gone.js';
+import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { origin } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
@@ -535,6 +536,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   for (const voice of kept) {
     const motion = voice.motion;
     if (motion === undefined) continue;
+    unarchiveRuns(voice);
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
     if (mix.owner !== null) {
       motion.owner = mix.owner;

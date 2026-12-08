@@ -40,6 +40,8 @@ export interface Change {
   early?: boolean;
   /** Its place among the changes made to its patch in its frame, so two made alike stay two. */
   ord?: number;
+  /** Its stretch is a seed for a pause whose earlier changes have expired. */
+  pausedBase?: true;
   /** For one made untimed, the tape's copy, which the read stamping it stamps too, so a replay lands it there. */
   taped?: Change;
   /**
@@ -103,6 +105,8 @@ export interface MotionOwner {
   now(): number;
   /** The earliest mix time a read may still ask for: Infinity where the mix keeps no history. */
   since(): number;
+  /** The first retained frame at this mix time, if memory still holds it. */
+  firstFrame(at: number): number | undefined;
   /** The number of the frame the mix is playing. */
   seq(): number;
   /** Whether a change made now comes before anything read the frame. */
@@ -116,6 +120,8 @@ export interface MotionOwner {
    * Keeps a change made while the mix sleeps, whose time is the next sync's; whether it was one.
    */
   doze<I>(id: number, motion: Motions<I>, subject: I, change: Change): boolean;
+  /** Save a retired voice’s runs before another cue takes ownership of its patch. */
+  archive(id: number): void;
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
 }

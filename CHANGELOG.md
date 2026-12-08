@@ -14,6 +14,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paging a retired motion voice saves its own runs when a later voice reuses the patch.
+
+- Released motion runs page under the mix and voice that released them, even after a patch has been cued again.
+
+- Motion stretches release expired paused frames while retaining the stretch needed before the pause.
+
+- Released motion runs page under the mix and voice that released them, even after a patch has been cued again.
+
+- Paging a departed subject retains the step sends its restored life already delivered.
+
+- The stretch paging cache releases object subjects when their host has no other reference to them.
+
+- A motion revived into the gone list can page further subject releases under its voice id.
+
+- Revived voices keep their explicit spatial bounds when a history store brings them back.
+
+- A revived spring or glide uses the same quaternion, angle, or other channel geometry it used before paging.
+
+- A motion can commit its queued changes after revival from an immutable history store.
+
+- Restoring a paged voice accepts immutable control logs from a history store.
+
 - A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.
 
 - Seeking to a paused frame restores only the fade-to-rest decisions made by that frame.
@@ -78,6 +100,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - High-power norm folds keep representable results when the unscaled powers would overflow or underflow.
 
 - A fully weighted min contribution keeps its value even when its top bound is much larger.
+- Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.
