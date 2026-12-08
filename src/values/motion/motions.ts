@@ -6,6 +6,7 @@ import {
   made,
   outlived,
   pack,
+  pausedStretch,
   prune,
   type Released,
   reclaim,
@@ -597,6 +598,23 @@ export class Motions<I> {
         next === undefined
           ? outlived(this, runs[b + RunField.AT] as number, this.causes?.[s])
           : outlived(this, next.at, next.change)
+      )
+        return false;
+      const owner = this.owner ?? this.pagedBy;
+      const now = owner?.now() ?? Number.NaN;
+      const first = owner?.firstFrame(now);
+      if (
+        first !== undefined &&
+        list.some((seg, i) => {
+          const after = list[i + 1];
+          return pausedStretch(
+            seg,
+            after?.at ?? (runs[b + RunField.AT] as number),
+            after === undefined ? this.causes?.[s] : after.change,
+            now,
+            first,
+          );
+        })
       )
         return false;
     }

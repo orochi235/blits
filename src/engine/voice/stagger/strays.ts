@@ -80,6 +80,9 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const ms = m?.opts.history?.ms;
       return m === undefined || ms === undefined ? Number.POSITIVE_INFINITY : m.now - ms;
     },
+    firstFrame(at) {
+      return mix.deref()?.transport.frames.firstAt(at)?.seq;
+    },
     seq() {
       return mix.deref()?.transport.seq ?? Number.NaN;
     },

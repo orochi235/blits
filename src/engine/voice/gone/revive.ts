@@ -16,7 +16,7 @@ import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
-import { flushReleased, subjectsOf } from './lives.js';
+import { pageVoiceReleases, subjectsOf } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -144,8 +144,8 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
       pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach);
   }
   const motion = voice.motion;
-  if (motion !== undefined && !mix.playing.has(motion) && motion.ownerId === voice.id)
-    flushReleased(motion);
+  if (motion !== undefined && mix.owner !== null)
+    pageVoiceReleases(motion, mix.owner, voice.id, true);
   const data = packVoice(voice, keys);
   pageOut(
     mix,

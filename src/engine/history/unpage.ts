@@ -300,7 +300,7 @@ function unpageVoice(
   const motion = voice.motion;
   if (motion === undefined) return;
   for (const r of of('released'))
-    motion.reclaim(keys.subject(r.subject), r.at, r.seq, r.data as Run);
+    motion.reclaim(keys.subject(r.subject), r.at, r.seq, r.data as Run, mix.owner, voice.id);
   for (const [key, list] of bySubject(of('stretch'))) motion.restretch(keys.subject(key), list);
 }
 

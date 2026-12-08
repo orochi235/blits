@@ -14,6 +14,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Released motion runs page under the mix and voice that released them, even after a patch has been cued again.
+
+- Motion stretches release expired paused frames while retaining the stretch needed before the pause.
+
+- Released motion runs page under the mix and voice that released them, even after a patch has been cued again.
+
 - Paging a departed subject retains the step sends its restored life already delivered.
 
 - The stretch paging cache releases object subjects when their host has no other reference to them.
