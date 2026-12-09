@@ -38,6 +38,61 @@
    "at": "2026-12-07T03:49:42.745Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7956812,
+   "minutes": 5.089833333333334,
+   "at": "2026-12-09T01:05:58.438Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6967982,
+   "minutes": 3.776816666666667,
+   "at": "2026-12-09T01:09:47.135Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7483054000000001,
+   "minutes": 3.6478166666666665,
+   "at": "2026-12-09T01:13:31.680Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5464198,
+   "minutes": 2.8517,
+   "at": "2026-12-09T01:16:24.907Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.7317218,
+   "minutes": 3.9421666666666666,
+   "at": "2026-12-09T01:20:24.313Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -63,7 +118,11 @@
    },
    "fix": [
     "src/engine/mix/hosts.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -86,6 +145,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.plot",
+    "id": "D12"
    }
   },
   {
@@ -105,6 +168,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D2"
    }
   },
   {
@@ -158,20 +225,27 @@
    "where": "src/engine/mix/move.ts:239 (visitOne)",
    "severity": "medium",
    "scenario": "Start a 100 ms one-shot at time 0 and ramp its rate from 1 to -1 over 800 ms. It passes elapsed 100 near mix time 117, turns at 400, and is back at elapsed 150 at mix time 600. A sync at 120 finds it over and retires it with the default zero fade. Jump straight to 600 and visitOne processes the turn first, then checks only the opening edge because the clock is running backward. The voice is still live after it should have left.",
-   "size": "function",
+   "size": "design",
    "cause": "reversal discards the opportunity to process an edge crossed before the turn",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     6,
+     8
     ]
-   }
+   },
+   "fix": [
+    "src/engine/mix/turn-exit.ts"
+   ]
   },
   {
    "id": "D7",
@@ -194,6 +268,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D3"
    }
   },
   {
@@ -213,6 +291,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D4"
    }
   },
   {
@@ -238,6 +320,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.plot",
+    "id": "D13"
    }
   },
   {
@@ -249,7 +335,8 @@
    "fix": [
     "src/engine/time/transport/transport.ts",
     "src/engine/time/transport/book.ts",
-    "src/engine/mix/move.ts"
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/announce.ts"
    ],
    "size": "design",
    "cause": "announcement retention ignores booking lateness",
@@ -257,12 +344,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -289,6 +382,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D5"
    }
   },
   {
@@ -344,18 +441,24 @@
    "fix": [
     "src/engine/mix/move.ts",
     "src/engine/time/transport/transport.ts",
-    "src/engine/time/transport/book.ts"
+    "src/engine/time/transport/book.ts",
+    "src/engine/mix/hosts.ts",
+    "src/engine/marks/listed.ts"
    ],
    "size": "design",
    "cause": "late hit scans only see voices that survived the current sync",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     8
     ]
    }
   },
@@ -379,6 +482,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.plot",
+    "id": "D14"
    }
   },
   {
@@ -401,6 +508,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.plot",
+    "id": "D15"
    }
   },
   {
@@ -494,7 +605,837 @@
      2
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "Placement snapshot drops fields provided by prototype getters",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "low",
+   "scenario": "Cue a voice with an anchor returned by an object exposing `get start() { return 500; }` on its class prototype → placement reads 500 and schedules the voice, but describe returns an empty anchor instead of recording its start. The same loss can occur for a getter on a nested anchor or query.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating own properties instead of reading placement fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.mix.describe",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An extra circular field on a placement makes describe throw",
+   "where": "src/engine/mix/describe.ts:11 (copy)",
+   "severity": "medium",
+   "scenario": "Store `{ start: 500, context: host }` in a variable, with `host.self = host`, and pass that variable as the anchor → cue reads the placement fields and accepts it, but describe recurses through the unrelated host data until it throws a RangeError instead of returning the placement.",
+   "fix": [
+    "src/engine/mix/describe.ts"
+   ],
+   "size": "function",
+   "cause": "recursively traversing fields outside the placement schema",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.mix.describe",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Seeking backward makes a previously qualified voice appear new",
+   "where": "src/engine/mix/describe.ts:23 (laneOf)",
+   "severity": "medium",
+   "scenario": "With lanes and history enabled, cue a long-running scalar voice, sync and probe at two recorded frames, then seek back to the first frame and call describe before probing again → restoreVoice clears laned and the last successful qualification left offLane undefined, so the outline says 'new' even though a probe has already qualified this voice. The outline promises the latest probe or pull decision.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "conflating current lane membership with the last qualification decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.describe",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The outline omits a span child's earliest anchor",
+   "where": "src/engine/mix/describe.ts:44 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Cue a span child with earliest: { after: 'lead' } and no anchor property. The span resolves that dependency and can hold the child and subsequent children pending until it answers. describe() reports no anchor and exposes no earliest field, so a graph drawn from the outline omits the dependency.",
+   "fix": [
+    "src/types/outline.ts"
+   ],
+   "size": "function",
+   "cause": "copying direct placement while omitting the span placement floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.describe",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D4",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A dropped mix still accepts position mutations.",
+   "where": "src/engine/mix/plot.ts:16 (plot), src/engine/mix/plot.ts:47 (place), src/engine/mix/plot.ts:66 (moved), src/engine/mix/plot.ts:77 (put)",
+   "severity": "medium",
+   "scenario": "Plot a subject at the center of an around voice, then call `transport.drop(mix)` and `mix.put(subject, 100, 100)`. The call succeeds and overwrites the caller's position array even though the dropped mix is documented to take no more calls. Replotting, allocating a place and issuing a move notification also proceed after the drop.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "line",
+   "cause": "missing attachment checks on spatial mutators",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D26",
+   "claim": "Replotting live objects accumulates obsolete finalizer registrations.",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "Keep a stable set of object subjects alive and repeatedly plot them as their membership or ordering is rebuilt. The existing Places instance resets its tokens and registers each object again without unregistering the previous tokens. Its FinalizationRegistry retains one held value per object per replot until the objects die, so bookkeeping grows even with a fixed live subject count.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "replacement discards tokens without unregistering them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Placing a subject after the plotted list can give it an unwritten position.",
+   "where": "src/engine/mix/plot.ts:50 (place)",
+   "severity": "medium",
+   "scenario": "Plot one subject with a four-element Float64Array containing two positions, then place a second subject without calling put. The second subject gets index 1 and around reads the spare pair as its position immediately, even though the place contract says an index past the plotted list starts with no position. A zero-filled spare pair gives it full weight in a ball centered at the origin.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/signals/around.ts",
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "design",
+   "cause": "spare position storage counts as an assigned position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replotting can apply a cached finder hit to a different subject",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, plot `[a, b]` and cue a finder that writes the index of `a`. Probe `a` to cache the hit at index 0. Replot `[b, a]` and probe again before the next sync. The indices have changed immediately, but `inBound` still uses this frame's previous index stamps, so the finder rejects `a` and accepts `b`. Those stamps applied to the old index table.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "finder cache keyed by frame without the plot mapping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Putting a new subject into a cell can leave it absent from bounded lane reads",
+   "where": "src/engine/mix/plot.ts:86 (put)",
+   "severity": "medium",
+   "scenario": "In one dimension, plot two subjects at 0 with cell size 1 and let a bounded lane build the grid. Replot only the first subject with a two-number buffer and let the grid rebuild. Place the second subject and put it at 0. The grid retained the old `home[1]` value of 0 but its rebuilt order omitted index 1. `Grid.put` sees the matching cell and skips adding the subject to the grid or its strays. A bounded lane misses the placed subject even though the direct distance read sees it at the center.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "line",
+   "cause": "stale cell membership beyond the rebuilt grid's indexed range",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The initial plot clips around weights that read another mix's positions.",
+   "where": "src/engine/mix/plot.ts:61 (placesOf)",
+   "severity": "medium",
+   "scenario": "Plot a shared subject at the center of a ball in mix A, then cue a voice in mix B with `weight: A.around(ball)`. B initially has no positions, so the voice reads the signal at full weight. Plot the subject outside the ball in B and sync again. The first plot retroactively gives the voice a bound that tests B's positions, so it clips the signal to zero even though A's signal still reads 1 for the subject.",
+   "fix": [
+    "src/engine/mix/signals/around.ts",
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "automatic bounds lose the positioning mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Touching one subject discards other subjects' blend readings",
+   "where": "src/engine/mix/touch.ts:11 (touch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe A and B in a two-member blend whose signal reads a per-subject table. Change B's table entry, call `mix.touch(A)`, and probe B again without syncing. B's blend signal is called again and its pose shifts even though only A was touched. B should keep the shared reading it already took in the current frame.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts"
+   ],
+   "size": "design",
+   "cause": "subject-local refresh advances the global blend cache epoch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.mixer",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Moving a subject into a spare plot slot can leave it out of the spatial grid",
+   "where": "src/engine/mix/plot.ts:86 (put)",
+   "severity": "medium",
+   "scenario": "Plot a large list into a buffer with spare room and build the grid. Plot a shorter list with spare room and build again, leaving the grid's larger home array allocated. Place a new subject just past the shorter list and put it into the cell whose number remains in home at that index. Grid.put sees matching cell numbers and skips both the rebuild and the stray list, but the fresh grid's order contains only the shorter list. A bounded fill misses the new subject while a direct distance test sees it.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "function",
+   "cause": "new plot indices can inherit stale grid home entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A subject placed after plot inherits coordinates from the unused tail of the array",
+   "where": "src/engine/mix/plot.ts:47 (place)",
+   "severity": "medium",
+   "scenario": "Call plot(['a'], Float64Array.of(100, 100, 0, 0)), then place('b') without putting a position. The new index is 1, and a ball centered at (0, 0) can give b full weight because the spatial lookup checks the backing array's capacity. The documented contract gives a fresh index past the plotted list no position until the host supplies one.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "spare array capacity treated as initialized positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D9",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Replotting the same live objects accumulates finalizer registrations.",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "A host repeatedly replots its list of long-lived object subjects as their order changes. Each `Places.set` drops the old token array and registers each subject again on the same registry. The old registrations retain their tokens as long as those objects stay alive. Even dropping a subject only unregisters its latest token, so registrations grow with each replot.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "replacing a plot discards its tokens without unregistering them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D15",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Replotting can apply a finder's old membership to the wrong subject.",
+   "where": "src/engine/mix/plot.ts:43 (plot)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, plot subjects A and B in that order and probe a voice whose finder returns index 0 to select A. Replot in order B, A, update the finder to return 1, and probe again before syncing. `plot` installs the new indices immediately but leaves the frame stamp alone, so the finder membership stamped for the old plot selects B and excludes A.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "line",
+   "cause": "replacing indices leaves cached finder membership valid for the current frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.plot",
+    "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A subject touch can fix a new voice's target before that voice's first probe",
+   "where": "src/engine/mix/touch.ts:25 (touch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject, cue a live voice whose target consults a selection set, then touch that subject to invalidate another patch's cached delta. The old chain version makes touch relink, so the new voice tests and caches the selection immediately. Add the subject to the selection before its first probe of the new voice. The probe still excludes it. Touching every subject instead defers target evaluation until the probe, which includes it.",
+   "fix": [
+    "src/engine/mix/touch.ts"
+   ],
+   "size": "function",
+   "cause": "invalidation eagerly links newly cued voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D23",
+    "sightings": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A subject touch can rewrite the recorded host input of a subject that was not touched",
+   "where": "src/engine/mix/touch.ts:13 (touch)",
+   "severity": "medium",
+   "scenario": "With history.inputs and lanes disabled, probe A and B through a stateless patch that returns a declared host field x, initially 1. Set x to 2, touch A, and probe both in the same frame. Live A reads 2 and B retains 1. After the next sync, project that frame and probe B. The touch let A's refresh replace the one host snapshot for the frame, so the projection recomputes B with 2. History is supposed to reproduce the declared field the patch read.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/mix/touch.ts"
+   ],
+   "size": "design",
+   "cause": "subject-local invalidation replaces a mix-wide snapshot",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D24",
+    "sightings": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Moving or putting a subject leaves a blend's weights cached at the old positions",
+   "where": "src/engine/mix/plot.ts:68 (moved), src/engine/mix/plot.ts:79 (put)",
+   "severity": "medium",
+   "scenario": "Plot several subjects, with one at the center of a ball, and use `mix.around(ball)` as the selector for a blend between two distinct lane-compatible poses. Probe the subjects across frames so the blend is filled on lanes. After a filled probe, move the center subject half a radius with `put` or by editing the array and calling `moved`, then probe at the same mix time before another sync. Both edit paths ask the lanes to refill but leave the frame unchanged. The refill can reuse the blend read for that frame and keep selecting the pose for the old position. Calling `plot` with the same new positions advances the frame and gives the new pose.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "unchanged frame key after position edits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An anchor waiting on a mark announced before the clock starts misses its first sync",
+   "where": "src/engine/mix/move.ts:63 (moveTo)",
+   "severity": "medium",
+   "scenario": "Before the first sync, announce `go` without an explicit timestamp and cue a voice anchored with `{ with: 'go' }` on the same mix. The first sync calls `place` while the mark still has no time, then assigns the mark its first timestamp. The anchor still waits after that sync and starts only on a later one. If the gap between syncs is longer than the voice's duration, the voice can retire without ever contributing to a probe. On a shared transport, a mix visited after the first one can resolve the same mark in that first sync if the mark has a shared score.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "mark timestamps assigned after anchor resolution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Dropping the last subject leaves its voice fading at rest forever",
+   "where": "src/engine/mix/move.ts:315 (visitOne)",
+   "severity": "medium",
+   "scenario": "Extend the handover-at-rest drop case in `test/blending.test.ts` to a voice with one probed subject. Start `fade({ at: 'rest' })` without a deadline, then drop that subject before it rests. Dropping correctly removes the outstanding record and reduces `seen` to 0, but the explicit positive-count check prevents retirement on every subsequent sync. The voice remains live in the mix and its `done` promise never resolves even though the drop removed its last outstanding contribution.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "no distinction between an unread fade and one whose last subject was dropped",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A blend ignores a ball moved between probes, even for subjects inside both bounds",
+   "where": "src/engine/mix/hosts.ts:124 (laneHost.signal)",
+   "severity": "medium",
+   "scenario": "Use a ball's `mix.around(ball)` as the selector between two lane-compatible keyframe poses over several plotted subjects. Probe all of them across frames so the blend is filled on lanes. After a filled probe of the center subject, move the ball by half its radius, then probe that subject again in the same frame. The subject is still inside the bound as found for that frame. `ballsStand` invalidates the lane fill, but `laneRead` uses the selector value cached before the ball moved. The pose still gets the center's selector value of 1 where the documented same-frame behavior calls for 0.5 with linear easing.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts",
+    "src/engine/mix/signals/around.ts"
+   ],
+   "size": "function",
+   "cause": "blend cache validity omits the ball state that invalidated the fill",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Booking on a dropped mix creates a booker that can never run",
+   "where": "src/engine/mix/hosts.ts:43 (book)",
+   "severity": "low",
+   "scenario": "Drop a mix from a transport and then call `mix.book` with a clock and take callback. The call succeeds and stores the booker and callback on the dropped mix, but the transport never visits it on sync. The documented dropped-mix contract disallows further calls, as enforced for `cue` and `announce`.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "line",
+   "cause": "missing attached check on booker registration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Seeking a reversing span exactly to a child's end skips that child's end event",
+   "where": "src/engine/mix/move.ts:76 (moveTo), src/engine/mix/move.ts:177 (ahead)",
+   "severity": "medium",
+   "scenario": "Start a span with a finite child at rate 1 and let the child play partway. Turn the span to rate -1, seek the span forward exactly to that child's fitted end, and sync again at the same timestamp. The first visit sees a negative heading, so meetsAt rejects the exact end and visitOne does not finish the child. The forward-settlement pass temporarily turns the span forward but has no held entry for that child, so it never processes the end or refits from it. The next advancing frame takes the child back inside its passes without having resolved played at the end crossed by the seek.",
+   "size": "function",
+   "cause": "the held list is built before switching to the clocks used for forward settlement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "History records a reversing span's temporary forward rate as its actual rate",
+   "where": "src/engine/mix/move.ts:165 (ahead), src/engine/mix/move.ts:194 (ahead)",
+   "severity": "medium",
+   "scenario": "Use a short rolling history and an overrunning span whose fit report changes when a child ends. Turn the span back, seek it forward, and let the next sync arrive after a gap longer than the history window, while the seek still carries the child past its end. Forward settlement refits the span and calls noted under its temporary rate of 1. Noted appends the controls and trims old entries from the front. The finally block starts repairing entries at the old array length, which can now be beyond the new entry. Live play restores the negative rate, but a read back to the landing frame can load the temporary forward controls.",
+   "size": "function",
+   "cause": "control history is tracked by an array index that pruning shifts",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A finder subject registered on a paused mix stays invisible across syncs",
+   "where": "src/engine/mix/plot.ts:49 (place)",
+   "severity": "medium",
+   "scenario": "Disable lanes, pause the mix with `rate = 0`, and probe a registered subject so a live voice's `within` finder has cached its results. Register a second subject with `place` and add the returned index to the host's finder results. Keep calling `sync` with increasing host times and probe the second subject. The mix time is unchanged and `place` never stirs the mix, so the syncs can all skip `move`. The finder keeps using the old frame's membership and the new subject stays excluded until an unrelated change advances the mix's frame.",
+   "size": "function",
+   "cause": "registering an index neither invalidates spatial reads nor marks the paused mix dirty",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A child loses the incoming half of its rate ramp when its owner rewinds",
+   "where": "src/engine/mix/move.ts:468 (turn)",
+   "severity": "medium",
+   "scenario": "While an owner runs forward, ramp a long-running child from rate 1 to -1 over 200 ms and sync the owner's clock past the turn at local 100 ms. Seek the owner back to local 50 ms. The child's rewritten ramp returns its peak elapsed value (50 ms after its starting position) and rate 0 throughout the time before the turn. At local 50 ms the original ramp reads 37.5 ms after its starting position and rate 0.5. An owner scrub therefore shows the wrong child pose for the incoming half of the ramp.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the turn replaces the active clock without restoring its incoming segment on owner rewind",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Position updates refill lanes but keep a stale spatial bound",
+   "where": "src/engine/mix/plot.ts:68 (moved)",
+   "severity": "medium",
+   "scenario": "Plot a subject at x=0, cue a voice weighted by mix.around with a ball centered at x=0 and radius 2, and probe it. Move both the subject's plotted x and the ball's x to 10, call moved, and probe again without syncing. The position changes, but the cached bound still uses the old center because moved leaves the frame stamp unchanged. The voice can be excluded before around reads its live inputs, even though the subject is still at the center. The put path likewise refills without invalidating the bound snapshot.",
+   "size": "line",
+   "cause": "spatial mutation leaves frame-keyed bound caches current",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Registering a booker can leave a ticker asleep past its first booking",
+   "where": "src/engine/mix/hosts.ts:74 (book)",
+   "severity": "medium",
+   "scenario": "Announce a future mark on an otherwise idle mix and let the ticker sync once and go to sleep. Register a booker whose lookahead includes the mark. Registration changes neither the mix's wake state nor its inert answer, so the ticker requests no frame and never delivers the mark unless unrelated activity wakes the mix. Future bookable marks need to keep the ticker running until the booker can see them.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "booker registration and outstanding bookings do not participate in ticker liveness",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.hosts",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Normalizing a reversing clock drops a hit that was just crossed",
+   "where": "src/engine/mix/move.ts:474 (turn)",
+   "severity": "medium",
+   "scenario": "At time 0 ramp a live one-pass voice from rate 1 to -1 over 200 ms. Give it a hit at voice time 49 ms, use a 20 ms lookahead and 100 ms late window, and let the next sync stall until 120. The clock crossed 49 on its way to the peak of 50, then fell to 48. By booking time the ramp starts at rate 0, so the scan no longer sees the peak and misses the late hit.",
+   "fix": [
+    "src/engine/time/transport/book-items.ts",
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "hit scanning only sees the normalized clock",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A scheduled instant fade can move an arc's end past its natural end",
+   "where": "src/engine/mix/move.ts:262 (visitOne)",
+   "severity": "medium",
+   "scenario": "Give an arc a natural end at 200 ms. At sync 150, schedule `h.fade({ at: 250, over: 0 })`, then sync directly to 260. The due fade runs before arc settlement and retires the arc at 250, so its recorded end moves and `played` resolves false. With a sync at 210 first, the same arc ends at 200 and resolves `played` true. The natural end should win on either frame schedule.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "instant scheduled fades retire arcs before natural-end arbitration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Announcements pile up with no limit while the mix clock is paused",
+   "where": "src/engine/mix/move.ts:66 (moveTo)",
+   "severity": "medium",
+   "scenario": "With no history, keep syncing a rate-0 mix and announce a mark on each incoming host event. For example, a booker with a 100 ms late allowance only scans a short host-time window. All the old announcements still map to the same paused mix time as the cutoff, so none expire even if a mix moves to settle an anchor. A host that remains paused can accumulate marks and scan them indefinitely after their booking window closes.",
+   "fix": [
+    "src/engine/time/transport/announce.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "mix time cannot distinguish elapsed host time across a pause",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 961
+ "lines": 961,
+ "reviewAt": "42ebd41a81462b84e21c3e770ebd237bf22a1e9d",
+ "fixMoves": [
+  {
+   "run": 36,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+   "to": "42ebd41a81462b84e21c3e770ebd237bf22a1e9d",
+   "changed": true
+  }
+ ]
 }
