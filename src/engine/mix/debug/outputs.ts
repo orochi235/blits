@@ -90,16 +90,15 @@ export class Baseline {
         this.lengths.push(v.length);
         return;
       }
-      this.whole = this.lengths.map((n) => this.last.slice(0, n));
+      this.whole = [];
     }
     this.whole.push(v);
   }
 
   /** The output of frame `f`. */
   at(f: number): unknown {
-    if (this.whole !== null) return this.whole[f];
     const n = this.lengths[f];
-    return n === undefined ? undefined : this.last.slice(0, n);
+    return n === undefined ? this.whole?.[f - this.lengths.length] : this.last.slice(0, n);
   }
 }
 

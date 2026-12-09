@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
@@ -760,6 +760,19 @@ it('detects growth behind a large fixed cache without sampling size-only output'
     },
   });
   expect(problems).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+});
+
+it('does not materialize old prefixes when a cumulative log clears', () => {
+  const baseline = new Baseline();
+  baseline.push([1]);
+  const growing = [1, 2];
+  const slice = vi.spyOn(growing, 'slice');
+  baseline.push(growing);
+  baseline.push([]);
+  expect(slice).not.toHaveBeenCalled();
+  expect(baseline.at(0)).toEqual([1]);
+  expect(baseline.at(1)).toEqual([1, 2]);
+  expect(baseline.at(2)).toEqual([]);
 });
 
 it('retains extra fields and holes in snapshots and baselines', () => {
