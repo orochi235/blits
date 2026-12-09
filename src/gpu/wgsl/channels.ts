@@ -13,6 +13,8 @@ import { literal } from './literal.js';
  */
 export interface ChannelCode {
   readonly axes: number;
+  /** A single GPU input number whose CPU value is still an array. */
+  readonly oneAxisVector?: boolean;
   readonly rest: readonly number[];
   readonly fold: string;
   /** How many numbers a voice's value takes, where that differs from the folded value's `axes`. */
@@ -166,6 +168,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     const t = angleDivisor(t0);
     return {
       axes: n.axes,
+      oneAxisVector: n.axes === 1,
       rest: (channel.rest as number[]).slice(),
       helpers: SHORT_WAY,
       fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,

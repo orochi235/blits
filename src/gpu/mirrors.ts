@@ -113,6 +113,8 @@ export class Mirrors {
   /** Writes the rows that changed to `buffer`, or every row where `full` or the layout moved. */
   upload(device: GpuDevice, buffer: GpuBuffer, full: boolean): void {
     const all = full || this.moved;
+    // A failed upload may have drained changes for only some of the placed mirrors.
+    this.moved = true;
     for (const { item: mirror, offset } of this.placed) {
       const ranges = mirror.take();
       if (all) {

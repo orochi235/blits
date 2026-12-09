@@ -154,9 +154,15 @@ export class Mirror<I> {
   prepare(
     t: number,
     horizon: number,
-    opts: { holds?: boolean; unread?: (row: number) => boolean; delayAnchor?: number } = {},
+    opts: {
+      holds?: boolean;
+      first?: boolean;
+      unread?: (row: number) => boolean;
+      delayAnchor?: number;
+    } = {},
   ): void {
-    const { holds = false, unread, delayAnchor = 0 } = opts;
+    const { holds = false, first = false, unread, delayAnchor = 0 } = opts;
+    const atRow = (row: number) => (first ? 0 : this.at(row, t, holds));
     const anchored = t - delayAnchor;
     if (this.delayAnchor !== delayAnchor) {
       this.delayAnchor = delayAnchor;
@@ -186,7 +192,7 @@ export class Mirror<I> {
       try {
         for (const s of work) {
           for (const row of this.numbering.rowsFor(s) ?? []) {
-            const at = this.at(row, t, holds);
+            const at = atRow(row);
             if (Number.isNaN(at) || unread?.(row)) continue;
             reading.horizon = horizon - (this.delays?.[row] ?? 0);
             m.advance(s, at);
@@ -210,9 +216,9 @@ export class Mirror<I> {
       if (this.flags(s) & (PENDING | OLDER)) this.due.add(s);
     }
     if (this.rewrite) {
-      for (let row = 0; row < this.list.length; row++) this.write(row, this.at(row, t, holds));
+      for (let row = 0; row < this.list.length; row++) this.write(row, atRow(row));
       this.rewrite = false;
-    } else for (const row of this.dirty) this.write(row, this.at(row, t, holds));
+    } else for (const row of this.dirty) this.write(row, atRow(row));
     const times = this.anchors.times(anchored);
     if (!Object.is(times[0], this.times[0]) || !Object.is(times[1], this.times[1])) {
       this.times = times;

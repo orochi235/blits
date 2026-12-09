@@ -36,14 +36,14 @@ const heldOf = (n: number): Held => ({
 });
 
 /** Where a read at `now` counts `dt` from, as `prime` has it: a read in an earlier frame, if any. */
-const fromOf = (stepped: number, probed: number, now: number): number =>
+export const fromOf = (stepped: number, probed: number, now: number): number =>
   probed < now ? probed : stepped;
 
 /**
  * Where a subject first read at `now` counts from, as `meet` has it: its start, or now for one shown
  * frozen before it.
  */
-const metAt = (since: number, now: number, freezesBefore: boolean): number =>
+export const metAt = (since: number, now: number, freezesBefore: boolean): number =>
   since < now || (since > now && !freezesBefore) ? since : now;
 
 /** The setting a read passes its signal: its own, so `keep` and `send` reach nothing on the CPU. */
