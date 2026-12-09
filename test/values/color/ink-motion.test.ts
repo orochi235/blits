@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, last } from '../../../src/engine/fold/channels.js';
+import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { multiply } from '../../../src/values/color/blend-modes.js';
@@ -225,6 +225,60 @@ describe('a spring on ink()', () => {
     },
   );
 
+  it('keeps the color of a kick between transparent spring endpoints', () => {
+    const zero = [0, 0, 0, 0];
+    const m = made(ink(), false);
+    const springPatch = spring<Part, Pose, number[]>('tint', {
+      from: zero,
+      to: zero,
+      stiffness: 100,
+      damping: 8,
+      settle: 0,
+    });
+    const a = { id: 'a' };
+    m.cue({ patch: springPatch });
+    m.sync(0);
+    m.probe(a);
+    springPatch.push(a, RED, 0);
+    m.sync(100);
+    m.probe(a);
+    const pulse = springPatch.read(a)?.value as number[];
+    const coverage = pulse[3] as number;
+    expect(coverage).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++)
+      expect((pulse[i] as number) / coverage).toBeCloseTo(RED[i] as number, 9);
+    m.close();
+  });
+
+  it.each([1, 2])('settles hue-space drift at release in OKLCH (velocity scale %s)', (factor) => {
+    const m = made(ink(), false);
+    const a = { id: 'a' };
+    const from = [0.5, 0, 0, 1];
+    const velocity = [0.0105 * factor, 0, 0, 0.006 * factor];
+    const s = spring<Part, Pose, number[]>('tint', {
+      from,
+      to: from,
+      velocity,
+      stiffness: 0,
+      damping: 0,
+      settle: 0.01,
+      settleBy: 'length',
+    });
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    const release = s.read(a, 0)?.velocity;
+    const later = s.read(a, 2000);
+    if (factor === 1) {
+      expect(release).toEqual([0, 0, 0, 0]);
+      expect(later?.value).toEqual(from);
+    } else {
+      expect((release as number[])[0]).toBeCloseTo(velocity[0] as number, 9);
+      expect((later?.value as number[] | undefined)?.[0]).toBeGreaterThan(from[0] as number);
+    }
+    m.close();
+  });
+
   it('goes round the hue rather than through gray', () => {
     for (const lanes of [false, true]) {
       const m = made(ink(), lanes);
@@ -239,6 +293,34 @@ describe('a spring on ink()', () => {
       for (let i = 0; i < 5; i++)
         expect(m.probe(a).tint[i]).toBeCloseTo(wide(CYAN)[i] as number, 4);
     }
+  });
+
+  it('keeps the signed position and velocity when retargeted during an overshoot', () => {
+    const m = made(ink(), false);
+    const s = spring<Part, Pose, number[]>('tint', {
+      from: RED,
+      to: [0, 0, 0, 0],
+      stiffness: 100,
+      damping: 2,
+      settle: 0,
+    });
+    const a = { id: 'a' };
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    m.sync(230);
+    m.probe(a);
+    const before = s.read(a) as { value: number[]; velocity: number[] };
+    expect(before.value[3]).toBeLessThan(0);
+    s.to(a, BLUE, 230);
+    m.sync(230.0001);
+    m.probe(a);
+    const after = s.read(a, 230) as { value: number[]; velocity: number[] };
+    for (let i = 0; i < 4; i++) {
+      expect(after.value[i]).toBeCloseTo(before.value[i] as number, 8);
+      expect(after.velocity[i]).toBeCloseTo(before.velocity[i] as number, 8);
+    }
+    m.close();
   });
 
   it('carries position and velocity through a retarget mid-flight', () => {
@@ -358,4 +440,20 @@ describe('a motion on an ink channel', () => {
     m.sync(0);
     expect(() => m.probe({ id: 'a' })).toThrow(/four numbers/);
   });
+});
+
+it('moves around the hue of a packed ink member beside a scalar', () => {
+  const m = made(vec([sum(), ink()]), false);
+  const a = { id: 'a' };
+  const from = [0, ...wide([0.5, 0.2, 0, 1])];
+  const to = [2, ...wide([0.5, -0.2, 0, 1])];
+  const motion = tween<Part, Pose, number[]>('tint', { from, to, ms: 100, ease: 'linear' });
+  m.cue({ patch: motion });
+  m.sync(0);
+  m.probe(a);
+  const mid = motion.read(a, 50)?.value as number[];
+  expect(mid[0]).toBeCloseTo(1);
+  expect(lch(mid.slice(1)).C).toBeCloseTo(0.2);
+  expect(mid[4]).toBeCloseTo(0.2);
+  m.close();
 });

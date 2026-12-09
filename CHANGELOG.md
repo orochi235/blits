@@ -18,6 +18,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets
   and release projection snapshots after each channel read.
 - Traces sample custom easing bends when the fit cannot distinguish their shapes.
+- Color and ink interpolation clamp negative coverage to transparency on CPU and WebGPU.
+
+- Ink drift settles once at release using the hue-space velocity it will actually use.
+
+- Ink members in packed vectors move around the hue, keeping their chroma between opposite hues.
+
+- Retargeting an ink spring during a coverage overshoot preserves position and velocity.
+
+- An ink spring with two transparent ends keeps the color introduced by a coverage kick.
+
+- Folding directly into a four-component ink value preserves its chroma and coverage.
+
+- Document all four components returned by `oklab()`, including coverage.
+
+- Document how lighten and darken scale the source before comparing it with the backdrop.
+
+- Color factories reject vector sum rules and accept scalar sum rules for color averaging.
 
 - Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
 
