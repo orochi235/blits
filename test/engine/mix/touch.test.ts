@@ -6,6 +6,7 @@ import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { BookedHit } from '../../../src/types.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   x: number;
@@ -235,4 +236,36 @@ it('does not resolve a new voice target before its first probe', () => {
   m.touch(a);
   selected.add(a);
   expect(m.probe(a).x).toBe(3);
+});
+
+it('pages subject-scoped host fields separately from mix-wide fields', async () => {
+  const store = memoryStore();
+  const host = { x: 1 };
+  const m = mix<string | undefined, Pose, typeof host>(K, {
+    name: 'scoped host fields',
+    lanes: false,
+    host,
+    history: { ms: 50, tape, inputs: true, store },
+  });
+  m.cue({
+    patch: patch<string | undefined, Pose, undefined, typeof host>(
+      0,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(undefined).x).toBe(1);
+  expect(m.probe('untouched').x).toBe(1);
+  host.x = 2;
+  m.touch(undefined);
+  expect(m.probe(undefined).x).toBe(2);
+  for (const t of [100, 200, 300]) {
+    host.x++;
+    m.sync(t);
+    m.probe(undefined);
+  }
+  await m.prepare(0);
+  expect(m.project(0).probe(undefined).x).toBe(2);
+  expect(m.project(0).probe('untouched').x).toBe(1);
 });
