@@ -210,11 +210,14 @@ it('projects zero weight after a jump-start subject fade ends', () => {
 });
 
 it('removes a parted subject from a bounded voice’s read index', () => {
-  const m = mix<Part, Pose>(K);
+  const m = mix<Part, Pose>(K, { lanes: true });
   const a = part();
   m.plot([a], new Float64Array([0, 0]));
   const h = m.cue({
-    patch: one(),
+    patch: patch<Part, Pose, number>(1000, (_p, _s, setting) => ({ x: setting.state }), {
+      writes: ['x'],
+      state: () => 1,
+    }),
     loop: true,
     weight: () => 1,
     within: { x: 0, y: 0, r: 4 },
@@ -223,6 +226,7 @@ it('removes a parted subject from a bounded voice’s read index', () => {
   m.sync(0);
   expect(m.probe(a).x).toBe(2);
   const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  expect(v?.laned).toBe(false);
   const held = v?.subjects.get(a);
   expect(held).toBeDefined();
   if (held === undefined) throw new Error('missing subject record');
