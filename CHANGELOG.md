@@ -28,6 +28,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `PatchCore & PatchState`.
 - A `Keyframe`'s fields are read-only, so editing a built `keys` patch's stops, which it would not
   play while a copy of it would, is a type error.
+- A function patch's `velocity` returns each channel's own shape: a number for a channel holding a
+  number, an array for the rest, where either typechecked on any channel.
 
 ## 1.9.0
 

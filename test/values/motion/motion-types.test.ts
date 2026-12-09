@@ -68,3 +68,14 @@ describe("a patch's state", () => {
     expectTypeOf(bare.state).toEqualTypeOf<(subject: Part) => { n: number }>();
   });
 });
+
+describe("a function patch's velocity", () => {
+  it("takes each channel's own shape", () => {
+    const at = () => ({ x: 0, p: [0, 0] as const });
+    patch<Part, Pose>(100, at, { writes: ['x', 'p'], velocity: () => ({ x: 1, p: [1, -1] }) });
+    // @ts-expect-error: a vector for the scalar x.
+    patch<Part, Pose>(100, at, { writes: ['x'], velocity: () => ({ x: [1, -1] }) });
+    // @ts-expect-error: a scalar for the two-axis p.
+    patch<Part, Pose>(100, at, { writes: ['p'], velocity: () => ({ p: 1 }) });
+  });
+});

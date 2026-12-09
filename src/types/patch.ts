@@ -312,12 +312,18 @@ export type PatchState<I, S> = undefined extends S
   : { state(subject: I): S };
 
 /**
- * How fast each of some channels is changing, in units per second: a number for a scalar channel,
- * one per axis for the rest.
+ * How fast each of some channels is changing, in units per second: a number for a channel holding
+ * a number, one per axis for the rest. A channel typed `unknown` takes either.
  *
  * @category patch
  */
-export type Velocities<O> = { readonly [K in keyof O]?: Value };
+export type Velocities<O> = {
+  readonly [K in keyof O]?: unknown extends O[K]
+    ? Value
+    : Exclude<O[K], undefined> extends number
+      ? number
+      : readonly number[];
+};
 
 /**
  * A number from 0 to 1 worked out for each subject each frame, most often to use as a voice's
