@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver call checks retain enough history for changes in playback speed made by the call.
+
 - Driver checks still compare output after consecutive seeks when the destination is the last paused frame.
 
 - Driver checks compare the output drawn immediately after scrubbing back.

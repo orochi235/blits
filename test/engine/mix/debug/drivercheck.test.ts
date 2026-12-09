@@ -463,6 +463,27 @@ describe('checkDriver', () => {
     );
   });
 
+  it('sizes replay history from playback with a taped rate change', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: true,
+        make(opts) {
+          const mix = mixFor(opts);
+          return {
+            mix,
+            frame() {},
+            output: () => mix.now,
+            call: () =>
+              mix.call('speed up', () => {
+                mix.rate = 100;
+              }),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('passes a driver whose frame work reads what its taped call set', () => {
     expect(
       checkDriver({
