@@ -178,7 +178,8 @@ The `probe` inlining and `blend` boxed-share leads are dead (README, "`blended` 
 drafted picks "take the obvious ones. we'll go over the names").** Every scour defect waiting on a ruling and
 every drafted `[maintainer]` question is decided: rulings in `docs/audits/scour/rulings.jsonl`, the rest
 rewritten as `[agent]` entries in `docs/TODO.md` (`d8c18477`). `node ~/src/skulkr/bin/skulkr.mjs scour ls`
-shows the areas now queued for fix runs. Still open, in this order:
+shows the areas now queued for fix runs. A second pass the same night ruled the 135 design-sized defects
+waiting then (Mike took every lean, "take the leans"); `scour rule` was empty after it. Still open, in this order:
 - **Names, with Mike** (a discussion, not a pick): the 2026-11-09 audit renames (`timestamp`, `Mix.played`,
   `Ticker.now()`/`hold()`, `blendMode`), the span field for its own budget's firmness (`core.types.voice`
   D4; `firm` floated), and the CPU function laying a color over an unrounded one
