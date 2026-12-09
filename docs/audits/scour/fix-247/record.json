@@ -1,0 +1,139 @@
+{
+ "run": 247,
+ "area": "core.fold.vec",
+ "commit": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+ "on": "main",
+ "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:43:41.220Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/roles/role.ts",
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/fold/roles/roles.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/fold/roles/rolefold.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/vec.ts",
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/member-value.ts",
+      "src/engine/fold/vec/vec.ts",
+      "src/engine/fold/vec/vecwide.ts",
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/fold/roles/role.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/memberspace.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/spaces.ts",
+      "src/values/geometry/sphere.ts",
+      "src/engine/fold/vec/memberspace.ts",
+      "src/values/geometry/affine.ts",
+      "src/values/color/lch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7b9b729125 (guided)",
+     "sha": "7b9b729125"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour246-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "6ad5cbc3433d25a744d92698c2d86e9af0ccffae"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.581616666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 246,
+   "area": "core.mix.mixer"
+  },
+  {
+   "run": 247,
+   "area": "core.fold.vec"
+  }
+ ]
+}

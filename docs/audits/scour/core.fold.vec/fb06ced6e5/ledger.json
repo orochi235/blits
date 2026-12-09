@@ -40,6 +40,39 @@
    "at": "2026-12-07T02:45:05.048Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.465907,
+   "minutes": 2.2459333333333333,
+   "at": "2026-12-09T03:22:52.241Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.42220579999999996,
+   "minutes": 2.322583333333333,
+   "at": "2026-12-09T03:25:12.293Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.46699100000000004,
+   "minutes": 2.3081666666666667,
+   "at": "2026-12-09T03:27:31.494Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -379,7 +412,208 @@
      3
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A role throws when a vector holds both a heading and a replacement member",
+   "where": "src/engine/fold/vec/axes.ts:174 (resolve)",
+   "severity": "medium",
+   "scenario": "With lanes off, cue role alternatives on `vec([angle(), last<number>()])` with values `[350, 1]` and `[10, 2]`, then probe. The angle makes `together` select the resolver, but the replacement member means the vector has no rest. Reading `rest.length` throws before the role can produce its replacement value. The wide resolver makes the same assumption at line 243 for a vector containing a wide member.",
+   "fix": [
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "angle role dispatch assumes the vector has a rest",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Nested heading axes are blended by a running lerp instead of a circular mean in roles",
+   "where": "src/engine/fold/vec/axes.ts:252 (resolveMembers)",
+   "severity": "medium",
+   "scenario": "With lanes off, cue three equal alternatives for a role on `vec([vec(1, angle()), sum()])`, with headings 120°, 240°, and 0° in that order. The outer channel detects the turn, but the nested member has `m.turn === 0` and uses a running lerp, yielding 120°. The equivalent flat vector uses the circular mean and yields 0°.",
+   "size": "design",
+   "cause": "wide role resolver only recognizes immediate scalar angles",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A length-settled spring snaps while the combined translation and rotation are still outside tolerance",
+   "where": "src/engine/fold/vec/memberspace.ts:94 (solve)",
+   "severity": "medium",
+   "scenario": "Spring `vec([sum(), quat()])` with zero initial speed, `settleBy: 'length'`, and `settle: 0.1`. Start 0.08 units from the scalar goal and 0.08 radians from the rotation goal. Each part independently falls within 0.1 and snaps on the initial sample, even though the combined distance in the solve coordinates is about 0.113.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/geometry/sphere.ts",
+    "src/engine/fold/vec/memberspace.ts",
+    "src/values/geometry/affine.ts",
+    "src/values/color/lch.ts"
+   ],
+   "size": "design",
+   "cause": "structured members are omitted from the joint distance and speed checks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A quaternion's position changes when a straight axis snaps",
+   "where": "src/engine/fold/vec/memberspace.ts:74 (solve)",
+   "severity": "medium",
+   "scenario": "With the default axis settle rule and settle 0.1, release a spring with its rotation already at goal, its first scalar 0.08 from goal, its second scalar 0.2 from goal, and zero speed. On `vec([sum(), quat(), sum()])` the first scalar snaps on the release sample. On `vec([sum(), sum(), quat()])` the same scalar starts at 0.08 and follows the curve because the other scalar keeps their shared stretch moving. Permuting independent members should only permute the result.",
+   "size": "function",
+   "cause": "straight runs snap independently based on adjacency",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A compact ink value consumes the scalar right after it in the wide fold",
+   "where": "src/engine/fold/vec/vecwide.ts:168 (vecWide fold)",
+   "severity": "medium",
+   "scenario": "Cue an ordinary full-weight patch writing `[...oklab(0xff0000), 2]` to `vec([ink(), sum()])`. The color reader sees five available numbers and treats 2 as ink coverage, and the following scalar reads past the end and stays 0. The color should keep coverage 1 and the scalar should be 2. Compact ink works in the trailing position, and the public number-array value type gives no indication that putting it first requires padding to its stored width.",
+   "fix": [
+    "src/engine/fold/vec/member-value.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "compact and packed members share one flat representation with fixed offsets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The vector overload accepts a fixed-tuple replacement member whose width it cannot lay out",
+   "where": "src/engine/fold/vec/members.ts:28 (arrayMember)",
+   "severity": "medium",
+   "scenario": "Construct `vec([last<[number, number]>(), sum()])`. Its inferred value is a three-number tuple, so `merge([1, 2, 3], [4, 5, 6])` typechecks. The replacement member has no rest or recorded width, so the vector uses the narrow path and returns `[4, 7]`. The declared layout would return `[4, 5, 9]`.",
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "design",
+   "cause": "tuple type information supplies a width that the runtime channel does not carry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A five-axis ink member inside a vec loses its hue motion",
+   "where": "src/engine/fold/vec/memberspace.ts:37 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Tween `vec([sum(), ink()])` between two opaque, equal-chroma colors with opposite hues, using the five-number values produced by the ink channel's scale method. The ink space reports four axes, so the vec drops it and linearly interpolates the stored numbers. At the midpoint the hue components cancel and the color renders gray. The ink contract and the vec motion contract call for travel around the hue at retained chroma.",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/lch.ts",
+    "test/engine/fold/vec-members.test.ts"
+   ],
+   "size": "design",
+   "cause": "structured space dispatch requires the solver width to equal the member's stored width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
   }
  ],
- "lines": 960
+ "lines": 960,
+ "reviewAt": "95ea0b3584bd58e8bcdc1f51200bcbc185df338f",
+ "fixMoves": [
+  {
+   "run": 98,
+   "after": 3,
+   "from": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "to": "95ea0b3584bd58e8bcdc1f51200bcbc185df338f",
+   "changed": true
+  }
+ ]
 }
