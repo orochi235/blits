@@ -143,23 +143,28 @@ export function expireGone<I, O>(
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
 ): void {
   const ix = goneIndex(mix);
+  const paused = mix.transport.rate === 0 ? mix.transport.frames.firstAt(mix.now) : undefined;
+  const expired = (v: Voice<I, O>): boolean =>
+    v.reachedTo < reach ||
+    (paused !== undefined && v.reachedTo === paused.at && v.doneSeq < paused.seq);
   if (!Number.isFinite(ix.slack)) {
-    keepGone(mix, (v) => v.reachedTo >= reach || (page !== undefined && !page(mix, v, reach)));
+    keepGone(mix, (v) => !expired(v) || (page !== undefined && !page(mix, v, reach)));
     return;
   }
   const list = mix.gone;
   // In chronological in-memory history, compact once the expired front is a share of the list.
   if (page === undefined && ix.slack === 0 && list.length > 0) {
     const threshold = list[Math.ceil(list.length / 8) - 1] as Voice<I, O>;
-    if (threshold.reachedTo >= reach) return;
+    if (!expired(threshold)) return;
   }
-  const edge = reach + ix.slack;
+  const edge = Math.max(reach, paused?.at ?? reach) + ix.slack;
   const from = ix.settled;
   let end = from;
   let eligible = false;
   for (let seen = Number.NEGATIVE_INFINITY; end < list.length && seen <= edge; end++) {
-    const done = (list[end] as Voice<I, O>).reachedTo;
-    if (done < reach) eligible = true;
+    const v = list[end] as Voice<I, O>;
+    const done = v.reachedTo;
+    if (expired(v)) eligible = true;
     if (done > seen) seen = done;
   }
   if (!eligible) return;
@@ -172,9 +177,10 @@ export function expireGone<I, O>(
   try {
     for (; i < end; i++) {
       const v = list[i] as Voice<I, O>;
-      if (v.reachedTo < reach && (page === undefined || page(mix, v, reach))) out.push(v);
+      const gone = expired(v);
+      if (gone && (page === undefined || page(mix, v, reach))) out.push(v);
       else {
-        if (page !== undefined && settled === w && v.reachedTo < reach) {
+        if (page !== undefined && settled === w && gone) {
           settled++;
           if (v.named === null) settledGeneral++;
         }

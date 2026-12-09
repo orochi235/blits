@@ -117,3 +117,75 @@ describe('bind', () => {
     expect(m.probe(a).x).toBe(0);
   });
 });
+
+it('drops voices restored by seeking before an earlier binding drop', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = {};
+  m.sync(0);
+  const self = bind(m, subject);
+  const h = self.cue({ patch: push(2), loop: true });
+  m.sync(16);
+  expect(m.probe(subject).x).toBe(2);
+  m.sync(32);
+  self.drop();
+  m.sync(48);
+  m.seek(16);
+  expect(h.state).toBe('live');
+  self.drop();
+  expect(h.state).toBe('done');
+  expect(m.probe(subject).x).toBe(0);
+});
+
+it('retries a binding drop whose first cut threw', () => {
+  let fail = false;
+  const m = mix<object, Pose>(K, {
+    reduce: () => {
+      if (fail) {
+        fail = false;
+        throw new Error('reduce failed');
+      }
+      return false;
+    },
+  });
+  const self = bind(m, {});
+  m.sync(0);
+  const a = self.cue({ patch: push(1), loop: true });
+  const b = self.cue({ patch: push(2), loop: true });
+  fail = true;
+  expect(() => self.drop()).toThrow('reduce failed');
+  self.drop();
+  expect([a.state, b.state]).toEqual(['done', 'done']);
+});
+
+it('wakes observers only after all of a binding’s voices are cut', () => {
+  const m = mix<object, Pose>(K);
+  const subject = {};
+  m.sync(0);
+  const self = bind(m, subject);
+  self.cue({ patch: push(2), loop: true });
+  self.cue({ patch: push(4), loop: true });
+  m.sync(16);
+  const seen: number[] = [];
+  m.onWake(() => seen.push(m.probe(subject).x));
+  self.drop();
+  expect(seen).toEqual([0]);
+});
+
+it('cuts a quiet bound child under an owner so an owner seek cannot revive it', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = {};
+  m.sync(0);
+  const owner = m.owns({});
+  const self = bind(m, subject);
+  const h = self.cue({
+    patch: patch<object, Pose>(20, () => ({ x: 2 }), { writes: ['x'] }),
+    owner,
+  });
+  m.cue({ patch: push(3), subjects: [{}], owner });
+  m.sync(40);
+  expect(m.probe(subject).x).toBe(0);
+  self.drop();
+  owner.seek(10);
+  expect(h.state).toBe('done');
+  expect(m.probe(subject).x).toBe(0);
+});

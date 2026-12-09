@@ -85,6 +85,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
         held.push(voice);
       }
     }
+  } catch (error) {
+    if (queued) for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
+    throw error;
   } finally {
     if (queued) mix.due.finishEvery();
   }
@@ -461,8 +464,13 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
     if (voice.dozed) wakeVoice(mix, voice, now);
     if (!voice.waking) continue;
     voice.waking = false;
-    if (voice.state !== 'pending') continue;
+    const fading = voice.state === 'fading' && voice.start === Number.POSITIVE_INFINITY;
+    if (voice.state !== 'pending' && !fading) continue;
     startAt(mix, voice, now);
+    if (fading) {
+      begin(mix, voice, now);
+      voice.state = 'fading';
+    }
     // Where a seek back before the cue puts it, so the tape's cue again starts it here.
     const first = voice.first;
     if (first !== null) {
@@ -607,11 +615,15 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
     for (const voice of mix.cued) trimMeetings(mix, voice);
     for (const voice of mix.gone) trimMeetings(mix, voice);
   }
-  if (history && mix.gone.length > 0) {
-    // With a store a voice that has left pages out where it can, and stays where it cannot.
-    if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);
-    else expireGone(mix, mix.transport.keepsFrom());
-  }
+  forgetGone(mix);
+}
+
+/** Expires gone voices even on a held frame that had no work to move. */
+export function forgetGone<I, O>(mix: Mixer<I, O>): void {
+  const history = mix.opts.history;
+  if (history === undefined || mix.gone.length === 0) return;
+  if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);
+  else expireGone(mix, mix.transport.keepsFrom());
 }
 
 /** Warns when the first sync lands past the end of a voice cued before it with no start of its own. */

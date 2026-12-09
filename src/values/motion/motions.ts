@@ -1,3 +1,4 @@
+import { sameSpace } from '../../engine/fold/vec/memberspace.js';
 import { Filled, Masked, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
 import { reading } from '../../engine/mix/signals/reading.js';
@@ -207,7 +208,12 @@ export class Motions<I> {
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
    * `space` for a channel whose values lie in one, `turns` for one holding angles.
    */
-  checkChannel(channel: string, holdsNumber: boolean, space: Space | null = null): void {
+  checkChannel(
+    channel: string,
+    holdsNumber: boolean,
+    space: Space | null = null,
+    turns: readonly number[] | null = null,
+  ): void {
     const form = this.shape.law[0];
     if (space !== null && (form === BOUND || form === REFLECT))
       throw new Error(
@@ -220,12 +226,23 @@ export class Motions<I> {
     if (space !== null && this.n >= 0 && this.n !== space.axes) throw notIn(channel, space);
     const every = this.shape.scalarEvery();
     if (every !== undefined && every !== holdsNumber) throw wrongKind(channel, holdsNumber);
-    for (let s = 0; s < this.numbers.size; s++)
-      if (
-        this.numbers.subject(s) !== absent &&
-        (((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0) !== holdsNumber
-      )
+    const sameTurns =
+      turns === this.turns ||
+      (turns !== null &&
+        this.turns !== null &&
+        turns.length === this.turns.length &&
+        turns.every((turn, i) => turn === this.turns?.[i]));
+    const compatible =
+      this.holdsNumber === undefined || (sameTurns && sameSpace(this.space, space));
+    for (let s = 0; s < this.numbers.size; s++) {
+      if (this.numbers.subject(s) === absent) continue;
+      if ((((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0) !== holdsNumber)
         throw wrongKind(channel, holdsNumber);
+      if (!compatible)
+        throw new Error(
+          `blits: channel ${channel} has different turns or motion space from the patch’s existing runs`,
+        );
+    }
   }
 
   /** Applies the channel configuration once its cue has passed validation. */

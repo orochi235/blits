@@ -362,3 +362,41 @@ it('keeps a reused patch’s live run when an earlier voice is projected from a 
   m.sync(260);
   expect(m.probe('a').x).toBeGreaterThan(6);
 });
+
+it('rejects a nested sync from a store while the gone list is paging', () => {
+  const memory = memoryStore();
+  let tried = false;
+  const store = {
+    ...memory,
+    page(records: readonly Paged[]) {
+      memory.page(records);
+      if (!tried && records.some((r) => r.stream === 'voice')) {
+        tried = true;
+        expect(() => m.sync(300)).toThrow(/cannot sync inside a patch, easing or signal/);
+      }
+    },
+  };
+  const m = archive(store, () => ({ patch: voice(30) }));
+  m.sync(0);
+  const a = m.cue({ patch: voice(30), as: as('a') });
+  const b = m.cue({ patch: voice(30), as: as('b') });
+  m.sync(50);
+  m.sync(200);
+  expect(tried).toBe(true);
+  expect(pages(memory, 'voice', a.id)).toHaveLength(1);
+  expect(pages(memory, 'voice', b.id)).toHaveLength(1);
+  expect(m.now).toBe(200);
+});
+
+it('pages retired voices whose same-time frames expire under a paused clock', () => {
+  const store = memoryStore();
+  const m = archive(store, () => ({ patch: voice() }));
+  m.sync(0);
+  m.rate = 0;
+  const h = m.cue({ patch: voice(), as: as('paused') });
+  m.probe('a');
+  h.fade({ over: 0 });
+  for (let t = 1; t <= 360; t++) m.sync(t);
+  expect(m.now).toBe(0);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+});

@@ -201,3 +201,23 @@ it('releases canceled future cues from the heap when they form most of it', () =
   expect(kept.state).toBe('live');
   m.close();
 });
+
+it('returns the failed visit and the unvisited voices to the queue', () => {
+  let reads = 0;
+  let check = false;
+  const m = mix<Row, Pose>(K, {
+    reduce: () => {
+      if (check && ++reads === 2) throw new Error('cannot read reduce');
+      return false;
+    },
+  });
+  m.sync(0);
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  const a = m.cue({ patch: p });
+  const b = m.cue({ patch: p });
+  check = true;
+  expect(() => m.sync(100)).toThrow('cannot read reduce');
+  check = false;
+  m.sync(120);
+  expect([a.state, b.state]).toEqual(['done', 'done']);
+});

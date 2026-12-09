@@ -2,9 +2,10 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { part as fadePart } from '../../../src/engine/voice/fade.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { FadeOptions } from '../../../src/types/voice.js';
-import { glide, spring } from '../../../src/values/motion/motion.js';
+import { glide, motionOf, spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Part {
@@ -335,4 +336,85 @@ it('refuses deadlines outside fades at rest and timing options on subject fades'
   expect(h.state).toBe('live');
   expect(() => h.fade({ at: 'rest', deadline: 100 })).not.toThrow();
   m.close();
+});
+
+it('keeps stateless readback available after a no-op rise', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  m.sync(0);
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(100);
+  expect(m.project(50).probe(a).x).toBe(1);
+  h.rise();
+  expect(m.project(50).probe(a).x).toBe(1);
+});
+
+it('remembers that the last subject left a rest fade before the next frame', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape }, lanes: false });
+  const a = part();
+  m.sync(0);
+  const h = m.cue({ patch: one(), loop: true });
+  m.probe(a);
+  m.sync(20);
+  h.fade({ at: 'rest' });
+  h.fade({ subject: a, over: 0 });
+  m.sync(40);
+  expect(h.state).toBe('done');
+  m.seek(20);
+  expect(h.state).toBe('fading');
+  m.sync(60);
+  expect(h.state).toBe('done');
+});
+
+it('leaves an unfinished child pending when rising at its backward start boundary', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({ patch: one(), owner, start: 100 });
+  h.fade({ over: 1000 });
+  owner.seek(200);
+  owner.rate = -1;
+  m.sync(100);
+  h.rise();
+  expect(h.state).toBe('pending');
+});
+
+it('does not release a real run when a projected part and a motion both have no owner', () => {
+  const m = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+  const a = part();
+  const p = spring<Part, Pose>('x', { from: 0, to: 5 });
+  m.sync(0);
+  const h = m.cue({ patch: p });
+  m.probe(a);
+  const motion = motionOf<Part>(p);
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  if (motion === undefined || v === null) throw new Error('no motion voice');
+  const copy = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+  copy.projecting = true;
+  motion.owner = null;
+  fadePart(
+    copy,
+    v.copy(() => undefined),
+    a,
+    0,
+  );
+  expect(motion.known(a)).toBeDefined();
+});
+
+it.each(['ramp', 'rest'] as const)('starts a sleeping cue already fading at wake (%s)', (kind) => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  let value = 1;
+  const p = patch<Part, Pose>(0, () => ({ x: value }), { writes: ['x'] });
+  const h = m.cue({ patch: p, loop: true });
+  h.fade(kind === 'rest' ? { at: 'rest', over: 200 } : { over: 200 });
+  m.sync(300);
+  expect(m.probe(a).x).toBe(1);
+  value = 0;
+  m.sync(520);
+  m.probe(a);
+  m.sync(740);
+  expect(h.state).toBe('done');
 });

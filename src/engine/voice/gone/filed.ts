@@ -26,6 +26,8 @@ export class Group<V> {
    * How many subjects have the group listed under them.
    */
   filed = 0;
+  /** How many listings remain after this dead group enters the sweep. */
+  remaining = 0;
   /** The subjects a long group has actually been listed under. */
   sparse: unknown[] | null = null;
   /** How far down `list` the sweep has taken a dead group off; -1 before it begins. */
@@ -44,7 +46,7 @@ export class Group<V> {
 const WIDE = 1024;
 /** The most groups naming as many subjects a voice is compared with before it starts its own. */
 const TRIED = 4;
-/** The fewest subjects a sync's sweep looks at while any dead group is still listed. */
+/** The minimum entry budget of a sync's sweep. */
 const FLOOR = 4096;
 /** The share of the subjects dead groups are still listed under that a sync's sweep looks at, at least. */
 const SHARE = 1 / 256;
@@ -160,7 +162,8 @@ export class Filed<I, V extends Filer<I>> {
       g.at = 0;
     }
     this.dead.push(g);
-    this.pending += g.filed;
+    g.remaining = g.filed;
+    this.pending += g.remaining;
   }
 
   /**
@@ -171,23 +174,49 @@ export class Filed<I, V extends Filer<I>> {
     const dead = this.dead;
     if (dead.length === 0) return;
     let budget = Math.max(FLOOR, Math.ceil(this.pending * SHARE));
-    while (dead.length > 0 && budget > 0) {
-      const g = dead[0] as Group<V>;
+    let done = 0;
+    while (done < dead.length && budget > 0) {
+      const g = dead[done] as Group<V>;
       if (g.at < 0) {
         g.at = 0;
         this.ungroup(g);
       }
       const list = (g.sparse ?? g.list) as readonly I[];
-      const end = Math.min(g.filed, g.at + budget);
-      this.off(list, g, g.at, end);
-      budget -= end - g.at;
-      this.pending -= end - g.at;
-      g.at = end;
-      if (end < g.filed) break;
-      dead.shift();
+      while (g.remaining > 0 && g.at < list.length && budget > 0)
+        budget -= this.sweepSubject(list[g.at++] as I);
+      if (g.remaining > 0) break;
+      done++;
       g.sparse = null;
       this.wide--;
     }
+    if (done > 0) dead.splice(0, done);
+  }
+
+  /** Compacts overlapping dead groups at once and credits each listing removed. */
+  private sweepSubject(subject: I): number {
+    const raw = this.lists.get(subject);
+    if (raw === undefined || raw.length === 0) return 1;
+    const size = raw.length;
+    let kept = 0;
+    for (let i = 0; i < size; i++) {
+      const entry = raw[i] as V | Group<V>;
+      if (!(entry instanceof Group) || entry.voices.length > 0) {
+        raw[kept++] = entry;
+        continue;
+      }
+      if (entry.at < 0) {
+        entry.at = 0;
+        this.ungroup(entry);
+      }
+      entry.remaining--;
+      this.pending--;
+    }
+    raw.length = kept;
+    if (kept === 0) {
+      emptied(this.lists, subject);
+      if (typeof subject !== 'object' || subject === null) this.seen.delete(subject);
+    }
+    return size;
   }
 
   /** Lets every voice in a group go of it, as the index is set aside for a new one. */

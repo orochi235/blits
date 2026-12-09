@@ -21,7 +21,7 @@ import { retireTap } from '../../mix/debug/tap.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { waits } from '../../mix/move.js';
+import { forgetGone, waits } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { expireReleased } from '../../voice/gone/lives.js';
@@ -488,7 +488,19 @@ export class Transport implements TransportApi {
       if (!this.idleHeldFrame(now)) this.tick(now);
       const moved = now !== this.now;
       // A sync at the host time it stood at lands what was asked for since, as the next would.
-      moveEach(this.members, now, (m) => moved || ((lands || !later) && waits(m)));
+      moveEach(this.members, now, (m) => {
+        const advances = moved || ((lands || !later) && waits(m));
+        if (!advances && still && this.history !== undefined && m.gone.length > 0) {
+          // The held frame aged out older frames even though this mix's pose did not move.
+          m.readDepth++;
+          try {
+            forgetGone(m);
+          } finally {
+            m.endRead();
+          }
+        }
+        return advances;
+      });
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }
