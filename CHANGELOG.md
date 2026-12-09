@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Placing or moving subjects refreshes spatial finder results and blend weights while the clock is paused or between syncs.
+
 - Paused mixes without history discard announcements when their host-time booking window expires.
 
 - Voices anchored to a mark announced before the clock starts now begin on the first sync.

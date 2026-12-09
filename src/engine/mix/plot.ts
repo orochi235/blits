@@ -44,7 +44,6 @@ export function plot<I, O>(
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
-  this.frame = nextFrame();
   this.moved();
 }
 
@@ -54,7 +53,11 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   this.attached();
   const places = placesOf(this);
   if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
-  return places.place(subject);
+  const existing = places.at.get(subject);
+  if (existing !== undefined) return existing;
+  const i = places.place(subject);
+  changed(this);
+  return i;
 }
 
 /**
@@ -74,8 +77,7 @@ export function moved<I, O>(this: Mixer<I, O>): void {
   refuseInRead(this, 'report a move');
   this.attached();
   if (this.places !== null) this.places.dirty = true;
-  this.lanes?.refill();
-  this.stir();
+  changed(this);
 }
 
 /**
@@ -95,6 +97,11 @@ export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0
       `blits: put's subject is at index ${i}, past the positions plot was given: plot again with room for it`,
     );
   places.put(i, x, y, z);
-  this.lanes?.refill();
-  this.stir();
+  changed(this);
+}
+
+function changed<I, O>(mix: Mixer<I, O>): void {
+  mix.frame = nextFrame();
+  mix.lanes?.refill();
+  mix.stir();
 }

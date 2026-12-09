@@ -138,3 +138,26 @@ describe('a within finder', () => {
     });
   }
 });
+
+it('reads a newly placed subject through a finder while the mix is paused', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const slots = [m.place(a)];
+  m.cue({
+    patch: glowPatch(),
+    loop: true,
+    within: {
+      find(out) {
+        out.set(slots);
+        return slots.length;
+      },
+    },
+  });
+  m.rate = 0;
+  m.sync(0);
+  expect(m.probe(a).gain).toBe(1.5);
+  slots.push(m.place(b));
+  m.sync(100);
+  expect(m.probe(b).gain).toBe(1.5);
+});
