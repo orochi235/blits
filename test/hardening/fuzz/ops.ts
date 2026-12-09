@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { kit, last, max, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import type { Handle, Mix, Patch, Signal, VoiceSpec } from '../../../src/types.js';
+import type { Handle, Mix, OwnerHandle, Patch, Signal, VoiceSpec } from '../../../src/types.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -101,7 +101,7 @@ export function play(
   const sparse = r.pick([1, 0.8, 0.3, 0.1, 0.03]);
   const handles: (Handle<Part> | undefined)[] = [];
   const movers: { h: Handle<Part>; p: Moving }[] = [];
-  const owners: Handle<Part>[] = [];
+  const owners: OwnerHandle<Part>[] = [];
   const levels: ReturnType<typeof level<Part>>[] = [];
   const out: string[] = [];
   const errs: string[] = [];
