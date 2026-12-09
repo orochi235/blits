@@ -159,7 +159,10 @@ describe('trace of a wave', () => {
       h.ramp(1.5, 200);
       m.sync(60);
       const ramped = m.trace(60, 1000, { bends: true }).of(a, 'x');
-      expect(ramped.exact).toBe(true);
+      expect(
+        ramped.exact,
+        JSON.stringify(ramped.at.map((t, i) => [t, ramped.value[i], m.project(t).probe(a).x])),
+      ).toBe(true);
       matches(m, ramped, a, 'x');
     },
   );
