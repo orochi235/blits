@@ -328,6 +328,11 @@ export interface LastOptions<V> {
   lerp?: (a: V, b: V, u: number) => V;
 }
 
+declare const replacement: unique symbol;
+
+/** A replacement channel returned by `last`. Its type does not declare a stored vector width. */
+export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+
 /**
  * A channel for a value with no arithmetic, such as a string or a choice: of the voices writing
  * it, the last cued wins. With no rest to fade toward, a weight can only switch a voice's value on
@@ -338,9 +343,6 @@ export interface LastOptions<V> {
  *
  * @category channel
  */
-declare const replacement: unique symbol;
-export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
-
 export function last<V>(opts?: LastOptions<V>): Replacement<V>;
 export function last<V>(opts?: LastOptions<V>): Channel<V> {
   if (opts?.lerp !== undefined) return { kind: undefined, merge: (_a, b) => b, lerp: opts.lerp };
