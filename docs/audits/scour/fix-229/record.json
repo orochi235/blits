@@ -1,0 +1,206 @@
+{
+ "run": 229,
+ "area": "core.fold.contribution",
+ "commit": "913c715b01a17f6383aea3dc675b4b7ebdc43c4d",
+ "on": "main",
+ "ledgerCommit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:03:07.030Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "913c715b01a17f6383aea3dc675b4b7ebdc43c4d",
+   "defects": [
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/weigh.ts",
+      "src/engine/subject/subject.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/engine/subject/subject.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/patch.ts",
+      "src/engine/fold/contribution.ts",
+      "src/engine/lanes/pull/trail.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/engine/time/origin.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/pull.ts",
+      "src/engine/lanes/pull/trail.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/weigh.ts",
+      "src/engine/subject/subject.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/probe.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D28",
+     "verdict": "not fixed",
+     "line": "[D28] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D20",
+     "verdict": "not fixed",
+     "line": "[D20] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 34001767e3 (guided)",
+     "sha": "34001767e3"
+    },
+    {
+     "id": "D30",
+     "verdict": "not fixed",
+     "line": "[D30] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D23",
+     "verdict": "not fixed",
+     "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 52,
+   "branch": "scour229-core.fold.contribution-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "d9565c765b198df155c70f070945935da44eed22"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.3224,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-09T19:12:12.627Z",
+ "relanded": "2026-12-09T19:14:26.588Z"
+}
