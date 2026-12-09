@@ -490,7 +490,9 @@ test('a dozing spring previews a set on the GPU before the wake sync', async (de
   m.probe(c);
   side.channel('x');
   await side.ready;
-  if (side.channel('x') === null || !m.inert) throw new Error('expected a sleeping spring');
+  if (side.channel('x') === null) throw new Error('expected the first GPU fold');
+  m.sync(32);
+  if (!m.inert) throw new Error('expected a sleeping spring');
   p.set(c, 9);
   const ch = side.channel('x');
   if (ch === null) throw new Error('expected a GPU preview');

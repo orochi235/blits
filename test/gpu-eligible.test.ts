@@ -255,6 +255,7 @@ describe('gpu eligibility', () => {
     const three = turns(3);
     expect(three.channels.has('h')).toBe(false);
     expect(three.reasons[0]?.why).toMatch(/mean direction/);
+    expect(three.reasons[0]?.channels).toEqual(['h']);
   });
 
   it('keeps a voice weighing axes apart on the CPU', () => {
