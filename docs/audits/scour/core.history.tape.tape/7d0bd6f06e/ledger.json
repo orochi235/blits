@@ -38,6 +38,39 @@
    "at": "2026-12-07T17:06:51.690Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4488734,
+   "minutes": 2.5140333333333333,
+   "at": "2026-12-09T02:42:26.257Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5097246,
+   "minutes": 2.590883333333333,
+   "at": "2026-12-09T02:45:02.477Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3510018,
+   "minutes": 2.22065,
+   "at": "2026-12-09T02:47:16.339Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -269,11 +302,13 @@
    "cause": "recipient membership is sampled after running host callbacks",
    "confidence": "sure",
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
    },
    "carried": {
@@ -290,7 +325,10 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ]
   },
   {
    "id": "D9",
@@ -348,7 +386,9 @@
    "fix": [
     "src/engine/history/tape/tape.ts",
     "src/engine/voice/cue.ts",
-    "src/engine/time/transport/transport.ts"
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/laws/changes.ts"
    ],
    "size": "design",
    "cause": "replay omits implicit cue start timing",
@@ -357,13 +397,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -503,6 +545,202 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Unsubscribing one of two registrations of the same seek listener moves the surviving registration to a different place in dispatch order",
+   "where": "src/engine/history/tape/onseek.ts:17 (listen)",
+   "severity": "low",
+   "scenario": "Register seek listeners in the order A, B, A using the same function for both A registrations. Unsubscribe the last registration and seek. The surviving listeners run B, A instead of A, B. If B seeks again, the surviving first A misses the original seek entirely.",
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "function",
+   "cause": "removal by callback identity instead of registration identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A grouped drop after a seek back uses stagger history recorded on the future that the seek discarded",
+   "where": "src/engine/history/tape/onseek.ts:67 (call)",
+   "severity": "medium",
+   "scenario": "Drop and probe a subject again on a staggered voice, then seek back before the drop. Change the data its stagger callback reads and group a new drop followed by a probe in Mix.call. The nested drop's forkStaggers is suppressed by calling, so the departure and probe consume the old future's journal entries before the outer call forks the tape. The probe uses the superseded delay instead of asking for the new one.",
+   "fix": [
+    "src/engine/history/tape/onseek.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "stagger journal fork runs after the grouped mutation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Grouped changes replay with the read phase from the end of the callback, not the phase each change was made at",
+   "where": "src/engine/history/tape/tape.ts:121 (record)",
+   "severity": "medium",
+   "scenario": "After a sync and before the first read, use Mix.call to cue a voice and then probe its output in the same callback. The original cue is early and shows in that frame. The callback finishes with the mix marked read, so the tape stamps the group as late and forces that phase on its cue during replay. A historical projection of the replayed frame can omit the cue even though the replayed probe saw it.",
+   "fix": [
+    "src/engine/history/tape/onseek.ts",
+    "src/engine/history/seek/cut.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "one post-callback read phase overrides the phase of every grouped mutation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A rebase made inside a grouped call replays one sync later than it happened",
+   "where": "src/engine/history/tape/onseek.ts:103 (recordCall)",
+   "severity": "medium",
+   "scenario": "On a taped mix, sync at 100, call Mix.call with a callback that invokes mix.rebase(), and sync at 200. The live sync at 200 leaves the mix clock at 100. After seeking to before the grouped call, let playback cross the same recorded interval with one sync. That sync decides whether to rebase before replay invokes the callback. It advances through the gap, and the following sync inherits the pending rebase instead.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay schedules a next-sync flag after the current sync has consumed it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Host timestamps on a new branch that match ones on the saved branch overwrite the saved branch's replay times",
+   "where": "src/engine/history/tape/tape.ts:154 (record)",
+   "severity": "medium",
+   "scenario": "Sync at 0 and 100, set rate to 1 inside Mix.call, then sync at 200 and cue a voice. Seek back to 0, sync at 300, set rate to 2 inside Mix.call, then sync at 400 and cue again. The seek adjusts the host offset, so the second run records the two calls at the same tape timestamps as the first, but its cue is at mix time 300 instead of 200. Seek back to 0 and pick the saved branch. Seeking forward to 200 skips the old cue because its stamp now says 300.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "the stamp lookup key has no identity that distinguishes sibling entries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Forking the tape deletes stagger answers that the saved branch still needs, so replaying the saved branch loses them",
+   "where": "src/engine/history/tape/tape.ts:94 (forkStaggers)",
+   "severity": "medium",
+   "scenario": "Meet a subject before 40 ms, drop it at 100 ms, and meet it again with a stagger delay of 20. Seek back to 40 ms and cue an unrelated voice to create a branch. Seek to the fork, switch to the original branch, and play past its drop. On the next meeting, a stagger callback now returning 40 supplies a different delay because the unrelated cue discarded the original branch's departure and answer. Picking the saved future should recover its original delay of 20.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "stagger journals discard the previous future when the tape saves it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A relative seek made inside Mix.call replays from the seek's destination instead of its origin",
+   "where": "src/engine/history/tape/onseek.ts:69 (call)",
+   "severity": "medium",
+   "scenario": "Sync a history-backed mix to 100, then call mix.call('skip', () => mix.seek(mix.now + 50)). The first callback starts at 100 and lands at 150. The callback's entry is stamped after the seek at 150, and its inner jump is suppressed by calling. After seeking back before 100 and replaying to 150, replay begins the entry's frame at 150 and invokes the callback there. It now requests 200 and can also emit another onSeek notification during replay. A recorded callback must start from the clock state it originally saw, or this call order must be refused.",
+   "size": "design",
+   "cause": "callback frame captured after reentrant seek",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Replaying two sync frames recorded at the same host time creates an extra frame",
+   "where": "src/engine/history/tape/tape.ts:290 (replay)",
+   "severity": "low",
+   "scenario": "With history enabled, sync at host time 100 and make a recorded call. Sync again at the same timestamp and make a second recorded call in the new frame. After seeking back before both, sync so the playback clock reaches their shared host time. Replay begins the first frame at 100, treats the second frame's equal timestamp as off the recorded run, and begins it at 100 plus a held step. Neither entry was a jump or rebase, so lag stays zero. The caller sees a last replay time greater than its target, begins another frame at 100, and leaves the public frame sequence and history with an extra frame compared with the recorded run.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "a repeated recorded host timestamp adds an unaccounted held step",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -510,5 +748,15 @@
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
   "occasions": []
  },
- "lines": 403
+ "lines": 403,
+ "reviewAt": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+ "fixMoves": [
+  {
+   "run": 111,
+   "after": 3,
+   "from": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "to": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+   "changed": true
+  }
+ ]
 }
