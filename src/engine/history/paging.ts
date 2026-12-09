@@ -40,7 +40,13 @@ export class Pager {
   /** The latest numbered frame paged, including one at the time memory still reaches. */
   frame: { at: number; seq: number } | null = null;
   /** Collects writes that an asynchronous store snapshot might miss. */
-  readonly pending = new Set<{ records: Paged[]; through: number; t: number; seq?: number; canceled: boolean }>();
+  readonly pending = new Set<{
+    records: Paged[];
+    through: number;
+    t: number;
+    seq?: number;
+    canceled: boolean;
+  }>();
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
@@ -196,7 +202,10 @@ function pageValue<E>(
 
 /** Keeps distinct subject lives that share a store key. */
 export class PagedLives {
-  private readonly records = new Map<string, { first: Paged; lives: { at: number; data: unknown }[] }>();
+  private readonly records = new Map<
+    string,
+    { first: Paged; lives: { at: number; data: unknown }[] }
+  >();
 
   readonly add = (r: Paged): void => {
     const key = JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]);
@@ -287,9 +296,14 @@ export function pageTransport(transport: Transport): void {
         marked.push(saved);
         kept.push(saved);
       } else {
-        gap = gap === null
-          ? { from: a.at, to: a.at, time: t }
-          : { from: Math.min(gap.from, a.at), to: Math.max(gap.to, a.at), time: Math.min(gap.time, t) };
+        gap =
+          gap === null
+            ? { from: a.at, to: a.at, time: t }
+            : {
+                from: Math.min(gap.from, a.at),
+                to: Math.max(gap.to, a.at),
+                time: Math.min(gap.time, t),
+              };
       }
     }
   }
@@ -316,7 +330,10 @@ export function pageTransport(transport: Transport): void {
 }
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
-export async function prepare(transport: Transport, to: number | { readonly frame: number }): Promise<void> {
+export async function prepare(
+  transport: Transport,
+  to: number | { readonly frame: number },
+): Promise<void> {
   const seq = typeof to === 'number' ? undefined : to.frame;
   if (typeof to !== 'number' && (!Number.isInteger(to.frame) || to.frame < 1))
     throw new RangeError(`blits: a frame is a number \`seq\` read, not ${to.frame}`);
@@ -326,7 +343,13 @@ export async function prepare(transport: Transport, to: number | { readonly fram
   const pager = transport.pager;
   if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
     return;
-  const pending = { records: [] as Paged[], through: Number.POSITIVE_INFINITY, t, seq, canceled: false };
+  const pending = {
+    records: [] as Paged[],
+    through: Number.POSITIVE_INFINITY,
+    t,
+    seq,
+    canceled: false,
+  };
   pager.pending.add(pending);
   try {
     const records = await pager.store.load(t);
@@ -335,7 +358,10 @@ export async function prepare(transport: Transport, to: number | { readonly fram
     pager.loaded = {
       t,
       now: transport.now,
-      records: merged(records.filter((r) => r.seq <= pending.through), pending.records),
+      records: merged(
+        records.filter((r) => r.seq <= pending.through),
+        pending.records,
+      ),
     };
   } finally {
     pager.pending.delete(pending);

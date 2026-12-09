@@ -10,7 +10,16 @@ import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { GONE, HistoryMiss, type Keys, lifeData, objectPage, type Pager, pagedLives, pageOrder } from './paging.js';
+import {
+  GONE,
+  HistoryMiss,
+  type Keys,
+  lifeData,
+  objectPage,
+  type Pager,
+  pagedLives,
+  pageOrder,
+} from './paging.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -229,7 +238,9 @@ function stageMix(mix: Member, records: readonly Paged[]): () => void {
     for (const r of [...left, ...list.filter((r) => r.stream === 'snap')]) {
       if (keys.subject(r.subject, objectPage(r)) === GONE) continue;
       const data = lifeData(r).data;
-      const held = (r.stream === 'left' ? (data as [PackedRecord | null])[0] : data) as PackedRecord | null;
+      const held = (
+        r.stream === 'left' ? (data as [PackedRecord | null])[0] : data
+      ) as PackedRecord | null;
       if (held !== null) packed.set(r, unpackHeld(voice, held));
     }
     staged.push(() => unpageVoice(mix, voice, list, left, keys, packed));
@@ -358,8 +369,16 @@ function unpageVoice(
   const motion = voice.motion;
   if (motion === undefined) return;
   for (const r of of('released'))
-    motion.reclaim(keys.subject(r.subject), r.at, r.seq, lifeData(r).data as Run, mix.owner, voice.id);
-  for (const [key, list] of bySubject(of('stretch'))) motion.restretch(keys.subject(key), list.map(lifeData));
+    motion.reclaim(
+      keys.subject(r.subject),
+      r.at,
+      r.seq,
+      lifeData(r).data as Run,
+      mix.owner,
+      voice.id,
+    );
+  for (const [key, list] of bySubject(of('stretch')))
+    motion.restretch(keys.subject(key), list.map(lifeData));
 }
 
 /**

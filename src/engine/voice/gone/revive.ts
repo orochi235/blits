@@ -2,7 +2,14 @@ import type { Described, OffLane, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
-import { GONE, isObjectSubject, type Key, type Keys, PagedLives, pageOut } from '../../history/paging.js';
+import {
+  GONE,
+  isObjectSubject,
+  type Key,
+  type Keys,
+  PagedLives,
+  pageOut,
+} from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
@@ -298,7 +305,11 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
 }
 
 /** A voice a history store paged out, rebuilt from its descriptor and put back as it left. */
-export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice): {
+export function reviveVoice<I, O>(
+  mix: Mixer<I, O>,
+  id: number,
+  d: PackedVoice,
+): {
   voice: Voice<I, O>;
   install: () => void;
 } {
