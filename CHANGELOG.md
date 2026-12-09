@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks create a short-history run only for scenes that provide a size measurement.
+
 - Driver parity checks put the driver behind a second named mix on the shared transport.
 
 - Driver checks call the driver’s optional teardown after closing its mix.

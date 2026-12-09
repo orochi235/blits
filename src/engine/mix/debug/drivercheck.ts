@@ -197,6 +197,7 @@ function checks(scene: DriverScene): string[] {
   const half = Math.floor(frames / 2);
 
   let want: Baseline;
+  let checksSize: boolean;
   // History keeps frames for its span of host time, which the seeks back and on stretch past the
   // span a run plays.
   let ms = Math.max(HISTORY, 4 * frames * FRAME);
@@ -213,6 +214,7 @@ function checks(scene: DriverScene): string[] {
       want = new Baseline();
       for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
     }
+    checksSize = alone.r.size !== undefined;
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
@@ -311,6 +313,7 @@ function checks(scene: DriverScene): string[] {
 
   if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
 
+  if (!checksSize) return problems;
   try {
     // A second of history, so what is kept for history's reach stops growing within the run; the
     // first count is taken past three of them in mix time, however few frames the scene asks for

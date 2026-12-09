@@ -329,6 +329,20 @@ describe('checkDriver', () => {
     expect(checkDriver({ ...doubled, frames: 2400 })).toEqual([]);
   });
 
+  it('only makes a short-history run when the driver gives a size check', () => {
+    expect(
+      checkDriver({
+        tape,
+        frames: 4,
+        restores: true,
+        make(opts) {
+          if (opts.history.ms < 2000) throw new Error('needs more history');
+          return { mix: mixFor(opts), frame() {}, output: () => null };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('counts what a short run keeps once history has filled', () => {
     expect(
       checkDriver({
