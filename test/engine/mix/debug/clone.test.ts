@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { arrayCopy, clone, copy } from '../../../../src/engine/mix/debug/clone.js';
+import { arrayCopy, clone, copy, copySample } from '../../../../src/engine/mix/debug/clone.js';
 import { copyPose } from '../../../../src/engine/mix/debug/frame.js';
 
 describe('clone copies what structuredClone copies', () => {
@@ -260,4 +260,35 @@ describe('copy and arrayCopy', () => {
       expect([c.getUint8(0), c.getUint8(1)]).toEqual([2, 3]);
     }
   });
+});
+
+it('copies writable rest data while preserving its callable and symbol values', () => {
+  const tag = Symbol('point');
+  const rest = { points: [0], format: String, tag };
+  const copied = copy(rest) as typeof rest;
+  copied.points.push(1);
+  expect(rest.points).toEqual([0]);
+  expect(copied.format).toBe(String);
+  expect(copied.tag).toBe(tag);
+  expect(copy([{ format: String }])).toEqual([{ format: String }]);
+});
+
+it('copies enumerable properties from a scalar array sampled at a boundary', () => {
+  const sample = Object.assign([1, 2, 3], { tag: 'x' });
+  expect(copySample(sample)).toEqual(sample);
+  expect((copySample(sample) as typeof sample).tag).toBe('x');
+});
+
+it('copies shared memory once across nested views in a kept sample', () => {
+  const buffer = new SharedArrayBuffer(3);
+  const bytes = new Uint8Array(buffer, 1, 2);
+  bytes.set([5, 6]);
+  const original = { bytes, nested: { buffer, view: new DataView(buffer, 1, 2) } };
+  const sample = copySample(original) as typeof original;
+  bytes[0] = 7;
+  expect(sample.bytes[0]).toBe(5);
+  expect(sample.nested.view.getUint8(0)).toBe(5);
+  expect(sample.bytes.buffer).toBe(sample.nested.buffer);
+  expect(sample.nested.view.buffer).toBe(sample.nested.buffer);
+  expect(sample.nested.buffer).not.toBe(buffer);
 });
