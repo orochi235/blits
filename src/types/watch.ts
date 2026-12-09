@@ -162,10 +162,10 @@ export interface Probed<I, O> {
  */
 export interface Pulled<I> {
   subjects: I[];
-  /** Copies of the columns it wrote, by channel. */
-  columns: Record<string, Float64Array>;
+  /** Copies of the columns it wrote, by channel. A channel the host pulled no array for is absent. */
+  columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
-  axes?: Record<string, number>;
+  axes?: { [channel: string]: number | undefined };
 }
 
 /**

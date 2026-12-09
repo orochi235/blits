@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   number, an array for the rest, where either typechecked on any channel.
 - A watched frame's pull records only the part of each column the pull wrote, where it copied the
   whole array, so a reused buffer's tail from an earlier, longer pull showed as written.
+- `Pulled.columns` and `Pulled.axes` type a channel's entry as possibly undefined, since a pull
+  that named no array for a channel records none, whatever the consumer's compiler options.
 
 ## 1.9.0
 

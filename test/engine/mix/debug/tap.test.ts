@@ -318,3 +318,17 @@ it('records only the part of a reused column a pull wrote', () => {
   expect(frames[1]?.pulled[0]?.columns.x).toEqual(new Float64Array([20]));
   m.close();
 });
+
+it('leaves out a column the host pulled no array for, and types it as possibly absent', () => {
+  const m = mix<Part, { x: number; y: number }>(kit({ x: sum(), y: sum() }));
+  const frames: WatchedFrame<Part, { x: number; y: number }>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(0);
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(10);
+  const columns = frames[0]?.pulled[0]?.columns ?? {};
+  // @ts-expect-error: y may be absent.
+  const y: Float64Array = columns.y;
+  expect(y).toBeUndefined();
+  m.close();
+});
