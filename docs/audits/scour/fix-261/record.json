@@ -1,0 +1,94 @@
+{
+ "run": 261,
+ "area": "core.motion.laws.closed",
+ "commit": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+ "on": "main",
+ "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:08:00.748Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "defects": [
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/closed.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/closed.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/solve.ts",
+      "src/values/motion/laws/landing-bound.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    }
+   ],
+   "commits": 53,
+   "branch": "scour260-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "60dbb254598809ba6d7015971daaa3c33c49151e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.366833333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 260,
+   "area": "core.motion.motions"
+  },
+  {
+   "run": 261,
+   "area": "core.motion.laws.closed"
+  },
+  {
+   "run": 262,
+   "area": "core.motion.patch"
+  }
+ ],
+ "verifyRefused": "2026-12-09T20:19:42.568Z"
+}
