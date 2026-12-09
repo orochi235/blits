@@ -46,9 +46,8 @@ export function fadeVoice<I, O>(
   if (opts?.over !== undefined) rampTime(opts.over);
   if (!bySubject && voice.outSet) return;
   forkStaggers(mix);
-  if (bySubject) {
-    if (voice.state !== 'fading') fadeSubject(mix, voice, opts.subject as I, opts.over);
-  } else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
+  if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
+  else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
 }
 

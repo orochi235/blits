@@ -17,15 +17,18 @@ const one = () => patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
 const part = () => ({ value: 1 });
 
 describe('fades', () => {
-  it('ignores a subject fade while the whole voice is fading', () => {
+  it('lets a subject fade out while the whole voice is fading', () => {
     const m = mix<Part, Pose>(K);
     const a = part();
-    const h = m.cue({ patch: one(), loop: true });
+    const b = part();
+    const h = m.cue({ patch: one(), subjects: [a, b], loop: true });
     m.sync(0);
     h.fade({ over: 100 });
     h.fade({ subject: a, over: 0 });
     m.sync(50);
-    expect(m.probe(a).x).toBeCloseTo(0.5);
+    expect(m.probe(a).x).toBe(0);
+    expect(m.probe(b).x).toBeCloseTo(0.5);
+    m.close();
   });
 
   it('restores automatic scheduling after reversing a scheduled fade', () => {
