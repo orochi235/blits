@@ -23,6 +23,7 @@
   gap: 0.25rem;
   margin: 0;
   justify-items: center;
+  min-width: 0;
 }
 
 .live .rig figcaption {
@@ -31,7 +32,7 @@
 
 .live .rig-pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 0.75rem;
   width: 100%;
 }
@@ -179,4 +180,15 @@
 
 .live .rig-target {
   cursor: crosshair;
+}
+
+@media (forced-colors: active) {
+  .live .rig-row button[aria-pressed='true'] {
+    outline: 2px solid ButtonText;
+    outline-offset: -3px;
+  }
+
+  .live .mock {
+    forced-color-adjust: none;
+  }
 }

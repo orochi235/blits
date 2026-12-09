@@ -2,6 +2,7 @@
 import { transport } from '@msb235/blits';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demo } from './demo';
+import { fakeClock } from './test-clock';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -52,10 +53,36 @@ it('removes standalone history when an options object is reused on a transport',
   const stop = demo((d) => {
     const standalone = d.options('demo');
     expect(standalone.history).toBeDefined();
-    const shared = d.options('demo', { ...standalone, transport: clock });
+    const shared = d.options('right', { ...standalone, transport: clock });
+    expect(shared.name).toBe('right');
     expect(shared).not.toHaveProperty('history');
     expect(shared.transport).toBe(clock);
   })(root);
   expect(root.querySelector('.live-failed')).toBeNull();
   stop();
+});
+
+it('unwinds a failed first draw and leaves a notice until stopped', () => {
+  const undo = fakeClock();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const root = document.createElement('div');
+  const closed = vi.fn();
+  const draw = vi.fn(() => {
+    throw new Error('no canvas');
+  });
+  const stop = demo((d) => {
+    d.closes({ close: closed });
+    d.frame({ rebase() {} }, draw);
+  })(root);
+  try {
+    vi.advanceTimersByTime(80);
+    expect(draw).toHaveBeenCalledOnce();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledOnce();
+    expect(root.querySelector('[role=status]')?.textContent).toContain('no canvas');
+  } finally {
+    stop();
+    undo();
+  }
+  expect(root.dataset.failed).toBeUndefined();
 });

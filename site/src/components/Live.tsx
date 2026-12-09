@@ -92,7 +92,7 @@ export default function Live({ of }: { of: string }) {
     }
     setFailedFile('failed' in el.dataset ? of : null);
     const watch = new MutationObserver(() => {
-      if ('failed' in el.dataset) setFailedFile(of);
+      setFailedFile('failed' in el.dataset ? of : null);
     });
     watch.observe(el, { attributes: true, attributeFilter: ['data-failed'] });
     return () => {

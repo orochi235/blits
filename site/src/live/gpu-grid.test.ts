@@ -152,7 +152,7 @@ it('does not remount a GPU demo stopped while awaiting a device', async () => {
 });
 
 it('emits a valid default alias for non-WGSL channel names', async () => {
-  const { gpuGrid, layStack } = await import('./gpu-grid');
+  const { gpuGrid } = await import('./gpu-grid');
   const raw = fakeDevice().device;
   const module = vi.spyOn(raw, 'createShaderModule');
   const canvas = document.createElement('canvas');
@@ -165,7 +165,7 @@ it('emits a valid default alias for non-WGSL channel names', async () => {
     side: {} as GpuSide<number>,
     channels: [{ name: 'key-light', axes: 4 }],
     bases: [0],
-    body: layStack('key-light', 'shown'),
+    body: (layStack) => layStack('key-light', 'shown'),
     cpu: () => {},
   }).destroy();
   const code = module.mock.calls[0]?.[0].code;
@@ -179,4 +179,85 @@ it('reserves each cell’s full stride when scalar probes replace vector values'
   const out = new Float32Array([1, 2, 3, 4]);
   probed({ probe: (cell: number) => ({ v: cell }) }, [7, 9])([{ name: 'v', out }]);
   expect([...out]).toEqual([7, 0, 9, 0]);
+});
+
+it('ignores a ready callback delivered after its setup scope stopped', async () => {
+  const requestAdapter = vi.fn().mockResolvedValue(null);
+  vi.stubGlobal('navigator', { gpu: { requestAdapter } });
+  const { gpuDemo } = await import('./gpu-demo');
+  const start = vi.fn();
+  let later = () => {};
+  const stop = gpuDemo((_d, ready) => {
+    later = () => ready(start);
+  })(document.createElement('div'));
+  stop();
+  later();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(requestAdapter).not.toHaveBeenCalled();
+  expect(start).not.toHaveBeenCalled();
+});
+
+it('releases both failed GPU scopes and can recover when the device is lost', async () => {
+  const { device, lose } = fakeDevice();
+  vi.stubGlobal('navigator', {
+    gpu: {
+      requestAdapter: vi
+        .fn()
+        .mockResolvedValueOnce({ requestDevice: async () => device })
+        .mockResolvedValue(null),
+    },
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { gpuDemo } = await import('./gpu-demo');
+  const root = document.createElement('div');
+  const stopControls = vi.fn();
+  const stopRenderer = vi.fn();
+  const clicks = vi.fn();
+  let firstButton: HTMLButtonElement | undefined;
+  const stop = gpuDemo((d, ready) => {
+    const button = root.appendChild(document.createElement('button'));
+    firstButton ??= button;
+    d.on(button, 'click', clicks);
+    d.stops(() => {
+      stopControls();
+      button.remove();
+    });
+    ready((on, renderer) => {
+      renderer.stops(stopRenderer);
+      if (on !== null) throw new Error('no GPU context');
+      button.textContent = 'Recovered';
+    });
+  })(root);
+  try {
+    await vi.waitFor(() => expect(root.textContent).toContain('no GPU context'));
+    expect(stopControls).toHaveBeenCalledOnce();
+    expect(stopRenderer).toHaveBeenCalledOnce();
+    firstButton?.click();
+    expect(clicks).not.toHaveBeenCalled();
+    lose();
+    await vi.waitFor(() => expect(root.textContent).toBe('Recovered'));
+    expect(root.dataset.failed).toBeUndefined();
+  } finally {
+    stop();
+  }
+});
+
+it('rejects a stack shader name not declared by the grid', async () => {
+  const { gpuGrid } = await import('./gpu-grid');
+  const canvas = document.createElement('canvas');
+  const context = vi.spyOn(canvas, 'getContext');
+  expect(() =>
+    gpuGrid({
+      canvas,
+      cols: 1,
+      rows: 1,
+      device: fakeDevice().device,
+      side: {} as GpuSide<number>,
+      channels: [{ name: 'tint', as: 'left', axes: 4 }],
+      bases: [0],
+      body: (layStack) => layStack('tint', 'shown'),
+      cpu: () => {},
+    }),
+  ).toThrow('no grid channel has alias tint');
+  expect(context).not.toHaveBeenCalled();
 });

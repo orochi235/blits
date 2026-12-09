@@ -15,9 +15,8 @@ import {
   vividLight,
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
-import { failDemo } from '../failure';
 import { gpuDemo } from '../gpu-demo';
-import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
+import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 
@@ -167,10 +166,8 @@ export default gpuDemo((d, ready) => {
 
   function start(device: GpuDevice | null, d: Demo): void {
     const ctx = device === null ? el.getContext('2d') : null;
-    if (device === null && ctx === null) {
-      d.stops(failDemo(d.root, 'the browser could not provide a canvas context.'));
-      return;
-    }
+    if (device === null && ctx === null)
+      throw new Error('the browser could not provide a canvas context.');
     let grid: Grid | undefined;
     // With the GPU, it folds the level and lays it over the map; the grid holds the map's colors,
     // so a new map or a new mix makes it again.
@@ -186,7 +183,7 @@ export default gpuDemo((d, ready) => {
         side: gpuOf(m),
         channels: [{ name: 'w', axes: 18 }],
         bases: cells.map((c) => c.base),
-        body: layStack('w', 'shown'),
+        body: (layStack) => layStack('w', 'shown'),
         cpu: probed(m, cells),
       });
     };

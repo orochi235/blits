@@ -15,7 +15,7 @@ import {
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
-import { gpuGrid, layStack, probed } from '../gpu-grid';
+import { type GridBody, gpuGrid, probed } from '../gpu-grid';
 import { playPause } from '../play';
 
 interface Cell {
@@ -188,7 +188,7 @@ export default gpuDemo((d, ready) => {
     if (device !== null) {
       // The GPU folds both channels for every cell, and lays them over the scene for each view.
       gpuOf(m).subjects(CELLS, () => ({}));
-      const grid = (el: HTMLCanvasElement, body: string) =>
+      const grid = (el: HTMLCanvasElement, body: GridBody) =>
         gpuGrid({
           canvas: el,
           cols: COLS,
@@ -204,20 +204,22 @@ export default gpuDemo((d, ready) => {
           cpu: probed(m, CELLS),
         });
       const lit = grid(lightOnly.el, 'shown = blits_over_free(c4_cast(i), under);');
+      d.stops(() => lit.destroy());
       const both = grid(
         corrected.el,
-        `shown = blits_over_free(c4_cast(i), under); ${layStack('fix', 'shown')}`,
+        (layStack) => `shown = blits_over_free(c4_cast(i), under); ${layStack('fix', 'shown')}`,
       );
       draw = () => {
         lit.draw();
         both.draw();
       };
-      free = () => {
-        lit.destroy();
-        both.destroy();
-      };
+      free = () => both.destroy();
     } else {
-      const ctxOf = (el: HTMLCanvasElement) => el.getContext('2d') as CanvasRenderingContext2D;
+      const ctxOf = (el: HTMLCanvasElement) => {
+        const ctx = el.getContext('2d');
+        if (ctx === null) throw new Error('the browser could not provide a canvas context.');
+        return ctx;
+      };
       const a = { ctx: ctxOf(lightOnly.el), image: new ImageData(COLS, ROWS) };
       const b = { ctx: ctxOf(corrected.el), image: new ImageData(COLS, ROWS) };
       draw = () => {

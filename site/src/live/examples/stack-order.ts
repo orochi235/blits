@@ -30,7 +30,7 @@ import {
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
-import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
+import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { playPause } from '../play';
 
@@ -301,17 +301,24 @@ export default gpuDemo((d, ready) => {
         channels: [{ name: 'c', axes: mode in COMMUTING ? 4 : 18 }],
         bases: CELLS.map((c) => c.base),
         body:
-          mode in COMMUTING ? 'shown = blits_over_free(c4_c(i), under);' : layStack('c', 'shown'),
+          mode in COMMUTING
+            ? 'shown = blits_over_free(c4_c(i), under);'
+            : (layStack) => layStack('c', 'shown'),
         cpu: probed(m, CELLS),
       });
     const ctxs = device === null ? [ctxOf(fixed), ctxOf(yours)] : [];
     const diffCtx = device === null ? ctxOf(diff) : null;
     // On the GPU, the third view lays both mixes over the ramp and marks where they differ, as
     // `differing` does on the CPU.
-    const lay = (mode: Mode, name: string, v: string) =>
+    const lay = (
+      layStack: (alias: string, color: string) => string,
+      mode: Mode,
+      alias: string,
+      v: string,
+    ) =>
       mode in COMMUTING
-        ? `${v} = blits_over_free(c4_${name}(i), under);`
-        : `${v} = under; ${layStack(name, v)}`;
+        ? `${v} = blits_over_free(c4_${alias}(i), under);`
+        : `${v} = under; ${layStack(alias, v)}`;
     const diffFor = ({ mode, left, right }: Pair, gpuDev: GpuDevice) =>
       gpuGrid({
         canvas: diff.el,
@@ -330,7 +337,9 @@ export default gpuDemo((d, ready) => {
           },
         ],
         bases: CELLS.map((c) => c.base),
-        body: `var a = under; var b = under; ${lay(mode, 'l', 'a')} ${lay(mode, 'r', 'b')}
+        body: (
+          layStack,
+        ) => `var a = under; var b = under; ${lay(layStack, mode, 'l', 'a')} ${lay(layStack, mode, 'r', 'b')}
   let ea = round(blits_encode(a) * 255.0);
   let eb = round(blits_encode(b) * 255.0);
   if (any(abs(ea - eb) > vec3f(2.0))) { shown = blits_decode(vec3f(236.0, 64.0, 122.0) / 255.0); }

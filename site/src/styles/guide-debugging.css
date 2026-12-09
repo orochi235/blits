@@ -27,9 +27,23 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+@media (prefers-color-scheme: dark) {
+  .live .debug-lamp {
+    background: color-mix(in oklab, var(--voice-2) calc(var(--glow, 0) * 38%), var(--paper));
+  }
 }
 
 @media (forced-colors: active) {
+  .live .debug-lamp {
+    outline: solid CanvasText;
+    outline-offset: 1px;
+    outline-width: calc(var(--glow, 0) * 3px);
+  }
+
   .live .debug-lamp[aria-pressed='true'] {
     border: 4px double ButtonText;
   }

@@ -52,3 +52,10 @@
   opacity: var(--show);
   box-shadow: 0 0 calc(var(--glow) * 18px) calc(var(--glow) * 4px) var(--voice-4);
 }
+
+@media (forced-colors: active) {
+  .live .in-order-rule {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

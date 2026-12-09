@@ -40,7 +40,7 @@ import {
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
-import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
+import { type Grid, type GridBody, gpuGrid, probed } from '../gpu-grid';
 import { redraws } from '../guides/redraw';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
@@ -202,10 +202,13 @@ function put(image: ImageData, i: number, hex: number) {
 }
 
 /** A mode's channel as a grid reads it, and the WGSL laying it over `under` as `toHex` does. */
-function drawn(name: Mode): { axes: number; body: string } {
+function drawn(name: Mode): { axes: number; body: GridBody } {
   if (name === 'plain') return { axes: 4, body: 'shown = blits_over_color(c4_plain(i), under);' };
   if (FREE.has(name)) return { axes: 4, body: `shown = blits_over_free(c4_${name}(i), under);` };
-  return { axes: (MODES[name].rest as number[]).length, body: layStack(name, 'shown') };
+  return {
+    axes: (MODES[name].rest as number[]).length,
+    body: (layStack) => layStack(name, 'shown'),
+  };
 }
 
 export default gpuDemo((d, ready) => {

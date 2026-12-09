@@ -1,5 +1,6 @@
 import type { GpuDevice } from '@msb235/blits/gpu';
 import { type Demo, demo } from './demo';
+import { failDemo } from './failure';
 import { gpuDevice } from './gpu-grid';
 
 type Start = (device: GpuDevice | null, d: Demo) => void;
@@ -26,27 +27,40 @@ export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void)
   return (root: HTMLElement) => {
     let stop = () => {};
     const mount = () => {
-      stop = demo((scope) => {
+      let mounted = true;
+      let ready = false;
+      let stopDraw = () => {};
+      let unwatch = () => {};
+      const stopScope = demo((scope) => {
+        scope.stops(() => {
+          mounted = false;
+        });
         setup(scope, (start) => {
-          let mounted = true;
-          scope.stops(() => {
-            mounted = false;
-          });
+          if (!mounted || ready) return;
+          ready = true;
           void gpuDevice().then((device) => {
             if (!mounted) return;
             if (device !== null)
-              scope.stops(
-                onDeviceLost(device, () => {
-                  stop();
-                  mount();
-                }),
-              );
-            const stopDraw = demo((d) => start(device, d))(root);
-            if (mounted) scope.stops(stopDraw);
-            else stopDraw();
+              unwatch = onDeviceLost(device, () => {
+                stop();
+                mount();
+              });
+            stopDraw = demo(
+              (d) => start(device, d),
+              (stage, error) => {
+                // Clean up the controls as well. The device watcher can still try a fresh mount.
+                stopScope();
+                return failDemo(stage, error);
+              },
+            )(root);
           });
         });
       })(root);
+      stop = () => {
+        unwatch();
+        stopDraw();
+        stopScope();
+      };
     };
     mount();
     return () => stop();

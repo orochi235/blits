@@ -62,3 +62,16 @@ describe('a demo slider', () => {
     expect(clock.rate).toBe(2);
   });
 });
+
+it('keeps a debugger-selected fractional speed after scrubbing and pressing Play', () => {
+  const clock = { rate: 1 };
+  const button = document.createElement('button');
+  const slider = document.createElement('input');
+  const label = scrubbed({ on }, clock, button, slider, 100, () => []);
+  clock.rate = 0.5;
+  label();
+  slider.dispatchEvent(new Event('input'));
+  expect(clock.rate).toBe(0);
+  button.click();
+  expect(clock.rate).toBe(0.5);
+});

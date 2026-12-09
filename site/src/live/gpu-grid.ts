@@ -70,10 +70,13 @@ export interface GridSpec<I> {
    * `c_<name>(i, a)` reads axis `a` of a channel's value and `c4_<name>(i)` its first four, 0 past
    * the cell's last.
    */
-  body: string;
+  body: GridBody;
   /** Fills channels' values for every cell, probed on the CPU. */
   cpu: Fill;
 }
+
+type StackLay = (alias: string, color: string) => string;
+export type GridBody = string | ((lay: StackLay) => string);
 
 export interface Grid {
   /** Draws this frame. */
@@ -108,6 +111,10 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
     throw new Error(
       'gpuGrid: channel aliases must be distinct; give colliding channels an explicit as',
     );
+  const body =
+    typeof spec.body === 'function'
+      ? spec.body((alias, color) => layStack(alias, color, aliases))
+      : spec.body;
   const n = cols * rows;
   const raw = device as unknown as Raw;
   const ctx = canvas.getContext('webgpu') as unknown as {
@@ -153,7 +160,7 @@ ${decls}
   let i = u32(pos.y) * grid.size.x + u32(pos.x);
   let under = blits_decode(bases[i].xyz);
   var shown = under;
-  ${spec.body}
+  ${body}
   return vec4f(blits_encode(shown), 1.0);
 }`;
   // The meta uniform: the grid's width, then each channel's offset and stride in f32s.
@@ -272,20 +279,21 @@ export function probed<I>(
 const STACK_LOCALS = ['grid_n', 'grid_t', 'grid_k', 'grid_at'];
 
 /**
- * WGSL laying cell `i`'s stack in channel `name` over the color in `v`, in place, as `toHex` does:
- * from a color held in 8-bit sRGB, to one rounded back to it, so chained stages match the CPU's.
+ * Lays cell `i`'s stack over the WGSL color variable `v`. The channel takes its shader name,
+ * `as` when declared or `name` otherwise. Rounds back to 8-bit sRGB to match `toHex`.
  */
-export function layStack(name: string, v: string): string {
+function layStack(alias: string, v: string, declared: readonly string[]): string {
   if (STACK_LOCALS.includes(v))
     throw new Error(`layStack: the color cannot be named ${v}, a name its own WGSL declares`);
-  const alias = gridAlias(name);
+  const shader = gridAlias(alias);
+  if (!declared.includes(shader)) throw new Error(`layStack: no grid channel has alias ${alias}`);
   return `{
-    let grid_n = u32(c_${alias}(i, 1u));
-    let grid_t = c_${alias}(i, 0u);
+    let grid_n = u32(c_${shader}(i, 1u));
+    let grid_t = c_${shader}(i, 0u);
     ${v} = grid_byte(${v});
     for (var grid_k = 0u; grid_k < grid_n; grid_k++) {
       let grid_at = 2u + 4u * grid_k;
-      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${alias}(i, grid_at), c_${alias}(i, grid_at + 1u), c_${alias}(i, grid_at + 2u), c_${alias}(i, grid_at + 3u)));
+      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${shader}(i, grid_at), c_${shader}(i, grid_at + 1u), c_${shader}(i, grid_at + 2u), c_${shader}(i, grid_at + 3u)));
     }
     ${v} = grid_byte(${v});
   }`;
