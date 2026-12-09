@@ -15,6 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
   `V`, where it promised the literal types `V` was given, which a value mid-flight is not.
+- `spring`, `glide`, and `tween` accept only a channel whose type holds what they move
+  (`ChannelFor`): a number channel for a number, an array channel for one per axis. A scalar spring
+  left on a channel since made a vector is a type error, where `cue` refused it at run time.
 
 ## 1.9.0
 

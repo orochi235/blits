@@ -174,6 +174,7 @@ export { wave, waveAt } from './values/motion/easing/wave.js';
 export type { SolveSpringOptions, SpringRun } from './values/motion/laws/solve.js';
 export { solveSpring } from './values/motion/laws/solve.js';
 export type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,

@@ -3,6 +3,7 @@ import { reading } from '../../engine/mix/signals/reading.js';
 import { refuse } from '../../refuse.js';
 import { release } from '../../shared.js';
 import type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,
@@ -35,6 +36,7 @@ import { axes, type Bounds, type Shape } from './laws/stretch.js';
 import { Motions } from './motions.js';
 
 export type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,
@@ -367,7 +369,7 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
  * @category patch
  */
 export function spring<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: SpringOptions<I, V>,
 ): Spring<I, O, V> {
   const k = opts.stiffness ?? 170;
@@ -385,7 +387,7 @@ export function spring<I, O, V extends Value = number>(
     ...(slow && { settleOn: 'speed' }),
   };
   return new SpringPatch<I, O, V>(
-    writes,
+    writes as keyof O,
     new Motions(new SpringShape(law, motion, opts)),
   ) as unknown as Spring<I, O, V>;
 }
@@ -406,7 +408,7 @@ export function spring<I, O, V extends Value = number>(
  * @category patch
  */
 export function glide<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: GlideOptions<I, V>,
 ): Glide<I, O, V> {
   const ms = opts.ms ?? 325;
@@ -447,11 +449,11 @@ export function glide<I, O, V extends Value = number>(
     opts,
     tau,
   );
-  return new GlidePatch<I, O, V>(writes, new Motions(shape), opts.bounds) as unknown as Glide<
-    I,
-    O,
-    V
-  >;
+  return new GlidePatch<I, O, V>(
+    writes as keyof O,
+    new Motions(shape),
+    opts.bounds,
+  ) as unknown as Glide<I, O, V>;
 }
 
 /**
@@ -464,10 +466,14 @@ export function glide<I, O, V extends Value = number>(
  * @category patch
  */
 export function tween<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: TweenOptions<I, V>,
 ): Tween<I, O, V> {
   const shape = new TweenShape(opts);
   if (typeof opts.ms === 'number') shape.ms(undefined as I);
-  return new TweenPatch<I, O, V>(writes, new Motions(shape)) as unknown as Tween<I, O, V>;
+  return new TweenPatch<I, O, V>(writes as keyof O, new Motions(shape)) as unknown as Tween<
+    I,
+    O,
+    V
+  >;
 }

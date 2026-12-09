@@ -20,3 +20,16 @@ describe("a motion's types", () => {
     expectTypeOf(t.read).returns.toEqualTypeOf<Motion<readonly [number, number]> | undefined>();
   });
 });
+
+describe('the channel a motion writes', () => {
+  it('holds the shape the motion moves, number or one per axis', () => {
+    spring<Part, Pose>('x', { from: 0, to: 100 });
+    // @ts-expect-error: a scalar spring cannot write a two-axis channel.
+    spring<Part, Pose>('p', { from: 0, to: 100 });
+    // @ts-expect-error: nor a two-axis glide a scalar one.
+    glide<Part, Pose, readonly [number, number]>('x', { from: [0, 0] });
+    // @ts-expect-error: nor a scalar tween a two-axis one.
+    tween<Part, Pose, number>('p', { from: 0, to: 1, ms: 100 });
+    tween<Part, Pose, readonly [number, number]>('p', { from: [0, 0], to: [1, 1], ms: 100 });
+  });
+});

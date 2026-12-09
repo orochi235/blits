@@ -14,6 +14,19 @@ export type Value = number | readonly number[];
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
 /**
+ * The channels of `O` a motion moving a `V` can write: one holding a number for a number, one
+ * holding an array for one number per axis. A channel typed `unknown` takes either.
+ *
+ * @category patch
+ */
+export type ChannelFor<O, V extends Value> = {
+  [K in keyof O]-?: unknown extends O[K]
+    ? K
+    : Exclude<O[K], undefined> extends (V extends number ? number : readonly number[])
+      ? K
+      : never;
+}[keyof O];
+/**
  * One value for every subject, or one per subject.
  *
  * @category patch
