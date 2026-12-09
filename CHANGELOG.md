@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+- A mix dropped from a transport retains the timestamp and frame number it had on removal.
+- Custom channel copy methods keep their receiver when making poses. Pulling an array from an
+  undeclared-width channel explains how to give the array a width with `vec`.
+
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 
 - Mark listings report missing archived announcements and return them after preparation. Idle mixes release surplus announcement endpoints as frames age out.

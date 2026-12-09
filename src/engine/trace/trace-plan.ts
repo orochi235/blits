@@ -20,13 +20,20 @@ import type { Bent } from './trace-fit.js';
  */
 export interface Plan {
   knots: Map<number, number[]>;
+  endKnots: Set<number>;
   bent: Map<number, Bent[]>;
   unknown: Set<number>;
   writers: Map<number, number>;
 }
 
 export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: number): Plan {
-  const plan: Plan = { knots: new Map(), bent: new Map(), unknown: new Set(), writers: new Map() };
+  const plan: Plan = {
+    knots: new Map(),
+    endKnots: new Set(),
+    bent: new Map(),
+    unknown: new Set(),
+    writers: new Map(),
+  };
   for (const voice of mix.cued) {
     if (voice.state === 'done' || !mix.aims(voice, subject)) continue;
     if (shapeOf(mix, voice, subject, from, to, plan)) continue;
@@ -84,8 +91,10 @@ function shapeOf<I, O>(
   const bentBy = new Map<number, Bent[]>();
   // One within rounding of an end is that end, as a clock rebased or sought lands a hair off it.
   const slack = 1e-12 * Math.max(1, Math.abs(from), Math.abs(to));
+  let endKnot = false;
   const at = (t: number): void => {
     if (t > from + slack && t < to - slack) knots.push(t);
+    else if (Math.abs(t - to) <= slack) endKnot = true;
   };
   const held = voice.sharing ? undefined : voice.subjects.get(subject);
   const delay = held?.delay ?? delayAhead(mix, voice, subject, true);
@@ -237,6 +246,7 @@ function shapeOf<I, O>(
     const times = plan.knots.get(slot);
     if (times === undefined) plan.knots.set(slot, [...knots]);
     else times.push(...knots);
+    if (endKnot) plan.endKnots.add(slot);
     plan.writers.set(slot, (plan.writers.get(slot) ?? 0) + 1);
     const mine = faded([...bent, ...(bentBy.get(slot) ?? [])], env.moving);
     if (mine.length === 0) continue;

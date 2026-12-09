@@ -31,7 +31,10 @@ export interface MixOptions<H = unknown, I = any> {
   listed?: boolean;
   /** Whether motion is reduced. Fades and warm-ups then snap, and {@link Setting.dt | `dt`} reads Infinity. */
   reduce?: boolean | (() => boolean);
-  /** Merged into every `setting.host`. Its type is the mix's `H`, which every patch and signal it cues reads. */
+  /**
+   * The value every patch and signal reads from `setting.host`. Its type is the mix's `H`.
+   * Until a host is given, `setting.host` is undefined, even if `H` names a host type.
+   */
   host?: H;
   /**
    * The band a rest-less channel's contribution switches on and off across. Default: on at any weight
@@ -52,9 +55,11 @@ export interface MixOptions<H = unknown, I = any> {
   maxDt?: number;
   /**
    * A fixed interval, ms, to run every {@link Patch.step | `step`} at. Without it each {@link Patch.step | `step`} runs once by the frame's
-   * gap; with it stateful patches play the same at any frame rate. Intervals count from when a
-   * subject's delay ran out, the remainder carrying to the next sample; `maxDt` then caps how many
-   * one sample may run. Signals and {@link Patch.at | `at`} still see the frame. Off by default.
+   * gap. A fixed interval plays the same at any frame rate unless `maxDt` caps the steps due on a
+   * sample. Intervals count from when a subject's delay ran out and carry the fractional remainder
+   * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
+   * and dense sampling can give different results. Signals and {@link Patch.at | `at`} still see
+   * the frame. Off by default.
    */
   stepMs?: number;
   /**
@@ -105,8 +110,9 @@ export interface MixOptions<H = unknown, I = any> {
   /**
    * The transport this mix plays on, shared with other mixes. They then keep one clock, and a query
    * naming a score looks in all of them. The transport's {@link Transport.sync | `sync`}, {@link Transport.rebase | `rebase`}, {@link Transport.rate | `rate`}, {@link Transport.ramp | `ramp`} and
-   * {@link Transport.seek | `seek`} move it, and the mix's own throw. Its history is the transport's, so the mix takes no
-   * `history` of its own.
+   * {@link Transport.seek | `seek`} move it, and the mix's own throw. Call
+   * {@link Transport.prepare | `prepare`} on the transport as well. A mix on a transport uses
+   * the transport's history. Passing both `transport` and `history` throws.
    */
   transport?: Transport;
   /** What `Marked.mix` and errors call this mix. */
@@ -132,7 +138,10 @@ export type Doubt = 'exact' | 'stepped' | 'held';
 export interface Projection<I, O> {
   /** Mix time: the time it reads at, not a host timestamp. */
   readonly timestamp: number;
-  /** The merged pose for one subject at this projection's timestamp. */
+  /**
+   * The merged pose for one subject at this projection's timestamp. A channel without a rest is
+   * absent if no voice contributes to it. Declare its pose field optional.
+   */
   probe(subject: I, out?: O): O;
   /** How sure that pose is, per channel. The least sure voice that fed a channel decides. */
   assess(subject: I): { [K in keyof O]-?: Doubt };
@@ -140,7 +149,8 @@ export interface Projection<I, O> {
 
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
- * number or an array of numbers.
+ * number or a fixed-width array of numbers. Declare the width of a rest-less array channel
+ * with `vec(n, last())`.
  *
  * @category mix
  */
@@ -275,7 +285,8 @@ export interface Mix<I, O, H = unknown> {
    * reads by `pull`. An array `out` already holds for a `vec` channel, a `quat` that
    * runs on a lane, or a `color` that averages in OKLab or runs on a lane, is written in place where it is the channel's length, so a host that
    * kept one from an earlier probe into the same `out` sees it change: copy what has to outlast the
-   * next probe.
+   * next probe. A channel without a rest is absent if no voice contributes to it. Declare its
+   * pose field optional.
    */
   probe(subject: I, out?: O): O;
   /**
@@ -323,16 +334,17 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Reads the mix over a window of mix time, `from` to `to`, without moving it, as `project` reads
    * one moment: `trace.of(subject, channel)` gives that channel as points joined by straight lines.
-   * Where every voice feeding the channel is a `keys` voice or a tween whose shape is known through
-   * the window, the points are its own breakpoints and the lines are exact; elsewhere the run is
+   * Where every voice feeding the channel is a `keys`, tween, or wave voice whose shape is known
+   * through the window, the points are its own breakpoints and the lines are exact. Elsewhere it is
    * read every {@link TraceOptions.grid | `grid`} ms, as many `project` calls would read it. A stretch eased other than
    * `linear`, or a tween's stretch, is known but not straight: it is read on the grid, or with
    * {@link TraceOptions.bends | `bends`} given as its two ends and a {@link Bend}. A `steps` easing is straight between its jumps, which come as breakpoints.
    *
    * Exact needs, of each voice reaching the subject and writing the channel: a `keys` patch whose
    * stops are plain numbers, eased `linear` or `steps` (or any easing, with `bends`), or a `tween`
-   * with no retarget timed inside the window (one with no time counts from when it was made); a
-   * number weight; no owner, anchor, role, blend, {@link VoiceSpec.within | `within`},
+   * with no retarget timed inside the window (one with no time counts from when it was made), or a
+   * square, sawtooth, or triangle wave. A sine wave needs `bends` for an exact curved run. The
+   * voice needs a number weight and no owner, anchor, role, blend, {@link VoiceSpec.within | `within`},
    * {@link VoiceSpec.stepMs | `stepMs`}, or `from: 'current'`. Fades and rate ramps can be exact
    * where their shape can be represented by lines or, with `bends`, bending stretches. The channel
    * folds by `sum`, or by `mul` from one such voice, and has no `bounds`. A stretch can fit up to
@@ -375,7 +387,10 @@ export interface Mix<I, O, H = unknown> {
    * with age, and not after a moment an earlier seek went back to. With a store, one older than memory needs `prepare({ frame })` or `prepare` of its mix time first.
    */
   seek(to: number | { readonly frame: number }): void;
-  /** As `Transport.prepare`, for a mix made alone. */
+  /**
+   * As `Transport.prepare`, for a mix made alone. A mix on a shared transport must prepare
+   * through that transport. Calling this method on the mix throws.
+   */
   prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
    * The earliest mix time history reaches in memory. Seeking requires a history tape. With a
@@ -407,7 +422,8 @@ export interface Mix<I, O, H = unknown> {
   /** The tape `history.tape` made, undefined without one. */
   readonly tape: Tape | undefined;
   /**
-   * Whether every channel is at rest for this subject this frame. A host can then skip the write.
+   * Whether every channel is at rest for this subject this frame. Apply the rest pose on the
+   * first rest frame after motion, then skip writing while it stays at rest.
    * Once this mix has been asked `atRest`, a subsequent probe of the subject this frame lets
    * it answer for the pose that probe gave, without folding again.
    */

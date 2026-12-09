@@ -17,6 +17,8 @@ const arrayValues = Array.prototype.values;
 function writeValue(c: Column, v: unknown, n: number): void {
   const at = n * c.axes;
   if (typeof v === 'number' && c.axes === 1) c.out[at] = v;
+  else if (Array.isArray(v) && c.axes === 1 && !c.array)
+    throw new TypeError(`blits: pull needs a width for array channel ${c.key}; use vec(n, last())`);
   else if (Array.isArray(v) && v.length === c.axes)
     for (let a = 0; a < c.axes; a++) c.out[at + a] = v[a] as number;
   else if (v === undefined) c.out.fill(Number.NaN, at, at + c.axes);
