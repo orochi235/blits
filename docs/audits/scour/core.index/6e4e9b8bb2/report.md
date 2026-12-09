@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.index` (9 files, 876 lines) at the froz
 `6e4e9b8bb2`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr scour report core.index` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.09. `skulkr scour report core.index` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       20 |  20 |       20 |  20 |   0 |          – |      – |        – | $0.33 |    $0.02 |     2.4 |
 |   2 | codex  |       17 |   5 |       25 |  12 |  13 |       27.8 |    2.8 |    10.0% | $0.26 |    $0.02 |     2.3 |
 |   3 | codex  |       22 |   5 |       30 |  10 |   9 |       33.7 |    3.7 |     8.6% | $0.47 |    $0.04 |     3.5 |
+|   4 | codex  |       15 |  14 |       44 |  24 |   9 |       68.0 |   24.0 |    25.3% | $0.60 |    $0.04 |     3.5 |
+|   5 | codex  |       10 |   4 |       48 |  23 |  14 |       63.1 |   15.1 |    20.5% | $0.49 |    $0.04 |     2.8 |
 
 ## Estimates
 
@@ -26,7 +28,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         6 |       51 |        3.0 |    9.6 |    13.3% |       – |
+| all sources | Chao2     |         8 |       69 |        5.0 |   22.1 |    20.6% |       – |
 
 ## Defects
 
@@ -47,7 +49,7 @@ Each source's column counts the occasions that found the defect.
 | D11 | Clone check approves shared mutable children behind a frozen parent                                | src/testing/deep.ts:105 (sharedIn)                                                                    |     1 |     3 | medium   |
 | D12 | Clone check misses source objects shared at different paths                                        | src/testing/deep.ts:102 (sharedIn)                                                                    |     1 |     3 | medium   |
 | D13 | Snapshots of Node Buffers share the bytes they are supposed to preserve                            | src/testing/deep.ts:26 (snapshot)                                                                     |     1 |     3 | medium   |
-| D14 | checkPatch can approve a clone that breaks aliasing inside state                                   | src/testing/deep.ts:61 (equal)                                                                        |     1 |     3 | medium   |
+| D14 | checkPatch can approve a clone that breaks aliasing inside state                                   | src/testing/deep.ts:61 (equal)                                                                        |     1 |     5 | medium   |
 | D15 | Deep checks treat distinct regular expressions as equal                                            | src/testing/deep.ts:79 (equal)                                                                        |     1 |     3 | low      |
 | D16 | A no-op patch can be accused of mutating a Map or Set subclass                                     | src/testing/deep.ts:29 (snapshot)                                                                     |     1 |     2 | medium   |
 | D17 | checkPatch can call later phase samples with a timestamp earlier than the last step                | src/testing.ts:138 (checkPatch)                                                                       |     1 |     1 | medium   |
@@ -85,3 +87,21 @@ Each source's column counts the occasions that found the defect.
 | D49 | The patch checker flags a write to a declared numeric channel as undeclared.                       | src/testing.ts:124 (checkPatch)                                                                       |     – |     0 | low      |
 | D50 | The patch checker misses mutations to Date values in the subject.                                  | src/testing.ts:131 (checkPatch)                                                                       |     – |     0 | medium   |
 | D51 | An empty arc part can cut off the preceding piece.                                                 | src/show.ts:174 (playArc)                                                                             |     – |     0 | medium   |
+| D52 | checkPatch misses changes to SharedArrayBuffer contents                                            | src/testing/deep.ts:28 (shellOf)                                                                      |     4 |     1 | low      |
+| D53 | checkPatch misses private state changes in class instances                                         | src/testing/deep.ts:114 (equal)                                                                       |     4 |     2 | medium   |
+| D54 | checkPatch misses changes to a subject's property descriptors                                      | src/testing/deep.ts:119 (equal)                                                                       |     4 |     2 | medium   |
+| D55 | The standalone keep helper recurses where a mix would stop at the second call                      | src/testing.ts:34 (setting)                                                                           |     4 |     1 | low      |
+| D56 | Cue ease makes endless patches fail to play                                                        | src/show.ts:65 (eased)                                                                                |     4 |     1 | medium   |
+| D57 | A layered show cue can retain several voices bearing the cue's name                                | src/show.ts:183 (playKind)                                                                            |     4 |     1 | medium   |
+| D58 | A kind voice can declare replaces though play always gives it a forbidden anchor                   | src/show.ts:182 (playKind)                                                                            |     4 |     1 | medium   |
+| D59 | play rejects an explicitly undefined score from a typed kind factory                               | src/show.ts:87 (voicesOf)                                                                             |     4 |     1 | low      |
+| D60 | checkPatch samples impossible phases and timestamps for endless patches                            | src/testing.ts:138 (checkPatch)                                                                       |     4 |     1 | medium   |
+| D61 | checkPatch accepts a kit that rejects the patch's motion                                           | src/testing.ts:102 (checkPatch)                                                                       |     4 |     1 | medium   |
+| D62 | checkPatch can throw when subject data comes from another browser realm                            | src/testing/deep.ts:13 (typedBaseOf)                                                                  |     4 |     2 | low      |
+| D63 | Checking a fresh spring can make its subsequent replaces cue fail                                  | src/testing.ts:146 (checkPatch)                                                                       |     4 |     1 | medium   |
+| D64 | A throw at one phase erases stray-write findings from the other phases                             | src/testing.ts:142 (checkPatch)                                                                       |     4 |     2 | medium   |
+| D65 | checkPatch does not exercise the default state clone                                               | src/testing.ts:171 (checkPatch)                                                                       |     4 |     2 | medium   |
+| D66 | The show handle offers fade options that its owner cannot accept                                   | src/show.ts:236 (play)                                                                                |     5 |     1 | low      |
+| D67 | play throws after it has already scheduled a show when the engine's handles are non-extensible     | src/show.ts:269 (play)                                                                                |     5 |     1 | medium   |
+| D68 | Preflight lets typed show cues set timing fields that exclude each other                           | src/show.ts:137 (check)                                                                               |     5 |     1 | low      |
+| D69 | A show-wide freeze-after leaves the generated cue ends unchanged                                   | src/show.ts:172 (playKind)                                                                            |     5 |     1 | medium   |

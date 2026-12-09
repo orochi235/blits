@@ -4,6 +4,7 @@ import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { MAX_ROLES } from '../src/gpu/kernel.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, level, mix, patch, slew, spring, sum } from '../src/index.js';
+import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -469,4 +470,65 @@ describe('gpu read', () => {
       },
     ]);
   });
+});
+
+it('keeps a due motion change pending until subject fields upload', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(kit<P>({ y: sum(), z: sum() }), { engine: gpu({ device: d.device }) });
+  const subject = { x: 0 };
+  const p = spring<C, P>('y', { from: 0, to: 10 });
+  const side = gpuOf(m);
+  let fails = false;
+  side.subjects([subject], () => {
+    if (fails) throw new Error('fields unavailable');
+    return {};
+  });
+  m.sync(0);
+  const h = m.cue({ patch: p, subjects: [subject] });
+  side.channel('y');
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const motion = motionOf<C>(p);
+  const slot = motion?.known(subject);
+  if (motion === undefined || slot === undefined) throw new Error('motion was not met');
+  const before = motion.latest(slot);
+  h.to(subject, 40, 100);
+  fails = true;
+  m.touch();
+  m.sync(100);
+  expect(() => side.channel('y')).toThrow('fields unavailable');
+  expect(motion.latest(slot)).toEqual(before);
+  fails = false;
+  expect(side.channel('y')).not.toBeNull();
+  expect(motion.latest(slot)).not.toEqual(before);
+});
+
+it('uploads changed motion rows after an incremental write throws', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(kit<P>({ y: sum(), z: sum() }), { engine: gpu({ device: d.device }) });
+  const subjects = [{ x: 0 }, { x: 1 }];
+  const first = subjects[0] as C;
+  const p = spring<C, P>('y', { from: 0, to: 10 });
+  const side = gpuOf(m);
+  side.subjects(subjects, () => ({}));
+  m.sync(0);
+  const h = m.cue({ patch: p, subjects });
+  side.channel('y');
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const before = d.written('persub');
+  h.to(first, 40, 100);
+  const write = d.device.queue.writeBuffer;
+  let fail = true;
+  vi.spyOn(d.device.queue, 'writeBuffer').mockImplementation((buffer, offset, data) => {
+    if (fail && (buffer as { label?: string }).label === 'persub') {
+      fail = false;
+      throw new Error('mirror upload failed');
+    }
+    write(buffer, offset, data);
+  });
+  m.sync(100);
+  expect(() => side.channel('y')).toThrow('mirror upload failed');
+  expect(side.channel('y')).not.toBeNull();
+  expect(d.written('persub')).not.toEqual(before);
 });

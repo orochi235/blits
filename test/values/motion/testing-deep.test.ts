@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { checkPatch } from '../../../src/testing.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -126,4 +127,47 @@ describe('checkPatch on a clone', () => {
       'clone() shares state.buffer with the state it was given, so changing the copy changes it',
     ]);
   });
+});
+
+it('detects a subject frozen by the patch', () => {
+  expect(checkPatch(touching(Object.freeze), { subject: { id: 'row' } })).toContain(changed);
+});
+
+it('detects subject buffer bytes changed through another view', () => {
+  const subject = { buf: new SharedArrayBuffer(1) };
+  const p = touching<typeof subject>(({ buf }) => {
+    new Uint8Array(buf)[0] = 1;
+  });
+  expect(checkPatch(p, { subject })).toContain(changed);
+});
+
+it('checks view bytes from another realm', () => {
+  const bytes = runInNewContext('new Uint8Array([0, 1])') as Uint8Array;
+  expect(checkPatch(touching(), { subject: { bytes } })).toEqual([]);
+  const p = touching<{ bytes: Uint8Array }>((s) => {
+    s.bytes[0] = 2;
+  });
+  expect(checkPatch(p, { subject: { bytes } })).toContain(changed);
+});
+
+it('compares the packed private fields of a cloned class instance', () => {
+  class Counter {
+    #value: number;
+    constructor(value: number) {
+      this.#value = value;
+    }
+    get value(): number {
+      return this.#value;
+    }
+  }
+  const p = patch<object, Pose, Counter>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => new Counter(1),
+    clone: () => new Counter(0),
+    pack: (state) => state.value,
+    unpack: (value) => new Counter(value as number),
+  });
+  expect(checkPatch(p, { subject: {} })).toContain(
+    'clone() gives a state with different packed data',
+  );
 });

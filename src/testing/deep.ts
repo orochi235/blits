@@ -6,12 +6,19 @@ export const roundTrip = <T>(v: T): T => structuredClone(v);
 
 type TypedArrayOf = new (from: ArrayBufferView) => ArrayBufferView;
 const typedArrayProto: object = Object.getPrototypeOf(Uint8Array.prototype);
+const typedName = Object.getOwnPropertyDescriptor(typedArrayProto, Symbol.toStringTag)?.get;
 
-/** The stock typed array class `v` is made by, beneath any subclass such as Node's `Buffer`. */
-function typedBaseOf(v: ArrayBufferView): TypedArrayOf {
-  let proto = Object.getPrototypeOf(v);
-  while (Object.getPrototypeOf(proto) !== typedArrayProto) proto = Object.getPrototypeOf(proto);
-  return proto.constructor as TypedArrayOf;
+const bufferOf = (x: object): x is ArrayBuffer | SharedArrayBuffer =>
+  x instanceof ArrayBuffer ||
+  (typeof SharedArrayBuffer !== 'undefined' && x instanceof SharedArrayBuffer);
+
+/** A same-kind copy of a view, even when its constructor lives in another realm. */
+function copyView(v: ArrayBufferView): ArrayBufferView {
+  const name = typedName?.call(v) as string | undefined;
+  if (name === undefined)
+    return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+  const TypedArray = (globalThis as unknown as Record<string, TypedArrayOf>)[name] as TypedArrayOf;
+  return new TypedArray(v);
 }
 
 /**
@@ -19,7 +26,7 @@ function typedBaseOf(v: ArrayBufferView): TypedArrayOf {
  * included, less an array's `length` and a buffer's or view's, whose contents are compared whole.
  */
 function keysOf(x: object): PropertyKey[] {
-  if (x instanceof ArrayBuffer || ArrayBuffer.isView(x)) return [];
+  if (bufferOf(x) || ArrayBuffer.isView(x)) return [];
   const keys = Reflect.ownKeys(x);
   return Array.isArray(x) ? keys.filter((k) => k !== 'length') : keys;
 }
@@ -31,19 +38,17 @@ function shellOf(x: object): object {
       ? new Date(x.getTime())
       : x instanceof RegExp
         ? new RegExp(x.source, x.flags)
-        : x instanceof ArrayBuffer
+        : bufferOf(x)
           ? x.slice(0)
-          : x instanceof DataView
-            ? new DataView(x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength))
-            : ArrayBuffer.isView(x)
-              ? new (typedBaseOf(x))(x)
-              : x instanceof Map
-                ? new Map()
-                : x instanceof Set
-                  ? new Set()
-                  : Array.isArray(x)
-                    ? new Array(x.length)
-                    : Object.create(Object.getPrototypeOf(x));
+          : ArrayBuffer.isView(x)
+            ? copyView(x)
+            : x instanceof Map
+              ? new Map()
+              : x instanceof Set
+                ? new Set()
+                : Array.isArray(x)
+                  ? new Array(x.length)
+                  : Object.create(Object.getPrototypeOf(x));
   const proto = Object.getPrototypeOf(x);
   if (Object.getPrototypeOf(made) !== proto) Object.setPrototypeOf(made, proto);
   return made;
@@ -69,6 +74,13 @@ export function snapshot<T>(v: T): T {
       if ('value' in d) d.value = copy(d.value);
       Object.defineProperty(out, k, d);
     }
+    if (Array.isArray(x))
+      Object.defineProperty(
+        out,
+        'length',
+        Object.getOwnPropertyDescriptor(x, 'length') as PropertyDescriptor,
+      );
+    if (!Object.isExtensible(x)) Object.preventExtensions(out);
     return out;
   };
   return copy(v) as T;
@@ -79,7 +91,7 @@ export function snapshot<T>(v: T): T {
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
  * property, and where one holds an object in two places the other must too.
  */
-export function equal(a: unknown, b: unknown): boolean {
+export function equal(a: unknown, b: unknown, descriptors = false): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
   const eq = (x: unknown, y: unknown): boolean => {
@@ -91,6 +103,7 @@ export function equal(a: unknown, b: unknown): boolean {
     ab.set(x, y);
     ba.set(y, x);
     if (x === y) return true;
+    if (descriptors && Object.isExtensible(x) !== Object.isExtensible(y)) return false;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     if (x instanceof Date && !Object.is(x.getTime(), (y as Date).getTime())) return false;
     if (
@@ -98,8 +111,7 @@ export function equal(a: unknown, b: unknown): boolean {
       (x.source !== (y as RegExp).source || x.flags !== (y as RegExp).flags)
     )
       return false;
-    if (x instanceof ArrayBuffer)
-      return sameBytes(new Uint8Array(x), new Uint8Array(y as ArrayBuffer));
+    if (bufferOf(x)) return sameBytes(new Uint8Array(x), new Uint8Array(y as ArrayBufferLike));
     if (ArrayBuffer.isView(x)) return sameBytes(bytesOf(x), bytesOf(y as ArrayBufferView));
     if (x instanceof Map || x instanceof Set) {
       const ys = y as Map<unknown, unknown> | Set<unknown>;
@@ -110,13 +122,28 @@ export function equal(a: unknown, b: unknown): boolean {
         if (!eq(xk, yk) || !eq(xv, yv)) return false;
       }
     }
-    if (Array.isArray(x) && x.length !== (y as unknown[]).length) return false;
+    if (Array.isArray(x)) {
+      if (x.length !== (y as unknown[]).length) return false;
+      if (
+        descriptors &&
+        Object.getOwnPropertyDescriptor(x, 'length')?.writable !==
+          Object.getOwnPropertyDescriptor(y, 'length')?.writable
+      )
+        return false;
+    }
     const kx = keysOf(x);
     if (kx.length !== keysOf(y).length) return false;
     for (const k of kx) {
       const dx = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
       const dy = Object.getOwnPropertyDescriptor(y, k);
       if (dy === undefined || 'value' in dx !== 'value' in dy) return false;
+      if (
+        descriptors &&
+        (dx.configurable !== dy.configurable ||
+          dx.enumerable !== dy.enumerable ||
+          dx.writable !== dy.writable)
+      )
+        return false;
       if ('value' in dx ? !eq(dx.value, dy.value) : dx.get !== dy.get || dx.set !== dy.set)
         return false;
     }
@@ -164,7 +191,7 @@ const inert = (x: object): boolean =>
     x instanceof WeakMap ||
     x instanceof WeakSet ||
     x instanceof Date ||
-    x instanceof ArrayBuffer ||
+    bufferOf(x) ||
     ArrayBuffer.isView(x)
   );
 

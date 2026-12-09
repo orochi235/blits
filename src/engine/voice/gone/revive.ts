@@ -319,7 +319,7 @@ export function reviveVoice<I, O>(
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
   const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   playable(mix, spec);
-  motionChannel(mix, spec.patch, false);
+  motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);
   const voice = new Voice<I, O>(
     id,
@@ -415,7 +415,7 @@ export function reviveVoice<I, O>(
   return {
     voice,
     install() {
-      motionChannel(mix, spec.patch, true);
+      motionChannel(mix.kit, spec.patch, true);
       const motion = voice.motion;
       if (motion !== undefined && motion.owner === null) {
         mix.owner ??= motionOwner(new WeakRef(mix));

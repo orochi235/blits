@@ -1,7 +1,7 @@
 import type { ArcHandle, ArcVoice } from './arc.js';
 import type { Easing, Patch } from './patch.js';
 import type { Anchor } from './place.js';
-import type { FadeSpec, Handle } from './voice.js';
+import type { FadeSpec, Handle, OwnerHandle } from './voice.js';
 
 /**
  * Data a show can serialize as JSON. Numeric parameters must be finite to round-trip:
@@ -70,7 +70,7 @@ export interface KindCue extends CueBase {
    * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
-  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. */
+  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. Takes neither `length` nor a `freeze` of after or both. */
   end?: number | Anchor;
   /**
    * The curve its phase runs through: its voices' {@link VoiceSpec.remap | `remap`} curve. Any patch
@@ -141,8 +141,12 @@ export interface Show {
  *
  * @category show
  */
-export type KindVoice<I, O, H = unknown> = Omit<ArcVoice<I, O, H>, 'duration' | 'score'> & {
+export type KindVoice<I, O, H = unknown> = Omit<
+  ArcVoice<I, O, H>,
+  'duration' | 'score' | 'replaces'
+> & {
   score?: never;
+  replaces?: never;
 };
 
 /**
@@ -175,7 +179,7 @@ export type Kind<I, O, H = unknown> = (
  *
  * @category show
  */
-export interface ShowHandle<I = unknown> extends Handle<I> {
+export interface ShowHandle<I = unknown> extends OwnerHandle<I> {
   /**
    * Per cue, in show order, the handles of the voices it cued: one, several where its kind layered
    * them, or an arc cue's `ArcHandle`.

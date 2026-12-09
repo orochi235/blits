@@ -28,6 +28,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Paged history can be prepared by frame number, and a missing frame reports a typed `HistoryMiss`. A seek keeps pending loads of older frames and rejects loads it invalidates.
 
 - A paged seek preserves historical marks and restores all motion reads from the first retained frame.
+- `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.
+  It detects subject descriptor and shared buffer changes, checks clone data and motion kit
+  compatibility, and leaves a fresh motion available for a replacement cue. Its standalone
+  `setting.keep` reports recursive initialization.
+
+- Shows leave endless cues at phase zero with a bare ease, retain cues that inherit freeze after,
+  and give only the first matching layered voice the cue's name. Kind voices may leave their
+  score undefined, and show playback refuses replacements before cueing them.
+- A show returns an owner handle with the owner fade options and tears down a failed show when
+  its engine refuses to attach the cue handles.
+- WebGPU stand-in shaders give CPU callbacks elapsed sample time, skip inherited output fields,
+  and accept one-axis angle vectors. Unsupported state initializers run only during a CPU probe.
+- WebGPU retries use the current motion rows, hold incoming motion at its first frame, and keep
+  folding eligible channels when a motion has no reachable subjects or a narrower kernel fits.
+- A subject field upload that fails leaves due motion changes pending for retry.
 
 - Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
   the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
