@@ -718,11 +718,11 @@ export class Motions<I> {
         !(flags & OLDER && when < at0)
       ) {
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
-        if (when < at0) v.fill(0);
+        if (when < at0 && this.causes?.[s] === undefined) v.fill(0);
       } else {
         const segment = peekStretch(this, s, when, false);
         this.evaluateSegment(segment, when, x, v);
-        if (when < segment.at) v.fill(0);
+        if (when < segment.at && segment.change === undefined) v.fill(0);
       }
       return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
