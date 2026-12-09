@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bound cues use `BoundSpec` and reject target predicates because the subject is already fixed.
+
 - Fade deadlines require a whole-voice fade at rest. Subject fades reject scheduled times and deadlines.
 
 - A fade scheduled before the first sync waits for its mix time, even on a pending voice.

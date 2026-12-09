@@ -1,4 +1,4 @@
-import { bind, type Channel, type Handle, type Kit, type Mix, type VoiceSpec } from '@msb235/blits';
+import { type BoundSpec, bind, type Channel, type Handle, type Kit, type Mix } from '@msb235/blits';
 import { Param, PolySynth, Signal, type Synth, ToneAudioNode } from 'tone';
 import { Attempts } from './attempts.js';
 import type { Driven, Target } from './drive.js';
@@ -6,8 +6,8 @@ import type { Driven, Target } from './drive.js';
 /** A Tone node wired to a mix, and the mix's subject for it. */
 export interface Sound<N, I, O> {
   readonly node: N;
-  /** Cues a voice on this sound alone; the spec names no `subjects`. */
-  cue(spec: Omit<VoiceSpec<I, O>, 'subjects'>): Handle<I>;
+  /** Cues a voice on this sound alone; the spec omits `subjects` and `target`. */
+  cue(spec: BoundSpec<I, O>): Handle<I>;
   /**
    * A new node of the same class from this one's settings (`get()`), wired as a sound of its own:
    * no voices, no connections, nothing shared.
