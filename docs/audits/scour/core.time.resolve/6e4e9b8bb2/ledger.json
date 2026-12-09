@@ -40,6 +40,39 @@
    "at": "2026-12-07T14:02:55.775Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5949314,
+   "minutes": 3.7299333333333333,
+   "at": "2026-12-09T01:50:39.444Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5248186,
+   "minutes": 2.7762166666666666,
+   "at": "2026-12-09T01:53:27.036Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5440590000000001,
+   "minutes": 3.34225,
+   "at": "2026-12-09T01:56:48.510Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -138,15 +171,19 @@
    "where": "src/engine/time/place.ts:421 (timeOf)",
    "severity": "medium",
    "scenario": "Announce two beats under one name at 100 and 200, then cue a voice with a `next` start for that name at time 0. Sync at 110 → the pending voice moves from 100 to 200 and does not start. It should start from the beat at 100, ten milliseconds into playback.",
-   "size": "function",
+   "size": "design",
    "cause": "selection advances past the scheduled mark before the pending voice can start",
    "confidence": "sure",
    "sightings": [
-    1
+    1,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5
     ]
    },
    "carried": {
@@ -168,7 +205,8 @@
    "fix": [
     "src/engine/mix/move.ts",
     "src/engine/time/transport/transport.ts",
-    "src/engine/history/tape/ahead.ts"
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/mix/each.ts"
    ],
    "size": "design",
    "cause": "placement settles one mix at a time before later mixes update",
@@ -176,13 +214,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     6
     ]
    },
    "carried": {
@@ -832,11 +874,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
    }
   },
@@ -987,6 +1031,219 @@
      3
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "An owned 'in' placement can wait forever when its fade overlaps the owner's opening",
+   "where": "src/engine/time/place.ts:83 (settle)",
+   "severity": "medium",
+   "scenario": "An owner opens at mix time 1000. Cue a child with `anchor: { in: 50 }` and a 100 ms fade in. The desired fade start converts to mix time 950, where `ownerReading` returns negative infinity. The finite-start guard then skips placement on every sync. The child should get a start on the extended owner clock, where a pre-opening child start is allowed, instead of remaining pending forever.",
+   "size": "function",
+   "cause": "fade start uses the owner clock with its pre-opening gate",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A known end can retire a voice still waiting on its anchor before its start is resolved",
+   "where": "src/engine/time/place.ts:112 (settle)",
+   "severity": "medium",
+   "scenario": "Cue a voice with `anchor: { start: { with: 'go' }, end: 200 }` and no fade out. Sync past 200 before announcing `go`, then announce it for 400. While the start was unknown, placement installed an out at 200 and the move retired the pending voice. The documented instant at the eventual start of 400 never happens, so a follower waiting for the voice's start never gets that mark.",
+   "size": "function",
+   "cause": "anchored end is armed before the start needed to clamp it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/mix/move.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A bare anchor picks up another mix's announced mark through an inherited score",
+   "where": "src/engine/time/resolve.ts:288 (hears)",
+   "severity": "medium",
+   "scenario": "Put two mixes on one transport. Have the first announce `go` on score `scene`, then cue an unowned voice in the second with `score: 'scene'` and `anchor: { start: { with: 'go' } }`. The voice follows the other mix's announcement. A query with no explicit score should stay in the asker's mix, as it does for voice marks.",
+   "size": "line",
+   "cause": "inherited score is treated as an explicit cross-mix query for announcements",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An arc anchored at 'in' ignores a ramp applied before the arc starts",
+   "where": "src/engine/time/place.ts:85 (settle)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 150 ms enter, no fade in, and `anchor: { in: 500 }`. While it is pending, call `ramp(2, 100)` from rate 1. The ramp covers all 150 ms of enter in 100 ms of mix time, so the arc should start at 400. Placement divides by the target rate 2, starts it at 425, and the enter ends at 525.",
+   "size": "function",
+   "cause": "arc enter timing assumes a constant rate",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A mark announced as now before the first sync cannot start its follower on that sync",
+   "where": "src/engine/time/resolve.ts:268 (timeOf)",
+   "severity": "medium",
+   "scenario": "In a single mix, call `mix.announce('go')` before the first sync and cue a voice with `anchor: { start: { with: 'go' } }`. On the first `sync(1000)`, the transport already has the host timestamp, but placement treats the mark's still-unset `at` as unknown. The move lands the mark afterward without repeating placement, so the voice waits until another sync even though the mark is already at 1000.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "announced times are initialized after placement reads them",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A paused owner can start an anchored child ahead of its target mark",
+   "where": "src/engine/time/resolve.ts:91 (resolve)",
+   "severity": "medium",
+   "scenario": "Keep a long-running child under a group, pause the group's clock at local time 200, then announce a beat on a score at a future host timestamp. Cue a second child under the paused group with `anchor: { start: { with: { score: 'music', name: 'beat' } } }`. The future beat converts to local time 200, the same as the group's current reading. Equality on a stationary clock qualifies as a start, so the second child can show its opening pose immediately, before the beat.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/owner.ts"
+   ],
+   "size": "design",
+   "cause": "converting an absolute mark to a flat owner clock loses its time ordering",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A backward-running owner drops the lead time for a child's full-in placement",
+   "where": "src/engine/time/place.ts:86 (settle)",
+   "severity": "medium",
+   "scenario": "An owner is cued with `seek: 500` and `rate: -1`. A plain child has `anchor: { in: 200 }` and a 50 ms fade in. The climb must be placed at owner time 250 to finish at owner time 200. Placement computes 250, then uses 200 because it takes the minimum with the unadjusted target even when the child has no arc.",
+   "size": "function",
+   "cause": "the start calculation assumes earlier mix times always have smaller owner readings",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A backward-running owner's any join rejects an earlier answer that is still possible",
+   "where": "src/engine/time/resolve.ts:69 (resolve)",
+   "severity": "medium",
+   "scenario": "A backward owner currently reads 400. A child uses an any join with a known sibling start at owner time 350 and a second start on a scored announcement that has yet to arrive, with no offsets. The join commits 350 and the child starts immediately, since its owner's reading is already above 350. An announcement on a later frame can land while the owner reads 300 and give a smaller answer, so the join should still be pending.",
+   "size": "function",
+   "cause": "the lower bound on an unknown mark assumes a forward owner clock",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Read-ahead joins forget member answers learned during replay",
+   "where": "src/engine/time/resolve.ts:132 (member)",
+   "severity": "medium",
+   "scenario": "On a history tape, cue a voice waiting on an all join of an announced `beat` using the next resolver and another announcement `ready`. Announce beat for 100, run a frame at 100, then announce ready at 200. Live placement remembers beat's 100 while ready is unknown and can use it once ready arrives. Seek back before either announcement and project forward through the recorded events with a stateful voice causing a stop at 100. The copy can read 100 at that stop, but discards it; by the time ready resolves, beat is behind the next cutoff and the copied join stays pending.",
+   "size": "line",
+   "cause": "the projection guard prevents updates to the copy's own answer map",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A known late member of an all join does not rule out that branch of an any join",
+   "where": "src/engine/time/resolve.ts:112 (leadOf)",
+   "severity": "medium",
+   "scenario": "At mix time 0, place a voice with an any join between a known start at 100 and an all join between a known start at 1000 and an unannounced mark with no offset. The all branch cannot answer before 1000 even if the unknown mark arrives immediately. The any join still leaves the voice pending until time 100, because it treats the unresolved all branch as capable of answering at the current time. This keeps the voice out of marks and advance bookings.",
+   "size": "function",
+   "cause": "the unknown branch's bound discards its known member times",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -1028,13 +1285,31 @@
   ]
  },
  "lines": 787,
- "reviewAt": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
  "fixMoves": [
   {
    "run": 12,
    "after": 3,
    "from": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
    "to": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+   "changed": true
+  },
+  {
+   "run": 187,
+   "after": 3,
+   "from": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+   "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
   }
  ]
