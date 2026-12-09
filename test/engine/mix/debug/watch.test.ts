@@ -875,3 +875,27 @@ it('reads a dropped mix at its stopping point without discovering a live subject
   expect(e.knows?.(a)).toBe(false);
   m.close();
 });
+
+it('inspects a prepared page repeatedly without extending live reach or changing the page', async () => {
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 100, tape, store: memoryStore() },
+    name: 'watched page',
+  });
+  const e = entryOf(m);
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  m.sync(20);
+  const expected = m.probe(a).x;
+  m.sync(500);
+  m.sync(1000);
+  const reach = e.reach;
+  await m.prepare(20);
+  expect(e.read(a, 20).x).toBe(expected);
+  expect(e.reach).toBe(reach);
+  expect(e.read(a, 20).x).toBe(expected);
+  const h = e.hold();
+  h.seek(20);
+  expect(h.now).toBe(20);
+  h.free();
+  m.close();
+});

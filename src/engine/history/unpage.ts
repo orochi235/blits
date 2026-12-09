@@ -18,7 +18,7 @@ export function cover(transport: Transport, t: number, seq?: number): boolean {
   return true;
 }
 
-function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
+export function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
   unpage(transport, loaded.records);
   const pager = transport.pager as Pager;
   pager.loaded = null;
@@ -45,6 +45,18 @@ export function coverFrame(transport: Transport, seq: number): Frame {
   if (frame === undefined) throw unheld(seq);
   cover(transport, frame.at, seq);
   return frame;
+}
+
+/** A prepared page needed for a read, checked without putting it back into live history. */
+export function pageForRead(transport: Transport, at: number): NonNullable<Pager['loaded']> | null {
+  if (
+    transport.pager === null ||
+    !Number.isFinite(at) ||
+    !(at < transport.now) ||
+    transport.reaches(at)
+  )
+    return null;
+  return covering(transport, at);
 }
 
 /** What `prepare` loaded that reaches mix time `t`, out of memory's reach; throws where none does. */

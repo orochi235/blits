@@ -163,6 +163,14 @@ export function motionOf<I>(p: object): Motions<I> | undefined {
     : (p as { [MOTIONS]?: Motions<I> })[MOTIONS];
 }
 
+/** Gives an already described motion patch its own history storage for debugger inspection. */
+export function historyPatch<I, P extends object>(patch: P, copy: Motions<I>): P {
+  return Object.create(patch, {
+    motions: { value: copy },
+    [MOTIONS]: { value: copy },
+  }) as P;
+}
+
 /**
  * The shapes of the stock motions, each one object over the options it reads, copied out of them so
  * the caller's object is not kept: a closure per question cost a function and its context per

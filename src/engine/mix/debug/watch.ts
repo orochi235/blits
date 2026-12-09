@@ -1,5 +1,6 @@
 import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
+import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
@@ -176,9 +177,9 @@ export function register(mix: Any): void {
         const pose = mix.pose();
         return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
       }
-      const projection =
-        mix.dropped && time === mix.now ? projectStopped(mix, time) : mix.project(time);
-      return projection.probe(subject);
+      if (mix.dropped && time === mix.now) return projectStopped(mix, time).probe(subject);
+      const archived = inspectPage(mix, subject, time);
+      return archived === null ? mix.project(time).probe(subject) : archived.pose;
     },
     get held() {
       return ctlOf(transport).held !== null;

@@ -40,6 +40,7 @@ export function projectAll(
   transport: Transport,
   at: number | { readonly frame: number },
   stopped?: Mixer<unknown, unknown>,
+  originals?: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -108,6 +109,11 @@ export function projectAll(
     else if (kept) copyBack(mix, copy, t, cut);
     else copyStanding(mix, copy, t, cut);
   }
+  if (originals !== undefined)
+    for (const [original, source] of originals) {
+      const copy = copies.get(source);
+      if (copy !== undefined) copies.set(original, copy);
+    }
   // A read at the mix's own time lands nothing, as a probe does not: what the host has done since
   // the last sync shows at the next one.
   let stood = c;

@@ -1,4 +1,4 @@
-import { Store } from '../../engine/history/seek/store.js';
+import { Filled, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
@@ -286,6 +286,35 @@ export class Motions<I> {
   }
 
   constructor(readonly shape: Shape<I>) {}
+
+  /** The motion history a detached page can extend without writing into the live patch. */
+  copyForHistory(): Motions<I> {
+    const copy = new Motions(this.shape);
+    copy.channel = this.channel;
+    copy.holdsNumber = this.holdsNumber;
+    copy.turns = this.turns;
+    copy.space = this.space;
+    copy.lent = this.lent;
+    copy.ownerId = this.ownerId;
+    copy.released = this.released.map((run) => ({ ...run }));
+    if (this.n >= 0) copy.size(this.n);
+    if (this.firsts !== null) {
+      const firsts = this.firsts;
+      copy.firsts = new Filled((subject) => {
+        const run = firsts.get(subject);
+        return run === undefined
+          ? undefined
+          : { ...run, stretches: run.stretches.map((stretch) => ({ ...stretch })) };
+      });
+    }
+    for (let slot = 0; slot < this.numbers.size; slot++) {
+      const subject = this.numbers.subject(slot);
+      if (subject === absent) continue;
+      const run = this.runAt(slot);
+      copy.unpack(subject, { ...run, stretches: run.stretches.map((stretch) => ({ ...stretch })) });
+    }
+    return copy;
+  }
 
   /** The patch's number for `subject`, made with its first stretch on first ask. */
   slot(subject: I): number {
