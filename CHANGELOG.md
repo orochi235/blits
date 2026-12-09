@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An invalid playground blend member leaves its name available to members that pass validation.
+
 - The playground keeps complete characters when truncating an exported filename.
 
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its

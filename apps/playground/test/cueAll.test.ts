@@ -183,3 +183,23 @@ it('records a nonnumeric group weight and folds it as zero', () => {
     built.mix.close();
   }
 });
+
+it('does not reserve a failed blend member’s name', () => {
+  const c = {
+    ...comp([
+      voice({
+        id: 'bad',
+        name: 'same',
+        role: 'fade',
+        patch: { kind: 'spring', channel: 'scale', opts: {} },
+      }),
+      voice({ id: 'good', name: 'same', role: 'fade', patch: blip }),
+    ]),
+    blends: { fade: { code: '() => 0.5' } },
+  };
+  const built = compile(c, subjects);
+  expect(built.errors).toContainEqual(expect.objectContaining({ voice: 'bad', field: 'opts.to' }));
+  expect(built.errors.filter((error) => error.voice === 'good')).toEqual([
+    { voice: 'good', field: 'role', error: 'its blend has errors', line: null },
+  ]);
+});
