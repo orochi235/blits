@@ -23,7 +23,7 @@ export function blanks<O>(
     if (rest === undefined) continue;
     keys.push(names[i] as string);
     starts.push(rest);
-    copies.push(channel.copy ?? copy);
+    copies.push(channel.copy?.bind(channel) ?? copy);
   }
   function Pose(this: Record<string, unknown>): void {
     for (let i = 0; i < keys.length; i++)

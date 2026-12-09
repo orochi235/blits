@@ -117,11 +117,14 @@ export interface Transport {
    * sync.
    */
   onWake(fn: () => void): () => void;
-  /** As `Mix.onSeek`, for a seek of the transport or any mix on it. */
+  /**
+   * As `Mix.onSeek`, for a seek on this transport. Seek on the transport when sharing a clock.
+   * Calling a member mix's `seek` directly throws and sends no notification.
+   */
   onSeek(fn: (sought: Sought) => void): () => void;
   /**
    * Takes a mix off the transport. It is no longer synced and takes no more calls, and reads as it
-   * stood at the drop: its clock stays at the transport's mix time then. With history, a
+   * stood at the drop, including its mix time, host timestamp, and frame number. With history, a
    * seek or projection before or at the frame of the drop reads the mix, whether the frame was
    * read before the drop or after it. Without history,
    * it is let go. `marks` lists only the mixes on it now.

@@ -34,9 +34,10 @@ export interface Bend {
 }
 
 /**
- * One channel of one subject over a trace's window, as points joined by straight lines: the value
- * between two points is the straight line between them. Two points at one time are a jump, from
- * the first value to the second. The first point is at the window's start and the last at its end.
+ * One channel of one subject over a trace's window. Interpolate between points with a straight
+ * line, then add the matching bend's `off(u)` if one starts at the left point. Here `u` is the
+ * fraction of time between the points. Two points at one time are a jump from the first value
+ * to the second. The first point is at the window's start and the last at its end.
  *
  * @category mix
  */
