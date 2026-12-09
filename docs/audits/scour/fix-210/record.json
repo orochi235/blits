@@ -1,0 +1,310 @@
+{
+ "run": 210,
+ "area": "core.gpu.hosted",
+ "commit": "34bbf29f548986bd7d6145b1ed63c05ddf4670df",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T04:05:42.095Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "34bbf29f548986bd7d6145b1ed63c05ddf4670df",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/prepare.ts",
+      "src/gpu/side.ts",
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts",
+      "src/gpu/hosted.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "src/gpu/prepare.ts",
+      "src/gpu/reads.ts",
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/gpu/submit.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/gpu/mirror.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/gpu/mirror.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "src/gpu/mirror.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/mirror.ts",
+      "src/gpu/mirrors.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/gpu/mirror.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/submit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D23",
+     "verdict": "not fixed",
+     "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 377a29b686 (guided)",
+     "sha": "377a29b686"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour210-core.gpu.hosted-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 30,
+     "total": 30
+    },
+    "tip": "d3a81f5ec549a6dc5fe3ee579d02b112d6794e8e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.363483333333333,
+   "guided": true
+  }
+ ]
+}
