@@ -223,7 +223,70 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Switching branches with the same first timestamp leaves the wrong control history selected",
+   "where": "packages/rapier/src/tape.ts:44 (madeSince)",
+   "severity": "medium",
+   "scenario": "Two tape branches start with different drive changes carrying the same host-time stamp, which the core stamp implementation permits across branches. Switch between them at the fork. Before replay, the next stamps compare equal so there is no detected switch. After replay, the first played stamp still matches the old next stamp and the driver can reuse the old branch's force.",
+   "fix": [
+    "packages/rapier/src/physics.ts",
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "comparing entry timestamps as branch identities",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Replaying a long tape scans and allocates the entire remaining future every frame.",
+   "where": "packages/rapier/src/tape.ts:11 (standOf)",
+   "severity": "medium",
+   "scenario": "With a store keeping the full tape, seek back through a recorded session that made a host call each frame and play it again. Each physics step builds a fresh array of all remaining call stamps merely to classify changes since the previous step. Replaying N such frames takes quadratic timestamp lookups and repeatedly allocates arrays proportional to the remaining future.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "full tape suffix copied for per-frame classification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "rapier",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D26",
+     "sightings": [
+      3
+     ]
+    }
+   }
   }
  ],
- "lines": 277
+ "lines": 277,
+ "reviewAt": "7aa1940b2a794f903d72b687b3219e4c38686353",
+ "fixMoves": [
+  {
+   "run": 176,
+   "after": 3,
+   "from": "b624dd4612c4d4b95c911040986144dc215dd376",
+   "to": "7aa1940b2a794f903d72b687b3219e4c38686353",
+   "changed": true
+  }
+ ]
 }

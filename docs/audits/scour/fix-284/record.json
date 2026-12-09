@@ -1,0 +1,90 @@
+{
+ "run": 284,
+ "area": "rapier.frames",
+ "commit": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+ "on": "main",
+ "ledgerCommit": "b624dd4612c4d4b95c911040986144dc215dd376",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:28:46.112Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "src/engine/voice/handle.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "src/engine/history/tape/tape.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed af3dbd5837 (guided)",
+     "sha": "af3dbd5837"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 2,
+   "branch": "scour281-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 384,
+     "total": 384
+    },
+    "tip": "31533010f1d0847d1317167804d86aeb6258381f"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 20.91975,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 281,
+   "area": "core.motion.easing.easing"
+  },
+  {
+   "run": 282,
+   "area": "core.motion.easing.penner"
+  },
+  {
+   "run": 283,
+   "area": "core.geometry.sphere"
+  },
+  {
+   "run": 284,
+   "area": "rapier.frames"
+  },
+  {
+   "run": 285,
+   "area": "rapier.physics"
+  }
+ ],
+ "verifyRefused": "2026-12-09T20:43:06.893Z"
+}
