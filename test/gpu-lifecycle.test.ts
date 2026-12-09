@@ -63,12 +63,17 @@ for (const loss of [false, true]) {
     await side.ready;
     expect(side.channel('x')).not.toBeNull();
     expect(fake.written('subjects')).toEqual(Float32Array.of(12));
-    const buffers = (side as unknown as { buffers: { uploaded: unknown; group: unknown } }).buffers;
+    const { buffers, kernels } = side as unknown as {
+      buffers: Buffers & { uploaded: unknown; group: unknown };
+      kernels: { built: Map<string, unknown> };
+    };
     expect(buffers.uploaded).not.toBeNull();
     if (loss) {
       fake.lose();
       await fake.device.lost;
       expect(buffers.group).toBeNull();
+      expect(buffers.of('out')).toBeUndefined();
+      expect(kernels.built.size).toBe(0);
       expect(fake.destroyed).toEqual([]);
     } else side.subjects([], () => ({}));
     expect(buffers.uploaded).toBeNull();
@@ -124,4 +129,37 @@ it('keeps the GPU side after a close refused inside a CPU read', async () => {
   ).toBe(true);
   m.close();
   expect(await gpuOf(m).read('x')).toBeNull();
+});
+
+it('clears readiness for an empty subject list during compilation', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  side.subjects([{}], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  const previous = side.ready;
+  side.subjects([], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  expect(side.ready).not.toBe(previous);
+  await expect(side.ready).resolves.toBeUndefined();
+  m.close();
+});
+
+it('releases staged stagger codes without destroying them on device loss', async () => {
+  const fake = fakeDevice();
+  const subjects = Array.from({ length: 320 }, (_, index) => ({ index }));
+  const m = mix<{ index: number }, { x: number }>(K, { engine: gpu(fake) });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects,
+    stagger: (s) => s.index % 4,
+  });
+  expect(fake.made('stagger codes')).toBeGreaterThan(0);
+  fake.lose();
+  await fake.device.lost;
+  expect(fake.destroyed).toEqual([]);
+  m.close();
+  expect(fake.destroyed).toEqual([]);
 });

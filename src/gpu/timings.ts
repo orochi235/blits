@@ -276,9 +276,9 @@ export class Timings {
   }
 
   /** Lets go of every block and codes buffer, and stops hearing the mix's clock changes. */
-  close(): void {
+  close(destroy: boolean): void {
     this.clear();
-    for (const s of this.sent.values()) s.buffer.destroy();
+    if (destroy) for (const s of this.sent.values()) s.buffer.destroy();
     this.sent.clear();
     const m = this.hooked;
     if (m !== null && m.reorigined === this.hook) m.reorigined = null;

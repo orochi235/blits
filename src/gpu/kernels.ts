@@ -123,12 +123,17 @@ export class Kernels {
     };
   }
 
+  /** No kernel is needed for the current fold. */
+  unselect(): void {
+    this.ready = Promise.resolve();
+  }
+
   /** Forgets every kernel. */
   clear(): void {
     this.built.clear();
     this.pending.clear();
     this.failed.clear();
-    this.ready = Promise.resolve();
+    this.unselect();
   }
 }
 

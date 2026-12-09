@@ -126,24 +126,22 @@ export class GpuSide<I> {
 
   private lost(): void {
     if (this.off) return;
-    this.readback.close(false);
-    this.release();
+    this.release(false);
     this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
     this.kernels.ready.catch(() => {});
   }
 
   /** Destroys the GPU buffers and lets go of the patches and the mix; the side folds nothing after. */
   close(): void {
-    this.readback.close(true);
-    this.release();
-    this.buffers.destroy();
-    this.kernels.clear();
+    if (!this.off) this.release(true);
   }
 
   /** Stops folding, and lets go of every mirror's watch and the mix's hooks. */
-  private release(): void {
+  private release(destroy: boolean): void {
     this.off = true;
-    this.buffers.forget();
+    this.readback.close(destroy);
+    this.buffers.close(destroy);
+    this.kernels.clear();
     this.outputs.clear();
     this.list = [];
     this.fieldsOf = () => ({});
@@ -152,7 +150,7 @@ export class GpuSide<I> {
     this.answers.detach();
     this.answers = new Answers(this.mix);
     this.mirrors.clear();
-    this.timings.close();
+    this.timings.close(destroy);
     this.reads.clear();
     this.unfollow();
     this.met.close();
@@ -173,6 +171,7 @@ export class GpuSide<I> {
     if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
+    if (this.list.length === 0) this.kernels.unselect();
     this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
     this.hosted.relist(this.list);
@@ -217,13 +216,17 @@ export class GpuSide<I> {
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
-    // Copy this channel at the turn if the last fold had it. Only keep asking for it if
-    // the refresh still folds it.
-    if (this.outputs.has(name)) this.readback.want(name);
-    this.refresh();
-    if (!this.outputs.has(name)) return Promise.resolve(null);
-    this.readback.want(name);
-    return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+    try {
+      // Copy this channel at the turn if the last fold had it. Only keep asking for it if
+      // the refresh still folds it.
+      if (this.outputs.has(name)) this.readback.want(name);
+      this.refresh();
+      if (!this.outputs.has(name)) return Promise.resolve(null);
+      this.readback.want(name);
+      return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+    } catch {
+      return Promise.resolve(null);
+    }
   }
 
   /**
