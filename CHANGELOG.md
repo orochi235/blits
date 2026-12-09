@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU weight signals advance their sample times only when a fold is submitted.
+
 - GPU fold callbacks follow the same mix mutation rules as CPU reads.
 
 - A failed GPU readback can be retried on the same output.

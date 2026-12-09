@@ -182,3 +182,29 @@ it('refuses mix changes inside GPU weight signals', () => {
   expect(() => m.touch(subject)).not.toThrow();
   m.close();
 });
+
+it('counts a GPU signal’s first sample from its start after waiting for a kernel', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  let dt = -1;
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    weight: (_subject, setting) => {
+      dt = setting.dt;
+      return 1;
+    },
+  });
+  side.subjects([{}], () => ({}));
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    expect(side.channel('x')).toBeNull();
+  }
+  fake.finishCompile();
+  await side.ready;
+  m.sync(40);
+  expect(side.channel('x')).not.toBeNull();
+  expect(dt).toBe(40);
+  m.close();
+});
