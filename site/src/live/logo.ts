@@ -190,6 +190,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     let halt: (() => void) | null = null;
     let there = performance.now();
     let drawn = Number.NEGATIVE_INFINITY;
+    let lastSteered: number | null = null;
     const standing = () => {
       const p = sign.pass();
       const now = p?.scenes.find((s) => p.at >= s.start && p.at < s.start + s.ms);
@@ -197,6 +198,10 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
+      const to = steered();
+      // Home can keep changing the hue time without any pointer or keyboard input.
+      if (to !== null && to !== lastSteered) there = performance.now();
+      lastSteered = to;
       if (
         Number.isFinite(drawn) &&
         document.hasFocus() &&
@@ -208,7 +213,6 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
         return;
       }
       drawn = now;
-      const to = steered();
       if (to !== null) hue.seek(((to % CYCLE) + CYCLE) % CYCLE);
       for (const fn of fns) fn(now);
     };
