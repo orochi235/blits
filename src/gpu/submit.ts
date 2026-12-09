@@ -17,8 +17,6 @@ export interface Submission<I> {
   readonly kernel: Kernel;
   readonly pipeline: GpuComputePipeline;
   readonly list: readonly I[];
-  readonly fieldRevision: number;
-  readonly fieldsOf: (subject: I) => Record<string, number>;
   readonly table: Table;
   readonly regions: Regions;
   readonly placed: Placement;
@@ -27,7 +25,7 @@ export interface Submission<I> {
   readonly mirrors: Mirrors;
   readonly timings: Timings;
   readonly reads: Reads<I>;
-  readonly hosted: Hosted;
+  readonly hosted: Hosted<I>;
 }
 
 /**
@@ -37,7 +35,6 @@ export interface Submission<I> {
 export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): GpuBuffer {
   const { device: dev, buffers: buf, kernel: k, table, regions } = s;
   const n = s.list.length;
-  buf.subjects(s.list, s.fieldsOf, k.fields, s.fieldRevision);
   const t = buf.sized('table', table.rows.byteLength, Usage.STORAGE | Usage.COPY_DST);
   const had = buf.of('values');
   const v = buf.sized('values', regions.length * 4, Usage.STORAGE | Usage.COPY_DST);

@@ -9,8 +9,12 @@ import { type ChannelCode, codeFor } from '../wgsl/channels.js';
 import { keysRunner, widthOf } from './keys.js';
 
 /** A stop's value as `width` numbers, or undefined where the GPU cannot read it. */
-export function numbersOf(value: unknown, width: number): ArrayLike<number> | undefined {
-  if (width === 1) return typeof value === 'number' ? [value] : undefined;
+export function numbersOf(
+  value: unknown,
+  width: number,
+  oneAxisVector = false,
+): ArrayLike<number> | undefined {
+  if (width === 1 && !oneAxisVector) return typeof value === 'number' ? [value] : undefined;
   if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return undefined;
   const list = value as ArrayLike<unknown>;
   if (list.length !== width) return undefined;

@@ -3,6 +3,7 @@ import { passAt, phaseAt, phaseBefore, silent, weighed } from '../engine/time/cl
 import { checkWrites, type Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
+import { fromOf, metAt } from './reads.js';
 import { type ChannelLookup, cachedRunner, type Runner } from './runner.js';
 import { widthOf } from './runners/keys.js';
 import { numbersOf } from './runners/keys-pack.js';
@@ -18,13 +19,14 @@ interface Slot {
   /** The flag, 1 where the voice's `at` gave the channel for the subject; its value follows. */
   readonly at: number;
   readonly width: number;
+  readonly oneAxisVector: boolean;
 }
 
 /** Each of the mix's channels' place in a hosted subject's numbers, and how many those take. */
 function slotsOf(codes: ChannelLookup): { slots: Slot[]; stride: number } {
   let at = 0;
   const slots = [...codes].map(([name, code]) => {
-    const slot = { name, at, width: widthOf(code) };
+    const slot = { name, at, width: widthOf(code), oneAxisVector: code.oneAxisVector === true };
     at += 1 + slot.width;
     return slot;
   });
@@ -84,14 +86,23 @@ interface HostSetting {
   send(event: unknown): void;
 }
 
+const REFUSED = Symbol('gpu hosted sample refused');
+
+interface HostRead {
+  stepped: number;
+  probed: number;
+}
+
 /**
  * The CPU's values for each voice folded through `hostRunner` this frame, every registered subject's
  * laid end to end in `persub` after the reads.
  */
-export class Hosted {
+export class Hosted<I> {
   /** f32s the hosted voices take in `persub`. */
   length = 0;
   private placed: Laid<Float32Array>[] = [];
+  private readonly held = new Map<Voice<I, unknown>, Map<I, HostRead>>();
+  private sampled = new Map<Voice<I, unknown>, Map<I, HostRead>>();
   private readonly masks = new WeakMap<object, Float32Array>();
   /** Set where an `at` called `keep` or `send`, which a probe's would have reached. */
   private refused = false;
@@ -103,9 +114,9 @@ export class Hosted {
     weight: 0,
     state: undefined,
     host: undefined,
-    keep: <K>(_owner: object, init: () => K): K => {
+    keep: () => {
       this.refused = true;
-      return init();
+      throw REFUSED;
     },
     send: () => {
       this.refused = true;
@@ -113,7 +124,7 @@ export class Hosted {
   };
 
   /** A hosted voice's values: 1 for each of the mix's channels it writes, 0 for the rest. */
-  maskOf<I>(voice: Voice<I, unknown>, codes: ChannelLookup): Float32Array {
+  maskOf(voice: Voice<I, unknown>, codes: ChannelLookup): Float32Array {
     let m = this.masks.get(voice);
     if (m === undefined) {
       const writes = voice.patch.writes as readonly string[];
@@ -128,7 +139,7 @@ export class Hosted {
    * voice's offset, undefined for one not hosted. A refusal names the voices that cannot be
    * sampled here. Null means the rows do not fit.
    */
-  place<I>(
+  place(
     mix: Mixer<I, unknown>,
     voices: readonly (HostVoice<I> | undefined)[],
     list: readonly I[],
@@ -136,6 +147,7 @@ export class Hosted {
     from: number,
     limit: number,
   ): { offsets: (number | undefined)[] } | { refused: Voice<I, unknown>[] } | null {
+    this.sampled.clear();
     const layout = slotsOf(codes);
     const count = voices.filter((v) => v !== undefined).length;
     if ((from + count * list.length * layout.stride) * 4 > limit) return null;
@@ -153,7 +165,7 @@ export class Hosted {
     return { offsets };
   }
 
-  private values<I>(
+  private values(
     mix: Mixer<I, unknown>,
     { voice, reach, weigh, reads }: HostVoice<I>,
     list: readonly I[],
@@ -173,27 +185,95 @@ export class Hosted {
     s.host = voice.setting.host;
     this.refused = false;
     const writes = voice.patch.writes as readonly string[];
+    const sampled = new Map<I, HostRead>();
+    const prior = this.held.get(voice);
     const slots = layout.slots.filter((slot) => writes.includes(slot.name));
     for (let i = 0; i < list.length; i++) {
       if (!reaches(reach, i)) continue;
       const weight = weighed(reads?.[i] ?? weigh.base, weigh.faded, 1);
       if (silent(voice, weight)) continue;
+      const subject = list[i] as I;
+      const cpu = voice.subjects.get(subject);
+      let read = prior?.get(subject);
+      if (cpu?.reaches && (read === undefined || cpu.probed > read.probed)) read = cpu;
+      const stepped =
+        read === undefined || Number.isNaN(read.stepped)
+          ? metAt(mix.sinceOf(voice, 0), now, voice.freezesBefore)
+          : fromOf(read.stepped, read.probed, now);
+      s.dt = mix.capped(now - stepped);
       s.weight = weight;
-      const delta = voice.patch.at(phase, list[i] as I, s as never) as Record<string, unknown>;
+      let delta: Record<string, unknown>;
+      try {
+        delta = voice.patch.at(phase, subject, s as never) as Record<string, unknown>;
+      } catch (error) {
+        if (error === REFUSED) return null;
+        throw error;
+      }
+      if (this.refused) return null;
+      sampled.set(subject, { stepped, probed: now });
       if (voice.unchecked) checkWrites(voice, delta);
       for (const slot of slots) {
+        if (!Object.hasOwn(delta, slot.name)) continue;
         const given = delta[slot.name];
         if (given === undefined) continue;
-        const v = numbersOf(given, slot.width);
+        const v = numbersOf(given, slot.width, slot.oneAxisVector);
         if (v === undefined) return null;
         out[i * stride + slot.at] = 1;
         out.set(v, i * stride + slot.at + 1);
       }
     }
-    return this.refused ? null : out;
+    this.sampled.set(voice, sampled);
+    return out;
+  }
+
+  /** Keeps the read times of the accepted fold only. */
+  commit(mix: Mixer<I, unknown>): void {
+    for (const [voice, reads] of this.sampled) {
+      const held = this.held.get(voice);
+      if (held === undefined) this.held.set(voice, reads);
+      else for (const [subject, read] of reads) held.set(subject, read);
+    }
+    this.sampled.clear();
+    this.prune(mix);
+  }
+
+  prune(mix: Mixer<I, unknown>): void {
+    for (const voice of this.held.keys())
+      if (!mix.cued.includes(voice) && !mix.gone.includes(voice)) this.held.delete(voice);
+  }
+
+  back(mix: Mixer<I, unknown>, at: number): void {
+    for (const [voice, reads] of this.held) {
+      if (voice.parked) this.held.delete(voice);
+      if (voice.parked || !mix.cued.includes(voice)) continue;
+      for (const read of reads.values()) {
+        if (read.stepped > at)
+          read.stepped = !voice.freezesBefore && mix.sinceOf(voice, 0) > at ? Number.NaN : at;
+        read.probed = Number.NaN;
+      }
+    }
+  }
+
+  relist(list: readonly I[]): void {
+    this.clearRows();
+    const kept = new Set(list);
+    for (const [voice, reads] of this.held) {
+      for (const subject of reads.keys()) if (!kept.has(subject)) reads.delete(subject);
+      if (reads.size === 0) this.held.delete(voice);
+    }
+  }
+
+  drop(subject: I): void {
+    for (const reads of this.held.values()) reads.delete(subject);
   }
 
   clear(): void {
+    this.held.clear();
+    this.clearRows();
+  }
+
+  clearRows(): void {
+    this.sampled.clear();
     this.placed = [];
     this.length = 0;
     this.setting.host = undefined;

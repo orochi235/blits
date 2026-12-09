@@ -37,6 +37,7 @@ export function codesOf<I, O>(mix: Mixer<I, O>): ChannelLookup {
       // Every kernel's host runner writes every channel here, so one bad name would sink them all.
       if (!IDENT.test(name)) why.set(name, 'whose name is not a WGSL identifier');
       else if ('why' in code) why.set(name, code.why);
+      else if (code.axes === 0) why.set(name, 'whose rule has no GPU axes');
       else made.set(name, code);
     });
     codes = made;

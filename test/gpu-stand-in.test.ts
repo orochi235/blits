@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, patch, spring, sum } from '../src/index.js';
+import { angle, kit, mix, patch, spring, sum, vec } from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -15,9 +15,13 @@ interface P {
 const cells: C[] = [{ x: 0 }, { x: 1 }];
 
 /** A gpu mix folding a spring on a compiled kernel, its device holding every later compile. */
-async function compiled() {
+async function compiled(maxDt?: number, reduce?: () => boolean) {
   const d = fakeDevice({ compile: 'held' });
-  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const m = mix<C, P>(kit<P>({ y: sum() }), {
+    engine: gpu({ device: d.device }),
+    ...(maxDt === undefined ? {} : { maxDt }),
+    ...(reduce === undefined ? {} : { reduce }),
+  });
   m.sync(0);
   m.cue({ patch: spring<C, P>('y', { to: (c) => c.x }), subjects: cells });
   const side = gpuOf(m);
@@ -249,6 +253,7 @@ it('samples only reached and audible subjects with their effective shader weight
 });
 
 it('keeps unrelated channels when a stand-in shader requires state', async () => {
+  const init = vi.fn(() => 1);
   const d = fakeDevice({ compile: 'held' });
   const m = mix<C, { x: number; y: number }>(kit({ x: sum(), y: sum() }), {
     engine: gpu({ device: d.device }),
@@ -262,13 +267,16 @@ it('keeps unrelated channels when a stand-in shader requires state', async () =>
   m.cue({
     patch: shaderPatch<C, { x: number; y: number }>(1000, {
       wgsl: 'out.x = 1.0;',
-      at: (_time, _subject, s) => ({ x: s.keep(m, () => 1) }),
+      at: (_time, _subject, s) => ({ x: s.keep(m, init) }),
       writes: ['x'],
     }),
   });
   m.sync(16);
   expect(side.channel('x')).toBeNull();
   expect(side.channel('y')).not.toBeNull();
+  expect(init).not.toHaveBeenCalled();
+  m.probe(cells[0] as C);
+  expect(init).toHaveBeenCalledTimes(1);
 });
 
 function fullSizeShader(width: number) {
@@ -316,4 +324,105 @@ it('keeps a staggered shader on the CPU when its fade curve exceeds the values b
   await side.ready;
   expect(side.channel('y')).toBeNull();
   expect(side.reasons()[0]?.why).toContain('values buffer past the largest the device binds');
+});
+
+it('supplies the capped time since a hosted subject last sampled', async () => {
+  let reduce = false;
+  const { m, side } = await compiled(10, () => reduce);
+  const gaps: number[] = [];
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = phase;',
+      at: (phase, _subject, s) => {
+        gaps.push(s.dt);
+        return { y: phase };
+      },
+      writes: ['y'],
+    }),
+    subjects: cells,
+  });
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  reduce = true;
+  m.sync(48);
+  expect(side.channel('y')).not.toBeNull();
+  expect(gaps).toEqual([0, 0, 10, 10, Infinity, Infinity]);
+});
+
+it('hosts one-axis vectors and ignores inherited channel values', async () => {
+  type Values = { rotation: [number]; optional: number; empty: [] };
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, Values>(
+    kit<Values>({ rotation: vec([angle()]), optional: sum(), empty: vec(0, sum()) }),
+    {
+      engine: gpu({ device: d.device }),
+    },
+  );
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('rotation');
+  d.compiled();
+  await side.ready;
+  m.cue({
+    patch: shaderPatch<C, Values>(1000, {
+      wgsl: 'out.rotation = 45.0; out.optional = 2.0;',
+      at: (_, cell) =>
+        cell.x === 0
+          ? { rotation: [45], optional: 2 }
+          : Object.assign(Object.create({ optional: {} }) as Partial<Values>, { rotation: [45] }),
+      writes: ['rotation', 'optional'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('rotation')).not.toBeNull();
+  expect(side.channel('optional')).not.toBeNull();
+  expect(side.channel('empty')).toBeNull();
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 45, 1, 2, 1, 45, 0, 0]);
+});
+
+it('folds when an uninitialized motion cannot reach any registered subject', async () => {
+  const { m, side } = await compiled();
+  m.cue({ patch: spring<C, P>('y', { from: 0, to: 1 }), subjects: [{ x: 2 }] });
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+});
+
+it('tries a narrower cached kernel when the wider stand-in has too many roles', async () => {
+  type Values = { x: number; y: number };
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, Values>(kit<Values>({ x: sum(), y: sum() }), {
+    engine: gpu({ device: d.device }),
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  const cpu = m.cue({ patch: patch<C, Values>(1000, () => ({ y: 1 }), { writes: ['y'] }) });
+  side.channel('x');
+  d.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  cpu.fade({ over: 0 });
+  m.sync(16);
+  side.channel('x');
+  d.compiled();
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const x = shaderPatch<C, Values>(1000, {
+    wgsl: 'out.x = 1.0;',
+    at: () => ({ x: 1 }),
+    writes: ['x'],
+  });
+  const y = shaderPatch<C, Values>(1000, {
+    wgsl: 'out.y = 1.0;',
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  });
+  m.cue({ patch: x, role: 'x' });
+  for (let i = 0; i < 8; i++) m.cue({ patch: y, role: `y${i}` });
+  m.sync(32);
+  expect(side.channel('x')).not.toBeNull();
+  expect(side.channel('y')).toBeNull();
 });

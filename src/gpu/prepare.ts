@@ -32,7 +32,7 @@ export interface Preparing<I> {
   readonly reads: Reads<I>;
   readonly regions: Regions;
   readonly limit: number;
-  readonly hosted: Hosted;
+  readonly hosted: Hosted<I>;
   /** The voices folded through the host runner, `runners` giving it for each. */
   readonly hosting: ReadonlySet<Voice<I, unknown>>;
 }
@@ -68,6 +68,7 @@ export function prepare<I>(
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const commit: (() => void)[] = [];
+  const empty = new Set<number>();
   const weighs = voices.map((v) => weighsOf(mix, v));
   const entries: Entry[] = voices.map((v, k) => {
     if (runners[k] === ROLE_PLACEHOLDER) {
@@ -87,6 +88,11 @@ export function prepare<I>(
     const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
     const delays = answer?.delays ?? null;
     const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
+    if (m.stride === 0) {
+      empty.add(k);
+      mirrors.push(undefined);
+      return { owner: v, values: NO_VALUES };
+    }
     mirrors.push(m as Mirror<unknown>);
     commit.push(() => {
       // A host reading only these buffers never samples. Commit only once the fold can run.
@@ -97,7 +103,12 @@ export function prepare<I>(
       else {
         const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);
         const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
-        m.prepare(t, horizon, { holds: v.holdsFirst, unread, delayAnchor });
+        m.prepare(t, horizon, {
+          holds: v.holdsFirst,
+          first: v.unstarted(now) && v.holdsFirst && !v.readsHeldClock,
+          unread,
+          delayAnchor,
+        });
       }
       entries[k] = { owner: v, values: m.values() };
     });
@@ -147,7 +158,7 @@ export function prepare<I>(
   const slots: Slot[] = runners.map((r, k) => {
     const w = read[k];
     return {
-      runner: r === ROLE_PLACEHOLDER ? NO_RUNNER : (p.index.get(r.key) as number),
+      runner: r === ROLE_PLACEHOLDER || empty.has(k) ? NO_RUNNER : (p.index.get(r.key) as number),
       values: 0,
       sub: host.offsets[k] ?? (subs[k] as number),
       timing: timing[k],

@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU stand-in shaders give CPU callbacks elapsed sample time, skip inherited output fields,
+  and accept one-axis angle vectors. Unsupported state initializers run only during a CPU probe.
+- WebGPU retries use the current motion rows, hold incoming motion at its first frame, and keep
+  folding eligible channels when a motion has no reachable subjects or a narrower kernel fits.
+- A subject field upload that fails leaves due motion changes pending for retry.
+
 - Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
   the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
 - A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
