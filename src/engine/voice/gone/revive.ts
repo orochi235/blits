@@ -8,6 +8,7 @@ import {
   type Key,
   type Keys,
   PagedLives,
+  page,
   pageOut,
 } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
@@ -191,7 +192,8 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
       pageSends(mix, voice, keys.key(e.subject), e.held, reach, pages.add);
     for (const key of voice.keyed ?? [])
       pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach, pages.add);
-    pages.page(mix.transport, reach);
+    const records = pages.packed();
+    if (records.length > 0) page(mix.transport, records, reach);
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)
@@ -421,8 +423,7 @@ export function reviveVoice<I, O>(
         motion.ownerId = voice.id;
       }
       for (const [key, run] of runs) motion?.unpack(subjectOf(key), run);
-      if (voice.staggers !== undefined && voice.staggers.size > 0)
-        trackStaggers(mix, voice.staggers);
+      if (voice.staggers !== null && voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
       watchLeavings(mix, voice);
       const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;
       if (h === undefined) voice.handle = handle(mix, voice);

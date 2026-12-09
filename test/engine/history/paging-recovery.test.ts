@@ -5,6 +5,7 @@ import { HistoryMiss, Keys } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
+import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
 
@@ -174,4 +175,64 @@ it('stores and restores two lives that leave in the same frame', async () => {
   await m.prepare(30);
   expect(cover(m.transport, 30)).toBe(true);
   expect(m.cued[0]?.left?.of('a').map((row) => row.seq)).toEqual([frame, frame]);
+});
+
+it('restores the full interval of a paged rebase hold', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, tape, store } });
+  m.sync(0);
+  m.sync(20);
+  m.rebase();
+  m.sync(200);
+  const time = m.time(100);
+  m.rate = 2;
+  for (const at of [300, 400, 500]) m.sync(at);
+  const pace = [...store.held.values()].filter((r) => r.stream === 'pace' && r.at === time);
+  expect(pace.some((r) => Array.isArray(r.data) && r.data.length === 2)).toBe(true);
+  await m.prepare(time);
+  m.seek(time);
+  expect(m.time(100)).toBe(time);
+});
+
+it('does not resample the duration of a historical tween release', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 1000, tape } });
+  let duration = 200;
+  const motion = tween<string, { x: number }>('x', {
+    from: 0,
+    to: 0,
+    ms: () => duration,
+    ease: 'linear',
+  });
+  m.sync(0);
+  const voice = m.cue({ patch: motion });
+  m.probe('a');
+  m.sync(20);
+  voice.to('a', 20);
+  m.probe('a');
+  m.sync(70);
+  const frame = m.seq;
+  const original = m.probe('a').x;
+  expect(original).toBeCloseTo(5);
+  duration = 400;
+  m.sync(100);
+  voice.to('a', 40);
+  m.probe('a');
+  expect(m.project({ frame }).probe('a').x).toBeCloseTo(original);
+});
+
+it('shows a sleeping motion change only from the frame that woke it', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 1000, tape } });
+  const motion = tween<string, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  const voice = m.cue({ patch: motion });
+  m.probe('a');
+  m.rate = 0;
+  m.sync(500);
+  expect(m.inert).toBe(true);
+  const frame = m.seq;
+  voice.set('a', 10);
+  expect(m.probe('a').x).toBe(0);
+  m.sync(600);
+  expect(m.probe('a').x).toBe(10);
+  expect(m.project({ frame }).probe('a').x).toBe(0);
 });

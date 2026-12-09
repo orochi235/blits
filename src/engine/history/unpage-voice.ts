@@ -1,0 +1,258 @@
+import type { Paged } from '../../types.js';
+import type { Run } from '../../values/motion/laws/stretch.js';
+import { scoredLeft } from '../marks/scored.js';
+import type { Mixer } from '../mix/mixer.js';
+import type { Parted, Parting, Subject } from '../subject/subject.js';
+import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
+import type { Controls, Voice } from '../voice/voice.js';
+import { watchLeavings } from './leave-expiry.js';
+import { type PackedRecord, unpackHeld } from './pack.js';
+import { GONE, type Keys, lifeData, objectPage, pagedLives, pageOrder } from './page-records.js';
+import { Leavings } from './seek/leavings.js';
+
+type Member = Mixer<unknown, unknown>;
+
+export function stageMix(mix: Member, records: readonly Paged[]): () => void {
+  const voices = new Map<number, Voice<unknown, unknown>>();
+  for (const v of [...mix.cued, ...mix.gone]) voices.set(v.id, v);
+  const revived: ReturnType<typeof reviveVoice<unknown, unknown>>[] = [];
+  for (const r of records)
+    if (r.stream === 'voice' && r.voice !== undefined && !voices.has(r.voice)) {
+      const stage = reviveVoice(mix, r.voice, r.data as PackedVoice);
+      revived.push(stage);
+      voices.set(r.voice, stage.voice);
+    }
+  const byVoice = new Map<number, Paged[]>();
+  for (const r of records) {
+    if (r.voice === undefined) continue;
+    const list = byVoice.get(r.voice);
+    if (list === undefined) byVoice.set(r.voice, [r]);
+    else list.push(r);
+  }
+  const keys = mix.keys as Keys;
+  const staged: (() => void)[] = [];
+  for (const [id, list] of byVoice) {
+    const voice = voices.get(id);
+    if (voice === undefined) continue;
+    const packed = new Map<Paged, Subject<unknown>>();
+    const left = list.filter((r) => r.stream === 'left').flatMap(pagedLives);
+    for (const r of [...left, ...list.filter((r) => r.stream === 'snap')]) {
+      if (keys.subject(r.subject, objectPage(r)) === GONE) continue;
+      const data = lifeData(r).data;
+      const held = (
+        r.stream === 'left' ? (data as [PackedRecord | null])[0] : data
+      ) as PackedRecord | null;
+      if (held !== null) packed.set(r, unpackHeld(voice, held));
+    }
+    staged.push(() => unpageVoice(mix, voice, list, left, keys, packed));
+  }
+  return () => {
+    for (const { voice, install } of revived) {
+      install();
+      mix.gone.push(voice);
+      mix.markIx.add(mix, voice);
+      scoredLeft(mix, voice);
+    }
+    const host = records.filter((r) => r.stream === 'host');
+    mix.hostLog = before(
+      host.map((r) => ({ at: r.at, seq: r.seq, fields: r.data as Record<string, unknown> })),
+      mix.hostLog,
+    );
+    for (const apply of staged) apply();
+  };
+}
+
+function unpageVoice(
+  mix: Member,
+  voice: Voice<unknown, unknown>,
+  records: readonly Paged[],
+  leftPages: readonly Paged[],
+  keys: Keys,
+  packed: ReadonlyMap<Paged, Subject<unknown>>,
+): void {
+  const of = (stream: Paged['stream']) =>
+    records
+      .filter((r) => r.stream === stream)
+      .flatMap((r) => (stream === 'left' || stream === 'sent' ? pagedLives(r) : [r]))
+      .filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
+  if (voice.log !== null)
+    voice.log = before(
+      of('controls').flatMap((r) =>
+        Array.isArray(r.data) ? (r.data as Controls[]) : [r.data as Controls],
+      ),
+      voice.log,
+      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
+    );
+  const paged = leftPages.filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
+  if (paged.length > 0) {
+    const left = [...(voice.left?.all() ?? [])];
+    for (const r of paged) {
+      const subject = keys.subject(r.subject);
+      const order = pageOrder(r);
+      if (
+        left.some(
+          (e) => e.seq === r.seq && (e.order ?? 0) === order && Object.is(e.subject, subject),
+        )
+      )
+        continue;
+      // A store written before a leaving kept its fades holds two.
+      const [, sync, ramp = null, parted = null] = lifeData(r).data as [
+        PackedRecord | null,
+        boolean,
+        (Parting | null)?,
+        (Parted | null)?,
+      ];
+      left.push({
+        subject,
+        at: r.at,
+        seq: r.seq,
+        order,
+        sync,
+        held: packed.get(r) ?? null,
+        ramp,
+        parted,
+      });
+    }
+    left.sort((a, b) => a.seq - b.seq || (a.order ?? 0) - (b.order ?? 0));
+    voice.left = Leavings.from(left);
+    watchLeavings(mix, voice);
+  }
+  for (const [key, list] of bySubject(of('snap'))) {
+    const subject = keys.subject(key);
+    for (const [held, snaps] of lives(voice, subject, list, false))
+      held.snaps = before(
+        snaps.map((r) => ({
+          at: r.at,
+          seq: r.seq,
+          held: packed.get(r) as Subject<unknown>,
+        })),
+        held.snaps ?? [],
+      );
+  }
+  for (const [key, list] of bySubject(of('input'))) {
+    const subject = keys.subject(key);
+    for (const [held, inputs] of lives(voice, subject, list))
+      held.inputs = before(
+        inputs.map((r) => ({ at: r.at, seq: r.seq, value: r.data as number })),
+        held.inputs ?? [],
+      );
+  }
+  for (const [key, list] of bySubject(of('band'))) {
+    const subject = keys.subject(key);
+    for (const [held, marks] of lives(voice, subject, list))
+      held.bandLog = before(
+        marks.map((r) => {
+          const [bands, role] = r.data as [number[] | null, number[] | null];
+          return {
+            at: r.at,
+            seq: r.seq,
+            bands: bands === null ? null : Uint8Array.from(bands),
+            role: role === null ? null : Uint8Array.from(role),
+          };
+        }),
+        held.bandLog ?? [],
+      );
+  }
+  for (const [key, list] of bySubject(of('sent'))) {
+    const subject = keys.subject(key);
+    for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent);
+  }
+  const met = of('met');
+  if (met.length > 0) {
+    const read = voice.metRead ?? [];
+    const first = read[0]?.seq ?? Number.POSITIVE_INFINITY;
+    const present = new Set(read.filter((r) => r.seq === first).map((r) => r.subject));
+    const back = met
+      .map((r) => ({ subject: keys.subject(r.subject), seq: r.seq }))
+      .filter((r) => r.seq < first || (r.seq === first && !present.has(r.subject)));
+    voice.metRead = [...back, ...read];
+  }
+  const motion = voice.motion;
+  if (motion === undefined) return;
+  for (const r of of('released'))
+    motion.reclaim(
+      keys.subject(r.subject),
+      r.at,
+      r.seq,
+      lifeData(r).data as Run,
+      mix.owner,
+      voice.id,
+    );
+  for (const [key, list] of bySubject(of('stretch')))
+    motion.restretch(keys.subject(key), list.map(lifeData));
+}
+
+/**
+ * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
+ * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
+ */
+function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
+  const log = mix.sends?.get(held) ?? [];
+  const head = log[0] === -1 ? 3 : 0;
+  const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
+  const back: number[] = [];
+  for (const r of records) {
+    if (!(r.seq < first)) continue;
+    while (back[back.length - 3] === r.seq) back.length -= 3;
+    const counts = Array.isArray(r.data) ? (r.data as number[]) : [r.data as number];
+    for (const n of counts) back.push(r.seq, r.at, n);
+  }
+  if (back.length === 0) return;
+  mix.sends ??= new WeakMap();
+  mix.sends.set(held, [...log.slice(0, head), ...back, ...log.slice(head)]);
+}
+
+function bySubject(records: readonly Paged[]): Map<string | number | undefined, Paged[]> {
+  const out = new Map<string | number | undefined, Paged[]>();
+  for (const r of records) {
+    const list = out.get(r.subject);
+    if (list === undefined) out.set(r.subject, [r]);
+    else list.push(r);
+  }
+  return out;
+}
+
+/**
+ * A subject's records in a voice, each with the paged entries from its life: one ends when the
+ * subject leaves the voice, and the record it has now began after its last leaving.
+ */
+function lives(
+  voice: Voice<unknown, unknown>,
+  subject: unknown,
+  records: readonly Paged[],
+  unpack = true,
+): [Subject<unknown>, Paged[]][] {
+  const payload = (r: Paged) => (unpack ? lifeData(r) : r);
+  const left = voice.left?.of(subject) ?? [];
+  const out: [Subject<unknown>, Paged[]][] = [];
+  let after = (_r: Paged): boolean => true;
+  for (const e of left) {
+    const within = (r: Paged): boolean =>
+      r.seq < e.seq || (r.seq === e.seq && pageOrder(r) <= (e.order ?? 0));
+    if (e.held !== null)
+      out.push([e.held, records.filter((r) => after(r) && within(r)).map(payload)]);
+    after = (r) => !within(r);
+  }
+  const live = voice.subjects.get(subject);
+  if (live?.reaches) out.push([live, records.filter(after).map(payload)]);
+  return out;
+}
+
+/**
+ * `loaded`, in the order it was made, ahead of `list`: those older than its first entry, the last
+ * of any that share a frame, which is the one a read finds.
+ */
+export function before<T extends { seq: number }>(
+  loaded: readonly T[],
+  list: T[],
+  same: (a: T, b: T) => boolean = (a, b) => a.seq === b.seq,
+): T[] {
+  const first = list[0]?.seq ?? Number.POSITIVE_INFINITY;
+  const out: T[] = [];
+  for (const e of loaded) {
+    if (!(e.seq < first)) continue;
+    if (out.length > 0 && same(out[out.length - 1] as T, e)) out[out.length - 1] = e;
+    else out.push(e);
+  }
+  return out.length === 0 ? list : [...out, ...list];
+}

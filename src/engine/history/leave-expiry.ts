@@ -3,7 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
-import { type Key, PagedLives, pageOut } from './paging.js';
+import { type Key, PagedLives, page, pageOut } from './paging.js';
 
 const checks = new WeakMap<object, Map<object, (reach: number) => boolean>>();
 
@@ -20,28 +20,28 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       const left = voice.left;
       if (left === null) return false;
       const keys = mix.keys;
-      const pages = keys === null ? null : new PagedLives();
-      left.expire(
-        reach,
-        keys === null
-          ? null
-          : (e) => {
-              const key = keys.key(e.subject);
-              pageSends(mix, voice, key, e.held, reach, pages?.add);
-              pageOut(
-                mix,
-                'left',
-                voice.id,
-                key,
-                [e],
-                (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
-                reach,
-                e.order,
-                pages?.add,
-              );
-            },
-      );
-      pages?.page(mix.transport, reach);
+      if (keys !== null) {
+        const pages = new PagedLives();
+        for (const e of left.all()) {
+          if (e.at >= reach) break;
+          const key = keys.key(e.subject);
+          pageSends(mix, voice, key, e.held, reach, pages.add);
+          pageOut(
+            mix,
+            'left',
+            voice.id,
+            key,
+            [e],
+            (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
+            reach,
+            e.order,
+            pages.add,
+          );
+        }
+        const records = pages.packed();
+        if (records.length > 0) page(mix.transport, records, reach);
+      }
+      left.expire(reach);
       if (left.empty) {
         voice.left = null;
         return false;
