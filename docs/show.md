@@ -174,6 +174,9 @@ What doesn't fit:
 - **`Effect.out`, the mirrored stack for beaming out**, is a second show. Playing it mirrored is the
   host's call.
 - **`seed`** goes in each cue's `params`; the show has no seed of its own.
+- **beamos keeps `Layer` as what it authors** and turns a stack into a show with `showOf`; the kind
+  looks its layer up by the cue's `name`. A setting holds its value through a fade, as the fade
+  gates it; on blits 0.8.1 it slid toward the kind's default.
 
 ### blinken
 
