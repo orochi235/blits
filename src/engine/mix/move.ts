@@ -12,7 +12,7 @@ import { descendants, type Holding, heading, ownerReading, plays, starts } from 
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
-import { bookedFrom, landAnnounced } from '../time/transport/announce.js';
+import { bookedFrom, landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -55,7 +55,10 @@ export function move<I, O>(mix: Mixer<I, O>, now: number): void {
 }
 
 function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
-  if (Number.isNaN(mix.now)) early(mix, now);
+  if (Number.isNaN(mix.now)) {
+    early(mix, now);
+    stampAnnounced(mix.transport);
+  }
   mix.now = now;
   mix.looked = false;
   if (mix.unshared) {

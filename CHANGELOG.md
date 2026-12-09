@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Voices anchored to a mark announced before the clock starts now begin on the first sync.
+
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.
 - Transport drops stop input wakes and bookings, a moving bare clock wakes after its last mix

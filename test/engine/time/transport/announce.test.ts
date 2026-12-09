@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { kit, mix, patch, sum } from '../../../../src/index.js';
 
 describe('a mark announced on a transport with no mix', () => {
   it('lands at the first sync when announced before it', () => {
@@ -33,4 +34,15 @@ describe('a transport with no mix, playing its tape again', () => {
     t.sync(300);
     expect(t.now).toBe(100);
   });
+});
+
+it('places an anchor on a pre-sync announcement in the first frame', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }));
+  m.announce('go');
+  m.cue({
+    with: 'go',
+    patch: patch(25, () => ({ x: 3 }), { writes: ['x'] }),
+  });
+  m.sync(100);
+  expect(m.probe('subject').x).toBe(3);
 });

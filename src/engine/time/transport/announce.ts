@@ -53,12 +53,14 @@ export function announce(
   });
 }
 
-/**
- * At a move: lands the marks announced as now before any sync at host time now and, given the
- * mix time `reach` once nothing is left to place anchors on them, lets go of those behind it.
- */
-export function landAnnounced(transport: Transport, reach: number | null): void {
+/** Lands marks announced as now before the first sync. */
+export function stampAnnounced(transport: Transport): void {
   for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
+}
+
+/** Once no anchors are left to place, lets go of announcements behind `reach`. */
+export function landAnnounced(transport: Transport, reach: number | null): void {
+  stampAnnounced(transport);
   if (reach === null || transport.announced.length === 0) return;
   transport.announced = transport.announced.filter(
     (a) => markAt(transport.pace, a, transport.u) >= reach,
