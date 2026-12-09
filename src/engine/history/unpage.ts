@@ -69,7 +69,7 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
     throw new HistoryMiss('', 'frame', t);
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
-    const id = m.outs?.missing(loaded.t, seq, (v) =>
+    const id = m.outs?.missing(t, seq, (v) =>
       loaded.records.some((r) => r.stream === 'voice' && r.voice === v && r.mix === name),
     );
     if (id !== undefined) throw new HistoryMiss(name, 'voice', t);
@@ -190,7 +190,7 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     const mark = r.data as Announced;
     if (held.has(mark.order)) continue;
     held.add(mark.order);
-    marks.push(mark);
+    marks.push({ ...mark });
   }
   if (marks.length > 0)
     transport.announced = [...marks, ...transport.announced].sort((a, b) => a.order - b.order);
@@ -320,9 +320,10 @@ function unpageVoice(
   if (met.length > 0) {
     const read = voice.metRead ?? [];
     const first = read[0]?.seq ?? Number.POSITIVE_INFINITY;
+    const present = new Set(read.filter((r) => r.seq === first).map((r) => r.subject));
     const back = met
-      .filter((r) => r.seq < first)
-      .map((r) => ({ subject: keys.subject(r.subject), seq: r.seq }));
+      .map((r) => ({ subject: keys.subject(r.subject), seq: r.seq }))
+      .filter((r) => r.seq < first || (r.seq === first && !present.has(r.subject)));
     voice.metRead = [...back, ...read];
   }
   const motion = voice.motion;
