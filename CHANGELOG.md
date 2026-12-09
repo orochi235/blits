@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A playground span’s skipped count no longer labels a child already sought to its end as skipped.
+
 - The playground score omits the pass body of a voice whose target excludes every subject.
 
 - Grouping a playground score clip preserves the placement anchors that already refer to it.

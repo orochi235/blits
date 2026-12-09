@@ -377,7 +377,9 @@ export function placeFrom(
     p.start,
     clock === 0 && h.owner && clockOf(h.owner) === 0 ? heldReading(v, h, cued) : cued,
   );
-  if (shed && p.end === p.start && period > 0 && v.rate > 0) {
+  const playLength = period * passesOf(v);
+  const alreadyFinished = Number.isFinite(playLength) && cued >= playLength;
+  if (shed && !alreadyFinished && p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
     delete clip.empty;
     replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));

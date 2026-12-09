@@ -354,6 +354,32 @@ describe('groups on the score', () => {
     expect(clip('c')).toMatchObject({ start: 500, pass: 200, skipped: true });
     expect(clip('b')).not.toHaveProperty('skipped');
   });
+  it('does not mark an already-finished child as shed when another child was skipped', () => {
+    const fitted = comp(
+      [
+        once('kept', { owner: 's', patch: { kind: 'keys', period: 500, stops: [] }, fade: {} }),
+        once('spent', {
+          owner: 's',
+          patch: { kind: 'keys', period: 100, stops: [] },
+          seek: 100,
+          fade: {},
+        }),
+        once('ballast', {
+          owner: 's',
+          patch: { kind: 'keys', period: 1000, stops: [] },
+          hints: { ballast: true },
+          fade: {},
+        }),
+      ],
+      [group({ id: 's', kind: 'span', span: { duration: 500, fit: { kind: 'shed' } } })],
+    );
+    const score = clipsOf(fitted, subjects, { built: compile(fitted, subjects) });
+    expect(score.clips.find((clip) => clip.id === 'ballast')).toMatchObject({ skipped: true });
+    const spent = score.clips.find((clip) => clip.id === 'spent');
+    expect(spent).toMatchObject({ passes: 0 });
+    expect(spent).not.toHaveProperty('skipped');
+  });
+
   it('gives a span’s header its extent, budget and fit', () => {
     const [o, s] = laid.headers;
     expect(s).toMatchObject({ label: 's · span', start: 200, end: 550, budget: 550, fell: false });
