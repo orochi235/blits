@@ -127,7 +127,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         return g.setTimeout(() => cb(now()), wait > interval ? 0 : Math.max(0, wait));
       };
   const cancel = byFrame
-    ? (opts.caf ?? ((id: number) => g.cancelAnimationFrame?.(id)))
+    ? (opts.caf ??
+      ((id: number) => {
+        if (opts.raf === undefined) g.cancelAnimationFrame?.(id);
+      }))
     : (id: unknown) => g.clearTimeout(id);
 
   // Counts requests, so a frame `stop` could not cancel, with no `caf` to do it, runs nothing.
@@ -163,8 +166,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       }
       last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
-    for (const mix of [...mixes])
+    for (const [mix, held] of [...unwakes])
       try {
+        if (unwakes.get(mix) !== held) continue;
         mix.sync(t);
       } catch (err) {
         throwLater(err);

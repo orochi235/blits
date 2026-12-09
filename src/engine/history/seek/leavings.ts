@@ -32,6 +32,25 @@ export class Leavings<I> {
     else own.push(e);
   }
 
+  /** Visits the records that are about to expire, without changing the live lists. */
+  outgoing(
+    reach: number,
+    paused: { at: number; seq: number } | undefined,
+    out: (e: Left<I>) => void,
+  ): void {
+    const list = this.list;
+    let head = this.head;
+    while (head < list.length && !((list[head] as Left<I>).at >= reach))
+      out(list[head++] as Left<I>);
+    if (paused === undefined) return;
+    const from = Math.max(head, lastIndex(list, paused.at, false, head) + 1);
+    for (let i = from; i < list.length; i++) {
+      const e = list[i] as Left<I>;
+      if (e.at !== paused.at || e.seq >= paused.seq) break;
+      out(e);
+    }
+  }
+
   /**
    * Lets go of every entry that left before `reach`, handing each to `out` first. They are at the
    * front: entries are in the order they left, and mix time does not run back along it.

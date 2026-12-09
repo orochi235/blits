@@ -23,8 +23,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       const keys = mix.keys;
       if (keys !== null) {
         const pages = new PagedLives();
-        for (const e of left.all()) {
-          if (e.at >= reach) break;
+        left.outgoing(reach, paused, (e) => {
           const key = keys.key(e.subject);
           pageSends(mix, voice, key, e.held, reach, pages.add);
           pageOut(
@@ -38,7 +37,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
             e.order,
             pages.add,
           );
-        }
+        });
         const records = pages.packed();
         if (records.length > 0) page(mix.transport, records, reach);
       }

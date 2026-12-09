@@ -288,3 +288,117 @@ it('books a late hit crossed just before a ramp reversed', () => {
   sync(130);
   expect(hits()).toHaveLength(1);
 });
+
+it('finishes the outer hit batch when a take syncs again', () => {
+  const m = mix<Part, Pose>(K);
+  const takes: unknown[] = [];
+  m.book({
+    clock: () => 0,
+    ahead: 100,
+    late: 40,
+    take(item) {
+      if ('hit' in item) {
+        takes.push(item.event);
+        if (takes.length === 1) m.sync(0);
+      }
+      return undefined;
+    },
+  });
+  m.cue({
+    patch: still,
+    hits: [
+      { at: 50, event: 'first' },
+      { at: 60, event: 'second' },
+    ],
+  });
+  m.sync(0);
+  expect(takes).toEqual(['first', 'second']);
+});
+
+it('stops the batch if a mark retraction cancels its booker', () => {
+  const takes: string[] = [];
+  const { m, booker, sync } = booked({
+    take(item) {
+      takes.push(nameOf(item));
+      if (!('hit' in item) && item.mark === 'coast') return { cancel: () => booker.cancel() };
+      return undefined;
+    },
+  });
+  const h = m.cue({ patch: still, loop: false });
+  sync(0);
+  sync(320);
+  expect(takes).toContain('coast');
+  m.announce('new mark', { at: 350 });
+  m.cue({ patch: still, hits: [{ at: 30, event: 'hit' }] });
+  h.rate = 0.5;
+  takes.length = 0;
+  sync(330);
+  expect(takes).toEqual([]);
+});
+
+it('retracts only once when a hit cancels its own booker during retraction', () => {
+  let canceled = 0;
+  let takes = 0;
+  const { m, booker, sync } = booked({
+    take(item) {
+      if (!('hit' in item)) return undefined;
+      takes++;
+      return {
+        cancel() {
+          canceled++;
+          booker.cancel();
+        },
+      };
+    },
+  });
+  const h = m.cue({ patch: still, hits: [{ at: 80, event: 'hit' }] });
+  sync(0);
+  h.rate = 2;
+  sync(10);
+  expect(takes).toBe(1);
+  expect(canceled).toBe(1);
+});
+
+it('does not retract an already played hit that canceled its booker during take', () => {
+  let outside = 0;
+  let canceled = 0;
+  const takes: number[] = [];
+  const { m, booker, sync } = booked({
+    ahead: 50,
+    clock: () => outside,
+    take(item, when) {
+      if (!('hit' in item)) return undefined;
+      takes.push(when);
+      booker.cancel();
+      return { cancel: () => canceled++ };
+    },
+  });
+  m.cue({ patch: still, hits: [{ at: 120, event: 'hit' }] });
+  sync(0);
+  outside = 140;
+  sync(100);
+  expect(takes).toEqual([140]);
+  expect(canceled).toBe(0);
+});
+
+it('does not retrigger an outside clock hit already played when host time restarts', () => {
+  const { m, clock, hits, sync } = booked();
+  clock.skew = 0;
+  sync(1000);
+  m.cue({ patch: still, hits: [{ at: 50, event: 'hit' }] });
+  sync(1000);
+  clock.skew = 1100;
+  sync(0);
+  expect(hits()).toEqual([{ name: 'hit#0', when: 1050, lateBy: 0, canceled: false }]);
+});
+
+it('applies the booker’s tag filter to voices that retire after a seek', () => {
+  const { m, hits, sync } = booked({ tag: 'drums', late: 100 }, { history: { ms: 1000, tape } });
+  const short = patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] });
+  m.cue({ patch: short, loop: false, hits: [{ at: 150, event: 'untagged' }] });
+  sync(0);
+  sync(120);
+  m.seek(100);
+  sync(240);
+  expect(hits()).toEqual([]);
+});

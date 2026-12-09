@@ -356,3 +356,58 @@ it('sweeps history keys for collected object subjects as the index grows', () =>
     vi.unstubAllGlobals();
   }
 });
+
+it('keeps host history when a page throws and retries an unchanged value', () => {
+  const disk = memoryStore();
+  let fail = false;
+  const store = {
+    ...disk,
+    page(out: readonly Paged[]) {
+      if (fail && out.some((r) => r.stream === 'host')) throw new Error('host page failed');
+      disk.page(out);
+    },
+  };
+  const host = { value: 1 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 30, inputs: true, tape, store },
+  });
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, st) => ({ x: st.host.value }),
+      { writes: ['x'], reads: ['value'] },
+    ),
+  });
+  m.sync(0);
+  m.probe('a');
+  const frame = m.seq;
+  host.value = 2;
+  m.sync(10);
+  m.probe('a');
+  m.sync(100);
+  fail = true;
+  expect(() => m.probe('a')).toThrow('host page failed');
+  fail = false;
+  m.sync(101);
+  m.probe('a');
+  expect([...disk.held.values()].some((r) => r.stream === 'host' && r.seq === frame)).toBe(true);
+});
+
+it('pages and releases the leavings of expired paused frames', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 40, tape, store },
+  }) as Mixer<string, { x: number }>;
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.rate = 0;
+  for (let stamp = 1; stamp <= 200; ++stamp) {
+    m.sync(stamp);
+    const subject = String(stamp);
+    m.probe(subject);
+    m.drop(subject);
+  }
+  expect(m.cued[0]?.left?.all().length).toBeLessThan(100);
+  expect([...store.held.values()].some((r) => r.stream === 'left' && r.subject === '1')).toBe(true);
+});

@@ -428,7 +428,7 @@ export function phaseOf(elapsed: number, duration: number, passes: number): numb
  * one before that, would read it.
  */
 export function phaseBefore(elapsed: number, duration: number): number {
-  if (!(duration > 0)) return 0;
+  if (!(duration > 0 && Number.isFinite(duration))) return 0;
   if (elapsed === Math.round(elapsed / duration) * duration) return 0;
   const into = elapsed % duration;
   return (into < 0 ? into + duration : into) / duration;
