@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { frameTime, isHeld, loop } from '../loop';
+import { frameTime, hasFuture, isHeld, loop } from '../loop';
 import { redraws } from './redraw';
 
 interface CardPose {
@@ -78,10 +78,18 @@ function StageProvider({
     };
     const redraw = redraws(m, draw);
     requestDraw.current = redraw.request;
-    const stop = loop(m, root, (now) => {
-      m.sync(now);
-      redraw.draw(now);
-    });
+    const stop = loop(
+      m,
+      root,
+      (now) => {
+        m.sync(now);
+        redraw.draw(now);
+      },
+      {
+        settle: () => (hasFuture(m) ? [] : [m]),
+        sleep: () => !hasFuture(m),
+      },
+    );
     return () => {
       stop();
       redraw.stop();
@@ -239,7 +247,7 @@ function Breathe() {
       // StrictMode's rehearsal unmount runs the effect again before this; a fade there would
       // cut off the tape ahead of a seek back that mounted this component.
       queueMicrotask(() => {
-        if (mounted.current) return;
+        if (mounted.current || !breathingIn(mix)) return;
         reconcileHover();
         for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
         redraw();
@@ -250,11 +258,20 @@ function Breathe() {
 }
 
 function BreatheSwitch() {
-  const { mix } = useStage();
+  const { mix, everyFrame } = useStage();
   const [breathing, setBreathing] = useState(true);
   useRendered();
-  // The mix says whether it breathes, so a seek across Stop breathing sets the switch to match.
-  useEffect(() => mix?.onSeek(() => setBreathing(breathingIn(mix))), [mix]);
+  // Read recorded starts and stops both after a seek and as the tape plays forward.
+  useEffect(() => {
+    if (mix === null) return;
+    const update = () => setBreathing(breathingIn(mix));
+    const offSeek = mix.onSeek(update);
+    const offFrame = everyFrame(update);
+    return () => {
+      offSeek();
+      offFrame();
+    };
+  }, [mix, everyFrame]);
   return (
     <>
       {breathing && <Breathe />}

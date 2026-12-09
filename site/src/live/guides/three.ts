@@ -18,7 +18,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
+import { frameTime, hasFuture } from '../loop';
 import { redraws } from './redraw';
 import { watchPixelRatio } from './three-fit';
 import { type Dot, drawThree, type Part, type Pose } from './three-render';
@@ -135,21 +135,20 @@ export default demo((d) => {
   const tag = (part: Part) => `glow ${part.index}`;
   // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
-  let stale = false;
   let focused = document.hasFocus();
   d.stops(
     m.onSeek(() => {
-      stale = true;
       canvas.classList.remove('three-over');
     }),
   );
-  const hover = () => {
-    if (stale) return;
-    const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
+  const hover = (edit = !hasFuture(show)) => {
+    const part =
+      !focused || pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
+    canvas.classList.toggle('three-over', part !== undefined);
+    if (!edit) return;
     const keep = part === undefined ? undefined : m.voices(tag(part))[0];
     for (const voice of m.voices(glows))
       if (voice !== keep && voice.state !== 'fading') voice.fade();
-    canvas.classList.toggle('three-over', part !== undefined);
     if (part === undefined) return;
     if (keep?.state === 'fading') keep.rise({ over: 200 });
     else if (keep === undefined)
@@ -163,12 +162,10 @@ export default demo((d) => {
   };
   const point = (ev: PointerEvent) => {
     if (!focused) return;
-    stale = false;
     pointer = { x: ev.clientX, y: ev.clientY };
-    hover();
+    hover(true);
   };
   const leave = () => {
-    stale = false;
     pointer = undefined;
     hover();
   };
@@ -177,10 +174,13 @@ export default demo((d) => {
   // Focus settles the scene, while the pointer alone controls hover glows.
   d.on(window, 'blur', () => {
     focused = false;
-    leave();
+    hover();
   });
   d.on(window, 'focus', () => {
     focused = true;
+    if (pointer !== undefined && document.elementFromPoint(pointer.x, pointer.y) !== canvas)
+      pointer = undefined;
+    hover();
   });
 
   // Lets the debug panel's pick find a part, or an instance by its index, under the pointer.
@@ -244,7 +244,11 @@ export default demo((d) => {
     grid,
     height: HEIGHT,
   });
-  const redraw = redraws(show, draw);
+  const redraw = redraws(show, () => {
+    draw();
+    // Render updates the projection and world matrices, including when the stage is held.
+    hover();
+  });
   d.stops(redraw.stop);
   const resize = new ResizeObserver(redraw.request);
   resize.observe(canvas);
@@ -267,12 +271,7 @@ export default demo((d) => {
     (now) => {
       show.sync(now);
       redraw.draw(now);
-      const tape = show.tape;
-      if (stale && (tape === undefined || tape.depthAt(Infinity) <= tape.undoDepth()))
-        stale = false;
-      // After the render, which moves each mesh's world matrix to the pose just drawn.
-      hover();
     },
-    { settle: [meshesAtRest, f] },
+    { settle: () => (hasFuture(show) ? [] : [meshesAtRest, f]) },
   );
 });

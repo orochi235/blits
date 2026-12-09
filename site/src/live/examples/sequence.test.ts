@@ -79,3 +79,30 @@ it('draws the initial pose without advancing an already held stage', () => {
   vi.advanceTimersByTime(32);
   expect(slider.value).toBe('0');
 });
+
+it('holds between keyboard scrubs until the slider loses focus', () => {
+  const { slider, seek } = start();
+  vi.advanceTimersByTime(500);
+  slider.focus();
+  for (let n = 0; n < 3; n++) {
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    seek(Number(slider.value) - 1);
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+    const value = slider.value;
+    vi.advanceTimersByTime(100);
+    expect(slider.value).toBe(value);
+  }
+  slider.blur();
+  const from = Number(slider.value);
+  vi.advanceTimersByTime(100);
+  expect(Number(slider.value)).toBeGreaterThan(from);
+});
+
+it('removes the stage on teardown so it can mount again in the same root', () => {
+  const { root } = start();
+  stop?.();
+  expect(root.childElementCount).toBe(0);
+  stop = sequence(root);
+  expect(root.querySelectorAll('.lanes')).toHaveLength(1);
+  expect(root.querySelectorAll('input')).toHaveLength(1);
+});

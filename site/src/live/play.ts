@@ -59,12 +59,14 @@ export function scrubbed(
   slider: HTMLInputElement,
   period: number,
   sweeps: () => Iterable<{ readonly elapsed: number; seek(elapsed: number): unknown } | undefined>,
+  changed?: () => void,
 ): () => number {
   const { label, pause } = toggle(d, clock, button);
   d.on(slider, 'input', () => {
     pause();
     const to = Number(slider.value);
     for (const s of sweeps()) s?.seek(to);
+    changed?.();
   });
   return () => {
     label();

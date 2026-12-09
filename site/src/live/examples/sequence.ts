@@ -43,6 +43,10 @@ export default demo((d) => {
   scrub.value = '0';
   scrub.ariaLabel = 'Time';
   root.append(scrub);
+  d.stops(() => {
+    lanes.remove();
+    scrub.remove();
+  });
 
   // Placed on the mix's score: the second starts once the first coasts, holding its last frame,
   // and the third starts 250 ms after the second starts.
@@ -88,6 +92,7 @@ export default demo((d) => {
   // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
   let held = false;
   let pointer: number | null = null;
+  let keyboard = false;
   const release = () => {
     if (!held) return;
     held = false;
@@ -95,6 +100,7 @@ export default demo((d) => {
   };
   d.on(scrub, 'pointerdown', (e) => {
     if (e.button !== 0 || pointer !== null) return;
+    keyboard = false;
     pointer = e.pointerId;
     held = true;
   });
@@ -105,16 +111,34 @@ export default demo((d) => {
   };
   d.on(window, 'pointerup', end);
   d.on(window, 'pointercancel', end);
-  d.on(window, 'blur', () => {
+  const blur = () => {
     pointer = null;
+    keyboard = false;
     release();
+  };
+  d.on(window, 'blur', blur);
+  d.on(scrub, 'blur', blur);
+  d.on(scrub, 'keydown', (e) => {
+    if (
+      [
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
+        'PageUp',
+        'PageDown',
+        'Home',
+        'End',
+      ].includes(e.key)
+    )
+      keyboard = true;
   });
   d.on(scrub, 'input', () => {
     held = true;
     m.seek(Math.max(opening + Number(scrub.value), m.horizon));
   });
   d.on(scrub, 'change', () => {
-    if (pointer === null) release();
+    if (pointer === null && !keyboard) release();
   });
 
   // A seek back asked this pass, which a debugger holding the clock keeps waiting.
