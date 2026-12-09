@@ -1,5 +1,5 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
+import { demo } from '../demo';
 import { frameTime, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
 
@@ -27,7 +27,8 @@ function button(label: string): HTMLButtonElement {
   return b;
 }
 
-export default function run(root: HTMLElement): () => void {
+export default demo((d) => {
+  const { root } = d;
   const lanes = document.createElement('div');
   lanes.className = 'lanes';
   const lane = document.createElement('div');
@@ -60,15 +61,29 @@ export default function run(root: HTMLElement): () => void {
   rig.className = 'rig';
   rig.append(actions, back);
   root.append(lanes, rig);
-
-  const m = mix<Bar, BarPose>(BAR, {
-    name: 'frame-loop',
-    history: { ms: 10_000, tape: createHistory },
+  d.stops(() => {
+    lanes.remove();
+    rig.remove();
   });
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const m = mix<Bar, BarPose>(BAR, d.options('frame-loop', { reduce: () => reduced.matches }));
+  d.closes(m);
   const frames = ticker();
   // The settle that faded the trip as the window lost focus, and whether it is still under way.
   let rest: Settling | undefined;
   let resting = false;
+  let count = 0;
+  let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
+  let hiding = 0;
+  let away = !document.hasFocus();
+  // The page's Pause button.
+  let held = isHeld(root);
+  let rebase = true;
+
+  const playing = () => !away && !held && hiding === 0;
+  const running = () => resting || playing();
+
   // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
   const remove = frames.add({
     sync(t) {
@@ -80,16 +95,11 @@ export default function run(root: HTMLElement): () => void {
     get inert() {
       return m.inert;
     },
-    onWake: (fn) => m.onWake(fn),
+    onWake: (fn) =>
+      m.onWake(() => {
+        if (running()) fn();
+      }),
   });
-
-  let count = 0;
-  let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
-  let hiding = 0;
-  let away = !document.hasFocus();
-  // The page's Pause button.
-  let held = isHeld(root);
-  let rebase = true;
 
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
@@ -112,13 +122,14 @@ export default function run(root: HTMLElement): () => void {
     }
   });
   const unwake = m.onWake(() => {
+    if (!playing()) return;
     state = 'awake';
     show();
   });
 
-  cue.addEventListener('click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
+  d.on(cue, 'click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
   // A hidden tab gets no frames, so stopping the ticker for a while stands in for one.
-  hide.addEventListener('click', () => {
+  d.on(hide, 'click', () => {
     frames.stop();
     state = 'hidden';
     hiding = window.setTimeout(() => {
@@ -130,11 +141,11 @@ export default function run(root: HTMLElement): () => void {
     }, AWAY);
     show();
   });
-  catchUp.addEventListener('click', () => {
+  d.on(catchUp, 'click', () => {
     rebase = false;
     show();
   });
-  pickUp.addEventListener('click', () => {
+  d.on(pickUp, 'click', () => {
     rebase = true;
     show();
   });
@@ -170,10 +181,11 @@ export default function run(root: HTMLElement): () => void {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || m.inert) stopped();
+    if (hiding !== 0 || m.inert || m.reduced) stopped();
     else {
-      rest = fadeToRest(() => [m], frameTime());
       resting = true;
+      rest = fadeToRest(() => [m], frameTime());
+      frames.wake();
     }
   };
   const focus = () => {
@@ -195,9 +207,9 @@ export default function run(root: HTMLElement): () => void {
     } else if (held && !was && !away) stopped();
     else if (!held && was) going();
   };
-  window.addEventListener('blur', blur);
-  window.addEventListener('focus', focus);
-  const unwatch = watchHeld(root, hold);
+  d.on(window, 'blur', blur);
+  d.on(window, 'focus', focus);
+  d.stops(watchHeld(root, hold));
 
   if (away || held) {
     // Adding the mix asked for a frame; paused, it waits for none.
@@ -206,15 +218,11 @@ export default function run(root: HTMLElement): () => void {
   } else start();
   show();
 
-  return () => {
+  d.stops(() => {
     window.clearTimeout(hiding);
-    window.removeEventListener('blur', blur);
-    window.removeEventListener('focus', focus);
-    unwatch();
     unwake();
     unafter();
     remove();
     frames.stop();
-    m.close();
-  };
-}
+  });
+});

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -80,4 +81,52 @@ it('starts its first trip on Play after an initially paused mount', () => {
   vi.advanceTimersByTime(1000);
   expect(x()).toBeGreaterThan(0.5);
   expect(x()).toBeLessThan(0.9);
+});
+
+it.each(['hidden', 'paused'] as const)(
+  'does not wake the ticker after a seek while %s',
+  (state) => {
+    stop = run(root);
+    vi.advanceTimersByTime(400);
+    const mix = watched()
+      .entries()
+      .find((e) => e.name === 'frame-loop')?.mix;
+    if (mix === undefined) throw new Error('missing mix');
+    if (state === 'hidden') press('Hide');
+    else setHeld(root, true);
+    const before = frames();
+    mix.seek(mix.now - 100);
+    vi.advanceTimersByTime(300);
+    expect(status()).toBe(state);
+    expect(frames()).toBe(before);
+  },
+);
+
+it('removes its controls and stops old controls from scheduling after teardown', () => {
+  const neighbor = root.appendChild(document.createElement('p'));
+  stop = run(root);
+  const hide = [...root.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Hide'));
+  stop();
+  hide?.click();
+  expect([...root.children]).toEqual([neighbor]);
+  expect(vi.getTimerCount()).toBe(0);
+  stop = run(root);
+  expect(root.querySelectorAll('.lanes')).toHaveLength(1);
+});
+
+it('reads the reduced-motion preference and pauses on blur without a fade', () => {
+  const original = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const result = original(query);
+    if (query === '(prefers-reduced-motion: reduce)')
+      Object.defineProperty(result, 'matches', { value: true });
+    return result;
+  });
+  stop = run(root);
+  vi.advanceTimersByTime(500);
+  const before = frames();
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(status()).toBe('paused');
+  expect(frames()).toBe(before);
 });
