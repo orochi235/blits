@@ -1,7 +1,8 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
+import { crossing, elapsedAt } from '../origin.js';
 import { turnedBack } from '../owner.js';
-import { furthest, keyOf, type Listed, passStart } from './book-items.js';
+import { furthest, keyOf, type Listed, latePeak, passStart } from './book-items.js';
 import { throwLater } from './ticker.js';
 
 /** A clock read further than this from the offset's prediction is a jump, not jitter. */
@@ -313,9 +314,15 @@ export class Book<I, O> implements Booker {
     }
     // What moved is looked for again from the last sync on, so one now past is taken late.
     if (moved) t.seenTo = Math.min(t.seenTo, voice.elapsedAt(prev));
-    const hi = furthest(voice, this.host.now, hiAt);
+    const since = Math.max(loAt, prev);
+    const peaked = latePeak(voice, since, this.host.now);
+    const hi = Math.max(furthest(voice, this.host.now, hiAt), peaked);
     if (!(hi > t.seenTo)) return;
-    const lo = Math.max(t.seenTo, voice.elapsedAt(loAt));
+    const floor = voice.elapsedAt(loAt);
+    const lo = Math.max(
+      t.seenTo,
+      peaked > t.seenTo ? Math.min(floor, elapsedAt(voice, since)) : floor,
+    );
     // Its clock runs back: hits come only as it runs forward.
     if (!(lo <= hi)) {
       t.seenTo = hi;
@@ -330,7 +337,7 @@ export class Book<I, O> implements Booker {
         if (!(e > t.seenTo && e <= hi)) continue;
         const key = pass * n + i;
         if (t.booked.has(key)) continue;
-        const time = this.timeOfHit(voice, hits, pass, i, end);
+        const time = this.timeOfHit(voice, hits, pass, i, end, e <= peaked ? since : undefined);
         if (time === undefined || !Number.isFinite(time)) continue;
         const item: BookedHit<unknown, I> = {
           timestamp: time,
@@ -357,10 +364,15 @@ export class Book<I, O> implements Booker {
     pass: number,
     i: number,
     end: number | undefined,
+    since?: number,
   ): number | undefined {
     if (pass >= voice.passes) return undefined;
     const elapsed = passStart(pass, voice.duration) + (hits[i] as Hit).at;
-    const t = voice.backs && turnedBack(voice) ? voice.reaches(elapsed) : voice.timeAt(elapsed);
+    let t = voice.backs && turnedBack(voice) ? voice.reaches(elapsed) : voice.timeAt(elapsed);
+    if (since !== undefined && (voice.clocks !== null || voice.owner !== null)) {
+      const crossed = crossing(voice, elapsed, since, this.host.now, 1, true);
+      if (crossed > since) t = crossed;
+    }
     const stop = voice.state === 'done' ? Math.min(end ?? voice.doneAt, voice.doneAt) : end;
     if (!Number.isFinite(t) || (stop !== undefined && t >= stop)) return undefined;
     return this.host.hostOf(t);

@@ -138,3 +138,31 @@ describe('a within finder', () => {
     });
   }
 });
+
+it('refreshes a newly placed subject through the finder on the next paused sync', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const slots = [m.place(a)];
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    loop: true,
+    within: {
+      find(out) {
+        out.set(slots);
+        return slots.length;
+      },
+    },
+  });
+  m.sync(0);
+  m.rate = 0;
+  m.sync(10);
+  expect(m.probe(a).gain).toBe(1.5);
+  expect(m.probe(b).gain).toBe(1);
+  slots.push(m.place(b));
+  expect(m.probe(b).gain).toBe(1);
+  m.sync(100);
+  expect(m.now).toBe(0);
+  expect(m.probe(b).gain).toBe(1.5);
+});

@@ -12,6 +12,7 @@ import { trackStaggers } from '../voice/stagger/ledger.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
 import { same as sameFields } from './host-equal.js';
+import { pruneHostTouches, recordHostTouch } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
@@ -331,17 +332,18 @@ export function unread(h: Subject<unknown>): Subject<unknown> {
 }
 
 /** Under `history` with `inputs`, copies the host fields any voice reads, once a frame, when they changed. */
-export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
+export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): void {
   const log = mix.hostLog;
   const prev = log[log.length - 1];
   const seq = mix.transport.seq;
+  const reach = now - (mix.opts.history as { ms: number }).ms;
+  pruneHostTouches(mix, reach);
+  if (mix.hostTouched) mix.hostTouches.delete(seq);
+  let refreshed: Record<string, unknown> | undefined;
+  if (mix.hostTouches.size > 0) recordHostTouch(mix, subject, () => (refreshed = hostFields(mix)));
   if (prev !== undefined && prev.seq === seq && !mix.hostTouched) return;
   mix.hostTouched = false;
-  const host = mix.opts.host as Record<string, unknown>;
-  const fields: Record<string, unknown> = Object.create(null);
-  for (const v of mix.cued)
-    for (const f of v.patch.reads ?? none)
-      if (!Object.hasOwn(fields, f)) fields[f] = clone(host[f]);
+  const fields = refreshed ?? hostFields(mix);
   if (prev !== undefined && sameFields(prev.fields, fields)) return;
   if (prev !== undefined && prev.seq === seq) {
     prev.fields = fields;
@@ -349,8 +351,16 @@ export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
   }
   log.push({ at: now, seq, fields });
   prunePaused(log, mix.transport.frames, now);
-  const reach = now - (mix.opts.history as { ms: number }).ms;
   pageOut(mix, 'host', undefined, undefined, older(log, reach), (e) => e.fields, reach);
+}
+
+function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
+  const host = mix.opts.host as Record<string, unknown>;
+  const fields: Record<string, unknown> = Object.create(null);
+  for (const v of mix.cued)
+    for (const f of v.patch.reads ?? none)
+      if (!Object.hasOwn(fields, f)) fields[f] = clone(host[f]);
+  return fields;
 }
 
 /** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */

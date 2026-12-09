@@ -1,5 +1,7 @@
 import type { Hit, Marked } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
+import type { Clock } from '../clock.js';
+import { elapsedAt } from '../origin.js';
 import { mixTime } from '../owner.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
@@ -28,16 +30,30 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
 export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = voice.elapsedAt(to);
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    const r = c.ramp;
-    if (r === null || !(r.from > 0 && r.to < 0)) continue;
-    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
-    const at = c.owner === null ? turn : mixTime(c.owner, turn);
-    if (at > from && at < to) {
-      const e = voice.elapsedAt(at);
-      if (e > hi) hi = e;
+    const at = peak(c.owner, c, Infinity);
+    if (at > from && at < to) hi = Math.max(hi, voice.elapsedAt(at));
+  }
+  return hi;
+}
+
+/** Reversals crossed since the last sync whose rising ramp has already been replaced. */
+export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
+  let hi = -Infinity;
+  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
+    for (const clock of c.clocks ?? []) {
+      const at = peak(c.owner, clock, clock.until);
+      if (at > from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
     }
   }
   return hi;
+}
+
+function peak<I, O>(owner: Voice<I, O> | null, clock: Clock, until: number): number {
+  const r = clock.ramp;
+  if (r === null || !(r.from > 0 && r.to < 0)) return Infinity;
+  const turn = clock.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (turn > until) return Infinity;
+  return owner === null ? turn : mixTime(owner, turn);
 }
 
 /** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */

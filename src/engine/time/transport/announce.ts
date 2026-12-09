@@ -53,16 +53,27 @@ export function announce(
   });
 }
 
-/**
- * At a move: lands the marks announced as now before any sync at host time now and, given the
- * mix time `reach` once nothing is left to place anchors on them, lets go of those behind it.
- */
-export function landAnnounced(transport: Transport, reach: number | null): void {
+/** Lands marks announced as now before the first sync. */
+export function stampAnnounced(transport: Transport): void {
   for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
-  if (reach === null || transport.announced.length === 0) return;
-  transport.announced = transport.announced.filter(
-    (a) => markAt(transport.pace, a, transport.u) >= reach,
-  );
+}
+
+/** Once no anchors are left to place, releases announcements outside history and booking windows. */
+export function landAnnounced(transport: Transport, now: number, reach: number): void {
+  if (transport.announced.length === 0) return;
+  stampAnnounced(transport);
+  let late = 0;
+  for (const m of transport.members)
+    if (m.bookers !== null)
+      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
+
+  const oldest = transport.u - late;
+  const pace = transport.pace;
+  const limit = late === 0 ? reach : Math.min(reach, pace === null ? oldest : pace.reading(oldest));
+  transport.announced = transport.announced.filter((a) => {
+    const at = markAt(pace, a, transport.u);
+    return at >= limit && (transport.history !== undefined || a.at >= oldest || at > now);
+  });
 }
 
 /**
@@ -83,18 +94,4 @@ export function markedFrom(transport: Transport, now: number): number {
     if (t < from) from = t;
   }
   return from;
-}
-
-/**
- * The mix time the bookers on `transport` still list announced marks from: `now` less the largest
- * finite `late` among them, read through its pace.
- */
-export function bookedFrom(transport: Transport, now: number): number {
-  let late = 0;
-  for (const m of transport.members)
-    if (m.bookers !== null)
-      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
-  if (late === 0) return now;
-  const u = transport.u - late;
-  return Math.min(now, transport.pace === null ? u : transport.pace.reading(u));
 }
