@@ -144,9 +144,11 @@ What doesn't fit:
 
 - **The envelope is a value today**: each kind's function is handed `env` and multiplies it in.
   As a weight fade it reads the same on every `max` channel with rest 0 (`parts`, `silk`, `pour`,
-  `peel`, `readout`). A kind that uses it otherwise (`draw` times its growth by `in` and `out`)
-  reads `cue.fade` from its factory's second argument and keeps doing so.
+  `peel`, `readout`). `draw` times each net's growth by its `in` and `out`, net by net, which a
+  weight fade cannot do, so those are `draw`'s own params and its cue has no fade.
 - **A left-out `in` means the whole length** in x-pcb, and no fade in here. Moving over writes it out.
+- **A counting readout at the instant its cue starts** reads `count` -1 rather than 0: the cue is
+  at weight 0 there, and a `last` channel at weight 0 drops out.
 - **`hold` with an `out`** holds the envelope's last value, 0, in x-pcb. Frozen here it holds the
   last frame at full weight until the show is stopped.
 
