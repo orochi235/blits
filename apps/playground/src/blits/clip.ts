@@ -2,7 +2,8 @@ import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd, outOf } from '@pg/widgets/ScoreLanes/geometry';
 import { type Group, isMotion, periodOf, type Voice } from './composition';
-import { builtInOf, clockOf, innerOf, type Placed } from './placed';
+import { builtInOf, clockOf, fadePeakOf, innerOf, type Placed } from './placed';
+import { hitClock, hitsOn } from './scoreHits';
 import type { Subject } from './stage';
 
 export const passesOf = (v: Voice) =>
@@ -35,9 +36,10 @@ export function playOf(
   clock: number,
   passes: number,
   seek?: number,
+  beginless = false,
 ): Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'> {
   if (period <= 0) {
-    if (clock === 0 && (seek ?? 0) < 0) return { pass: 0, passes: 0 };
+    if (!beginless && clock <= 0 && (seek ?? 0) < 0) return { pass: 0, passes: 0 };
     const lead = clock > 0 && seek !== undefined && seek < 0 ? -seek / clock : 0;
     return { pass: 0, passes: Number.POSITIVE_INFINITY, ...(lead > 0 ? { lead } : {}) };
   }
@@ -105,14 +107,14 @@ export function clipOf(
   const freeze = isMotion(v.patch) ? null : (v.freeze ?? groupHatch);
   const period = periodOf(v.patch) ?? 0;
   const passes = passesOf(v);
-  const k = clock !== 0 ? Math.abs(clock) : 1;
+  const beginless = v.rate < 0 && (period > 0 ? v.loop === true : v.patch.kind === 'fn');
   const clip: Clip = {
     id: v.id,
     lane,
     label: `${v.name} · ${v.patch.kind}${clock < 0 ? ' · backward' : ''}`,
     hue: v.hue,
     start: v.start,
-    ...playOf(period, clock, passes, v.seek),
+    ...playOf(period, clock, passes, v.seek, beginless),
     fadeIn: v.fade.in ?? 0,
     fadeOut: v.fade.out ?? 0,
     spread: 0,
@@ -124,7 +126,7 @@ export function clipOf(
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };
   if (delays !== null) {
-    const window = staggeredWindow(period, passes, clock, v.seek, delays);
+    const window = staggeredWindow(period, passes, clock, v.seek, delays, beginless);
     if (window === undefined) {
       replay(clip, { pass: clip.pass, passes: 0 });
       clip.empty = true;
@@ -133,13 +135,7 @@ export function clipOf(
   if ((startsPartway(v) || delays !== null) && clip.pass > 0)
     clip.stops = stopsOf(v, (loop) => passesLeft(v, loop, delays)).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
-  // A stationary clock books all hits through its initial reading at the cue.
-  if (clock === 0 && v.hits?.length)
-    clip.ticks = v.hits.filter((h) => h.at <= (v.seek ?? 0)).map(() => 0);
-  else if (v.hits?.length && clock > 0) {
-    clip.ticks = v.hits.map((h) => h.at / k);
-    if (v.seek !== undefined && v.seek > 0) clip.tickStart = -v.seek / k;
-  }
+  hitsOn(clip, v, period, clock, v.start, hitClock(v, period));
   return clip;
 }
 
@@ -153,9 +149,11 @@ function passWindow(
   from: number,
   delays: readonly number[],
   beginless = false,
+  firstOnly = false,
 ): PassWindow | undefined {
   let first = Number.POSITIVE_INFINITY;
   let lastEntry = Number.NEGATIVE_INFINITY;
+  let firstEnd = Number.NEGATIVE_INFINITY;
   let end = Number.NEGATIVE_INFINITY;
   let local = 0;
   for (const delay of delays) {
@@ -167,13 +165,16 @@ function passWindow(
     if (!Number.isFinite(entry) || exit <= entry) continue;
     if (entry < first) {
       first = entry;
+      firstEnd = exit;
       const at = cued + clock * entry - delay;
       local = beginless ? at : Math.max(0, Math.min(total, at));
     }
     lastEntry = Math.max(lastEntry, entry);
     end = Math.max(end, exit);
   }
-  return Number.isFinite(first) ? { at: first, end, local, spread: lastEntry - first } : undefined;
+  return Number.isFinite(first)
+    ? { at: first, end: firstOnly ? firstEnd : end, local, spread: lastEntry - first }
+    : undefined;
 }
 
 /** A clip can have staggered subjects without any visible pass window. */
@@ -183,11 +184,12 @@ function staggeredWindow(
   clock: number,
   seek: number | undefined,
   delays: readonly number[],
+  beginless = false,
 ): PassWindow | undefined {
   const total = period > 0 ? period * passes : Infinity;
   const cued = seek ?? (clock < 0 && Number.isFinite(total) ? total : 0);
-  if (clock === 0 || (clock < 0 && period > 0 && total === Infinity)) {
-    const endlessBack = clock < 0;
+  if (clock === 0 || (clock < 0 && beginless)) {
+    const endlessBack = clock < 0 && beginless;
     for (const delay of delays) {
       if (!Number.isFinite(delay)) continue;
       const local = cued - delay;
@@ -218,12 +220,29 @@ function entryOf(
 ): PassWindow | undefined {
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
-  const reverse = clockOf(h.owner) < 0;
-  if (!reverse && (from === undefined || from <= start)) return undefined;
+  const ownerClock = clockOf(h.owner);
+  const reverse = ownerClock < 0;
+  if (!reverse && (from === undefined || (from <= start && ownerClock !== 0))) return undefined;
   const total = period > 0 ? period * passesOf(v) : Infinity;
-  const cued = v.seek ?? (v.rate < 0 && Number.isFinite(total) ? total : 0);
+  const cued = hitClock(v, period);
   if (clock === 0 && from === undefined) return undefined;
-  const beginless = period > 0 && reverse && v.rate < 0 && v.loop === true;
+  const beginless = v.rate < 0 && (period > 0 ? v.loop === true : v.patch.kind === 'fn');
+  if (ownerClock === 0 && from !== undefined) {
+    const local = heldReading(v, h, cued);
+    const at = Math.max(from, start);
+    const shows = delays.some(
+      (delay) =>
+        Number.isFinite(delay) && (beginless || (local - delay >= 0 && local - delay < total)),
+    );
+    return { at, end: shows ? Infinity : at, local, spread: 0 };
+  }
+  if (!reverse && beginless && from !== undefined) {
+    const delay = delays.find(Number.isFinite);
+    const at = Math.max(from, start);
+    return delay === undefined
+      ? { at, end: at, local: 0, spread: 0 }
+      : { at, end: Infinity, local: cued + clock * (at - start) - delay, spread: 0 };
+  }
   const window =
     clock === 0
       ? delays.some((delay) => cued - delay >= 0 && cued - delay < total) && from !== undefined
@@ -236,11 +255,18 @@ function entryOf(
           (from ?? Number.NEGATIVE_INFINITY) - start,
           delays,
           beginless,
+          reverse,
         );
   if (window !== undefined && window.end >= window.at)
     return { ...window, at: start + window.at, end: start + window.end };
   const at = Math.max(from ?? start, start);
   return { at, end: at, local: 0, spread: 0 };
+}
+
+function heldReading(v: Voice, h: Handle<Subject>, cued: number): number {
+  if (h.state !== 'pending' && Number.isFinite(h.elapsed)) return h.elapsed;
+  const owner = h.owner;
+  return owner === undefined ? cued : cued + (owner.elapsed - v.start) * h.rate;
 }
 
 /** Loop stops measured by the part of each candidate that its owners can play. */
@@ -285,7 +311,7 @@ function assignWindow(
     period > 0 && clock > 0 && window.local < 0
       ? ((window.local % period) + period) % period
       : window.local;
-  const play = playOf(period, clock, passes, local);
+  const play = playOf(period, clock, passes, local, true);
   const lead = window.at - start;
   replay(clip, {
     ...play,
@@ -341,8 +367,16 @@ export function placeFrom(
       clip.cut = { at: entry.end + clip.fadeOut, fade: clip.fadeOut };
     if (period > 0 && clock !== 0)
       clip.stops = windowStopsOf(v, h, p.start, from, delays).map((stop) => stop.passes);
-    if (clip.ticks && clock > 0) clip.tickStart = p.start - entry.at - (v.seek ?? 0) / clock;
   }
+  const cued = hitClock(v, period);
+  hitsOn(
+    clip,
+    v,
+    period,
+    clock,
+    p.start,
+    clock === 0 && h.owner && clockOf(h.owner) === 0 ? heldReading(v, h, cued) : cued,
+  );
   if (shed && p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
     delete clip.empty;
@@ -358,6 +392,11 @@ export function placeFrom(
   if (end !== undefined && end < clipEnd(clip) - 1e-6)
     clip.cut = { at: end, fade: Math.max(0, end - (p.out ?? end)) };
   else if (end !== undefined && end > clipEnd(clip) + 1e-6) clip.fadeOut = end - outOf(clip);
+  const peak = fadePeakOf(p, p.start, clip.fadeIn, clip.fadeOut, v.fade.ease);
+  if (peak !== undefined) {
+    clip.fadePeak = peak;
+    clip.fadeIn = peak.at - p.start;
+  }
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;
 }

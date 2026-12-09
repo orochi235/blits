@@ -55,6 +55,7 @@ describe('a group header waiting on its start', () => {
       ],
     );
     const h = laid(c).headers[0];
+    expect(h).toHaveProperty('pending', true);
     expect(h).not.toHaveProperty('ticks');
     expect(h).not.toHaveProperty('budget');
   });

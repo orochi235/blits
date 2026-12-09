@@ -36,8 +36,10 @@ export function HeaderLane(p: HeaderLaneProps) {
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
   const bar = headerExtent(hd, scale);
-  const visible = bar.start <= duration;
-  const label = `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
+  const visible = !hd.pending && bar.start <= duration;
+  const label = hd.pending
+    ? `${hd.label}, waiting`
+    : `${hd.label}, starts ${seconds(bar.start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
   const select = (e: PointerEvent) => {
     e.stopPropagation();

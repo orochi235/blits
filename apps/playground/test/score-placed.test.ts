@@ -386,7 +386,7 @@ it('shows the first-to-last entry spread under a reverse owner', () => {
     [once('a', { owner: 'o', start: 100, stagger: { code: 's => (s.col ? 100 : 0)' } })],
     [group({ id: 'o', rate: -1, seek: 700 })],
   );
-  expect(drawn(c).clip('a')).toMatchObject({ start: 100, spread: 100, passes: 1.25 });
+  expect(drawn(c).clip('a')).toMatchObject({ start: 100, spread: 100, passes: 1 });
 });
 
 it('resizes a backward staggered clip to the drawn loop stops', () => {
@@ -595,4 +595,94 @@ it('keeps hit phase relative to the cue after a reverse owner moves the clip ent
   const a = drawn(c).clip('a');
   expect(a).toMatchObject({ start: 400, marks: { start: 500 } });
   expect(a && tickTimes(a, 2000)).toEqual([450]);
+});
+
+it('draws no body for a reverse durationless motion sought before zero', () => {
+  const c = comp([
+    voice({
+      id: 'a',
+      patch: { kind: 'tween', channel: 'glow', opts: { from: 0, to: 1, ms: 400 } },
+      rate: -1,
+      seek: -100,
+    }),
+  ]);
+  expect(clipsOf(c, subjects).clips[0]).toMatchObject({ passes: 0 });
+});
+
+it('renders one hit pass at undelayed voice time even when the subjects spread across two', () => {
+  const c = comp([
+    once('a', {
+      hits: [{ at: 100, event: 'hit' }],
+      stagger: { code: 's => s.col ? 300 : 100' },
+    }),
+  ]);
+  const a = drawn(c).clip('a');
+  expect(a && bodyStart(a)).toBe(100);
+  expect(a && tickTimes(a, 2000)).toEqual([100]);
+});
+
+it('books a held child’s reached hits and hides a child whose stationary owner starts past its end', () => {
+  const c = comp(
+    [
+      once('a', { owner: 'o', hits: [{ at: 100, event: 'hit' }], loop: 2 }),
+      once('b', { owner: 'o', start: 100 }),
+    ],
+    [group({ id: 'o', rate: 0, seek: 600 })],
+  );
+  const { clip } = drawn(c);
+  const a = clip('a');
+  expect(a && tickTimes(a, 2000)).toEqual([0]);
+  expect(clip('b')).toMatchObject({ passes: 0, empty: true });
+});
+
+it('draws a beginless staggered function at a negative rate', () => {
+  const c = comp([
+    once('a', {
+      rate: -1,
+      patch: { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' },
+      stagger: { code: '() => 100' },
+    }),
+  ]);
+  expect(drawn(c).clip('a')).toMatchObject({ passes: Infinity, start: 0 });
+});
+
+it('counts the first subject’s own passes across a gap under a reverse owner', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 200,
+        patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
+        stagger: { code: 's => s.col ? 300 : 0' },
+      }),
+    ],
+    [group({ id: 'o', rate: -1, seek: 600 })],
+  );
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ start: 0, pass: 100, passes: 1, spread: 300 });
+  expect(a && passLines(a, 1000)).toEqual([]);
+});
+
+it('preserves a backward endless child already playing when its forward owner enters', () => {
+  const c = comp(
+    [once('a', { owner: 'o', rate: -1, loop: true })],
+    [group({ id: 'o', start: 1000, seek: 500 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 1000, passes: Infinity, into: 100 });
+});
+
+it('uses the default end seek for hit ticks running forward through two negative rates', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100, rate: -1, hits: [{ at: 50, event: 'hit' }] })],
+    [group({ id: 'o', rate: -1, seek: 1000 })],
+  );
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ start: 500 });
+  expect(a && tickTimes(a, 2000)).toEqual([550]);
+});
+
+it('draws the placed turn when an outward fade interrupts the voice’s fade in', () => {
+  const c = comp([once('a', { loop: true, fade: { in: 1000, out: 400 }, anchor: { out: 400 } })]);
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ fadeIn: 400, fadePeak: { at: 400, weight: 0.4 } });
 });

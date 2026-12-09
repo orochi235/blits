@@ -1,8 +1,8 @@
-import { curve, type SpanHandle } from '@msb235/blits';
+import type { SpanHandle } from '@msb235/blits';
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
 import type { Group } from './composition';
-import { builtInOf, clockOf, innerOf, type Placed } from './placed';
+import { builtInOf, clockOf, fadePeakOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
 
 export interface Laying {
@@ -45,23 +45,12 @@ export function headerOf(
   const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
   if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
   if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
-  if (
-    !o.reduce &&
-    p?.start !== undefined &&
-    p.in === undefined &&
-    p.out !== undefined &&
-    p.end !== undefined &&
-    fadeIn &&
-    fadeOut &&
-    p.out >= start &&
-    p.out < start + fadeIn
-  ) {
-    const progress = (p.out - start) / fadeIn;
-    h.fadePeak = {
-      at: p.out,
-      weight: Math.max(0, Math.min(1, curve(g.fade.ease ?? 'linear')(progress))),
-    };
-    h.fadeIn = p.out - start;
+  if (!o.reduce && p?.start !== undefined) {
+    const peak = fadePeakOf(p, start, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
+    if (peak !== undefined) {
+      h.fadePeak = peak;
+      h.fadeIn = peak.at - start;
+    }
   }
   if (owner && owner.end <= h.end) {
     const fade = Math.max(owner.fadeOut ?? 0, owner.end === h.end ? (h.fadeOut ?? 0) : 0);
@@ -73,6 +62,7 @@ export function headerOf(
   const seek = g.seek ?? 0;
   // Where blits has yet to place a group it laid out, nothing on its clock has a time yet.
   const placed = o.placed === undefined || p?.start !== undefined;
+  if (!placed) h.pending = true;
   const ticks = placed ? hitTimes(g, start, h.end, clock, seek) : [];
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];
