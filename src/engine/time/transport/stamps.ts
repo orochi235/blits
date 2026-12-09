@@ -4,7 +4,7 @@ export const HELD = 2 ** -10;
 /**
  * The host ms a rebase or a jump at host time `u` holds the mix clock for under a tape: a power of
  * two of at least `HELD` and an ulp of `u`, so the frame after it has a host time of its own and
- * taking the step back lands on `u` again.
+ * representing the step takes at least one distinct floating-point timestamp.
  */
 export function held(u: number): number {
   const a = Math.abs(u);
@@ -33,6 +33,8 @@ export interface Stamp {
   seq: number;
   /** A jump the host made at the end of the tape, which a replay makes where it was made. */
   jump: boolean;
+  /** Exact host reading before the jump held the clock. */
+  beforeJump?: number;
   /** Made in a frame a rebase held the clock a step for, which a replay holds it for again. */
   held?: number;
   /** Host time a grouped rebase took out at this frame. */
@@ -45,7 +47,7 @@ export interface Stamp {
 
 /** The host time before a recorded jump made its held step. */
 export function jumpFrom(s: Stamp): number {
-  return s.jump ? s.u - (s.held ?? held(s.u)) : s.u;
+  return s.jump ? (s.beforeJump ?? s.u - (s.held ?? held(s.u))) : s.u;
 }
 
 /** Before the first sync there is no host time; calls made then play again before any other. */
@@ -61,6 +63,8 @@ interface Made {
   k: number;
   prev: number;
   s: Stamp;
+  key?: string | number;
+  evicted?: true;
 }
 
 /**
@@ -73,6 +77,9 @@ interface Made {
 export class Stamps {
   /** Keyed by the tape id where available, otherwise by adjacent timestamps. */
   private made = new Map<string | number, Made>();
+  private byOperation = new WeakMap<object, Made>();
+  /** Counts eviction notices so a caller can distinguish tapes that report what they discarded. */
+  evictions = 0;
 
   /** The stamp of the call being recorded, which the tape's clock reads. */
   get current(): number {
@@ -83,12 +90,14 @@ export class Stamps {
   private heldSeq = Number.NaN;
   private step = 0;
   private rebaseGap: number | undefined;
+  private beforeJump: number | undefined;
 
   /** Notes that a rebase held the clock a step for frame `seq`. */
-  hold(seq: number, step: number, rebaseGap?: number): void {
+  hold(seq: number, step: number, rebaseGap?: number, beforeJump?: number): void {
     this.heldSeq = seq;
     this.step = step;
     this.rebaseGap = rebaseGap;
+    this.beforeJump = beforeJump;
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
@@ -107,12 +116,17 @@ export class Stamps {
     return {
       k,
       prev,
-      s: s.seq === this.heldSeq ? { ...s, held: this.step, rebaseGap: this.rebaseGap } : s,
+      s:
+        s.seq === this.heldSeq
+          ? { ...s, held: this.step, rebaseGap: this.rebaseGap, beforeJump: this.beforeJump }
+          : s,
     };
   }
 
   put(m: Made, id?: number): void {
-    this.made.set(id ?? `${m.prev} ${m.k}`, m);
+    if (m.evicted) return;
+    m.key = id ?? `${m.prev} ${m.k}`;
+    this.made.set(m.key, m);
   }
 
   entry(prev: number, k: number, id?: number): Made | undefined {
@@ -124,17 +138,37 @@ export class Stamps {
     return this.entry(prev, k, id)?.s ?? unsynced;
   }
 
-  /** Lets go of evicted calls and rekeys only the first surviving call on the current path. */
-  prune(from: number, first?: Made): void {
+  /** Associates a recorded operation with its stamp before recording can evict it. */
+  register(op: object, m: Made): void {
+    this.byOperation.set(op, m);
+  }
+
+  /** Lets go of a tape entry's metadata when the tape evicts it permanently. */
+  evict(id: number, ops: readonly unknown[]): void {
+    this.evictions++;
+    for (const op of ops) {
+      if (typeof op !== 'object' || op === null) continue;
+      const m = this.byOperation.get(op);
+      if (m === undefined) continue;
+      m.evicted = true;
+      if (m.key !== undefined && this.made.get(m.key) === m) this.made.delete(m.key);
+    }
+    this.made.delete(id);
+  }
+
+  /** Re-keys every surviving head from the old predecessor to the tape's new floor. */
+  prune(from: number, first: Made | undefined, reported: boolean): void {
+    const predecessor = first?.prev;
     for (const [key, m] of this.made) {
-      if (m.k < from || (m.prev < from && m.prev !== Number.NEGATIVE_INFINITY)) {
+      if (m.prev === predecessor && m.prev !== Number.NEGATIVE_INFINITY) {
         this.made.delete(key);
-        if (m === first && m.k >= from)
-          this.put(
-            { ...m, prev: Number.NEGATIVE_INFINITY },
-            typeof key === 'number' ? key : undefined,
-          );
-      }
+        m.prev = Number.NEGATIVE_INFINITY;
+        this.put(m, typeof key === 'number' ? key : undefined);
+      } else if (
+        !reported &&
+        (m.k < from || (m.prev < from && m.prev !== Number.NEGATIVE_INFINITY))
+      )
+        this.made.delete(key);
     }
   }
 }

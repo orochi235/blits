@@ -44,6 +44,14 @@ export interface Due {
   change: Change;
 }
 
+/** A sleeping change at a tied time takes its place in the frame that woke it. */
+export function wakeOrder(a: Change, b: Change): number {
+  if (a.wokeSeq === undefined && b.wokeSeq === undefined) return 0;
+  const seqA = a.wokeSeq ?? a.seq ?? 0;
+  const seqB = b.wokeSeq ?? b.seq ?? 0;
+  return seqA - seqB || Number(a.wokeSeq === undefined) - Number(b.wokeSeq === undefined);
+}
+
 /**
  * `list`'s changes due by `t`, in the order they take effect: one made in a sleep at the wake
  * `retimed` moves it to, and one no read has stamped from when it was made, as a read that frame
@@ -71,7 +79,7 @@ export function dueBy(
       Number(heldP) - Number(heldQ) ||
       (heldP && heldQ
         ? (p.change.seq ?? 0) - (q.change.seq ?? 0) || (p.change.ord ?? 0) - (q.change.ord ?? 0)
-        : 0)
+        : wakeOrder(p.change, q.change))
     );
   });
 }

@@ -4,7 +4,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
-import { above, held, type Stamp } from '../../time/transport/stamps.js';
+import { above, held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 
@@ -64,6 +64,7 @@ export function tapeOf(transport: Transport): Tape | undefined {
     now: () => transport.stamps.current,
     branching: true,
     coalesceWindowMs: 0,
+    onEvict: ({ id, forwardOps }) => transport.stamps.evict(id, forwardOps),
   });
 }
 
@@ -222,12 +223,14 @@ export function record(
     { at: t.now, u: t.u, seq: t.seq, jump, early, lateSlots },
     siblings,
   );
+  if (made !== undefined) t.stamps.register(op, made);
+  const evictions = t.stamps.evictions;
   tape.recordEntry([op], label);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
   const oldest = tape.timestampAt(0);
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
-    t.stamps.prune(oldest, oldest === made?.k ? made : second);
+    t.stamps.prune(oldest, oldest === made?.k ? made : second, t.stamps.evictions > evictions);
   recorded?.(tape, id, madeTo(tape));
 }
 
@@ -283,9 +286,11 @@ export function pruneTape(transport: Transport, tape: Tape, from: number): void 
     i = tape.depthAt(-above(-from));
   }
   const first = stampEntry(transport, tape, i);
+  const evictions = transport.stamps.evictions;
   tape.prune(from);
   const oldest = tape.timestampAt(0);
-  if (oldest === undefined || oldest >= from) transport.stamps.prune(from, first);
+  if (oldest === undefined || oldest >= from)
+    transport.stamps.prune(from, first, transport.stamps.evictions > evictions);
 }
 
 /** The stamp of the last call the tape has made, so a frame knows where on the tape it began. */
@@ -380,7 +385,7 @@ export function replay(
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
         const step = s.held ?? held(s.u);
-        const from = s.u - step;
+        const from = s.jump ? jumpFrom(s) : s.u - step;
         if (s.jump && from > onto.ticked && transport.drive === null) {
           last = from;
           begin(

@@ -28,6 +28,16 @@ export function restore(transport: Transport, loaded: NonNullable<Pager['loaded'
   transport.floor = Math.min(transport.floor, Math.max(first, loaded.t));
 }
 
+/** The earliest time already prepared for a reverse drive. */
+export function preparedFloor(transport: Transport): number {
+  const loaded = transport.pager?.loaded;
+  if (loaded == null) return Number.POSITIVE_INFINITY;
+  let first = transport.frames.first?.at ?? Number.POSITIVE_INFINITY;
+  for (const r of loaded.records)
+    if (r.stream === 'frame' && r.mix === '') first = Math.min(first, r.at);
+  return Math.max(first, loaded.t);
+}
+
 /**
  * The frame numbered `seq` for a seek or read to it, memory made to reach it from what `prepare`
  * loaded. Throws before anything moves for a frame history does not hold.

@@ -2,7 +2,10 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
+
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -55,4 +58,68 @@ describe('when, under a drive running back', () => {
     expect(m.time(50)).toBe(50);
     expect(m.time(150)).toBe(50);
   });
+});
+
+it('stops on a reverse floor crossing even if a forward turn falls in the same host frame', () => {
+  for (const step of [20, 100]) {
+    const m = taped();
+    m.sync(0);
+    m.sync(10);
+    m.rate = -1;
+    m.ramp(1, 100);
+    expect(m.time(10 + step)).toBe(0);
+    m.sync(10 + step);
+    expect(m.now).toBe(0);
+    expect(m.rate).toBe(0);
+  }
+});
+
+it('cannot predict a later forward arrival past the reverse floor crossing', () => {
+  const m = taped();
+  m.sync(0);
+  m.sync(20);
+  m.rate = -1;
+  m.ramp(1, 200);
+  expect(m.when(30)).toBe(Infinity);
+  m.sync(120);
+  expect(m.now).toBe(0);
+  expect(m.rate).toBe(0);
+});
+
+it('runs on from a new seek a drive listener makes', () => {
+  const m = taped();
+  m.sync(0);
+  m.sync(100);
+  m.rate = -1;
+  const off = m.onSeek(() => {
+    off();
+    m.seek(80);
+  });
+  m.sync(150);
+  expect(m.now).toBe(80);
+  m.sync(160);
+  expect(m.now).toBe(70);
+});
+
+it('wakes remaining members when another member drops itself during its wake', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const a = mix(KIT, { transport: t });
+  const b = mix(KIT, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  let wakes = 0;
+  a.onWake(() => t.drop(a));
+  b.onWake(() => wakes++);
+  t.rate = -1;
+  expect(wakes).toBe(1);
+});
+
+it('runs backward into the pages prepared below the memory floor', async () => {
+  const m = mix<Part, Pose>(KIT, { history: { ms: 100, tape, store: memoryStore() } });
+  for (let t = 0; t <= 300; t += 50) m.sync(t);
+  expect(m.horizon).toBe(200);
+  await m.prepare(100);
+  m.rate = -1;
+  m.sync(500);
+  expect(m.now).toBe(100);
 });

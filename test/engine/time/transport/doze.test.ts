@@ -298,3 +298,48 @@ it('replays a sleeping seek and pause together before moving their clock to the 
   m.seek(60_000);
   expect(m.probe(part).x).toBeCloseTo(2);
 });
+
+it('preserves the pose already read from the last numbered frame before a wake', () => {
+  const { m, at } = rig(true);
+  const h = m.cue({ patch: climb(), subjects: [part], freeze: 'after' });
+  at(500);
+  m.sync(1000);
+  expect(m.inert).toBe(true);
+  const frame = m.seq;
+  h.seek(50);
+  expect(m.probe(part).x).toBeCloseTo(5);
+  at(2000);
+  expect(m.project({ frame }).probe(part).x).toBeCloseTo(5);
+});
+
+it('replays a pair of sleeping rate writes without moving elapsed between them', () => {
+  const { m, at } = rig(true);
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  const h = m.cue({ patch: p, subjects: [part] });
+  at(50);
+  at(100);
+  expect(m.inert).toBe(true);
+  h.rate = 2;
+  h.rate = 3;
+  at(200);
+  const elapsed = h.elapsed;
+  m.seek(50);
+  m.seek(200);
+  expect(h.rate).toBe(3);
+  expect(h.elapsed).toBe(elapsed);
+});
+
+it('replays a sleeping set after an explicit set timed at that wake', () => {
+  const { m, at } = rig(true);
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  const h = m.cue({ patch: p, subjects: [part] });
+  at(500);
+  at(1000);
+  expect(m.inert).toBe(true);
+  h.set(part, 10);
+  h.set(part, 20, 2000);
+  expect(at(2000)).toBe(10);
+  m.seek(500);
+  m.seek(2000);
+  expect(m.probe(part).x).toBe(10);
+});

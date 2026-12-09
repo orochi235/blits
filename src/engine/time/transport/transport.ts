@@ -41,7 +41,15 @@ import {
 import { pin } from '../place.js';
 import { type Announced, announce, landAnnounced, markedFrom } from './announce.js';
 import { dozing } from './doze.js';
-import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
+import {
+  type Drive,
+  driveFloor,
+  driven,
+  drivenWhen,
+  floorCrossing,
+  steer,
+  steerable,
+} from './drive.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -571,7 +579,7 @@ export class Transport implements TransportApi {
     const step = this.tape === undefined ? 0 : held(this.u);
     const u = this.u + step;
     this.paced().hold(this.u, u, this.seq + 1, t);
-    if (step !== 0) this.stamps.hold(this.seq + 1, step);
+    if (step !== 0) this.stamps.hold(this.seq + 1, step, undefined, this.u);
     return u;
   }
 
@@ -750,9 +758,10 @@ export class Transport implements TransportApi {
       return u === this.u ? this.now : readingAt(this, u);
     }
     // The host time since the last sync first: added to `wall` alone, it could vanish below an ulp.
-    const t = clampTime(elapsedWith(drive.clock, drive.wall + (timestamp - this.last)));
+    const wall = drive.wall + (timestamp - this.last);
+    const t = clampTime(elapsedWith(drive.clock, wall));
     const floor = driveFloor(this);
-    return t < floor ? floor : t;
+    return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
   }
 
   /**
