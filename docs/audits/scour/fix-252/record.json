@@ -1,0 +1,95 @@
+{
+ "run": 252,
+ "area": "core.lanes.keys",
+ "commit": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:59:53.733Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/keyfill.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts",
+      "src/engine/fold/vec/vec.ts",
+      "src/engine/lanes/qualify.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour250-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "5d66fc25767420e644956643af6c941273d4fb91"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.46145,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 250,
+   "area": "core.lanes.pull.layout"
+  },
+  {
+   "run": 251,
+   "area": "core.lanes.pull.probes"
+  },
+  {
+   "run": 252,
+   "area": "core.lanes.keys"
+  }
+ ]
+}
