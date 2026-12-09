@@ -195,12 +195,14 @@ export class Pace {
 
   /** The clocks `shed` would let go, while memory still holds them. */
   outgoing(reach: number): Paced[] {
-    return this.log.slice(0, this.firstKept(reach));
+    let drop = this.firstKept(reach);
+    const kept = this.log[drop]?.seq;
+    while (drop > 0 && this.log[drop - 1]?.seq === kept) drop--;
+    return this.log.slice(0, drop);
   }
 
   /** Lets go of the clocks over before mix time `reach`, and answers them. */
-  shed(reach: number): Paced[] {
-    const drop = this.firstKept(reach);
+  shed(reach: number, drop = this.firstKept(reach)): Paced[] {
     return drop > 0 ? this.log.splice(0, drop) : [];
   }
 

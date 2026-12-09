@@ -271,12 +271,20 @@ export function pageTransport(transport: Transport): void {
     }
   }
   const paces = pace?.outgoing(reach) ?? [];
-  for (const c of paces)
-    records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
+  const byFrame = new Map<number, typeof paces>();
+  for (const c of paces) {
+    const group = byFrame.get(c.seq);
+    if (group === undefined) byFrame.set(c.seq, [c]);
+    else group.push(c);
+  }
+  for (const [seq, clocks] of byFrame) {
+    const first = clocks[0]!;
+    records.push({ mix: '', stream: 'pace', at: first.anchorElapsed, seq, data: clocks });
+  }
   if (records.length === 0) return;
   page(transport, records, reach);
   if (frames.length > 0) transport.frames.shed(reach);
-  if (paces.length > 0) pace?.shed(reach);
+  if (paces.length > 0) pace?.shed(reach, paces.length);
   if (kept !== undefined) {
     transport.announced = kept;
     for (const a of marked) pager.marks.add(a);

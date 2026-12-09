@@ -172,7 +172,9 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
 /** The transport's own records: its rate changes, the frames it played and the marks announced on it. */
 function unpageTransport(transport: Transport, records: readonly Paged[]): void {
   const own = records.filter((r) => r.mix === '' && r.voice === undefined);
-  const paces = own.filter((r) => r.stream === 'pace').map((r) => r.data as Paced);
+  const paces = own
+    .filter((r) => r.stream === 'pace')
+    .flatMap((r) => (Array.isArray(r.data) ? (r.data as Paced[]) : [r.data as Paced]));
   if (paces.length > 0) transport.pace?.unshed(paces);
   const frames = own
     .filter((r) => r.stream === 'frame')
