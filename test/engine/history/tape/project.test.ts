@@ -1079,6 +1079,8 @@ it('takes a replayed from-current cue’s base from the live probe history', () 
   expect(m.project(225).probe(a).x).toBeCloseTo(shown);
 });
 
+const a = { id: 'projection subject' };
+
 it('assesses a child with a replayed owner input as exact', () => {
   const weight = level<Part>(0.25);
   const m = mix<Part, Pose>(K, { history: { ms: 1000, inputs: true } });
