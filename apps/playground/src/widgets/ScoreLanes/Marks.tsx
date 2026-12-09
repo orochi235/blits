@@ -30,7 +30,9 @@ export function MarkLines(p: {
 /** When each of a clip's ticks falls, every pass, up to `viewEnd`. */
 export function tickTimes(c: Clip, viewEnd: number): number[] {
   const ticks = c.ticks ?? [];
-  const end = Math.min(shownEnd(c), passEnd(c));
+  const end =
+    c.tickPasses === undefined ? Math.min(shownEnd(c), passEnd(c)) : (c.cut?.at ?? Infinity);
+
   const out: number[] = [];
   const body = bodyStart(c);
   const first = c.tickStart === undefined ? body - (c.into ?? 0) : c.start + c.tickStart;
@@ -44,7 +46,7 @@ export function tickTimes(c: Clip, viewEnd: number): number[] {
       ? 1
       : c.tickStart === undefined
         ? Math.min(c.passes + 1, MAX_PASSES)
-        : firstPass + MAX_PASSES;
+        : Math.min(c.tickPasses ?? Infinity, firstPass + MAX_PASSES);
   for (let i = firstPass; i < passes && first + i * c.pass <= Math.min(end, viewEnd); i++)
     for (const at of ticks) {
       const t = first + i * c.pass + at;

@@ -1,5 +1,5 @@
-import type { Handle, MarkName } from '@msb235/blits';
-import type { BuiltIn, ScoreMark } from '@pg/widgets/ScoreLanes';
+import { curve, type Handle, type MarkName } from '@msb235/blits';
+import type { BuiltIn, Header, ScoreMark } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
 import type { Announced } from './composition';
 import type { Subject } from './stage';
@@ -71,4 +71,28 @@ export function clockOf(h: Handle<Subject> | undefined): number {
   let r = 1;
   for (let at = h; at; at = at.owner) r *= at.rate;
   return r;
+}
+
+/** The placed turn where an outgoing fade interrupts the rise. */
+export function fadePeakOf(
+  p: Placed,
+  start: number,
+  fadeIn: number,
+  fadeOut: number,
+  ease?: Parameters<typeof curve>[0],
+): Header['fadePeak'] {
+  if (
+    p.in !== undefined ||
+    p.out === undefined ||
+    p.end === undefined ||
+    fadeIn <= 0 ||
+    fadeOut <= 0 ||
+    p.out <= start ||
+    p.out >= start + fadeIn
+  )
+    return undefined;
+  return {
+    at: p.out,
+    weight: Math.max(0, Math.min(1, curve(ease ?? 'linear')((p.out - start) / fadeIn))),
+  };
 }

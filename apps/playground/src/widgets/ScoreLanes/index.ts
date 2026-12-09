@@ -8,6 +8,7 @@ export interface Clip {
   passes: number; // Infinity = open-ended
   fadeIn: number;
   fadeOut: number;
+  fadePeak?: Header['fadePeak'];
   spread: number; // ms from first to last subject's start; 0 = none
   spreadAt?: number; // ms after start where the first subject starts; default 0
   freezeBefore: boolean;
@@ -27,6 +28,7 @@ export interface Clip {
   cut?: { at: number; fade: number }; // ms where a group above ends it, and that group's fade out
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
+  tickPasses?: number; // authored passes on the clock that books hits
   tickStart?: number; // phase zero for hit ticks, in ms relative to the visible start
   ticks?: readonly number[]; // ms into each pass where a notch sits
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
@@ -55,6 +57,7 @@ export interface Header {
   over?: number; // ms past the budget
   fell?: boolean;
   folded?: boolean;
+  pending?: boolean;
   ticks?: number[]; // ms on the score, a notch on its bar at each
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
   marks?: BuiltIn; // where blits put its in, coast and out

@@ -149,7 +149,7 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     if (peak !== undefined) {
       if (t === peak.at) return peak.weight;
       return t < peak.at
-        ? (peak.weight * (t - e.start)) / (peak.at - e.start)
+        ? (peak.weight * (t - from)) / (peak.at - from)
         : peak.weight * Math.max(0, 1 - (t - peak.at) / fadeOut);
     }
     return Math.max(
@@ -192,6 +192,7 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
       fadeFrom: fadeStart(c),
       fadeIn: c.fadeIn,
       fadeOut,
+      fadePeak: c.fadePeak !== undefined && c.fadePeak.at <= shownEnd(c) ? c.fadePeak : undefined,
     },
     s,
     top,
