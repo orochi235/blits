@@ -1,4 +1,4 @@
-import type { Query } from '../../types.js';
+import type { Anchor, Query } from '../../types.js';
 
 export const cueLayer = Symbol('cue layer');
 
@@ -10,4 +10,14 @@ export interface CueLayer {
 export function matchesCueLayer(query: Query, candidate?: object): boolean {
   const layer = (query as Query & CueLayer)[cueLayer];
   return layer === undefined || layer === (candidate as CueLayer | undefined)?.[cueLayer];
+}
+
+/** Whether this is an internally assembled boundary, which has no public query representation. */
+export function cueLayerEnd(end: Anchor | number | undefined): boolean {
+  return (
+    typeof end === 'object' &&
+    end.all !== undefined &&
+    end.all.length > 0 &&
+    end.all.every((a) => typeof a.after === 'object' && !matchesCueLayer(a.after))
+  );
 }

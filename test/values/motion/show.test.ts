@@ -453,6 +453,7 @@ describe('a show', () => {
     expect(at(m, 300)).toEqual([0, 1, 0]);
     expect(marksOf(m, 'intro').end).toBeUndefined();
     show.cues[0]?.[1]?.fade({ over: 50 });
+    m.sync(310);
     expect(marksOf(m, 'intro').end).toBe(350);
     expect(ahead(m, 360)).toEqual([0, 0, 1]);
     expect(at(m, 360)).toEqual([0, 0, 1]);

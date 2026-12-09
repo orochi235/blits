@@ -1,4 +1,5 @@
 import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
+import { cueLayerEnd } from '../time/cue-layer.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
@@ -38,7 +39,7 @@ function copyPlacement(placement: Placement): Placement {
     ...(start === undefined ? {} : { start: copyAnchor(start) }),
     ...(fadeIn === undefined ? {} : { in: copyAnchor(fadeIn) }),
     ...(out === undefined ? {} : { out: copyAnchor(out) }),
-    ...(end === undefined ? {} : { end: copyAnchor(end) }),
+    ...(end === undefined || cueLayerEnd(end) ? {} : { end: copyAnchor(end) }),
   };
 }
 
