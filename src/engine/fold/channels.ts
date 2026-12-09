@@ -93,14 +93,22 @@ const product = (a: number, b: number): number => a * b;
 const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
-const numerics = shared<object, Numeric>('numeric@1');
+const numerics = shared<object, Numeric & StockArithmetic>('numeric@2');
+type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
 
 /**
  * The stock arithmetic of a channel `sum`, `mul`, `max` or `vec` made, or `vouch` was given, keyed
  * by the object itself, so a custom channel that claims a stock `kind` is not trusted with a lane.
  */
 export function numericOf(channel: Channel<unknown>): Numeric | undefined {
-  return numerics.get(channel);
+  const n = numerics.get(channel);
+  return n !== undefined &&
+    channel.merge === n.merge &&
+    channel.scale === n.scale &&
+    channel.lerp === n.lerp &&
+    channel.fold === n.fold
+    ? n
+    : undefined;
 }
 
 const intoFolds = shared<object, true>('folds-into@1');
@@ -135,7 +143,8 @@ keepsEnds(lerpNumber);
 
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
 export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
-  numerics.set(channel, numeric);
+  const { merge, scale, lerp, fold } = channel;
+  numerics.set(channel, { ...numeric, merge, scale, lerp, fold });
   stockLerps.set(channel, channel.lerp);
 }
 

@@ -170,3 +170,34 @@ it('refuses fractional bounds with no representable integer value', () => {
   expect(() => fold(channels, [{ x: input }])).toThrow(/no value this typed array can store/);
   expect(input[0]).toBe(0);
 });
+
+it.each([false, true])('uses a modified numeric merge in both folds, lanes %s', (lanes) => {
+  const channel = sum();
+  channel.merge = Math.max;
+  const channels = kit({ x: channel });
+  const m = mix<string, { x: number }>(channels, { lanes });
+  for (const x of [2, 3]) {
+    m.cue({ patch: patch(0, () => ({ x }), { writes: ['x'] }) });
+  }
+  m.sync(0);
+  m.probe('a');
+  m.sync(10);
+  expect(m.probe('a')).toEqual(fold(channels, [{ x: 2 }, { x: 3 }]));
+  expect(m.probe('a').x).toBe(3);
+});
+
+it('refuses a channel with a rest but no scale in both folds', () => {
+  const channels = kit({
+    x: { rest: 0, merge: (a: number, b: number) => a + b, lerp: (a, b, u) => a + (b - a) * u },
+  });
+  expect(() => fold(channels, [{ x: 10 }], [0.25])).toThrow(/x has a rest but no scale/);
+  const m = mix<string, { x: number }>(channels);
+  expect(() => m.cue({ patch: patch(0, () => ({ x: 10 }), { writes: ['x'] }) })).toThrow(
+    /x has a rest but no scale/,
+  );
+});
+
+it('merges each admitted rest-less vector contribution by axis', () => {
+  const channels = kit<{ pair?: [number, number] }>({ pair: vec([sum(), last<number>()]) });
+  expect(fold(channels, [{ pair: [2, 10] }, { pair: [3, 20] }])).toEqual({ pair: [5, 20] });
+});

@@ -1,6 +1,6 @@
 import type { Channel, Kit } from '../../types.js';
 import { copy, first } from '../mix/debug/clone.js';
-import { checkFoldCopy } from './blank.js';
+import { checkFold } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
 
@@ -8,8 +8,9 @@ import { bound, merged } from './fold.js';
  * Folds deltas into one pose by a kit's arithmetic, with no mix and no clock. It folds them in
  * order, and gives what a mix gives for voices contributing these deltas at these weights. Each
  * channel starts at its rest, a weight (default 1, held to 0..1) fades a delta toward rest, and the
- * pose is clamped to each channel's bounds. A channel with no rest takes the last delta a mix's
- * default band switches on, any weight above 0, and stays undefined where none is.
+ * pose is clamped to each channel's bounds. For a channel without a rest, the mix's default band
+ * admits deltas above weight 0. The first supplies the initial value, and the channel's merge
+ * combines the rest. It stays undefined if the band admits none.
  *
  * @category channel
  */
@@ -22,7 +23,7 @@ export function fold<O>(
   const names = namesOf(kit);
   for (const key of names) {
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
-    checkFoldCopy(channel, key);
+    checkFold(channel, key);
     const rest = channel.rest;
     pose[key] = rest === undefined ? undefined : channel.copy ? channel.copy(rest) : copy(rest);
   }
