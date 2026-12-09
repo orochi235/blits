@@ -113,11 +113,13 @@ Owner tags:
   `Hold`; the teardown verbs (tone's `cancel`, the panel's `dispose`, quarks' driver with none);
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
   colliding with quarks'.
-- **[maintainer] A staggered subject that finished its passes: does it show its last frame while
-  its voice waits for the others?** Forward it does (staggers 0 and 200 on a 100 ms pass show the
-  first subject's last frame from 100 to 300); backward the mirror case shows nothing ("waits for a
-  subject staggered ahead of it" in `test/values/motion/backward.test.ts`). Either hold both ways, or show
-  nothing both ways, which would snap each subject of a staggered entrance back as it finishes.
+- **[agent] A staggered subject that finished its passes holds its frame both ways** (decided
+  2026-12-08): running back, it keeps its first frame while its voice waits for the others, as it
+  keeps its last frame forward. Add `holdsFirstAt(now)` to Voice, the mirror of `hidesPastAt`, and
+  use it in `shownTime`, `lanes/keys/keyfill.ts`, `lanes/keys/fill.ts`, `lanes/crowd/crowd.ts`, and
+  the GPU's `HOLDS_FIRST` flag (`gpu/row-clock.ts`, `gpu/prepare.ts`). Flip
+  `test/values/motion/backward.test.ts`'s "waits for a subject staggered ahead of it" to expect 100,
+  say so in the `loop`/`stagger` docs, and add a `CHANGELOG.md` entry.
 - **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
   them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
   for the next major. What goes then:
