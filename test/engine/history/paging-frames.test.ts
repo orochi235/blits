@@ -29,6 +29,15 @@ it('prepares paged frames even when their paused time is still in memory', async
   expect(m.now).toBe(100);
 });
 
+it('keeps older prepared frames available after preparing a later time', async () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  for (const at of [0, 100, 200, 300, 500]) m.sync(at);
+  expect(m.horizon).toBeGreaterThan(200);
+  await m.prepare(100);
+  await m.prepare(200);
+  expect(m.project(100).timestamp).toBe(100);
+});
+
 it('prepares frames paged after the store took its asynchronous snapshot', async () => {
   const disk = memoryStore();
   let finish!: (records: readonly Paged[]) => void;

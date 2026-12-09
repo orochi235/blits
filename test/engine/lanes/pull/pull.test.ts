@@ -48,6 +48,14 @@ describe('pull', () => {
     expect(color[0]).toBe(m.probe(parts[0] as { id: number }).color);
   });
 
+  it('asks for a declared width before pulling a rest-less array', () => {
+    type Pose = { position?: readonly [number, number] };
+    const m = mix<object, Pose>(kit<Pose>({ position: last<readonly [number, number]>() }));
+    m.cue({ patch: keys(100, [{ at: 0, delta: { position: [1, 2] } }]) });
+    m.sync(0);
+    expect(() => m.pull(parts, { position: new Float64Array(6) })).toThrow(/vec/);
+  });
+
   it('reads only the channels it is handed', () => {
     const m = mix<{ id: number }, Pose>(K);
     m.sync(0);

@@ -78,18 +78,18 @@ export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: 
 }
 
 /** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
-export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
+export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
-  const own = ownTimeFor(owner, t, owner.backs);
+  const own = ownTimeFor(owner, t, marked ? owner.backs !== turnedBack(owner) : owner.backs);
   let up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
-  if (owner.remap !== null && owner.turns) {
+  if (owner.turns && (marked || owner.remap !== null)) {
     const forward = crossingWith(owner, own, 1);
     const back = crossingWith(owner, ownTimeFor(owner, t, true), -1);
     const first = Math.min(forward, back);
     if (Number.isFinite(first)) up = first;
   }
-  return owner.owner === null ? up : mixTime(owner.owner, up);
+  return owner.owner === null ? up : mixTime(owner.owner, up, marked);
 }
 
 /** Whether an odd number of the owners above a voice run back, which turns its clock around. */

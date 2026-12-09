@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, expectTypeOf, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec, vouch } from '../../../../src/engine/fold/channels.js';
 import { Probes } from '../../../../src/engine/lanes/pull/probes.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -251,3 +251,27 @@ it.each([true, false])(
     }
   },
 );
+
+it('allows an optional pose field for a rest-less channel', () => {
+  type Pose = { label?: string };
+  const m = mix<object, Pose>(kit<Pose>({ label: last<string>() }));
+  m.sync(0);
+  const current = m.probe(subject);
+  const projected = m.project(0).probe(subject);
+  expectTypeOf(current.label).toEqualTypeOf<string | undefined>();
+  expectTypeOf(projected.label).toEqualTypeOf<string | undefined>();
+  expect(current).toEqual({});
+  expect(projected).toEqual({});
+});
+
+it('calls a channel copy method with its channel as receiver when making a pose', () => {
+  const field: Channel<number[]> = {
+    ...last<number[]>(),
+    rest: [1, 2],
+    copy(value) {
+      return value.slice(0, this.rest?.length ?? 0);
+    },
+  };
+  const m = mix<object, { value: number[] }>(kit({ value: field }));
+  expect(m.pose().value).toEqual([1, 2]);
+});

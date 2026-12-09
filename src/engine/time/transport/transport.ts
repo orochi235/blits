@@ -199,6 +199,7 @@ export class Transport implements TransportApi {
     m.dropped = true;
     m.droppedAt = this.now;
     m.droppedTimestamp = this.replaying ? this.u + this.offset - this.lag : this.last;
+    m.droppedSeq = this.seq;
     retireTap(m);
     m.unwait();
     if (this.history !== undefined) {

@@ -29,7 +29,15 @@ import { checkWithin, confine } from '../mix/signals/bound.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
 import { startedAt } from '../time/origin.js';
-import { adopt, Holding, ownerPatch, ownerReading, starts, startsOn } from '../time/owner.js';
+import {
+  adopt,
+  Holding,
+  heading,
+  ownerPatch,
+  ownerReading,
+  starts,
+  startsOn,
+} from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
@@ -369,6 +377,10 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (owner !== null) adopt(owner, voice);
   if (!Number.isNaN(mix.now)) {
     voice.cuedAt = mix.now;
+    voice.cueOwnerTime =
+      owner !== null && heading(owner, mix.now, true) === 0
+        ? ownerReading(owner, mix.now)
+        : undefined;
     voice.cuedSeq = mix.transport.seq;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.now;

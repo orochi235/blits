@@ -208,6 +208,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** The mix time and host timestamp where its clock stopped. */
   droppedAt = Number.NaN;
   droppedTimestamp = Number.NaN;
+  droppedSeq = 0;
   readonly name: string | undefined;
   /**
    * This mix's frame among every mix's: moved by a sync or seek, and by a control change, drop,
@@ -601,10 +602,10 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.transport.nextId = v;
   }
   get timestamp(): number {
-    return this.transport.last;
+    return this.dropped ? this.droppedTimestamp : this.transport.last;
   }
   get seq(): number {
-    return this.transport.seq;
+    return this.dropped ? this.droppedSeq : this.transport.seq;
   }
   get last(): number {
     return this.transport.last;
@@ -1033,9 +1034,11 @@ export function made<I, O, H>(
   kit: Kit<O>,
   opts: MixOptions<H, I>,
   lanes: typeof Lanes | null,
+  initialize?: (mix: Mixer<I, O>) => void,
 ): Mix<I, O, H> {
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
+  initialize?.(m);
   if (added) gave(m.transport);
   if (opts.listed !== false) register(m as unknown as Mixer<unknown, unknown>);
   return m as unknown as Mix<I, O, H>;

@@ -3,6 +3,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import { standsFor } from '../../mix/signals/signals.js';
 import type { Subject } from '../../subject/subject.js';
+import { copyStart } from '../../time/origin.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { slotOf } from '../../voice/records/chain.js';
@@ -76,6 +77,7 @@ export function copyVoices<I, O>(
   mirror(mix, c);
   c.cued = voices.map((v) => {
     const copy = each(v);
+    copyStart(v, copy);
     const at = pins ? mix.pins?.get(v) : undefined;
     if (at !== undefined) pin(c, copy, at);
     return copy;

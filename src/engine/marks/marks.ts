@@ -50,7 +50,7 @@ export function markOf<I, O>(
 ): number | undefined {
   if (!Number.isFinite(voice.start)) return undefined;
   // A mark is known only while every clock above it is fixed.
-  const start = startOf(voice);
+  const start = startOf(voice, true);
   if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))

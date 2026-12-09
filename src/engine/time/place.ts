@@ -19,8 +19,8 @@ export function endLength(anchor: Placement, length: number): Placement {
 }
 
 /** A voice's start as mix time. */
-export function startOf<I, O>(voice: Voice<I, O>): number {
-  return voice.owner === null ? voice.start : mixTime(voice.owner, voice.start);
+export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
+  return voice.owner === null ? voice.start : mixTime(voice.owner, voice.start, marked);
 }
 
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {

@@ -65,7 +65,7 @@ describe('gpu engine', () => {
     m.close();
     expect(d.destroyed.sort()).toEqual(['frame', 'out', 'persub', 'subjects', 'table', 'values']);
     expect(side.channel('y')).toBeNull();
-    expect(() => gpuOf(m)).toThrow(/gpu engine/);
+    expect(gpuOf(m)).toBe(side);
     // Nothing of the side hears the patch or the clock now.
     expect(motions?.listener).toBeNull();
     s.to(cells[1] as C, 5);

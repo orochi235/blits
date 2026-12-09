@@ -21,6 +21,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   A driven clock stays awake across a rebase, and the newest rate wins over a sleeping edit.
 - Transport sync replays calls at repeated host timestamps and releases dropped mixes when paused
   history expires. Rewinding over a sleeping voice edit leaves the restored clock in place.
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+- A mix dropped from a transport retains the timestamp and frame number it had on removal.
+- Custom channel copy methods keep their receiver when making poses. Pulling an array from an
+  undeclared-width channel explains how to give the array a width with `vec`.
 
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 
@@ -37,6 +42,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Paged history can be prepared by frame number, and a missing frame reports a typed `HistoryMiss`. A seek keeps pending loads of older frames and rejects loads it invalidates.
 
 - A paged seek preserves historical marks and restores all motion reads from the first retained frame.
+- Pending GPU kernel builds survive cache turnover, and a failed build can keep folding with a compiled stand-in.
+
+- GPU-created mixes expose their GPU side when registered and after closing. A refused close preserves the side.
+
+- GPU registration releases previous subjects immediately, and shader fields can read numeric prototype accessors.
+
+- GPU buffer growth uses both device limits and retains four-byte binding alignment.
+
 - `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.
   It detects subject descriptor and shared buffer changes, checks clone data and motion kit
   compatibility, and leaves a fresh motion available for a replacement cue. Its standalone
@@ -52,6 +65,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - WebGPU retries use the current motion rows, hold incoming motion at its first frame, and keep
   folding eligible channels when a motion has no reachable subjects or a narrower kernel fits.
 - A subject field upload that fails leaves due motion changes pending for retry.
+- Stateful voices retain their stagger origin through clock compaction and nested reverse
+  playback. Frozen state reaches the actual cutoff through keep-state seeks, clock changes,
+  and pauses at the edge.
+- Projections retain a nested owner's fade origin. Descendant fades follow restored owner
+  clocks, and remapped marks follow the direction of the enclosing owners.
 
 - Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
   the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.

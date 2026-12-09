@@ -1,6 +1,10 @@
 // The part of WebGPU the gpu engine calls, declared here so the core needs no DOM library and its
 // types no @webgpu/types: a host's real GPUDevice satisfies these structurally.
 
+/**
+ * A renderer using a native WebGPU device can cast a returned channel buffer to its host
+ * `GPUBuffer` type when binding it, for example `{ buffer: channel.buffer as GPUBuffer }`.
+ */
 export interface GpuBuffer {
   readonly size: number;
   mapAsync(mode: number): Promise<void>;
@@ -63,6 +67,7 @@ export interface GpuDevice {
   readonly lost: Promise<unknown>;
   readonly limits?: {
     readonly maxStorageBufferBindingSize?: number;
+    readonly maxBufferSize?: number;
     readonly maxComputeWorkgroupsPerDimension?: number;
   };
   createBuffer(desc: {
@@ -96,6 +101,12 @@ export interface GpuDevice {
 
 /** The least `maxStorageBufferBindingSize` WebGPU lets a device have, for one that does not say. */
 export const STORAGE_LIMIT = 2 ** 27;
+
+export function storageLimit(device: GpuDevice): number {
+  const binding = device.limits?.maxStorageBufferBindingSize ?? STORAGE_LIMIT;
+  const allocation = device.limits?.maxBufferSize ?? binding;
+  return Math.floor(Math.min(binding, allocation) / 4) * 4;
+}
 
 /** GPUBufferUsage's flags, which a page without WebGPU does not define. */
 export const Usage = {

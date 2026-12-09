@@ -296,7 +296,9 @@ export interface LastOptions<V> {
  * A channel for a value with no arithmetic, such as a string or a choice: of the voices writing
  * it, the last cued wins. With no rest to fade toward, a weight can only switch a voice's value on
  * or off, at a point the mix's options set. Between two values it steps at the halfway point; pass
- * `lerp` where the values can be blended.
+ * `lerp` where the values can be blended. With no contribution, a pose omits this channel.
+ * Declare its pose field optional. To pull arrays of numbers, give the channel a width with
+ * `vec(n, last())`.
  *
  * @category channel
  */

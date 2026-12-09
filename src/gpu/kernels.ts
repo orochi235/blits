@@ -47,6 +47,8 @@ export class Kernels {
   /** Resolves once the kernel last asked for has compiled; rejects if it failed. */
   ready: Promise<void> = Promise.resolve();
   private readonly built = new Map<string, Pending>();
+  private readonly pending = new Map<string, Pending>();
+  private readonly failed = new Map<string, Pending>();
 
   constructor(
     private readonly device: GpuDevice,
@@ -66,24 +68,27 @@ export class Kernels {
     const names = [...channels.keys()];
     const key = JSON.stringify([layout.map((r) => r.key), names, n]);
     let entry = this.built.get(key);
+    if (entry !== undefined) recent(this.built, key, entry);
+    else {
+      entry = this.failed.get(key);
+      if (entry !== undefined) recent(this.failed, key, entry);
+      else entry = this.pending.get(key);
+    }
     if (entry === undefined) {
       const made = compile(this.device, key, layout, channels, n, codes);
       const requested = { ...made, index, channels: new Set(names), n };
       entry = requested;
+      this.pending.set(key, requested);
       const finish = () => {
-        if (this.built.get(key) === requested) this.compiled();
+        if (this.pending.get(key) !== requested) return;
+        this.pending.delete(key);
+        recent(requested.built.failed ? this.failed : this.built, key, requested);
+        this.compiled();
       };
       made.compiled.then(finish, finish);
     }
     this.ready = entry.compiled;
-    this.built.delete(key);
-    this.built.set(key, entry);
-    if (this.built.size > CACHE_SIZE) {
-      const oldest = this.built.keys().next().value;
-      if (oldest !== undefined) this.built.delete(oldest);
-    }
     const b = entry.built;
-    if (b.failed) return { choices: [], status: 'failed' };
     if (b.pipeline !== null)
       return {
         status: 'ready',
@@ -105,7 +110,7 @@ export class Kernels {
       if (candidate !== null) candidates.push(candidate);
     }
     return {
-      status: 'pending',
+      status: b.failed ? 'failed' : 'pending',
       choices: candidates.sort(rank).map((s) => ({
         kernel: s.built.kernel,
         pipeline: s.built.pipeline as GpuComputePipeline,
@@ -121,8 +126,18 @@ export class Kernels {
   /** Forgets every kernel. */
   clear(): void {
     this.built.clear();
+    this.pending.clear();
+    this.failed.clear();
     this.ready = Promise.resolve();
   }
+}
+
+function recent(entries: Map<string, Pending>, key: string, value: Pending): void {
+  entries.delete(key);
+  entries.set(key, value);
+  if (entries.size <= CACHE_SIZE) return;
+  const oldest = entries.keys().next().value;
+  if (oldest !== undefined) entries.delete(oldest);
 }
 
 /** More channels, then fewer hosted voices, then a smaller output. */
