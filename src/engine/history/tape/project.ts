@@ -1,5 +1,6 @@
 import type { Mix, Projection, TransportProjection } from '../../../types.js';
 import { recount } from '../../fold/roles/roster.js';
+import { clone } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
@@ -323,6 +324,11 @@ export function recall<I, O>(
     // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
     h.from = h.stepped;
+    if (copy !== undefined && snap.at === t && snap.seq === cut.seq && snap.held.delta !== null) {
+      h.delta = clone(snap.held.delta);
+      h.probed = t;
+      h.seeks = copy.seeks;
+    }
     h.replay = replay;
     return h;
   }

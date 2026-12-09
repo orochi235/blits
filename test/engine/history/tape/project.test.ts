@@ -1169,3 +1169,22 @@ it('replays a cue anchored after an earlier announcement retained by history', (
   m.seek({ frame: first });
   expect(m.project(250).probe(a).x).toBe(3);
 });
+
+it('reads the result a kept-state sampler emitted in the saved frame', () => {
+  const owner = {};
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 0 } });
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_phase, _subject, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const first = m.seq;
+  const seen = m.probe(a).x;
+  expect(seen).toBe(1);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  expect(m.project({ frame: first }).probe(a).x).toBe(seen);
+});
