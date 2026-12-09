@@ -100,7 +100,7 @@ export function fling<I, O, V extends Value>(
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];
   const value = (x: number[]): V => (axis === 'xy' ? x : x[0]) as V;
-  const flat = (v: V): number[] => (typeof v === 'number' ? [v] : [...(v as readonly number[])]);
+  const flat = (v: Value): number[] => (typeof v === 'number' ? [v] : [...v]);
   const zero = value(new Array<number>(width).fill(0));
   const bounds = () => {
     const edges = motion.bounds?.(subject);
