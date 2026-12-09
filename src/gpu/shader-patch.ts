@@ -120,7 +120,7 @@ function withTables(
   tables: readonly { name: string; width: number; height: number; at: number }[],
 ): string {
   if (tables.length === 0) return wgsl;
-  const call = /\btable_([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
+  const call = /(?<!\p{XID_Continue})table_([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
   let out = '';
   let last = 0;
   for (let m = call.exec(wgsl); m !== null; m = call.exec(wgsl)) {

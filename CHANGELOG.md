@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader table lookup rewriting preserves helper names with Unicode prefixes.
+
 - Shader patches preserve fields on author-defined structs that share names with runner inputs.
 
 - Shader patch CPU callbacks report which parameter or table they read without a declaration.

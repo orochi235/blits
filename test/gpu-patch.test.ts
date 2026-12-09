@@ -162,6 +162,16 @@ describe('shaderPatch', () => {
       );
     });
 
+    it('rewrites a table call without editing a Unicode-prefixed helper name', () => {
+      const p = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 1, height: 1 } },
+        wgsl: 'out.y = étable_a(0, 0) + table_a(0, 0);',
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(gpuDescriptor(p)?.runner.wgsl).toContain('étable_a(0, 0) + blits_table(');
+    });
+
     it('ignores table calls in line and nested block comments', () => {
       const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
         tables: { a: { width: 2, height: 1 } },
