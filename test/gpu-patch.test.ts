@@ -76,6 +76,24 @@ describe('shaderPatch', () => {
     expect(() => band.with({} as { at: number })).toThrow(/at/);
   });
 
+  it('names a scalar read by at when its declaration is missing', () => {
+    const p = shaderPatch<C, P, { gain: number }>(0, {
+      wgsl: 'out.y = 0.0;',
+      at: (_phase, _c, _s, p) => ({ y: Number(p.gain.toFixed(2)) }),
+      writes: ['y'],
+    });
+    expect(() => p.at(0, { x: 5 }, undefined as never)).toThrow(/gain.*not declared/);
+  });
+
+  it('names a table read by at even when with supplies an undeclared table', () => {
+    const p = shaderPatch<C, P, Record<never, never>, 'grid'>(0, {
+      wgsl: 'out.y = 0.0;',
+      at: (_phase, _c, _s, p) => ({ y: p.grid(0, 0) }),
+      writes: ['y'],
+    }).with({ grid: [1] });
+    expect(() => p.at(0, { x: 5 }, undefined as never)).toThrow(/grid.*not declared/);
+  });
+
   it('has no GPU descriptor on a plain patch', () => {
     expect(gpuDescriptor({ form: 'fn' })).toBeUndefined();
   });

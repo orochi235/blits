@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader patch CPU callbacks report which parameter or table they read without a declaration.
+
 - Reordering wave or keyframe channels reuses the same GPU runner.
 
 - Shader patches fold each output channel once when their declared write lists overlap.

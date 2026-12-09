@@ -200,11 +200,7 @@ export function shaderPatch<
     writes,
     fields,
   };
-  const make = (
-    extras: Record<string, unknown>,
-    values: readonly number[],
-    contents: Float32Array[],
-  ): ShaderPatch<I, O, P, T> => {
+  const make = (values: readonly number[], contents: Float32Array[]): ShaderPatch<I, O, P, T> => {
     const lookups = Object.fromEntries(
       placed.map((t, k) => [
         t.name,
@@ -217,11 +213,18 @@ export function shaderPatch<
       ]),
     );
     const scalars = Object.fromEntries(params.map((name, k) => [name, values[k]]));
-    const args = { ...extras, ...scalars, ...lookups } as WithTables<
-      P,
-      T,
-      (x: number, y: number) => number
-    >;
+    const args = new Proxy(
+      { ...scalars, ...lookups },
+      {
+        get(values, name) {
+          if (typeof name === 'string' && !Object.hasOwn(values, name))
+            throw new Error(
+              `blits: shaderPatch at() reads ${name}, which is not declared in params or tables`,
+            );
+          return Reflect.get(values, name);
+        },
+      },
+    ) as WithTables<P, T, (x: number, y: number) => number>;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
@@ -244,12 +247,7 @@ export function shaderPatch<
             );
           return Float32Array.from(v);
         });
-        const extras = Object.fromEntries(
-          Object.keys(next)
-            .filter((name) => !params.includes(name) && !declared.some(([table]) => table === name))
-            .map((name) => [name, next[name]]),
-        );
-        return make(extras, values, bound);
+        return make(values, bound);
       },
     };
     descriptors.set(patch, {
@@ -261,7 +259,6 @@ export function shaderPatch<
     return patch;
   };
   return make(
-    {},
     params.map(() => 0),
     placed.map((t) => new Float32Array(t.width * t.height)),
   );
