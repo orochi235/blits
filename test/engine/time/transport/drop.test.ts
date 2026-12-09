@@ -201,24 +201,3 @@ it('converts a time the mix reached before it reversed and dropped', () => {
   expect(a.when(80)).toBe(80);
   expect(a.when(150)).toBe(Infinity);
 });
-
-it('keeps waking a sleeping mix after closing its debug listing', () => {
-  const m = mix<Part, Pose>(KIT);
-  const weight = level<Part>(0.5);
-  m.cue({
-    patch: keys<Part, Pose>(100, [
-      { at: 0, delta: { x: 10 } },
-      { at: 1, delta: { x: 10 } },
-    ]),
-    weight,
-    freeze: 'after',
-  });
-  m.sync(0);
-  m.sync(200);
-  expect(m.inert).toBe(true);
-  let woke = 0;
-  m.onWake(() => woke++);
-  m.close();
-  weight.set(1);
-  expect(woke).toBe(1);
-});

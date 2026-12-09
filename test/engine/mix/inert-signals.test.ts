@@ -194,16 +194,23 @@ describe('inert under a signal weight', () => {
 });
 
 describe('a mix closed while asleep on a signal weight', () => {
-  it('stops waiting for its inputs', () => {
+  it('keeps its ticker waiting for input changes', () => {
+    const queue: FrameRequestCallback[] = [];
+    const loop = ticker({
+      request: (fn) => queue.push(fn),
+      cancel: () => {},
+    });
     const k = level<Part>(0.5);
-    const { m, frame } = rig(k);
-    frame(200);
-    expect(m.inert).toBe(true);
-    let woke = 0;
-    m.onWake(() => woke++);
+    const { m } = rig(k);
+    loop.add(m);
+    loop.after(() => m.probe(part));
+    for (let t = 16; t < 640; t += 16) queue.shift()?.(t);
+    expect(queue).toHaveLength(0);
     m.close();
     k.set(1);
-    expect(woke).toBe(0);
+    expect(queue).toHaveLength(1);
+    queue.shift()?.(640);
+    expect(m.probe(part).x).toBeGreaterThan(0);
   });
 });
 
