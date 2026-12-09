@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks share unchanged prefixes of cumulative logs nested inside an output.
+
 - Clearing a cumulative log no longer expands every previous driver output into a full copy.
 
 - Driver call checks retain enough history for changes in playback speed made by the call.

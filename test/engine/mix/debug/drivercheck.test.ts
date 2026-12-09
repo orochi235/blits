@@ -775,6 +775,23 @@ it('does not materialize old prefixes when a cumulative log clears', () => {
   expect(baseline.at(2)).toEqual([]);
 });
 
+it('shares a growing nested log across frames and retains it when the log clears', () => {
+  const baseline = new Baseline();
+  const frame = (events: number[], tick: number) =>
+    snapshot({ out: [{ tick, events: events.map((id) => ({ id })) }] });
+  baseline.push(frame([1], 1));
+  baseline.push(frame([1, 2], 2));
+  baseline.push(frame([], 3));
+  baseline.push(frame([4], 4));
+  const first = baseline.at(0) as { out: { events: object[] }[] };
+  const second = baseline.at(1) as typeof first;
+  expect(first).toStrictEqual(frame([1], 1));
+  expect(second).toStrictEqual(frame([1, 2], 2));
+  expect(second.out[0]?.events[0]).toBe(first.out[0]?.events[0]);
+  expect(baseline.at(2)).toStrictEqual(frame([], 3));
+  expect(baseline.at(3)).toStrictEqual(frame([4], 4));
+});
+
 it('retains extra fields and holes in snapshots and baselines', () => {
   const r = Object.assign(new Array(1), { status: 'before' });
   const snapshotValue = snapshot(new Proxy(r, {})) as typeof r;

@@ -1,5 +1,6 @@
-import { same } from '../../history/history.js';
 import { clone, isolateShared } from './clone.js';
+
+export { Baseline } from './baseline.js';
 
 /** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
 export function snapshot(v: unknown): unknown {
@@ -72,49 +73,4 @@ export function describe(e: unknown): string {
   } catch {
     return text(e);
   }
-}
-
-/**
- * A run's outputs, frame by frame. While each is an array the next extends, as a log of all put
- * out so far is, it keeps the last and each frame's length rather than every frame's whole log.
- */
-export class Baseline {
-  private whole: unknown[] | null = null;
-  private last: unknown[] = [];
-  private readonly lengths: number[] = [];
-
-  push(v: unknown): void {
-    if (this.whole === null) {
-      if (Array.isArray(v) && indexed(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
-        this.last = v;
-        this.lengths.push(v.length);
-        return;
-      }
-      this.whole = [];
-    }
-    this.whole.push(v);
-  }
-
-  /** The output of frame `f`. */
-  at(f: number): unknown {
-    const n = this.lengths[f];
-    return n === undefined ? this.whole?.[f - this.lengths.length] : this.last.slice(0, n);
-  }
-}
-
-/** Only numeric element keys survive reconstruction with `slice`. */
-function indexed(v: unknown[]): boolean {
-  return Object.keys(v).every((key) => {
-    const i = Number(key);
-    return Number.isInteger(i) && i >= 0 && i < v.length && String(i) === key;
-  });
-}
-
-function extends_(from: unknown[], to: unknown[]): boolean {
-  if (to.length < from.length) return false;
-  for (let i = 0; i < from.length; i++) {
-    const has = Object.hasOwn(from, i);
-    if (has !== Object.hasOwn(to, i) || (has && !same(from[i], to[i]))) return false;
-  }
-  return true;
 }
