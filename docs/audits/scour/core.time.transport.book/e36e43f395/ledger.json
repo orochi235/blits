@@ -38,6 +38,28 @@
    "at": "2026-12-07T04:04:30.971Z",
    "matcher": "gpt-6.2-sol",
    "findings": 21
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4056574,
+   "minutes": 2.66355,
+   "at": "2026-12-09T02:44:54.553Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.460785,
+   "minutes": 3.0048833333333334,
+   "at": "2026-12-09T02:47:55.501Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -165,15 +187,22 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
   },
   {
    "id": "D7",
@@ -194,13 +223,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -216,14 +249,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4
     ]
-   }
+   },
+   "fix": [
+    "src/engine/time/transport/pace.ts"
+   ]
   },
   {
    "id": "D9",
@@ -324,13 +362,20 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
   },
   {
    "id": "D14",
@@ -497,11 +542,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5
     ]
    }
   },
@@ -618,10 +665,200 @@
      3
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A booker canceled from inside a mark retraction still delivers hits in that sync",
+   "where": "src/engine/time/transport/book.ts:123 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Book a future mark with a cancel callback that calls Booker.cancel(), then move the mark beyond the booking window while a voice hit comes into range. The marks scan invokes the callback and unhooks the booker, but sync still scans the hit and takes it because it captures the epoch after the scans. The canceled booker can leave that new booking outstanding.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation guard starts after retraction callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "After a host clock restart, a hit the outside clock already played is booked again",
+   "where": "src/engine/time/transport/book.ts:309 (Book.scan)",
+   "severity": "medium",
+   "scenario": "At host and audio time 1000, book a hit for 1050. Let the audio clock reach 1100 while the mix is idle, then restart host timestamps at 0. The mix rebases and puts the hit 50 host ms ahead. The booker compares the old host timestamp 1050 to the new host timestamp 0, retracts the already played booking, and takes the hit again for audio time 1150.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "playback status compared across host clock origins",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A bare transport maps a time to the wrong host time when its clock descends",
+   "where": "src/engine/time/transport/pace.ts:95 (Pace.timeOf)",
+   "severity": "medium",
+   "scenario": "Use a standalone transport with no members or history, sync at 100, set its rate to -1, then ask when(50). The retained descending clock reads 50 at host time 150, but timeOf delegates to a forward-crossing inverse that returns the anchor timestamp 100.",
+   "fix": [
+    "src/engine/time/transport/pace.ts"
+   ],
+   "size": "function",
+   "cause": "forward-only inversion of a descending pace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Stopping a ticker that has a custom RAF cancels the frame id with the browser's cancelAnimationFrame, which can cancel an unrelated frame",
+   "where": "src/engine/time/transport/ticker.ts:129 (ticker)",
+   "severity": "low",
+   "scenario": "In a browser test, supply a scripted raf with its own numeric IDs and omit caf. If a page frame has the same pending native ID as the scripted request, ticker.stop() sends the scripted ID to the native cancelAnimationFrame and drops the unrelated page frame. The ticker already uses its request counter to ignore the scripted callback when it arrives.",
+   "fix": [
+    "src/engine/time/transport/ticker.ts"
+   ],
+   "size": "line",
+   "cause": "custom request IDs sent to the native cancellation API",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A retraction can call the same cancellation callback twice",
+   "where": "src/engine/time/transport/book.ts:310 (Book.scan)",
+   "severity": "medium",
+   "scenario": "Return a Taken.cancel callback that releases its scheduled resource and cancels its booker. Move the hit with a rate change before it plays. The scan invokes Taken.cancel while its booking still sits in the track. Booker.cancel then sees that same future entry and invokes the callback a second time.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "booking remains registered during its cancellation callback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A take that cancels its own booker can retract an item already handed over to play now",
+   "where": "src/engine/time/transport/book.ts:140 (Book.sync)",
+   "severity": "low",
+   "scenario": "After syncing both clocks at 0, sync host time 100 while the outside clock reads 140, with a newly visible hit at host time 120. The estimate is 102 and the predicted 122 is already past outside, so take receives 140 and played is true. If take cancels its booker and returns a cancellation handle, the epoch check invokes that handle anyway because 120 is ahead of host time 100. The booker should cancel only items still ahead, as it does when cancellation happens after take returns.",
+   "size": "line",
+   "cause": "interrupted take ignores the booking's played flag",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A seek can make a tag-filtered booker take hits from a voice its filter excludes",
+   "where": "src/engine/time/transport/book.ts:178 (Book.sought), src/engine/time/transport/book.ts:258 (Book.hits)",
+   "severity": "medium",
+   "scenario": "Book only tag drums. With history, seek a live, untagged 200 ms voice back to elapsed 100, then let the next sync land just past its end. With late 100, an untagged hit at elapsed 150 can be taken because sought seeded a track without applying the tag filter and the retired scan uses that track directly.",
+   "size": "line",
+   "cause": "seek initializes tracks without applying the booker's filter",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Syncing from inside a take callback throws away the hits left in that batch",
+   "where": "src/engine/time/transport/book.ts:115 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Two hits at 50 and 60 are queued at host time 0. The take callback for the first hit calls mix.sync(0) once. The inner booking pass empties the shared due array and finds no new hits because the outer scan already advanced seenTo to the end of the window. The outer pass resumes with an empty batch and the hit at 60 never reaches take.",
+   "size": "design",
+   "cause": "nested sync shares a mutable queue and committed scan cursor",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A mix removed during a frame can still be synced after its removal",
+   "where": "src/engine/time/transport/ticker.ts:166 (ticker.frame)",
+   "severity": "low",
+   "scenario": "Add mixes A and B in that order. In A's sync, call B's remove and tear down B's frame resources. The ticker still invokes B.sync from its earlier snapshot in the same frame, after the registration and resources are gone.",
+   "size": "function",
+   "cause": "frame snapshot is invoked without checking the registration is still active",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "lines": 738,
- "reviewAt": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
  "fixMoves": [
   {
    "run": 19,
@@ -629,6 +866,33 @@
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
    "changed": true
+  },
+  {
+   "run": 188,
+   "after": 3,
+   "from": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+   "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": false
   }
  ]
 }
