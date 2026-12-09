@@ -40,6 +40,39 @@
    "at": "2026-12-07T02:37:43.396Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33527740000000006,
+   "minutes": 1.6076499999999998,
+   "at": "2026-12-09T03:16:35.606Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36209,
+   "minutes": 2.03825,
+   "at": "2026-12-09T03:18:38.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3333026,
+   "minutes": 1.91375,
+   "at": "2026-12-09T03:20:34.122Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -111,13 +144,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
    }
   },
@@ -284,7 +321,168 @@
      2
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Converting between ordered and commuting blends silently drops the color",
+   "where": "src/values/color/stacked-modes.ts:83 (layOn)",
+   "severity": "medium",
+   "scenario": "Take the red pose produced by `color(screen())` and pass it through `color(difference()).scale(pose, 1)`. The ordered fold interprets the screen tag as negative coverage, leaves the stack empty, and renders black over black. In the reverse direction, scaling a one-layer opaque red difference pose through `color(screen())` reads the layer's green axis as coverage and also drops it. The commuting modes already support passing a folded color to another mode, and an opaque one-layer pose has an unambiguous red source in both conversions.",
+   "fix": [
+    "src/values/color/blend-modes.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "each fold recognizes only its own family of encoded poses",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Additive headroom above 1 makes a screen fold turn bright layers black",
+   "where": "src/values/color/blend-modes.ts:147 (foldInto)",
+   "severity": "medium",
+   "scenario": "Create a double-white additive pose with `color(add()).merge(oklab(0xffffff), oklab(0xffffff))`, scale it at weight 1 through `color(screen())`, then merge the resulting screen pose with itself. The additive axes of 2 carry through because both modes use the same axis orientation, and the next screen fold computes `2 + 2 - 2 * 2 = 0`. It renders black over black even though screening a white layer over white should stay white. Cross-mode conversion into an inverted mode already clips these axes.",
+   "size": "function",
+   "cause": "cross-mode gamut clipping depends on axis orientation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A quiet norm voice is lost when two louder voices cancel in the merge",
+   "where": "src/values/color/extremes.ts:79 (norm.merge)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight voices on `norm({ power: 40 })` in the order 2, 0.5, -2. The first merge adds `0.25 ** 40` to 1 in normalized power space, which rounds to 1. The last merge then cancels to 0. The documented signed-power sum cancels the two loud voices and leaves 0.5, which also comes out of the current implementation when those voices are cued first.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate folds discard small signed-power terms before cancellation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clipping a fully saturated blue layer turns it black under hard mix over black",
+   "where": "src/values/color/oklab.ts:83 (clippedOf)",
+   "severity": "medium",
+   "scenario": "Render `toHex(color(hardMix()).scale!(oklab(0x0000ff), 1), 0x000000)`. The OKLab round trip gives the blue axis about 0.9999999205. Clipping leaves it below 1, so hard mix switches it off and returns black. A full blue axis meets the documented threshold and should stay blue.",
+   "size": "function",
+   "cause": "RGB endpoint roundoff before a discrete threshold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A commuting blend reads an ordered pose's first-layer green channel as coverage",
+   "where": "src/values/color/blend-modes.ts:141 (foldInto)",
+   "severity": "low",
+   "scenario": "Use `color(difference()).scale!(oklab(0x000000), 1)` as the layer for `color(multiply())` at full weight over white. The ordered pose holds one opaque black layer, but its fourth number is that layer's green axis (zero). The fold skips the layer and leaves white instead of multiplying by black.",
+   "fix": [
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "function",
+   "cause": "ordered pose axes read as a premultiplied OKLab color",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Luminosity desaturates a saturated blue more than the gamut requires",
+   "where": "src/values/color/stack-blends.ts:81 (put)",
+   "severity": "low",
+   "scenario": "Lay opaque oklab(0x505050) on color(luminosity()) over 0x0000ff. The gamut search returns roughly 0x002dd7. At the same OKLab lightness and hue, a higher-chroma in-gamut result is near 0x0000f0. Along this hue ray the red component goes negative and then becomes nonnegative again before green goes negative. The search discards the second in-gamut interval.",
+   "fix": [
+    "src/gpu/wgsl/over.ts"
+   ],
+   "size": "function",
+   "cause": "binary search assumes gamut membership is monotonic in chroma",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 904
+ "lines": 904,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 121,
+   "after": 3,
+   "from": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": false
+  }
+ ]
 }

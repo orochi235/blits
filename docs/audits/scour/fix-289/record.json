@@ -1,0 +1,148 @@
+{
+ "run": 289,
+ "area": "core.color.blend-modes",
+ "commit": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+ "on": "main",
+ "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:49:11.538Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/color/blend-modes.ts",
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/values/color/stacked-modes.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/values/color/oklab.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/over.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour289-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "56d4b5dffc0010975abe78cc51da8605e48b8524"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.75725,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 289,
+   "area": "core.color.blend-modes"
+  },
+  {
+   "run": 290,
+   "area": "core.fold.roles"
+  },
+  {
+   "run": 291,
+   "area": "core.lanes.subjects"
+  }
+ ],
+ "groupFiles": [
+  "src/gpu/wgsl/channels.ts",
+  "src/values/color/blend-modes.ts",
+  "src/values/color/stacked-modes.ts",
+  "src/values/color/oklab.ts",
+  "src/gpu/wgsl/over.ts",
+  "src/engine/fold/roles/roles.ts",
+  "src/engine/fold/vec/axes.ts",
+  "src/engine/fold/roles/role.ts",
+  "src/engine/fold/roles/rolefold.ts",
+  "src/engine/fold/contribution.ts",
+  "src/engine/lanes/off.ts",
+  "src/engine/voice/records/chain.ts",
+  "src/engine/lanes/lanes.ts",
+  "src/engine/lanes/subjects/owed.ts"
+ ]
+}
