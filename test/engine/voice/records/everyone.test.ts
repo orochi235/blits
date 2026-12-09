@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
-import { everyoneOf, shareFrames, unshare } from '../../../../src/engine/voice/records/everyone.js';
+import { slotOf } from '../../../../src/engine/voice/records/chain.js';
+import {
+  everyoneOf,
+  shareFrames,
+  shut,
+  sighted,
+  unshare,
+} from '../../../../src/engine/voice/records/everyone.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Handle, MixOptions, VoiceSpec } from '../../../../src/types.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -344,4 +351,78 @@ it('reports the weight a voice that stopped sharing gave a subject before its ne
   };
   expect(weights(true)).toBe(weights(false));
   expect(weights(true)).toBeGreaterThan(0);
+});
+
+it('reopens a shared patch sample after an atRest of another subject', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 0 };
+  const b = { id: 1 };
+  let nested = false;
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_phase, subject, setting) => {
+        const gap = setting.dt;
+        if (nested && subject === a) m.atRest(b);
+        return { x: gap };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(70);
+  m.probe(a);
+  m.sync(90);
+  m.probe(b);
+  m.sync(100);
+  nested = true;
+  expect(m.probe(a).x).toBe(30);
+  nested = false;
+  m.touch(a);
+  expect(m.probe(a).x).toBe(30);
+});
+
+it('preserves a lane sample when its subject gets a record before a direct probe', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const parts = Array.from({ length: 24 }, (_, id) => ({ id }));
+  const a = parts[0] as Part;
+  const b = parts[1] as Part;
+  m.sync(0);
+  for (const subject of parts) m.probe(subject);
+  let bReads = 0;
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_phase, subject) => {
+        if (subject === b) bReads++;
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(16);
+  expect(m.probe(a).x).toBe(1);
+  const voice = voiceOf(h);
+  expect(voice.sharing).toBe(true);
+  expect(voice.laned).toBe(true);
+  expect(bReads).toBe(0);
+  const slot = slotOf(m, b);
+  const lane = m.lanes?.byId.get(voice.id);
+  const rec = voice.everyone;
+  if (lane === undefined || rec === null) throw new Error('expected a shared lane');
+  expect(sighted(voice, slot)).toBe(false);
+
+  // Seed the state a fill that visits every numbered subject can leave before B's chain refreshes.
+  lane.add(slot, rec);
+  shut(
+    voice,
+    { ...rec, probed: 16, stepped: 0, delta: { x: 1 }, deltaWeight: 1 },
+    slot,
+    m.lanes?.cap ?? 0,
+  );
+
+  h.fade({ subject: a, over: 0 });
+  expect(voice.subjects.get(b)?.probed).toBe(16);
+  expect(m.probe(b).x).toBe(1);
+  expect(bReads).toBe(0);
 });

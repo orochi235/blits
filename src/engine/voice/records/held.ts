@@ -1,4 +1,5 @@
 import type { Paged } from '../../../types.js';
+import { isObjectSubject, type Key } from '../../history/page-records.js';
 import { page } from '../../history/paging.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -110,12 +111,10 @@ export function held<I, O>(
     else voice.subjects.set(subject, none);
     return none;
   }
-  if (this.keys !== null) {
-    voice.keyed ??= new Set();
-    voice.keyed.add(this.keys.key(subject));
-  }
   const delay = delayOf(this, voice, subject);
   held = freshOf(voice, subject, true);
+  const keys = this.keys;
+  const key = keys?.key(subject);
   held.metSeq = this.transport.seq;
   const pager = this.transport.pager;
   if (pager !== null && !this.projecting) held.lifeOrder = ++pager.order;
@@ -132,11 +131,11 @@ export function held<I, O>(
     held.unknown = (this.backward && voice.spec.from === 'current') || fresh;
   }
   voice.subjects.set(subject, held);
+  if (keys !== null) rememberKey(voice, subject, key);
   waits(voice, subject, held, now);
   voice.made++;
   // Transfer any earlier shared sighting to the real record.
-  if (voice.sighted !== null && this.share?.sighted(voice, slot))
-    this.share.inherit(voice, held, slot);
+  if (this.share?.hasSample(voice, slot)) this.share.inherit(voice, held, slot);
   voice.seen++;
   // A voice already fading out at its end keeps that end, so a seek back replays it unread.
   if (delay > voice.latest && !leaving(voice, now)) {
@@ -168,33 +167,38 @@ function leaving<I, O>(voice: Voice<I, O>, now: number): boolean {
 export function metLeft<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   voice.metRead ??= [];
   const read = voice.metRead;
-  const n = read.length;
-  const first = mix.transport.frames.first;
-  if (n >= 64 && (n & (n - 1)) === 0 && first !== undefined) {
-    const out: Paged[] = [];
-    const keys = mix.transport.pager === null ? null : mix.keys;
-    let kept = 0;
-    for (const e of read)
-      if (e.seq > first.seq) read[kept++] = e;
-      else if (keys !== null) {
-        // Filed at the oldest frame memory holds, no earlier than it left: a store asked for a
-        // time before that hands it back, and a seek takes only those after the frame it reaches.
-        const r: Paged = {
-          mix: mix.name ?? '',
-          stream: 'met',
-          voice: voice.id,
-          at: first.at,
-          seq: e.seq,
-          data: null,
-        };
-        const key = keys.key(e.subject);
-        if (key !== undefined) r.subject = key;
-        out.push(r);
-      }
-    read.length = kept;
-    if (out.length > 0) page(mix.transport, out, first.at);
-  }
   read.push({ subject, seq: mix.transport.seq });
+}
+
+/** Forgets expired meetings after their page has been accepted by the store. */
+export function trimMeetings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const read = voice.metRead;
+  const first = mix.transport.frames.first;
+  if (read === null || first === undefined || !(read[0] && read[0].seq <= first.seq)) return;
+  let count = 1;
+  while ((read[count]?.seq ?? Infinity) <= first.seq) count++;
+  const keys = mix.transport.pager === null ? null : mix.keys;
+  if (keys !== null) {
+    const out: Paged[] = [];
+    for (let i = 0; i < count; i++) {
+      const e = read[i] as (typeof read)[number];
+      // File it at the oldest retained frame, so a seek before then can recover it.
+      const r: Paged = {
+        mix: mix.name ?? '',
+        stream: 'met',
+        voice: voice.id,
+        at: first.at,
+        seq: e.seq,
+        data: null,
+      };
+      const key = keys.key(e.subject);
+      if (key !== undefined) r.subject = key;
+      out.push(r);
+    }
+    page(mix.transport, out, first.at);
+  }
+  if (count === read.length) voice.metRead = null;
+  else read.splice(0, count);
 }
 
 /** Takes a subject let go of out of a motion voice's `met`, noting it under history. */
@@ -205,9 +209,40 @@ export function unmeet<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): 
   if (mix.opts.history !== undefined && !mix.projecting) metLeft(mix, voice, subject);
 }
 
+interface WeakKeys {
+  readonly refs: Map<Key, WeakRef<object>>;
+  nextSweep: number;
+}
+
+const weakKeys = new WeakMap<object, WeakKeys>();
+
+/** Registers a key only after its live record exists. Periodically forgets collected subjects. */
+export function rememberKey<I, O>(voice: Voice<I, O>, subject: I, key: Key): void {
+  const all = voice.keyed ?? new Set<Key>();
+  voice.keyed = all;
+  all.add(key);
+  if (!isObjectSubject(subject)) return;
+  let weak = weakKeys.get(voice);
+  if (weak === undefined) {
+    weak = { refs: new Map(), nextSweep: 64 };
+    weakKeys.set(voice, weak);
+  }
+  weak.refs.set(key, new WeakRef(subject));
+  if (weak.refs.size < weak.nextSweep) return;
+  for (const [k, ref] of weak.refs)
+    if (ref.deref() === undefined) {
+      weak.refs.delete(k);
+      all.delete(k);
+    }
+  weak.nextSweep = Math.max(64, weak.refs.size * 2);
+}
+
 /** Lets go of the key a store pages a subject's record in this voice under. */
 export function unkey<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
-  if (voice.keyed !== null && mix.keys !== null) voice.keyed.delete(mix.keys.key(subject));
+  if (voice.keyed === null || mix.keys === null) return;
+  const key = mix.keys.key(subject);
+  voice.keyed.delete(key);
+  weakKeys.get(voice)?.refs.delete(key);
 }
 
 /**

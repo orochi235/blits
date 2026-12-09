@@ -19,7 +19,7 @@ import { departureReach } from '../../voice/gone/departed.js';
 import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { heldAt } from '../../voice/records/chain.js';
-import { origin } from '../../voice/records/held.js';
+import { origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
 import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
@@ -253,8 +253,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   if (keys !== null)
     for (const e of left) {
       if (!(e.seq > seq)) continue;
-      voice.keyed ??= new Set();
-      voice.keyed.add(keys.key(e.subject));
+      rememberKey(voice, e.subject, keys.key(e.subject));
     }
   let records = voice.subjects;
   if (!(records instanceof Restored)) {

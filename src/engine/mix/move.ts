@@ -19,7 +19,7 @@ import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js'
 import { expireGone } from '../voice/gone/gone.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
-import { begin, reorigin } from '../voice/records/held.js';
+import { begin, reorigin, trimMeetings } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
@@ -599,6 +599,8 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
     const paused = mix.transport.pager === null ? mix.transport.frames.firstAt(mix.now) : undefined;
     if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
     expireLeavings(mix, mix.now - history.ms, paused);
+    for (const voice of mix.cued) trimMeetings(mix, voice);
+    for (const voice of mix.gone) trimMeetings(mix, voice);
   }
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.

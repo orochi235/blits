@@ -9,6 +9,8 @@ import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
 import { unreached } from './unreached.js';
 
+const linking = new WeakSet<Subject<unknown>>();
+
 /** The first record of a subject no live voice reaches, so a probe of it still makes one lookup. */
 function stub(): Subject<unknown> {
   return wholeRecord(null, false, undefined);
@@ -22,7 +24,9 @@ function stub(): Subject<unknown> {
  */
 export function chain<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> {
   const was = this.chains.get(subject);
-  return was !== undefined && was.version === this.version ? was : this.relink(subject, was);
+  return was !== undefined && (was.version === this.version || linking.has(was))
+    ? was
+    : this.relink(subject, was);
 }
 
 // Apart from `chain`, which stays small enough for V8 to inline where a probe links.
@@ -32,32 +36,35 @@ export function relink<I, O>(
   was: Subject<unknown> | undefined,
 ): Subject<unknown> {
   const lanes = this.lanes;
-  const slot = was !== undefined ? was.slot : lanes !== null ? lanes.number(subject) : -1;
-  if (was === undefined && slot >= 0) this.places?.number(subject, slot);
+  if (was !== undefined && linking.has(was)) return was;
+  const prior = was;
+  if (was === undefined) {
+    // Publish the slot before any reach or state callback can probe this subject again.
+    was = stub();
+    was.slot = lanes?.number(subject) ?? -1;
+    this.chains.set(subject, was);
+    this.chained++;
+    if (was.slot >= 0) this.places?.number(subject, was.slot);
+  }
+  const slot = was.slot;
   const version = this.version;
   const relinks = this.relinks;
   // A chain a seek kept for its number alone links afresh, as a subject first seen does.
-  const sought = was !== undefined && slot >= 0 && lanes?.renew(slot) === true;
-  // Where only voices over every subject changed since, those alone are taken off or put on.
-  let first =
-    was === undefined || sought
-      ? undefined
-      : this.steps.patch(was.voice === null ? null : was, was.version, this, subject, slot);
-  if (first === undefined) {
-    try {
-      first = linkAll(this, subject, slot, was ?? null);
-    } catch (error) {
-      // Retrying or dropping a subject must find the number allocated before the callback.
-      if (was === undefined && slot >= 0) {
-        const provisional = stub();
-        provisional.slot = slot;
-        this.chains.set(subject, provisional);
-        this.chained++;
-      }
-      throw error;
-    }
+  const sought = prior !== undefined && slot >= 0 && lanes?.sought(slot) === true;
+  let first: Subject<unknown> | null | undefined;
+  linking.add(was);
+  try {
+    // Where only voices over every subject changed, update those alone.
+    first =
+      prior === undefined || sought
+        ? undefined
+        : this.steps.patch(was.voice === null ? null : was, was.version, this, subject, slot);
+    if (first === undefined) first = linkAll(this, subject, slot, prior ?? null);
+  } finally {
+    linking.delete(was);
   }
-  const head = first ?? stub();
+  if (sought) lanes?.renew(slot);
+  const head = first ?? (was.voice === null ? was : stub());
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   const bands = was?.roles;
   if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
@@ -71,10 +78,7 @@ export function relink<I, O>(
     was.slot = -1;
   }
   head.slot = slot;
-  if (was !== head) {
-    if (was === undefined) this.chained++;
-    this.chains.set(subject, head);
-  }
+  if (was !== head) this.chains.set(subject, head);
   return head;
 }
 
@@ -104,9 +108,9 @@ function linkAll<I, O>(
   slot: number,
   was: Subject<unknown> | null,
 ): Subject<unknown> | null {
-  let first: Subject<unknown> | null = null;
+  const linked: Subject<unknown>[] = [];
+  const voices: Voice<I, O>[] = [];
   let old = was;
-  let prev: Subject<unknown> | null = null;
   const named = mix.naming === 0 ? undefined : mix.named.get(subject);
   let j = 0;
   const general = mix.general;
@@ -123,31 +127,31 @@ function linkAll<I, O>(
         (old.voice as Voice<I, O> | null)?.id !== undefined &&
         (old.voice as Voice<I, O>).id < next.id
       ) {
-        const detached = old;
         old = old.next;
-        detached.next = null;
       }
       // Taken before linking, which writes over `next`.
       const guess = old !== null && old.voice === next ? old : null;
       if (guess !== null) old = guess.next;
       const held = mix.linkable(next, subject, slot, guess);
       if (held !== null) {
-        held.voice = next;
-        held.next = null;
-        if (prev === null) first = held;
-        else prev.next = held;
-        prev = held;
+        linked.push(held);
+        voices.push(next);
       }
-      if (guess !== null && guess !== held) guess.next = null;
       if (next === voice) break;
     }
   }
-  while (old !== null) {
-    const detached = old;
-    old = old.next;
+  // No callback can fail after this point. Replace the chain only once all its records are known.
+  while (was !== null) {
+    const detached = was;
+    was = was.next;
     detached.next = null;
   }
-  return first;
+  for (let i = 0; i < linked.length; i++) {
+    const held = linked[i] as Subject<unknown>;
+    held.voice = voices[i] as Voice<I, O>;
+    held.next = linked[i + 1] ?? null;
+  }
+  return linked[0] ?? null;
 }
 
 /** A voice's record for a subject where its chain links it: the voice plays or freezes, and reaches it. */

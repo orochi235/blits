@@ -135,3 +135,60 @@ describe('voice records', () => {
     expect(voice?.early).toBeNull();
   });
 });
+
+it('publishes a subject’s number before a nested probe from its target', () => {
+  const m = mix<string, Pose>(K, { lanes: true }) as Mixer<string, Pose>;
+  let nested = false;
+  const p = patch<string, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
+  m.cue({
+    patch: p,
+    target: (subject) => {
+      if (!nested) {
+        nested = true;
+        m.probe(subject);
+        nested = false;
+      }
+      return true;
+    },
+  });
+  m.sync(0);
+  for (const subject of ['a', 'b', 'c']) {
+    expect(m.probe(subject).x).toBe(1);
+    expect(m.chained).toBe(1);
+    expect(m.lanes?.live).toBe(1);
+    m.drop(subject);
+    expect(m.chained).toBe(0);
+    expect(m.lanes?.live).toBe(0);
+  }
+});
+
+it.each([false, true])(
+  'keeps the old chain intact after a target fails, force full relink %s',
+  (all) => {
+    const m = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+    const a = {};
+    m.sync(0);
+    const first = m.cue({ patch: one });
+    const second = m.cue({ patch: one });
+    expect(m.probe(a).x).toBe(2);
+    const oldHead = m.chains.get(a);
+    const unchanged = oldHead?.next;
+    expect(unchanged).toBeTruthy();
+    first.fade({ over: 0 });
+    m.sync(16);
+    let fail = true;
+    m.cue({
+      patch: one,
+      target: () => {
+        if (fail) throw new Error('target failed');
+        return true;
+      },
+    });
+    if (all) m.steps.push(null, ++m.version);
+    expect(() => m.probe(a)).toThrow('target failed');
+    expect(oldHead?.next).toBe(unchanged);
+    fail = false;
+    expect(m.probe(a).x).toBe(2);
+    expect(second.weightOf(a)).toBe(1);
+  },
+);
