@@ -1,0 +1,119 @@
+{
+ "run": 290,
+ "area": "core.fold.roles",
+ "commit": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+ "on": "main",
+ "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:49:11.543Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/roles/roles.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/roles/roles.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/fold/roles/role.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/roles/rolefold.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour289-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "56d4b5dffc0010975abe78cc51da8605e48b8524"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.757683333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 289,
+   "area": "core.color.blend-modes"
+  },
+  {
+   "run": 290,
+   "area": "core.fold.roles"
+  },
+  {
+   "run": 291,
+   "area": "core.lanes.subjects"
+  }
+ ]
+}

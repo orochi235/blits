@@ -39,6 +39,39 @@
    "at": "2026-12-07T02:46:18.726Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.576703,
+   "minutes": 3.3403166666666664,
+   "at": "2026-12-09T02:36:05.683Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7365226,
+   "minutes": 3.4752333333333336,
+   "at": "2026-12-09T02:39:35.137Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5292638000000001,
+   "minutes": 2.593,
+   "at": "2026-12-09T02:42:11.296Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -55,13 +88,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
    },
    "fix": [
@@ -121,18 +158,21 @@
    "severity": "medium",
    "scenario": "With lanes off, cue A in role r, then standalone B, then C in role r, all writing distinct last() values. Keep C at full weight and lower A to zero. B wins because the role folds at A's place. If A's zero comes from being outside its within bound, the read returns null and the role instead folds at C's place, so C wins despite the same weights and cue order.",
    "fix": [
-    "src/engine/fold/contribution.ts"
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/roles/roles.ts"
    ],
    "size": "function",
    "cause": "an early null read discards a zero-weight member's position",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5
     ]
    }
   },
@@ -317,7 +357,134 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A role that writes a vector containing an angle throws when one of its members has no rest value",
+   "where": "src/engine/fold/roles/role.ts:144 (foldRole)",
+   "severity": "medium",
+   "scenario": "With lanes off, cue one full-weight role member writing [30, 2] to vec([angle(), last<number>()]). The vector has no rest because its second member has none, but its angle selects the joint resolver, which reads channel.rest.length. The probe throws instead of applying the vector's band and returning the contribution.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "function",
+   "cause": "joint resolution assumes an angle-bearing vector has a rest",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A flat role fold can overwrite an axis in a shared buffer before that axis has been read",
+   "where": "src/engine/fold/roles/rolefold.ts:103 (role)",
+   "severity": "low",
+   "scenario": "Pack the values for two vec(2, sum()) alternatives into Float64Array.of(2, 4, 10, 20). Pass the same buffer as out with at = 2 and weights [0.5, 0.5, 0.5, 0.5] to reuse the input storage for the result. The first-axis result 3 replaces the second axis's first input 10 before it is read. The second output becomes 11.5 instead of 15.",
+   "size": "function",
+   "cause": "output writes are interleaved with input reads",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A voice that an earlier patch unshared drops out of the current role fold",
+   "where": "src/engine/fold/roles/roles.ts:79 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With lanes enabled, use a spread copy of sum() to keep these voices on the general path. Cue a role patch that contributes 2 and calls a later ungrouped voice's fade({ subject: b, over: 100 }). Let that later voice contribute 4 and initially share one record. Probing a removes the later voice from sharers while the fold is gathering. Its new record is absent from the already-linked chain, and this probe returns 2 instead of 6. A subsequent probe can relink and recover the missing contribution.",
+   "size": "function",
+   "cause": "refreshing the sharer cursor leaves the chain at its old version",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A subject that spends a frame with no role members keeps its old band, and a role that returns later picks up that stale band",
+   "where": "src/engine/fold/roles/roles.ts:122 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With lanes enabled and a band of 0.4–0.6, cue a last<string>() writer in role r for subject A at full weight, and another member of r for subject B only. Keep a looping numeric keys lane and an independent off-lane voice on a separate channel for A. Probe A, retire its r member, and sync and probe A during the gap. Then cue a new r member for A at weight 0.5. The live role on B keeps the band map entry through relinks, and the mixed lane/general fold skipped the absent-role reset during A's gap. The new member switches on at 0.5, although it should wait for 0.6 after A's zero-contribution frame.",
+   "size": "function",
+   "cause": "inactive role bands are reset only on folds that did not use any lane values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A role can fold at a member's place before that member has started for the subject",
+   "where": "src/engine/fold/roles/roles.ts:82 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue A in role r with a stagger that delays the subject by 100 ms, then cue an ordinary last-channel writer B, then cue an immediate writer C in role r. Use looping patches and no freeze before A's start. During the first 100 ms, contribution returns null for A because its subject is still waiting, but A's record reaches the subject and the voice is live. foldRoles registers A as the lead and folds C before B, so B wins. A is still waiting for this subject, so C should lead and win, matching the lane path's exclusion of a subject whose member has yet to start.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "null reads for waiting subjects count as active role membership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 671
+ "lines": 671,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 116,
+   "after": 3,
+   "from": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "to": "3a4cea7b22cedb01a6eafba7c0e1b80fd7f3c4f2",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3a4cea7b22cedb01a6eafba7c0e1b80fd7f3c4f2",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
