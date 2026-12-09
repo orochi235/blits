@@ -57,7 +57,7 @@ describe('stagger edges', () => {
         ],
       );
     const label = (c: ReturnType<typeof span>) => timingOf(c).edges[0]?.label;
-    expect(label(span(120))).toBe('up to 50% in');
+    expect(label(span(120))).toBe('up to 50% in · may spill');
     expect(label(span())).toBe('50% in');
   });
 });

@@ -170,9 +170,9 @@ describe('timingOf', () => {
 
   it("chains a queue span's children, and leaves a together span's alone", () => {
     expect(edges(spanFit)).toEqual([
-      ['voice:grow', 'voice:spin', 'then'],
-      ['voice:spin', 'voice:flash', 'then · may overlap'],
-      ['voice:flash', 'voice:tint', 'then'],
+      ['voice:grow', 'voice:spin', 'then · may spill'],
+      ['voice:spin', 'voice:flash', 'then · may overlap · may spill'],
+      ['voice:flash', 'voice:tint', 'then · may spill'],
     ]);
     const span = spanFit.groups?.[0];
     if (!span) throw new Error('no span');

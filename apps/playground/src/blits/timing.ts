@@ -155,20 +155,20 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       const anchoredOut = order === 'queue' && (end?.out !== undefined || end?.end !== undefined);
       const maySpill =
         g.span?.duration !== undefined &&
-        g.span.spill === 'instant' &&
-        STRENGTH[hintsOf(to)?.priority ?? 'weak'] < STRENGTH[g.span.priority ?? 'weak'];
+        (g.span.spill ?? 'instant') === 'instant' &&
+        STRENGTH[hintsOf(to)?.priority ?? 'weak'] < STRENGTH[g.span.priority ?? 'strong'];
       b.edge({
         from,
         to,
-        label: overlaps
-          ? 'then · may overlap'
-          : fits
-            ? `up to ${label}`
-            : anchoredOut
-              ? 'then · span fit'
-              : maySpill
-                ? `${label} · may spill`
-                : label,
+        label: `${
+          overlaps
+            ? 'then · may overlap'
+            : fits
+              ? `up to ${label}`
+              : anchoredOut
+                ? 'then · span fit'
+                : label
+        }${maySpill ? ' · may spill' : ''}`,
         mark: order === 'queue' && !overlaps ? (anchoredOut ? 'coast' : 'out') : 'start',
         sets: 'turn',
         dashed: true,

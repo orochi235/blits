@@ -250,9 +250,10 @@ it('integrates a live owner ramp before lighting a join member', () => {
     lit(t, liveOf(p.built, p.built.transport.timestamp, t)).edges.find(
       (edge) => edge.from === 'voice:cue' && edge.to === 'join:x:start',
     )?.met;
-  p.sync(680);
+  p.built.transport.sync(680);
+  expect(liveOf(p.built, 680, t).shift?.('x', 500, 400)).toBeCloseTo(683.2159566);
   expect(met()).toBe(false);
-  p.sync(700);
+  p.built.transport.sync(700);
   expect(met()).toBe(true);
 });
 
