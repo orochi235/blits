@@ -44,6 +44,50 @@
    "at": "2026-12-07T17:37:39.240Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5318225999999999,
+   "minutes": 2.2789,
+   "at": "2026-12-09T02:48:21.490Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6934306000000001,
+   "minutes": 3.9901,
+   "at": "2026-12-09T02:52:21.770Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6819986000000001,
+   "minutes": 3.6972666666666667,
+   "at": "2026-12-09T02:56:04.454Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.497255,
+   "minutes": 2.8373,
+   "at": "2026-12-09T02:58:55.346Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -81,7 +125,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -113,7 +161,11 @@
      1
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D2"
+   }
   },
   {
    "id": "D3",
@@ -147,7 +199,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D3"
+   }
   },
   {
    "id": "D4",
@@ -179,7 +235,11 @@
      1
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D4"
+   }
   },
   {
    "id": "D5",
@@ -188,13 +248,20 @@
    "severity": "medium",
    "scenario": "GPU-fold a motion on the mix's only channel, then cue a CPU-only patch on that channel and retire the motion while the CPU-only patch stays active. Dispatch returns with zero eligible channels before calling Mirrors.place, so the retired motion's mirror, rows, and watch remain indefinitely while the side stays open.",
    "fix": [
-    "src/gpu/side.ts"
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
    ],
    "size": "function",
    "cause": "mirror pruning depends on a successful placement",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "core.gpu.timings",
     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
@@ -203,7 +270,12 @@
      1,
      3
     ]
-   }
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D5"
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D6",
@@ -240,7 +312,11 @@
      2
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D6"
+   }
   },
   {
    "id": "D7",
@@ -268,6 +344,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D7"
    }
   },
   {
@@ -291,6 +371,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D8"
    }
   },
   {
@@ -321,7 +405,11 @@
      2
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D9"
+   }
   },
   {
    "id": "D10",
@@ -346,6 +434,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D10"
    }
   },
   {
@@ -373,7 +465,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D11"
+   }
   },
   {
    "id": "D12",
@@ -396,6 +492,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D12"
    }
   },
   {
@@ -490,6 +590,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D13"
    }
   },
   {
@@ -554,13 +658,18 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
-   }
+   },
+   "fix": [
+    "docs/schema.html"
+   ]
   },
   {
    "id": "D20",
@@ -578,6 +687,793 @@
    "sources": {
     "codex": [
      3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Stand-in kernels can move a role past an intervening voice",
+   "where": "src/gpu/stand-in.ts:56 (standIn)",
+   "severity": "high",
+   "scenario": "A new non-hostable runner writes only y and leads a role, an independent voice writes an ordered color channel, and a later member of the same role writes that color. While compiling, the stand-in drops y and removes the leader. The role's color layer then goes after the independent layer instead of before it.",
+   "fix": [
+    "src/gpu/kernel.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "pruning voices without preserving role placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Revisiting a cached kernel leaves ready pointing at another pipeline",
+   "where": "src/gpu/kernels.ts:77 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Request a kernel for 100 subjects, request one for 200, then switch back to 100 while the two compile. Awaiting ready waits on the 200-subject pipeline, which can still be pending after the current pipeline is usable or resolve while the current pipeline is pending.",
+   "size": "function",
+   "cause": "readiness assigned only on cache misses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A compilation completing after clear repopulates the discarded kernel list",
+   "where": "src/gpu/kernels.ts:86 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Close the GPU side while a pipeline is compiling. The close clears the kernel cache, but a successful completion inserts the kernel into compiledOnes and invokes the invalidation callback again.",
+   "size": "function",
+   "cause": "pending completion survives cache clear",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Compiled pipelines accumulate for every distinct subject count",
+   "where": "src/gpu/kernels.ts:72 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "A long-lived GPU mix repeatedly registers subject lists of different lengths. Every length retains its pipeline and shader metadata for the side's lifetime, and each later pending compile scans all the successful entries.",
+   "size": "design",
+   "cause": "kernel cache has no eviction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A retired shader that fails compilation can keep later shaders off the GPU",
+   "where": "src/gpu/kernels.ts:74 (Kernels.choose)",
+   "severity": "high",
+   "scenario": "Cue a shader with a WGSL typo, let compilation fail, then retire it and cue a corrected shader. The new pipeline still includes the invalid runner from known, so it fails with the same typo. Removing the offending voice does not restore GPU output.",
+   "size": "design",
+   "cause": "all previously encountered shader bodies are compiled together",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Stand-in scoring counts hosted voices it has already removed",
+   "where": "src/gpu/stand-in.ts:60 (standIn)",
+   "severity": "low",
+   "scenario": "One cached kernel can give x directly and cannot give y or z, whose new voices would need hosting. Another cached kernel can give y by hosting its voice. The first candidate counts two hosted voices even though it runs neither, so the equal-channel comparison picks the second candidate and does CPU work that the first candidate needs none of.",
+   "size": "function",
+   "cause": "returned hosting set includes pruned voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A failed kernel leaves reasons empty while all GPU channels are unavailable",
+   "where": "src/gpu/kernels.ts:92 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Cue a shader whose WGSL fails compilation while all voices pass eligibility. channel() returns null for every channel, but reasons() stays empty because choose reports the same null as an in-progress compile and the GPU side records no reason for it.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/reasons.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "kernel selection discards the distinction between failure and pending",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D15",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A stand-in can be selected even when its hosted values cannot fit.",
+   "where": "src/gpu/kernels.ts:104 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Two compiled kernels for the same subject count can stand in. The one that covers more channels needs to host a newly seen shader, whose per-subject payload exceeds the buffer limit, while the narrower choice omits the shader's channel and needs no hosting. choose returns only the wider choice, and dispatch gives up on an unhosted preparation instead of using the narrower kernel.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "stand-in ranking ignores whether preparation can succeed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Pending stand-ins leave missing GPU channels unexplained.",
+   "where": "src/gpu/kernels.ts:92 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "A shader passes eligibility but its pipeline fails to compile, or a newly pending kernel has no stand-in for one of its channels. The channel is unavailable on the GPU, yet reasons() can return an empty list because the selector only returns null or the surviving outputs and supplies no fallback reason.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "kernel fallback bypasses reason reporting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Kernels from superseded runner generations remain cached for the lifetime of the mix.",
+   "where": "src/gpu/kernels.ts:76 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Repeatedly register the current members of a changing collection, or play a succession of new shader patches. Every distinct subject count and runner generation retains its shader source and pipeline in built, with successful builds also held in compiledOnes. No entry is retired while the mix runs, and every stand-in search visits all completed builds.",
+   "size": "design",
+   "cause": "unbounded historical pipeline cache",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Collecting compile diagnostics can replace the original pipeline error.",
+   "where": "src/gpu/compile.ts:65 (compile)",
+   "severity": "low",
+   "scenario": "Pipeline creation rejects and getCompilationInfo also rejects, for example when the implementation cannot retrieve diagnostics. The diagnostic await exits before the log and throw, so ready reports the diagnostic error instead of the original pipeline failure.",
+   "size": "function",
+   "cause": "diagnostic retrieval can interrupt error propagation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Registry listeners are told about a GPU mix before its side and close handler exist",
+   "where": "src/gpu/engine.ts:40 (gpu.create)",
+   "severity": "medium",
+   "scenario": "Use the synchronous close-on-add listener from test/engine/mix/debug/registry.test.ts with a GPU mix. made() emits add before gpu.create installs its close wrapper. The listener closes the stock mix, then gpu.create attaches a live GPU side and installs its hooks on that closed mix. A listener that calls gpuOf(change.entry.mix) during add also gets an exception.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "registration publishes the mix before GPU initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Closing a GPU mix makes gpuOf throw for a mix the GPU engine made",
+   "where": "src/gpu/engine.ts:45 (gpu)",
+   "severity": "low",
+   "scenario": "A renderer uses the documented gpuOf(m).channel(name) each frame and makes a last call after m.close(). Close deletes the GPU side lookup, so gpuOf throws as if the mix came from a different engine. A renderer that obtained the side before close gets null for the same call. The documented lookup for GPU-made mixes should expose the side's closed behavior consistently.",
+   "size": "function",
+   "cause": "engine identity stored in the deleted side entry",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D34",
+   "claim": "The documented device request dereferences an adapter that can be null",
+   "where": "src/gpu/engine.ts:21 (GpuOptions)",
+   "severity": "low",
+   "scenario": "Copy the documented device expression into a strict TypeScript WebGPU app. requestAdapter can return null, so the chained requestDevice access fails type checking. On a system that exposes WebGPU but cannot supply an adapter, the JavaScript expression also throws before it can construct the engine.",
+   "size": "line",
+   "cause": "device example omits the adapter availability check",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D30",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D35",
+   "claim": "A close that is refused while a read is in progress still tears down the GPU side",
+   "where": "src/gpu/engine.ts:43 (gpu)",
+   "severity": "medium",
+   "scenario": "In a GPU mix's CPU patch callback, call the documented mix.close() method and catch the error → the wrapper has already removed the side from gpuOf and destroyed its buffers before Mixer.close refuses the call. The mix remains registered, but later GPU reads cannot use its side. A refused close should leave both halves usable.",
+   "size": "line",
+   "cause": "GPU teardown runs before the stock close guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D31",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A failed kernel removes outputs that the compiled stand-in can still fold",
+   "where": "src/gpu/kernels.ts:86 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Start with a compiled kernel, then cue a non-staggered shader patch whose JS at supplies a valid value and whose WGSL compilation fails. The existing kernel can host the patch while compilation is pending. Once the request rejects, choose returns no candidates and all GPU channels disappear, including unrelated channels the same stand-in already folded.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "failed requests bypass the compiled stand-in search",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D24",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A wider stand-in can block a narrower stand-in that fits the role limit",
+   "where": "src/gpu/kernels.ts:109 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Keep compiled candidates for x and for x plus y, then cue a new hostable shader while nine visible roles are active. Let only one role write x and the other eight write y. The wider candidate ranks first and prepare accepts it; GpuSide stops searching and then rejects its nine-role table. The x-only candidate could have folded x with one role.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "table constraints are applied after committing to a candidate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Cyclic workloads can evict every compiled kernel before its next use, so it recompiles every time",
+   "where": "src/gpu/kernels.ts:81 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Rotate through nine registered list lengths across frames, with the same GPU voices, and let each asynchronous pipeline finish after its entry has been displaced by the next eight requests. The completion handler ignores each evicted entry. Revisiting a length launches its compilation again, so none of the nine ever becomes reusable or eligible as a stand-in while the rotation continues.",
+   "size": "design",
+   "cause": "in-flight entries compete in the same LRU as usable pipelines",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D32",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A fresh motion that targets none of the registered subjects makes prepare recurse until the stack overflows",
+   "where": "src/gpu/prepare.ts:107 (prepare)",
+   "severity": "high",
+   "scenario": "Register a nonempty GPU subject list, then cue a fresh scalar tween with a target predicate that currently excludes the entire list. The mirror has no reachable subject from which to learn its axes, so the motion keeps n = -1 and the mirror has stride 0. prepare invalidates the otherwise valid scalar runner. dispatch immediately retries, packing the same runner and rebuilding the same zero-stride mirror until channel() throws. The voice should contribute nothing to those subjects and their channels should still fold.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "unknown motion width treated as a resolved mismatch without progress on retry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A hosted shader runs its state initializer before it refuses the sample",
+   "where": "src/gpu/hosted.ts:106 (Hosted.setting.keep)",
+   "severity": "medium",
+   "scenario": "While a new shader kernel compiles, its JS at uses the documented setting.keep(owner, init) to initialize a per-subject record. The stand-in calls init and discards the record, then refuses the voice. A CPU fallback probe of the same voice and subject calls init again. An initializer accounting for allocations or initializations sees two calls, where only the CPU sample should initialize the record.",
+   "size": "function",
+   "cause": "speculative keep executes the initializer without a record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The GpuBuffer type for GPU channel buffers needs a cast before typed WebGPU renderers can bind it",
+   "where": "src/gpu/webgpu.ts:4 (GpuBuffer)",
+   "severity": "low",
+   "scenario": "Take gpuOf(m).channel('x') and pass its buffer as the resource buffer in a native GPUDevice.createBindGroup call. Although the object is a native GPUBuffer at runtime, its declared type lacks fields such as usage, label and mapState, as well as the WebGPU brand in TypeScript WebGPU declarations. The documented draw-from-buffer path needs a cast even with a native device. A caller using the native device should receive a buffer type assignable to the native binding descriptor.",
+   "fix": [
+    "src/gpu/engine.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "the structural subset for internal operations is also the public output type",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Buffer growth can pick a size that cannot be bound when the device's storage binding limit is not aligned",
+   "where": "src/gpu/buffers.ts:38 (Buffers.sized)",
+   "severity": "low",
+   "scenario": "Request a supported maxStorageBufferBindingSize of 150000001 bytes on a native device, then fold a shader table whose packed data uses 140000000 bytes. The payload fits, but growth rounds up to the next power of two and clamps to 150000001. bind() binds the entire allocation, so WebGPU rejects the storage binding because its size is not divisible by four. The allocation should leave a four-byte-aligned binding that covers the payload.",
+   "size": "line",
+   "cause": "growth caps capacity at an unaligned binding limit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A fold can commit a due motion retarget even though the subject upload after it fails",
+   "where": "src/gpu/prepare.ts:161 (prepare, returned place callback)",
+   "severity": "medium",
+   "scenario": "Fold a spring, schedule a retarget for a later frame, and let the registered fieldsOf callback throw when the due frame is folded, as in the fields-unavailable failure path in test/gpu-readback.test.ts. The placement callback calls Mirror.prepare and advances the live motion before submit calls fieldsOf. The frame throws without dispatching, but the patch's pending change has already been committed. A failed fold should leave that change pending, as prepare already does for rejected stand-ins.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "function",
+   "cause": "motion commit precedes fallible host field collection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "When prepare rejects a stand-in because its table does not fit, a narrower stand-in that would fit cannot fold",
+   "where": "src/gpu/prepare.ts:158 (prepare)",
+   "severity": "medium",
+   "scenario": "Cache an x-only kernel and a kernel that folds x and y, then cue a new shader so the exact kernel is compiling. Give the current frame one role on x and eight distinct roles on y. The wider stand-in prepares a nine-role table and is picked before the role limit is checked, so dispatch returns with both channels unavailable. The cached x-only stand-in would have a one-role table and can fold x. The same early selection can skip a narrower stand-in when only the first candidate's table exceeds the storage binding limit.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "table fit is checked after committing to a stand-in candidate",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Growing a storage buffer can pick a size larger than the device's buffer allocation limit",
+   "where": "src/gpu/buffers.ts:37 (Buffers.sized)",
+   "severity": "low",
+   "scenario": "A device exposes a 512 MiB storage binding limit and a 300 MiB maximum buffer allocation. A fold that needs 280 MiB for packed shader tables fits both limits, but sized rounds up to 512 MiB under the binding cap alone. The device rejects the allocation, invalidating the GPU fold. Growth should stay within both limits, with CPU fallback when even the requested bytes exceed the allocation limit.",
+   "fix": [
+    "src/gpu/webgpu.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "allocation growth uses the binding limit as its only cap",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Unregistering every subject leaves the previous hosted rows in place",
+   "where": "src/gpu/hosted.ts:151 (Hosted.place)",
+   "severity": "low",
+   "scenario": "Fold a newly cued shader through a stand-in over a large registered list, then unregister the list with subjects([]) while keeping the mix open. The side returns before preparation on every subsequent fold with no subjects, and registration does not clear Hosted. Its last per-subject arrays stay strongly referenced even after the hosted voice has ended. Unregistering the list should release those arrays.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "the cached hosted layout is cleared on close but survives subject unregistration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Shader stand-ins always pass a zero sampling gap to their CPU callback",
+   "where": "src/gpu/hosted.ts:182 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Keep a compiled kernel, then cue a new shader while reduced motion is active. Its WGSL can give a constant value for this mode and its JS callback can select the same value by testing `setting.dt === Infinity`, the documented reduced-motion gap. A normal CPU sample takes that branch, but the stand-in always supplies zero and takes the other branch until compilation finishes.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/reads.ts",
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "design",
+   "cause": "hosted sampling never populates the per-subject gap",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A staggered incoming motion commits changes past its frozen first frame",
+   "where": "src/gpu/prepare.ts:98 (prepare)",
+   "severity": "medium",
+   "scenario": "Blend from a 100 ms enter part into a spring with a 40 ms arc blend. Give two named subjects delays of 0 and -50 ms and schedule a retarget for the second subject at voice time 25. At mix time 90, the incoming spring is visible at positive weight but still pending. The CPU and the shader show its first frame at voice time 0. The mirror instead advances the second subject to voice time 50 and commits its retarget early, changing the shared motion state while the voice is still frozen.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "function",
+   "cause": "staggered mirror preparation uses raw time while the voice holds its first frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The subject upload cache keeps references to old subjects alive after device loss",
+   "where": "src/gpu/buffers.ts:73 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register a large list of subject objects, fold it, then lose the GPU device and continue using the same mix on the CPU. The loss path calls `GpuSide.release()`, which drops its registered list, but leaves `Buffers.uploaded.list` pointing to that list. The side stays reachable through the live mix and can never upload again. The old subjects stay retained until the mix itself closes.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "device loss bypasses upload-cache teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A lost device keeps the last uploaded subject list alive",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register a list of scene objects, fold once, then lose the device while keeping the mix and its GPU side alive. The loss handler releases the side's subject list and disables folding, but the buffer cache still holds the uploaded list and bind group. Dropping the host's scene references cannot release the registered objects through this path until the host separately calls close or drops the GPU side.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "device-loss teardown bypasses the buffer cache reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D17",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Touching a subject does not refresh its uploaded GPU fields, so they stay stale",
+   "where": "src/gpu/buffers.ts:51 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register objects and a shader patch whose WGSL and JS implementations both read an object's numeric x field. Fold once, change x in place, then call mix.touch(subject) and fold again. The CPU reads the new x and the GPU dispatch runs, but the uploaded fields are reused because the list and field names are unchanged.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "design",
+   "cause": "upload cache ignores subject-data invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Clearing the registration leaves the previous subject list retained by the upload cache",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Fold a large registered list of objects, then replace it with an empty registration and leave the GPU side open. Dispatch exits before calling submit for an empty list, so Buffers.uploaded holds the old objects for the lifetime of the empty registration. Clearing the registration should release them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "cache retains the registration across empty dispatches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D19",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Subject uploads replace inherited numeric fields with zero instead of reading them",
+   "where": "src/gpu/buffers.ts:57 (Buffers.subjects)",
+   "severity": "low",
+   "scenario": "Register a subject class with a numeric index signature, an own numeric field rawX, and a pure prototype getter x that returns rawX. Use gpuOf(m).subjects(cells, (cell) => cell) and a shader declaring x whose CPU at reads cell.x. At rawX = 12 the CPU reads 12, but the GPU upload writes zero because x is inherited. The documented field lookup should read x by name.",
+   "size": "line",
+   "cause": "own-property check excludes declared prototype accessors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D22",
+    "sightings": [
+     6
     ]
    }
   }
@@ -622,13 +1518,20 @@
   "after": 0
  },
  "lines": 821,
- "reviewAt": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+ "reviewAt": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
  "fixMoves": [
   {
    "run": 61,
    "after": 3,
    "from": "5ffda086374efb4b3272abffcdfc46a1169116ec",
    "to": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+   "changed": true
+  },
+  {
+   "run": 196,
+   "after": 3,
+   "from": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "changed": true
   }
  ]
