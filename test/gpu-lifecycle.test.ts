@@ -64,7 +64,7 @@ for (const loss of [false, true]) {
     expect(side.channel('x')).not.toBeNull();
     expect(fake.written('subjects')).toEqual(Float32Array.of(12));
     const { buffers, kernels } = side as unknown as {
-      buffers: Buffers & { uploaded: unknown; group: unknown };
+      buffers: Pick<Buffers, 'of'> & { uploaded: unknown; group: unknown };
       kernels: { built: Map<string, unknown> };
     };
     expect(buffers.uploaded).not.toBeNull();
@@ -187,12 +187,12 @@ it('counts a GPU signal’s first sample from its start after waiting for a kern
   const fake = fakeDevice({ compile: 'held' });
   const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
   const side = gpuOf(m);
-  let dt = -1;
+  const reads: number[] = [];
   m.sync(0);
   m.cue({
     patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
     weight: (_subject, setting) => {
-      dt = setting.dt;
+      reads.push(setting.dt);
       return 1;
     },
   });
@@ -204,8 +204,9 @@ it('counts a GPU signal’s first sample from its start after waiting for a kern
   fake.compiled();
   await side.ready;
   m.sync(40);
+  reads.length = 0;
   expect(side.channel('x')).not.toBeNull();
-  expect(dt).toBe(40);
+  expect(reads[0]).toBe(40);
   m.close();
 });
 

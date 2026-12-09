@@ -206,7 +206,7 @@ it('checks a runner when it first contributes to a sampled subject', async () =>
 });
 
 it('tracks completed and pending twin checks weakly by runner object', () => {
-  const twins = new Twins();
-  expect(twins['checked']).toBeInstanceOf(WeakSet);
-  expect(twins['pending']).toBeInstanceOf(WeakSet);
+  const twins = new Twins() as unknown as { checked: unknown; pending: unknown };
+  expect(twins.checked).toBeInstanceOf(WeakSet);
+  expect(twins.pending).toBeInstanceOf(WeakSet);
 });

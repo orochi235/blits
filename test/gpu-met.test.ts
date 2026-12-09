@@ -135,6 +135,7 @@ it('keeps an earlier meeting when seeking back between two GPU folds', async () 
   const { m, side, cells, unheld } = await folded();
   const frame = m.seq;
   m.sync(250);
+  m.touch();
   expect(side.channel('y')).not.toBeNull();
   m.seek({ frame });
   expect(unheld(cells[0] as C)).toBe(0);
@@ -167,7 +168,8 @@ it('meets registered subjects in a zero-weight spring when a fold is submitted',
   m.sync(100);
   expect(side.channel('y')).not.toBeNull();
   const raw = mixerOf(m);
-  const voice = raw.cued[0] as Voice<C, unknown>;
+  const voice = raw.cued[0];
+  if (voice === undefined) throw new Error('missing spring voice');
   expect(raw.unheld?.(voice, cell)).toBe(10);
   expect(raw.unheld?.(voice, outside)).toBeUndefined();
 });
