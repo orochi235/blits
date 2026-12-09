@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { Twins } from '../src/gpu/twins.js';
 import type { GpuBuffer } from '../src/gpu/webgpu.js';
 import { kit, level, mix, patch, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
@@ -202,4 +203,10 @@ it('checks a runner when it first contributes to a sampled subject', async () =>
   expect(d.made('twins')).toBe(1);
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/runner and the patch's JS disagree/));
   m.close();
+});
+
+it('tracks completed and pending twin checks weakly by runner object', () => {
+  const twins = new Twins();
+  expect(twins['checked']).toBeInstanceOf(WeakSet);
+  expect(twins['pending']).toBeInstanceOf(WeakSet);
 });

@@ -272,6 +272,7 @@ export class GpuSide<I> {
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
+      this.answers.discardCandidates();
       this.dispatch();
     } catch (error) {
       this.frame = Number.NaN;
@@ -418,7 +419,7 @@ export class GpuSide<I> {
         v.holding === null &&
         v.linked &&
         idle(v) &&
-        v.slots.some((slot) => (gives ?? channels).has(mix.names[slot] as string)),
+        (v.patch.writes as readonly string[]).some((name) => (gives ?? channels).has(name)),
     );
     for (const v of silent) this.answers.of(v);
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);

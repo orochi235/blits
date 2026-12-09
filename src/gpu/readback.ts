@@ -208,6 +208,7 @@ export class Readback<I> {
     shot.takers++;
     return h.done.then((mapped) => {
       shot.takers--;
+      if (!mapped) this.unholdFailed(shot, h.frame);
       const values = shot.values;
       const read = !this.closed && mapped && values !== null ? this.take(shot, values, into) : null;
       this.release(shot);
@@ -233,6 +234,12 @@ export class Readback<I> {
     this.held.delete(name);
     h.shot.held = false;
     this.release(h.shot);
+  }
+
+  private unholdFailed(shot: Shot<I>, frame: number): void {
+    if (this.held.get(shot.name)?.shot !== shot) return;
+    this.unhold(shot.name);
+    if (this.last?.frame === frame) this.copied.delete(shot.name);
   }
 
   /** Gives a shot's array back for the next copy, once nothing holds or takes it. */
@@ -355,12 +362,7 @@ export class Readback<I> {
           this.loose.delete(buffer);
           buffer.destroy();
         }
-        if (!ok)
-          for (const [i, part] of parts.entries()) {
-            if (this.held.get(part.name)?.shot !== shots[i]) continue;
-            this.unhold(part.name);
-            if (this.last === f) this.copied.delete(part.name);
-          }
+        if (!ok) for (const shot of shots) if (shot.takers > 0) this.unholdFailed(shot, f.frame);
         resolve(ok);
       }
     };
