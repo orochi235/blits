@@ -2,7 +2,7 @@ import type { Described, OffLane, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
-import { GONE, type Key, type Keys, pageOut } from '../../history/paging.js';
+import { GONE, type Key, type Keys, PagedLives, pageOut } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
@@ -178,10 +178,12 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
   if (mix.sends !== null) {
+    const pages = new PagedLives();
     for (const e of voice.left?.all() ?? [])
-      pageSends(mix, voice, keys.key(e.subject), e.held, reach);
+      pageSends(mix, voice, keys.key(e.subject), e.held, reach, pages.add);
     for (const key of voice.keyed ?? [])
-      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach);
+      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach, pages.add);
+    pages.page(mix.transport, reach);
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)

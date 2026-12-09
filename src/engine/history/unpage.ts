@@ -10,7 +10,7 @@ import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { GONE, HistoryMiss, type Keys, lifeData, type Pager, pageOrder } from './paging.js';
+import { GONE, HistoryMiss, type Keys, lifeData, type Pager, pagedLives, pageOrder } from './paging.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -244,7 +244,7 @@ function unpageVoice(
       voice.log,
       (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
     );
-  const paged = of('left');
+  const paged = of('left').flatMap(pagedLives);
   if (paged.length > 0) {
     const left = [...(voice.left?.all() ?? [])];
     for (const r of paged) {
@@ -314,7 +314,7 @@ function unpageVoice(
         held.bandLog ?? [],
       );
   }
-  for (const [key, list] of bySubject(of('sent'))) {
+  for (const [key, list] of bySubject(of('sent').flatMap(pagedLives))) {
     const subject = keys.subject(key);
     for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent);
   }

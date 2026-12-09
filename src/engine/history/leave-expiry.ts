@@ -1,8 +1,9 @@
+import type { Paged } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
-import { type Key, pageOut } from './paging.js';
+import { type Key, PagedLives, pageOut } from './paging.js';
 
 const checks = new WeakMap<object, Map<object, (reach: number) => boolean>>();
 
@@ -19,13 +20,14 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       const left = voice.left;
       if (left === null) return false;
       const keys = mix.keys;
+      const pages = keys === null ? null : new PagedLives();
       left.expire(
         reach,
         keys === null
           ? null
           : (e) => {
               const key = keys.key(e.subject);
-              pageSends(mix, voice, key, e.held, reach);
+              pageSends(mix, voice, key, e.held, reach, pages?.add);
               pageOut(
                 mix,
                 'left',
@@ -35,9 +37,11 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
                 (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
                 reach,
                 e.order,
+                pages?.add,
               );
             },
       );
+      pages?.page(mix.transport, reach);
       if (left.empty) {
         voice.left = null;
         return false;
@@ -60,11 +64,12 @@ export function pageSends<I, O>(
   subject: Key,
   held: Subject<unknown> | null | undefined,
   reach: number,
+  collect?: (r: Paged) => void,
 ): void {
   const log = held == null ? undefined : mix.sends?.get(held);
   if (log === undefined) return;
   const out: { seq: number; at: number; n: number }[] = [];
   for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
     out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.n, reach, held?.lifeOrder);
+  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.n, reach, held?.lifeOrder, collect);
 }

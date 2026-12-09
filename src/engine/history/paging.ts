@@ -127,6 +127,7 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   data: (e: E) => unknown,
   reach: number,
   order?: number,
+  collect?: (r: Paged) => void,
 ): void {
   const pager = mix.transport.pager;
   if (pager === null || out.length === 0) return;
@@ -150,7 +151,8 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     records.push(r);
     from = end;
   }
-  page(mix.transport, records, reach);
+  if (collect === undefined) page(mix.transport, records, reach);
+  else for (const r of records) collect(r);
 }
 
 /** A store keeps one record per frame key. Pack the entries that convey separate events together. */
@@ -172,6 +174,34 @@ function pageValue<E>(
     }
   }
   return last;
+}
+
+/** Keeps distinct subject lives that share a store key. */
+export class PagedLives {
+  private readonly records = new Map<string, { first: Paged; lives: { at: number; data: unknown }[] }>();
+
+  readonly add = (r: Paged): void => {
+    const key = JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]);
+    const row = { at: r.at, data: r.data };
+    const group = this.records.get(key);
+    if (group === undefined) this.records.set(key, { first: r, lives: [row] });
+    else group.lives.push(row);
+  };
+
+  page(transport: Transport, reach: number): void {
+    if (this.records.size === 0) return;
+    const records = [...this.records.values()].map(({ first, lives }) =>
+      lives.length === 1 ? first : { ...first, data: { lives } },
+    );
+    page(transport, records, reach);
+  }
+}
+
+/** Expands packed lives while accepting the former single-life record. */
+export function pagedLives(record: Paged): Paged[] {
+  const data = record.data as { lives?: { at: number; data: unknown }[] } | null;
+  if (data?.lives === undefined) return [record];
+  return data.lives.map(({ at, data }) => ({ ...record, at, data }));
 }
 
 /** Gives records to the store; memory now reaches back no further than `reach`. */

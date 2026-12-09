@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History stores preserve multiple departures and their step records when a subject leaves the same voice more than once in a frame.
+
 - Paged history can be prepared by frame number, and a missing frame reports a typed `HistoryMiss`. A seek keeps pending loads of older frames and rejects loads it invalidates.
 
 - A paged seek preserves historical marks and restores all motion reads from the first retained frame.
