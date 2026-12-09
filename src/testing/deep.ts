@@ -40,6 +40,7 @@ const regexpOptions = [
   'sticky',
 ].map((key) => getter(RegExp.prototype, key));
 
+const weakBrandKey = {};
 const brands = new Map<string, (this: object) => unknown>([
   ['[object ArrayBuffer]', arrayBufferLength],
   ['[object Map]', mapSize],
@@ -49,13 +50,13 @@ const brands = new Map<string, (this: object) => unknown>([
   [
     '[object WeakMap]',
     function () {
-      return WeakMap.prototype.has.call(this, brands);
+      return WeakMap.prototype.has.call(this, weakBrandKey);
     },
   ],
   [
     '[object WeakSet]',
     function () {
-      return WeakSet.prototype.has.call(this, brands);
+      return WeakSet.prototype.has.call(this, weakBrandKey);
     },
   ],
 ]);

@@ -254,8 +254,17 @@ export function checkPatch<I, O, S = void, H = unknown>(
       else {
         const was = snapshot(a.state);
         const copied = attempt('default clone()', () => cloneState(a.state));
-        if (copied !== failed && !equal(copied, was))
-          note('default clone() gives an unequal state; provide patch.clone to preserve it');
+        if (copied !== failed) {
+          if (!equal(copied, was))
+            note('default clone() gives an unequal state; provide patch.clone to preserve it');
+          else {
+            const shared = sharedIn(copied, a.state, 'state');
+            if (shared !== undefined)
+              note(
+                `default clone() shares ${shared}; provide patch.clone to copy it independently`,
+              );
+          }
+        }
       }
     }
     if (b !== failed && patch.pack && patch.unpack)

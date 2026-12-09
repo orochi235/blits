@@ -285,6 +285,13 @@ it('detects independently wrapped shared storage and restores bytes', () => {
     view[0] = 17;
     return { view };
   };
+  const defaults = patch<object, Pose, ReturnType<typeof state>>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state,
+  });
+  expect(checkPatch(defaults, { subject: {} })).toEqual([
+    'default clone() shares state.view.buffer; provide patch.clone to copy it independently',
+  ]);
   const p = cloning(state, (s) => structuredClone(s));
   expect(checkPatch(p, { subject: {} })).toEqual([
     'clone() shares state.view.buffer with the state it was given, so changing the copy changes it',
