@@ -1,0 +1,82 @@
+{
+ "run": 322,
+ "area": "core.history.paging",
+ "commit": "a91bfe4b77a39e94ddf096f577bdede62f92ddfb",
+ "on": "main",
+ "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:34:04.570Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a91bfe4b77a39e94ddf096f577bdede62f92ddfb",
+   "defects": [
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "src/types/history.ts",
+      "src/types/mix.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 91c8f162af (guided)",
+     "sha": "91c8f162af"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour322-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "91c8f162afed5a1badcb56ec2546d4f8c77f074c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 3.36925,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 322,
+   "area": "core.history.paging"
+  },
+  {
+   "run": 323,
+   "area": "core.history.seek.places"
+  },
+  {
+   "run": 324,
+   "area": "core.deep"
+  },
+  {
+   "run": 325,
+   "area": "core.types.voice"
+  }
+ ],
+ "groupFiles": [
+  "src/types/history.ts",
+  "src/types/mix.ts",
+  "src/engine/history/seek/places.ts",
+  "src/engine/mix/plot.ts",
+  "src/testing.ts",
+  "src/types/patch.ts",
+  "src/engine/voice/fade.ts",
+  "src/engine/mix/move.ts",
+  "src/engine/time/clock.ts"
+ ]
+}
