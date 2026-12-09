@@ -213,7 +213,12 @@ it('removes a parted subject from a bounded voice’s read index', () => {
   const m = mix<Part, Pose>(K);
   const a = part();
   m.plot([a], new Float64Array([0, 0]));
-  const h = m.cue({ patch: one(), loop: true, weight: m.around({ x: 0, y: 0, r: 4 }) });
+  const h = m.cue({
+    patch: one(),
+    loop: true,
+    weight: () => 1,
+    within: { x: 0, y: 0, r: 4 },
+  });
   m.cue({ patch: one(), loop: true });
   m.sync(0);
   expect(m.probe(a).x).toBe(2);
