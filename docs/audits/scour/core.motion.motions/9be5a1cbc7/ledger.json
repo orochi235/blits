@@ -36,6 +36,72 @@
    "at": "2026-12-07T05:24:43.795Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.47988980000000003,
+   "minutes": 3.91465,
+   "at": "2026-12-08T23:04:26.879Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.580679,
+   "minutes": 6.2286,
+   "at": "2026-12-08T23:10:45.978Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4516538,
+   "minutes": 6.0847,
+   "at": "2026-12-08T23:17:29.434Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5355034,
+   "minutes": 3.15975,
+   "at": "2026-12-08T23:20:43.495Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5265678,
+   "minutes": 2.9391166666666666,
+   "at": "2026-12-09T03:12:08.540Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5236774,
+   "minutes": 2.7785833333333336,
+   "at": "2026-12-09T03:14:55.929Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -241,20 +307,25 @@
    "id": "D10",
    "claim": "Trace plans an unmet tween using a discarded first stretch",
    "where": "src/values/motion/motions.ts:795 (ahead)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Trace an unprobed subject from voice time 0 to 300 ms on a linear 0-to-100 tween whose duration supplier returns 100 ms on its first call and 250 ms thereafter. Planning calls fresh and records the 100 ms endpoint. Projection sampling calls fresh again because the plan's stretch was discarded. The interval from 100 to 300 ms is treated as straight and its samples at roughly 167 and 233 ms extrapolate to 120 at 300 ms, where the tween actually holds 100.",
    "size": "function",
    "cause": "planning and projection initialize the same subject independently",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ]
   },
   {
    "id": "D11",
@@ -362,7 +433,247 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Tracing a string subject the patch has not seen yet leaves that subject's first stretches stored in the live patch",
+   "where": "src/values/motion/motions.ts:786 (Motions.ahead)",
+   "severity": "medium",
+   "scenario": "Sync a mix with a scalar tween and trace successive string IDs that are never probed live, such as IDs previewed in a virtualized list. Trace planning calls ahead for each ID and writes a run to firsts, whose Store holds string keys strongly. Discarding each trace leaves those runs in the live tween indefinitely, even though the live mix never met the IDs.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts",
+    "src/engine/trace/trace.ts",
+    "src/values/motion/motion.ts",
+    "src/engine/lanes/keys/moved.ts"
+   ],
+   "size": "design",
+   "cause": "trace planning uses the GPU first-run cache",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Trace planning treats a tween change made while asleep as already released",
+   "where": "src/values/motion/motions.ts:794 (Motions.ahead)",
+   "severity": "medium",
+   "scenario": "Start a 100 ms linear scalar tween at 0 with initial value and goal 0. Probe the subject at voice time 1000 and read `mix.inert`. Queue an untimed retarget to 10 and a retarget to 20 timed at 950. Trace from 1000 to 1200. The planner treats the sleeping retarget as released at 1000 and places the next knot at 1100. Each forward projection releases that retarget at the projection time, so its value at release comes from the timed stretch, which reaches 20 at 1050. The trace samples on opposite sides of 1050, extrapolates a single line across that corner and can label the result exact.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "line",
+   "cause": "ahead uses a dozing change's provisional timestamp",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A value set while asleep shows up in a motion read before the wake sync",
+   "where": "src/values/motion/motions.ts:641 (Motions.read)",
+   "severity": "medium",
+   "scenario": "Probe a settled scalar tween, read `mix.inert` as true, then call the patch's untimed `set(subject, 200)` and call the patch's `read(subject)` before syncing. Read takes the current frame time and sends the pending change through peek. With no wake-time mapping, peek applies the set at its provisional timestamp and returns 200. The set should take effect at the next sync.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "read previews a dozing change before it has a wake time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A motion callback can create two runs for the same subject",
+   "where": "src/values/motion/motions.ts:284 (slot)",
+   "severity": "medium",
+   "scenario": "In a tween's per-subject duration callback, guard a one-time call to that tween's own `to(subject, 20, 80)` before returning 100. Initiate the callback with `to(subject, 30, 200)`. The nested call numbers the subject and queues the 80 ms change. The outer call allocates another slot and replaces the subject's lookup with it, so a read at 100 ms misses the 80 ms change. Dropping the subject releases only the slot still indexed by subject.",
+   "size": "function",
+   "cause": "subject lookup precedes reentrant initialization",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "src/values/motion/motions.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A live probe applies a position change made while asleep before the waking sync",
+   "where": "src/values/motion/motions.ts:513 (sample)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a linear tween at its goal of 0, sync a later frame without probing it, and read `mix.inert` to put the mix to sleep. Call `tween.set(subject, 50)` without a time and probe before the next sync. The commit loop leaves the sleeping change pending, but the following `peek` evaluates it at its provisional timestamp. The pose jumps to 50 in the sleeping frame even though the documented release time is the next sync. A direct `tween.read(subject)` also previews the set too early.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/chain.ts"
+   ],
+   "size": "function",
+   "cause": "live preview uses the sleeping change's provisional time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A direct read reports the subject as moving before its first stretch has started",
+   "where": "src/values/motion/motions.ts:639 (read)",
+   "severity": "low",
+   "scenario": "After a linear 100 ms tween from 0 to 10 has met a subject, read it at voice times -20 and -10 ms. Both values are 0 because time is clamped at the stretch's start, but each read reports velocity 100 units per second. The value is held constant on that interval, so its documented rate of change is 0 there.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/motion/easing/tweened.ts"
+   ],
+   "size": "function",
+   "cause": "clamped position is paired with the derivative at the unclamped boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Relisting GPU subjects leaves every old primitive ID in the motion's first-run cache",
+   "where": "src/values/motion/motions.ts:371 (freshRun)",
+   "severity": "medium",
+   "scenario": "Run a long-lived GPU tween over string IDs. As rows scroll out, replace the GPU subject list with new IDs using side.subjects(), then fold the new list. Even if the list always holds 100 IDs and the CPU never probes any of them, Numbering caches a first run on the patch for each ID ever listed. Relisting discards the old mirrors, but the strong entries in the patch's Store remain. Memory grows with the total number of IDs encountered instead of the active list.",
+   "fix": [
+    "src/gpu/numbering.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "unnumbered GPU runs are cached for the patch's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A first run prepared for the GPU ignores the velocity a later replacement cue inherits",
+   "where": "src/values/motion/motions.ts:344 (lend)",
+   "severity": "medium",
+   "scenario": "On a GPU mix, cue a glide with zero initial velocity for a named subject, register the subject and render the channel on the GPU without calling the CPU probe. GPU numbering caches its first run without assigning it a motion slot. Retire that voice, then cue the same patch again for the subject with `replaces` pointing at a moving voice. The cue accepts the subject as fresh and lends it the outgoing velocity, but both GPU numbering and a subsequent CPU sample reuse the cached run with velocity 0. The new glide should start with the outgoing velocity added in. Retiring the first voice detaches its mirror without releasing the cached first run.",
+   "fix": [
+    "src/gpu/numbering.ts"
+   ],
+   "size": "function",
+   "cause": "velocity loans do not invalidate prepared first stretches",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Trace planning skips changes timed by creation when they follow a change made before the cue",
+   "where": "src/values/motion/motions.ts:798 (ahead)",
+   "severity": "medium",
+   "scenario": "Queue an untimed change on a linear 100 ms tween before cueing it. Cue it at mix time 0, sync to 50 without probing the subject, then queue another untimed change for that subject. Trace the subject from 60 to 170. The first change has no finite creation time, but the second does. The planner stops at the first change and reports the original stretch ending at 100, while projection skips the first change and starts a new stretch at 50 that ends at 150. The trace can miss that endpoint and mark the resulting lines exact.",
+   "fix": [
+    "src/values/motion/laws/chain.ts"
+   ],
+   "size": "function",
+   "cause": "stopping at an unstamped change instead of checking the remaining queue",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 919
+ "lines": 919,
+ "reviewAt": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
+ "fixMoves": [
+  {
+   "run": 91,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
+   "changed": true
+  }
+ ]
 }

@@ -1,0 +1,199 @@
+{
+ "run": 260,
+ "area": "core.motion.motions",
+ "commit": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:08:00.745Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts",
+      "src/values/motion/laws/chain.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/chain.ts",
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/chain.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/gpu/numbering.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/gpu/numbering.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace-plan.ts",
+      "src/engine/trace/trace.ts",
+      "src/values/motion/motion.ts",
+      "src/engine/lanes/keys/moved.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace-plan.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/closed.ts",
+      "src/values/motion/laws/spaces.ts",
+      "src/values/motion/easing/tweened.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 92c186b654 (guided)",
+     "sha": "92c186b654"
+    }
+   ],
+   "commits": 53,
+   "branch": "scour260-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "60dbb254598809ba6d7015971daaa3c33c49151e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.36655,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 260,
+   "area": "core.motion.motions"
+  },
+  {
+   "run": 261,
+   "area": "core.motion.laws.closed"
+  },
+  {
+   "run": 262,
+   "area": "core.motion.patch"
+  }
+ ],
+ "groupFiles": [
+  "src/values/motion/laws/changes.ts",
+  "src/values/motion/laws/chain.ts",
+  "src/gpu/numbering.ts",
+  "src/gpu/side.ts",
+  "src/engine/trace/trace-plan.ts",
+  "src/engine/trace/trace.ts",
+  "src/values/motion/motion.ts",
+  "src/engine/lanes/keys/moved.ts",
+  "src/values/motion/motions.ts",
+  "src/values/motion/laws/closed.ts",
+  "src/values/motion/laws/spaces.ts",
+  "src/values/motion/easing/tweened.ts",
+  "src/values/motion/laws/solve.ts",
+  "src/values/motion/laws/landing-bound.ts",
+  "src/values/motion/patch.ts",
+  "src/engine/lanes/keys/fill.ts",
+  "src/types/patch.ts"
+ ],
+ "verifyRefused": "2026-12-09T20:19:42.568Z",
+ "relanded": "2026-12-09T20:24:23.294Z"
+}
