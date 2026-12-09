@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU registration releases previous subjects immediately, and shader fields can read numeric prototype accessors.
+
 - GPU buffer growth uses both device limits and retains four-byte binding alignment.
 
 - `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.

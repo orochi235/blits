@@ -64,12 +64,23 @@ export class Buffers {
     list.forEach((s, i) => {
       const f = fieldsOf(s);
       fields.forEach((name, j) => {
-        data[i * width + j] = Object.hasOwn(f, name) ? (f[name] ?? 0) : 0;
+        const value = f[name];
+        data[i * width + j] = typeof value === 'number' ? value : 0;
       });
     });
     const b = this.sized('subjects', data.byteLength, Usage.STORAGE | Usage.COPY_DST);
     this.device.queue.writeBuffer(b, 0, data);
     this.uploaded = { list, fields, revision };
+  }
+
+  forgetSubjects(): void {
+    this.uploaded = null;
+  }
+
+  /** Releases upload and bind-group references without touching the device. */
+  forget(): void {
+    this.forgetSubjects();
+    this.group = null;
   }
 
   /** Destroys every buffer made, and forgets the bind group and what was uploaded. */
@@ -78,8 +89,7 @@ export class Buffers {
       this.made[name]?.destroy();
       delete this.made[name];
     }
-    this.group = null;
-    this.uploaded = null;
+    this.forget();
   }
 
   /** The bind group over every buffer for `pipeline`, made again where a buffer or it changed. */

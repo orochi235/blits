@@ -143,6 +143,7 @@ export class GpuSide<I> {
   /** Stops folding, and lets go of every mirror's watch and the mix's hooks. */
   private release(): void {
     this.off = true;
+    this.buffers.forget();
     this.outputs.clear();
     this.list = [];
     this.fieldsOf = () => ({});
@@ -172,6 +173,7 @@ export class GpuSide<I> {
     if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
+    this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
     this.hosted.relist(this.list);
     this.fieldsOf = fieldsOf;
