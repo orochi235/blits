@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
@@ -443,6 +444,119 @@ describe('trace boundaries and fitted segments', () => {
       { at: 1, delta: { x: 100 }, ease },
     ]);
 
+  it('uses the target answer the voice already kept', () => {
+    const subject = { id: 'target', enabled: true };
+    const m = mix<Part & { enabled: boolean }, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: keys(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 } },
+      ]),
+      loop: true,
+      target: (s) => s.enabled,
+    });
+    m.probe(subject);
+    subject.enabled = false;
+    const run = m.trace(25, 125).of(subject, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at.filter((t) => t === 100)).toHaveLength(2);
+    expect(along(run, 105)).toBeCloseTo(m.project(105).probe(subject).x);
+  });
+
+  it('keeps known and sampled loop resets on an epoch clock', () => {
+    const epoch = 1_800_000_000_000;
+    const m = mix<Part, Pose>(K);
+    m.sync(epoch);
+    m.cue({ patch: rise(), loop: true });
+    const exact = m.trace(epoch, epoch + 101).of(a, 'x');
+    expect(exact.exact).toBe(true);
+    expect(along(exact, epoch + 100.5)).toBeCloseTo(0.5);
+    const other = mix<Part, Pose>(K);
+    other.sync(epoch);
+    other.cue({ patch: rise('ease-in'), loop: true });
+    const sampled = other.trace(epoch, epoch + 200).of(a, 'x');
+    expect(sampled.exact).toBe(false);
+    expect(sampled.value.filter((_, i) => sampled.at[i] === epoch + 100)).toEqual([
+      expect.closeTo(100, 2),
+      0,
+    ]);
+  });
+
+  it('keeps a window-end jump after an earlier sampled stretch', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: keys(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 0.5, delta: { x: 50 }, ease: 'ease-in' },
+        { at: 1, delta: { x: 100 } },
+      ]),
+      loop: true,
+    });
+    const run = m.trace(0, 100).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.value.slice(-2)).toEqual([100, 0]);
+  });
+
+  it('represents the projected value at an interior jump with either sidedness', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: wave<Part, Pose>(100, { shape: 'square', phase: 0.75, cycles: -1, depth: { x: 1 } }),
+    });
+    const run = m.trace(0, 90).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect([along(run, 24), along(run, 25), along(run, 26)]).toEqual([-1, -1, 1]);
+  });
+
+  it('keeps an isolated breakpoint value that equals neither side', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    for (const cycles of [1, -1]) {
+      m.cue({ patch: wave<Part, Pose>(100, { shape: 'square', cycles, depth: { x: 1 } }) });
+    }
+    const run = m.trace(25, 75).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect([along(run, 49), along(run, 50), along(run, 51)]).toEqual([0, -2, 0]);
+  });
+
+  it('splits a fade at a short piecewise-linear easing peak', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: keys(0, [{ at: 0, delta: { x: 1 } }]),
+      fade: { in: 100, ease: { linear: [0, [0.01, 0.01], [0.5, 0.015], [0.02, 0.02], 1] } },
+    });
+    const run = m.trace(0, 100, { grid: 0.5, bends: true }).of(a, 'x');
+    expect(run.at).toContain(1.5);
+    expect(along(run, 1.5)).toBeCloseTo(0.5);
+  });
+
+  it('keeps a fitted fade at zero where the mix clamps its weight', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: keys(0, [{ at: 0, delta: { x: 1 } }]),
+      fade: { in: 100, ease: { bezier: [0.4, -0.05, 0.6, 1] } },
+    });
+    const run = m.trace(0, 100, { bends: true }).of(a, 'x');
+    expect(along(run, 1)).toBeCloseTo(m.project(1).probe(a).x, 6);
+  });
+
+  it('samples opaque easings that only appear to give the same bend', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: rise((u) => u * u), freeze: 'after' });
+    m.cue({
+      patch: rise((u) => u * u + 0.1 * Math.max(0, 1 - Math.abs((u - 0.015) / 0.005))),
+      freeze: 'after',
+    });
+    const run = m.trace(0, 100, { grid: 0.5, bends: true }).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(along(run, 1.5)).toBeCloseTo(m.project(1.5).probe(a).x);
+  });
+
   it('preserves a short change in a piecewise-linear easing', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
@@ -615,4 +729,42 @@ it('samples a midpoint when both interior trace probes round to it', () => {
   const to = 1 + 2 * Number.EPSILON;
   const run = m.trace(from, to).of({ id: 'tiny window' }, 'x');
   expect(run).toEqual({ at: [from, 1 + Number.EPSILON, to], value: [0, 0, 0], exact: true });
+});
+
+it('does not reserve a current voice’s stagger when tracing its earlier history', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.sync(100);
+  let delays = 0;
+  m.cue({
+    patch: keys(100, [{ at: 0, delta: { x: 1 } }]),
+    stagger: () => 10 * ++delays,
+  });
+  const run = m.trace(0, 50).of({ id: 'archived' }, 'x');
+  expect(run.exact).toBe(false);
+  expect(run.value.every((x) => x === 0)).toBe(true);
+  expect(delays).toBe(0);
+  m.probe({ id: 'live' });
+  expect(delays).toBe(1);
+});
+
+it('lets a retained trace drop its projection snapshots', async () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const project = m.project.bind(m);
+  const refs: WeakRef<ReturnType<typeof project>>[] = [];
+  m.project = (t) => {
+    const snapshot = project(t);
+    refs.push(new WeakRef(snapshot));
+    return snapshot;
+  };
+  const trace = m.trace(0, 20);
+  trace.of({ id: 'first' }, 'x');
+  expect(refs.length).toBeGreaterThan(0);
+  for (let i = 0; i < 20 && refs.some((ref) => ref.deref() !== undefined); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(refs.every((ref) => ref.deref() === undefined)).toBe(true);
+  expect(trace.of({ id: 'next' }, 'x').value).toEqual([0, 0]);
 });

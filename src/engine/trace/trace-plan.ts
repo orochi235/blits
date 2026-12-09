@@ -12,6 +12,7 @@ import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import { envelopeOf, faded } from './trace-envelope.js';
 import type { Bent } from './trace-fit.js';
+import { timeRounding } from './trace-time.js';
 
 /**
  * What a trace knows of one subject's voices over its window, by slot: the times their shapes bend
@@ -35,7 +36,9 @@ export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: num
     writers: new Map(),
   };
   for (const voice of mix.cued) {
-    if (voice.state === 'done' || !mix.aims(voice, subject)) continue;
+    if (voice.state === 'done') continue;
+    const reaches = voice.subjects.get(subject)?.reaches ?? mix.aims(voice, subject);
+    if (!reaches) continue;
     if (shapeOf(mix, voice, subject, from, to, plan)) continue;
     for (const slot of voice.slots) plan.unknown.add(slot);
   }
@@ -90,7 +93,7 @@ function shapeOf<I, O>(
   const bent: Bent[] = [];
   const bentBy = new Map<number, Bent[]>();
   // One within rounding of an end is that end, as a clock rebased or sought lands a hair off it.
-  const slack = 1e-12 * Math.max(1, Math.abs(from), Math.abs(to));
+  const slack = timeRounding(from, to);
   let endKnot = false;
   const at = (t: number): void => {
     if (t > from + slack && t < to - slack) knots.push(t);
