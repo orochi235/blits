@@ -37,6 +37,61 @@
    "at": "2026-12-07T03:23:10.217Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4585092,
+   "minutes": 2.3527166666666663,
+   "at": "2026-12-08T22:35:42.591Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4281174,
+   "minutes": 2.8402833333333337,
+   "at": "2026-12-08T22:38:35.403Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.39675020000000005,
+   "minutes": 2.5831666666666666,
+   "at": "2026-12-08T22:41:11.659Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.42329259999999996,
+   "minutes": 2.4109333333333334,
+   "at": "2026-12-08T22:43:37.841Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.41500059999999994,
+   "minutes": 2.351183333333333,
+   "at": "2026-12-08T23:43:32.925Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -355,18 +410,29 @@
    "scenario": "Pause at mix time 100 for several frames, resume and advance until all of those frames are paged. A store that returns the latest frame at or before 100 and every frame after 100 meets the documented load contract. After prepare(100), requesting an earlier frame at 100 still throws and tells the caller to prepare its mix time. The request to prepare that same time cannot tell the store to return the earlier frame.",
    "fix": [
     "src/types/history.ts",
-    "src/engine/history/paging.ts"
+    "src/engine/history/paging.ts",
+    "src/types/mix.ts"
    ],
    "size": "design",
    "cause": "one timestamp predecessor cannot identify an exact frame",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -378,18 +444,29 @@
    "scenario": "Keep a stateful voice over all subjects. After probing a subject in earlier frames, sync, drop it before the first probe of that frame, then probe it again without syncing. The drop records the old life and the probe snapshots the new life at the same sequence. Once that snapshot is paged, restoration gives it to the old life because its sequence equals the leaving's. A projection of the drop frame uses the new life but has lost its snapshot, so a patch whose result depends on actual step sizes can give a different result.",
    "fix": [
     "src/engine/history/history.ts",
-    "src/types/history.ts"
+    "src/types/history.ts",
+    "src/engine/fold/contribution.ts"
    ],
    "size": "design",
    "cause": "frame number alone cannot distinguish same-frame subject lives",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -402,18 +479,23 @@
    "fix": [
     "src/engine/marks/marks.ts",
     "src/types/mix.ts",
-    "src/types/transport.ts"
+    "src/types/transport.ts",
+    "src/engine/marks/listed.ts"
    ],
    "size": "design",
    "cause": "range listings share the compacted anchor index",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     7
     ]
    },
    "movedTo": {
@@ -489,7 +571,1015 @@
     "area": "core.history.history",
     "id": "D10"
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Records paged during prepare can disappear from the restored interval",
+   "where": "src/engine/history/paging.ts:206 (prepare)",
+   "severity": "medium",
+   "scenario": "A store snapshots its results and resolves asynchronously. Start preparing old history, then sync far enough to page another frame before load resolves. The snapshot omits the frame, and page only appends to an already installed cache. The eventual restore lowers the floor across a gap and can seek to the wrong frame.",
+   "size": "design",
+   "cause": "in-flight loads do not receive intervening page writes",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Paging drops marks that match a combined name and tag query",
+   "where": "src/engine/history/paging.ts:194 (endMarks)",
+   "severity": "medium",
+   "scenario": "On one score, announce five marks in chronological order with (name, tag) pairs (beat, blue), (pulse, red), (beat, red), (beat, blue), and (pulse, red). After all five leave the memory window, a new cue anchored on name beat and tag red has no match. The middle mark is the only match and is an endpoint of neither filter on its own.",
+   "size": "function",
+   "cause": "endpoints are indexed separately by name and tag",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A recent seek can discard the marks that displaced its valid anchor",
+   "where": "src/engine/history/paging.ts:141 (pageTransport)",
+   "severity": "medium",
+   "scenario": "With 150 ms of history, announce beat marks at 550, 580, 610, and 720, and retain a frame at 700. At 800, paging can drop the second and third as interior marks. Seek to 700 and cue against the last beat. The fourth announcement is removed by the rewind, so the anchor resolves to the first beat instead of the third.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint selection ignores the frame at which each mark was known",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D3",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A paged frame at the memory floor cannot be loaded by its time",
+   "where": "src/engine/history/paging.ts:205 (prepare)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history, pause the clock at mix time 100 for a few frames, resume, and sync to mix time 200. Frame shedding pages earlier frames at 100 while retaining the last one at 100 and setting the floor to 100. Preparing time 100 returns immediately, and seeking a paged frame at that time throws. If an older prepare did load that frame, coverFrame still skips the merge since the frame's time is at the floor.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "the paging boundary is checked by time alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D4",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Paging an announcement freezes its time on later tape replays",
+   "where": "src/engine/history/paging.ts:151 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Announce a mark for a future host timestamp, let it pass and page out, then rewind to before the announcement and change the rate while replaying the recorded calls. The tape closes over the original announcement and copies its now-frozen mix time. An anchor uses that old time instead of reading the announced timestamp through the replay's clock.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "paging mutates the announcement captured by the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed store write permanently drops transport frames",
+   "where": "src/engine/history/paging.ts:134 (pageTransport)",
+   "severity": "medium",
+   "scenario": "A store throws on a page write because its storage is temporarily unavailable. Frame shedding has already removed the only in-memory copies. After storage recovers and sync retries, those frames are absent from both memory and the store.",
+   "fix": [
+    "src/engine/history/frames.ts",
+    "src/engine/time/transport/pace.ts"
+   ],
+   "size": "design",
+   "cause": "history is removed before the store accepts it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D6",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Paging a frame's send count erases its rebuild marker",
+   "where": "src/engine/history/paging.ts:100 (pageOut)",
+   "severity": "medium",
+   "scenario": "A stepped patch rebuilds and then sends in the same frame. Its in-memory send log deliberately retains a zero rebuild marker followed by the positive count, so a seek from an older snapshot remembers both. Paging keeps only the positive entry for that frame, and unlog also collapses same-frame entries. A seek after the paged rebuild can therefore restore the count but miss the rebuild.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "collapsing entries that encode different events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Mark listings omit paged announcements inside the requested time range.",
+   "where": "src/engine/history/paging.ts:165 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Announce the same beat at 10, 20 and 30, advance until all three page out, and ask marks(0, 40). The listing sees only the first and last announcements kept by the compaction. The public marks API promises every announced mark in range and provides no miss indication when the middle one was paged.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/types/mix.ts",
+    "src/types/transport.ts",
+    "src/engine/marks/listed.ts"
+   ],
+   "size": "design",
+   "cause": "range listings share the compacted anchor index",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D15",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D27",
+   "claim": "A large eviction batch can throw after writing to the store.",
+   "where": "src/engine/history/paging.ts:117 (page)",
+   "severity": "low",
+   "scenario": "Keep more than the runtime's argument limit worth of frames inside one history window, prepare an older time, then sync forward by exactly one window with densely spaced prior frames. A single eviction batch can exceed the argument limit for push(...records). The store has already received the batch and the frames have already been shed, while the prepared range and memory floor still describe the old state.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Preparing NaN can make all subsequent history checks fail.",
+   "where": "src/engine/history/paging.ts:207 (prepare)",
+   "severity": "low",
+   "scenario": "Pass an invalid timestamp such as Number('invalid') to prepare with a store that returns all records. The load installs a NaN lower bound. An ordinary seek past memory then accepts the batch because NaN is never greater than the requested time, and sets the transport floor to NaN. Subsequent reach checks fail even for frames still in memory, and paging cannot advance the floor.",
+   "size": "line",
+   "cause": "unvalidated preparation time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.history.unpage",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D18",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A historical motion read can keep a backdated set made after its frame",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Start a tween at voice time 0 and probe a frame at voice time 60. In a later frame, set its subject at voice times -50 and 80, then probe so both changes commit. Project the frame at 60. The set at 80 triggers a rebuild, but the set at -50 is the first stretch and survives unconditionally. The projection should show the original tween.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional reuse of the earliest stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A historical motion read silently skips pending backdated changes",
+   "where": "src/engine/history/then.ts:44 (sampleThen)",
+   "severity": "medium",
+   "scenario": "A tween already has a retarget stretch starting at voice time 200. Queue a set at voice time 100 and keep it pending by syncing without probing that subject. After advancing another frame, project the intervening frame at voice time 300. The historical sampler starts from the 200 stretch and skips the pending set, while a probe at that frame would have inserted the set and rebuilt the retarget from it.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "historical sampler omits the chain rebuild used by the live sampler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D16",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An in-flight prepare can restore records from a discarded future",
+   "where": "src/engine/history/paging.ts:204 (prepare)",
+   "severity": "medium",
+   "scenario": "Start a delayed store load for old history, then seek back within memory and make a host call that cuts the old future. The store and the presently installed prepared buffer are cut, but the unresolved load can still publish its snapshot from before the cut. An older seek can then import discarded frames or records.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "pending loads are outside history cut bookkeeping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D17",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Paging control history loses the control version shown by an archived frame.",
+   "where": "src/engine/history/paging.ts:101 (pageOut)",
+   "severity": "medium",
+   "scenario": "Change a handle's weight before a frame's first probe, probe, then change the weight again in that same frame. Advance until both controls entries page in one batch and the frame is archived. Project its exact mix time after prepare. Paging retained only the late controls entry, which the strict cut excludes, so the projection uses older controls instead of the early entry the probe saw.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/history/unpage.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "per-frame deduplication drops the early controls version",
+   "confidence": "sure",
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 6
+  },
+  {
+   "id": "D33",
+   "claim": "Restoring kept values can consume an in-memory store's saved copy",
+   "where": "src/engine/history/pack.ts:82 (unpackHeld)",
+   "severity": "medium",
+   "scenario": "An in-memory history store retains paged records and returns the same objects from load. Revive a voice whose subject used `setting.keep`, then probe so its owner calls keep → the restore points `unkept` at the saved array and keep shifts the saved entry out. A later restoration from the same packed record has lost the kept value.",
+   "size": "function",
+   "cause": "restored kept values and their queue alias the packed data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D9",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A backdated future motion change can become the starting state of an earlier projection",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Probe a stationary glide starting at 0, then in a later frame schedule two sets for the same subject at voice times -10 and 20 and probe past both. The retained stretches are the new set at -10, the original stretch at 0, and the new set at 20. Project the earlier frame within the history window → the set at 20 triggers reconstruction, which takes the future set at -10 as its base and drops the original stretch because it has no change. The earlier frame reads the future position instead of 0.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "first by effective time is assumed to be the run's original stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Packing a subject's leaving drops the band transitions needed before it left",
+   "where": "src/engine/history/pack.ts:35 (packHeld)",
+   "severity": "medium",
+   "scenario": "A discrete channel's band turns on at one weight, then the weight falls into the hysteresis interval and the subject later leaves. Let the leaving page out with no intervening band change that would page its band log. Prepare and project a frame in that interval → the store has the leaving's final bands but no history of its marks, so a stateless subject is recalled with fresh bands and can drop the channel that stayed on live.",
+   "size": "function",
+   "cause": "packed records omit the remaining band log",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Historical motion projection can cache initial runs for every requested ID.",
+   "where": "src/engine/history/then.ts:25 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Project a historical frame of a general motion voice over a succession of string IDs that are only inspected in projections. Each ID without a live run is inserted into that live patch's fresh-run cache, whose primitive entries are strong references. Dropping the projection does not free any of them, and the host has no live subjects for those IDs to drop as part of its normal lifetime management.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "read-only sampling uses the live first-run cache",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Historical motion sampling drops untimed changes already made by the cut.",
+   "where": "src/engine/history/then.ts:36 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Set a motion subject to 10 without a timestamp before its first probe, then project a historical frame after that call while the subject is still unprobed live. The change is already in the run but is waiting for its first sample to stamp it. A live first probe applies it at that sample's voice time. Historical sampling instead breaks on its missing timestamp, or filters it out if a later change is also pending, and returns the initial value.",
+   "size": "function",
+   "cause": "historical replay only applies explicitly timed changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A state serializer that returns undefined loses its state on restore.",
+   "where": "src/engine/history/pack.ts:69 (unpackHeld)",
+   "severity": "medium",
+   "scenario": "A patch uses undefined as its packed representation of a default state, and its unpack hook turns that representation back into the default state object. When a paged snapshot is restored, unpackHeld treats the representation as absent state and bypasses the hook. The next step receives undefined in place of the restored object.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "absent state and packed undefined share a representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Paging several lives of one subject in the same frame overwrites the earlier lives with the later one",
+   "where": "src/engine/history/paging.ts:138 (pageOut)",
+   "severity": "medium",
+   "scenario": "Probe a subject on a stateful voice, then drop and re-probe it more than once before the next sync. The separate left records carry different life orders in their payloads but share the same mix, stream, voice, subject and sequence. A store following the documented one-record-per-key-and-frame contract, including test/store.ts, keeps just the last departure. After the earlier departing life ages out, a projection to a preceding frame can no longer recover its held state or assign its paged snapshots to that life.",
+   "fix": [
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts",
+    "test/store.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "life order excluded from storage identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Restoring motion read markers loses subjects that share the first retained frame",
+   "where": "src/engine/history/unpage.ts:316 (unpageVoice)",
+   "severity": "medium",
+   "scenario": "With a zero-length in-memory history window and a store, probe more than 64 subjects of one staggered motion voice in its current frame, which is also the oldest retained frame. At its 64-entry pruning threshold, metLeft pages the earlier subjects and appends the next subject with the same sequence. Prepare and seek to the preceding frame. Unpage drops the paged subjects because their sequence equals the first retained sequence, so seek does not put them back into the voice's unread set.",
+   "size": "function",
+   "cause": "sequence-only merge for subject-specific markers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Subject keys for collected objects stay in memory for the whole life of a mix",
+   "where": "src/engine/history/paging.ts:82 (Keys)",
+   "severity": "medium",
+   "scenario": "Use keyOf to give each transient scene object its own ID, probe and drop it, and let it be collected. Even if the host bounds the history store, every collected ID stays in Keys.collected until that exact key is reused, which never happens with unique session IDs. Memory grows with the total number of objects seen.",
+   "fix": [
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "permanent tombstones for collected subject keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A rebased clock loses one half of its hold when both halves are paged",
+   "where": "src/engine/history/paging.ts:242 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Rebase a running taped mix, then sync and keep playing until both clocks introduced by Pace.hold leave memory. The stop and resume clocks share one sequence and the same storage key. A conforming store retains only the last write, so preparing old history cannot reconstruct the hold, and the restored pace extrapolates the preceding rate through it.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/types/history.ts"
+   ],
+   "size": "function",
+   "cause": "two pace segments written to one frame key",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Announced marks kept for recent frames never expire once announcements stop",
+   "where": "src/engine/history/paging.ts:212 (pageTransport)",
+   "severity": "low",
+   "scenario": "Announce a burst of backdated marks with the same name and score across recent frames. Paging retains many of them as endpoints for the frames that knew different prefixes of the burst. Let all those frames age out without announcing anything else. The paged marks are never reconsidered, so the transport retains the burst indefinitely even though only the surviving query endpoints are needed.",
+   "size": "function",
+   "cause": "endpoint pruning triggered only by newly paged marks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/history/paging.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Restoring a paged mark shares the store's archived timestamp, so a later seek mutates the stored copy",
+   "where": "src/engine/history/unpage.ts:182 (unpageTransport)",
+   "severity": "medium",
+   "scenario": "Use an in-memory store that returns its saved record objects. Announce a mark for a future host time, play past it until it pages, then prepare and seek back to after the announcement but before the mark's original time. unpageTransport installs the store's Announced object directly. backTo clears its frozen mix time to allow live retiming, also clearing it in the archive. Because the announcement's frame survives store.cut, a later restore can read the archived mark through a different clock instead of using its saved time.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "line",
+   "cause": "live announcements alias store payloads",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A numbered history request that was never prepared throws the wrong error type",
+   "where": "src/engine/history/unpage.ts:110 (preparedFrame)",
+   "severity": "low",
+   "scenario": "Save an ordinary frame number, advance until it pages, then call project with that frame without preparing it. A caller using the documented HistoryMiss exception to detect when to prepare receives a plain Error and its retry handler is skipped. A time-based project of the same frame throws HistoryMiss.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "numbered misses bypass the typed history error",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An older preparation that cannot cover the request is still picked and blocks a later preparation that could serve the paged read",
+   "where": "src/engine/history/unpage.ts:72 (covering)",
+   "severity": "medium",
+   "scenario": "A bounded store has discarded a completed described voice but retains frames from before and after it ended, and the host still holds its handle. Prepare a retained frame before the voice ended, then prepare and project a later paged frame after it ended. prepare keeps the older load, and covering checks missing voices from that load's start. The later projection throws HistoryMiss for a voice that was already gone at the requested frame. Repeating prepare for the later time keeps the same cache and repeats the failure.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "function",
+   "cause": "missing-voice validation uses the load boundary instead of the read boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A failed unpack consumes the preparation and leaves history partially restored",
+   "where": "src/engine/history/unpage.ts:28 (restore)",
+   "severity": "medium",
+   "scenario": "Give a stateful patch an unpack callback that throws once and then succeeds. Prepare an archived time and project it. Restoration clears the prepared records and installs transport frames and earlier mix records before invoking unpack. When unpack throws, those changes remain, the floor stays in its old position, and immediately retrying the same project throws HistoryMiss instead of retrying the prepared restore.",
+   "size": "design",
+   "cause": "restore mutates live history and consumes the load before fallible callbacks finish",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A seek silently cancels a pending preparation of older history that the seek does not discard",
+   "where": "src/engine/history/paging.ts:263 (prepare)",
+   "severity": "medium",
+   "scenario": "Start a delayed store load for an archived time, then seek back to a more recent frame still in memory. That cut clears the pending loads. Let the load resolve and await prepare, then seek to the older time. Prepare reports success without installing any records, so the second seek throws HistoryMiss even though the cut kept the target and its records.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "invalidated load resolves as if it installed coverage",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Restoring a collected object subject creates state for a primitive subject",
+   "where": "src/engine/history/paging.ts:83 (Keys.subject)",
+   "severity": "medium",
+   "scenario": "Page a stateful object subject keyed by its string ID, release the object and let it be collected, then prepare and seek to a frame that held it. The dead WeakRef and the deleted registry entry both make the lookup return the string ID as a subject. Subject restore and voice revival install history under that string even though the object subject can never be probed again.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "dead object keys are indistinguishable from primitive subjects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D34",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A store load can omit the exact paused frame requested",
+   "where": "src/engine/history/paging.ts:228 (prepare)",
+   "severity": "medium",
+   "scenario": "Record two frames at mix time 100 during a short pause, resume before either expires by host age, and let both page out. A store implementing the documented load contract returns the latest frame at or before 100 and every frame after 100. After prepare(100), project({ frame: earlierSeq }) still fails because the exact earlier frame was omitted. Its associated controls and input baselines can likewise be omitted by a load at the same time.",
+   "fix": [
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "the store query is keyed by time while restore can address an earlier sequence at that time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D37",
+    "sightings": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A later tween change makes past projections recompute an already-recorded duration",
+   "where": "src/engine/history/then.ts:19 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use the supported per-subject tween duration callback with a duration that can change between retargets. Commit a retarget at elapsed 20 with a 200 ms duration and probe at elapsed 70. Change the callback's answer to 400 ms, commit a second retarget at elapsed 100, then project the frame at 70. Filtering out the second retarget also rebuilds the first from scratch, asks the callback again, and uses 400 ms for the stretch that originally took 200 ms.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "rebuilding surviving stretches resamples their release-time configuration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D40",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Paging two departures of one subject in the same frame loses the original life",
+   "where": "src/engine/history/paging.ts:91 (pageOut)",
+   "severity": "medium",
+   "scenario": "Probe a subject with a stateful patch, drop it, probe it again to create a fresh state, and drop it again without a sync. In memory a projection to before the drops uses the first departure's state. When both departures expire, leave-expiry pages them separately under the same mix, voice, subject and seq. A conforming store keeps only the second payload, so a prepared projection to before the drops starts from the wrong life.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/seek/leavings.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "one store key is used for distinct same-frame departure events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D41",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A seek during an async prepare makes it resolve without preparing the requested time",
+   "where": "src/engine/history/paging.ts:229 (prepare)",
+   "severity": "medium",
+   "scenario": "Start prepare for an archived time using an asynchronous store, then seek back to a newer time still in memory before the load resolves. The seek invalidates pending loads when it cuts the store. The pending prepare then resolves normally without installing any records, so the caller can immediately get HistoryMiss when projecting the time it just awaited. A retry against the new branch or an explicit rejection would let the caller distinguish the cancellation from success.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "an invalidated pending load exits through the success path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D42",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A valid keyOf callback cannot page boolean subjects",
+   "where": "src/engine/history/paging.ts:68 (Keys.key)",
+   "severity": "low",
+   "scenario": "Use a stored mix with boolean subjects and provide `keyOf: flag => flag ? 'enabled' : 'disabled'`. Both the subject type and the callback type are accepted, but recording a subject throws the error asking for `keyOf` without calling the supplied callback.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "the subject type and the paging key contract allow different domains",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D46",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A historical motion read shows a sleeping change in frames before the change woke",
+   "where": "src/engine/history/then.ts:16 (sampleThen)",
+   "severity": "medium",
+   "scenario": "While a history-enabled mix is held at rate 0, sync an already-settled motion, check that the mix is inert before probing that frame, and call an untimed motion set. That frame's live probe still shows the old value. Sync again while still held to wake the change, and probe it to commit the new value. Projecting the earlier numbered frame then shows the new value because the segment's change still has the earlier frame's early stamp, and its retimed voice time is the same under the hold.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "the motion change has a creation stamp but loses its distinct wake frame",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D49",
+    "sightings": [
+     7
+    ]
+   }
   }
  ],
- "lines": 555
+ "lines": 555,
+ "reviewAt": "8e477397f6551ba6324b6fc5af8dd14fa76eeaf1",
+ "fixMoves": [
+  {
+   "run": 139,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "6ce04b95ce4cb7ded9dd153fdde2a8098b9d2a9d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "6ce04b95ce4cb7ded9dd153fdde2a8098b9d2a9d",
+   "to": "6ce04b95ce4cb7ded9dd153fdde2a8098b9d2a9d",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "6ce04b95ce4cb7ded9dd153fdde2a8098b9d2a9d",
+   "to": "8e477397f6551ba6324b6fc5af8dd14fa76eeaf1",
+   "changed": true
+  }
+ ]
 }
