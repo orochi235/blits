@@ -249,3 +249,24 @@ it('retains the force used before seeking into a frame that took several steps',
   sim.mix.seek(1016);
   expect(vx()).toBeCloseTo(1.6, 5);
 });
+
+it('restores each recorded frame’s fixed steps under maxDt', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    stepMs: 16,
+    maxDt: 96,
+    history: { ms: 10_000, every: 250, tape },
+  });
+  try {
+    const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    const poses = new Map<number, number[]>();
+    for (let t = 0; t <= 240; t += 16) {
+      sim.sync(t);
+      poses.set(t, [...sim.mix.probe(ball).position]);
+    }
+    sim.mix.seek(192);
+    expect(sim.mix.probe(ball).position).toEqual(poses.get(192));
+  } finally {
+    sim.close();
+  }
+});

@@ -396,3 +396,52 @@ it('leaves a current-frame motion read uninitialized until the first probe', () 
   expect(h.read(a)?.value).toBe(1);
   expect(initializations).toBe(1);
 });
+
+it('shares a private keep entry across a function read’s callbacks', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const owner = {};
+  const init = () => ({ n: 0 });
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_t, _s, setting) => ({
+        x: ++setting.keep(owner, init).n,
+      }),
+      {
+        writes: ['x'],
+        velocity: (_t, _s, setting) => ({ x: setting.keep(owner, init).n }),
+      },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  expect(h.read(a)).toEqual({ value: 2, velocity: 2 });
+  expect(h.read(a)).toEqual({ value: 2, velocity: 2 });
+  m.sync(16);
+  expect(m.probe(a).x).toBe(2);
+});
+
+it('reads only sampled subjects of a sharing function patch without an explicit time', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const h = m.cue({ patch: ramp(1000), tags: ['ramp'] });
+  m.sync(0);
+  expect(h.read(a)).toBeUndefined();
+  m.probe(a);
+  expect(h.read(a)).toEqual({ value: 0, velocity: 100 });
+  expect(m.velocity(a, { tag: 'ramp' })).toBe(100);
+  expect(h.read(b)).toBeUndefined();
+});
+
+it('excludes motion before the first probe from public velocity while preserving replacements', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  m.sync(0);
+  m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+  expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+  const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+  m.probe(a);
+  expect(next.read(a, 0)?.velocity).toBe(400);
+});

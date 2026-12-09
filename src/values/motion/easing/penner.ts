@@ -1089,6 +1089,40 @@ for (const ease of Object.values(data)) {
  */
 export const penner = Object.freeze(data);
 
+/** The right slope of each reference function at 0. */
+export const pennerStarts = Object.freeze({
+  easeInQuad: 0,
+  easeOutQuad: 2,
+  easeInOutQuad: 0,
+  easeInCubic: 0,
+  easeOutCubic: 3,
+  easeInOutCubic: 0,
+  easeInQuart: 0,
+  easeOutQuart: 4,
+  easeInOutQuart: 0,
+  easeInQuint: 0,
+  easeOutQuint: 5,
+  easeInOutQuint: 0,
+  easeInSine: 0,
+  easeOutSine: 1.5707963267948966,
+  easeInOutSine: 0,
+  easeInExpo: Infinity,
+  easeOutExpo: 6.931471805599453,
+  easeInOutExpo: Infinity,
+  easeInCirc: 0,
+  easeOutCirc: Infinity,
+  easeInOutCirc: 0,
+  easeInBack: 0,
+  easeOutBack: 4.70158,
+  easeInOutBack: 0,
+  easeInElastic: -Infinity,
+  easeOutElastic: 6.931471805599453,
+  easeInOutElastic: Infinity,
+  easeInBounce: 0.6875,
+  easeOutBounce: 0,
+  easeInOutBounce: 0.6875,
+} satisfies Record<PennerName, number>);
+
 /**
  * The name of one of Penner's easing curves, which {@link curve | `curve`} takes as a string.
  *

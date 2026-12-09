@@ -12,6 +12,8 @@ import type { Subject } from '../../subject/subject.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
 import { archiveRuns } from '../gone/revive.js';
+import { slotOf } from '../records/chain.js';
+import { probedSlot } from '../records/everyone.js';
 import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
 import { StraySubjects } from './stray-subjects.js';
@@ -315,6 +317,7 @@ export function cuedById<I, O>(mix: Mixer<I, O>, id: number): Voice<I, O> | unde
 export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
   const held = voice.subjects.get(subject);
   if (held === undefined) {
+    if (voice.sharing && probedSlot(voice, slotOf(mix, subject))) return timeIn(mix, voice, 0);
     const delay = mix.unheld?.(voice, subject);
     return delay === undefined ? Number.NaN : timeIn(mix, voice, delay);
   }

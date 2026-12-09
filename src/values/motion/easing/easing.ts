@@ -2,7 +2,7 @@ import { clampWeight } from '../../../engine/time/clock.js';
 import { refuse } from '../../../refuse.js';
 import { shared } from '../../../shared.js';
 import type { Easing, LinearPoint } from '../../../types.js';
-import { type PennerName, penner } from './penner.js';
+import { type PennerName, penner, pennerStarts } from './penner.js';
 
 /**
  * The function an easing stands for, a curve on 0..1.
@@ -15,6 +15,9 @@ const linear: Curve = (u) => u;
 
 /** Width of a curve's numbers: a kind, then what the kind needs, padded with 0. */
 export const CURVE_WIDTH = 5;
+
+const starts = shared<Curve, number>('curve-start@1');
+starts.set(linear, 1);
 
 const packed = shared<Curve, number[]>('curve-pack@1');
 
@@ -50,7 +53,7 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
   const x = (t: number) => ((ax * t + bx) * t + cx) * t;
   const dx = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
   const y = (t: number) => ((ay * t + by) * t + cy) * t;
-  return pack(
+  const made = pack(
     (u) => {
       if (u <= 0) return 0;
       if (u >= 1) return 1;
@@ -82,6 +85,8 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
     x2,
     y2,
   );
+  starts.set(made, bezierStart(x1, y1, x2, y2));
+  return made;
 }
 
 pack(linear, 0);
@@ -118,10 +123,6 @@ export function lastStepOf(c: Curve | undefined): number {
   const n = data[1] as number;
   return (n + (data[3] as number) - (data[2] as number)) / n;
 }
-
-/** Each built curve's slope at 0, where its definition gives one: an infinity for a jump. */
-const starts = shared<Curve, number>('curve-start@1');
-starts.set(linear, 1);
 
 /** A bezier's slope at u = 0: dy/dx as t leaves 0, by the first control point that moves x. */
 function bezierStart(x1: number, y1: number, x2: number, y2: number): number {
@@ -257,7 +258,12 @@ export function curve(easing: Easing): Curve {
   if (typeof easing === 'function') return easing;
   if (typeof easing === 'string') {
     if (Object.hasOwn(named, easing)) return named[easing as keyof typeof named];
-    if (Object.hasOwn(penner, easing)) return curve(penner[easing as PennerName]);
+    if (Object.hasOwn(penner, easing)) {
+      const name = easing as PennerName;
+      const made = curve(penner[name]);
+      starts.set(made, pennerStarts[name]);
+      return made;
+    }
     throw new Error(`blits: no easing named ${easing}`);
   }
   const held = built.get(easing);
@@ -269,7 +275,6 @@ export function curve(easing: Easing): Curve {
     if (!(x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && Number.isFinite(y1) && Number.isFinite(y2)))
       refuse('curve', 'bezier', 'x1 and x2 from 0 to 1 and finite y1 and y2', easing.bezier);
     made = bezier(...easing.bezier);
-    starts.set(made, bezierStart(...easing.bezier));
   } else if (easing.linear !== undefined) {
     made = linearCurve(easing.linear);
   } else {

@@ -2,7 +2,7 @@
 
 Holds a [Rapier](https://rapier.rs) rigid-body world in a [blits](https://github.com/orochi235/blits)
 mix. Voices push bodies around, each body's simulated pose is a voice that blends with authored
-motion, and a seek, a loop or a debugger's scrub replays the world exactly. 2D and 3D share one API;
+motion, and a seek, a loop or a debugger's scrub replays the world with the same control inputs. 2D and 3D share one API;
 the Rapier module you pass decides which.
 
 ```
@@ -114,7 +114,7 @@ set it; the world takes one Rapier step per interval of mix time, so it runs at 
 whatever the frame rate or the mix's `rate`. Each frame reads every body's controls once, and the
 steps that frame takes all push by what it read, so a force that changes faster than the frame
 rate is sampled at it. A long frame, such as the first after a tab was hidden, catches up every
-step it owes, unless the mix's `maxDt` caps how far a frame steps: two seconds take 120 steps
+step it owes, unless the mix's `maxDt` caps how far one played frame steps: two seconds take 120 steps
 without it and 6 under `maxDt: 100`, the rest dropped rather than owed. Call `mix.rebase()` when a
 tab comes back to leave the hidden time out instead. Reduced motion (the mix's `reduce`) snaps authored fades, but
 the world keeps its rate: it takes the same steps it would at full motion. Pass `history` and a `tape` to
@@ -142,8 +142,9 @@ t.sync(now);
 sim.step();
 ```
 
-Replay matches the first pass exactly on one machine. To match across machines, pass Rapier's
-deterministic build.
+Replay matches the first pass on one machine when the controls receive the same inputs. A control
+patch reading live host inputs can produce a different force or goal during replay. To match across
+machines with the same inputs, pass Rapier's deterministic build.
 
 ## Not handled
 

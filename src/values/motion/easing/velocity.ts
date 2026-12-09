@@ -1,7 +1,10 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
+import { clone, isolateShared } from '../../../engine/mix/debug/clone.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { passAt, phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
+import { slotOf } from '../../../engine/voice/records/chain.js';
+import { weightAt } from '../../../engine/voice/records/everyone.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
@@ -125,14 +128,13 @@ function fnRead<I, O>(
     dt: 0,
     elapsed: source,
     pass: passAt(elapsed, duration, voice.passes),
-    weight: held?.weight ?? 0,
+    weight: held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0),
     state: held?.state,
     host: voice.setting.host,
     keep: <K>(owner: object, init: () => K): K => {
       const kept = held === undefined ? voice.ownKept : held.kept;
-      if (kept?.has(owner)) return kept.get(owner) as K;
       if (local?.has(owner)) return local.get(owner) as K;
-      const value = init();
+      const value = kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init();
       local ??= new Map();
       local.set(owner, value);
       return value;
@@ -181,7 +183,7 @@ export function velocityUnder<I, O>(
     if (!lends(mix, v, subject, tag)) continue;
     const fade = v.parts?.get(subject);
     if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
-    const read = readOf(mix, v, subject, channel, undefined, true);
+    const read = readOf(mix, v, subject, channel, undefined, Number.isFinite(below));
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';

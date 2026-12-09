@@ -9,6 +9,7 @@ import {
   sourcePhase,
 } from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
+import { warnOnce } from '../../warn.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
 import { moved } from '../lanes/keys/moved.js';
 import type { Sample } from '../lanes/pull/trail.js';
@@ -420,12 +421,31 @@ export function tick<I, O>(
   const frameDt = setting.dt;
   const frameElapsed = setting.elapsed;
   const framePass = setting.pass;
-  let n = held.ticks;
   const due = dueBy(held, tick, to);
-  const cap = this.opts.maxDt;
-  if (cap !== undefined) {
-    const most = Math.floor(cap / tick);
-    if (due - n > most) n = due - most;
+  const most = Math.floor((this.opts.maxDt ?? Number.POSITIVE_INFINITY) / tick);
+  const frames = this.transport.frames;
+  // A read of the sought frame reconstructs its recorded steps. Once play moves on, the next
+  // probe is a new frame and takes only the steps its own cap allows.
+  const restore =
+    now === this.sentTo &&
+    due - held.ticks > most &&
+    Number.isNaN(held.probed) &&
+    this.resent?.has(held) === true;
+  let uncappedTo = held.ticks;
+  let ends: number[] | undefined;
+  if (restore) {
+    ends = [];
+    const first = frames.first;
+    if (first === undefined || first.at > held.stepped) {
+      warnOnce(this, 'history lost frame times needed to restore fixed steps with maxDt');
+      uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
+    }
+    if (uncappedTo > held.ticks) ends.push(uncappedTo);
+    for (const frame of frames.all()) {
+      if (frame.at >= to) break;
+      const end = dueBy(held, tick, frame.at);
+      if (end > (ends[ends.length - 1] ?? uncappedTo)) ends.push(end);
+    }
   }
   const patch = voice.patch;
   const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
@@ -439,15 +459,21 @@ export function tick<I, O>(
   const logs = this.opts.history !== undefined && !this.projecting;
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
-    for (n++; n <= due; n++) {
-      const at = held.since + n * tick;
-      setting.timestamp = at;
-      setting.defer(at, held.delay);
-      if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-      const before = this.sent.length;
-      step.call(patch, held.state as never, tick, subject, setting as never);
-      held.ticks = n;
-      if (logs && this.sent.length !== before) logSend(this, voice, subject, held, n);
+    let from = held.ticks;
+    for (let frame = 0; frame <= (ends?.length ?? 0); frame++) {
+      const end = ends?.[frame] ?? due;
+      const first = end <= uncappedTo ? from : Math.max(from, end - most);
+      for (let n = first + 1; n <= end; n++) {
+        const at = held.since + n * tick;
+        setting.timestamp = at;
+        setting.defer(at, held.delay);
+        if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+        const before = this.sent.length;
+        step.call(patch, held.state as never, tick, subject, setting as never);
+        held.ticks = n;
+        if (logs && this.sent.length !== before) logSend(this, voice, subject, held, n);
+      }
+      from = end;
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
   } finally {

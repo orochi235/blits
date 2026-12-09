@@ -4,6 +4,7 @@ import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Mix, MixOptions } from '../../../../src/types.js';
 import { curve } from '../../../../src/values/motion/easing/easing.js';
 import {
+  childSpeed,
   ownTime,
   remapFor,
   remapLength,
@@ -276,4 +277,9 @@ it('places the final owner time at the first point of an ending plateau', () => 
   expect(
     m.marks(0, 2000).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
   ).toBe(500);
+});
+
+it('gives a stepped owner no child speed at or beside a jump', () => {
+  const r = remapFor({ window: [0, 1000], curve: { steps: 2 } }, 1000, false);
+  for (const t of [499.95, 500, 500.05]) expect(childSpeed(r, t)).toBe(0);
 });

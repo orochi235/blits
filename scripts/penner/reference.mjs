@@ -70,3 +70,37 @@ export const penner = {
   easeInOutBounce: (t) =>
     t < 0.5 ? (1 - outBounce(1 - 2 * t)) / 2 : (1 + outBounce(2 * t - 1)) / 2,
 };
+
+// Right derivatives at zero. A vertical tangent or an immediate jump is infinite.
+export const starts = {
+  easeInQuad: 0,
+  easeOutQuad: 2,
+  easeInOutQuad: 0,
+  easeInCubic: 0,
+  easeOutCubic: 3,
+  easeInOutCubic: 0,
+  easeInQuart: 0,
+  easeOutQuart: 4,
+  easeInOutQuart: 0,
+  easeInQuint: 0,
+  easeOutQuint: 5,
+  easeInOutQuint: 0,
+  easeInSine: 0,
+  easeOutSine: Math.PI / 2,
+  easeInOutSine: 0,
+  easeInExpo: Infinity,
+  easeOutExpo: 10 * Math.LN2,
+  easeInOutExpo: Infinity,
+  easeInCirc: 0,
+  easeOutCirc: Infinity,
+  easeInOutCirc: 0,
+  easeInBack: 0,
+  easeOutBack: C1 + 3,
+  easeInOutBack: 0,
+  easeInElastic: -Infinity,
+  easeOutElastic: 10 * Math.LN2,
+  easeInOutElastic: Infinity,
+  easeInBounce: 0.6875,
+  easeOutBounce: 0,
+  easeInOutBounce: 0.6875,
+};

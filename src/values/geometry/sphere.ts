@@ -1,5 +1,5 @@
 import type { Curve } from '../motion/easing/easing.js';
-import { COAST, closed, DRIFT, landsAfter } from '../motion/laws/closed.js';
+import { COAST, closed, DRIFT, landsAfter, velocityFor } from '../motion/laws/closed.js';
 import type { Placed, SettleMeasure } from '../motion/laws/spaces.js';
 
 const BASE = new Float64Array(4);
@@ -153,10 +153,14 @@ function place(
   free: boolean,
 ): void {
   // Its start on the sphere, and its velocity along it.
-  let qx = x0[x] as number;
-  let qy = x0[x + 1] as number;
-  let qz = x0[x + 2] as number;
-  let qw = x0[x + 3] as number;
+  const ax = x0[x] as number;
+  const ay = x0[x + 1] as number;
+  const az = x0[x + 2] as number;
+  const aw = x0[x + 3] as number;
+  let qx = ax;
+  let qy = ay;
+  let qz = az;
+  let qw = aw;
   const qn = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1;
   qx /= qn;
   qy /= qn;
@@ -182,8 +186,8 @@ function place(
     let gz = to[g + 2] as number;
     let gw = to[g + 3] as number;
     const gn = Math.sqrt(gx * gx + gy * gy + gz * gz + gw * gw) || 1;
-    const dot = gx * qx + gy * qy + gz * qz + gw * qw;
-    const side = gn * sphereSide(qx, qy, qz, qw, gx, gy, gz, gw, dot);
+    const dot = ax * gx + ay * gy + az * gz + aw * gw;
+    const side = gn * sphereSide(ax, ay, az, aw, gx, gy, gz, gw, dot);
     gx /= side;
     gy /= side;
     gz /= side;
@@ -227,9 +231,10 @@ function placeSphere(
   const form = law[0];
   place(x0, x, v0, v, to, g, form === COAST || form === DRIFT);
   for (let i = 0; i < 4; i++) out[o + i] = BASE[i] as number;
+  const rate = form === DRIFT ? velocityFor(law, Array.from(W0)) : W0;
   for (let i = 0; i < 3; i++) {
     const y = Y0[i] as number;
-    const w = W0[i] as number;
+    const w = rate[i] as number;
     out[o + 4 + i] = y;
     out[o + 7 + i] = w;
     out[o + 10 + i] = form === COAST ? y + w * (law[2] as number) : form === DRIFT ? y : 0;
