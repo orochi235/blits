@@ -51,7 +51,8 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
   /**
    * Puts `subject` at `value` from voice time `at`, which defaults as {@link Moving.push | `push`}'s
    * does. A spring keeps its velocity and heads for its target. A glide keeps its velocity and
-   * coasts on. A tween starts a new full stretch to its target, taking its velocity from that
+   * coasts on; set past an edge of its bounds, it is released from them on that axis and coasts as
+   * an unbounded glide, with no spring back, until the next {@link Moving.push | `push`}. A tween starts a new full stretch to its target, taking its velocity from that
    * stretch's easing curve.
    */
   set(subject: I, value: V, at?: number): void;
