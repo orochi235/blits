@@ -96,7 +96,7 @@ export interface MotionOptions<I, V extends Value> {
  */
 export interface SpringOptions<I, V extends Value> extends MotionOptions<I, V> {
   to: PerSubject<I, V>;
-  /** Where each subject starts. Default: `to`, at rest. */
+  /** Where each subject starts. Default `to`, moving at `velocity`, so at rest only without one. */
   from?: PerSubject<I, V>;
   /**
    * How hard the spring pulls toward its target, per second squared. Default 170. At 0 nothing
