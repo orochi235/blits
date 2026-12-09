@@ -281,9 +281,10 @@ it('retains stray writes from both sides of a thrown phase', () => {
 });
 
 it('reports data the default state clone cannot copy', () => {
+  const helper = () => 1;
   const p = patch<Part, Pose, { helper(): number }>(0, () => ({ x: 1 }), {
     writes: ['x'],
-    state: () => ({ helper: () => 1 }),
+    state: () => ({ helper }),
   });
   expect(checkPatch(p, { subject })).toEqual([expect.stringMatching(/^default clone\(\) threw:/)]);
 });
