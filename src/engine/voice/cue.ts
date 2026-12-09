@@ -56,7 +56,7 @@ export function cue<I, O>(
   given: VoiceSpec<I, O>,
   setup?: { fitting?: Fitting; blend?: NonNullable<Voice<I, O>['blend']> },
 ): VoiceHandle<I, O> {
-  const spec = checkCue(mix, { ...given });
+  const spec = checkCue(mix, { ...given }, setup?.blend !== undefined);
   const patch = spec.patch;
   const anchor = spec.anchor;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
@@ -133,9 +133,13 @@ export function cue<I, O>(
  * Refuses a spec for what it decides by itself, before its owner or placement are looked at, and
  * gives it with its role set. A cue made of several voices asks it of each before it cues any.
  */
-export function checkCue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): VoiceSpec<I, O> {
+export function checkCue<I, O>(
+  mix: Mixer<I, O>,
+  given: VoiceSpec<I, O>,
+  blend = false,
+): VoiceSpec<I, O> {
   mix.checkEngine(given.patch);
-  const spec = roleOf(mix, given);
+  const spec = blend ? given : roleOf(mix, given);
   checkPatch(mix, spec);
   if (spec.subjects !== undefined && spec.target !== undefined)
     throw new Error('blits: a voice takes target or subjects, not both');
