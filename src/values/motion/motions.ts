@@ -494,13 +494,32 @@ export class Motions<I> {
     return this.known(subject) !== undefined;
   }
 
-  /**
-   * Told, with `watchId`, whenever a subject's stretch or what is pending for it changes, so a mix
-   * keeping a copy of it knows to read it again. Set by the mix, cleared when its voice retires. An
-   * owner and an id, where a callback cost a closure and its context per patch.
-   */
-  watcher: Watcher | null = null;
-  watchId = -1;
+  /** Lane representations on each mix, held weakly because the patch can outlive them. */
+  private watchers: WeakRef<Watcher<I>>[] | null = null;
+
+  watchLanes(watcher: Watcher<I>): void {
+    this.unwatchLanes(watcher);
+    this.watchers ??= [];
+    this.watchers.push(new WeakRef(watcher));
+  }
+
+  unwatchLanes(watcher: Watcher<I>): void {
+    const watching = this.watchers;
+    if (watching === null) return;
+    for (let i = watching.length - 1; i >= 0; i--) {
+      const current = watching[i]?.deref();
+      if (current === undefined || current === watcher) watching.splice(i, 1);
+    }
+    if (watching.length === 0) this.watchers = null;
+  }
+
+  private notifyLanes(s: number): void {
+    const watching = this.watchers;
+    if (watching === null) return;
+    for (const ref of watching) ref.deref()?.stretchChanged(this, s);
+    for (let i = watching.length - 1; i >= 0; i--)
+      if (watching[i]?.deref() === undefined) watching.splice(i, 1);
+  }
 
   /** What `watch` set; called only here and in `change`, and with a number given up, in `forget`. */
   listener: ((slot: number) => void) | null = null;
@@ -766,7 +785,7 @@ export class Motions<I> {
   }
 
   flag(s: number, bit: number, on: boolean): void {
-    this.watcher?.stretchChanged(this.watchId, s);
+    this.notifyLanes(s);
     this.listener?.(s);
     const i = this.base(s) + RunField.FLAGS;
     const flags = this.runs[i] as number;
@@ -855,7 +874,7 @@ export class Motions<I> {
   write(s: number, seg: Segment): void {
     const n = this.n;
     const b = this.base(s);
-    this.watcher?.stretchChanged(this.watchId, s);
+    this.notifyLanes(s);
     this.listener?.(s);
     if (seg.change !== undefined || this.causes !== null) {
       this.causes ??= [];

@@ -585,7 +585,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   for (const motion of mix.straySubjects.keys())
     if (!mix.playing.has(motion)) clearStrays(mix, motion);
   for (const motion of motions) {
-    if (oldLanes !== null && motion.watcher === oldLanes) motion.watcher = null;
+    if (oldLanes !== null) motion.unwatchLanes(oldLanes);
     motion.rewind(seq);
   }
   // A change made in a sleep and taken back here is the tape's to make again, not the wake's.

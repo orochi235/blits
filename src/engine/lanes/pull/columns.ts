@@ -26,8 +26,13 @@ export function pullRun<I, O>(
   const at = lanes.host.clock.frame;
   const ready = lanes.filled(version) ? Begin.READY : lanes.begin(now, version);
   if (ready !== Begin.READY || at !== lanes.host.clock.frame) return from;
-  if (!lanes.whole && lanes.offBounds.length > 0 && lanes.boundsAt !== lanes.host.clock.frame)
-    markBounds(lanes);
+  if (
+    !lanes.whole &&
+    lanes.offBounds.length > 0 &&
+    lanes.boundsAt !== lanes.host.clock.frame &&
+    !markBounds(lanes)
+  )
+    return from;
   if (!lanes.whole && lanes.offAll) return from;
   // Off lanes, a voice naming its subjects or bounded leaves only those it reaches to the general path.
   const off = lanes.whole ? null : lanes.off;

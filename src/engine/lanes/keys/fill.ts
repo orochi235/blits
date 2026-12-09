@@ -90,6 +90,8 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
         else if (c.idle ? share >= c.line.start : share < c.line.stop) flip(lanes, c);
       }
       c.cursor = 0;
+      c.activeBareFill = lanes.fills;
+      c.activeBareNow = now;
       c.keys.reset();
       if (c.stale) freshen(c);
       if (!c.idle && c.size > 0) busy = true;
@@ -127,6 +129,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     if (lanes.balls.length > 0) snapBalls(lanes);
     lanes.holds = lanes.lookups !== lookups;
   } catch (error) {
+    for (const c of lanes.crowds) c.activeBareFill = c.bareFill;
     lanes.filledVersion = Number.NaN;
     throw error;
   } finally {
@@ -558,7 +561,10 @@ export function call<I, O>(
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
   if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
-  if (w > 0) this.foldDelta(chans, slot, delta);
+  if (w > 0) {
+    arg[Arg.WEIGHT] = w;
+    this.foldDelta(chans, slot, delta);
+  }
   return true;
 }
 

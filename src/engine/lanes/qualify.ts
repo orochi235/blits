@@ -596,9 +596,15 @@ function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
       if (rec !== undefined && lane.motion !== undefined) settle(lanes, lane, p, slot, rec);
     }
   const run = lane.motion;
-  if (run !== undefined && run.watcher === lanes && run.watchId === lane.voice.id) {
-    for (let p = 0; p < lane.list.length; p++) lane.fix(p);
-    run.watcher = null;
+  if (run !== undefined) {
+    const watching = lanes.motionLanes.get(run);
+    if (watching?.delete(lane)) {
+      for (let p = 0; p < lane.list.length; p++) lane.fix(p);
+      if (watching.size === 0) {
+        lanes.motionLanes.delete(run);
+        if (!lanes.motionSeats.has(run)) run.unwatchLanes(lanes);
+      }
+    }
   }
   lane.voice.laned = false;
 }

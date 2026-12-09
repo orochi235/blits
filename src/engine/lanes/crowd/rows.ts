@@ -118,7 +118,7 @@ export function join<I, O>(
   lanes.seats.set(v.id, seat);
   v.seat = seat;
   const run = c.motions[p];
-  if (run !== undefined) watchCrowd(lanes, run, v, seat);
+  if (run !== undefined) watchCrowd(lanes, run, seat);
   v.laned = true;
   v.laneDecision = true;
 }
@@ -285,22 +285,14 @@ function newRow<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, v: Voice<I,
 }
 
 /** A shared patch reports changes through one watcher, which refreshes all its crowd rows. */
-function watchCrowd<I, O>(
-  lanes: Lanes<I, O>,
-  run: Motions<I>,
-  v: Voice<I, O>,
-  seat: Seat<I, O>,
-): void {
+function watchCrowd<I, O>(lanes: Lanes<I, O>, run: Motions<I>, seat: Seat<I, O>): void {
   let watching = lanes.motionSeats.get(run);
   if (watching === undefined) {
     watching = new Set();
     lanes.motionSeats.set(run, watching);
+    run.watchLanes(lanes);
   }
   watching.add(seat);
-  const lane = run.watcher === lanes ? lanes.byId.get(run.watchId) : undefined;
-  if (lane !== undefined) for (let p = 0; p < lane.list.length; p++) lane.fix(p);
-  run.watcher = lanes;
-  run.watchId = v.id;
 }
 
 /** Retains only the laws referenced by motion rows that survived a restructure. */
@@ -359,11 +351,9 @@ function leaveCrowd<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number): void {
     if (run !== undefined) {
       const seats = lanes.motionSeats.get(run);
       seats?.delete(seat);
-      const next = seats?.values().next().value;
-      if (next === undefined) lanes.motionSeats.delete(run);
-      if (run.watcher === lanes && run.watchId === v.id) {
-        if (next === undefined) run.watcher = null;
-        else run.watchId = next.crowd.voiceAt(next.row).id;
+      if (seats?.size === 0) {
+        lanes.motionSeats.delete(run);
+        if (!lanes.motionLanes.has(run)) run.unwatchLanes(lanes);
       }
     }
   }

@@ -48,6 +48,7 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
   // Ids are finite, so a fill running to the end need not read each row's.
   const bounded = id !== Number.POSITIVE_INFINITY;
   for (; p < list.length; p++) {
+    c.cursor = p;
     const h = p * H;
     const f = hot[h + Hot.FLAGS] as number;
     if ((bounded && (hot[h + Hot.ID] as number) >= id) || !bare(f)) break;
@@ -139,7 +140,9 @@ export function unbare<I, O>(c: Crowd<I, O>, p: number): void {
   const h = p * c.stride;
   hot[h + Hot.FLAGS] = (hot[h + Hot.FLAGS] as number) & ~Flag.READY;
   const n = c.axes;
-  const elapsed = clock(hot, h, c.bareNow) - (data[o + Row.DELAY] as number);
+  const here = p < c.cursor && c.activeBareFill !== c.bareFill;
+  const elapsed =
+    clock(hot, h, here ? c.activeBareNow : c.bareNow) - (data[o + Row.DELAY] as number);
   const share = left(
     c.eases[p] as Curve,
     progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number),
@@ -148,7 +151,7 @@ export function unbare<I, O>(c: Crowd<I, O>, p: number): void {
   const g = x + 2 * n;
   for (let a = 0; a < n; a++)
     c.samples[p * n + a] = between(hot[x + a] as number, hot[g + a] as number, share);
-  data[o + Row.SAMPLED] = c.bareFill;
+  data[o + Row.SAMPLED] = here ? c.activeBareFill : c.bareFill;
   data[o + Row.SEEKS] = hot[h + Hot.SEEKS] as number;
 }
 

@@ -139,8 +139,8 @@ export interface MotionOwner {
  * What a mix keeping copies of a patch's stretches is told, with its id and the subject's number,
  * before one changes.
  */
-export interface Watcher {
-  stretchChanged(id: number, s: number): void;
+export interface Watcher<I> {
+  stretchChanged(run: Motions<I>, s: number): void;
 }
 
 /** A bounded glide's least and greatest edge per axis. */

@@ -68,7 +68,7 @@ export type { LaneHost } from './lanehost.js';
  * frame's fill leaves for probes to copy.
  */
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
-export class Lanes<I, O> implements Watcher {
+export class Lanes<I, O> implements Watcher<I> {
   /** What the general path calls on a sharing voice, given to a mix by its engine so a lean bundle leaves it out. */
   static readonly share = share;
   /** What `pull` calls on lanes alone. */
@@ -81,6 +81,7 @@ export class Lanes<I, O> implements Watcher {
   /** The crowds of single-subject voices, one per list of channels, and which holds each voice. */
   crowds: Crowd<I, O>[] = [];
   readonly seats = new Map<number, Seat<I, O>>();
+  readonly motionLanes = new Map<Motions<I>, Set<Lane<I, O>>>();
   readonly motionSeats = new Map<Motions<I>, Set<Seat<I, O>>>();
   /** Which crowd voices' rows are placed on each subject. */
   readonly placed = new Placed<Voice<I, O>>();
@@ -135,6 +136,7 @@ export class Lanes<I, O> implements Watcher {
   off = new Uint8Array(0);
   offBounds: Voice<I, O>[] = [];
   boundsAt = Number.NaN;
+  markingBounds = false;
   boundSlots: number[] = [];
   cap = 0;
   epochs = 0;
@@ -295,7 +297,7 @@ export class Lanes<I, O> implements Watcher {
       if (voice.state === 'done' && !this.byId.has(voice.id) && seatOf(this, voice) === null) {
         this.known = Math.max(this.known, voice.id);
         // The retired voice may have closed a channel or owned an off-lane bound.
-        if (voice.offLane !== undefined && voice.offLane !== 'none')
+        if (voice.bound?.reads != null || (voice.offLane !== undefined && voice.offLane !== 'none'))
           this.qualifiedVersion = Number.NaN;
       } else this.touched[kept++] = voice;
     }
@@ -310,7 +312,8 @@ export class Lanes<I, O> implements Watcher {
   prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
     if (!this.filled(version) && this.begin(this.host.clock.now, version) === Begin.GENERAL)
       return this.general(slot);
-    if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame) markBounds(this);
+    if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame && !markBounds(this))
+      return this.general(slot);
     if (slot < 0) return false;
     if (!this.probedThisFrame(slot)) this.distinct++;
     const probe = ++this.probes;
@@ -319,13 +322,13 @@ export class Lanes<I, O> implements Watcher {
     let lane = (per[o + Per.FILLED] as number) < this.busyFill && per[o + Per.IDLE] === 0;
     if ((per[o + Per.SEEN] as number) < this.wide) lane = meet(this, slot, subject, head, lane);
     if (lane) {
-      per[o + Per.LANE_PROBE] = probe;
-      per[o + Per.LANE_FILL] = this.fills;
+      this.per[o + Per.LANE_PROBE] = probe;
+      this.per[o + Per.LANE_FILL] = this.fills;
       if (this.holds) {
         this.subjects[slot] = subject;
         this.holding = true;
       }
-    } else per[o + Per.GENERAL_PROBE] = probe;
+    } else this.per[o + Per.GENERAL_PROBE] = probe;
     return lane;
   }
 
@@ -375,7 +378,7 @@ export class Lanes<I, O> implements Watcher {
       this.frameProbes = this.probes;
       this.fresh = true;
     }
-    if (this.filling) return Begin.GENERAL;
+    if (this.filling || this.meeting) return Begin.GENERAL;
     // Past a qualify that stands, the mix's version moves when a voice over every subject comes,
     // goes, starts or stops waiting, each of which touches it, or stops sharing one record, which
     // moves no voice on or off a lane: so with voices touched it is a set of touches.
@@ -447,6 +450,10 @@ export class Lanes<I, O> implements Watcher {
       // `copy` lengthens a rest shorter than the channel's axes, and a longer array is never near it.
       if (ch.start.length < ch.axes) return false;
       const base = slot * ch.axes;
+      if (isVec(ch.channel)) {
+        if (!restsIn(ch.channel, values, base)) return false;
+        continue;
+      }
       const turns = ch.turns;
       if (turns !== null) {
         for (let a = 0; a < ch.axes; a++)
@@ -456,10 +463,7 @@ export class Lanes<I, O> implements Watcher {
       }
       if (
         !axesRest(values, base, ch.start, ch.axes, 1) &&
-        !(
-          numericOf(ch.channel)?.signless === true && axesRest(values, base, ch.start, ch.axes, -1)
-        ) &&
-        !(isVec(ch.channel) && restsIn(ch.channel, values, base))
+        !(numericOf(ch.channel)?.signless === true && axesRest(values, base, ch.start, ch.axes, -1))
       )
         return false;
     }

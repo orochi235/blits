@@ -104,6 +104,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (implied) voice.bound.checks = false;
   // Outside, a read writes weight 0 and nothing else only without these.
   if (
+    !voice.laned &&
     voice.named === null &&
     mix.lanes !== null &&
     mix.opts.history === undefined &&

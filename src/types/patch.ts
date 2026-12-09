@@ -7,7 +7,8 @@ import type { Value } from './motion.js';
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
  * (`easeInQuad` … `easeInOutBounce`, carried as a Bézier or as `linear()` points), a cubic Bézier
  * as in CSS's `cubic-bezier()`, `steps` as CSS's `steps()`, points joined by straight lines as
- * CSS's `linear()`, or a function of your own. An object easing is one of these forms, never two.
+ * CSS's `linear()`, or a function of your own. A function must give the same value every time
+ * it receives the same progress. An object easing is one of these forms, never two.
  *
  * @category patch
  */
