@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pending GPU kernel builds survive cache turnover, and a failed build can keep folding with a compiled stand-in.
+
 - GPU-created mixes expose their GPU side when registered and after closing. A refused close preserves the side.
 
 - GPU registration releases previous subjects immediately, and shader fields can read numeric prototype accessors.

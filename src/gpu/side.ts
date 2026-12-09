@@ -418,7 +418,9 @@ export class GpuSide<I> {
       if (missing.length > 0)
         this.why.unavailable(
           missing,
-          'the GPU kernel is compiling and no stand-in can fold these channels',
+          selection.status === 'failed'
+            ? 'the GPU kernel did not compile and no stand-in can fold these channels'
+            : 'the GPU kernel is compiling and no stand-in can fold these channels',
         );
     }
     const { frame, seq, now, timestamp } = mix;

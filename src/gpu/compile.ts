@@ -68,7 +68,7 @@ export function compile(
         const said =
           info?.messages.map((m) => `line ${m.lineNum}: ${m.message}`).join('\n') ?? String(err);
         console.error(
-          `blits: the gpu engine's kernel did not compile; its channels stay on the CPU\n${said}`,
+          `blits: the gpu engine's kernel did not compile\n${said}`,
         );
         throw err;
       },
