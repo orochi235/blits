@@ -75,7 +75,11 @@ it('wraps a motion on an angle axis when the vector has no rest', () => {
   const m = mix<string, { p: [number, number] }>(kit({ p: vec([angle(), last<number>()]) }));
   m.sync(0);
   const h = m.cue({
-    patch: tween<string, { p: [number, number] }, number[]>('p', { from: [350, 0], to: [10, 1], ms: 100 }),
+    patch: tween<string, { p: [number, number] }, number[]>('p', {
+      from: [350, 0],
+      to: [10, 1],
+      ms: 100,
+    }),
   });
   m.probe('a');
   expect((h.read('a', 50)?.value as number[] | undefined)?.[0]).toBeCloseTo(360);
