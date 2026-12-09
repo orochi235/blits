@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU-created mixes expose their GPU side when registered and after closing. A refused close preserves the side.
+
 - GPU registration releases previous subjects immediately, and shader fields can read numeric prototype accessors.
 
 - GPU buffer growth uses both device limits and retains four-byte binding alignment.

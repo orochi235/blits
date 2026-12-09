@@ -1033,9 +1033,11 @@ export function made<I, O, H>(
   kit: Kit<O>,
   opts: MixOptions<H, I>,
   lanes: typeof Lanes | null,
+  initialize?: (mix: Mixer<I, O>) => void,
 ): Mix<I, O, H> {
   const { history, added } = historyFor(opts);
   const m = new Mixer<I, O>(kit, added ? { ...opts, history } : opts, lanes);
+  initialize?.(m);
   if (added) gave(m.transport);
   if (opts.listed !== false) register(m as unknown as Mixer<unknown, unknown>);
   return m as unknown as Mix<I, O, H>;
