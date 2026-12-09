@@ -12,6 +12,31 @@ export async function explainerChecks(browser, base) {
   };
   const style = (locator, property) =>
     locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  const contrast = (locator, glow) =>
+    locator.evaluate((original, peak) => {
+      const el = peak === undefined ? original : original.cloneNode(true);
+      if (peak !== undefined) {
+        el.style.setProperty('--glow', String(peak));
+        original.after(el);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      const luminance = (color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
+          const s = n / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        }, glow);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(el);
+      const fg = luminance(style.color);
+      const bg = luminance(style.backgroundColor);
+      if (peak !== undefined) el.remove();
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    }, glow);
   try {
     await visit('');
     const ledger = page.getByRole('region', { name: 'Voice ledger' }).first();
@@ -35,24 +60,7 @@ export async function explainerChecks(browser, base) {
     await page.getByRole('button', { name: 'Data loaded' }).click();
     const badge = page.locator('.in-order-badge');
     await badge.waitFor({ state: 'visible' });
-    const ratio = await badge.evaluate((el) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 1;
-      const ctx = canvas.getContext('2d');
-      const luminance = (color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 0, 1, 1);
-        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
-          const s = n / 255;
-          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
-      const style = getComputedStyle(el);
-      const fg = luminance(style.color);
-      const bg = luminance(style.backgroundColor);
-      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-    });
+    const ratio = await contrast(badge);
     assert.ok(ratio >= 4.5, `the live badge contrast is ${ratio.toFixed(2)}:1`);
 
     await visit('engine/');
@@ -255,7 +263,13 @@ export async function explainerChecks(browser, base) {
       'pulse dots fit the 320px stage at maximum scale',
     );
 
-    await page.emulateMedia({ forcedColors: 'none' });
+    await page.emulateMedia({ forcedColors: 'none', colorScheme: 'dark' });
+    await visit('guides/debugging/');
+    assert.ok(
+      (await contrast(page.locator('.debug-lamp').first(), 1)) >= 4.5,
+      'the brightest dark-mode lamp keeps its label legible',
+    );
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.setViewportSize({ width: 200, height: 844 });
     await visit('examples/stack-order/?engine=cpu');
     await page.locator('.live').first().scrollIntoViewIfNeeded();
@@ -307,6 +321,7 @@ export async function explainerChecks(browser, base) {
     await card.locator('..').getByText('lifted', { exact: true }).waitFor();
     await page.setViewportSize({ width: 320, height: 844 });
 
+    await page.emulateMedia({ forcedColors: 'active' });
     await visit('');
     const head = page.locator('.timeline-head').first();
     assert.notEqual(await style(head, 'background-color'), await style(head, 'outline-color'));
