@@ -1,0 +1,370 @@
+{
+ "area": "core.lanes.crowd.rows",
+ "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "files": [
+  "src/engine/lanes/crowd/rows.ts",
+  "src/engine/lanes/crowd/sample.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6566408,
+   "minutes": 3.5721833333333333,
+   "at": "2026-12-09T01:35:05.510Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5588338,
+   "minutes": 3.6132833333333334,
+   "at": "2026-12-09T01:38:43.168Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5868438,
+   "minutes": 3.0768333333333335,
+   "at": "2026-12-09T01:41:49.490Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Crowd law cache keeps every setting used by retired voices",
+   "where": "src/engine/lanes/crowd/rows.ts:294 (lawKeyed)",
+   "severity": "medium",
+   "scenario": "Keep one named motion voice active and repeatedly cue and retire other named spring voices with distinct settling times on its channel. Each new law adds a permanent map entry, even after bury and compaction remove its last row. The map should release laws whose rows have all left.",
+   "fix": [
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "interned laws have no eviction while any crowd remains",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The fast motion fill folds NaN from a signal as a weight",
+   "where": "src/engine/lanes/crowd/sample.ts:203 (runMotion)",
+   "severity": "medium",
+   "scenario": "Use a multi-subject tween with a weight callback that returns 1 while the tween is starting, then returns NaN for a subject with an established run. Once the run takes the direct sampling path, NaN passes the weight guard and poisons the subject's numeric channel. The general path treats NaN as silent, and the pending-run path through move also skips the fold.",
+   "size": "line",
+   "cause": "nonpositive test admits NaN",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Joining a second voice of a motion patch stops refreshing the first crowd row",
+   "where": "src/engine/lanes/crowd/rows.ts:278 (newRow)",
+   "severity": "medium",
+   "scenario": "Cue the same tween patch for two different single named subjects and let both runs reach the fast crowd path. Retarget the first subject. The patch notifies only the second voice's row, so the first row continues to fold its copied stretch and can keep showing the old target. The first subject's row should also be invalidated when its run changes.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts",
+    "src/values/motion/motions.ts",
+    "src/engine/lanes/crowd/crowd.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "crowd joins replace the patch's sole stretch watcher",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "A regrouped voice that leaves lanes retains its retired crowd",
+   "where": "src/engine/lanes/crowd/rows.ts:70 (regroup)",
+   "severity": "medium",
+   "scenario": "Cue a voice that closes a channel lanes had been filling, with many long-lived named voices already on that channel. The surviving voices go to the general path, but each still holds its old seat, which holds the retired crowd's arrays, samples, and peer voices. The old crowd should be collectible after its rows have been handed back.",
+   "size": "function",
+   "cause": "clearing seats' lanes pointer leaves the voice-to-crowd reference intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Regroup can inherit idle status from a different set of channels",
+   "where": "src/engine/lanes/crowd/rows.ts:106 (join)",
+   "severity": "medium",
+   "scenario": "Place named voices whose channel lists are [\"a b\"] and [\"a\", \"b\"], and let sparse probing put only one crowd to sleep. Trigger a requalification that rebuilds the crowds while retaining both sets of rows. Both lists serialize to \"a b\", so the second crowd can inherit the first crowd's idle status without adjusting the subjects' idle reach counts. Each crowd should retain the idle state belonging to its own channel list.",
+   "size": "line",
+   "cause": "ambiguous space-delimited channel key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Wide motion fills ignore a voice's explicit `within` bound",
+   "where": "src/engine/lanes/crowd/sample.ts:86 (runMotion)",
+   "severity": "medium",
+   "scenario": "Place several subjects inside a ball and cue a tween over them with `within: ball` and a weight signal of `() => 1`. Probe all of them until the wide lane is filling, then move one subject outside the ball and advance to the next frame. The motion fill still calls the signal and folds the tween for the outside subject. The general path skips the signal and gives the subject no contribution outside the ball.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "the motion fill bypasses bounded dispatch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A silent wide tween can reuse a sample it never contributed",
+   "where": "src/engine/lanes/crowd/sample.ts:148 (runMotion)",
+   "severity": "medium",
+   "scenario": "Warm up a wide tween on a numeric lane, set its handle weight to zero, then sync and probe a subject from the lane. At that same timestamp set the tween's subject value and restore weight to one. The silent fill marked the row as sampled before checking its weight. The patch's change materializes that old sample, and the refill's `settle` saves it as the probe's delta. A second probe therefore reuses the old value. The general path records no delta at zero weight, so the second probe should see the newly set value.",
+   "size": "function",
+   "cause": "a silent fill records a reusable sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A zero-weight lane probe can cache a motion sample it never read.",
+   "where": "src/engine/lanes/crowd/sample.ts:343 (settle)",
+   "severity": "medium",
+   "scenario": "With a previously numbered tween on a lane, set its weight to zero and probe on a new frame. The bare fill stamps `Sampled.BARE` before skipping the fold. Queue an immediate `set` on the tween, raise its weight, and probe again at the same mix time. `settle` reconstructs the old stretch's value and stamps it as a read from this frame, so `move` reuses it and leaves the set pending. A silent general-path read leaves no reusable delta, so the newly audible read should apply the set.",
+   "fix": [
+    "src/engine/lanes/crowd/bare.ts",
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "sample stamps do not distinguish silent fills from actual reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.crowd.sample",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A motion lane drops an arc subject's frozen first frame while a stagger is running",
+   "where": "src/engine/lanes/crowd/sample.ts:75 (runMotion)",
+   "severity": "medium",
+   "scenario": "Give an arc's active tween two named subjects with stagger delays of 0 and 100 ms and a nonzero starting value. Probe both during the active part and advance to another frame before the later subject's delay runs out. The motion lane writes zero weight for that subject because elapsed time is negative. The general path shows the tween at elapsed 0 because arc-owned motions freeze before their start. The crowd path also clamps to 0 for the corresponding one-subject voice.",
+   "fix": [
+    "src/engine/lanes/crowd/sample.ts"
+   ],
+   "size": "function",
+   "cause": "motion lane bypasses the voice's freeze-before rule",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A refilled lane starts a motion for a subject that the caller never reads at positive weight",
+   "where": "src/engine/lanes/crowd/sample.ts:267 (move)",
+   "severity": "medium",
+   "scenario": "Cue a tween at weight 0 and probe its subject A, which places A without calling the tween's initial-value function. Set the handle's weight to 1 and probe a different subject B at the same mix time. The refill sees A's earlier probe and calls `run.slot(A)`, invoking its initial-value function and storing a run. The general path would leave A's motion unstarted until A is actually read at positive weight.",
+   "size": "function",
+   "cause": "a past probe is treated as a guaranteed motion read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Cueing a shared motion in a second mix leaves the first mix's crowd sampling an obsolete stretch",
+   "where": "src/engine/lanes/crowd/rows.ts:302 (watchCrowd)",
+   "severity": "medium",
+   "scenario": "Cue a scalar glide for one named subject in a mix and probe until its crowd caches the stretch. Cue the same glide for the same subject in a second mix with the same channel and probe it. Call `glide.set(subject, 10, 100)` and advance and probe the second mix past voice time 100 before advancing the first mix. After the second mix commits the set, the first crowd still folds its copied pre-set stretch because the patch only calls the second mix's watcher. Each voice should read the changed stretch at its own voice time.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "one watcher is overwritten when another mix registers a crowd row",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A retained crowd motion patch keeps a discarded mix alive",
+   "where": "src/engine/lanes/crowd/rows.ts:302 (watchCrowd)",
+   "severity": "medium",
+   "scenario": "Keep a single-subject glide patch in a controller, cue and probe it in a mix, then discard the mix while keeping the patch. The patch's strong watcher reference still reaches the Lanes host and the mix, including its voices and subjects. There is no later probe to run leaveCrowd and clear the reference. Retaining the patch should allow the discarded mix to be collected, as the motion owner's weak mix reference already allows.",
+   "fix": [
+    "src/engine/lanes/crowd/sample.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "motion invalidation watcher holds its host strongly",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.lanes.crowd.sample",
+  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.44666680000000003,
+    "minutes": 2.5849166666666665,
+    "at": "2026-12-07T03:19:49.463Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.510186,
+    "minutes": 3.3716666666666666,
+    "at": "2026-12-07T03:23:13.389Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3006808,
+    "minutes": 2.294016666666667,
+    "at": "2026-12-07T03:25:32.249Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   }
+  ],
+  "after": 3
+ },
+ "lines": 741
+}
