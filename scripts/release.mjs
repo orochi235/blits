@@ -2,6 +2,7 @@
 //
 //   npm run release -- 1.1.1          do it
 //   npm run release -- 1.1.1 --dry    print what it would release, change nothing
+//   npm run release -- 1.1.1 --no-gpu skip the WebGPU suite (when the fleet is down)
 //
 // The engine goes first and has to be on npm before the rest: the packages' lockfile entries and
 // the workflow's peer check both resolve it from the registry. Tags are pushed one at a time and
@@ -19,10 +20,17 @@ const PACKAGES = [
 ];
 
 const args = process.argv.slice(2);
+const usage = 'usage: npm run release -- <version> [--dry] [--no-gpu]';
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(usage);
+  process.exit(0);
+}
 const dry = args.includes('--dry');
-const version = args.find((a) => !a.startsWith('--'));
-if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
-  console.error('usage: npm run release -- <version> [--dry]');
+const noGpu = args.includes('--no-gpu');
+const unknown = args.filter((a) => a.startsWith('-') && a !== '--dry' && a !== '--no-gpu');
+const version = args.find((a) => !a.startsWith('-'));
+if (unknown.length || !version || !/^\d+\.\d+\.\d+$/.test(version)) {
+  console.error(usage);
   process.exit(2);
 }
 
@@ -159,14 +167,15 @@ if (run('git', ['rev-list', '--count', 'main..origin/main']) !== '0')
 
 // The engine.
 const engineTag = `v${version}`;
-// CI has no GPU, so the WebGPU suite runs on teitou before the engine is tagged.
-if (!tagExists(engineTag)) {
+// CI has no GPU, so the WebGPU suite runs on a fleet Mac before the engine is tagged. It needs
+// Playwright's full Chromium, which not every node has, so the job installs it first.
+if (noGpu) console.log('skipping the WebGPU suite (--no-gpu)');
+else if (!tagExists(engineTag)) {
   sh('onto', [
     'do',
     '--kind',
     'test',
-    '--node',
-    'teitou',
+    '--gui',
     '--task',
     `release-gpu-${version}`,
     '--expect',
@@ -174,9 +183,9 @@ if (!tagExists(engineTag)) {
     '--about',
     `WebGPU suite before tagging ${ENGINE} ${version}`,
     '--',
-    'npm',
-    'run',
-    'test:gpu',
+    'sh',
+    '-c',
+    'npx playwright install chromium && npm run test:gpu',
   ]);
 }
 // A run that failed after the release commit has the version in place already; it only needs tagging.

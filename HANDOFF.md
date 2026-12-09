@@ -22,8 +22,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
   (in lockstep), blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15 (2026-12-08).
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
-  first missing tag. Before tagging the engine it runs `test:gpu` on teitou through onto (CI has no GPU), so teitou must be
-  enrolled and up. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
+  first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no GPU); `--no-gpu` skips it when the fleet
+  is down. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
   skips it; a publish by hand still checks.
 - `npm run check` is lint, typecheck of `src` and `test`, then the suite. It does not typecheck the
   site; `.github/workflows/site.yml` does, on every push to `main`, then deploys to
@@ -271,9 +271,9 @@ section): "work your way down the list".
   from source file") on the companions: the node's root `dist` build is judged current when it is
   not. Send `sh -c 'npx tsc -b --force && npm run typecheck'` instead (2026-11-23).
 - **WebGPU tests need a real browser**, so `onto test` leaves them out. Send them with
-  `onto do --kind test --node teitou -- npm run test:gpu`. Studio has no Playwright Chromium; prefix
-  `npx playwright install chromium &&` on a node that lacks it. `site/scripts/panel-check.mjs`
-  needs the same, plus a site build.
+  `onto do --kind test --gui -- sh -c 'npx playwright install chromium && npm run test:gpu'`; any
+  node works once it has the full Chromium (passed on msb-uai, 2026-12-08).
+  `site/scripts/panel-check.mjs` needs the same, plus a site build.
 - **Explainer source may import only from under `site/src/explainers`**, and blits only as
   `@msb235/blits`, the alias reaching the public entry alone.
 - **A stale served vocabulary page has overwritten `docs/vocabulary.picks.json` before.**
