@@ -234,7 +234,9 @@ export interface Patch<I, O, S = void, H = unknown> {
   state?(subject: I): S;
   /**
    * Advances a subject's state once per whole interval when its effective `stepMs` is positive.
-   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With no interval,
+   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With
+   * {@link MixOptions.maxDt | `maxDt`} set, one sample runs no more intervals than fit whole in
+   * `maxDt`, the latest ones: older intervals past that count are skipped for good. With no interval,
    * with a zero interval, or under reduced motion, state advances once per sampled frame by the
    * gap since it last advanced, as {@link Setting.dt | `dt`} describes.
    */
