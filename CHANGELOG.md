@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Document all four components returned by `oklab()`, including coverage.
+
 - Document how lighten and darken scale the source before comparing it with the backdrop.
 
 - Color factories reject vector sum rules and accept scalar sum rules for color averaging.

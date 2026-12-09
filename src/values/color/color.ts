@@ -277,8 +277,9 @@ export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> 
 }
 
 /**
- * Converts 0xrrggbb to a `color` or `ink` value. The value is OKLab `[L, a, b]` at full coverage. Convert
- * keyframe stops once when authoring them, and call it outside the hot path in an `fn` patch.
+ * Converts 0xrrggbb to a `color` or `ink` value as `[L, a, b, 1]` in premultiplied OKLab.
+ * For partial coverage, multiply all four components by the desired coverage. Convert keyframe stops
+ * once when authoring them, and call this outside the hot path in an `fn` patch.
  *
  * @category channel
  */
