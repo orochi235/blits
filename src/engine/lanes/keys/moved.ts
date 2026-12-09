@@ -25,7 +25,11 @@ export function moved<I>(
   const fresh = reading.aheadRuns?.get(run)?.get(subject);
   if (fresh !== undefined)
     scalar = (sampleAheadRun(run, subject, setting.elapsed, fresh) & RunFlag.SCALAR) !== 0;
-  else if (back !== null || loan !== undefined)
+  else if (
+    back !== null ||
+    loan !== undefined ||
+    (!reading.live && run.known(subject) === undefined)
+  )
     scalar =
       (sampleThen(run, subject, setting.elapsed, back ?? { seq: Infinity, strict: false }, loan) &
         RunFlag.SCALAR) !==

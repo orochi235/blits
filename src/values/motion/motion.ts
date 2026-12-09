@@ -32,7 +32,7 @@ import {
   walked,
 } from './laws/closed.js';
 import { settleLaw, slowing, springLaw } from './laws/laws.js';
-import { axes, type Bounds, type Segment, type Shape } from './laws/stretch.js';
+import { axes, type Bounds, type Shape } from './laws/stretch.js';
 import { Motions } from './motions.js';
 
 export type {
@@ -104,14 +104,14 @@ class MotionPatch<I, O, V extends Value> {
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const back = reading.back;
-    if (back !== null) {
-      const flags = sampleThen(state, subject, setting.elapsed, back);
+    if (back !== null || (!reading.live && state.known(subject) === undefined)) {
+      const flags = sampleThen(
+        state,
+        subject,
+        setting.elapsed,
+        back ?? { seq: Infinity, strict: false },
+      );
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
-    }
-    if (!reading.live && state.known(subject) === undefined) {
-      const run = state.freshRun(subject, false);
-      state.evaluateSegment(run.stretches[0] as Segment, setting.elapsed, state.xs, state.vs);
-      return { [this.writes[0] as keyof O]: state.valueOf(run.flags, state.xs) } as Partial<O>;
     }
     const s = state.slot(subject);
     state.sample(s, setting.elapsed, state.xs, state.vs);
