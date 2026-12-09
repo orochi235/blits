@@ -170,6 +170,40 @@ Owner tags:
   object subjects are weakly keyed. Keep those values on the chain head instead, where the subject's
   weak entry owns them, and measure the probe frame before and after (`bench/README.md`).
 
+- **[agent] A drive held at rate zero never lands a pending voice's host start** (2026-12-09,
+  `core.time.transport.stamps` D18): at its floor, `driven` (`src/engine/time/transport/drive.ts`)
+  moves waiting voices only when something stirred them and never advances `transport.u`, while the
+  live path lands host-time waiters whenever host time moves. Fixing it means deciding what host
+  time means under a drive (`drive.wall` against `u`) and how held steps are stamped on the tape.
+- **[agent] A live subject's send page can overwrite an earlier life's row in the same frame**
+  (2026-12-09, `core.history.unpage-voice` D15): `logSend` pages `sent` with no `lifeOrder`, outside
+  `PagedLives`, so it replaces the row the earlier life's leaving paged under the same key. Merge
+  lives across page writes (hold a frame's multi-life rows until every life has paged, then page the
+  merged `{ lives }` row). Land with or after D16, which changes the same rows.
+- **[agent] A drop's `Masked` store nests one wrapper per projected stage** (2026-12-09,
+  `core.history.seek.places` D22): `drop` wraps `lastPoses` per stage and `mirror` hands each stage
+  the previous one's store, so a pose lookup recurses once per dropping stage. Flattening it needs a
+  versioned overlay that takes writes without copying per stage (D16 did the read-only case).
+- **[agent] A drop made under a debugger hold behind the tape's end replays as "not on this
+  transport"** (2026-12-09, `site.src.live.examples.preview-picks` D29): `debug/hold.ts` leaves a host
+  call under such a hold unrecorded, so the recorded drop runs again on replay and throws. Refuse or
+  queue the drop under the hold, or make a replayed drop of an absent mix a no-op.
+- **[maintainer] Scour questions from the 2026-12-09 delve** (rule each with `skulkr scour rule`):
+  - `core.history.paging` D34: a subject that is a symbol, bigint, boolean or `null` is held strongly
+    by `Keys.primitives` for the life of the mix. Hold symbols weakly (needs ES2023 symbol `WeakRef`;
+    the tsconfig targets ES2022), or add a public way for the host to tell a mix to forget a key?
+  - `core.history.seek.places` D18: when the host writes a newly placed subject's position into its
+    own array and calls `moved()`, does that subject count as placed? Yes means every index past the
+    plotted list counts as written, filled or not; no means the `put` docs ("mix freely") must say
+    such a subject needs one `put` first.
+  - `core.history.seek.places` D21: a paged mix keeps every placement and drop, since the host bounds
+    the tape and the engine never learns where. Should a paged mix learn a horizon from the host (a
+    new call, or the tape's oldest entry) and drop placements before it? That changes the public
+    `Tape`/`HistoryStore` surface.
+  - `core.testing` D55: should `setting<S, H>()` require `state` and `host` when `S`/`H` aren't void,
+    so a test that leaves them out fails to typecheck? Today they become `undefined`; tightening it
+    breaks tests that pass a type but never read state.
+
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
@@ -394,6 +428,17 @@ built and what is deliberately not offered.
   the DevTools rebuild to the panel-lockstep release steps.
 
 ## Site and diagrams
+
+- **[maintainer] How should the blend-modes and number-rules large preview follow a rewind?**
+  (2026-12-09, `site.src.live.examples.preview-picks` D20, D21, D23, D26, one cause): `previewPicks`
+  keeps its own list of which mix the transport held at each frame and guesses membership, so a
+  stale pick can shadow the one that played, a closed mix comes back on seek unlisted, and the list
+  grows while paused.
+  - 😇 A public read of which mixes are on the transport (or an event when a seek brings one back)
+    lets the demo show "the pick whose mix is on the transport" with no side list.
+  - 😈 It grows the public engine API.
+  - 😇 Alternatively, one long-lived large mix with each pick a cue needs no new API.
+  - 😈 Its probe then pays for every channel, which the per-pick mix (`blend-modes.ts:251`) avoids.
 
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
