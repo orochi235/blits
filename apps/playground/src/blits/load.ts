@@ -92,8 +92,9 @@ function patch(p: unknown): boolean {
       return (
         channel(p.channel) &&
         obj(p.opts) &&
-        Object.entries(p.opts).every(([key, value]) =>
-          p.kind === 'glide' && key === 'bounds' ? glideBounds(value) : option(value),
+        Object.entries(p.opts).every(
+          ([key, value]) =>
+            option(value) || (p.kind === 'glide' && key === 'bounds' && glideBounds(value)),
         ) &&
         (p.kind === 'tween' ? opt(p.ease, isEase) : p.ease === undefined)
       );

@@ -1,3 +1,4 @@
+import { parsed } from '@pg/app/PatchPanel';
 import { compile } from '@pg/blits/compile';
 import {
   type Composition,
@@ -89,6 +90,25 @@ describe('load', () => {
   it.each([-1, 0xffffff + 1, 16711680.5])('refuses an invalid packed key color %s', (color) => {
     const patch = { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color } }] };
     expect(load(withVoice({ patch }))).toBeNull();
+  });
+
+  it('keeps pasted vector bounds and an unfinished bounds expression through reload', () => {
+    const p = {
+      kind: 'glide' as const,
+      channel: 'offset' as const,
+      opts: { from: [0, 0], velocity: [100, 0] },
+    };
+    const literal = parsed('[[0, 0], [100, 100]]', 'bounds');
+    expect(literal).toEqual([
+      [0, 0],
+      [100, 100],
+    ]);
+    for (const bounds of [literal, parsed('boundsFor(s)', 'bounds'), parsed('42', 'bounds')]) {
+      const c = comp([
+        voice({ id: 'gliding', patch: { ...p, opts: { ...p.opts, bounds: bounds! } } }),
+      ]);
+      expect(load(JSON.parse(JSON.stringify(c)))).toEqual(c);
+    }
   });
 
   it('round-trips a glide with vector bounds', () => {

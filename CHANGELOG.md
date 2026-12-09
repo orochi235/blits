@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground edits vector glide bounds and reopens drafts with invalid bounds for correction.
+
 - An invalid wave phase shows a playground patch error and leaves other voices playable.
 
 - When the mixer rejects a playground blend member, every omitted member shows an error.
