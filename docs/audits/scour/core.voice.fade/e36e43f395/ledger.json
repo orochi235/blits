@@ -38,6 +38,61 @@
    "at": "2026-12-07T04:17:46.530Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7425086000000001,
+   "minutes": 4.388533333333334,
+   "at": "2026-12-09T02:18:05.365Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.663087,
+   "minutes": 3.650916666666667,
+   "at": "2026-12-09T02:21:45.047Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6056206,
+   "minutes": 3.345833333333333,
+   "at": "2026-12-09T02:25:06.652Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7846742,
+   "minutes": 4.499716666666666,
+   "at": "2026-12-09T02:29:37.255Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.613747,
+   "minutes": 3.050866666666667,
+   "at": "2026-12-09T02:32:41.045Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -105,13 +160,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6,
+     8
     ]
    }
   },
@@ -160,6 +219,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D18"
    }
   },
   {
@@ -239,19 +302,27 @@
    "fix": [
     "src/engine/voice/cue.ts",
     "src/values/motion/easing/velocity.ts",
-    "src/values/motion/motions.ts"
+    "src/values/motion/motions.ts",
+    "src/engine/history/then.ts",
+    "src/engine/lanes/keys/moved.ts"
    ],
    "size": "design",
    "cause": "replacement replay uses live motion storage for both sides of the handoff",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     5
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D19"
    }
   },
   {
@@ -286,18 +357,25 @@
    "fix": [
     "src/engine/fold/contribution.ts",
     "src/engine/mix/move.ts",
-    "src/engine/subject/subject.ts"
+    "src/engine/subject/subject.ts",
+    "src/engine/mix/signals/rests.ts",
+    "src/engine/history/tape/copy.ts",
+    "src/engine/voice/voice.ts"
    ],
    "size": "design",
    "cause": "rested markers and the settled count are carried from one fade at rest to the next",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    8
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     8
     ]
    }
   },
@@ -392,7 +470,449 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A subject fade requested while the whole voice is fading is silently ignored",
+   "where": "src/engine/voice/fade.ts:49 (fadeVoice)",
+   "severity": "medium",
+   "scenario": "While a voice over two subjects is fading over 500 ms, call `fade({ subject: a, over: 0 })` before the ramp ends. The next probe still gets the fading contribution on a, the same as on b. Handle.fade documents that a subject fade can still start during a whole-voice fade.",
+   "size": "line",
+   "cause": "whole-voice fading state gates subject fades",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/types/voice.ts",
+    "test/engine/voice/fade.test.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A second replacement that uses the same motion patch erases the velocity the first subject inherited",
+   "where": "src/engine/voice/replaces.ts:60 (replace)",
+   "severity": "medium",
+   "scenario": "Cue a replacement spring on a with a 50 ms stagger and a tagged predecessor moving on a. Before a first runs, cue a second replacement using that spring patch on b, with its own tagged predecessor. Both replacement subjects pass the fresh-run check. The second motion.lend call replaces the patch's entire table. When a's stagger ends it starts at the spring's own velocity, losing the velocity inherited at its cue.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/cue.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "patch-wide loan table overwritten by each cue",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replaying a replacement can inherit speed from a subject that has already faded out",
+   "where": "src/engine/voice/replaces.ts:49 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, probe a spring on a, start a 50 ms subject fade on a and keep the spring voice playing on b. Sync past the fade end, then cue a replacement spring on a. Live playback has parted a and lends it nothing. Seek back to a frame while the fade ran and project across the replacement cue. The projection leaves the completed ramp in parts and never marks a as parted. The replacement's velocity lookup can still see a as reached and inherit the old moving run.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "replay treats finished subject ramps as eligible velocity sources",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A drop can relink a subject's old record through an onWake listener",
+   "where": "src/engine/voice/drop.ts:57 (drop)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject reached by a stateful patch, sync again, and drop it with an onWake listener that probes the subject. The drop deletes the chain and wakes the listener before deleting the voice record. The listener builds a current chain from that old record. The rest of drop deletes the record from the voice's store but leaves the newly linked chain intact, so later probes can keep using its old state instead of meeting the subject afresh.",
+   "size": "function",
+   "cause": "wake notification in the middle of drop teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Fading an unrelated subject can reset a different voice's spring",
+   "where": "src/engine/voice/fade.ts:127 (part)",
+   "severity": "medium",
+   "scenario": "Cue the same spring patch on a and then on b in a second voice. Probe a after retargeting it. Call `second.fade({ subject: a, over: 0 })`, as a host broadcasting a subject removal across handles might. The second voice never named a, but it is the patch's current owner. The fade calls motion.release on a, clearing the retargeted run still used by the first voice. The first voice should continue its stretch.",
+   "size": "function",
+   "cause": "subject fade skips named membership before releasing shared motion state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reversing a manual fade loses the voice's frozen state until the next sync",
+   "where": "src/engine/voice/fade.ts:402 (beginRise)",
+   "severity": "low",
+   "scenario": "Let a finite patch with `freeze: 'after'` reach its frozen state, call `fade({ over: 100 })`, then reverse the fade with `rise({ over: 0 })`. The handle immediately reports live, even though the patch is still past its end and the canceled fade should leave it playing as if it had never faded. A subsequent sync has to put the handle back in the frozen state.",
+   "size": "function",
+   "cause": "rise restores only pending or live",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Replacing an owner's last child retires the owner before the new child can join",
+   "where": "src/engine/voice/replaces.ts:68 (leave)",
+   "severity": "medium",
+   "scenario": "Start a plain `mix.owns` owner with one tagged spring on a named subject. Cue a fresh spring on that subject with the same owner and `replaces` set to the tag. The cue validates the owner, then replaces its last child before adopting the new one. Retiring the old child recursively retires the now-empty owner, and the new child is subsequently adopted by that done owner. The owner should remain live across the handoff so its handle, lifetime, and future children still work.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "old child removed before replacement adoption",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A scheduled fade can retire a pending voice before the mix reaches the fade time",
+   "where": "src/engine/voice/fade.ts:440 (fadeAt)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a voice with `start: 500` and call `fade({ at: 250, over: 0 })`. `nowFor` returns the pending voice's start, so the fade is treated as already due and the handle becomes done immediately. A mix first synced at 0 should keep the voice pending until mix time 250, when the scheduled fade can take it out before it starts.",
+   "size": "function",
+   "cause": "pending voice start used as current mix time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A replacement leaves quiet owned voices that can reappear",
+   "where": "src/engine/voice/replaces.ts:70 (leave)",
+   "severity": "medium",
+   "scenario": "On a mix with history, let a tagged child with one named subject finish its passes and stay quiet while a sibling keeps its plain owner alive. Cue a fresh spring replacing the tag for that subject. The old child qualifies for replacement and the whole-voice branch calls `beginFade`, which ignores quiet voices. Seek the owner's clock back into the old child's passes and it contributes again. The replacement should remove the old child from the current branch at the replacement cue.",
+   "size": "function",
+   "cause": "replacement uses a fade that skips quiet children",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A backdated fade that has already completed can still be reversed before the next sync",
+   "where": "src/engine/voice/fade.ts:292 (beginFade)",
+   "severity": "medium",
+   "scenario": "At mix time 500, call `fade({ at: 300, over: 100 })` on a voice that started at 0. Its specified fade ended at 400, but the handle stays fading until another sync. An immediate `rise({ over: 100 })` then brings the voice back, even though the completed fade should have left a done handle.",
+   "size": "function",
+   "cause": "synchronous retirement tests duration without testing the elapsed ramp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A drop keeps the patch state of the last probed subject",
+   "where": "src/engine/voice/drop.ts:101 (dropIn)",
+   "severity": "low",
+   "scenario": "With history disabled, probe a stateful long-lived voice and drop that subject after its last probe. Deleting its record from the subject store leaves the voice's `keepOn` pointing at the removed record and its setting still holding the last patch state. That state stays reachable through the idle voice until it is read again. A drop should release the discarded state even when nothing else is probed.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "record deletion leaves the last setting references intact",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Fade options accept a deadline that can never take effect",
+   "where": "src/engine/voice/fade.ts:51 (fadeVoice)",
+   "severity": "low",
+   "scenario": "`handle.fade({ over: 500, deadline: 100 })` typechecks and quietly runs the full 500 ms fade. The deadline is consulted only for fades at rest, so the option type should require `at: 'rest'` when accepting a deadline.",
+   "fix": [
+    "src/types/voice.ts"
+   ],
+   "size": "design",
+   "cause": "deadline is optional on every whole-voice fade variant",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Fading individual subjects leaves their records in the bound's read map",
+   "where": "src/engine/voice/fade.ts:230 (letGo)",
+   "severity": "medium",
+   "scenario": "Use a general voice with a spatially bounded signal, lanes enabled, and no history, alongside a general off-lane voice with no bound. Probe indexed subjects inside the bound, fade each subject out, then drop it. Parting removes the record from the voice's store before drop can delete it from the bound's read map. The other off-lane voice keeps `offWide` set, so `markBounds` returns before its opportunistic cleanup. The bounded voice retains old records as subjects cycle through it.",
+   "size": "line",
+   "cause": "subject teardown omits the bound's secondary record index",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Dropping or parting the last-read subject leaves its record and state attached to the voice",
+   "where": "src/engine/voice/fade.ts:185 (unrecord)",
+   "severity": "low",
+   "scenario": "On a long-lived stateful voice without history, probe a subject so the reused setting points to its record and state, then drop it or fade it out instantly. If the voice receives no more probes, it still retains that record through `keepOn` and that state through `setting.state` indefinitely. The subject's record and state should be released when the voice forgets it.",
+   "size": "line",
+   "cause": "subject teardown leaves the setting's last-read references intact",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Dropping a subject can reset a motion that is now playing on a different mix",
+   "where": "src/engine/voice/drop.ts:124 (releaseIn)",
+   "severity": "medium",
+   "scenario": "Cue a glide on a history-enabled mix, retire its voice, and sync so the old voice moves to the retained gone list. Reuse that glide on a second mix with the same channel and push the same subject there. Dropping the subject on the first mix walks the retained voice and releases the glide's current run. The second mix then loses the push and starts the subject again from the patch's initial state.",
+   "size": "line",
+   "cause": "release from a retained voice ignores the motion's current mix owner",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "When a replacement samples a donor subject that has not been probed, a shared replacement motion patch never receives the borrowed velocity",
+   "where": "src/engine/voice/replaces.ts:50 (replace)",
+   "severity": "medium",
+   "scenario": "Immediately after syncing, cue a spring with initial velocity 100 for A and tag it `move`. In the same frame, before probing, cue the very same spring instance again for A with `replaces: 'move'`. The freshness check passes because A has no run yet. Reading the unframed donor creates its run at velocity 100, then `lend` supplies the extra 100 only to runs created afterward. The replacement uses the already-created run at 100 instead of starting at 200.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "the lender read allocates a run between validation and loan installation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A projected subject fade with jump-start easing keeps contributing weight after its end time",
+   "where": "src/engine/voice/fade.ts:104 (parting)",
+   "severity": "medium",
+   "scenario": "On a looping voice use fade.ease { steps: 2, jump: 'start' } and fade A over 100 ms. Project to more than 100 ms after the call. The projection keeps the ramp and evaluates the easing curve at 0, which returns 0.5. A live sync past the same end removes A entirely, as the projection should.",
+   "size": "line",
+   "cause": "completed subject ramps apply easing at their clamped endpoint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Subject fades keep subjects pending that an explicitly named voice can never reach, so they are retained indefinitely",
+   "where": "src/engine/voice/fade.ts:61 (fadeSubject)",
+   "severity": "low",
+   "scenario": "Keep a looping voice on A and use a common selection fade handler that sends the selected subject to each track. Each time the host selects a new object from another track, this voice retains that object in parts and then parted even though its fixed subject list excludes it. The set grows for the life of the loop and can retain otherwise collectible objects.",
+   "size": "line",
+   "cause": "per-subject fade records are allocated before checking fixed membership",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 631
+ "lines": 631,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 96,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "72098f2863333b4f3e9fc82e61d2442e6fc0cd44",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "72098f2863333b4f3e9fc82e61d2442e6fc0cd44",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
