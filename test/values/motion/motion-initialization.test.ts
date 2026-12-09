@@ -50,7 +50,7 @@ it('keeps the scalar value kind across a nested duration callback', () => {
 
 it('does not fix axes when first initialization fails', () => {
   let ready = false;
-  const p = tween<Part, Pose, number[]>('x', {
+  const p = tween<Part, Pose, number[]>('x' as never, {
     from: () => (ready ? [0, 0, 0] : [0, 0]),
     to: () => (ready ? [1, 2, 3] : [1, 2]),
     ms: () => (ready ? 100 : 0),
@@ -93,7 +93,7 @@ it('forgets a replacement’s velocity when the subject is released', () => {
 });
 
 it('preserves a scalar tween’s value and slope when its easing reads a wider motion', () => {
-  const wide = spring<Part, Pose, number[]>('x', {
+  const wide = spring<Part, Pose, number[]>('x' as never, {
     from: [31, 32, 33, 34, 35],
     to: [41, 42, 43, 44, 45],
   });
@@ -167,7 +167,7 @@ it('rejects a nonfinite per-subject tween duration at subject initialization', (
 it('rejects a per-subject glide with reversed edges on any axis', () => {
   const scalar = glide<Part, Pose>('x', { from: 0, bounds: () => [0, -20] });
   expect(() => scalar.push(a, 0, 10)).toThrow(/minimum bound/);
-  const vector = glide<Part, Pose, number[]>('x', {
+  const vector = glide<Part, Pose, number[]>('x' as never, {
     from: [0, 0],
     bounds: () => [
       [0, 0],

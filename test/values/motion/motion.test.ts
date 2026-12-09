@@ -699,8 +699,10 @@ describe('the motion form', () => {
 
   it('refuses an array on a channel holding a number, and a number on one holding an array', () => {
     const m = mix<Part, Pose>(K);
+    // @ts-expect-error: the types refuse it too; this reaches the run-time refusal.
     const arrays = tween<Part, Pose, number[]>('x', { from: [0], to: [1], ms: 100 });
     expect(() => m.cue({ patch: arrays })).toThrow(/channel x holds a number/);
+    // @ts-expect-error: as above.
     const number = tween<Part, Pose, number>('p', { from: 0, to: 1, ms: 100 });
     expect(() => m.cue({ patch: number })).toThrow(/channel p holds an array/);
     expect(m.voices()).toHaveLength(0);
