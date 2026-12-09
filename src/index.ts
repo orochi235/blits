@@ -35,7 +35,7 @@ export {
 export type { Ticked, Ticker, TickerOptions } from './engine/time/transport/ticker.js';
 export { ticker } from './engine/time/transport/ticker.js';
 export { transport } from './engine/time/transport/transport.js';
-export type { Binding } from './engine/voice/bind.js';
+export type { Binding, BoundSpec } from './engine/voice/bind.js';
 export { bind } from './engine/voice/bind.js';
 export type {
   Anchor,

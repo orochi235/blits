@@ -1,4 +1,4 @@
-import { type Binding, bind, type Handle, type Mix, type VoiceSpec } from '@msb235/blits';
+import { type Binding, type BoundSpec, bind, type Handle, type Mix } from '@msb235/blits';
 import { ParticleSystem } from 'three.quarks';
 import type { AttachOptions } from './drive.js';
 
@@ -22,8 +22,8 @@ export interface Source<I, O> {
 /** One emission point on a source, and the mix's subject for it. */
 export interface Emitter<I, O> {
   readonly source: Source<I, O>;
-  /** Cues a voice on this emitter alone; the spec names no `subjects`. */
-  cue(spec: Omit<VoiceSpec<I, O>, 'subjects'>): Handle<I>;
+  /** Cues a voice on this emitter alone; the spec omits `subjects` and `target`. */
+  cue(spec: BoundSpec<I, O>): Handle<I>;
   /**
    * Emits `n` particles, floored, at the next write. It is not on the tape, so a seek does not replay
    * it; a burst that has to survive a seek is a patch `send`.

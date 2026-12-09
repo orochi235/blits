@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
+import type { FadeOptions } from '../../../src/types/voice.js';
+import { glide, spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Part {
@@ -16,15 +18,18 @@ const one = () => patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
 const part = () => ({ value: 1 });
 
 describe('fades', () => {
-  it('ignores a subject fade while the whole voice is fading', () => {
+  it('lets a subject fade out while the whole voice is fading', () => {
     const m = mix<Part, Pose>(K);
     const a = part();
-    const h = m.cue({ patch: one(), loop: true });
+    const b = part();
+    const h = m.cue({ patch: one(), subjects: [a, b], loop: true });
     m.sync(0);
     h.fade({ over: 100 });
     h.fade({ subject: a, over: 0 });
     m.sync(50);
-    expect(m.probe(a).x).toBeCloseTo(0.5);
+    expect(m.probe(a).x).toBe(0);
+    expect(m.probe(b).x).toBeCloseTo(0.5);
+    m.close();
   });
 
   it('restores automatic scheduling after reversing a scheduled fade', () => {
@@ -138,4 +143,196 @@ describe('fades', () => {
     expect(later.lastPoses.get(b)).toBeUndefined();
     expect(earlier.lastPoses.get(b)?.pose.x).toBe(1);
   });
+});
+
+it.each(['drop', 'fade'] as const)('releases the last patch record on subject %s', (action) => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  const h = m.cue({
+    patch: patch<Part, Pose, { x: number }>(1000, (_p, _s, setting) => ({ x: setting.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 1 }),
+    }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  expect(v?.keepOn).toBeDefined();
+  expect(v?.setting.state).toEqual({ x: 1 });
+  if (action === 'drop') m.drop(a);
+  else h.fade({ subject: a, over: 0 });
+  expect(v?.subjects.has(a)).toBe(false);
+  expect(v?.keepOn).toBeNull();
+  expect(v?.setting.state).toBeUndefined();
+  m.close();
+});
+
+it('does not retain a fade requested for a subject outside the voice’s fixed list', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: one(), subjects: [part()], loop: true });
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  m.sync(0);
+  h.fade({ subject: part(), over: 100 });
+  expect(v?.parts).toBeNull();
+  m.sync(120);
+  expect(v?.parted).toBeNull();
+  m.close();
+});
+
+it('keeps the shared spring run when another voice fades an unrelated subject', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const s = spring<Part, Pose>('x', { from: 0, to: 0 });
+  const a = part();
+  m.cue({ patch: s, subjects: [a] });
+  const other = m.cue({ patch: s, subjects: [part()] });
+  m.sync(0);
+  m.probe(a);
+  s.to(a, 10, 0);
+  m.sync(60);
+  expect(m.probe(a).x).toBeGreaterThan(0);
+  const before = s.read(a, 60);
+  other.fade({ subject: a, over: 0 });
+  expect(s.read(a, 60)).toEqual(before);
+  m.close();
+});
+
+it('projects zero weight after a jump-start subject fade ends', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 2000, tape }, lanes: false });
+  const a = part();
+  const h = m.cue({ patch: one(), loop: true, fade: { ease: { steps: 2, jump: 'start' } } });
+  m.sync(0);
+  m.probe(a);
+  m.sync(20);
+  h.fade({ subject: a, over: 100 });
+  m.sync(80);
+  expect(m.project(140).probe(a).x).toBe(0);
+  m.close();
+});
+
+it('removes a parted subject from a bounded voice’s read index', () => {
+  const m = mix<Part, Pose>(K, { lanes: true });
+  const a = part();
+  m.plot([a], new Float64Array([0, 0]));
+  const h = m.cue({
+    patch: patch<Part, Pose, number>(1000, (_p, _s, setting) => ({ x: setting.state }), {
+      writes: ['x'],
+      state: () => 1,
+    }),
+    loop: true,
+    weight: () => 1,
+    within: { x: 0, y: 0, r: 4 },
+  });
+  m.cue({ patch: one(), loop: true });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(2);
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  expect(v?.laned).toBe(false);
+  const held = v?.subjects.get(a);
+  expect(held).toBeDefined();
+  if (held === undefined) throw new Error('missing subject record');
+  expect(v?.bound?.reads?.has(held)).toBe(true);
+  h.fade({ subject: a, over: 0 });
+  m.drop(a);
+  expect(v?.bound?.reads?.has(held)).toBe(false);
+  m.close();
+});
+
+it('releases the old subject record before notifying a drop’s wake listener', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  let made = 0;
+  m.cue({
+    patch: patch<Part, Pose, number>(1000, (_p, _s, setting) => ({ x: setting.state }), {
+      writes: ['x'],
+      state: () => ++made,
+    }),
+    loop: true,
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  m.sync(20);
+  const heard: number[] = [];
+  const off = m.onWake(() => heard.push(m.probe(a).x));
+  m.drop(a);
+  off();
+  expect(heard).toEqual([2]);
+  expect(m.probe(a).x).toBe(2);
+  m.close();
+});
+
+it('keeps a motion run now owned by another mix when dropping from retained history', () => {
+  const old = mix<Part, Pose>(K, { history: { ms: 2000, tape } });
+  const next = mix<Part, Pose>(K);
+  const a = part();
+  const s = glide<Part, Pose>('x', { from: 0 });
+  const h = old.cue({ patch: s, subjects: [a] });
+  old.sync(0);
+  old.probe(a);
+  h.fade({ over: 0 });
+  old.sync(20);
+  next.cue({ patch: s, subjects: [a] });
+  next.sync(0);
+  next.probe(a);
+  s.push(a, 100, 0);
+  next.sync(20);
+  expect(next.probe(a).x).toBeGreaterThan(0);
+  const before = s.read(a, 20);
+  old.drop(a);
+  expect(s.read(a, 20)).toEqual(before);
+  old.close();
+  next.close();
+});
+
+it('retires a backdated fade that already ended before it can rise', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(500);
+  h.fade({ at: 300, over: 100 });
+  expect(h.state).toBe('done');
+  h.rise({ over: 100 });
+  expect(h.state).toBe('done');
+  m.close();
+});
+
+it('immediately restores the frozen state when reversing a manual fade', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: one(), freeze: 'after' });
+  m.sync(1200);
+  expect(h.state).toBe('frozen');
+  h.fade({ over: 100 });
+  expect(h.state).toBe('fading');
+  h.rise({ over: 0 });
+  expect(h.state).toBe('frozen');
+  expect(m.probe(part()).x).toBe(1);
+  m.close();
+});
+
+it('waits for the scheduled fade time before the first sync', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: one(), start: 500 });
+  h.fade({ at: 250, over: 0 });
+  expect(h.state).toBe('pending');
+  m.sync(0);
+  m.sync(249);
+  expect(h.state).toBe('pending');
+  m.sync(250);
+  expect(h.state).toBe('done');
+  m.close();
+});
+
+it('refuses deadlines outside fades at rest and timing options on subject fades', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(0);
+  const fade = (opts: unknown) => h.fade(opts as FadeOptions<Part>);
+  expect(() => fade({ over: 500, deadline: 100 })).toThrow(/deadline requires at: 'rest'/);
+  expect(() => fade({ at: 100, over: 500, deadline: 100 })).toThrow(/deadline requires at: 'rest'/);
+  expect(() => fade({ subject: a, over: 50, at: 100 })).toThrow(/subject fade takes neither/);
+  expect(() => fade({ subject: a, over: 50, deadline: 100 })).toThrow(/subject fade takes neither/);
+  expect(h.state).toBe('live');
+  expect(() => h.fade({ at: 'rest', deadline: 100 })).not.toThrow();
+  m.close();
 });

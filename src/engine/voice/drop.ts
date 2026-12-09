@@ -19,72 +19,77 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
   refuseInRead(this, 'drop');
   this.attached();
   forkStaggers(this);
-  this.frame = nextFrame();
-  const head = headOf(this, subject);
-  // Nothing that kept this head, such as `pull`'s remembered list, may take it as current again.
-  if (head !== undefined) unlink(this, head);
-  const chained = this.chains.get(subject);
-  if (chained !== undefined && !this.projecting) this.probes?.release(chained);
-  // A number a seek carried over is released even where its chain is not linked since.
-  const slot = this.chains.get(subject)?.slot ?? -1;
-  if (slot >= 0 && this.lanes !== null) this.lanes.release(slot);
-  // A read ahead's copy reads the live mix's poses, and so hides one where the mix deletes it.
-  if (this.projecting && !maskedPoses.has(this)) {
-    this.lastPoses = new Masked(this.lastPoses);
-    maskedPoses.add(this);
-  }
-  // A read's copy shares its indices, so it hides the subject from its own view instead.
-  if (this.projecting && this.places !== null) this.places = this.places.without(subject);
-  if (!this.projecting) {
-    const places = this.places;
-    if (places !== null) {
-      const transport = this.transport;
-      if (transport.tape === undefined || Number.isNaN(transport.now)) places.drop(subject);
-      else {
-        places.prune(transport.keepsFrom());
-        places.drop(subject, {
-          seq: transport.seq,
-          t: transport.now,
-          early: this.moving || !this.looked,
-        });
+  const transport = this.transport;
+  transport.hushed++;
+  try {
+    this.frame = nextFrame();
+    const head = headOf(this, subject);
+    // Nothing that kept this head, such as `pull`'s remembered list, may take it as current again.
+    if (head !== undefined) unlink(this, head);
+    const chained = this.chains.get(subject);
+    if (chained !== undefined && !this.projecting) this.probes?.release(chained);
+    // A number a seek carried over is released even where its chain is not linked since.
+    const slot = this.chains.get(subject)?.slot ?? -1;
+    if (slot >= 0 && this.lanes !== null) this.lanes.release(slot);
+    // A read ahead's copy reads the live mix's poses, and so hides one where the mix deletes it.
+    if (this.projecting && !maskedPoses.has(this)) {
+      this.lastPoses = new Masked(this.lastPoses);
+      maskedPoses.add(this);
+    }
+    // A read's copy shares its indices, so it hides the subject from its own view instead.
+    if (this.projecting && this.places !== null) this.places = this.places.without(subject);
+    if (!this.projecting) {
+      const places = this.places;
+      if (places !== null) {
+        if (transport.tape === undefined || Number.isNaN(transport.now)) places.drop(subject);
+        else {
+          places.prune(transport.keepsFrom());
+          places.drop(subject, {
+            seq: transport.seq,
+            t: transport.now,
+            early: this.moving || !this.looked,
+          });
+        }
       }
+      this.unmet?.(subject);
+      this.pullTrail?.forget(subject);
     }
-    this.unmet?.(subject);
-    this.pullTrail?.forget(subject);
-  }
-  this.lastPoses.delete(subject);
-  this.restStamps?.delete(subject);
-  if (chained !== undefined) this.chained--;
-  this.chains.delete(subject);
-  this.stir();
-  // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out
-  // of a voice that does not name it is in `parters`, and a patch's own state in `motions`.
-  const kept = releasing(this);
-  for (const voice of this.general) this.dropIn(voice, subject, kept);
-  const named = this.named.get(subject);
-  if (named !== undefined) for (const voice of [...named]) this.dropIn(voice, subject, kept);
-  const gone = goneIndex(this);
-  for (const voice of gone.general) this.dropIn(voice, subject, kept);
-  const goneNaming = gone.named.get(subject);
-  if (goneNaming !== undefined) for (const voice of goneNaming) this.dropIn(voice, subject, kept);
-  this.named.forget(subject);
-  gone.named.forget(subject);
-  if (this.owners !== null) for (const voice of this.owners) this.dropIn(voice, subject, kept);
-  for (const voice of this.parters) {
-    this.dropIn(voice, subject, kept);
-    if (voice.parts?.size === 0) voice.parts = null;
-    if (voice.parted?.size === 0) voice.parted = null;
-    if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
-  }
-  const strays = this.strays.get(subject);
-  if (strays !== undefined)
-    for (const motion of strays) {
-      this.straySubjects.get(motion)?.delete(subject);
-      this.releaseIn(motion, subject, kept);
+    this.lastPoses.delete(subject);
+    this.restStamps?.delete(subject);
+    if (chained !== undefined) this.chained--;
+    this.chains.delete(subject);
+    this.stir();
+    // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out
+    // of a voice that does not name it is in `parters`, and a patch's own state in `motions`.
+    const kept = releasing(this);
+    for (const voice of this.general) this.dropIn(voice, subject, kept);
+    const named = this.named.get(subject);
+    if (named !== undefined) for (const voice of [...named]) this.dropIn(voice, subject, kept);
+    const gone = goneIndex(this);
+    for (const voice of gone.general) this.dropIn(voice, subject, kept);
+    const goneNaming = gone.named.get(subject);
+    if (goneNaming !== undefined) for (const voice of goneNaming) this.dropIn(voice, subject, kept);
+    this.named.forget(subject);
+    gone.named.forget(subject);
+    if (this.owners !== null) for (const voice of this.owners) this.dropIn(voice, subject, kept);
+    for (const voice of this.parters) {
+      this.dropIn(voice, subject, kept);
+      if (voice.parts?.size === 0) voice.parts = null;
+      if (voice.parted?.size === 0) voice.parted = null;
+      if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
     }
-  this.strays.delete(subject);
-  for (const motion of this.strayAll) this.releaseIn(motion, subject, kept);
-  if (taping(this)) this.recordDrop(subject);
+    const strays = this.strays.get(subject);
+    if (strays !== undefined)
+      for (const motion of strays) {
+        this.straySubjects.get(motion)?.delete(subject);
+        this.releaseIn(motion, subject, kept);
+      }
+    this.strays.delete(subject);
+    for (const motion of this.strayAll) this.releaseIn(motion, subject, kept);
+    if (taping(this)) this.recordDrop(subject);
+  } finally {
+    transport.unhush();
+  }
 }
 
 /** Lets `voice` go of a dropped subject. Methods rather than closures, so a drop makes neither. */
@@ -125,8 +130,12 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  if (!this.projecting) motion.release(subject, ...kept);
-  else if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
+  if (this.projecting) {
+    if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
+    return;
+  }
+  const owner = motion.owner ?? motion.pagedBy;
+  if (owner === null || owner === this.owner) motion.release(subject, ...kept);
 }
 
 export function recordDrop<I, O>(this: Mixer<I, O>, subject: I): void {

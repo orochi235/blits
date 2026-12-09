@@ -23,6 +23,20 @@ describe('bind', () => {
     expect(m.probe(b).x).toBe(0);
   });
 
+  it('rejects target predicates at the bound cue', () => {
+    const m = mix<object, Pose>(K);
+    const self = bind(m, {});
+    expect(() =>
+      self.cue({
+        patch: push(1),
+        // @ts-expect-error A bound cue chooses its own subject.
+        target: () => true,
+      }),
+    ).toThrow(/bound subject.*without `target`/);
+    expect(m.voices()).toHaveLength(0);
+    m.close();
+  });
+
   it('refuses a spec naming subjects, and a cue after drop', () => {
     const m = mix<object, Pose>(K);
     const a = {};

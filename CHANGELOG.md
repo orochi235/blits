@@ -17,6 +17,30 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Reused pose arrays keep replacement colors independent and leave channel rests untouched.
 - A stock channel with customized fold callbacks uses those callbacks. Standalone folds refuse
   channels with a rest and no scale, as mixes do.
+- Bound cues use `BoundSpec` and reject target predicates because the subject is already fixed.
+
+- Fade deadlines require a whole-voice fade at rest. Subject fades reject scheduled times and deadlines.
+
+- A fade scheduled before the first sync waits for its mix time, even on a pending voice.
+
+- Reversing a manual fade restores a frozen voice immediately.
+
+- A backdated fade whose ramp already ended retires the voice immediately.
+
+- Dropping a subject from retained history leaves a motion now used by another mix alone.
+
+- A drop clears the old subject record before a wake listener can probe it again.
+
+- A subject can fade out while its whole voice is already fading.
+
+- Fading a subject out of a spatially bounded voice removes it from the bound’s read index.
+
+- Projected subject fades stop contributing after the ramp ends, including jump-start easing.
+
+- Subject fades outside a voice’s fixed subject list leave other voices and their motion untouched.
+
+- Dropping or fading a subject releases the patch state left by its last probe.
+
 - Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
 - Trace fade fits preserve short easing changes and use the mix's clamped weight.
 - Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets
