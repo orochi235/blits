@@ -362,7 +362,7 @@ export class Readback<I> {
           this.loose.delete(buffer);
           buffer.destroy();
         }
-        if (!ok) for (const shot of shots) if (shot.takers > 0) this.unholdFailed(shot, f.frame);
+        if (!ok) for (const shot of shots) this.unholdFailed(shot, f.frame);
         resolve(ok);
       }
     };

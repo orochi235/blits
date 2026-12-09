@@ -131,6 +131,32 @@ it('keeps the GPU side after a close refused inside a CPU read', async () => {
   expect(await gpuOf(m).read('x')).toBeNull();
 });
 
+it('stops before uploading or dispatching if a subject field callback closes the GPU side', async () => {
+  const fake = fakeDevice();
+  const m = mix<{ x: number }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<{ x: number }, { x: number }>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.x = subject.x;',
+      writes: ['x'],
+      at: (_phase, subject) => ({ x: subject.x }),
+    }),
+  });
+  side.subjects([{ x: 1 }], (subject) => {
+    side.close();
+    return subject;
+  });
+  side.channel('x');
+  await side.ready;
+  expect(side.channel('x')).toBeNull();
+  expect(fake.made('subjects')).toBe(0);
+  expect(fake.made('out')).toBe(0);
+  expect(fake.log).not.toContain('dispatch');
+  m.close();
+});
+
 it('clears readiness for an empty subject list during compilation', async () => {
   const fake = fakeDevice({ compile: 'held' });
   const m = mix<object, { x: number }>(K, { engine: gpu(fake) });

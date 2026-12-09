@@ -67,9 +67,12 @@ describe('twin checks', () => {
     await retry;
     m.sync(48);
     const next = side.read('y');
-    expect(d.made('twins')).toBe(2);
+    expect(d.made('twins')).toBe(3);
     await d.settle();
     await next;
+    m.sync(64);
+    side.channel('y');
+    expect(d.made('twins')).toBe(3);
     m.close();
   });
 
@@ -104,6 +107,10 @@ describe('twin checks', () => {
     side.channel('y');
     await side.ready;
     m.sync(16);
+    side.channel('y');
+    await d.settle();
+    expect(warn).not.toHaveBeenCalled();
+    m.sync(32);
     side.channel('y');
     await d.settle();
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/writing y gives NaN .*subject 3/));
@@ -201,12 +208,91 @@ it('checks a runner when it first contributes to a sampled subject', async () =>
   expect(side.channel('y')).not.toBeNull();
   await d.settle();
   expect(d.made('twins')).toBe(1);
+  expect(warn).not.toHaveBeenCalled();
+  m.sync(16);
+  side.channel('y');
+  await d.settle();
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/runner and the patch's JS disagree/));
   m.close();
 });
 
 it('tracks completed and pending twin checks weakly by runner object', () => {
-  const twins = new Twins() as unknown as { checked: unknown; pending: unknown };
-  expect(twins.checked).toBeInstanceOf(WeakSet);
-  expect(twins.pending).toBeInstanceOf(WeakSet);
+  const twins = new Twins() as unknown as { checks: unknown };
+  expect(twins.checks).toBeInstanceOf(WeakMap);
+});
+
+it('accepts agreement after the first sample rounds across a discontinuity', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  d.onDispatch((out) => out.fill(1));
+  const cell = { x: 0 };
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = select(-1.0, 1.0, phase >= 0.5);',
+      at: (phase) => ({ y: phase >= 0.5 ? 1 : -1 }),
+      writes: ['y'],
+    }),
+  });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(499.999999);
+  expect(side.channel('y')).not.toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  expect(warn).not.toHaveBeenCalled();
+  m.sync(501);
+  side.channel('y');
+  await d.settle();
+  expect(d.made('twins')).toBe(2);
+  expect(warn).not.toHaveBeenCalled();
+  m.close();
+});
+
+it('checks a second output once it can fold on the GPU', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const d = fakeDevice();
+  d.onDispatch((out) => {
+    out[0] = 1;
+    out[1] = 9;
+  });
+  type Pose = { y: number; z: number };
+  const cell = { x: 0 };
+  const m = mix<C, Pose>(kit<Pose>({ y: sum(), z: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, Pose>(1000, {
+      wgsl: 'out.y = 1.0; out.z = 9.0;',
+      at: () => ({ y: 1, z: 1 }),
+      writes: ['y', 'z'],
+    }),
+  });
+  const blocker = m.cue({
+    patch: patch<C, Pose>(1000, () => ({ z: 2 }), { writes: ['z'] }),
+  });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  expect(side.channel('z')).toBeNull();
+  await d.settle();
+  expect(d.made('twins')).toBe(1);
+  warn.mockClear();
+  blocker.fade({ over: 0 });
+  m.sync(32);
+  side.channel('z');
+  await side.ready;
+  expect(side.channel('z')).not.toBeNull();
+  await d.settle();
+  expect(warn).not.toHaveBeenCalled();
+  m.sync(48);
+  side.channel('z');
+  await d.settle();
+  expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/writing z gives 9/));
+  m.close();
 });
