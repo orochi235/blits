@@ -298,3 +298,16 @@ it('immediately restores the frozen state when reversing a manual fade', () => {
   expect(m.probe(part()).x).toBe(1);
   m.close();
 });
+
+it('waits for the scheduled fade time before the first sync', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: one(), start: 500 });
+  h.fade({ at: 250, over: 0 });
+  expect(h.state).toBe('pending');
+  m.sync(0);
+  m.sync(249);
+  expect(h.state).toBe('pending');
+  m.sync(250);
+  expect(h.state).toBe('done');
+  m.close();
+});

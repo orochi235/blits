@@ -452,7 +452,7 @@ export function fadeAt<I, O>(
 ): void {
   if (Number.isNaN(at)) throw new RangeError('blits: fade time cannot be NaN');
   if (voice.state === 'done' || voice.state === 'fading') return;
-  const now = nowFor(mix, voice);
+  const now = nowSoFar(mix);
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);

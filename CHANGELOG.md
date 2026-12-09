@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fade scheduled before the first sync waits for its mix time, even on a pending voice.
+
 - Reversing a manual fade restores a frozen voice immediately.
 
 - A backdated fade whose ramp already ended retires the voice immediately.
