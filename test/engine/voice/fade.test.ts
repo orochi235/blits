@@ -226,3 +226,26 @@ it('removes a parted subject from a bounded voice’s read index', () => {
   expect(v?.bound?.reads?.has(held)).toBe(false);
   m.close();
 });
+
+it('releases the old subject record before notifying a drop’s wake listener', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  let made = 0;
+  m.cue({
+    patch: patch<Part, Pose, number>(1000, (_p, _s, setting) => ({ x: setting.state }), {
+      writes: ['x'],
+      state: () => ++made,
+    }),
+    loop: true,
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  m.sync(20);
+  const heard: number[] = [];
+  const off = m.onWake(() => heard.push(m.probe(a).x));
+  m.drop(a);
+  off();
+  expect(heard).toEqual([2]);
+  expect(m.probe(a).x).toBe(2);
+  m.close();
+});
