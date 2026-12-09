@@ -85,6 +85,28 @@
    "at": "2026-12-08T18:11:40.839Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.534772,
+   "minutes": 2.9639,
+   "at": "2026-12-08T23:23:45.574Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4856138,
+   "minutes": 2.9087666666666667,
+   "at": "2026-12-08T23:26:45.823Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -209,7 +231,8 @@
     2,
     3,
     5,
-    7
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -217,7 +240,8 @@
      2,
      3,
      5,
-     7
+     7,
+     8
     ]
    },
    "carried": {
@@ -1690,8 +1714,14 @@
    "fix": [
     "apps/playground/src/blits/anchor.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.wire",
     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
@@ -1709,7 +1739,8 @@
       5
      ]
     }
-   }
+   },
+   "firstOccasion": 8
   },
   {
    "id": "D56",
@@ -1963,13 +1994,17 @@
    "sightings": [
     5,
     6,
-    7
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      5,
      6,
-     7
+     7,
+     8,
+     9
     ]
    },
    "movedTo": {
@@ -2179,6 +2214,115 @@
      7
     ]
    }
+  },
+  {
+   "id": "D76",
+   "claim": "An invalid wave phase crashes the playground's cue pass",
+   "where": "apps/playground/src/blits/cueGroups.ts:185 (cueAll / ready)",
+   "severity": "medium",
+   "scenario": "Enter a phase of 1.05 in the wave phase field. WaveFields accepts the finite edit and specOf calls wave(), which correctly refuses it. The throw escapes ready() before either cue try block, aborting the whole rebuild. The playground should report the wave's field error and still cue the valid voices.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/app/WaveFields.tsx"
+   ],
+   "size": "function",
+   "cause": "wave construction runs outside error handling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D139"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The blend button offers an activation that its handler silently rejects",
+   "where": "apps/playground/src/blits/blend.ts:142 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "Give two unblended voices A and B the same role and anchor the first voice A to start with B. Activating the blend would copy the anchor to B and make B wait on itself. BlendField enables the button because blendActivationFault only checks for lost targets on unchanged anchors. setBlend rejects the activation and clicking the button does nothing. The activation check should give the reason before the click.",
+   "size": "function",
+   "cause": "activation diagnostics omit the self-wait check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Wiring requires an announcement's tag to be unique even when the first tagged match already identifies it",
+   "where": "apps/playground/src/blits/wire.ts:89 (queryForMark)",
+   "severity": "low",
+   "scenario": "Announce beat at 100, 300, and 500 ms with the accent tag on the last two. Drag the 300 ms mark onto an unscored reply. The edit is declined because the tag also appears on the later mark and 300 ms is neither time extreme. A beat query with tag accent and resolver first selects the dragged announcement.",
+   "size": "function",
+   "cause": "tag uniqueness tested against later announcements the resolver cannot pick",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Blend activation checks for lost anchors before applying the blend's cue order, so anchors broken by the reorder pass the check",
+   "where": "apps/playground/src/blits/blend.ts:141 (blendActivationFault)",
+   "severity": "medium",
+   "scenario": "In cue order A, C, B, reply, give A and B the same unblended role. Give C and B the tag lead and a mark peak, and anchor reply to peak of the last voice tagged lead. The reply initially follows B. Activating the blend would remove B's peak and cue B next to A, so C would become the last match and supply a valid peak. Activation is instead blocked because the precheck copies A's marks to B while still treating B as the last match.",
+   "size": "function",
+   "cause": "activation validation evaluates the intermediate unblended order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Setting a member's rate to reverse can drop the whole blend out of its span",
+   "where": "apps/playground/src/blits/blend.ts:119 (blendSpanFault)",
+   "severity": "medium",
+   "scenario": "Cue two finite keys voices as a blend under a span with order set to together. Change one member's rate from 1 to -1 using the Voice panel's rate field. The edit copies -1 to every member and accepts the result because blendSpanFault checks only the order and patch kinds. The engine then refuses the backward span children, so the whole blend disappears. The edit should preserve the playable blend when the requested rate cannot be applied.",
+   "size": "function",
+   "cause": "shared span validation ignores the child rate",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -2221,7 +2365,7 @@
   ]
  },
  "lines": 528,
- "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+ "reviewAt": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
  "fixMoves": [
   {
    "run": 67,
@@ -2236,6 +2380,13 @@
    "from": "5fc5d1c84ac6538d868b3aed281a48f2512a497b",
    "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": true
+  },
+  {
+   "run": 206,
+   "after": 7,
+   "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "to": "6c1e0be15cf2701d62f541fc4f0f45b52cc64d57",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -2247,6 +2398,15 @@
    "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": false
+  },
+  {
+   "id": "D66",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "6c1e0be15cf2701d62f541fc4f0f45b52cc64d57",
+   "to": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
+   "changed": true
   }
  ]
 }

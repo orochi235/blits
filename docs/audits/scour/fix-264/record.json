@@ -1,0 +1,117 @@
+{
+ "run": 264,
+ "area": "apps.playground.blits.blend",
+ "commit": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+ "on": "main",
+ "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:10:36.916Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+   "defects": [
+    {
+     "id": "D80",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D79",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D77",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D78",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/wire.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D80",
+     "verdict": "fixed",
+     "line": "[D80] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D79",
+     "verdict": "fixed",
+     "line": "[D79] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D77",
+     "verdict": "fixed",
+     "line": "[D77] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D78",
+     "verdict": "fixed",
+     "line": "[D78] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour263-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 50,
+     "total": 50
+    },
+    "tip": "56a3d3941718910008936d0ec4b794c5de7f3248"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.114833333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 263,
+   "area": "apps.playground.blits.timing"
+  },
+  {
+   "run": 264,
+   "area": "apps.playground.blits.blend"
+  },
+  {
+   "run": 265,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 266,
+   "area": "apps.playground.blits.player"
+  },
+  {
+   "run": 267,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 268,
+   "area": "apps.playground"
+  }
+ ]
+}
