@@ -207,8 +207,8 @@ test('keys: a long piecewise-linear easing after a large stop list', async (d) =
   const stops: Keyframe<{ s: number }>[] = Array.from({ length: 10_000 }, (_, index) => ({
     at: index / 9999,
     delta: { s: index === 0 ? 0 : 1 },
+    ...(index === 1 && { ease: { linear: points } }),
   }));
-  (stops[1] as Keyframe<{ s: number }>).ease = { linear: points };
   const m = mix<object, { s: number }>(k, { engine: gpu({ device: d }), name: 'long-easing' });
   m.sync(0);
   m.cue({ patch: keys(9999, stops), subjects });
