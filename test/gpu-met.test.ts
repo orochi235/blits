@@ -130,3 +130,46 @@ it('forgets a GPU fold before it happened and a later drop on a seek back', asyn
   m.seek(150);
   expect(unheld(a)).toBeUndefined();
 });
+
+it('keeps an earlier meeting when seeking back between two GPU folds', async () => {
+  const { m, side, cells, unheld } = await folded();
+  const frame = m.seq;
+  m.sync(250);
+  m.touch();
+  expect(side.channel('y')).not.toBeNull();
+  m.seek({ frame });
+  expect(unheld(cells[0] as C)).toBe(0);
+});
+
+it('keeps the earlier drop when seeking back from a second drop', async () => {
+  const { m, cells, unheld } = await folded();
+  const subject = cells[0] as C;
+  m.sync(240);
+  m.drop(subject);
+  const dropped = m.seq;
+  m.sync(260);
+  m.drop(subject);
+  m.seek({ frame: dropped });
+  expect(unheld(subject)).toBeUndefined();
+});
+
+it('meets registered subjects in a zero-weight spring when a fold is submitted', async () => {
+  const d = fakeDevice();
+  const cell = { x: 1 };
+  const outside = { x: 2 };
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  m.sync(0);
+  const s = spring<C, P>('y', { to: (c) => c.x });
+  m.cue({ patch: s, subjects: [cell], stagger: () => 10, weight: 0 });
+  const side = gpuOf(m);
+  side.subjects([cell, outside], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(100);
+  expect(side.channel('y')).not.toBeNull();
+  const raw = mixerOf(m);
+  const voice = raw.cued[0];
+  if (voice === undefined) throw new Error('missing spring voice');
+  expect(raw.unheld?.(voice, cell)).toBe(10);
+  expect(raw.unheld?.(voice, outside)).toBeUndefined();
+});

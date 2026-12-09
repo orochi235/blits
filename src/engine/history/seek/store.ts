@@ -189,6 +189,7 @@ export class Along<K, V> extends Store<K, V> {
       this.back?.delete(key);
       this.ownGone().set(key, true);
     } else {
+      if (e.at === at) e.until = Math.min(e.until, at - 1);
       e.at = at;
       e.gone = true;
     }

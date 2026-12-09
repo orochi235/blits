@@ -1,5 +1,6 @@
 import { Frames } from '../../history/frames.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
+import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
@@ -12,6 +13,7 @@ import {
   replayBefore,
   tapeOf,
 } from '../../history/tape/tape.js';
+import type { AheadRuns } from '../../history/then.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -70,6 +72,8 @@ export interface Frame {
   u: number;
   /** The stamp of the last call the tape had made when the frame began; NaN where not known. */
   k: number;
+  /** The stamp at its end, present once a following frame began. */
+  end?: number;
 }
 
 /**
@@ -133,6 +137,7 @@ export class Transport implements TransportApi {
    * `reading.ahead` hands the motion patches while it reads.
    */
   ahead = new Map<object, Map<unknown, unknown[]>>();
+  aheadRuns: AheadRuns | null = null;
   /**
    * While the host runs the mix by a rate below 0, or back toward the live edge from one: mix time
    * as a function of `wall`, the host ms counted since, less what `rebase` took out. Each sync
@@ -592,6 +597,8 @@ export class Transport implements TransportApi {
     drive.clock = clock;
   }
 
+  seekEffects: SeekEffects | null = null;
+
   /** Begins a frame at mix time `at` and the host time the transport stands at. */
   tick(at: number): void {
     const seq = ++this.seq;
@@ -600,7 +607,11 @@ export class Transport implements TransportApi {
       this.frames.push({ seq, at, u: this.u, k: madeTo(this.tape) }, history.ms);
     this.ticked = this.u;
     for (const m of this.members) {
-      if (history !== undefined) pruneStaggers(m, at - history.ms);
+      if (history !== undefined) {
+        const reach = at - history.ms;
+        if (this.seekEffects === null) pruneStaggers(m, reach);
+        else this.seekEffects.defer(() => pruneStaggers(m, reach));
+      }
       m.looked = false;
       if (m.unshown !== null) letGo(m, at);
     }

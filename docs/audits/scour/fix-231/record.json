@@ -1,0 +1,129 @@
+{
+ "run": 231,
+ "area": "core.gpu.answers",
+ "commit": "36d631e840020829ac21ca5984b887d54ac0fad8",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:16:45.842Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "36d631e840020829ac21ca5984b887d54ac0fad8",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/gpu/met.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/gpu/met.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/met.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/gpu/answers.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/answers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed ba97867b6a (guided)",
+     "sha": "ba97867b6a"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed c57f8ff014 (guided)",
+     "sha": "c57f8ff014"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed b1e2fe28aa (guided)",
+     "sha": "b1e2fe28aa"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b1e2fe28aa (guided)",
+     "sha": "b1e2fe28aa"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed ba97867b6a (guided)",
+     "sha": "ba97867b6a"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed ba97867b6a (guided)",
+     "sha": "ba97867b6a"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour230-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 29,
+     "total": 29
+    },
+    "tip": "ff206d7d1a9b9fbc3cef545d2f4902b43b5d6f48"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.249766666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 230,
+   "area": "core.gpu.side"
+  },
+  {
+   "run": 231,
+   "area": "core.gpu.answers"
+  }
+ ],
+ "verifyRefused": "2026-12-09T19:28:00.736Z"
+}

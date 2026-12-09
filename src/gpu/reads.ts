@@ -79,6 +79,7 @@ export class Reads<I> {
   /** The last `read`'s reads, by voice. */
   private by = new Map<Voice<I, unknown>, Held>();
   private placed: Laid<Float32Array>[] = [];
+  private active = new Set<Voice<I, unknown>>();
   /** The signal being read, which `keep` and `send` refuse. */
   private reading: object | null = null;
   private refusedNow = false;
@@ -179,6 +180,7 @@ export class Reads<I> {
   /** Lets go of every voice's reads; called from `GpuSide.close`. */
   clear(): void {
     this.held.clear();
+    this.active.clear();
     this.by.clear();
     this.placed = [];
     this.length = 0;
@@ -199,11 +201,15 @@ export class Reads<I> {
     this.refusedNow = false;
     for (const voice of voices) {
       if (!perSubject(voice)) continue;
-      let held = this.held.get(voice);
-      if (held === undefined || held.values.length !== n) {
-        held = heldOf(n);
-        this.held.set(voice, held);
-      }
+      const previous = this.held.get(voice);
+      const held =
+        previous === undefined || previous.values.length !== n
+          ? heldOf(n)
+          : {
+              ...previous,
+              steps: previous.steps?.slice() ?? null,
+              probes: previous.probes?.slice() ?? null,
+            };
       by.set(voice, held);
       const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
       const delays = answer?.delays ?? null;
@@ -211,7 +217,7 @@ export class Reads<I> {
       this.setting.host = voice.setting.host;
       this.reading = voice.spec.weight as Signal<I>;
       try {
-        if (!this.by.has(voice)) this.resume(voice, held, list);
+        if (!this.active.has(voice)) this.resume(voice, held, list);
         if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
         else this.readApart(mix, voice, held, list, reach, delays);
       } catch (error) {
@@ -226,6 +232,18 @@ export class Reads<I> {
         if (!by.has(voice) && !mix.cued.includes(voice) && !mix.gone.includes(voice))
           this.held.delete(voice);
     return !this.refusedNow;
+  }
+
+  /** Advances signal time only for the voices in the fold the device accepted. */
+  commit(voices: readonly Voice<I, unknown>[]): void {
+    this.active = new Set();
+    for (const voice of voices) {
+      const held = this.by.get(voice);
+      if (held !== undefined) {
+        this.held.set(voice, held);
+        this.active.add(voice);
+      }
+    }
   }
 
   /** Continue a subject's step from its more recent CPU probe after a fallback. */

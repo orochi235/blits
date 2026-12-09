@@ -13,6 +13,43 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground shows cyclic groups and their children on the score with ownership errors.
+
+- Playground edge edits reject display links that would lose a named mark or join.
+
+- The playground score omits hatch edits on motion clips, which do not freeze.
+
+- A playground span’s skipped count no longer labels a child already sought to its end as skipped.
+
+- The playground score omits the pass body of a voice whose target excludes every subject.
+
+- Grouping a playground score clip preserves the placement anchors that already refer to it.
+
+- The playground edits vector glide bounds and reopens drafts with invalid bounds for correction.
+
+- An invalid wave phase shows a playground patch error and leaves other voices playable.
+
+- When the mixer rejects a playground blend member, every omitted member shows an error.
+
+- An invalid playground blend member leaves its name available to members that pass validation.
+
+- The playground keeps complete characters when truncating an exported filename.
+- GPU twin checks wait for a visible contribution, release staging buffers on close, and let retired runners be collected.
+
+- A GPU fold starts a registered subject’s clock even for a spring with zero weight.
+
+- Seeking back between GPU frames restores the earlier subject meeting or drop.
+
+- GPU target and stagger answers honor CPU reads made before a fold. Dropping or unregistering a subject releases its answer while preserving answers for subjects still registered.
+
+- GPU weight signals advance their sample times only when a fold is submitted.
+
+- GPU fold callbacks follow the same mix mutation rules as CPU reads.
+
+- A failed GPU readback can be retried on the same output.
+
+- GPU reads resolve to null if folding fails, clearing the subjects releases readiness, and device loss releases buffers and kernels without destroying resources on the lost device.
+
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its
   weight changes. Checking rest keeps the weight the last probe reported.
 - Fixed steps resume after the last reduced-motion advance. Paused seek rebuilds retain only

@@ -4,7 +4,8 @@ import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
-import { codesOf, eligibility, within } from './eligible.js';
+import { Col, ROW } from './columns.js';
+import { codesOf, eligibility, idle, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
 import { type Choice, Kernels, runnersOf } from './kernels.js';
@@ -18,7 +19,7 @@ import { Regions } from './region.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { type Sample, Twins } from './twins.js';
+import { contributes, Twins } from './twins.js';
 import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -126,24 +127,23 @@ export class GpuSide<I> {
 
   private lost(): void {
     if (this.off) return;
-    this.readback.close(false);
-    this.release();
+    this.release(false);
     this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
     this.kernels.ready.catch(() => {});
   }
 
   /** Destroys the GPU buffers and lets go of the patches and the mix; the side folds nothing after. */
   close(): void {
-    this.readback.close(true);
-    this.release();
-    this.buffers.destroy();
-    this.kernels.clear();
+    if (!this.off) this.release(true);
   }
 
   /** Stops folding, and lets go of every mirror's watch and the mix's hooks. */
-  private release(): void {
+  private release(destroy: boolean): void {
     this.off = true;
-    this.buffers.forget();
+    this.readback.close(destroy);
+    this.twins.close(destroy);
+    this.buffers.close(destroy);
+    this.kernels.clear();
     this.outputs.clear();
     this.list = [];
     this.fieldsOf = () => ({});
@@ -152,7 +152,7 @@ export class GpuSide<I> {
     this.answers.detach();
     this.answers = new Answers(this.mix);
     this.mirrors.clear();
-    this.timings.close();
+    this.timings.close(destroy);
     this.reads.clear();
     this.unfollow();
     this.met.close();
@@ -173,6 +173,7 @@ export class GpuSide<I> {
     if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
+    if (this.list.length === 0) this.kernels.unselect();
     this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
     this.hosted.relist(this.list);
@@ -217,13 +218,17 @@ export class GpuSide<I> {
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
-    // Copy this channel at the turn if the last fold had it. Only keep asking for it if
-    // the refresh still folds it.
-    if (this.outputs.has(name)) this.readback.want(name);
-    this.refresh();
-    if (!this.outputs.has(name)) return Promise.resolve(null);
-    this.readback.want(name);
-    return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+    try {
+      // Copy this channel at the turn if the last fold had it. Only keep asking for it if
+      // the refresh still folds it.
+      if (this.outputs.has(name)) this.readback.want(name);
+      this.refresh();
+      if (!this.outputs.has(name)) return Promise.resolve(null);
+      this.readback.want(name);
+      return this.readback.read(name, this.mix.frame, this.mix.seq, into);
+    } catch {
+      return Promise.resolve(null);
+    }
   }
 
   /**
@@ -263,14 +268,18 @@ export class GpuSide<I> {
     this.stirs = this.mix.stirs;
     this.inputs = reading.inputs;
     this.outputs = new Map();
+    this.mix.readDepth++;
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
+      this.answers.checkCandidates();
       this.dispatch();
     } catch (error) {
       this.frame = Number.NaN;
       this.stale = true;
       throw error;
+    } finally {
+      this.mix.endRead();
     }
     if (this.outputs.size === 0) {
       this.readback.forget();
@@ -320,18 +329,11 @@ export class GpuSide<I> {
       | {
           choice: Choice<I>;
           prepared: Extract<ReturnType<typeof prepare<I>>, { table: unknown }>;
-          sample: Sample | null;
         }
       | undefined;
     let tableRefusal: string | null = null;
     for (const choice of selection.choices) {
-      const { voices, gives } = choice;
-      const sample =
-        gives === null
-          ? this.twins.before(mix, this.list, choice.runners, () =>
-              this.answers.preview(voices, () => mix.project(mix.now)),
-            )
-          : null;
+      const { voices } = choice;
       const prepared = prepare({
         mix,
         voices,
@@ -366,7 +368,7 @@ export class GpuSide<I> {
         tableRefusal ??= refused;
         continue;
       }
-      picked = { choice, prepared, sample };
+      picked = { choice, prepared };
       break;
     }
     if (picked === undefined) {
@@ -386,11 +388,39 @@ export class GpuSide<I> {
     }
     const {
       choice: c,
-      prepared: { table, place },
-      sample,
+      prepared: { table, place, weighs },
     } = picked;
     const { voices, gives } = c;
     const k = c.kernel;
+    const sample =
+      gives === null
+        ? this.twins.before(
+            mix,
+            this.list,
+            c.runners,
+            (i, picks) => {
+              const voice = voices[i];
+              const weigh = weighs[i];
+              const runner = c.runners[i];
+              return (
+                voice !== undefined &&
+                weigh !== undefined &&
+                runner !== undefined &&
+                table.rows[i * ROW + Col.SHADER] === c.index.get(runner.key) &&
+                contributes(mix, voice, picks, weigh, this.answers, this.reads.of(voice))
+              );
+            },
+            () => this.answers.preview(voices, () => mix.project(mix.now)),
+          )
+        : null;
+    const silent = mix.cued.filter(
+      (v) =>
+        v.holding === null &&
+        v.linked &&
+        idle(v) &&
+        (v.patch.writes as readonly string[]).some((name) => (gives ?? channels).has(name)),
+    );
+    for (const v of silent) this.answers.of(v);
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
     const placed = place();
     const out = submit(
@@ -426,8 +456,10 @@ export class GpuSide<I> {
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
-    for (const voice of folded) this.answers.install(voice);
-    this.met.mark(folded);
+    this.reads.commit(folded);
+    const met = silent.length === 0 ? folded : [...folded, ...silent];
+    for (const voice of met) this.answers.install(voice);
+    this.met.mark(met);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }

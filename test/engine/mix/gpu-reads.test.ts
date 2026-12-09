@@ -27,7 +27,11 @@ function made(spec: Partial<VoiceSpec<C, P>>, t: number) {
   answers.register(FOUR);
   const voice = mixer.cued.find((v) => v.holding === null) as Voice<C, unknown>;
   const reads = new Reads<C>();
-  const read = () => reads.read(mixer, [voice], FOUR, answers);
+  const read = () => {
+    const ok = reads.read(mixer, [voice], FOUR, answers);
+    if (ok) reads.commit([voice]);
+    return ok;
+  };
   return { m, mixer, voice, reads, read };
 }
 

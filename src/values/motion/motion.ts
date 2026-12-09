@@ -1,4 +1,4 @@
-import { sampleThen } from '../../engine/history/then.js';
+import { sampleAheadRun, sampleThen } from '../../engine/history/then.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { refuse } from '../../refuse.js';
 import { release } from '../../shared.js';
@@ -98,6 +98,11 @@ class MotionPatch<I, O, V extends Value> {
   }
   at(_phase: number, subject: I, setting: Setting<void>): Partial<O> {
     const state = this.motions;
+    const fresh = reading.aheadRuns?.get(state)?.get(subject);
+    if (fresh !== undefined) {
+      const flags = sampleAheadRun(state, subject, setting.elapsed, fresh);
+      return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
+    }
     const back = reading.back;
     if (back !== null) {
       const flags = sampleThen(state, subject, setting.elapsed, back);

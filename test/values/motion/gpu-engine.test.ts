@@ -63,7 +63,15 @@ describe('gpu engine', () => {
     const d = stub();
     const { m, s, h, side, cells, motions } = await folding(d.device);
     m.close();
-    expect(d.destroyed.sort()).toEqual(['frame', 'out', 'persub', 'subjects', 'table', 'values']);
+    expect(d.destroyed.sort()).toEqual([
+      'frame',
+      'out',
+      'persub',
+      'subjects',
+      'table',
+      'twins',
+      'values',
+    ]);
     expect(side.channel('y')).toBeNull();
     expect(gpuOf(m)).toBe(side);
     // Nothing of the side hears the patch or the clock now.

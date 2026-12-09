@@ -1,0 +1,187 @@
+{
+ "run": 232,
+ "area": "apps.playground.blits.score",
+ "commit": "36d631e840020829ac21ca5984b887d54ac0fad8",
+ "on": "main",
+ "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:16:47.261Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "36d631e840020829ac21ca5984b887d54ac0fad8",
+   "defects": [
+    {
+     "id": "D81",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D76",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/widgets/ScoreLanes/index.ts",
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D77",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/widgets/ScoreLanes/index.ts"
+     ]
+    },
+    {
+     "id": "D87",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D90",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D97",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D88",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueGroups.ts"
+     ]
+    },
+    {
+     "id": "D86",
+     "recurrent": false,
+     "files": [
+      "apps/playground/test/score-placed.test.ts"
+     ]
+    },
+    {
+     "id": "D89",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D81",
+     "verdict": "fixed",
+     "line": "[D81] (scour): fixed e359fb5d53 (guided)",
+     "sha": "e359fb5d53"
+    },
+    {
+     "id": "D76",
+     "verdict": "fixed",
+     "line": "[D76] (scour): fixed 0b910f5705 (guided)",
+     "sha": "0b910f5705"
+    },
+    {
+     "id": "D77",
+     "verdict": "fixed",
+     "line": "[D77] (scour): fixed 7478b4dc25 (guided)",
+     "sha": "7478b4dc25"
+    },
+    {
+     "id": "D87",
+     "verdict": "not fixed",
+     "line": "[D87] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D90",
+     "verdict": "fixed",
+     "line": "[D90] (scour): fixed 237c6fe2e1 (guided)",
+     "sha": "237c6fe2e1"
+    },
+    {
+     "id": "D97",
+     "verdict": "fixed",
+     "line": "[D97] (scour): fixed 77acd6bdba (guided)",
+     "sha": "77acd6bdba"
+    },
+    {
+     "id": "D88",
+     "verdict": "fixed",
+     "line": "[D88] (scour): fixed 19afe8ba0f (guided)",
+     "sha": "19afe8ba0f"
+    },
+    {
+     "id": "D86",
+     "verdict": "not fixed",
+     "line": "[D86] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D89",
+     "verdict": "not fixed",
+     "line": "[D89] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 13,
+   "branch": "scour232-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 56,
+     "total": 56
+    },
+    "tip": "86b04ef1048084bc3c99b532bdbe04185a6cc90f"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.388016666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 232,
+   "area": "apps.playground.blits.score"
+  },
+  {
+   "run": 233,
+   "area": "apps.playground.blits.load"
+  }
+ ],
+ "groupFiles": [
+  "apps/playground/src/blits/clip.ts",
+  "apps/playground/src/blits/score.ts",
+  "apps/playground/src/widgets/ScoreLanes/index.ts",
+  "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+  "apps/playground/src/blits/blend.ts",
+  "apps/playground/src/blits/cueGroups.ts",
+  "apps/playground/test/score-placed.test.ts",
+  "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+  "apps/playground/src/blits/spec.ts",
+  "apps/playground/src/app/WaveFields.tsx",
+  "apps/playground/src/blits/file.ts",
+  "apps/playground/src/app/PatchPanel.tsx"
+ ]
+}

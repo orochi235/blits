@@ -86,10 +86,10 @@ export class Buffers {
     this.group = null;
   }
 
-  /** Destroys every buffer made, and forgets the bind group and what was uploaded. */
-  destroy(): void {
+  /** Lets go of the working buffers, and destroys them only on explicit close. */
+  close(destroy: boolean): void {
     for (const name of NAMES) {
-      this.made[name]?.destroy();
+      if (destroy) this.made[name]?.destroy();
       delete this.made[name];
     }
     this.forget();

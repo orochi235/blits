@@ -40,6 +40,28 @@
    "at": "2026-12-07T03:04:39.365Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5573322,
+   "minutes": 2.98835,
+   "at": "2026-12-09T02:59:48.483Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6158598,
+   "minutes": 3.824066666666667,
+   "at": "2026-12-09T03:03:38.577Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -56,17 +78,22 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
-    "src/engine/history/seek/restored.ts"
+    "src/engine/history/seek/restored.ts",
+    "src/engine/history/seek/seek.ts"
    ]
   },
   {
@@ -322,20 +349,26 @@
    "severity": "medium",
    "scenario": "Drop a large batch of plotted object subjects with a finite history tape, discard the host references, and keep syncing beyond the history window without placing or dropping more subjects. The parked entries still strongly retain all the objects because only place and drop call prune. The history window should bound this retention.",
    "fix": [
-    "src/engine/time/transport/transport.ts"
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/leave-expiry.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "expiration driven only by membership changes",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -389,21 +422,218 @@
    "scenario": "Drop many objects from a long-lived voice with bounded history, then release the host references and keep syncing the voice with its remaining subjects. If there are no more leavings, the expired records stay in both the list and subject index because expiration is only invoked when another record is about to be added.",
    "fix": [
     "src/engine/history/history.ts",
-    "src/engine/time/transport/transport.ts"
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/leave-expiry.ts"
    ],
    "size": "design",
    "cause": "retention is driven by departures instead of history advancement",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Reusing a freed index that lies past the plotted list leaves that subject without a position",
+   "where": "src/engine/history/seek/places.ts:107 (Places.place)",
+   "severity": "medium",
+   "scenario": "Plot one subject with an array containing two coordinate pairs, place a second subject at index 1 without calling put, drop it with history off, and place a replacement. It reuses index 1 and should read the second pair under the documented reuse rule. The old unpositioned flag remains set, so around gives the replacement zero weight even if the pair is at the center of the ball.",
+   "size": "line",
+   "cause": "unpositioned flag survives index reuse",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A seek reuses a target rejection recorded after the sought frame",
+   "where": "src/engine/history/seek/leavings.ts:64 (Leavings.at)",
+   "severity": "medium",
+   "scenario": "Keep a general voice with a target predicate and record a frame before the voice has seen a subject. In a later frame probe that subject while target returns false, then drop it. Seek to the earlier frame, make the subject eligible, and probe. The leaving supplies the rejected record directly to Restored.from, bypassing heldAt's metSeq check. Restore changes its metSeq to Infinity but still returns it. The next probe reuses that rejection instead of asking target on the subject's first sighting on this branch.",
+   "size": "function",
+   "cause": "a leaving's rejected record is accepted before its sighting frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A cue created after a booker's probe is counted in the frame that probe already read",
+   "where": "src/engine/history/seek/cut.ts:15 (beforeRead)",
+   "severity": "medium",
+   "scenario": "In a booker's take callback during sync, probe and then cue a contributing voice on the same mix. The probe has set looked, but syncing stays true through the callback, so noteCue marks the cue early. A later project({ frame }) includes that voice in the frame the callback saw without it. The same probe and cue after sync marks the cue late and excludes it from the projected frame.",
+   "size": "function",
+   "cause": "syncing overrides an observed first read",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A later fade overwrites an earlier real target rejection, so historical reads before the fade lose the rejection",
+   "where": "src/engine/history/seek/leavings.ts:65 (Leavings.at)",
+   "severity": "medium",
+   "scenario": "With history on, probe a subject while its voice's `target` rejects it. The voice stores a real negative record with `metSeq` set. In a later frame, fade that subject out with `over: 0`, then project the original frame. The fade's leaving contains that negative record, but `at` discards it because the fade happened after the cut. The projection asks `target` again and can include the voice if the subject has since become eligible. The original frame should still read the cached rejection.",
+   "size": "line",
+   "cause": "all negative records left with a fade are treated as synthetic",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "While the clock is paused, drops and leavings keep piling up because pruning keys on mix time even though the tape is shedding the frames that could rewind them",
+   "where": "src/engine/history/seek/places.ts:190 (Places.prune), src/engine/history/seek/leavings.ts:41 (Leavings.expire)",
+   "severity": "medium",
+   "scenario": "Start a taped mix at rate 0 with a finite in-memory history window and no archive. Keep syncing with advancing host timestamps while placing, probing, and dropping fresh subjects under a looping voice. All drops have one mix timestamp, and the transport discards the older numbered frames in this paused run. Both expiry queues only test mix time, so they retain the dropped subjects and records forever while paused, and new placements keep allocating fresh indices. Entries older than the earliest remaining readable frame should age out.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "expiry ignores frame retention at a constant mix timestamp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Paging departures that share a frame drops the subject's earlier incarnation",
+   "where": "src/engine/history/seek/leavings.ts:43 (Leavings.expire)",
+   "severity": "medium",
+   "scenario": "With an archive configured, probe a stateful subject, then in a later frame drop it, probe it again, and drop it again. Expiry hands each leaving separately to the pager under the same mix, stream, voice, subject, and frame key. The persisted key and the reload merge represent only one of the two departures. An archived read before that frame needs the first incarnation, and a strict read of the drop frame needs the second one the probe saw. The same stored record cannot answer both.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "the paging path has no representation for multiple departures under one frame key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A second projected drop brings the record back with its state from the first drop",
+   "where": "src/engine/history/seek/store.ts:192 (Along.delete)",
+   "severity": "medium",
+   "scenario": "Probe a subject of a stateful patch, record dropping and probing it on two separate frames, then seek back before both and project past them. Ahead replay builds both stages before warming the subject. The first stage reads the pre-drop record while preparing its drop, then marks it gone. The second stage's deletion moves that one gone flag forward, leaving the old value's run covering the first stage. During warm-up, `behind` returns the pre-drop state at the first stage. The first post-drop read should initialize a fresh record.",
+   "size": "design",
+   "cause": "a shared line only records the newest deletion for each key",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Without a tape, a historical projection loses a dropped subject's spatial index",
+   "where": "src/engine/history/seek/places.ts:221 (Places.backTo)",
+   "severity": "medium",
+   "scenario": "Enable history without a tape, plot a subject inside an `around` voice's ball, sync and probe it, then drop it in a later frame. Project the earlier frame. History can recover the voice record, but the spatial lookup returns zero because the index was released immediately and `backTo` finds no parked drop. The same project call with a tape restores the index and reads the earlier contribution. Backward projection requires history and works without a tape.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "index retention is gated on seek replay instead of historical readback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
     ]
    }
   }
  ],
- "lines": 843
+ "lines": 843,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 100,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "6adbd3a4a77ee10158bb1dc60b20ece30ae8143e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6adbd3a4a77ee10158bb1dc60b20ece30ae8143e",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }

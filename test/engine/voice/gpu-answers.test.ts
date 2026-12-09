@@ -323,3 +323,29 @@ it('uses a restored CPU record before the GPU target answer from after a drop', 
   stop();
   met.close();
 });
+
+it('preserves another subject’s installed answer when a subject is dropped', () => {
+  const [a, b] = cells(2) as [C, C];
+  const enabled = new Set([a, b]);
+  const { m, voice, answers } = setup({ target: (s: C) => enabled.has(s) }, false);
+  answers.register([a, b]);
+  answers.install(voice);
+  enabled.delete(b);
+  answers.forget(voice, a);
+  expect(voice.asked?.reaches(a)).toBeUndefined();
+  expect(voice.asked?.reaches(b)).toBe(true);
+  expect(m.probe(b).y).toBe(0);
+  expect(voice.subjects.get(b)?.reaches).toBe(true);
+});
+
+it('unhooks an installed answer when none of its subjects remain registered', () => {
+  const [a, b] = cells(2) as [C, C];
+  const { voice, answers } = setup({ target: () => true });
+  answers.register([a, b]);
+  answers.install(voice);
+  answers.register([b]);
+  expect(voice.asked?.reaches(a)).toBeUndefined();
+  expect(voice.asked?.reaches(b)).toBe(true);
+  answers.register([]);
+  expect(voice.asked).toBeNull();
+});

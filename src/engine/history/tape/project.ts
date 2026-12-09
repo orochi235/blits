@@ -144,13 +144,16 @@ export function projectAll(
     const outer = reading.mix;
     const kept = reading.kept;
     const spatial = reading.copies;
+    const runs = reading.aheadRuns;
     reading.mix = copy;
+    reading.aheadRuns = copy.transport.aheadRuns;
     reading.copies = byStage.get(copy.transport) ?? copies;
     try {
       return copy.fold(subject, out);
     } finally {
       reading.mix = outer;
       reading.kept = kept;
+      reading.aheadRuns = runs;
       reading.copies = spatial;
     }
   };

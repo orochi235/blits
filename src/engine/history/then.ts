@@ -1,5 +1,5 @@
 import { type Due, land, playingIn, stretchThen } from '../../values/motion/laws/chain.js';
-import type { Change, Segment } from '../../values/motion/laws/stretch.js';
+import type { Change, Run, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Cut, within } from './seek/cut.js';
 
@@ -52,5 +52,32 @@ export function sampleThen<I>(
           t,
         );
   motions.evaluateSegment(seg, t, motions.xs, motions.vs);
+  return run.flags;
+}
+
+/** One revived motion life, private to the projection stages that can read it. */
+export interface AheadRun {
+  make(): Run;
+  changes: readonly Change[];
+}
+
+export type AheadRuns = Map<object, Map<unknown, AheadRun>>;
+
+export function sampleAheadRun<I>(
+  motions: Motions<I>,
+  subject: I,
+  at: number,
+  ahead: AheadRun,
+): number {
+  const run = ahead.make();
+  const due: Due[] = [];
+  for (const change of ahead.changes) {
+    const a = change.at as number;
+    if (a > at) break;
+    due.push({ a, change });
+  }
+  const chain = [...run.stretches];
+  const seg = due.length === 0 ? playingIn(chain, at) : land(motions, subject, chain, due, 0, at);
+  motions.evaluateSegment(seg, at, motions.xs, motions.vs);
   return run.flags;
 }

@@ -41,7 +41,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
     if (!this.projecting) {
       const places = this.places;
       if (places !== null) {
-        if (transport.tape === undefined || Number.isNaN(transport.now)) places.drop(subject);
+        if (this.opts.history === undefined || Number.isNaN(transport.now)) places.drop(subject);
         else {
           places.prune(transport.keepsFrom());
           places.drop(subject, {
