@@ -44,11 +44,10 @@ export async function explainerChecks(browser, base) {
     await page.waitForFunction(() => {
       const entries = globalThis[Symbol.for('@msb235/blits/watch/1')]?.entries() ?? [];
       const logo = entries.find((entry) => entry.name === 'logo')?.mix;
-      const home = entries.find(
-        ({ mix }) =>
-          mix.voices().some(({ name }) => name === 'Tint') &&
-          mix.voices().some(({ name }) => name === 'Wave'),
-      )?.mix;
+      const home = entries.find((entry) => {
+        const names = entry.mix.voices().map((handle) => entry.voice(handle)?.name);
+        return names.includes('Tint') && names.includes('Wave');
+      })?.mix;
       return !!logo && !!home && logo.transport === home.transport && Number.isFinite(home.now);
     });
     const pulse = ledger.getByRole('checkbox', { name: 'Pulse', exact: true });
