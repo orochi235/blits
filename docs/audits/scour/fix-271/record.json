@@ -1,0 +1,92 @@
+{
+ "run": 271,
+ "area": "site.src.api",
+ "commit": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:11:45.971Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+   "defects": [
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/api/entries.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/components/ApiEntry.astro"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/api/links.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D27",
+     "verdict": "not fixed",
+     "line": "[D27] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 68dc12afa0 (guided)",
+     "sha": "68dc12afa0"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 68dc12afa0 (guided)",
+     "sha": "68dc12afa0"
+    }
+   ],
+   "commits": 35,
+   "branch": "scour269-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 382,
+     "total": 382
+    },
+    "tip": "69867b00d9e66271e2958aa4166fa237bcaae37e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.2302,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 269,
+   "area": "core.mix.debug.watch"
+  },
+  {
+   "run": 270,
+   "area": "core.mix.debug.clone"
+  },
+  {
+   "run": 271,
+   "area": "site.src.api"
+  }
+ ]
+}

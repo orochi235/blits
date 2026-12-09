@@ -41,6 +41,39 @@
    "at": "2026-12-07T05:34:52.546Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35788179999999997,
+   "minutes": 2.090516666666667,
+   "at": "2026-12-08T19:09:33.466Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5023958000000001,
+   "minutes": 2.7886333333333333,
+   "at": "2026-12-08T19:12:22.884Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.385321,
+   "minutes": 1.84415,
+   "at": "2026-12-08T19:14:14.431Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -313,15 +346,23 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
-   }
+   },
+   "fix": [
+    "site/src/api/prose.ts",
+    "site/README.md"
+   ]
   },
   {
    "id": "D13",
@@ -571,7 +612,259 @@
      3
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Optional methods in inline object types are printed as required",
+   "where": "site/src/api/print.ts:180 (object)",
+   "severity": "medium",
+   "scenario": "Print an inline object with a documented optional hook such as `{ filter?(value: number): boolean }`. The method branch drops the computed `?` and displays `{ filter(value: number): boolean }`, telling readers they must supply the hook.",
+   "fix": [
+    "site/src/api/print.ts"
+   ],
+   "size": "line",
+   "cause": "method branch discards optional marker",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A defaulted parameter that comes before a required parameter is printed as omittable",
+   "where": "site/src/api/print.ts:201 (param)",
+   "severity": "low",
+   "scenario": "Document a TypeScript signature declared as `f(a = 1, b: string)`. Callers must preserve the first argument slot with `undefined` to get the default. The reference prints `f(a?: number, b: string)`, which is invalid TypeScript and marks the slot as omittable. The parameter table repeats the same marker for a documented `a`.",
+   "fix": [
+    "site/src/api/entries.ts"
+   ],
+   "size": "function",
+   "cause": "defaults treated as trailing optional parameters",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Fields of inline object parameters reuse the same member anchors across different parameters",
+   "where": "site/src/api/entries.ts:122 (paramsOf)",
+   "severity": "low",
+   "scenario": "Document a function with inline object parameters `from: { x: number }` and `to: { x: number }`. The parameter table labels both fields correctly but carries the same key `x` for both. Rows.astro emits only the first `api-<function>.x` anchor and uses that same self anchor for both rows, so the second field cannot be addressed independently.",
+   "fix": [
+    "site/src/api/entries.ts"
+   ],
+   "size": "line",
+   "cause": "field name is qualified but anchor key stays bare",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The reference leaves out the doc comment explaining the numeric vec overload",
+   "where": "site/src/api/entries.ts:177 (entry)",
+   "severity": "medium",
+   "scenario": "Open the reference for `vec(3, sum())`. Both declarations appear, but only the comment on the tuple-of-channels overload is displayed. The separate comment on the numeric overload in src/engine/fold/vec/vec.ts explains what the axes do and gives this example, and none of it reaches the page. The same first-signature choice gives overload deprecation entry-wide scope.",
+   "fix": [
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "design",
+   "cause": "one comment and deprecation state per overloaded entry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Inline code for a chained call can link to the first call in the chain",
+   "where": "site/src/api/links.ts:51 (resolve)",
+   "severity": "low",
+   "scenario": "Spell the debugging guide's `m.project(time).assess(subject)` example as `mix.project(time).assess(subject)` using the documented instance spelling. The greedy argument removal turns the expression into `mix.project` and wraps the whole span in a link to `Mix.project`. The resolver's documented convention requires an explicit link for expressions beyond a single named call.",
+   "fix": [
+    "site/src/api/links.ts"
+   ],
+   "size": "function",
+   "cause": "argument stripping swallows the member access and second call",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "TypeDoc links that select an overload get no anchor",
+   "where": "site/src/api/links.ts:90 (hrefForLink)",
+   "severity": "low",
+   "scenario": "An API author uses TypeDoc's overload selector in a link such as `{@link vec:2}` to point at the numeric overload. When TypeDoc resolves the link to the overload's signature reflection, its numeric target reaches hrefForLink, which throws because the map contains the function declaration id only. The overload is rendered under the function and could at least link to that entry.",
+   "fix": [
+    "site/src/api/links.ts",
+    "site/src/api/schema.ts"
+   ],
+   "size": "function",
+   "cause": "reflection lookup omits signature ids",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "When a member is inherited through more than one path, which copy a link points to depends on the order of the exports",
+   "where": "site/src/api/links.ts:22 (inherited member indexing)",
+   "severity": "medium",
+   "scenario": "If TypeDoc reports a member copied from an intermediate interface, and that intermediate copy is itself inherited, visiting the deepest interface first leaves its member unmapped. For a chain shaped like `Glide → Moving → Patch`, a `Glide.at` copy targeting `Moving.at` is skipped while only `Patch.at` is indexed. A named link then fails the build even though the member has a rendered source row. A later visit that maps `Moving.at` never revisits the skipped copy.",
+   "size": "function",
+   "cause": "single-pass lookup of inherited reflection ids",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The OffLane reason list is merged into a single paragraph instead of being kept as separate items",
+   "where": "site/src/api/entries.ts:53 (paragraphs)",
+   "severity": "low",
+   "scenario": "The `OffLane` doc in `src/types/outline.ts` lists the reasons one per Markdown bullet. The blank-line splitter keeps the entire list in one paragraph, and the renderer emits its single newlines as whitespace inside that paragraph. Readers see the reason labels and dash markers run together instead of a list.",
+   "fix": [
+    "site/src/components/Doc.astro"
+   ],
+   "size": "design",
+   "cause": "doc model preserves blank-line breaks only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Exported interfaces lose their index signatures in the reference",
+   "where": "site/src/api/entries.ts:162 (calls)",
+   "severity": "low",
+   "scenario": "A categorized interface declaring `readonly [key: string]: number` produces an interface header with no index signature and no member row for it. TypeDoc provides the indexer in `indexSignatures`, and the printer already consumes that field for inline object types. Reference readers of the interface lose the type of an arbitrary key.",
+   "fix": [
+    "site/src/api/print.ts"
+   ],
+   "size": "function",
+   "cause": "interface entries read call signatures and children only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Wrapping a long signature onto several lines puts a trailing comma after a rest parameter, which TypeScript forbids",
+   "where": "site/src/api/print.ts:215 (head)",
+   "severity": "low",
+   "scenario": "Print an exported declaration such as `function register(eventName: string, ...listeners: Array<(event: Event) => void>): void`. Its two parameters and declaration prefix exceed the width threshold, so the printer puts a comma after `listeners`. TypeScript rejects a trailing comma after a rest parameter, making the displayed signature invalid.",
+   "size": "line",
+   "cause": "unconditional trailing comma in the multiline formatter",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 509
+ "lines": 509,
+ "reviewAt": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "fixMoves": [
+  {
+   "run": 20,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "to": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "changed": false
+  }
+ ]
 }
