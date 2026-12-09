@@ -38,6 +38,39 @@
    "at": "2026-12-07T05:29:27.935Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5046902,
+   "minutes": 2.721566666666667,
+   "at": "2026-12-09T03:13:32.163Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.43656300000000003,
+   "minutes": 2.6493166666666665,
+   "at": "2026-12-09T03:16:11.891Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.48491300000000004,
+   "minutes": 3.192933333333333,
+   "at": "2026-12-09T03:19:24.140Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -292,22 +325,31 @@
    "id": "D12",
    "claim": "A retained trace caches every subject it ever reads",
    "where": "src/engine/trace/trace.ts:40 (traceMix)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "While the mix is paused and unchanged, reuse a trace to read a succession of transient object subjects. Even after the caller drops each subject and run, the trace's strong Maps retain the subject, its plan and every sampled pose until the trace itself is dropped. The time-grid limit does not bound growth across subjects.",
-   "size": "function",
+   "size": "design",
    "cause": "unbounded strong subject caches",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     6
     ]
-   }
+   },
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ]
   },
   {
    "id": "D13",
@@ -369,7 +411,284 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A sampled stretch earlier in the run hides a jump at the window's end time",
+   "where": "src/engine/trace/trace.ts:157 (traceMix)",
+   "severity": "medium",
+   "scenario": "Trace a 100 ms looping keys voice whose first half is eased and whose second half is straight, with different values at phases 0 and 1. End the window at 100 ms and use default options. The eased half makes the run inexact, and the final straight half contributes only its left limit at 100. The last value should be the new pass's phase-0 value from project(100).",
+   "size": "function",
+   "cause": "endpoint read is gated on whole-run exactness",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The run loses the value exactly at a shared breakpoint when both sides approach a different value",
+   "where": "src/engine/trace/trace.ts:116 (traceMix)",
+   "severity": "medium",
+   "scenario": "Sum two 100 ms square waves of equal depth on one channel, starting at phase 0 and running at one cycle and minus one cycle respectively. Across 50 ms their values cancel on both sides, but at 50 ms both phases have fractional part 0.5 and both contribute -1. A window from 25 to 75 ms is marked exact and gives 0 at 50 ms because it only extrapolates the two sides of that interior knot.",
+   "fix": [
+    "src/types/trace.ts",
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "design",
+   "cause": "interior knots store one-sided limits only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Distinct custom easings are treated as the same bend and silently dropped",
+   "where": "src/engine/trace/trace-fit.ts:56 (bowsOver)",
+   "severity": "medium",
+   "scenario": "On a 100 ms frozen keys ramp, use a custom quadratic ease on one voice and the same quadratic with a short smooth overshoot between 1 and 2 ms on another voice feeding the same sum channel. Both have the same sampled chord and bows, and the overshoot is outside the solver's reads and check. The second bow is discarded and the trace reports an exact quadratic sum through the overshoot even though project sees the extra motion.",
+   "size": "function",
+   "cause": "finite probe agreement treated as identity for opaque curves",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/trace/trace-fit.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Planning rechecks a target predicate whose answer the voice already kept",
+   "where": "src/engine/trace/trace-plan.ts:31 (planOf)",
+   "severity": "medium",
+   "scenario": "Cue a looping 100 ms keys ramp with target: subject => subject.enabled and probe a subject while enabled is true. Set enabled to false and trace from 25 to 125 ms. Project carries the reached record and still plays the ramp. Planning rechecks the predicate, skips the voice, and fits one supposedly exact line across the missing loop reset at 100 ms.",
+   "size": "function",
+   "cause": "planning uses fresh target answers instead of the recorded reach",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Fade easing breakpoints disappear from a run marked exact",
+   "where": "src/engine/trace/trace-plan.ts:137 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Fade a constant keys voice in over 100 ms with a CSS linear() curve that follows the identity except for a peak of 0.5 at phase 0.015 between identity stops at 0.01 and 0.02. Trace 0 to 100 with a 0.5 ms grid. The fade contributes only its start and end knots, all fit reads miss the peak, and the run claims an exact straight fade. Project at 1.5 ms would show the peak, as would sampling the requested grid.",
+   "fix": [
+    "src/engine/trace/trace-envelope.ts"
+   ],
+   "size": "function",
+   "cause": "fade timing omits known easing breakpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "With epoch-based clocks, real loop resets are mistaken for endpoint rounding",
+   "where": "src/engine/trace/trace-plan.ts:86 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Sync with a Date.now()-based host clock around 1.8 trillion ms and cue a looping 100 ms keys ramp from 0 to 100. Trace from cue time through 101 ms later. The 1.8 ms endpoint slack discards the loop knot at 100 ms, and the trace reports an exact linear ramp through 100.5 ms even though project has already reset to about 0.5.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint tolerance scales with absolute clock origin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A historical trace reserves stagger for a voice that did not exist in its window",
+   "where": "src/engine/trace/trace.ts:75 (traceMix)",
+   "severity": "medium",
+   "scenario": "With history enabled, take frames at 0 and 100 ms, then cue a keys voice at 100 ms whose stagger assigns successive delays from a counter. Trace 0 to 50 ms for a new subject. Historical projections never see the new voice, but planning walks the current voices and reserves the first stagger answer for that subject. The next subject actually met live gets the second delay even though the historical read never reached that voice.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "fallback traces still plan and reserve delays from the live voice list",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An exact trace reports the wrong value at an interior descending square-wave jump",
+   "where": "src/engine/trace/trace.ts:135 (traceMix)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms square wave with phase 0.75, cycles -1, and unit depth on a sum channel, then trace 0–90 ms. At 25 ms the phase is exactly 0.5 and project returns -1. The adjacent stretches yield the pair [-1, +1] at 25 ms, so reading the jump's second point gives +1 even though the run claims exactness. The endpoint reads already handle this boundary when it is the start or end of the window.",
+   "fix": [
+    "src/types/trace.ts",
+    "test/trace-helpers.ts"
+   ],
+   "size": "design",
+   "cause": "interior jumps assume the exact-time value belongs to the right-hand stretch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A retained trace grows its projection cache without bound, one entry per distinct stagger time",
+   "where": "src/engine/trace/trace.ts:36 (traceMix)",
+   "severity": "medium",
+   "scenario": "Keep a trace for a paused mix while inspecting successive object subjects in a staggered looping keyframe animation. Distinct delays in the same window yield distinct knots and probe times on every query. Dropping each subject and its run allows the weak pose and plan entries to disappear, but every projection remains strongly reachable from the trace, including its copied mixers and voices. The per-grid limit does not bound this growth across calls.",
+   "size": "function",
+   "cause": "unbounded cross-subject cache keyed by probe time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "On an epoch clock, sampled spans can read the wrong side of a loop reset",
+   "where": "src/engine/trace/trace.ts:147 (traceMix)",
+   "severity": "medium",
+   "scenario": "Sync with Date.now(), loop a 100 ms keys ramp eased from 0 to 10, and trace two passes at the default grid with bends off. At the interior reset the pre-reset read subtracts 0.000001 ms, which rounds back to the reset time at epoch magnitudes. The trace gets 0 for both sides and interpolates down toward 0 over the last grid interval, losing the jump from 10.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "boundary nudge is smaller than a representable time step",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A fitted fade can show a negative weight where the mix clamps it to zero",
+   "where": "src/engine/trace/trace-plan.ts:241 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Fade in a constant positive keys contribution over 100 ms with weight 1, using fade easing { bezier: [0.4, -0.05, 0.6, 1] }, and request bends for the full fade. The easing briefly dips below zero near the start, before the first fit read. Projection clamps the weight there, but the fade basis uses the unclamped envelope and passes the later fit and check reads. The trace claims exact and reconstructs a negative contribution in the initial part of the fade.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts",
+    "src/engine/trace/trace-envelope.ts"
+   ],
+   "size": "function",
+   "cause": "fade basis omits weight clamping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 603
+ "lines": 603,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 85,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "175e21540163828bdec07d122daae818a52ff21b",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "175e21540163828bdec07d122daae818a52ff21b",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": false
+  }
+ ]
 }
