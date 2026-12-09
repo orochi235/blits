@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resolve, target } from './links';
+import { hrefForLink, resolve, target } from './links';
 
 const fixture = vi.hoisted(() => {
   const category = (word: string) => ({
@@ -15,11 +15,19 @@ const fixture = vi.hoisted(() => {
     ...(inheritedFrom === undefined ? {} : { inheritedFrom: { target: inheritedFrom } }),
   });
   return [
-    // Moving.push, which Glide inherits
+    // The deepest copy is listed before the intermediate one.
+    {
+      id: 8,
+      name: 'Glide',
+      kind: 256,
+      comment: category('voice'),
+      children: [method(9, 'push', 4)],
+    },
+    // Moving.push, which the intermediate interface inherits
     { id: 1, name: 'Moving', kind: 256, comment: category('voice'), children: [method(2, 'push')] },
     {
       id: 3,
-      name: 'Glide',
+      name: 'ActiveMoving',
       kind: 256,
       comment: category('voice'),
       children: [method(4, 'push', 2)],
@@ -51,6 +59,7 @@ describe('links', () => {
   it('links an inherited member by name to the row it inherits', () => {
     expect(target('Glide.push')?.anchor).toBe('api-Moving.push');
     expect(resolve('Glide.push')?.anchor).toBe('api-Moving.push');
+    expect(hrefForLink(9, 'reference', '/')).toBe('#api-Moving.push');
   });
 
   it("resolves a bare name in a member's doc to its owner's member before a same-named export", () => {

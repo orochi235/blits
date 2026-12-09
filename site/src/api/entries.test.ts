@@ -19,7 +19,7 @@ const fixture = vi.hoisted(() => {
       signatures: [
         {
           name: 'color',
-          comment: category('channel'),
+          comment: { ...category('channel'), summary: [{ kind: 'text', text: 'Makes a color.' }] },
           parameters: [
             {
               name: 'opts',
@@ -31,7 +31,14 @@ const fixture = vi.hoisted(() => {
         },
         {
           name: 'color',
-          comment: category('channel'),
+          comment: {
+            ...category('channel'),
+            summary: [{ kind: 'text', text: 'Wraps a channel.' }],
+            blockTags: [
+              ...category('channel').blockTags,
+              { tag: '@deprecated', content: [{ kind: 'text', text: 'Use a rule.' }] },
+            ],
+          },
           parameters: [
             {
               name: 'channel',
@@ -191,6 +198,22 @@ describe('entries', () => {
       'function color(opts?: unknown): number\nfunction color(channel: number, opts?: unknown): number',
     );
     expect(color?.params.map((r) => r.name)).toEqual(['opts?', 'channel']);
+  });
+
+  it('attaches prose and deprecation to the overload each comment describes', () => {
+    const color = named('color');
+    expect(color?.doc).toEqual([]);
+    expect(color?.deprecated).toBe(false);
+    expect(
+      color?.overloads?.map((o) => [
+        o.doc.flat()[0]?.text,
+        o.deprecated,
+        o.deprecation.flat()[0]?.text,
+      ]),
+    ).toEqual([
+      ['Makes a color.', false, undefined],
+      ['Wraps a channel.', true, 'Use a rule.'],
+    ]);
   });
 
   it('gives each overload of a method its own row, with its own deprecation', () => {
