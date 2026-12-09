@@ -1,0 +1,210 @@
+{
+ "run": 221,
+ "area": "core.mix.debug.drivercheck",
+ "commit": "58662eb7c343a82fc7efb626c69aa66fd53c9074",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T18:35:36.257Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "58662eb7c343a82fc7efb626c69aa66fd53c9074",
+   "defects": [
+    {
+     "id": "D58",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D55",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts",
+      "packages/rapier/test/conformance.test.ts"
+     ]
+    },
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D59",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D63",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D60",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D67",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    },
+    {
+     "id": "D62",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D66",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D54",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D65",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D53",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts",
+      "src/engine/mix/debug/outputs.ts"
+     ]
+    },
+    {
+     "id": "D57",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/drivercheck.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D58",
+     "verdict": "fixed",
+     "line": "[D58] (scour): fixed 880aa3e405 (guided)",
+     "sha": "880aa3e405"
+    },
+    {
+     "id": "D55",
+     "verdict": "fixed",
+     "line": "[D55] (scour): fixed 92da37fa20 (guided)",
+     "sha": "92da37fa20"
+    },
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] (scour): fixed 0838075270 (guided)",
+     "sha": "0838075270"
+    },
+    {
+     "id": "D59",
+     "verdict": "fixed",
+     "line": "[D59] (scour): fixed 2263cc423b (guided)",
+     "sha": "2263cc423b"
+    },
+    {
+     "id": "D63",
+     "verdict": "fixed",
+     "line": "[D63] (scour): fixed 3dcf3052f3 (guided)",
+     "sha": "3dcf3052f3"
+    },
+    {
+     "id": "D60",
+     "verdict": "fixed",
+     "line": "[D60] (scour): fixed e0d6f5ab08 (guided)",
+     "sha": "e0d6f5ab08"
+    },
+    {
+     "id": "D67",
+     "verdict": "fixed",
+     "line": "[D67] (scour): fixed 93fc840881 (guided)",
+     "sha": "93fc840881"
+    },
+    {
+     "id": "D62",
+     "verdict": "fixed",
+     "line": "[D62] (scour): fixed 1ec474e83e (guided)",
+     "sha": "1ec474e83e"
+    },
+    {
+     "id": "D66",
+     "verdict": "fixed",
+     "line": "[D66] (scour): fixed bb6a8862dd (guided)",
+     "sha": "bb6a8862dd"
+    },
+    {
+     "id": "D54",
+     "verdict": "fixed",
+     "line": "[D54] (scour): fixed bb6a8862dd (guided)",
+     "sha": "bb6a8862dd"
+    },
+    {
+     "id": "D65",
+     "verdict": "fixed",
+     "line": "[D65] (scour): fixed 11d3a51cac (guided)",
+     "sha": "11d3a51cac"
+    },
+    {
+     "id": "D53",
+     "verdict": "fixed",
+     "line": "[D53] (scour): fixed 49b5e83168 (guided)",
+     "sha": "49b5e83168"
+    },
+    {
+     "id": "D57",
+     "verdict": "fixed",
+     "line": "[D57] (scour): fixed 49b5e83168 (guided)",
+     "sha": "49b5e83168"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour221-core.mix.debug.drivercheck-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 8,
+     "total": 8
+    },
+    "tip": "0ea1b697ad58c18b5819c0574fc37f4cdf7dae9c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.907866666666667,
+   "guided": true
+  }
+ ]
+}
