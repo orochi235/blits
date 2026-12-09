@@ -63,6 +63,22 @@ function announcedMarks(
   return out;
 }
 
+function announcements(transport: Transport, lo: number, hi: number): readonly Announced[] {
+  const pager = transport.pager;
+  const gap = pager?.markGap;
+  const live = transport.announced;
+  if (gap == null || hi < gap.from || lo > gap.to || hi < lo) return live;
+  const loaded = pager?.loaded;
+  if (loaded == null || loaded.t > gap.time) throw new HistoryMiss('', 'mark', gap.time);
+  const marks = new Map(live.map((a) => [a.order, a]));
+  for (const r of loaded.records) {
+    if (r.stream !== 'mark') continue;
+    const mark = r.data as Announced;
+    if (!marks.has(mark.order)) marks.set(mark.order, mark);
+  }
+  return [...marks.values()];
+}
+
 /**
  * The marks of `mix`'s voices between two host timestamps: searched in its mark index, at a cost
  * that grows with what lies between them, or found by visiting every voice where the index cannot

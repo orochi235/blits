@@ -94,7 +94,8 @@ export interface Transport {
   announce(name: string, opts: AnnounceOptions & { score: string }): void;
   /**
    * Every mark of every mix on it now, and every mark announced on it, earliest first. A dropped
-   * mix's marks are left out, even between times before its drop; `project` reads one back.
+   * mix's marks are left out, even between times before its drop; `project` reads one back. A range
+   * overlapping compacted announcements throws `HistoryMiss` until that history is prepared.
    */
   marks(from: number, to: number): Marked[];
   /**

@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mark listings report missing archived announcements and return them after preparation. Idle mixes release surplus announcement endpoints as frames age out.
+
 - If a history revive or unpack throws, a prepared restore can be retried without changing the live mix.
 
 - Stored history accepts boolean and other keyed subjects, and releases the keys of collected object subjects.

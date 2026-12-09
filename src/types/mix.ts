@@ -575,7 +575,8 @@ export interface Mix<I, O, H = unknown> {
    * Every mark the plan knows between two timestamps on the host's clock, earliest first. They are
    * when voices start, are fully in, end their last pass, begin to fade and are gone, and what the
    * host announced. A mark nothing has fixed yet, such as the out of a voice that loops for good,
-   * is not listed.
+   * is not listed. A range overlapping compacted announcements throws `HistoryMiss` until that
+   * history is prepared.
    */
   marks(from: number, to: number): Marked[];
   /**
