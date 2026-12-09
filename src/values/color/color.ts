@@ -1,6 +1,7 @@
 import {
   doubles,
   lerpNumber,
+  lerpsInPlace,
   numericOf,
   sum,
   vec,
@@ -86,15 +87,19 @@ const LERP = {};
 const PAIR = new Float64Array(8);
 
 /** Straight OKLab travel with transparent coverage at an easing undershoot. */
-function lerpLab(x: number[], y: number[], u: number): number[] {
-  const w = lerpNumber(x[3] as number, y[3] as number, u);
-  if (w < 0) return [0, 0, 0, 0];
-  return [
-    lerpNumber(x[0] as number, y[0] as number, u),
-    lerpNumber(x[1] as number, y[1] as number, u),
-    lerpNumber(x[2] as number, y[2] as number, u),
-    w,
-  ];
+function lerpLab(x: number[], y: number[], u: number): [number, number, number, number] {
+  return lerpLabInto([0, 0, 0, 0], x, y, u) as [number, number, number, number];
+}
+
+function lerpLabInto(out: unknown[] | undefined, from: unknown, to: unknown, u: number): unknown[] {
+  const x = from as ArrayLike<number>;
+  const y = to as ArrayLike<number>;
+  const result = out?.length === 4 ? out : [0, 0, 0, 0];
+  const w = lerpNumber(x[3] ?? 0, y[3] ?? 0, u);
+  if (w < 0) return result.fill(0);
+  for (let i = 0; i < 3; i++) result[i] = lerpNumber(x[i] ?? 0, y[i] ?? 0, u);
+  result[3] = w;
+  return result;
 }
 
 const coverageLerps = shared<object, true>('coverage-lerp@1');
@@ -238,6 +243,7 @@ export function color(
     channel.kind = `color(sum${space})`;
     if (!round) {
       channel.lerp = lerpLab;
+      lerpsInPlace(channel, lerpLabInto);
       vouch(channel, { op: 'sum', axes: 4 });
       return channel;
     }

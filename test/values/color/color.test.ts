@@ -167,3 +167,23 @@ it.each([color(), color(last()), ink(), ink(last())])(
     }
   },
 );
+
+it.each([false, true])('clamps color coverage undershoot in keys (lanes=%s)', (lanes) => {
+  const k = kit<Pose>({ tint: color() });
+  const m = mix<Part, Pose>(k, { lanes });
+  m.cue({
+    patch: keys(
+      100,
+      [
+        { at: 0, delta: { tint: [0, 0, 0, 0] } },
+        { at: 1, delta: { tint: oklab(RED) }, ease: () => -1 },
+      ],
+      { kit: k },
+    ),
+  });
+  m.sync(0);
+  m.probe(part);
+  m.sync(50);
+  expect(m.probe(part).tint).toEqual([0, 0, 0, 0]);
+  m.close();
+});
