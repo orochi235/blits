@@ -150,7 +150,13 @@ function averages(of: Channel<unknown> | undefined): boolean {
   if (of === undefined) return true;
   if (modeOf(of) !== undefined) return false;
   const stock = numericOf(of);
-  return stock?.op === 'sum' && stock.turn === undefined && of.bounds === undefined;
+  return (
+    stock?.op === 'sum' &&
+    stock.axes === 1 &&
+    stock.turn === undefined &&
+    typeof of.rest === 'number' &&
+    of.bounds === undefined
+  );
 }
 
 const refuse = (name: string, of: Channel<unknown>) =>

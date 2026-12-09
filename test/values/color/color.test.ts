@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, last, max, mul, numericOf, sum } from '../../../src/engine/fold/channels.js';
+import { kit, last, max, mul, numericOf, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { color, css, mixHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { color, css, ink, mixHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { angle } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -137,4 +138,9 @@ describe('color(last())', () => {
     expect(color(last()).kind).toBe('color(last)');
     expect(toHex(color(last()).lerp(oklab(RED), oklab(CYAN), 0.5))).toBe(0xd2a993);
   });
+});
+
+it.each([color, ink])('rejects vector sum rules in color factories', (factory) => {
+  expect(() => factory(vec([angle(), sum()]))).toThrow(/takes sum\(\) to average/);
+  expect(() => factory(vec(1, sum()))).toThrow(/takes sum\(\) to average/);
 });
