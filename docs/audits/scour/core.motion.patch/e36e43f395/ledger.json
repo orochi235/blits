@@ -37,6 +37,28 @@
    "at": "2026-12-07T03:59:06.929Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4346894,
+   "minutes": 2.1372999999999998,
+   "at": "2026-12-09T01:48:43.523Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3492606,
+   "minutes": 1.5149166666666667,
+   "at": "2026-12-09T01:50:15.089Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -53,13 +75,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
@@ -104,7 +130,8 @@
    "scenario": "Create a spring with `to: () => randomPoint()` and omit `from` and `velocity` to give each subject a randomly chosen resting position. Initialization calls the same sampler for the start and target separately, so the subject springs from one random point toward another. The documented default starts the subject at its chosen target at rest.",
    "fix": [
     "src/values/motion/motions.ts",
-    "src/values/motion/laws/stretch.ts"
+    "src/values/motion/laws/stretch.ts",
+    "src/values/motion/motion.ts"
    ],
    "size": "design",
    "cause": "default start and target independently resolve the same callback",
@@ -113,13 +140,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    },
    "movedTo": {
@@ -200,13 +229,20 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/values/motion/patch.ts"
+   ]
   },
   {
    "id": "D7",
@@ -359,20 +395,26 @@
    "id": "D13",
    "claim": "A copied keys patch can pick up stop edits the original ignores.",
    "where": "src/values/motion/patch.ts:544 (keys)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Build a numeric patch from a caller-owned stop list ending at x = 10, edit that stop to x = 20, then copy the patch with `{ ...p }`. The original still reads 10 from its built track, while the unchanged copy reads 20 from the exposed stop list when it first builds. The same published stop data thus produces two different readings.",
-   "size": "function",
+   "size": "design",
    "cause": "the patch publishes the caller's mutable stops but plays a snapshot",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
-   }
+   },
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/types/patch.ts"
+   ]
   },
   {
    "id": "D14",
@@ -421,7 +463,191 @@
     "area": "core.motion.motion",
     "id": "D6"
    }
+  },
+  {
+   "id": "D16",
+   "claim": "An interior keyframe's segment interpolation can fail to land on the keyframe's declared value",
+   "where": "src/values/motion/patch.ts:288 (segment), src/values/motion/patch.ts:319 (readNumber)",
+   "severity": "medium",
+   "scenario": "Give a numeric track stops `0 → 0`, `0.5 → 10`, and `1 → 20`, with `ease: { linear: [0, 0.5] }` on the middle stop. Sampling at phase 0.5 applies that CSS linear curve at 1 and returns 5. The same stop as the final point of a track returns its declared value, 10, because endpoint sampling bypasses easing. A keyframe at its declared phase should have its declared value regardless of whether another stop follows it.",
+   "fix": [
+    "src/values/motion/patch.ts",
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "interior stop hits interpolate as segment endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A reflecting glide can come to rest on a wall while substantial speed remains",
+   "where": "src/values/motion/motion.ts:245 (GlideShape.aim)",
+   "severity": "low",
+   "scenario": "Use a perfectly reflecting glide within a one-pixel gap `[0, 1]` from `0.5` at `1000` pixels per second with the default 325 ms decay. The coast has 325 pixels of travel, which would put its eventual rest at 0.5 after 325 reflections. The walk used to compute the patch's goal stops at 256 reflections and returns the wall as the goal. The same cap during sampling abruptly stops the subject there while it still has over 200 pixels per second before the cap.",
+   "fix": [
+    "src/values/motion/laws/closed.ts"
+   ],
+   "size": "function",
+   "cause": "hard bounce cap substitutes a wall for the reflected coast's rest",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.motion",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A tween's reported easing spec can change without its actual motion changing",
+   "where": "src/values/motion/motion.ts:315 (TweenShape constructor), src/values/motion/motion.ts:321 (TweenShape.spec)",
+   "severity": "low",
+   "scenario": "An easing editor keeps a mutable preset `{ steps: 2 }`, passes it to a tween, and edits the preset to four steps. The tween retains its compiled two-step curve, but its public `motion.ease` now describes four steps. Code that displays or saves the motion spec reports a different curve from the one that plays.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "function",
+   "cause": "motion spec retains a mutable easing descriptor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.motion",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The glide factory's edge options can be silently ignored",
+   "where": "src/values/motion/motion.ts:390 (glide)",
+   "severity": "low",
+   "scenario": "A caller sets `edge: 'stop'` while conditionally spreading in the scroll bounds only when the viewport is measured. An unmeasured invocation typechecks and constructs a coast that never stops on an edge. The same applies to a supplied edge stiffness. Requiring bounds when specifying an edge or edge stiffness would catch the ineffective configuration at the call site.",
+   "fix": [
+    "src/types/motion.ts"
+   ],
+   "size": "design",
+   "cause": "bounded-only options are accepted by the unbounded variant",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.motion",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Keyframes silently discard symbol-keyed channels",
+   "where": "src/values/motion/patch.ts:496 (keys)",
+   "severity": "low",
+   "scenario": "Define an output type with a unique-symbol numeric property and call keys with stops whose deltas set that property. The stops typecheck, but the snapshot omits the symbol, writes is empty and the patch's standalone sample has no such channel.",
+   "size": "design",
+   "cause": "string-only enumeration of keyof O",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Nested keyframe values the caller authored are not copied, so editing them afterward changes an existing patch",
+   "where": "src/values/motion/patch.ts:498 (keys)",
+   "severity": "medium",
+   "scenario": "Build a keyframe patch from an editable list of matrix-valued stops, then update an entry of a source matrix to prepare a replacement patch. The old patch's endpoint and interpolated values change immediately because the snapshot and the built track both share the inner arrays with the editor's input.",
+   "size": "function",
+   "cause": "shallow copy at the keyframe snapshot boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The keyframe sampler throws when it is detached and passed as a callback",
+   "where": "src/values/motion/patch.ts:513 (keys)",
+   "severity": "low",
+   "scenario": "A host passes p.at from a keys patch to a helper that samples a typed Patch callback with phase, subject and setting arguments. The call typechecks, but a detached call sends undefined to builtOf, which reads its keys field and throws. The declared Patch.at signature permits this call without a receiver.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "implicit receiver required by a receiver-free callback signature",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 993
+ "lines": 993,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 144,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
