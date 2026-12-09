@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reordering wave or keyframe channels reuses the same GPU runner.
+
 - Shader patches fold each output channel once when their declared write lists overlap.
 
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time

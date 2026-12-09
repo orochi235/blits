@@ -68,7 +68,7 @@ function track(name: string, code: ChannelCode): string {
   ].join(' ');
 }
 
-/** The runner for keys writing `writes`, their channels' WGSL `codes`: one per set of tracks. */
+/** The runner for keys, with channels and their WGSL in the same sorted order as the packed tracks. */
 export function keysRunner(
   channels: ChannelLookup,
   writes: readonly string[],
