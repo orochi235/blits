@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
+import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
 import type { TapeMaker } from '../../../../src/types/history.js';
@@ -178,6 +179,26 @@ describe('checkDriver', () => {
       },
     });
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
+  });
+
+  it('checks a driver whose first transport member belongs to a different mix', () => {
+    const problems = checkDriver({
+      tape,
+      frames: 4,
+      restores: false,
+      make(opts) {
+        const mix = mixFor(opts);
+        const members = (opts.transport as Transport | undefined)?.members;
+        return {
+          mix,
+          frame() {},
+          output: () => (members?.[0] ?? mix).name,
+        };
+      },
+    });
+    expect(problems).toEqual([
+      'on a shared transport it puts out "driver peer" at frame 0, where "driver" alone',
+    ]);
   });
 
   it('compares a shared transport against a run alone that keeps the same history', () => {

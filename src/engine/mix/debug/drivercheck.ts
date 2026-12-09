@@ -3,6 +3,7 @@ import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
+import { mix } from '../mixer.js';
 import { appended, Baseline, describe, show, snapshot } from './outputs.js';
 
 /**
@@ -144,6 +145,7 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
  */
 export function checkDriver(scene: DriverScene): string[] {
   const made: DriverRun[] = [];
+  let closePeer: (() => void) | undefined;
   const tracked: DriverScene = {
     get tape() {
       return scene.tape;
@@ -155,6 +157,10 @@ export function checkDriver(scene: DriverScene): string[] {
       return scene.frames;
     },
     make(opts) {
+      if (opts.transport !== undefined) {
+        const peer = mix({}, { name: 'driver peer', transport: opts.transport });
+        closePeer = () => peer.close();
+      }
       const r = scene.make(opts);
       made.push(r);
       return r;
@@ -176,6 +182,7 @@ export function checkDriver(scene: DriverScene): string[] {
         // A failed teardown must not keep the other drivers open.
       }
     }
+    closePeer?.();
   }
 }
 

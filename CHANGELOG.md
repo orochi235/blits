@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver parity checks put the driver behind a second named mix on the shared transport.
+
 - Driver checks call the driver’s optional teardown after closing its mix.
 
 - Driver check diagnostics distinguish non-finite numbers from null.
