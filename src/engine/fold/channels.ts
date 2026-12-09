@@ -330,7 +330,11 @@ export interface LastOptions<V> {
 
 declare const replacement: unique symbol;
 
-/** A replacement channel returned by `last`. Its type does not declare a stored vector width. */
+/**
+ * A replacement channel returned by `last`. Its type does not declare a stored vector width.
+ *
+ * @category channel
+ */
 export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
 
 /**
