@@ -1191,3 +1191,12 @@ it('rebuilds a kept owner weight on its default handle seek', () => {
   m.sync(20);
   expect(m.probe(a).y).toBe(1);
 });
+
+it('refuses two start sources on a cue or an owner but accepts an out-only anchor', () => {
+  const m = mix<Part, Pose>(K);
+  expect(() => m.cue({ patch: clock, start: 300, anchor: { start: 600 } })).toThrow(
+    /start or an anchored start/,
+  );
+  expect(() => m.owns({ start: 300, anchor: { in: 600 } })).toThrow(/start or an anchored start/);
+  expect(() => m.owns({ start: 300, anchor: { out: 600 } })).not.toThrow();
+});

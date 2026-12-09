@@ -5,7 +5,7 @@ import { Store } from '../../../src/engine/history/seek/store.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { HistoryOptions, Paged } from '../../../src/types.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
-import { motionOf, spring } from '../../../src/values/motion/motion.js';
+import { glide, motionOf, spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
 
@@ -309,4 +309,56 @@ it('rewinds a compacted pause without losing the position its retained pushes in
   m.seek({ frame: saved });
   expect(m.probe('a').x).toBe(5);
   expect(p.read('a')?.velocity).toBe(velocity);
+});
+
+it('restores a paged replacement loan even if the subject was never probed', async () => {
+  const store = memoryStore();
+  const make = () => ({
+    patch: glide<string, P>('x', { from: 0, velocity: 0 }),
+    subjects: ['a'],
+  });
+  const m = archive(store, make);
+  m.sync(0);
+  m.cue({
+    patch: glide<string, P>('x', { from: 0, velocity: 400 }),
+    subjects: ['a'],
+    tags: ['old'],
+  });
+  m.probe('a');
+  m.sync(20);
+  const h = m.cue({ ...make(), as: as('loan'), replaces: 'old' });
+  m.sync(40);
+  const want = m.project(40).probe('a').x;
+  expect(want).toBeGreaterThan(1);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  await m.prepare(40);
+  m.seek(40);
+  expect(m.probe('a').x).toBeCloseTo(want, 10);
+});
+
+it('keeps a reused patch’s live run when an earlier voice is projected from a page', async () => {
+  const store = memoryStore();
+  const spring = motion();
+  const m = archive(store, () => ({ patch: spring }));
+  m.sync(0);
+  const old = m.cue({ patch: spring, as: as('reused') });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(40);
+  old.fade({ over: 0 });
+  m.sync(50);
+  m.cue({ patch: spring });
+  spring.set('a', 7);
+  m.sync(250);
+  const live = m.probe('a').x;
+  expect(live).toBeGreaterThan(6);
+  expect(pages(store, 'voice', old.id)).toHaveLength(1);
+  await m.prepare(20);
+  expect(m.project(20).probe('a').x).toBe(1);
+  expect(m.probe('a').x).toBe(live);
+  m.sync(260);
+  expect(m.probe('a').x).toBeGreaterThan(6);
 });

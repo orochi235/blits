@@ -8,6 +8,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- The `owns` remap type now requires the source window, as it already did at runtime.
 - `glide` refuses `edge` or `stiffness` given without `bounds`, which it ignored: both act only at
   an edge of the bounds.
 

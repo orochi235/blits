@@ -1,5 +1,6 @@
 import { ordOf } from '../../../values/motion/laws/changes.js';
 import {
+  type BorrowedVelocity,
   type Change,
   type MotionOwner,
   type Paging,
@@ -26,6 +27,7 @@ export type Released<I> = {
   ord?: number;
   owner: MotionOwner | null;
   voice: number;
+  loan?: BorrowedVelocity;
 } & Run;
 
 type PagedStretch = Segment & { endingOrd?: number; paused?: true };
@@ -95,14 +97,11 @@ export function release<I>(
   if (at !== undefined) expireReleased(this, reach, frames);
   const forgot = this.firsts?.has(subject);
   this.firsts?.delete(subject);
+  const loan = this.loanFor(subject);
   this.unlend(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
-  if (s === undefined) {
-    if (forgot) this.firstForgotten?.(subject);
-    return;
-  }
-  if (at !== undefined)
+  if (at !== undefined && (s !== undefined || loan !== undefined))
     this.released.push({
       subject,
       at,
@@ -111,8 +110,12 @@ export function release<I>(
       ord: ordOf(this, seq),
       owner: this.owner ?? this.pagedBy,
       voice: this.ownerId,
-      ...this.runAt(s),
+      ...(s === undefined ? { flags: 0, stretches: [], pending: undefined, loan } : this.runAt(s)),
     });
+  if (s === undefined) {
+    if (forgot) this.firstForgotten?.(subject);
+    return;
+  }
   this.slots.delete(subject);
   this.numbers.release(s);
 }
@@ -168,7 +171,7 @@ function pageLives<I>(owner: MotionOwner, voice: number, out: readonly Released<
       entry = { subject: e.subject, records: new Map() };
       bySubject.push(entry);
     }
-    const run = { ...runOf(e), early: e.early, ord: e.ord };
+    const run = { ...runOf(e), loan: e.loan, early: e.early, ord: e.ord };
     const r = entry.records.get(e.seq);
     if (r === undefined) entry.records.set(e.seq, { at: e.at, seq: e.seq, data: [run] });
     else (r.data as unknown[]).push(run);
@@ -191,7 +194,16 @@ export function pageVoiceReleases<I>(
 ): void {
   const runs = motions.released.filter((e) => e.owner === owner && e.voice === voice);
   pageLives(owner, voice, runs);
-  if (flush && runs.length > 0)
+  if (flush && runs.length > 0) forgetVoiceReleases(motions, owner, voice);
+}
+
+/** Lets go of the lives of one voice after history has finished with them. */
+export function forgetVoiceReleases<I>(
+  motions: Motions<I>,
+  owner: MotionOwner,
+  voice: number,
+): void {
+  if (motions.released.length !== 0)
     motions.released = motions.released.filter((e) => e.owner !== owner || e.voice !== voice);
 }
 
@@ -204,7 +216,11 @@ export function unrelease<I>(this: Motions<I>, seq: number): void {
   for (const e of back) {
     if (done.has(e.subject)) continue;
     done.add(e.subject);
-    this.unpack(e.subject, e);
+    if (e.loan === undefined) this.unpack(e.subject, e);
+    else {
+      this.release(e.subject);
+      this.lend(new Map([[e.subject, e.loan.velocity]]), e.loan.rotations);
+    }
   }
 }
 
@@ -261,8 +277,8 @@ export function reclaim<I>(
   at: number,
   seq: number,
   run:
-    | (Run & { early?: boolean; ord?: number })
-    | readonly (Run & { early?: boolean; ord?: number })[],
+    | (Run & { early?: boolean; ord?: number; loan?: BorrowedVelocity })
+    | readonly (Run & { early?: boolean; ord?: number; loan?: BorrowedVelocity })[],
   owner: MotionOwner | null = this.owner ?? this.pagedBy,
   voice: number = this.ownerId,
 ): void {
@@ -291,7 +307,15 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
       (life === undefined || e.seq < life.seq)
     )
       life = e;
-  if (life !== undefined) return life;
+  if (life !== undefined) {
+    const { loan } = life;
+    return loan === undefined
+      ? life
+      : this.freshRun(subject, false, {
+          velocities: new Map([[subject, loan.velocity]]),
+          rotations: loan.rotations,
+        });
+  }
   const s = this.known(subject);
   return s === undefined ? undefined : this.runAt(s);
 }
@@ -320,7 +344,7 @@ export function restretch<I>(this: Motions<I>, subject: I, back: readonly Paging
       .filter((r) => (from === undefined || after(r, from)) && (to === undefined || !after(r, to)))
       .map(({ seg }) => seg);
   for (const e of lives) {
-    e.stretches = ahead(within(e), e.stretches);
+    if (e.stretches.length > 0) e.stretches = ahead(within(e), e.stretches);
     from = e;
   }
   const s = this.known(subject);

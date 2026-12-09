@@ -29,13 +29,14 @@ export interface SpanHints {
   slower?: number;
   /** Whether it may start before the one before it ends, even where the span's order would not. */
   overlap?: boolean;
-  /** Whether it may jump to its end instead of playing. A span held by a span is never skipped. */
+  /** Whether it may jump to its end instead of playing. A plain owner, arc, or span is never skipped. */
   ballast?: boolean;
   /** How hard its own length holds against the span's budget. Default `weak`. */
   priority?: Strength;
   /**
    * The soonest it may start, as a time on the span's clock or an anchor. The fit never places it
-   * sooner, and the children after it are laid out from where it starts. One already past when it is
+   * sooner during play, and the children after it are laid out from where it starts. An instant spill
+   * can jump to the end immediately when the earliest time lies outside the remaining budget. One already past when it is
    * cued places it there, partway through. One whose anchor has no answer yet waits, and under `queue` or
    * `stagger` so does every child after it.
    */
@@ -272,7 +273,10 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * `score` to reach into another. Default: the mix's one unnamed score.
    */
   score?: string;
-  /** Where it sits relative to the clock or to other voices, in place of `start`. */
+  /**
+   * Where it sits relative to the clock or to other voices. An anchored start replaces `start`;
+   * an out-only anchor can accompany it.
+   */
   anchor?: Placement;
   /**
    * Events at times on this voice's clock, which `book` hands a host ahead of time. Patch-sent
@@ -382,7 +386,7 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
    * higher, a curve that may hold but never turns back. Runs them back by `rate`. Not on a span or
    * an arc, which lay their children out on their own clocks.
    */
-  remap?: Remap;
+  remap?: Remap & { window: NonNullable<Remap['window']> };
   /** Words a source attaches to it, as a voice's. */
   tags?: readonly string[];
   /** What other voices call it by, among its siblings. */
@@ -392,8 +396,8 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   /** The plan it belongs to, as a voice's. */
   score?: string;
   /**
-   * Where it sits relative to its own owner's clock or to other voices. It takes the place of
-   * `start`.
+   * Where it sits relative to its own owner's clock or to other voices. An anchored start replaces
+   * `start`; an out-only anchor can accompany it.
    */
   anchor?: Placement;
   /**
@@ -435,8 +439,8 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   fit?: Fit;
   /**
    * What happens where the fit leaves the children too long for a span at least `strong`.
-   * `instant` jumps every child weaker than the span to its end at once, and `overrun` lets them run long.
-   * Default `instant`.
+   * `instant` skips children weaker than the span, and `overrun` lets them run long. A plain owner,
+   * arc, or span plays on through a spill. Default `instant`.
    */
   spill?: 'instant' | 'overrun';
 }
@@ -498,7 +502,8 @@ export type VoiceFade =
       /**
        * Mix time the fade begins at. A future time fixes the out mark and leaves the voice
        * untouched until then. {@link Handle.rise | `rise`} can cancel the scheduled fade.
-       * At or behind now, the fade begins at that time. Default now.
+       * At or behind now, the fade begins at that time, or at the start of an already-live voice
+       * if that is later. Default now.
        */
       at?: number;
       deadline?: never;
@@ -537,6 +542,8 @@ export interface SubjectFade<I = unknown> {
    * {@link VoiceSpec.stagger | `stagger`} too unless the voice names its `subjects`.
    */
   subject: I;
+  at?: never;
+  deadline?: never;
   /** The ramp, ms. Defaults to the voice's own `fade.out`; 0 takes the subject out at once. */
   over?: number;
 }

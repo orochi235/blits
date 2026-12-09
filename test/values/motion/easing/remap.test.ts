@@ -242,6 +242,7 @@ describe('an owner remap', () => {
     expect(() => m.owns({ remap: { window: [0, 400], curve: { linear: [0, 1, 0] } } })).toThrow(
       /runs its children forward/,
     );
+    // @ts-expect-error an owner remap needs an explicit window
     expect(() => m.owns({ remap: { curve: 'ease-in' } })).toThrow(/needs a window/);
     // @ts-expect-error spans do not support a remap
     expect(() => m.span({ duration: 100, remap: { window: [0, 100] } })).toThrow(/takes no remap/);

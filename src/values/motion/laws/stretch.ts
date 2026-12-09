@@ -60,6 +60,12 @@ export interface Paging {
   data: unknown;
 }
 
+/** Velocity and quaternion axes a replacement borrows for a subject's first release. */
+export interface BorrowedVelocity {
+  velocity: number[];
+  rotations: readonly number[];
+}
+
 /** A subject's run as plain data: its flags, its stretches oldest first, and changes still to apply. */
 export interface Run {
   flags: number;

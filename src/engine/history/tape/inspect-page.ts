@@ -32,7 +32,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
               const motion = motionOf(spec.patch);
               return motion === undefined
                 ? spec
-                : { ...spec, patch: historyPatch(spec.patch, motion.copyForHistory()) };
+                : { ...spec, patch: historyPatch(spec.patch, motion.copyForHistory(false)) };
             },
           }),
     },
