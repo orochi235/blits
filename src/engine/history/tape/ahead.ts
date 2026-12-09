@@ -84,7 +84,10 @@ export function playAhead(
 function carries(c: Transport): boolean {
   for (const m of c.members)
     for (const v of m.cued)
-      if (v.state !== 'done' && (v.patch.step !== undefined || typeof v.spec.weight === 'function'))
+      if (
+        v.state !== 'done' &&
+        (v.patch.step !== undefined || v.keeping || typeof v.spec.weight === 'function')
+      )
         return true;
   return false;
 }
@@ -124,7 +127,8 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
       const inner = v.spec.marks;
       if (inner !== undefined) for (const mark of Object.keys(inner)) sooner(markOf(m, v, mark));
     }
-  for (const a of c.announced) sooner(markAt(c.pace, a, c.u));
+  for (const a of c.announced)
+    if (a.slot < 0 || c.members.some((m) => m.slot === a.slot)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;
 }
 
@@ -142,8 +146,6 @@ function playTo(
 ): boolean {
   const due = (s: Stamp) => s.at <= to;
   const next = walk ? nextStamp(transport) : undefined;
-  const u = hostAhead(c, to);
-  if (Number.isFinite(u)) c.u = u;
   if (next !== undefined && due(next)) {
     // A call may write what a copy shares with the voice it was copied from.
     for (const copy of c.members)
@@ -158,13 +160,13 @@ function playTo(
     };
     const last = replay(transport, due, c, stage, false, () => resting(c), reads);
     c.lag = 0;
-    // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
+    if (!Number.isNaN(last)) c.u = last;
+    // Put pinned starts on the replayed clock before deciding where the next frame lands.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
-    const after = hostAhead(c, to);
-    if (Number.isFinite(after)) c.u = after;
-    if (!Number.isNaN(last)) c.u = Math.max(last, c.u);
   }
-  if (!Number.isFinite(hostAhead(c, to))) {
+  const u = hostAhead(c, to);
+  if (Number.isFinite(u)) c.u = u;
+  else {
     // A clock that never reaches `to` jumps there a held step on, as a seek there does.
     const at = c.u + held(c.u);
     c.pace?.hold(c.u, at, c.seq + 1, to);

@@ -17,6 +17,8 @@ export interface PackedRecord {
   rests?: Subject<unknown>['rests'];
   bands: number[] | null;
   state?: unknown;
+  /** The delta already emitted when this sample kept its state. */
+  sample?: Record<string, unknown>;
   stepped: number;
   ticks: number;
   rebuilt: number;
@@ -39,7 +41,11 @@ export interface PackedRecord {
 }
 
 /** A voice's record of one subject as plain data, its patch's `pack` taking its state. */
-export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedRecord {
+export function packHeld<I, O>(
+  voice: Voice<I, O>,
+  h: Subject<unknown>,
+  sample = false,
+): PackedRecord {
   const patch = voice.patch;
   const kept = [...(h.kept?.values() ?? []), ...(h.unkept ?? [])];
   const p: PackedRecord = {
@@ -63,12 +69,14 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
+  if (sample && h.delta !== null) p.sample = clone(h.delta);
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
   if (h.base !== undefined) p.base = clone(h.base);
   if (h.slope !== undefined) p.slope = clone(h.slope);
-  if (h.snaps !== undefined) p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held)]);
+  if (h.snaps !== undefined)
+    p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true)]);
   if (h.inputs !== undefined) p.inputs = h.inputs.map((e) => ({ ...e }));
   if (h.bandLog !== undefined)
     p.bandLog = h.bandLog.map((e) => [
@@ -89,6 +97,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
     p.reaches,
     'state' in p ? (patch.unpack ? patch.unpack(clone(p.state)) : clone(p.state)) : undefined,
   );
+  if (p.sample !== undefined) h.delta = clone(p.sample);
   h.delay = p.delay;
   h.since = p.since;
   h.shown = p.shown;

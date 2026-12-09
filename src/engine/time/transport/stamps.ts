@@ -37,6 +37,8 @@ export interface Stamp {
   held?: number;
   /** False for a call made once every mix it was made on had been read that frame. */
   early?: boolean;
+  /** Mix slots that had already been read before an entirely late call. */
+  lateSlots?: readonly number[];
 }
 
 /** The host time before a recorded jump made its held step. */

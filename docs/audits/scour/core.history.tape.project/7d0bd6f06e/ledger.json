@@ -41,6 +41,28 @@
    "at": "2026-12-07T17:09:34.013Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6784890000000001,
+   "minutes": 5.1,
+   "at": "2026-12-08T19:04:34.554Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.8445934,
+   "minutes": 4.89285,
+   "at": "2026-12-08T19:09:29.099Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
   }
  ],
  "defects": [
@@ -266,19 +288,22 @@
    "severity": "medium",
    "scenario": "Let a named lead voice finish, then cue a follower anchored after the lead by a positive offset. Seek back to after the lead finished but before the follower was cued, then project through the follower cue and past its start. Live placement can resolve the departed or retained lead's end. The projection copies only current voices and gives its mixer an empty gone list and departed index, so the follower stays pending.",
    "fix": [
-    "src/engine/voice/gone/departed.ts"
+    "src/engine/voice/gone/departed.ts",
+    "src/engine/history/tape/copy.ts"
    ],
    "size": "design",
    "cause": "projection drops completed voices' placement data",
    "confidence": "sure",
    "sightings": [
     1,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     5
     ]
    },
    "carried": {
@@ -437,7 +462,8 @@
     "src/engine/history/tape/project.ts",
     "src/engine/voice/fade.ts",
     "src/engine/voice/records/chain.ts",
-    "src/engine/subject/subject.ts"
+    "src/engine/subject/subject.ts",
+    "src/engine/history/seek/leavings.ts"
    ],
    "size": "design",
    "cause": "subject ramps copied without applying the historical cut",
@@ -445,13 +471,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "carried": {
@@ -836,11 +866,19 @@
    "where": "src/engine/history/tape/project.ts:238 (recall)",
    "severity": "medium",
    "scenario": "Enable history with every: 0 and pause the mix clock across two syncs. Use a patch that keeps a value through setting.keep and updates it from a host input on each probe. After the second probe, project the first frame by number. The two snapshots share a mix timestamp and the lookup takes the later frame's state, even though each snapshot carries its sequence.",
-   "size": "line",
+   "size": "design",
    "cause": "snapshot lookup ignores the frame sequence",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
    "carried": {
     "area": "core.history.tape",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -854,7 +892,13 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 4,
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/subject/subject.ts",
+    "src/engine/history/history.ts"
+   ]
   },
   {
    "id": "D26",
@@ -933,15 +977,19 @@
    "fix": [
     "src/engine/time/transport/transport.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "drop membership ignores whether the frame was read before removal",
    "confidence": "sure",
    "sightings": [
-    1
+    1,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5
     ]
    },
    "carried": {
@@ -1177,6 +1225,298 @@
      2
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Assessment reads unroled channel bands at the wrong index",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "medium",
+   "scenario": "Give a kit numeric channel x followed by a rest-less channel label, and cue a voice that writes only label with a positive input-dependent weight below the on threshold. The fold stores the off band at index 0 in that voice's one-entry band array. Assessment looks at index 1, so it reports label as held although the fold skipped the voice and the result is exact.",
+   "size": "line",
+   "cause": "kit slot used as voice-local band index",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Fixed-step intervals report exact even when a step reads the frame's weight",
+   "where": "src/engine/history/tape/doubt.ts:70 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Cue a stateful patch with stepMs 10 whose step adds setting.weight to state and whose at returns that state. Give the voice a clock-driven weight that climbs linearly from 0.2 at time 0 to 0.8 at time 30. Probe at 0, then project 30 and compare with live probes at 10, 20 and 30. All three projected steps see weight 0.8, while the live steps see 0.4, 0.6 and 0.8. The projected pose differs and assessment reports exact.",
+   "size": "design",
+   "cause": "fixed tick locations treated as fixed step inputs",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A dropped mix's announcement still adds a read-ahead sample",
+   "where": "src/engine/history/tape/ahead.ts:131 (nextEvent)",
+   "severity": "medium",
+   "scenario": "On a shared transport, one mix announces a mark at 100 and is dropped before that time. The other mix runs a variable-step patch that adds dt squared to state. Starting from a probe at 0, project the second mix at 200. The dropped mix's announcement still splits the projection into two 100 ms steps, although transport.marks omits the announcement and no known event remains at 100.",
+   "size": "line",
+   "cause": "announcement scan ignores transport membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Read ahead loses the last sample time of a voice that has no patch step",
+   "where": "src/engine/history/tape/copy.ts:232 (carry)",
+   "severity": "medium",
+   "scenario": "Probe at 0, announce a mark at 100, and project at 200 with a stateless patch and a clock-driven weight signal that returns setting.dt / 200 capped at 1. A real probe at 100 updates the record's last probe time, so the next probe's dt is 100. The projected stage at 100 is probed, but handing its record forward clears probed without moving stepped up to 100. The projected signal sees dt 200 and returns full weight instead of half.",
+   "size": "function",
+   "cause": "record handoff clears the probe time used by prime",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A frame whose only tape calls came late skips its resting sample from before those calls",
+   "where": "src/engine/history/tape/ahead.ts:49 (playAhead)",
+   "severity": "medium",
+   "scenario": "Start a fade at rest before the seek point. In a later frame a subject's patch first reaches rest, then the host seeks that voice's handle after probing the frame, moving it to a non-rest pose. Keep a second non-resting subject on the voice so the fade stays alive. Seek the mix back and project past that frame. When the handle seek is the first taped call in the frame, read ahead plays it before sampling the subject and marks the stop as a non-frame. The projected subject contributes again, although live play already took it out at rest.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay only splits early and late calls when an early call preceded them",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Assessment omits a channel named __proto__",
+   "where": "src/engine/history/tape/doubt.ts:11 (doubts)",
+   "severity": "low",
+   "scenario": "Build a kit with a computed own channel name ['__proto__'] and assess its projection. The pose fold handles that channel as an own property. Assessment assigns a string through the ordinary object's inherited prototype setter, so the returned assessment has no own channel entry.",
+   "size": "line",
+   "cause": "channel names assigned through an inherited setter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Assessment includes a role member whose value on the last channel lost",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "low",
+   "scenario": "Cue two members of one role writing a last() channel. Give the earlier member an input-dependent weight of 0.2 and the later member a constant weight of 1. The later member supplies the entire channel and also guarantees the band passes. The earlier member cannot win even if its unknown input makes its weight 1, because ties go to the later member. Assessment still reports held by counting both members' deltas.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "assessment checks the role's band but not the winning member",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Reading a saved frame restores a stateful patch from its state after the probe, not before it",
+   "where": "src/engine/history/tape/project.ts:274 (recall)",
+   "severity": "medium",
+   "scenario": "Adapt the `setting.keep` counter in the numbered projection test to increment by 1 and emit its count. With `history.every: 0`, the original probe emits 1 and saves the counter at 1. Project that numbered frame. Recall copies the already-incremented counter while clearing the cached probe and delta, so the projected probe increments again and emits 2.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "post-probe snapshots omit the result needed for an exact-frame read",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Read ahead skips known events when a patch keeps its state in its sampler",
+   "where": "src/engine/history/tape/ahead.ts:88 (carries)",
+   "severity": "medium",
+   "scenario": "Start a patch whose sampler increments a per-subject `setting.keep` counter, as in the numbered projection test, and probe it once. Announce a mark between now and the projection time. With no separate stepping patch or weight signal, the projection skips the mark and advances the counter once. Syncing and probing at the announced mark and the destination advances it twice.",
+   "size": "line",
+   "cause": "carry detection omits voices already recognized as stateful",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Assessment rates an input on an owner as held even though its recorded value was replayed",
+   "where": "src/engine/history/tape/doubt.ts:63 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Put a child under an owner weighted by `level` with `history.inputs: true`. Probe an earlier frame at a positive level, change that level and probe again, then project the earlier frame. The fold reads the owner's earlier recorded weight through the owner's subject record. Assess still labels the contributing child's channel `held` solely because the owner has an input signal.",
+   "size": "function",
+   "cause": "owner confidence checks ignore the owner's replayed inputs",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Fixed-step history reconstruction uses the destination frame's host fields for every step in the gap",
+   "where": "src/engine/history/tape/project.ts:211 (copyBack)",
+   "severity": "medium",
+   "scenario": "Use `stepMs: 10` and `history: { ms: 1000, every: 200, inputs: true }` with a patch whose step adds a declared host field to its state. After the initial snapshot, probe every 10 ms and change the field from 1 to 2 at 30 ms. Read back at 40 ms after advancing the live mix. The copied voice runs the recovered ticks for 10 and 20 ms with the 40 ms field value 2, although both ticks originally used 1. Assess treats the recorded field and fixed interval as exact.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/tape/doubt.ts"
+   ],
+   "size": "design",
+   "cause": "recorded host history is reduced to a single destination snapshot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A taped cue cannot resolve an earlier announced mark that live history still keeps",
+   "where": "src/engine/history/tape/project.ts:87 (projectAll)",
+   "severity": "medium",
+   "scenario": "With history and tape enabled, announce a mark at 100 ms, then cue a voice in the 200 ms frame with an anchor starting after that mark. Seek back to before the mark and project past the cue. Live history retains the mark when the cue is made. The projection constructs history-free mixers, so their move into the cue's frame prunes the mark before the recorded cue can resolve its anchor.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "projected moves expire announcements at the history-free cutoff",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A taped pause in historical projection starts a voice whose pinned host time is still in the future",
+   "where": "src/engine/history/tape/project.ts:49 (projectAll)",
+   "severity": "medium",
+   "scenario": "On a transport with a tape, cue a voice pinned to host time 200 while the rate is 1, then record a pause at host and mix time 100. Seek back to a frame before the pause and project mix time 300. The copied clock starts at host time 300, calculated using the old rate. When the pause is replayed, that prematurely advanced host time makes repinning treat 200 as elapsed and map it to mix time 100. The projection then jumps from host time 300 and can show the voice. A seek plays the pause at host time 100 and jumps a held step from there, leaving the voice waiting for host time 200.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "speculative destination host time survives a replayed rate change",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A nested projection on another transport consumes the outer replay's frame flags",
+   "where": "src/engine/history/tape/ahead.ts:39 (playAhead)",
+   "severity": "medium",
+   "scenario": "Extend the nested projection test so a reduction callback running during a replayed early fade call projects another mix on its own transport. The outer replay has already marked its mix as read after an early call. The inner read clears the shared frame flags. At the outer intermediate stop the mix is treated as unframed, so a fade at rest can miss the frame that originally took the resting subject out.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay frame markers are shared across nested projections",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -1184,5 +1524,26 @@
   "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
   "occasions": []
  },
- "lines": 859
+ "lines": 859,
+ "reviewAt": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+ "fixMoves": [
+  {
+   "run": 78,
+   "after": 3,
+   "from": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "to": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+   "changed": true
+  }
+ ]
 }

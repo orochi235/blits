@@ -991,7 +991,7 @@ describe('fading one subject out of a voice', () => {
     expect(m.probe(b).crawl).toBe(8);
   });
 
-  it('is forgotten by drop on a voice that does not name the subject, which goes inert', () => {
+  it('does not keep a voice awake when the fade names an unrelated subject', () => {
     const m = mix<Part, Pose>(PART);
     const a = { id: 'x' };
     const b = { id: 'y' };
@@ -1004,7 +1004,7 @@ describe('fading one subject out of a voice', () => {
     h.fade({ subject: a, over: 100 });
     m.sync(16);
     m.probe(b);
-    expect(m.inert).toBe(false);
+    expect(m.inert).toBe(true);
     m.drop(a);
     m.sync(32);
     m.probe(b);

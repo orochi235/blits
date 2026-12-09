@@ -36,19 +36,23 @@ export function fadeVoice<I, O>(
   opts: FadeOptions<I> | undefined,
 ): void {
   const at = opts !== undefined && 'at' in opts ? opts.at : undefined;
+  const deadline = opts !== undefined && 'deadline' in opts ? opts.deadline : undefined;
   const bySubject =
     opts !== undefined &&
     'subject' in opts &&
     (opts.subject !== undefined ||
       (voice.holding === null && at === undefined && !('deadline' in opts)));
+  if (bySubject && (at !== undefined || deadline !== undefined))
+    throw new Error('blits: a subject fade takes neither at nor deadline');
+  if (deadline !== undefined && at !== 'rest')
+    throw new Error("blits: a fade deadline requires at: 'rest'");
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);
   if (!bySubject && voice.outSet) return;
   forkStaggers(mix);
-  if (bySubject) {
-    if (voice.state !== 'fading') fadeSubject(mix, voice, opts.subject as I, opts.over);
-  } else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
+  if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
+  else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
 }
 
@@ -60,6 +64,7 @@ export function fadeSubject<I, O>(
   over?: number,
 ): void {
   if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
+  if (voice.named !== null && !voice.named.has(subject)) return;
   mix.share?.unshare(mix, voice);
   mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
@@ -101,6 +106,7 @@ export function parting<I, O>(
 ): number {
   const r = voice.parts?.get(subject);
   if (r === undefined) return 1;
+  if (now - r.at >= r.over) return 0;
   const reduced = this.reducedNow;
   const w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
   const fadeIn = voice.fade.in ?? 0;
@@ -185,6 +191,10 @@ export function fadesAt<I>(
 /** Deletes a voice's record of a subject, and takes it out of the voice's counts of records. */
 export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void {
   voice.subjects.delete(subject);
+  if (voice.keepOn === held) {
+    voice.keepOn = null;
+    voice.setting.state = undefined;
+  }
   voice.early?.delete(held);
   if (voice.early?.size === 0) voice.early = null;
   if (held.reaches) {
@@ -231,6 +241,7 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
   if (held !== undefined || departing) leave(mix, voice, subject, held, departing);
   if (held !== undefined) {
+    if (!mix.projecting) voice.bound?.reads?.delete(held);
     unrecord(voice, subject, held);
     unkey(mix, voice, subject);
   }
@@ -295,10 +306,11 @@ export function beginFade<I, O>(
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
   if (voice.out.waking) doze(mix, voice);
-  if (over === 0 && opts.at !== 'rest') {
-    if (opts.stays) stay(mix, voice, voice.out.at);
-    else if (voice.arc !== null) retireArc(mix, voice, voice.out.at);
-    else retire(mix, voice, voice.out.at);
+  const end = from + over;
+  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.now >= end))) {
+    if (opts.stays) stay(mix, voice, end);
+    else if (voice.arc !== null) retireArc(mix, voice, end);
+    else retire(mix, voice, end);
   }
 }
 
@@ -407,7 +419,7 @@ export function beginRise<I, O>(
     voice.restedRecords = null;
     voice.restedCount = 0;
   }
-  voice.state = waiting ? 'pending' : 'live';
+  voice.state = waiting ? 'pending' : voice.stateAt(at) === 'frozen' ? 'frozen' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
   if (!out.rest) {
     const gain = riseWeight(voice.back, voice.ease, at);
@@ -445,7 +457,7 @@ export function fadeAt<I, O>(
 ): void {
   if (Number.isNaN(at)) throw new RangeError('blits: fade time cannot be NaN');
   if (voice.state === 'done' || voice.state === 'fading') return;
-  const now = nowFor(mix, voice);
+  const now = nowSoFar(mix);
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);

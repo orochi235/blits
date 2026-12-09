@@ -1,4 +1,5 @@
 import {
+  type BoundSpec,
   bind,
   type Handle,
   type Kit,
@@ -7,7 +8,6 @@ import {
   mix,
   patch,
   type Signal,
-  type VoiceSpec,
   watched,
 } from '@msb235/blits';
 import type { Pose2, Pose3 } from './channels.js';
@@ -54,9 +54,9 @@ export interface Body<O, H> {
   /** The voice that shows the body where the world puts it, in `Physics.role`, at `PhysicsOptions.weight`. */
   readonly simulated: Handle<object>;
   /** Cues a voice on the body's pose. In `Physics.role` it is an alternative to the simulation; outside it, it adds on top. */
-  cue(spec: Omit<VoiceSpec<object, O, H>, 'subjects'>): Handle<object>;
+  cue(spec: BoundSpec<object, O, H>): Handle<object>;
   /** Cues a voice on the body's controls. */
-  drive(spec: Omit<VoiceSpec<object, O, H>, 'subjects'>): Handle<object>;
+  drive(spec: BoundSpec<object, O, H>): Handle<object>;
   /** Applies an impulse once, on the step after the mix's current time, and again on any replay through it. */
   impulse(v: readonly number[]): void;
   /** Takes the body out of the world on the step after the mix's current time. A seek back before then brings it back. */
