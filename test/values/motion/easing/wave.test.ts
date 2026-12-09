@@ -81,7 +81,11 @@ describe('wave', () => {
   it('keeps the options it was built with on the patch', () => {
     const opts = { shape: 'saw' as const, cycles: 3, phase: 0.1, depth: { x: 1 } };
     const p = wave<unknown, Bob>(500, opts);
-    expect(p.wave).toBe(opts);
+    expect(p.wave).toEqual(opts);
+    expect(p.wave).not.toBe(opts);
+    opts.depth.x = 5;
+    expect(p.wave?.depth.x).toBe(1);
+    expect(wave<unknown, Bob>(500, opts).wave?.depth.x).toBe(5);
     expect(keys<unknown, Bob>(500, [{ at: 0, delta: { x: 1 } }]).wave).toBeUndefined();
   });
 

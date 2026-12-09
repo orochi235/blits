@@ -17,6 +17,7 @@ const SPHERE: Space = {
   axes: 4,
   closed: closedSphere,
   placed: placedSphere,
+  releaseVelocity: (_law, _x, v) => v,
   landsAfter: landsAfterSphere,
 };
 

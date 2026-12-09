@@ -55,8 +55,8 @@ export interface MixOptions<H = unknown, I = any> {
   maxDt?: number;
   /**
    * A fixed interval, ms, to run every {@link Patch.step | `step`} at. Without it each {@link Patch.step | `step`} runs once by the frame's
-   * gap. A fixed interval plays the same at any frame rate unless `maxDt` caps the steps due on a
-   * sample. Intervals count from when a subject's delay ran out and carry the fractional remainder
+   * gap. A fixed interval plays the same at any frame rate unless `maxDt` caps the steps due on one
+   * played frame. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
    * and dense sampling can give different results. Signals and {@link Patch.at | `at`} still see
    * the frame. Off by default.

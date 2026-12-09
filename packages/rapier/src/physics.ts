@@ -249,7 +249,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (was !== undefined && (made === 'host' || since.to !== undefined)) {
       if (was.branch === undefined) frames.cut(from);
       else frames.stash(was.branch, from);
-      if (since.to !== undefined) frames.unstash(since.to, from);
+      if (since.to !== undefined) {
+        frames.unstash(since.to, from);
+        authored.revive();
+      }
     }
     return made;
   };

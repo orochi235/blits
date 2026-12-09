@@ -4,7 +4,7 @@
 // Run: node scripts/penner/fit.mjs
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { penner } from './reference.mjs';
+import { penner, starts } from './reference.mjs';
 
 const BEZIER_TOL = 0.003;
 const LINEAR_TOL = 0.001;
@@ -204,6 +204,13 @@ for (const ease of Object.values(data)) {
  * @category patch
  */
 export const penner = Object.freeze(data);
+
+/** The right slope of each reference function at 0. */
+export const pennerStarts = Object.freeze({
+${Object.keys(penner)
+  .map((n) => `  ${n}: ${starts[n]},`)
+  .join('\n')}
+} satisfies Record<PennerName, number>);
 
 /**
  * The name of one of Penner's easing curves, which {@link curve | \`curve\`} takes as a string.

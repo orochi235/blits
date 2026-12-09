@@ -1,3 +1,4 @@
+import type { Tape } from '../../types/history.js';
 import type {
   Doubt,
   FadeOptions,
@@ -104,6 +105,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   readonly id: number;
   #voice: Voice<I, O> | null;
   #gone: Gone | null = null;
+  #cue: (() => boolean) | undefined;
   readonly #host: HandleHost<I, O>;
 
   constructor(voice: Voice<I, O>, host: HandleHost<I, O>) {
@@ -129,8 +131,24 @@ export class VoiceHandle<I, O> implements Handle<I> {
     h.#gone = null;
   }
 
+  /** Records the authored cue whose reachability a parked handle follows. */
+  static recorded<I, O>(
+    h: VoiceHandle<I, O>,
+    tape: Tape,
+    id: number | undefined,
+    stamp: number,
+  ): void {
+    h.#cue = () => {
+      const after = tape.depthAt(stamp);
+      if (tape.timestampAt(after - 1) !== stamp) return false;
+      return id === undefined || tape.idAt?.(after - 1) === id;
+    };
+  }
+
   get state(): Handle<I>['state'] {
-    return this.#voice?.state ?? 'done';
+    const voice = this.#voice;
+    if (voice === null || (voice.parked && this.#cue?.() === false)) return 'done';
+    return voice.state;
   }
 
   get owner(): OwnerHandle<I> | undefined {

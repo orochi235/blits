@@ -205,6 +205,37 @@ describe('a motion on a quat', () => {
     }
   });
 
+  it('agrees with quat interpolation when normalization would nudge a half-turn dot', () => {
+    const x = 0.7771459614569708;
+    const w = 0.6293203910498375;
+    const from: Vec<4> = [x, 0, 0, w];
+    const to: Vec<4> = [w, 0, 0, -x];
+    const got = play(
+      tween<Part, Pose, number[]>('q', { from, to, ms: 100, ease: 'linear' }),
+      'q',
+      [0, 50],
+    );
+    sameRotation(got[1] as number[], CH.q.lerp(from, to, 0.5));
+  });
+
+  it('thresholds drift on the rotation vector so pure body-X spin stays on its axis', () => {
+    const w = Math.sqrt(0.99);
+    const from = [0, 0, 0.1, w];
+    const got = play(
+      spring<Part, Pose, number[]>('q', {
+        from,
+        to: from,
+        velocity: [w / 2, 0.05, 0, 0],
+        stiffness: 0,
+        damping: 0,
+        settle: 0.1,
+      }),
+      'q',
+      [0, 100],
+    );
+    sameRotation(got[1] as number[], times(from, [Math.sin(0.05), 0, 0, Math.cos(0.05)]));
+  });
+
   it('keeps its arc when custom easing probes a different rotation motion', () => {
     const other = mix<Part, Pose>(K, { lanes: false });
     other.cue({

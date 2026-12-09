@@ -131,6 +131,7 @@ export function ownTime(r: Remapped, s: number, backs = false): number {
 export function childSpeed(r: Remapped, t: number): number {
   const c = r.curve;
   if (c === null || !(t > 0 && t < r.length)) return slope(r);
+  if (stepsOf(c) !== undefined) return 0;
   const u = t / r.length;
   const h = Math.min(1e-4, u, 1 - u);
   if (!(h > 0)) return slope(r);

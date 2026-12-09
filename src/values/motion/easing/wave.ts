@@ -97,8 +97,9 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
  *
  * @category patch
  */
-export function wave<I, O>(duration: number, opts: WaveOptions<O>): Patch<I, O, void> {
+export function wave<I, O>(duration: number, options: WaveOptions<O>): Patch<I, O, void> {
   checkDuration('wave', duration);
+  const opts = { ...options, depth: { ...options.depth } };
   const { cycles, phase } = opts;
   if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
   if (phase !== undefined && !(phase >= 0 && phase <= 1))

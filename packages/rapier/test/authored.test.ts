@@ -259,3 +259,34 @@ it('samples authored velocity from every positive advance, however short', () =>
   sim.sync(176);
   expect(state(sim).vx).toBeCloseTo(1, 6);
 });
+
+it('follows the selected branch when a seek parks an authored cue', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    history: { ms: 10_000, tape },
+  });
+  try {
+    const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    sim.sync(0);
+    sim.sync(16);
+    const h = ball.cue({
+      patch: patch<object, Pose2>(500, () => ({ position: [4, 0] }), { writes: ['position'] }),
+      role: sim.role,
+    });
+    sim.sync(32);
+    sim.mix.seek(0);
+    expect(h.state).toBe('pending');
+    const log = sim.mix.tape;
+    if (log === undefined) throw new Error('missing tape');
+    const fork = log.undoDepth();
+    sim.mix.announce('other future');
+    expect(h.state).toBe('done');
+    log.goto(fork);
+    const branch = log.branches().find((candidate) => !candidate.current);
+    if (branch === undefined) throw new Error('missing original branch');
+    log.switchBranch(branch.id);
+    expect(h.state).toBe('pending');
+  } finally {
+    sim.close();
+  }
+});

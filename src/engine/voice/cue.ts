@@ -157,12 +157,20 @@ const noFade: FadeSpec = Object.freeze({});
 // Apart from `cue`, whose body would otherwise make this closure's context on every call.
 function recordCue<I, O>(mix: Mixer<I, O>, h: VoiceHandle<I, O>): void {
   // By its handle, so a voice a history store paged out and a seek revived is the one cued again.
-  record(mix, 'cue', (stage) => {
-    const parked = VoiceHandle.voiceOf(h) ?? lost(h);
-    const to = stage.mix(mix);
-    if (to === mix) recue(mix, parked);
-    else if (to !== undefined) recue(to, aheadOf(to, parked));
-  });
+  record(
+    mix,
+    'cue',
+    (stage) => {
+      const parked = VoiceHandle.voiceOf(h) ?? lost(h);
+      const to = stage.mix(mix);
+      if (to === mix) recue(mix, parked);
+      else if (to !== undefined) recue(to, aheadOf(to, parked));
+    },
+    false,
+    undefined,
+    undefined,
+    (tape, id, stamp) => VoiceHandle.recorded(h, tape, id, stamp),
+  );
 }
 
 /** Refuses a patch writing a channel `kit` lacks, or holds as another kind than it was written for. */

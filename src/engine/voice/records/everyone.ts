@@ -293,11 +293,16 @@ export function unshare<I, O>(
   mix.lanes?.refill();
 }
 
+/** Whether the lane has sampled this subject's patch. */
+export function probedSlot<I, O>(voice: Voice<I, O>, slot: number): boolean {
+  const at = voice.stamps?.[slot * Stamp.SIZE + Stamp.PROBED];
+  return at !== undefined && !Number.isNaN(at);
+}
+
 /** Whether the chain saw this subject or the lane already sampled it. */
 export function hasSample<I, O>(voice: Voice<I, O>, slot: number): boolean {
   if (slot < 0) return false;
-  const at = voice.stamps?.[slot * Stamp.SIZE + Stamp.PROBED];
-  return sighted(voice, slot) || (at !== undefined && !Number.isNaN(at));
+  return sighted(voice, slot) || probedSlot(voice, slot);
 }
 
 /** Gives a record just made for a subject a sharing voice had seen what the voice kept for it. */

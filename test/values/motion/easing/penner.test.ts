@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { penner as reference } from '../../../../scripts/penner/reference.mjs';
-import { curve, curveData } from '../../../../src/values/motion/easing/easing.js';
+import { curve, curveData, startSlope } from '../../../../src/values/motion/easing/easing.js';
 import { type PennerName, penner } from '../../../../src/values/motion/easing/penner.js';
 
 const names = Object.keys(reference) as PennerName[];
@@ -66,4 +66,17 @@ it('freezes the table, records, Bézier controls and linear points', () => {
       expect(Reflect.set(ease.linear[0] as readonly [number, number], '0', 2)).toBe(false);
     }
   }
+});
+
+it('uses the reference slopes instead of the fit at zero', () => {
+  expect(startSlope(curve('easeInExpo'))).toBe(Infinity);
+  expect(startSlope(curve('easeOutCirc'))).toBe(Infinity);
+  expect(startSlope(curve('easeInElastic'))).toBe(-Infinity);
+  expect(startSlope(curve('easeOutQuad'))).toBe(2);
+});
+
+it('gives named CSS curves the same analytical starting slope as their cubic Bézier', () => {
+  expect(startSlope(curve('ease-in'))).toBe(0);
+  expect(startSlope(curve('ease-out'))).toBe(1 / 0.58);
+  expect(startSlope(curve('ease'))).toBe(0.4);
 });

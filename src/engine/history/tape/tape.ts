@@ -154,6 +154,7 @@ export function record(
   jump = false,
   sleeping?: readonly Mixer<unknown, unknown>[],
   groupBefore?: ReadonlySet<Member>,
+  recorded?: (tape: Tape, id: number | undefined, stamp: number) => void,
 ): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
@@ -227,6 +228,7 @@ export function record(
   const oldest = tape.timestampAt(0);
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
     t.stamps.prune(oldest, oldest === made?.k ? made : second);
+  recorded?.(tape, id, madeTo(tape));
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */
