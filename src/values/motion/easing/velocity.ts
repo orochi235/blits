@@ -117,11 +117,7 @@ function fnRead<I, O>(
   const frozenEnd = voice.freezesAfter && raw >= voice.span;
   let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    const patchDuration = patch.duration;
-    speed =
-      duration > 0 && patchDuration > 0 && source >= 0 && source <= patchDuration
-        ? remapSlope(remap, u) / duration
-        : 0;
+    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
   }
   let local: Map<object, unknown> | undefined;
   const setting: Setting<unknown, unknown> = {

@@ -369,15 +369,17 @@ it('skips excluded and uninitialized subjects in an explicit function read', () 
   expect(h.read(a, 50)).toEqual({ value: 2, velocity: 1 });
 });
 
-it('reads zero velocity at a remap edge while its source phase is clamped', () => {
+it('can report a stationary phase while the remap source clock continues', () => {
   const m = mix<Part, Pose>(K);
   const a = { id: 'a' };
+  const p = patch<Part, Pose>(100, (phase) => ({ x: 100 * phase }), {
+    writes: ['x'],
+    velocity: (_phase, _subject, { elapsed }) => ({ x: elapsed > 100 ? 0 : 1000 }),
+  });
   m.sync(0);
-  const h = m.cue({ patch: ramp(100), remap: { window: [0, 200] } });
-  frame(m, 50, a);
-  expect(h.read(a)).toEqual({ value: 50, velocity: 1000 });
-  frame(m, 150, a);
-  expect(h.read(a)).toEqual({ value: 100, velocity: 0 });
+  const h = m.cue({ patch: p, subjects: [a], remap: { window: [0, 200] } });
+  expect(h.read(a, 50)).toEqual({ value: 50, velocity: 1000 });
+  expect(h.read(a, 150)).toEqual({ value: 100, velocity: 0 });
 });
 
 it('leaves a current-frame motion read uninitialized until the first probe', () => {

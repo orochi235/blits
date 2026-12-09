@@ -1,4 +1,4 @@
-import type { ArcHandle, ArcSpec, ArcVoice, Handle, VoiceSpec } from '../../types.js';
+import type { ArcHandle, ArcSpec, ArcVoice, OwnerHandle, VoiceSpec } from '../../types.js';
 import { remapLength } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
@@ -114,7 +114,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   transport.hushed++;
   try {
     mix.arcing = arc;
-    let handle: Handle<I>;
+    let handle: OwnerHandle<I>;
     try {
       handle = mix.owns(own);
     } finally {

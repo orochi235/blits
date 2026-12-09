@@ -14,7 +14,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - A second whole-voice fade leaves an already scheduled fade in place.
-- Remapped function patches report zero velocity while held outside their source pass.
 - A current-frame motion read waits for the subject's first probe.
 - A staggered motion stays unlanded while a known subject waits to start.
 - TypeScript distinguishes owner handles from ordinary voice handles and reserves fade deadlines
