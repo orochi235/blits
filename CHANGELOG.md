@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Folding directly into a four-component ink value preserves its chroma and coverage.
+
 - Document all four components returned by `oklab()`, including coverage.
 
 - Document how lighten and darken scale the source before comparing it with the backdrop.

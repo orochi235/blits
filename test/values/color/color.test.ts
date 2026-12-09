@@ -144,3 +144,13 @@ it.each([color, ink])('rejects vector sum rules in color factories', (factory) =
   expect(() => factory(vec([angle(), sum()]))).toThrow(/takes sum\(\) to average/);
   expect(() => factory(vec(1, sum()))).toThrow(/takes sum\(\) to average/);
 });
+
+it('widens an ink fold accumulator before adding the next contribution', () => {
+  const channel = ink();
+  const red = oklab(RED);
+  const blue = oklab(BLUE);
+  const expected = channel.merge(red, channel.scale?.(blue, 0.5) as number[]);
+  expect(channel.fold?.(red, blue, 0.5)).toBe(red);
+  expect(red).toEqual(expected);
+  expect(red[4]).toBe(1.5);
+});

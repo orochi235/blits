@@ -107,11 +107,12 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   const a = v[1] ?? 0;
   const b = v[2] ?? 0;
   const five = v.length > 4;
+  const coverage = (five ? v[4] : v[3]) ?? 0;
   out[0] = (v[0] ?? 0) * k;
   out[1] = a * k;
   out[2] = b * k;
   out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b)) * k;
-  out[4] = ((five ? v[4] : v[3]) ?? 0) * k;
+  out[4] = coverage * k;
   return out;
 }
 
@@ -267,6 +268,7 @@ export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> 
     scale: (v, w) => inked(v, w, doubles(5, 0)),
     fold: (into, v, w) => {
       const add = inked(v, w, WIDE);
+      if (into.length < 5) inked(into, 1, into);
       for (let i = 0; i < 5; i++) into[i] = (into[i] ?? 0) + (add[i] as number);
       return into;
     },
