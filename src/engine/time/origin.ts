@@ -1,6 +1,6 @@
 import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
+import { backWith, type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
 export interface Past extends Clock {
@@ -266,7 +266,9 @@ export function crossing<I, O>(
   function on(clock: Clock, until: number): void {
     for (const way of [direction, -direction]) {
       if (voice.owner === null && way !== direction) continue;
-      const at = crossingWith(clock, elapsed, way);
+      let at = crossingWith(clock, elapsed, way);
+      if (at === Infinity && clock === voice && voice.owner !== null && way < 0 && voice.backs)
+        at = backWith(clock, elapsed);
       if (!Number.isFinite(at) || at > until) continue;
       if (voice.owner === null) {
         if (at <= now) latest = Math.max(latest, at);

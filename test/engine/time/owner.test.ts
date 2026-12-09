@@ -962,7 +962,27 @@ it('dates the end of a reverse child at the owner seek that jumps across it', ()
   if (voice === undefined) throw new Error('missing child');
   m.sync(150);
   owner.seek(25, { state: 'keep' });
-  expect(keptEnd(voice, 100, 150)).toBeCloseTo(150);
+  expect(
+    keptEnd(voice, 100, 150),
+    JSON.stringify({
+      child: [
+        voice.rate,
+        voice.anchorNow,
+        voice.anchorElapsed,
+        voice.state,
+        voice.clocks,
+        voice.rebuilds,
+      ],
+      owner: voice.owner && [
+        voice.owner.rate,
+        voice.owner.anchorNow,
+        voice.owner.anchorElapsed,
+        voice.owner.state,
+        voice.owner.clocks,
+        voice.owner.rebuilds,
+      ],
+    }),
+  ).toBeCloseTo(150);
 });
 
 it('retains the time held at the exact end before continuing past it', () => {
