@@ -33,3 +33,18 @@ it('looks up positions after many projected drops without changing earlier stage
   expect(projected.at.get(-2)).toBeUndefined();
   expect(first.at.get(-2)).toBe(other);
 });
+
+it('leaves the gap between a drop and a later placement unpositioned in history', () => {
+  const p = places<string>();
+  const first = p.place('a');
+  p.drop('a', { seq: 2, t: 20, early: false });
+  const next = p.place('a');
+  p.notePlace('a', next, { seq: 4, t: 40, early: true });
+
+  expect(p.backTo({ seq: 1, strict: true }).at.get('a')).toBe(first);
+  expect(p.backTo({ seq: 3, strict: true }).at.get('a')).toBeUndefined();
+  p.back(3);
+  expect(p.at.get('a')).toBeUndefined();
+  p.replayPlace('a', next);
+  expect(p.at.get('a')).toBe(next);
+});

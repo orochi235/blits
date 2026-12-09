@@ -15,6 +15,7 @@ import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { type Cut, within } from '../history/seek/cut.js';
+import type { SeekEffects } from '../history/seek/effects.js';
 import type { Leavings } from '../history/seek/leavings.js';
 import { Filled, Store } from '../history/seek/store.js';
 import type { Seat } from '../lanes/crowd/seat.js';
@@ -476,6 +477,8 @@ export class Voice<I, O> {
    * never await either, and a mix may hold tens of thousands of voices.
    */
   private finished = false;
+  private donePending = false;
+  private playedPending = false;
   private playedAs: boolean | undefined = undefined;
   /** The mix time `played` was settled at. */
   private playedAt = Number.NaN;
@@ -490,11 +493,12 @@ export class Voice<I, O> {
 
   get done(): Promise<void> {
     if (this.donePromise === null)
-      this.donePromise = this.finished
-        ? Promise.resolve()
-        : new Promise((r) => {
-            this.doneSettle = r;
-          });
+      this.donePromise =
+        this.finished && !this.donePending
+          ? Promise.resolve()
+          : new Promise((r) => {
+              this.doneSettle = r;
+            });
     return this.donePromise;
   }
 
@@ -502,7 +506,7 @@ export class Voice<I, O> {
     if (this.playedPromise === null) {
       const as = this.playedAs;
       this.playedPromise =
-        as !== undefined
+        as !== undefined && !this.playedPending
           ? Promise.resolve(as)
           : new Promise((r) => {
               this.playedSettle = r;
@@ -512,23 +516,43 @@ export class Voice<I, O> {
   }
 
   /** The voice has left: `done` resolves. */
-  resolve(): void {
+  resolve(effects: SeekEffects | null = null): void {
     if (this.quiet || this.finished) return;
     this.finished = true;
-    this.doneSettle?.();
+    if (effects === null) this.doneSettle?.();
+    else {
+      this.donePending = true;
+      const clear = () => {
+        this.donePending = false;
+      };
+      effects.defer(() => {
+        clear();
+        if (this.finished) this.doneSettle?.();
+      }, clear);
+    }
   }
 
   /**
    * Its finite loop ended (true) or it left first (false), whichever comes first, noticed at mix
    * time `at`: `played` resolves.
    */
-  play(played: boolean, at: number, seq: number): void {
+  play(played: boolean, at: number, seq: number, effects: SeekEffects | null = null): void {
     if (this.quiet || this.playedAs !== undefined) return;
     this.playedAs = played;
     this.playedAt = at;
     this.playedSeq = seq;
-    this.playedSettle?.(played);
-    if (played && this.owner !== null) childPlayed(this.owner, at, seq);
+    if (effects === null) this.playedSettle?.(played);
+    else {
+      this.playedPending = true;
+      const clear = () => {
+        this.playedPending = false;
+      };
+      effects.defer(() => {
+        clear();
+        if (this.playedSeq === seq && this.playedAs === played) this.playedSettle?.(played);
+      }, clear);
+    }
+    if (played && this.owner !== null) childPlayed(this.owner, at, seq, effects);
   }
 
   /** How `played` settled, and the mix time and frame it did; undefined while it has not. */
@@ -555,13 +579,17 @@ export class Voice<I, O> {
     if (this.playedAs !== undefined && !(this.playedSeq <= seq)) {
       unplayed = this.playedAs;
       this.playedAs = undefined;
-      this.playedPromise = null;
-      this.playedSettle = null;
+      if (!this.playedPending) {
+        this.playedPromise = null;
+        this.playedSettle = null;
+      }
     }
     if (this.finished && !(this.doneSeq <= seq)) {
       this.finished = false;
-      this.donePromise = null;
-      this.doneSettle = null;
+      if (!this.donePending) {
+        this.donePromise = null;
+        this.doneSettle = null;
+      }
     }
     return unplayed;
   }

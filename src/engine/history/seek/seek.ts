@@ -35,6 +35,7 @@ import {
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
+import { SeekEffects } from './effects.js';
 import { carryLeaps, leapBack } from './leaps.js';
 import { Leavings } from './leavings.js';
 import { type Moment, Restored } from './restored.js';
@@ -335,9 +336,14 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
     const depth = tape.undoDepth();
     const left = transport.left;
+    const frames = transport.frames.all();
     const before = transport.frames.numbered(seq) as Frame;
+    const end = before.end;
+    const effects = new SeekEffects();
+    transport.seekEffects = effects;
     let u: number;
     let last = Number.NaN;
+    let succeeded = false;
     try {
       last = replay(transport, (s) => s.at <= t);
       transport.lag = 0;
@@ -371,10 +377,13 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       transport.u = u;
       // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
       // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
+      const replayed = transport.seq;
       transport.tick(t);
       if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
+      else for (const mix of transport.members) carryLeaps(mix, replayed);
       // With no mix on it, its clock still moves, as a sync's does.
       transport.now = t;
+      succeeded = true;
     } catch (e) {
       transport.lag = lag;
       transport.ticked = ticked;
@@ -382,24 +391,45 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         tape.goto(depth);
         transport.pace = pace;
         transport.pacedSeq = pacedSeq;
-        if (transport.frames.numbered(seq) === undefined)
-          transport.frames.set([...transport.frames.all().filter((f) => f.seq < seq), before]);
+        transport.frames.set(frames);
+        if (end === undefined) delete before.end;
+        else before.end = end;
         backTo(transport, before.at, before);
         transport.seq = seq;
         transport.left = left;
         for (const m of transport.members) m.stir();
       }
       throw e;
+    } finally {
+      transport.seekEffects = null;
+      effects.finish(succeeded);
     }
   } else {
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
-    const dropped = t === frame.at ? transport.dropped.find((d) => d.seq === frame.seq) : undefined;
-    tape.goto(tape.depthAt(dropped === undefined ? stamp : Math.min(stamp, dropped.before)));
-    backTo(transport, t, frame);
-    transport.tick(t);
-    for (const mix of transport.members) carryLeaps(mix, frame.seq);
+    const dropped = transport.dropped.find((d) => d.seq === frame.seq);
+    const atEnd = () => {
+      const endStamp = Number.isNaN(end) ? frame.u : end;
+      tape.goto(
+        tape.depthAt(dropped === undefined ? endStamp : Math.min(endStamp, dropped.before)),
+      );
+    };
+    if (t === frame.at) atEnd();
+    else tape.goto(tape.depthAt(stamp));
+    try {
+      backTo(transport, t, frame);
+      transport.tick(t);
+      for (const mix of transport.members) carryLeaps(mix, frame.seq);
+    } catch (e) {
+      atEnd();
+      backTo(transport, frame.at, frame);
+      transport.tick(frame.at);
+      for (const mix of transport.members) carryLeaps(mix, frame.seq);
+      transport.pin(frame.at);
+      transport.offset = transport.last - transport.u;
+      throw e;
+    }
   }
   transport.pin(t);
   if (jumped) record(transport, 'jump', () => {}, true);
@@ -439,8 +469,9 @@ function seekClock(transport: Transport, t: number): Sought {
  * knew it, found by host time instead.
  */
 function endOf(transport: Transport, frame: Frame): number {
-  const after = transport.frames.all().find((f) => f.seq > frame.seq);
-  return after === undefined ? madeTo(transport.tape) : after.k;
+  if (frame.end !== undefined) return frame.end;
+  if (frame.seq === transport.seq) return madeTo(transport.tape);
+  return transport.frames.all().find((f) => f.seq > frame.seq)?.k ?? Number.NaN;
 }
 
 /**

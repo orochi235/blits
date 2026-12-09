@@ -176,10 +176,10 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     .filter((r) => r.stream === 'frame')
     .map((r) => {
       // A frame paged as its host time alone predates `k`, and a seek back finds it by host time.
-      const d = r.data as number | { u: number; k: number };
+      const d = r.data as number | Pick<Frame, 'u' | 'k' | 'end'>;
       return typeof d === 'number'
         ? { seq: r.seq, at: r.at, u: d, k: Number.NaN }
-        : { seq: r.seq, at: r.at, u: d.u, k: d.k };
+        : { seq: r.seq, at: r.at, ...d };
     })
     .sort((a, b) => a.seq - b.seq);
   transport.frames.set(before(frames, transport.frames.all()));

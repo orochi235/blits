@@ -192,7 +192,7 @@ export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number
     retire(mix, voice, at);
     return;
   }
-  voice.play(true, end, mix.transport.seq);
+  voice.play(true, end, mix.transport.seq, mix.transport.seekEffects);
   retire(mix, voice, end);
 }
 

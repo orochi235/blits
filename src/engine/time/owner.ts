@@ -1,3 +1,4 @@
+import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import {
@@ -129,11 +130,16 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
  * A child finished its passes: a plain owner has played once every child it held so far has. A
  * span settles where its fit ends instead, since its budget can still take a late child.
  */
-export function childPlayed<I, O>(owner: Voice<I, O>, at: number, seq: number): void {
+export function childPlayed<I, O>(
+  owner: Voice<I, O>,
+  at: number,
+  seq: number,
+  effects: SeekEffects | null,
+): void {
   const h = owner.holding as Holding<Voice<I, O>>;
   // A span settles played as it closes, and an arc at its own end, not as their children do.
   if (++h.played === h.kids && owner.fitting === null && owner.arc === null)
-    owner.play(true, at, seq);
+    owner.play(true, at, seq, effects);
 }
 
 /** Every voice an owner holds, its children's children included. */

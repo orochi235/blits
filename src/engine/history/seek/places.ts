@@ -46,6 +46,10 @@ export class Places<I> extends Grid {
   private unpositioned = new Set<number>();
   /** Indices held for subjects dropped while a seek back may still reach the drop. */
   private parked: Parked<I>[] = [];
+  /** Placements the current history window can rewind. */
+  private placed: Parked<I>[] = [];
+  /** Rewound indices reserved for the tape calls that placed them. */
+  private readonly unplaced = new Map<number, Parked<I>>();
   /** Whether `xy` is the mix's own, grown as `place` hands out indices, rather than the array `plot` was given. */
   owned = true;
   /**
@@ -79,6 +83,8 @@ export class Places<I> extends Grid {
     this.free = [];
     this.unpositioned.clear();
     this.parked = [];
+    this.placed = [];
+    this.unplaced.clear();
     this.viewed = null;
     for (let i = 0; i < n; i++) {
       const subject = list[i] as I;
@@ -105,7 +111,39 @@ export class Places<I> extends Grid {
     this.hold(subject, i);
     if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
     else if (reused === undefined) this.unpositioned.add(i);
+    else this.unpositioned.delete(i);
     return i;
+  }
+
+  /** Tracks a place made after the frame history started keeping. */
+  notePlace(subject: I, i: number, when: Omit<Parked<I>, 'subject' | 'i'>): void {
+    this.placed.push({ subject, i, ...when });
+    this.viewed = null;
+  }
+
+  replayPlace(subject: I, i: number): void {
+    this.unplaced.delete(i);
+    const had = this.at.get(subject);
+    if (had === i) return;
+    if (had !== undefined) this.drop(subject);
+    const free = this.free.indexOf(i);
+    if (free >= 0) this.free.splice(free, 1);
+    this.n = Math.max(this.n, i + 1);
+    this.room(i + 1);
+    this.at.set(subject, i);
+    this.hold(subject, i);
+    this.viewed = null;
+  }
+
+  /** A replayed place is private to this projection stage. */
+  withPlace(subject: I, i: number): Places<I> {
+    const base = this.at;
+    const at = Object.create(base) as Store<I, number>;
+    at.get = (s: I) => (Object.is(s, subject) ? i : base.get(s));
+    const view = Object.create(this) as Places<I>;
+    view.at = at;
+    view.hidden = undefined;
+    return view;
   }
 
   private hold(subject: I, i: number): void {
@@ -178,32 +216,47 @@ export class Places<I> extends Grid {
     }
     this.parked.push({ subject, i, seq: when.seq, t: when.t, early: when.early });
     this.viewed = null;
-    this.tokens[i] = undefined;
-    if (this.refs !== null) this.refs[i] = undefined;
-    const slot = this.slots[i] as number;
-    if (slot >= 0) this.placeOf[slot] = -1;
-    this.slots[i] = -1;
+    this.clearIndex(i);
   }
 
   /** Frees the indices held for drops made before mix time `reach`, which no seek back reaches. */
-  prune(reach: number): void {
-    const parked = this.parked;
-    if (parked.length === 0 || !((parked[0] as Parked<I>).t < reach)) return;
-    let n = 0;
-    while (n < parked.length && (parked[n] as Parked<I>).t < reach)
-      this.release((parked[n++] as Parked<I>).i);
-    parked.splice(0, n);
-    this.viewed = null;
+  prune(reach: number, paused?: { at: number; seq: number }): void {
+    const past = (p: Parked<I>): boolean =>
+      p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
+    if (this.parked.length > 0)
+      this.parked = this.parked.filter((p) => {
+        if (!past(p)) return true;
+        this.release(p.i);
+        this.viewed = null;
+        return false;
+      });
+    if (this.placed.length > 0) this.placed = this.placed.filter((p) => !past(p));
+    for (const p of this.unplaced.values())
+      if (past(p)) {
+        this.release(p.i);
+        this.unplaced.delete(p.i);
+      }
   }
 
   /** A seek back to the end of frame `seq`: a subject dropped after it has its index again. */
   back(seq: number): void {
+    for (let i = this.placed.length - 1; i >= 0; i--) {
+      const p = this.placed[i] as Parked<I>;
+      if (p.seq <= seq) break;
+      if (this.at.get(p.subject) === p.i) {
+        this.at.delete(p.subject);
+        const token = this.tokens[p.i];
+        if (token !== undefined) this.registry?.unregister(token);
+        this.clearIndex(p.i);
+      }
+      this.unplaced.set(p.i, p);
+      this.placed.pop();
+    }
     const parked = this.parked;
-    if (parked.length === 0) return;
     // Latest first, so a subject dropped twice since ends at the index it had before the first.
     for (let n = parked.length - 1; n >= 0; n--) {
       const p = parked[n] as Parked<I>;
-      if (p.seq <= seq) continue;
+      if (p.seq <= seq || this.unplaced.has(p.i)) continue;
       const had = this.at.get(p.subject);
       if (had !== undefined) this.drop(p.subject);
       this.at.set(p.subject, p.i);
@@ -218,10 +271,11 @@ export class Places<I> extends Grid {
    * it, a view giving that subject its index again.
    */
   backTo(cut: Cut): Places<I> {
-    if (this.parked.length === 0) return this;
+    if (this.parked.length === 0 && this.placed.length === 0) return this;
     if (this.viewed?.cut === cut) return this.viewed.view;
     const after = this.parked.filter((p) => !within(cut, p.seq, p.early));
-    const view = after.length === 0 ? this : this.viewWith(after);
+    const late = this.placed.filter((p) => !within(cut, p.seq, p.early));
+    const view = after.length === 0 && late.length === 0 ? this : this.viewWith(after, late);
     this.viewed = { cut, view };
     return view;
   }
@@ -229,12 +283,16 @@ export class Places<I> extends Grid {
   /** The last view `backTo` made, and the cut it read, until an index is held or given back. */
   private viewed: { cut: Cut; view: Places<I> } | null = null;
 
-  private viewWith(after: Parked<I>[]): Places<I> {
+  private viewWith(after: Parked<I>[], late: Parked<I>[]): Places<I> {
     const base = this.at;
     const parked = new Map<I, number>();
     for (const { subject, i } of after) if (!parked.has(subject)) parked.set(subject, i);
     const at = Object.create(base) as Store<I, number>;
-    at.get = (subject: I) => parked.get(subject) ?? base.get(subject);
+    const hidden = new Set(late.map((p) => p.i));
+    at.get = (subject: I) => {
+      const i = parked.get(subject) ?? base.get(subject);
+      return i === undefined || hidden.has(i) ? undefined : i;
+    };
     const view = Object.create(this) as Places<I>;
     view.at = at;
     return view;
@@ -265,14 +323,18 @@ export class Places<I> extends Grid {
 
   /** Frees index `i`, its subject dropped or collected. */
   private release(i: number): void {
+    this.clearIndex(i);
+    // The host's own array is the host's: a reused index reads whatever it holds there.
+    if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
+    this.free.push(i);
+  }
+
+  private clearIndex(i: number): void {
     this.tokens[i] = undefined;
     if (this.refs !== null) this.refs[i] = undefined;
     const slot = this.slots[i] as number;
     if (slot >= 0) this.placeOf[slot] = -1;
     this.slots[i] = -1;
-    // The host's own array is the host's: a reused index reads whatever it holds there.
-    if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
-    this.free.push(i);
   }
 
   /** The subject at index `i`, where it is still held; only outside production. */
