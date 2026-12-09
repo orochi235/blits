@@ -25,6 +25,7 @@ export function readOf<I, O>(
   subject: I,
   channel: keyof O,
   at?: number,
+  handoff = false,
 ): Motion<Value> | undefined {
   const patch = voice.patch;
   const motion = motionOf<I>(patch);
@@ -32,11 +33,13 @@ export function readOf<I, O>(
     if (patch.writes[0] !== channel) return undefined;
     const off = voice.state === 'done' || voice.parked;
     let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
+    const beforeFrame = Number.isNaN(when);
+    if (beforeFrame && (!handoff || !unframed(mix, voice, subject))) return undefined;
     if (mix.projecting && voice.motionLoan !== undefined) {
       const run = motion.freshRun(subject, false, voice.motionLoan);
       const first = run.stretches[0] as Segment;
       const t = when ?? Number.NaN;
-      if (Number.isNaN(t) && (off || !unframed(mix, voice, subject))) return undefined;
+      if (Number.isNaN(t) && off) return undefined;
       const was = sloped(true);
       try {
         motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs);
@@ -48,7 +51,7 @@ export function readOf<I, O>(
         sloped(was);
       }
     }
-    if (at === undefined && !off && Number.isNaN(when) && unframed(mix, voice, subject)) {
+    if (at === undefined && !off && beforeFrame) {
       if (motion.known(subject) === undefined) {
         const run = motion.freshRun(subject, false);
         const first = run.stretches[0] as Segment;
@@ -114,7 +117,11 @@ function fnRead<I, O>(
   const frozenEnd = voice.freezesAfter && raw >= voice.span;
   let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+    const patchDuration = patch.duration;
+    speed =
+      duration > 0 && patchDuration > 0 && source >= 0 && source <= patchDuration
+        ? remapSlope(remap, u) / duration
+        : 0;
   }
   let local: Map<object, unknown> | undefined;
   const setting: Setting<unknown, unknown> = {
@@ -178,7 +185,7 @@ export function velocityUnder<I, O>(
     if (!lends(mix, v, subject, tag)) continue;
     const fade = v.parts?.get(subject);
     if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
-    const read = readOf(mix, v, subject, channel);
+    const read = readOf(mix, v, subject, channel, undefined, true);
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';

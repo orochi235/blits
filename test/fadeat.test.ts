@@ -27,6 +27,20 @@ describe('fade at', () => {
     expect(m.probe('a').x).toBeCloseTo(0.84, 9);
   });
 
+  it('keeps the first scheduled fade until it is canceled', () => {
+    const m = mix<string, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: one, subjects: ['a'] });
+    m.sync(100);
+    h.fade({ at: 600, over: 100 });
+    h.fade({ at: 900, over: 100 });
+    h.fade({ over: 0 });
+    m.sync(650);
+    expect(m.probe('a').x).toBeCloseTo(0.5, 9);
+    m.sync(710);
+    expect(m.probe('a').x).toBe(0);
+  });
+
   it('begins at its time on a voice that started since the last frame, whatever the frame rate', () => {
     // Starts at 100 and fades from 110: one frame at 128 passes both.
     const at = (frames: number[]) => {
