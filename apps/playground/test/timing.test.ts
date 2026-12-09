@@ -189,7 +189,7 @@ describe('timingOf', () => {
         voice({ id: 'a', patch: keys, loop: 2, owner: 's' }),
         voice({ id: 'b', patch: keys, loop: 2, owner: 's', hints: { overlap: true } }),
       ],
-      [group({ id: 's', kind: 'span', span: { duration: 1500 } })],
+      [group({ id: 's', kind: 'span', span: { duration: 1500, spill: 'overrun' } })],
     );
     expect(timingOf(c).edges).toContainEqual(
       expect.objectContaining({
