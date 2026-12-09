@@ -152,6 +152,13 @@ export function traceMix<I, O>(
           if (g >= b - slack) break;
           if (g > a + slack) add(g, value(g));
         }
+        if (b === to && b - e < b && plan.endKnots.has(slot)) {
+          const near = value(b - e);
+          const earlier = value(b - 2 * e);
+          const edge = near + (near - earlier);
+          const error = 1e-9 * Math.max(Math.abs(near), Math.abs(earlier));
+          if (Number.isFinite(edge)) add(b, edge, error);
+        }
         add(b, value(b === to ? b : b - e));
       }
       if (exact) add(to, value(to));

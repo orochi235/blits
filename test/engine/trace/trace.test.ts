@@ -49,6 +49,17 @@ describe('trace', () => {
     matches(m, run, a, 'x');
   });
 
+  it('keeps both sides of a sampled jump at the window end', () => {
+    const a = { id: 'a' };
+    const m = mix<Part, Pose>(kit({ x: sum({ bounds: [-1, 1] }), gain: sum() }));
+    m.sync(0);
+    m.cue({ patch: wave<Part, Pose>(100, { shape: 'square', depth: { x: 1 } }), loop: true });
+    const run = m.trace(10, 50).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.at.slice(-2)).toEqual([50, 50]);
+    expect(run.value.slice(-2)).toEqual([1, -1]);
+  });
+
   it('sums voices, staggers and delays exactly', () => {
     const a = { id: 'a' };
     const b = { id: 'b' };

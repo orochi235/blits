@@ -13,6 +13,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A mix dropped from a transport retains the timestamp and frame number it had on removal.
 - Custom channel copy methods keep their receiver when making poses. Pulling an array from an
   undeclared-width channel explains how to give the array a width with `vec`.
@@ -117,6 +120,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Watched pull records report the width of their columns.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - Frozen owned patches step to the latest backward stagger crossing and keep state through the
   actual time of a seek past their end. Crossings use the child's rate writes even after the owner
@@ -1354,6 +1360,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - Springs and tweens on a rotation (`quat`) or a hue now run in a crowd's batched solve, as plain
   axes do, and a rotation's starting point is worked out once per stretch rather than every frame:
   1,000 springing rotations read in 0.25 ms a frame on teitou, from 0.61, with the same values.
@@ -1380,6 +1389,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   another animation engine.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
   motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
@@ -1454,6 +1466,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - `marks`, and `book` through it, no longer visit every voice on each call. A mix keeps its voices'
   marks sorted by mix time and works out again only the voices something touched, so asking what
   came due costs what lies in the window: at 10,000 idle timers, 1.2 ms a frame before, under a
@@ -1505,6 +1520,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A read ahead across a jump the tape holds plays the jump before any event in the mix time it
   passes over. A voice that steps, waiting on a start given in host time, started in the read where
   host time fell before the jump, and carried the state it stepped there.
@@ -1534,6 +1552,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   to it lands and one before it throws. A host scrubbing under a finite `history.ms` clamps to it.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - `inert` on a transport with no mix on it reads its own clock: rate 0, no ramp under way, and no
   rate, ramp or seek since the last sync. It was always true.
@@ -1573,6 +1594,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A seek while the mix runs back (a rate below 0) keeps a ramp under way running from where the
   seek landed; it held the rate the ramp had reached.
 
@@ -1595,6 +1619,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   keeping its rate and any ramp, and runs back at a rate below 0; both threw for want of history.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A voice whose `loop` is a fraction ends partway through its last pass: past its end, loop 2.5
   reads pass 2 at phase 0.5, where it read pass 1.5 at phase 1. A pass and its phase are worked
@@ -1637,6 +1664,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   good. Each runs on the GPU too.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A rate or ramp set after a seek back plays the calls recorded ahead on at that rate, as a rate
   below 0 already did, and keeps that rate across later seeks; it was recorded as a host call,
@@ -2126,6 +2156,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A frame where staggered voices naming many subjects start or end costs far less on the gpu
   engine: at 1M subjects, 0.13–0.19 ms of sync and fold where a scene starts, from 2.8–3.2 (0.6–0.7
   for the first, from 3.6–4.0), and 0.10–0.17 where its staggered voice ends, from 0.53–0.67
@@ -2216,6 +2249,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A span held by a span, turned back by its handle and sought forward, stays turned back. The
   outer span's fits on the way retimed it to run forward; a span's refit now leaves a playing child
   its handle turned back alone, and fits it again once its handle turns it forward.
@@ -2273,6 +2309,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   voice is rather than keep a time of its own.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - The warning for a voice cued before the first sync judges the voice's end in mix time, by its
   rate, seek, and stagger: a slowed or staggered voice still playing no longer warns, and one
@@ -2338,6 +2377,9 @@ depending on it and takes this engine as an exact peer.
   to is exact.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A voice cued backward under an owner turned backward, so running forward overall, showed
   nothing through its fade out once it reached its end; it now holds its last frame through the
@@ -2410,6 +2452,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - Under the `gpu` engine, a playing voice whose own weight is the number 0 no longer keeps the
   channels it writes on the CPU, since it folds nothing there either; raising its weight moves them
   back. A role member, a voice fading to rest, and one that keeps state at weight 0 still keep
@@ -2445,6 +2490,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - `trace` no longer puts a second point a hair from the window's end where a voice's breakpoint
   falls within rounding of it, as a clock moved by `rebase` or a seek lands, and a bend that only
   touches the window there does not bend the stretch before it. blits-tone wrote a breakpoint and
@@ -2466,6 +2514,9 @@ depending on it and takes this engine as an exact peer.
   ramp finished before the window.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A mix seek back to a frame after which the host sought an owner forward leaves the children
   the seek crossed waiting for the next frame, as they were live, and the next frame passes them
@@ -2522,6 +2573,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - On lanes, a role on an ordered blend mode lerps its first member's color in as it is, as the
   general path does. Lanes laid it as a layer first, clipping it to sRGB, so a color outside sRGB
   folded slightly differently with lanes on and off.
@@ -2570,6 +2624,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A voice's `seek` throws a `RangeError` for a time that isn't a finite number. Seeking to `NaN`,
   such as a transport's `now` before its first sync, left the voice showing nothing.
 - `patch` takes `clone` and puts it on the patch it makes. It took `state`, `step`, `pack` and
@@ -2579,6 +2636,9 @@ depending on it and takes this engine as an exact peer.
 ## 0.16.1
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A child anchored to a sibling under an owner at rate 0 plays where its anchor puts it when the
   owner is sought forward past both. Its anchor's time went through mix time on a clock standing
@@ -2781,6 +2841,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - One-subject tween voices cost about a fifth less a frame once they have landed: a fill folds a
   landed tween's end as it stands, without reading its clock or easing it, until its voice, its
   stretch or its subject's delay changes or the clock reads earlier than when it landed. 10,000 of
@@ -2867,6 +2930,9 @@ depending on it and takes this engine as an exact peer.
   of the same shape.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A host writing into a pose `probe` handed back without `out` no longer changes where a later
   `from: 'current'` voice starts, or the speed it starts at: the mix keeps a copy of that pose, not
@@ -2977,6 +3043,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A voice cued with no `start` into a mix whose frame loop sleeps on `inert`, as `ticker` does,
   starts at the next sync. It started at the last one, so an effect cued after a pause had already
   played that far, and a short one was over before its first frame.
@@ -3002,6 +3071,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A seek with `state: 'keep'` that sends a subject back before its start now starts it afresh there.
   It kept the state it had stepped to, so what it showed, and how it played on from its start,
   depended on how often the host had read it, and a mix seek could put back the state from before.
@@ -3022,6 +3094,9 @@ depending on it and takes this engine as an exact peer.
   hold unless another listed mix shares its transport.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - An arc not yet started, cued late or under an owner yet to start, no longer shows its enter's
   first frame from the moment it is cued.
@@ -3060,6 +3135,9 @@ depending on it and takes this engine as an exact peer.
   made later that name none. `MixOptions.labelOf` names subjects for it.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - Replacing a voice makes less garbage again: a one-subject tween voice retargeted as it is cued,
   while another leaves and its subject is dropped, allocates 11.4–11.7 KB, from 13.0–13.4
@@ -3182,6 +3260,9 @@ depending on it and takes this engine as an exact peer.
   one go as before.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A seek ahead, or a read ahead, to the mix time rate 0 is holding stays at the host's own time.
   It took the earliest host time the mix read that time at, behind calls already on the tape, so
@@ -3336,6 +3417,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - `project(mix.now)` reads what `probe` does. It landed what the next sync would, so after a
   handle `seek` past a voice's end it showed the voice gone while the mix still showed its last
   frame, and after a fade it placed a voice anchored on the faded one a frame early.
@@ -3375,6 +3459,9 @@ depending on it and takes this engine as an exact peer.
 ## 0.8.1
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - A frame under `history` costs what it did in 0.7.1 again. 0.8.0 added two costs to every frame:
   a sync shifted the whole list of frames history can reach to let go of the oldest, 7,200 of
@@ -3480,6 +3567,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A handle `seek` made in the frame its voice was cued in put every subject's origin before the
   voice began, so the fade in read as over at once, and under a fade out a subject first probed
   after the seek read a weight the others did not. The origin is now the cue's frame, as it is for
@@ -3568,6 +3658,9 @@ depending on it and takes this engine as an exact peer.
 ## 0.7.1
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - Under `history`, a mix whose subjects come and go no longer slows as the voices that have left
   pile up. `drop` and a freed slot visit only the voices that left that can hold the subject,
@@ -3680,6 +3773,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A lane fills only the subjects probed this frame or in the last frame with a probe, not every
   subject it has met; one probed in neither takes the general path if it is probed before the next
   fill. Three `keys` voices over 10k subjects, every subject probed once and then 40% each frame
@@ -3740,6 +3836,9 @@ depending on it and takes this engine as an exact peer.
   during one. A host's loop sleeping on `inert` wakes on it instead of on every path that cues.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - `slew` and `lag` given `from` start a subject on their input when `dt` is infinite, as under
   reduced motion, rather than showing `from` for its first frame and snapping on the next.
@@ -3830,6 +3929,9 @@ depending on it and takes this engine as an exact peer.
   row in a process of its own.
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - `pull` queues the subjects it reads from the lanes as runs, a first subject and a count, rather
   than one by one, and writes each run into its arrays as a block. Its loop over the subjects no
@@ -4033,6 +4135,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A `keys` or stateless `fn` voice naming one subject and writing one channel fills from its
   channel's crowd, as a motion voice does, where it took the general path. On teitou 10k `fn`
   voices of one subject each read by `pull` take 0.7 of the time they did.
@@ -4132,6 +4237,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - A voice faded before its start plays once its start arrives. It used to stay out of every
   subject's fold until some other voice was cued or left.
 - A probe after a `seek` in the same frame reads the voice where the seek put it, rather than the
@@ -4175,6 +4283,9 @@ depending on it and takes this engine as an exact peer.
 
 ### Fixed
 
+- Sampled traces retain both sides of a known jump at the end of the window.
+
+
 - Keyed stops, and a `from: 'current'` retarget, interpolate through the channel's own `lerp`, as
   the schema says. They used plain numeric interpolation unless `lerpBy` named one, so a keyed
   `hex` color blended its packed integer instead of its components. `lerpBy` still wins, and a
@@ -4183,6 +4294,9 @@ depending on it and takes this engine as an exact peer.
 ## 0.1.1
 
 ### Fixed
+
+- Sampled traces retain both sides of a known jump at the end of the window.
+
 
 - Published from the release workflow through npm's trusted publishing, with a provenance
   statement. The code is 0.1.0's; only the version and this changelog differ.
