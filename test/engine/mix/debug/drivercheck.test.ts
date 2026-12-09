@@ -60,6 +60,40 @@ describe('checkDriver', () => {
     expect(open.size).toBe(0);
   });
 
+  it('tears down each driver after its mix closes, even when a frame throws', () => {
+    const live = new Set<number>();
+    const stop = watched().on((change) => {
+      if (change.kind === 'add') live.add(change.entry.id);
+      else live.delete(change.id);
+    });
+    const closed: number[] = [];
+    let made = 0;
+    try {
+      const problems = checkDriver({
+        tape,
+        restores: false,
+        frames: 4,
+        make(opts) {
+          made++;
+          const mix = mixFor(opts);
+          return {
+            mix,
+            frame() {
+              throw new Error('driver failed');
+            },
+            output: () => null,
+            close: () => closed.push(live.size),
+          };
+        },
+      });
+      expect(problems).toEqual(['threw playing alone: driver failed']);
+    } finally {
+      stop();
+    }
+    expect(made).toBe(1);
+    expect(closed).toEqual([0]);
+  });
+
   it('distinguishes outputs with different own fields or different sparse array lengths', () => {
     for (const [alone, shared] of [
       [{ x: undefined }, { y: undefined }],

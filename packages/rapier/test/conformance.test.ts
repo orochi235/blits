@@ -33,6 +33,7 @@ it('passes checkDriver: every body’s pose, frame by frame', () => {
       });
       return {
         mix: sim.mix,
+        close: () => sim.close(),
         frame: () => sim.step(),
         call: () => bodies[1]?.impulse([0.5, 1]),
         output: () =>

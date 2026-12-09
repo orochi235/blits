@@ -36,6 +36,8 @@ export interface DriverRun {
   output(): unknown;
   /** How much the driver keeps, checked not to grow as the mix plays on. */
   size?(): number;
+  /** Releases resources the driver owns, after the checker closes its mix. */
+  close?(): void;
   /**
    * A call the host makes on the driver once, such as an impulse on a body, for a scene that
    * `restores`: checked to be made again after a seek back past it, and to be left behind when
@@ -162,12 +164,18 @@ export function checkDriver(scene: DriverScene): string[] {
     return checks(tracked);
   } finally {
     // Closed, so a debugger listing the registry is told each scene mix is gone.
-    for (const r of made)
+    for (const r of made) {
       try {
         r.mix.close();
       } catch {
         // A mix the driver closed or broke itself.
       }
+      try {
+        r.close?.();
+      } catch {
+        // A failed teardown must not keep the other drivers open.
+      }
+    }
   }
 }
 

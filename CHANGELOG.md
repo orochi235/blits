@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks call the driver’s optional teardown after closing its mix.
+
 - Driver check diagnostics distinguish non-finite numbers from null.
 
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
