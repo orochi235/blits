@@ -408,7 +408,7 @@ export function replay(
           now = s.at;
         }
         // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
-        if (stepped) onto.lag += step;
+        if (stepped && !(syncing && s.rebaseGap !== undefined)) onto.lag += step;
         if (syncing && s.rebaseGap !== undefined) {
           const elapsed = Math.min(s.rebaseGap, Math.max(0, u + onto.lag - at));
           onto.lag -= elapsed;

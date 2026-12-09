@@ -200,7 +200,7 @@ describe('call', () => {
     expect(d.m.now).toBe(150);
   });
 
-  it('refuses to seek its transport and its own mix during a grouped call', () => {
+  it('refuses to seek the shared transport during a grouped call', () => {
     const t = transport({ history });
     const m = mix<object, { x: number }>(K, { transport: t });
     t.sync(0);
@@ -209,11 +209,24 @@ describe('call', () => {
     m.call('skip', () => {
       made++;
       expect(() => t.seek(t.now + 50)).toThrow(/cannot seek.*inside Mix.call/);
-      expect(() => m.seek(m.now + 50)).toThrow(/cannot seek.*inside Mix.call/);
     });
     t.sync(200);
     t.seek(0);
     t.seek(200);
+    expect(made).toBe(2);
+  });
+
+  it('refuses to seek its own mix during a grouped call', () => {
+    const { m } = driven();
+    m.sync(100);
+    let made = 0;
+    m.call('skip', () => {
+      made++;
+      expect(() => m.seek(m.now + 50)).toThrow(/cannot seek.*inside Mix.call/);
+    });
+    m.sync(200);
+    m.seek(0);
+    m.seek(200);
     expect(made).toBe(2);
   });
 

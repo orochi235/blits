@@ -285,6 +285,7 @@ it('restores answers from a saved stagger branch', () => {
   expect(v.subjects.get(a)?.delay).toBe(20);
 
   m.seek(at);
+  m.sync(m.timestamp + 10);
   m.cue({ patch: saw, subjects: [b] });
   m.seek(at);
   const branch = m.tape?.branches().find(({ label }) => label === 'drop');
