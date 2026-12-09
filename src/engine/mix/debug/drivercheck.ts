@@ -88,6 +88,10 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
     else t.sync(now);
     return t === undefined ? r.mix.now : t.now;
   };
+  const draw = () => {
+    r.frame();
+    return snapshot(r.output());
+  };
   return {
     r,
     times,
@@ -96,9 +100,9 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
       times[f] = sync(f);
       seqs[f] = t === undefined ? r.mix.seq : t.seq;
       call?.();
-      r.frame();
-      return snapshot(r.output());
+      return draw();
     },
+    draw,
     /** Plays a frame for the size check without snapshotting its output or retaining its time. */
     drive(f: number) {
       const now = sync(f);
@@ -302,13 +306,13 @@ function checks(scene: DriverScene): string[] {
     sought.seek(frames, back);
     if (scene.restores) {
       const off = first(
-        (f) => sought.frame(f),
-        back + 1,
+        (f) => (f === back ? sought.draw() : sought.frame(f)),
+        back,
         (f) => want.at(f),
       );
       if (off !== undefined)
         problems.push(
-          `after a seek back to frame ${back}, playing on puts out ${off} played first`,
+          `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
         );
       // Played to the end, as output it may put out anew is no reason to stop short of a throw.
     } else for (let f = back + 1; f <= frames; f++) sought.frame(f);

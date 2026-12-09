@@ -437,6 +437,32 @@ describe('checkDriver', () => {
     }
   });
 
+  it('catches stale output on the first draw after a backward seek', () => {
+    const problems = checkDriver({
+      tape,
+      restores: true,
+      frames: 16,
+      make(opts) {
+        const mix = mixFor(opts);
+        let sought = -1;
+        let out = 0;
+        mix.onSeek((seek) => {
+          if (seek.back) sought = seek.frame;
+        });
+        return {
+          mix,
+          frame() {
+            if (mix.seq !== sought) out = mix.now;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(problems).toContainEqual(
+      expect.stringMatching(/^after a seek back to frame 4, .* at frame 4,/),
+    );
+  });
+
   it('passes a driver whose frame work reads what its taped call set', () => {
     expect(
       checkDriver({

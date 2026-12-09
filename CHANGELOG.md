@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks compare the output drawn immediately after scrubbing back.
+
 - Driver checks use the scene’s declared output kind for pause comparisons. Declare cumulative output with `output: 'log'`.
 
 - Driver size checks catch sustained growth even when a driver keeps only a few samples per window.
