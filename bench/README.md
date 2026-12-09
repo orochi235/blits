@@ -348,6 +348,9 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   lands: `atRest`'s body is now `restsNow`, a call of its own, 3.4% of `rest`; `probe` 4.4% of
   `swapkeys` (`runs/2026-12-08-profab-swapkeys-rest.txt`). Shrinking one function, as `probe`
   above, does not free the budget.
+  Moving `restsNow`'s fold path into a function of its own, so `atRest` inlines only the lanes'
+  answer, is no better: `rest` flat, `probed` +6%, `swapkeys` +1% (`runs/2026-12-08-rest-fold-outlined.txt`).
+  Not to retry.
 
 - **`probe` grew 201 → 416 bytes of bytecode** since v1.8.2 (the read context saved around it,
   `endRead`, the rest stamps). Moving its stamps, early-read check, and owner weights out of line
