@@ -1,6 +1,10 @@
 // The part of WebGPU the gpu engine calls, declared here so the core needs no DOM library and its
 // types no @webgpu/types: a host's real GPUDevice satisfies these structurally.
 
+/**
+ * A renderer using a native WebGPU device can cast a returned channel buffer to its host
+ * `GPUBuffer` type when binding it, for example `{ buffer: channel.buffer as GPUBuffer }`.
+ */
 export interface GpuBuffer {
   readonly size: number;
   mapAsync(mode: number): Promise<void>;
