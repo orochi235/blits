@@ -803,3 +803,70 @@ it('reads outside a bounded off-lane voice when its fade is waiting at rest', ()
   read(50);
   expect(h.state).toBe('done');
 });
+
+it('preserves the current bare sample if its stretch changes during the fill', () => {
+  const { m, parts, read } = scene(true);
+  const first = parts[0] as Part;
+  const p = tween<Part, Pose>('x', { from: 10, to: 40, ms: 100, ease: 'linear' });
+  const source = motionOf<Part>(p);
+  if (source === undefined) throw new Error('missing motion');
+  const weight = level(1);
+  let armed = false;
+  m.sync(0);
+  for (const subject of parts) m.cue({ patch: p, subjects: [subject] });
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_, subject) => {
+        // Exercises a stretch invalidation at this point in the fill. Public writes are refused in a patch.
+        if (subject === first && armed) {
+          armed = false;
+          source.change(first, { at: 30, x: [90] });
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+    weight,
+  });
+  read(0);
+  read(10);
+  read(20);
+  expect(m.lanes?.crowds.some((c) => !c.idle)).toBe(true);
+  armed = true;
+  m.sync(30);
+  expect(m.probe(first).x).toBe(20);
+  expect(armed).toBe(false);
+  weight.set(0);
+  expect(m.probe(first).x).toBe(19);
+});
+
+it('checks crowd stretch flags again after computing the row weight', () => {
+  const { m, parts, read } = scene(true);
+  const first = parts[0] as Part;
+  const p = tween<Part, Pose>('x', { from: 10, to: 40, ms: 100, ease: 'linear' });
+  const source = motionOf<Part>(p);
+  if (source === undefined) throw new Error('missing motion');
+  let armed = false;
+  m.sync(0);
+  for (const subject of parts)
+    m.cue({
+      patch: p,
+      subjects: [subject],
+      weight: (part) => {
+        if (part === first && armed) {
+          armed = false;
+          source.change(first, { at: 30, x: [90] });
+        }
+        return 1;
+      },
+    });
+  read(0);
+  read(10);
+  read(20);
+  expect(m.lanes?.crowds.some((c) => !c.idle)).toBe(true);
+  armed = true;
+  m.sync(30);
+  expect(m.probe(first).x).toBe(90);
+  expect(armed).toBe(false);
+});
