@@ -40,6 +40,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Subject fades outside a voice’s fixed subject list leave other voices and their motion untouched.
 
 - Dropping or fading a subject releases the patch state left by its last probe.
+- Projection assessment reports a fixed-step reconstruction as stepped when the history cannot assign changed host fields to its individual steps.
+
+- A read-ahead projection samples a resting fade before the first taped call of a frame when that call followed the live read.
+
+- A taped pause in read-ahead projections leaves voices waiting on future host-time starts.
+
+- Reading a saved frame reuses the sample already produced by a patch that kept state in that frame.
+
+- Read-ahead projections sample kept state at known marks, preserve the previous sample time, and ignore marks from dropped mixes.
+
+- Projection assessment accounts for replayed owner weights and ignores channels blocked by weight bands.
 
 - Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
 - Trace fade fits preserve short easing changes and use the mix's clamped weight.

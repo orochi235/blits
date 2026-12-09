@@ -474,11 +474,13 @@ function snapOf<I, O>(
   gone: Snap<unknown> | undefined,
 ): Snap<unknown> {
   const spare = voice.spares?.pop() ?? gone;
-  if (spare === undefined)
-    return { at: mix.now, seq: mix.transport.seq, held: copyHeld(voice, held) };
+  const copied =
+    spare === undefined ? copyHeld(voice, held) : copyHeldInto(voice, held, spare.held);
+  // A sampler may have already advanced kept state to produce this delta.
+  if (held.kept !== null && held.delta !== null) copied.delta = clone(held.delta);
+  if (spare === undefined) return { at: mix.now, seq: mix.transport.seq, held: copied };
   spare.at = mix.now;
   spare.seq = mix.transport.seq;
-  copyHeldInto(voice, held, spare.held);
   return spare;
 }
 
@@ -514,7 +516,7 @@ export function remember<I, O>(
         voice.id,
         mix.keys?.key(subject),
         snaps.slice(0, n),
-        (e) => packHeld(voice, e.held),
+        (e) => packHeld(voice, e.held, true),
         reach,
         held.lifeOrder,
       );

@@ -97,6 +97,8 @@ export interface Setting<S = unknown, H = unknown> {
   /**
    * This voice's weight for a subject in a patch callback, after fades and signals, before a
    * role folds it. A weight signal receives 0 here while the weight is being calculated.
+   * An `exact` fixed-step projection assumes its step reads only `dt` and state. Reading
+   * weight or elapsed time in the step falls outside that guarantee.
    */
   readonly weight: number;
   /** This subject's state, when the patch declares one. */

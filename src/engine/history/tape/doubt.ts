@@ -3,9 +3,38 @@ import type { Mixer } from '../../mix/mixer.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
-import { heldByInput } from '../../time/owner.js';
 import type { Voice } from '../../voice/voice.js';
+import { same as sameHostValue } from '../host-equal.js';
+import { readHostTouches } from '../host-touches.js';
 import { last } from '../sorted.js';
+
+type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
+const hostChanges = new WeakMap<object, HostChange<never>>();
+
+/** The field snapshots cannot tell which subject's probe took each step in a historical gap. */
+export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number): void {
+  if (source.hostLog.length === 0) return;
+  const log = source.hostLog.filter((entry) => entry.seq <= seq).map((entry) => ({ ...entry }));
+  const touches = [...source.hostTouches.values()]
+    .filter((frame) => frame.seq <= seq)
+    .map(({ seq, at }) => ({ seq, at, subjects: readHostTouches(source, seq) }));
+  const changed: HostChange<I> = (subject, from, reads) => {
+    const base = last(log, from, true)?.fields;
+    if (base === undefined) return true;
+    for (const entry of log) {
+      if (entry.at < from) continue;
+      if (reads.some((name) => !sameHostValue(base[name], entry.fields[name]))) return true;
+    }
+    for (const frame of touches) {
+      if (frame.at < from) continue;
+      const fields = frame.subjects?.get(subject)?.fields;
+      if (fields !== undefined && reads.some((name) => !sameHostValue(base[name], fields[name])))
+        return true;
+    }
+    return false;
+  };
+  hostChanges.set(copy, changed as HostChange<never>);
+}
 
 /** Per channel, the least sure voice that fed it this frame. */
 export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: Doubt } {
@@ -28,14 +57,18 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
-    const d = doubtOf(mix, voice, held);
+    const d = doubtOf(mix, voice, subject, held);
     const delta = held.delta;
     const role = roleKey(voice);
     const bands = role === undefined ? held.bands : head?.roles?.get(role);
-    for (const slot of voice.slots) {
+    for (const [i, slot] of voice.slots.entries()) {
       const name = mix.names[slot] as string;
       // A channel it left out of this read, which the fold skipped, took nothing of its doubt.
-      if (bands?.[slot] === 2 || (delta !== null && delta[name] === undefined)) continue;
+      if (
+        bands?.[role === undefined ? i : slot] === 2 ||
+        (delta !== null && delta[name] === undefined)
+      )
+        continue;
       if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
     }
   };
@@ -55,13 +88,23 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
-function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): Doubt {
+function doubtOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
   // A weight read back from a recording is what the mix used then, so its signal's state is moot.
   const replayed = held.replay !== undefined && last(held.replay, mix.now, true) !== undefined;
   if (typeof weight === 'function' && weight.input && !replayed) return 'held';
-  if (voice.owner !== null && heldByInput(voice)) return 'held';
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    const signal = owner.spec.weight;
+    if (typeof signal !== 'function' || !signal.input) continue;
+    const replay = owner.subjects.get(subject)?.replay;
+    if (replay === undefined || last(replay, mix.now, true) === undefined) return 'held';
+  }
   const reads = voice.patch.reads;
   if (reads !== undefined && reads.length > 0) {
     const then = mix.hostThen?.fields;
@@ -69,10 +112,11 @@ function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unkno
   }
   if (mix.now > (held.from ?? mix.now)) {
     const fixed = fixedSteps(mix, voice);
+    const changed = reads && hostChanges.get(mix)?.(subject as never, held.from as number, reads);
     // A read ahead reads a signal's state at every known event, and one step across a stretch
     // with none in it is as good as any number; a read back steps it from a copy in one go.
     const kept = held.kept !== null && held.kept.size > 0 && !replayed && mix.backward;
-    if ((voice.patch.step && !fixed) || kept) return 'stepped';
+    if ((voice.patch.step && (!fixed || changed)) || kept) return 'stepped';
   }
   // A seek stepped it from a copy, and what it keeps now goes on from there.
   if (held.copied && held.kept !== null && held.kept.size > 0 && !replayed) return 'stepped';

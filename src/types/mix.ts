@@ -124,6 +124,8 @@ export interface MixOptions<H = unknown, I = any> {
  * drove it; `stepped` where state was advanced across a gap in one go, which is as good as the
  * patch's step makes it, or a signal's state was read back from a copy; `held` where it depends on
  * input from outside the clock, whose value at that time is not known, so the value it had is held.
+ * For a fixed-step voice, `exact` assumes the step reads only its interval (`dt`) and state.
+ * A step that reads the current weight or elapsed time falls outside that guarantee.
  *
  * @category mix
  */
