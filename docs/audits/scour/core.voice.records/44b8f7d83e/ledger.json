@@ -42,6 +42,28 @@
    "at": "2026-12-07T17:20:23.579Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.670556,
+   "minutes": 2.9173999999999998,
+   "at": "2026-12-09T03:26:10.581Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6794458,
+   "minutes": 3.8470666666666666,
+   "at": "2026-12-09T03:30:02.160Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -287,7 +309,8 @@
    "fix": [
     "src/engine/history/seek/seek.ts",
     "src/engine/voice/records/chain.ts",
-    "src/engine/voice/records/held.ts"
+    "src/engine/voice/records/held.ts",
+    "src/engine/voice/gone/revive.ts"
    ],
    "size": "design",
    "cause": "restore loses lane rejection bits and conflates saved target rejections with faded subjects",
@@ -295,13 +318,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "carried": {
@@ -466,6 +493,187 @@
      2
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed incremental relink can drop unchanged voices from the subject",
+   "where": "src/engine/voice/records/relink.ts:77 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject reached by two general voices, fade the first with over: 0, and sync to prune it without probing the subject. Then cue a general voice whose target throws on the next probe and succeeds on retry. The removal clears the old head's next pointer before the new target runs. When it throws, the mix still indexes the detached old head. The retry removes that head again from the truncated chain and installs the new voice without the unchanged second voice, which should still contribute.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "function",
+   "cause": "in-place removal before fallible relink work",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nested rest check can overwrite another subject's frame gap",
+   "where": "src/engine/voice/records/everyone.ts:139 (open)",
+   "severity": "medium",
+   "scenario": "Use the general fold in a lanes-enabled mix with a sharing function patch. Probe A at 70 ms and B at 90 ms. At 100 ms A's patch saves its dt, calls atRest(B) once, and returns the saved dt. The nested fold opens the same record and replaces stepped with B's 90 ms timestamp. The outer fold then saves that timestamp under A. Calling touch(A) and probing A again at 100 ms gives dt = 10 ms instead of preserving A's 30 ms gap.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/roles/roles.ts",
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "design",
+   "cause": "nested folds mutate the same open shared record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A history-store failure discards motion meeting entries before they are saved",
+   "where": "src/engine/voice/records/held.ts:187 (metLeft)",
+   "severity": "medium",
+   "scenario": "Keep a staggered motion voice under paged history, accumulate 64 meeting removals, and advance until those removals are older than memory. When the next removal calls the synchronous store and the store throws, the expired entries have already been compacted out. A store that works on retry never receives those entries, so a deep seek loses the information needed to restore pending meetings.",
+   "fix": [
+    "src/engine/mix/signals/rests.ts",
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "function",
+   "cause": "history entries discarded before storage succeeds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Expired motion meeting logs keep dropped subjects alive on long-running voices",
+   "where": "src/engine/voice/records/held.ts:166 (metLeft)",
+   "severity": "medium",
+   "scenario": "In a short-history mix, probe a large batch of object subjects while a persistent motion voice's stagger is still pending, then drop them in a single frame and discard the host references. The removal log retains the subjects after their frames expire. Advancing the mix and probing other subjects does not prune this log unless the same voice accumulates enough more meeting removals to hit the next power of two.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "expiration depends on more removals reaching a size threshold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A nested first probe can give the same subject two lane numbers",
+   "where": "src/engine/voice/records/chain.ts:33 (relink)",
+   "severity": "medium",
+   "scenario": "With lanes enabled, a looping voice's target for a string subject makes one guarded nested probe of the same subject to inspect its pose. The outer relink allocates a lane number before calling target, but has not published a head. The nested probe therefore allocates another number. The outer relink overwrites the nested head and increments chained again. Dropping the subject releases only the outer number, leaving the nested number alive. Repeating with new string subjects accumulates abandoned slots.",
+   "size": "function",
+   "cause": "subject registration is unpublished while user callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A first sighting that fails leaves history keys behind after the subject is dropped",
+   "where": "src/engine/voice/records/held.ts:115 (held)",
+   "severity": "low",
+   "scenario": "With a history store and a long-lived voice, probe a new string subject whose patch state initializer throws, then drop that subject to discard the failed item. The subject key is inserted before the initializer runs. Drop finds no voice record, so it skips unkey. Repeated failures for new subjects grow the voice's keyed set even though the host drops each subject.",
+   "size": "function",
+   "cause": "history key is registered before the voice record exists",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A long-lived voice keeps history keys for object subjects that have been garbage-collected",
+   "where": "src/engine/voice/records/held.ts:115 (held)",
+   "severity": "medium",
+   "scenario": "Give a mix a history store and a keyOf that returns each object's unique ID. Keep a general voice looping while the host replaces objects and lets the old objects be collected. The voice's subject store uses weak object keys, and the lane registry can release their numbers, but the voice's keyed set keeps every ID until the voice leaves or the host explicitly drops each object. The index grows with every object ever seen.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "the paging index holds keys independently of their weak subject entries",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Unsharing drops samples a lane made before the subject's chain met the voice",
+   "where": "src/engine/voice/records/held.ts:131 (held)",
+   "severity": "medium",
+   "scenario": "Probe all subjects in a frame, then cue a short-lived sharing callback voice on a numeric lane. Probe A first on a subsequent frame where qualification gives the lane every numbered subject and its fill samples B. Before directly probing B, fade the voice off A. Unsharing replaces B's lane record, but B's chain has not sighted the voice, so the replacement ignores B's existing timing and delta stamps. B can run the callback again at the same mix time or get dt measured from the cue on its next sample, despite the lane already sampling B.",
+   "fix": [
+    "src/engine/voice/records/everyone.ts",
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "function",
+   "cause": "stamp migration requires a chain sighting even for records sampled by a lane",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -506,5 +714,26 @@
    }
   ]
  },
- "lines": 1026
+ "lines": 1026,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 92,
+   "after": 3,
+   "from": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+   "to": "2bf9c709bce0353ac42ac4b2e546e90483e6bfee",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "2bf9c709bce0353ac42ac4b2e546e90483e6bfee",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
