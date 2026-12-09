@@ -1,6 +1,11 @@
-import { fitsKit } from './engine/voice/cue.js';
+import { clone as cloneState } from './engine/mix/debug/clone.js';
+import { fitsKit, motionChannel } from './engine/voice/cue.js';
 import { equal, roundTrip, sharedIn, snapshot } from './testing/deep.js';
 import type { Kit, Patch, Setting } from './types.js';
+import { motionOf } from './values/motion/motion.js';
+import { Motions } from './values/motion/motions.js';
+
+const PENDING = Symbol();
 
 export {
   checkDriver,
@@ -31,8 +36,21 @@ export function setting<S = void, H = unknown>(
     host: undefined as H,
     ...fields,
     keep<K>(owner: object, init: () => K): K {
-      if (!kept.has(owner)) kept.set(owner, init());
-      return kept.get(owner) as K;
+      if (kept.has(owner)) {
+        const value = kept.get(owner);
+        if (value === PENDING)
+          throw new Error('blits: setting.keep cannot initialize the same owner recursively');
+        return value as K;
+      }
+      kept.set(owner, PENDING);
+      try {
+        const value = init();
+        kept.set(owner, value);
+        return value;
+      } catch (err) {
+        kept.delete(owner);
+        throw err;
+      }
     },
     send(event: unknown) {
       sent.push(event);
@@ -58,11 +76,13 @@ export interface CheckOptions<I, O, H = unknown> {
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It reads
  * `at` across its phase, twice from fresh state, after the steps and with the timestamp running on
- * from the last step's (at phase 0 alone for a patch with no duration), and checks that it writes only its `writes`, gives
+ * from the last step's (at phase 0 alone for a patch without a finite pass), and checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
  * that `step` lands the same from the same start, that `clone` gives back an equal state of its
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
- * given; that every field it `reads` is on `host`; and, given a kit, that `cue` would take it. A
+ * given; that every field it `reads` is on `host`; and, given a kit, that `cue` would take it.
+ * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
+ * without `pack`. The default clone is checked for whether it can copy the state. A
  * callback that throws is a problem too. Meant for a library's own tests:
  * `expect(checkPatch(glow, { subject })).toEqual([])`.
  *
@@ -100,6 +120,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
   if (opts.kit !== undefined)
     try {
       fitsKit(patch, opts.kit);
+      motionChannel(opts.kit, patch, false);
     } catch (e) {
       note((e as Error).message);
     }
@@ -134,18 +155,25 @@ export function checkPatch<I, O, S = void, H = unknown>(
     return { state, base };
   };
 
-  // A patch with no passes is only ever read at phase 0.
-  const phases = patch.duration > 0 ? [0, 0.25, 0.5, 0.75, 1] : [0];
+  const phases =
+    patch.duration > 0 && Number.isFinite(patch.duration) ? [0, 0.25, 0.5, 0.75, 1] : [0];
+  const motion = motionOf<I>(patch);
+  const sample = (phase: number, current: Setting<S, H>) => {
+    if (motion === undefined) return patch.at(phase, subject, current);
+    const known = motion.read(subject, current.elapsed);
+    if (known !== undefined) return { [patch.writes[0] as keyof O]: known.value };
+    const scratch = new Motions(motion.shape);
+    scratch.slot(subject);
+    return { [patch.writes[0] as keyof O]: scratch.read(subject, current.elapsed)?.value };
+  };
   const read = () => {
     const r = run();
     if (r === failed) return failed;
-    return attempt('at()', () =>
-      phases.map((phase) => {
-        const elapsed = phase === 0 ? 0 : phase * patch.duration;
-        const timestamp = steps * tick + elapsed;
-        return snapshot(patch.at(phase, subject, { ...r.base, timestamp, elapsed }));
-      }),
-    );
+    return phases.map((phase) => {
+      const elapsed = phase === 0 ? 0 : phase * patch.duration;
+      const timestamp = steps * tick + elapsed;
+      return attempt('at()', () => snapshot(sample(phase, { ...r.base, timestamp, elapsed })));
+    });
   };
   const first = read();
   const second = read();
@@ -153,7 +181,8 @@ export function checkPatch<I, O, S = void, H = unknown>(
   for (const deltas of [first, second] as (typeof first)[])
     if (deltas !== failed)
       for (const delta of deltas)
-        if (typeof delta !== 'object' || delta === null)
+        if (delta === failed) continue;
+        else if (typeof delta !== 'object' || delta === null)
           note(`at() gives ${String(delta)}, not an object of channels`);
         else
           for (const key of Reflect.ownKeys(delta as object)) if (!writes.has(key)) stray.add(key);
@@ -168,13 +197,17 @@ export function checkPatch<I, O, S = void, H = unknown>(
     const b = run();
     if (landed !== failed && b !== failed && !equal(landed, b.state))
       note('step() lands somewhere else from the same start and steps');
-    if (a !== failed && patch.clone) checkClone(patch.clone.bind(patch), a.state, note, attempt);
+    if (a !== failed) {
+      if (patch.clone)
+        checkClone(patch.clone.bind(patch), patch.pack?.bind(patch), a.state, note, attempt);
+      else attempt('default clone()', () => cloneState(a.state));
+    }
     if ((patch.pack === undefined) !== (patch.unpack === undefined))
       note('pack and unpack come as a pair');
     else if (b !== failed && patch.pack && patch.unpack)
       checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), b.state, note, attempt);
   }
-  if (!equal(subject, before)) note('at(), step() or state() changed the subject');
+  if (!equal(subject, before, true)) note('at(), step() or state() changed the subject');
   return problems;
 }
 
@@ -183,6 +216,7 @@ type Attempt = <T>(what: string, f: () => T) => T | typeof failed;
 
 function checkClone<S>(
   clone: (state: S) => S,
+  pack: ((state: S) => unknown) | undefined,
   state: S,
   note: (problem: string) => void,
   attempt: Attempt,
@@ -198,6 +232,14 @@ function checkClone<S>(
     const at = sharedIn(c, state, 'state');
     if (at !== undefined)
       note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
+    else if (pack) {
+      const packed = attempt('pack()', () => snapshot(pack(state)));
+      if (packed !== failed) {
+        const copied = attempt('pack(clone())', () => pack(c));
+        if (copied !== failed && !equal(packed, copied))
+          note('clone() gives a state with different packed data');
+      }
+    }
   }
 }
 

@@ -398,7 +398,7 @@ describe('a show', () => {
       {
         w: (_p, input) => [
           { patch: flat('a')({}, input) as never },
-          { patch: flat('b')({ level: 0.5 }, input) as never },
+          { name: 'two', patch: flat('b')({ level: 0.5 }, input) as never },
         ],
       },
     );
@@ -485,6 +485,69 @@ describe('a show', () => {
     if (arc === undefined || !('release' in arc)) throw new Error('no arc handle');
     arc.release();
     expect(at(m, 100)).toEqual([0, 0, 1]);
+  });
+
+  it('plays an endless patch with ease at phase zero', () => {
+    const m = make();
+    play(
+      m,
+      { cues: [{ kind: 'endless', ease: 'ease-in' }] },
+      {
+        endless: () => patch<Row, Pose>(Infinity, (u) => ({ a: 1 + u }), { writes: ['a'] }),
+      },
+    );
+    expect(at(m, 500)).toEqual([1, 0, 0]);
+  });
+
+  it('allows a kind to leave its score explicitly undefined', () => {
+    const m = make();
+    play(
+      m,
+      { cues: [{ kind: 'ambient' }] },
+      {
+        ambient: () => ({
+          patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
+          score: undefined,
+        }),
+      },
+    );
+    expect(at(m, 50)).toEqual([1, 0, 0]);
+  });
+
+  it('refuses a replacement from a kind before sending its voice to the engine', () => {
+    const m = make();
+    const motion = tween<Row, Pose>('a', { from: 0, to: 1, ms: 100 });
+    expect(() =>
+      play(
+        m,
+        { cues: [{ kind: 'move' }] },
+        {
+          move: () => ({ patch: motion, replaces: 'drag' }) as never,
+        },
+      ),
+    ).toThrow(/kind "move" supplied replaces/);
+  });
+
+  it('lets a kind cue keep its last frame under the show freeze', () => {
+    const m = make();
+    play(m, { cues: [{ kind: 'a', length: 100 }] }, KINDS, { freeze: 'after' });
+    expect(at(m, 80)).toEqual([0.8, 0, 0]);
+    expect(at(m, 150)).toEqual([1, 0, 0]);
+  });
+
+  it('refuses an engine handle that cannot carry cues before playing its children', () => {
+    const m = make();
+    const owns = m.owns.bind(m);
+    m.owns = (spec) => Object.preventExtensions(owns(spec));
+    const cue = m.cue.bind(m);
+    let called = false;
+    m.cue = (spec) => {
+      called = true;
+      return cue(spec);
+    };
+    expect(() => play(m, { cues: [{ kind: 'fa' }] }, KINDS)).toThrow(TypeError);
+    expect(called).toBe(false);
+    expect(at(m, 10)).toEqual([0, 0, 0]);
   });
 
   it('drops a show with no cues as it plays it', () => {

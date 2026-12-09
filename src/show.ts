@@ -62,7 +62,11 @@ function eased<I, O, H>(voice: KindVoice<I, O, H>, ease: Ease | undefined): Kind
     throw new Error(
       "blits: a cue's ease is its voices' remap curve, and its kind gave one already",
     );
-  if (voice.patch.form !== 'motion' && remap?.window === undefined && !(voice.patch.duration > 0))
+  if (
+    voice.patch.form !== 'motion' &&
+    remap?.window === undefined &&
+    !(voice.patch.duration > 0 && Number.isFinite(voice.patch.duration))
+  )
     return voice;
   return { ...voice, remap: { ...remap, curve: ease } };
 }
@@ -84,9 +88,13 @@ function voicesOf<I, O, H>(
       : [made as KindVoice<I, O, H>];
   if (list.length === 0) throw new Error(`blits: ${where}'s kind "${cue.kind}" made no voice`);
   return list.map((voice) => {
-    if ('score' in voice)
+    if (voice.score !== undefined)
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied a score; use tags to route show voices`,
+      );
+    if (voice.replaces !== undefined)
+      throw new Error(
+        `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,
       );
     return eased(voice, cue.ease);
   });
@@ -165,22 +173,26 @@ function playKind<I, O, H>(
   show: Show,
   kinds: Kinds<I, O, H>,
   where: string,
+  inheritedFreeze: OwnerSpec<I, H>['freeze'],
 ): Handle<I>[] {
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where);
   let anchor: Placement = { start };
-  const frozen = cue.freeze === 'after' || cue.freeze === 'both';
-  if (!frozen) {
-    if (cue.end !== undefined) anchor.end = cue.end;
-    else if (length !== undefined) {
-      if (typeof start === 'number') anchor.end = start + length;
-      else anchor = endLength({ start, end: shifted(start, length) }, length);
-    }
+  if (cue.end !== undefined) anchor.end = cue.end;
+  else if (length !== undefined) {
+    if (typeof start === 'number') anchor.end = start + length;
+    else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
   return voices.map((v, i) => {
-    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor };
-    if (i === 0 && cue.name !== undefined) spec.name = cue.name;
+    const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
+    const placement =
+      cue.end === undefined && (freeze === 'after' || freeze === 'both') ? { start } : anchor;
+    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor: placement };
+    if (cue.name !== undefined) {
+      if (i === 0) spec.name = cue.name;
+      else if (spec.name === cue.name) delete spec.name;
+    }
     if (cue.fade !== undefined) spec.fade = cue.fade;
     if (cue.freeze !== undefined) spec.freeze = cue.freeze;
     const handle = mix.cue(spec);
@@ -254,19 +266,22 @@ export function play<I, O, H = unknown>(
       ...(name !== undefined && { name }),
       ...(out > 0 && { fade: { ...spec.fade, out } }),
     });
-    let cues: (Handle<I>[] | [ArcHandle<I>])[];
     try {
-      cues = show.cues.map((cue, i) =>
-        isKindCue(cue)
-          ? playKind(mix, owner, cue, show, kinds, label(cue, i))
-          : [playArc(mix, owner, cue, kinds, label(cue, i))],
-      );
+      const cues: (Handle<I>[] | [ArcHandle<I>])[] = [];
+      const played = Object.assign(owner, { cues });
+      show.cues.forEach((cue, i) => {
+        cues.push(
+          isKindCue(cue)
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), spec.freeze)
+            : [playArc(mix, owner, cue, kinds, label(cue, i))],
+        );
+      });
+      if (cues.length === 0) owner.fade({ over: 0 });
+      return played;
     } catch (e) {
       owner.fade({ over: 0 });
       throw e;
     }
-    if (cues.length === 0) owner.fade({ over: 0 });
-    return Object.assign(owner, { cues });
   });
 }
 
