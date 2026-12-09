@@ -12,8 +12,8 @@ type EaseKey = string | ((u: number) => number) | undefined;
 const easeKey = (e: Easing | undefined): EaseKey => {
   if (typeof e !== 'object' || e === null) return e;
   // Only the curve fields matter, in a stable order independent of property order.
-  if ('bezier' in e) return JSON.stringify({ bezier: e.bezier });
-  if ('linear' in e) return JSON.stringify({ linear: e.linear });
+  if (e.bezier !== undefined) return JSON.stringify({ bezier: e.bezier });
+  if (e.linear !== undefined) return JSON.stringify({ linear: e.linear });
   return JSON.stringify({ steps: e.steps, jump: e.jump });
 };
 

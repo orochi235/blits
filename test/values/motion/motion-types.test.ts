@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { Motion } from '../../../src/types/motion.js';
+import type { Easing } from '../../../src/types/patch.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 
 interface Pose {
@@ -31,5 +32,17 @@ describe('the channel a motion writes', () => {
     // @ts-expect-error: nor a scalar tween a two-axis one.
     tween<Part, Pose, number>('p', { from: 0, to: 1, ms: 100 });
     tween<Part, Pose, readonly [number, number]>('p', { from: [0, 0], to: [1, 1], ms: 100 });
+  });
+});
+
+describe('an object easing', () => {
+  it('is one form, never two', () => {
+    const preset = { linear: [0, 1] } as const satisfies Easing;
+    // @ts-expect-error: steps beside linear points would be ignored.
+    const both: Easing = { ...preset, steps: 4 };
+    // @ts-expect-error: a jump belongs to steps alone.
+    const jumped: Easing = { bezier: [0, 0, 1, 1], jump: 'start' };
+    expectTypeOf(both).toEqualTypeOf<Easing>();
+    expectTypeOf(jumped).toEqualTypeOf<Easing>();
   });
 });

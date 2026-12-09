@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `spring`, `glide`, and `tween` accept only a channel whose type holds what they move
   (`ChannelFor`): a number channel for a number, an array channel for one per axis. A scalar spring
   left on a channel since made a vector is a type error, where `cue` refused it at run time.
+- An object `Easing` is one form: `{ ...preset, steps: 4 }` over a preset with `linear` points is a
+  type error, where the steps were ignored. Code that told the forms apart with `'bezier' in e` now
+  checks `e.bezier !== undefined`.
 
 ## 1.9.0
 

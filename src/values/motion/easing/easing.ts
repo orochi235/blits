@@ -263,14 +263,14 @@ export function curve(easing: Easing): Curve {
   const held = built.get(easing);
   if (held) return held;
   let made: Curve;
-  if ('bezier' in easing) {
+  if (easing.bezier !== undefined) {
     const [x1, y1, x2, y2] = easing.bezier;
     // CSS refuses an x outside 0..1, where x(t) turns back and u has more than one t.
     if (!(x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && Number.isFinite(y1) && Number.isFinite(y2)))
       refuse('curve', 'bezier', 'x1 and x2 from 0 to 1 and finite y1 and y2', easing.bezier);
     made = bezier(...easing.bezier);
     starts.set(made, bezierStart(...easing.bezier));
-  } else if ('linear' in easing) {
+  } else if (easing.linear !== undefined) {
     made = linearCurve(easing.linear);
   } else {
     made = stepsCurve(easing.steps, easing.jump ?? 'end');

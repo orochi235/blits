@@ -320,9 +320,9 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
 /** The easing data a tween uses for both its curve and public metadata. */
 function easingSnapshot(easing: Easing): Easing {
   if (typeof easing !== 'object' || easing === null) return easing;
-  if ('bezier' in easing)
+  if (easing.bezier !== undefined)
     return Object.freeze({ bezier: Object.freeze([...easing.bezier] as const) });
-  if ('linear' in easing)
+  if (easing.linear !== undefined)
     return Object.freeze({
       linear: Object.freeze(
         easing.linear.map((p) => (typeof p === 'number' ? p : Object.freeze([...p] as const))),

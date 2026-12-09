@@ -65,7 +65,7 @@ export function toWeasel(e: Easing | undefined): EasingSpec | undefined {
   if (e === 'linear') return 'linear';
   // weasel's named curves are blits' Penner names.
   if (typeof e === 'string') return isCss(e) ? { bezier: CSS[e] } : (e as EasingSpec);
-  if ('bezier' in e) return { bezier: e.bezier };
+  if (e.bezier !== undefined) return { bezier: e.bezier };
   const c = curve(e);
   const shown = (u: number) => c(u);
   held.set(shown, e);

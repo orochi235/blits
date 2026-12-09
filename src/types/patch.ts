@@ -7,7 +7,7 @@ import type { Value } from './motion.js';
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
  * (`easeInQuad` … `easeInOutBounce`, carried as a Bézier or as `linear()` points), a cubic Bézier
  * as in CSS's `cubic-bezier()`, `steps` as CSS's `steps()`, points joined by straight lines as
- * CSS's `linear()`, or a function of your own.
+ * CSS's `linear()`, or a function of your own. An object easing is one of these forms, never two.
  *
  * @category patch
  */
@@ -19,9 +19,24 @@ export type Easing =
   | 'ease-out'
   | 'ease-in-out'
   | PennerName
-  | { readonly bezier: readonly [x1: number, y1: number, x2: number, y2: number] }
-  | { readonly steps: number; readonly jump?: 'start' | 'end' | 'none' | 'both' }
-  | { readonly linear: readonly LinearPoint[] };
+  | {
+      readonly bezier: readonly [x1: number, y1: number, x2: number, y2: number];
+      readonly steps?: never;
+      readonly jump?: never;
+      readonly linear?: never;
+    }
+  | {
+      readonly steps: number;
+      readonly jump?: 'start' | 'end' | 'none' | 'both';
+      readonly bezier?: never;
+      readonly linear?: never;
+    }
+  | {
+      readonly linear: readonly LinearPoint[];
+      readonly bezier?: never;
+      readonly steps?: never;
+      readonly jump?: never;
+    };
 
 /**
  * One point of a `linear` easing, as CSS's `linear()` takes it: an output alone, placed evenly
