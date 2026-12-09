@@ -426,3 +426,37 @@ it('tries a narrower cached kernel when the wider stand-in has too many roles', 
   expect(side.channel('x')).not.toBeNull();
   expect(side.channel('y')).toBeNull();
 });
+
+it('keeps future changes pending while a staggered arc shows its first frame', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const cell = { x: 1 };
+  const subjects = [cell];
+  const active = spring<C, P>('y', { from: 0, to: 10 });
+  const enter = shaderPatch<C, P>(100, {
+    wgsl: 'out.y = 1.0;',
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  });
+  const side = gpuOf(m);
+  side.subjects(subjects, () => ({}));
+  m.sync(0);
+  m.arc({
+    enter: { patch: enter, subjects },
+    active: { patch: active, subjects, stagger: () => -50 },
+    hold: 300,
+    blend: 40,
+  });
+  m.sync(90);
+  side.channel('y');
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const motion = motionOf<C>(active);
+  const slot = motion?.known(cell);
+  if (motion === undefined || slot === undefined) throw new Error('motion was not met');
+  const before = motion.latest(slot);
+  active.to(cell, 40, 25);
+  m.sync(95);
+  expect(side.channel('y')).not.toBeNull();
+  expect(motion.latest(slot)).toEqual(before);
+});
