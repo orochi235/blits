@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An ink spring with two transparent ends keeps the color introduced by a coverage kick.
+
 - Folding directly into a four-component ink value preserves its chroma and coverage.
 
 - Document all four components returned by `oklab()`, including coverage.

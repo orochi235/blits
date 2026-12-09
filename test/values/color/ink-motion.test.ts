@@ -225,6 +225,31 @@ describe('a spring on ink()', () => {
     },
   );
 
+  it('keeps the color of a kick between transparent spring endpoints', () => {
+    const zero = [0, 0, 0, 0];
+    const m = made(ink(), false);
+    const springPatch = spring<Part, Pose, number[]>('tint', {
+      from: zero,
+      to: zero,
+      stiffness: 100,
+      damping: 8,
+      settle: 0,
+    });
+    const a = { id: 'a' };
+    m.cue({ patch: springPatch });
+    m.sync(0);
+    m.probe(a);
+    springPatch.push(a, RED, 0);
+    m.sync(100);
+    m.probe(a);
+    const pulse = springPatch.read(a)?.value as number[];
+    const coverage = pulse[3] as number;
+    expect(coverage).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++)
+      expect((pulse[i] as number) / coverage).toBeCloseTo(RED[i] as number, 9);
+    m.close();
+  });
+
   it('goes round the hue rather than through gray', () => {
     for (const lanes of [false, true]) {
       const m = made(ink(), lanes);

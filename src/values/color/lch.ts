@@ -105,6 +105,11 @@ function startRates(
     pair[0] = (v0[v] as number) / dw;
     pair[1] = Math.hypot(a, b);
     if (pair[1] > 0) startHue(pair, Math.atan2(b, a));
+    if (pair[7] === 0) {
+      pair[4] = pair[0] as number;
+      pair[5] = pair[1] as number;
+      pair[6] = pair[2] as number;
+    }
   }
   if (!(w > 0)) return;
   const a = (x0[x + 1] as number) / w;
