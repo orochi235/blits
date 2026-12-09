@@ -22,25 +22,6 @@ Owner tags:
   under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
   replace it with a narrower type. Measure before and after per `bench/README.md`.
 
-- **[maintainer] Should `Patch` become a type alias, so a hand-written patch must give `state`?**
-  (2026-12-08, `core.types.patch` D24, guided fix 209): `patch()` now requires `state` where `S`
-  excludes undefined (`PatchState`), but a `Patch` object literal written out by hand is unchecked,
-  since an interface can't make a member conditional. As an alias, typedoc loses `Patch`'s members:
-  every `{@link Patch.at}` in source and `(Patch.at)` link in the site stops resolving and the site
-  build fails, so the change means relinking the docs.
-
-- **[maintainer] Should bound cues reject target predicates in their public type?**
-  (2026-12-07, `core.voice.fade` D14, guided fix 96): `Binding.cue` accepts
-  `target` in TypeScript, but the binding supplies its own subject and the engine
-  rejects the combination. Decide whether to narrow the type in a compatibility
-  release or deprecate the unsupported option first.
-
-- **[maintainer] Should shows reject nonfinite cue parameters?** (2026-12-07,
-  `core.types.place` D12, guided fix 74): direct playback can pass `NaN` or
-  `Infinity` to a cue factory, but JSON serialization turns them into `null`.
-  The type documentation describes this behavior. Should show validation reject
-  these parameters before direct playback and serialization?
-
 - **[agent] A mix without history keeps every clock change back to its oldest live voice's start**
   (2026-12-07, `core.time.transport.book` D8, guided fix 19): a voice that loops forever while the
   rate changes every frame keeps that list growing, so D8's memory bound holds only for finite voices.
@@ -71,44 +52,31 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[maintainer] Say what range an angle axis answers in** (2026-12-01). A tween on `vec([angle(),
-  sum()])` from 0.75 turn to 0 can answer its midpoint as −0.125 turn rather than 0.875: the same
-  heading, a whole turn off (weasel `packages/animator/src/engine/codec.angles.test.ts`, which
-  normalizes before comparing). `channels.ts` promises only that each value is taken the short way
-  round, so this is no breach, but a host comparing or displaying the number has to wrap it itself.
-  Needs a ruling: answer within `[0, turn)`, or document that an angle is unwrapped from where it
-  started. Closes on the ruling and the doc line (and the wrap, if that is the ruling).
+- **[agent] Say what range an angle axis answers in** (decided 2026-12-08): angles stay unwrapped,
+  continuous from where the motion started (a tween from 0.75 turn to 0 may answer −0.125). Document
+  that on `angle()` and `vec(axes)`, and that a host comparing or displaying the number wraps it
+  itself.
 
-- **[maintainer] A seek that re-evaluates rather than restores** (2026-11-26): history under a mix
-  grows with the run, so seeking anywhere in an endless or looping run's past needs unbounded
-  records (or a `store`, which bounds memory but not the store). A mix whose voices keep no step
-  state could instead be seeked by reading it at the target time, as `project` already reads mixes
-  without history, reaching back only to the last host call. Needs a ruling on whether blits takes
-  a seek with that limit. No consumer waits on it: weasel's clock bounds its history with a finite
-  `ms` instead (2026-11-26). Closes on the ruling, or when such a seek ships.
+- **[agent] Add a seek that re-evaluates rather than restores** (decided 2026-12-08): an opt-in
+  `HistoryOptions` mode whose seek re-reads the mix through the `project` path and keeps only the
+  host calls since the last cut. It refuses at cue a patch with `step` or a motion, and throws on a
+  seek before the oldest kept call. Document the mode on `Mix.seek`.
 - **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
   x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
   `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
   1.5.3. x-xstitch moved 2026-12-03 (`6a43955` there). x-pcb's lab edits layers (`ShowPanel.tsx`)
   and writes the show into its links (`hash.ts`), so old links carrying `layers` need converting on
   read. Closes when each plays its timeline through `play`.
-- **[maintainer] Keys on a vector channel travel a curve** (2026-11-25, for Lottie and SMIL motion in
-  weasel): a `keys` patch on a `vec` channel lerps each component, so motion between keys is a straight line
-  and easing shapes timing only. Lottie adds spatial tangents per key, constant-speed ("roving") keys and
-  orientation along the path. Closes when a keys patch can take spatial tangents and a constant-speed
-  option, or the owner rules the path belongs in the patch, not the keyframe.
+- **[agent] Make keys on a vector channel travel a curve** (decided 2026-12-08, for Lottie and SMIL
+  motion in weasel): per-stop spatial in and out tangents on vec channels in `Keyframe`, as cubic
+  Bézier segments on a separate branch off the numbers fast path, plus a constant-speed flag on
+  `KeysOptions` that builds an arc-length table at `keys()`. Orientation along the path is a follow-up.
 
-- **[maintainer] A read ahead cannot see a resting frame it skips** (2026-11-23, replay fuzz
-  programs 98, 630 and 717, the only programs of 1–1008 still failing on 2026-11-24; 98 is the
-  only one of 1–600 failing on 2026-11-27, under "transport" and "transport and store", where it
-  shrinks to a looping blend and a `fade({ at: 'rest' })` on one member):
-  `fade({ at: 'rest' })` takes a subject out at the first frame its delta equals rest, and a looping
-  keys patch rests at each pass start, so play takes it out only where a frame lands exactly there.
-  A stepped `patch` does at its pass starts too (630, running back), and a `wave` at a zero
-  mid-pass (717). A read ahead past that frame reads at known events and the time read, never at
-  the frame, so it still shows the voice. Matching play needs the frames it will play, which a read
-  ahead does not know; decide whether a read ahead should treat every pass start as a frame, or
-  whether this stays a stated limit of the fuzz.
+- **[agent] State that a read ahead cannot see a resting frame it skips** (decided 2026-12-08;
+  replay fuzz programs 98, 630, and 717): keep the limit and state it in the `project` docs and on
+  `VoiceFade.at`. A read ahead reports `held` for channels a voice with `out.rest` could rest on
+  before the read time (`resting()` in `ahead.ts`), and the replay fuzz's ahead check accepts
+  differences on channels that aren't `exact`.
 - **[agent] A seek back within memory may miss an announced mark a later one displaced as an end**
   (2026-11-23, reasoned, not reproduced): with a store, memory keeps only the ends of the marks it
   has paged (`endMarks` in `src/engine/history/paging.ts`) and lets go of one once another takes its place. A mark
@@ -127,20 +95,16 @@ Owner tags:
   probe has read the subject since; the record still showed `since` 100 and `probed` 1600. It
   behaves the same on main before the 2026-11-23 inert fix. Decide what `inert` should say there,
   then test it beside "goes inert past the stagger" in `test/values/motion/motion-edges.test.ts`.
-- **[maintainer] A probe of one role's blend alone** (2026-11-23), for rapier's hand-back: a held
-  body is placed at its whole shown pose, so voices outside `sim.role` count twice once physics
-  takes it back (`packages/rapier/README.md` says so, and a test pins it). Placing it at the role's
-  blend needs a public read of one role, such as `probe(subject, out, { role })`; a public
-  addition, so it ships in a minor.
-- **[maintainer] A child still to start under an owner whose clock runs back: wait, or leave?**
-  (2026-11-23) Today it waits, so an owner sought forward later still plays it
-  (`test/place-edges.test.ts`, "a child cued into a span running back plays when the span is sought
-  into it"), but the owner and mix then stay live for good and `inert` never reads true, though
-  `marks` lists both as ended and `docs/schema.html` says the owner "leaves with its last child".
-  Leaving fixes the sleep and loses the later seek. Reverted try: `b67c2209` (left where the
-  owner's clock reached 0, once the owner had started). A middle way: leave, and let an owner
-  seek or rate write that brings its clock back past the child's start revive it.
-- **[maintainer] Public renames the 2026-11-09 audit asked about:** `timestamp` on mix-clock
+- **[agent] Add a probe of one role's blend alone** (decided 2026-12-08), for rapier's hand-back:
+  `probe(subject, out, { role })` folds only that role's voices, at their full-fold weights. Use it
+  in rapier's `shownOf`, rewrite the rapier README's "count twice" passage, and flip the test that
+  pins it. Ships in a minor.
+- **[agent] A child still to start under an owner whose clock runs back leaves** (decided
+  2026-12-08), as a finished child does. Port the reverted `b67c2209` by hand, rewrite the
+  place-edges test and the stress case to reach the child with a mix seek, and add a `CHANGELOG.md`
+  entry.
+- **[maintainer] Public renames the 2026-11-09 audit asked about** (decided 2026-12-08: new names
+  ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a
   Promise); glide's `ms` (a time constant) beside tween's (a duration); `lag`'s `floor` beside the
   motions' `settle`; `SpanSpec.share` beside the `share` signal; `SpanSpec.priority` meaning two
@@ -168,14 +132,10 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[maintainer] A ticker has no single teardown** (filed 2026-11-15 from automated review).
-  `ticker()` (`src/engine/time/transport/ticker.ts`) gives a remover per `add`, `after` and `hold`, and `stop()` only
-  cancels the waiting frame: every mix's `onWake` subscription stays, so a mix waking restarts the
-  loop. A component that unmounts has to collect every remover itself. And `add` of a mix already
-  held shares the one registration, so either caller's remover takes it away from both. Wanted: an
-  idempotent `dispose()` that cancels the frame and drops every subscription, or a scoped owner
-  that collects removers, and a call on whether a second `add` counts. Either is a public addition,
-  so it ships in a minor.
+- **[agent] Give a ticker a single teardown** (decided 2026-12-08): add an idempotent
+  `Ticker.close()` to `src/engine/time/transport/ticker.ts` that unwakes every mix, clears its fns
+  and holds, and cancels the pending frame; later calls do nothing or throw. Count each `add`
+  separately, so one caller's remover leaves the other's. The site's ticker snippets show `close()`.
 
 - **[agent] A record's "unmet since the seek" mark (`metSeq`) is lost or kept wrongly in three
   places** (2026-11-24, read from the code, not reproduced): a record that comes back from a store
@@ -354,24 +314,15 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## gpu engine
 
-- **[maintainer] What should `gpuOf` return after its mix closes?** (2026-12-07,
-  `core.gpu.webgpu` D19, guided fix 61): the public test requires a fresh lookup to throw.
-  A side obtained before close remains readable and resolves to `null`. Confirm whether to
-  document the throw on lookup or keep the closed side available through `gpuOf`.
-
 - **[agent] A channel a new stock kind or a staggered shader patch writes is null while its
   kernel compiles.** A compiled kernel stands in for everything else (`src/gpu/stand-in.ts`), and a
   shader patch playing at one time for every subject folds from its `at`; a staggered one would need
   each subject's time worked out on the CPU, and `at` sees no `lag`.
 - **[agent] Lifting "it is parting from subjects"** needs the kernel told which subjects a voice
   faded out of, apart from `Answer.reach`.
-- **[maintainer] Every subject count compiles a kernel of its own, and none is let go**
-  (2026-11-23, read, not measured): `Kernels.choose` keys a kernel by the count, since each
-  output's offset in the kernel is its axes times the count, and a stand-in must have the same
-  count, so a host whose list grows a little each frame gets null channels until each new kernel
-  compiles, while `built` and `compiledOnes` keep every one until `close()`. Taking offsets from
-  `frame.y`, which already holds the count, would drop it from the key; or decide that a changing
-  count is not a case the engine serves, and evict kernels of other counts.
+- **[agent] Stop compiling a kernel per subject count** (decided 2026-12-08): the WGSL reads each
+  output's offset from the count in `frame.y`. Take the count out of `Kernels.choose`'s key and out
+  of the stand-in's same-count check, and test that a count growing each frame stays at one kernel.
 
 - **[agent] Unconfirmed gpu suspicions from the 2026-11-24 review pass** (read, not reproduced):
   a subject listed twice in `subjects()` is indexed by its first place in `Answers` and its last in
@@ -390,129 +341,55 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9): `boxLabelOf` writes "g · owner ·
   rate 2×" because weasel's `DataCluster` takes only a one-line `label`. Drawing the parameters and
   detail as rows under it needs a cluster-rows feature in weasel first.
-- **[maintainer] Scour questions on the playground and the engine, waiting on rulings** (raised
+- **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
-  - `apps.playground.blits.player` D21: blits can't loop a whole score (an owner throws on `loop`; a
-    transport has no loop). Should a transport get a loop, retiring `Player.lap`, or is a host seek plus a
-    rate write the accepted way, which dismisses this?
-  - `apps.playground.blits.presets.index` D5 and D8: the logo preset's rainbow switches on at any hover
-    weight under the default replace color rule, as the site's logo does, and its halo lacks the site's
-    60° hue turn, which would need averaged colors to fall off with distance. Fade by averaging, or
-    switch at once like the site?
-  - `apps.playground.blits.score` D26: Score and Timing draw from the saved composition, so a live
-    "announce now" from the Events panel never wins a name there. Redraw from live announcements, or is
-    a picture of the saved composition intended?
-  - `core.color.color` D4: a plain color's coverage can go negative under an easing that overshoots,
-    and the renderer reads a negative value as the blend tag. Hold coverage at or above 0 (overshoot
-    stops subtracting from the voices it folds with), or move the tag where coverage can't reach (the
-    pose shape `toHex`, `css`, hosts, and the GPU path decode changes)?
-  - `core` D1: `track<number[]>().velocity()` read before the first sample returns the number 0, since the
-    track learns its width from its first sample (`fling` always samples first, so only direct `track`
-    users see it). Document the scalar 0, add a `width` option so it answers a zero array, or throw?
-  - `core.history.seek.restored` D13: a seek or read back undoes drops but not `mix.place` calls made after
-    the moment, so a subject placed later keeps its index and position at a frame where it had none, and
-    an `around` voice reading that frame finds it. Rewind `place` too, or are indices host bookkeeping
-    that, like the values a host writes, a seek never rewinds?
-  - `core.history.unpage` D13 and `core.types.voice` D1: when the clock pauses at one mix time for several frames and they all page
-    out, a store keeping the documented `load` contract returns only the last, so seeking to the earlier
-    ones always throws. Widen `load` to return every record at that time (stores written to the old
-    wording fall short silently), add a load by frame number (new public API), or document that such
-    frames can't be sought once paged?
-  - `core.history.unpage` D15: with a history store, `marks()` keeps only the first and last mark of each
-    name or tag in memory, so it silently skips the ones between until `prepare` loads that time. Throw
-    `HistoryMiss` without `prepare` (as `seek` does), document that it lists what's loaded, or keep every
-    mark listable?
-  - `core.lanes.pull.pull` D7 and `core.types.mix` D15: an array channel with no declared width
-    (`last<[number, number]>()`) gets width 1 and `pull` throws, though the `Columns` type accepts it.
-    Infer the width from the first value, let `last()` take a width, or require `vec(n, last())` with a
-    clear error?
-  - `core.lanes.pull.pull` D16: the pull trail keeps the last two frames any pull ran in, not two readings
-    per subject, so pulling A, then only B, then A again loses A's velocity for a retarget from
-    `'current'`. Document the limit, or keep two readings per subject (a copy per subject on every pull;
-    the whole-column copy was chosen for speed)?
-  - `core.types.mix` D6: a probe's type promises a value on every channel, but a channel with no rest can
-    be absent. Add `| undefined` to rest-less channels in the read types (correct code today becomes a type
-    error), or document that hosts declare those fields optional in their pose type?
-  - `core.types.place` D10, D14, and D20: should the cue types reject what `play` already refuses at
-    runtime, with a clear error? That is an arc cue with no parts (D10), and a kind cue with both `length`
-    and `end` (D14) or with `end` and `freeze: 'after'` (D20). Each needs `ArcCue`/`KindCue` to become a
-    union, which breaks `extends ArcCue`/`KindCue` and building a cue field by field.
-  - `core.time.place` D16: a voice's `out` anchored to a follower that starts at the same voice's `coast`
-    is accepted on purpose (`CHANGELOG.md`, the cycle-check entry). With an offset, the coast vanishes
-    once the follower is placed, and the follower keeps the old time. Keep accepting it and document that
-    the follower keeps the time the coast last gave, or refuse it at cue (which also refuses the no-offset
-    case you accepted)?
-  - `core.types.voice` D4: on a nested span, one `priority` field sets both how firmly its own budget
-    holds and how firmly it holds against its parent's. Split it into two fields (a new public field:
-    what name?), or keep one?
-  - `site.src.explainers.Home` D17 and `site.src.live.loop` D5, D15: the home page steers the logo's hue
-    by seeking it to the home explainer's time every frame, a second clock the demo rules forbid. Keep the
-    coupling with a shared `transport()` the logo's sign is remade onto (pausing or scrubbing the explainer
-    still holds or scrubs the logo), or drop the steering so the logo's Tint voice runs on its own clock
-    (the explainer no longer moves the logo)?
-  - `rapier` D3: after a seek back, a replayed frame with no taped call reads the controls live and
-    overwrites the recording, so live input (a keyboard) steers the world off its recorded path. Keep
-    reading live input during replay (and say so in the README), or play the recorded samples until the
-    host makes a call? D13 and D18, branch-aware sample storage, lean on the answer.
-  - `site.src.live.examples.blend-modes` D7: the CPU white-balance path rounds to 8 bits before dividing,
-    so a channel can differ from WebGPU by one step. Add an engine API to lay a color over an unrounded
-    one, or accept one step as `toHex`'s precision?
+  - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
+    `priority` field sets both how firmly its own budget holds and how firmly it holds against its
+    parent's. Split it into two fields; the new public field needs a name.
+  - `site.src.live.examples.blend-modes` D7 (decided 2026-12-08: add it; name to choose): the CPU
+    white-balance path rounds to 8 bits before dividing, so a channel can differ from WebGPU by one
+    step. Add an engine function that lays a color over an unrounded one; it needs a name.
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 
-- **[maintainer] Where a dot is beyond its grid place** (a per-subject position expression, a
-  voice that moves the dot, or other). Decides whether `put` and author-written `within` signals
-  are offered.
-- **[maintainer] Recording level moves** as a composition field, so they save, share and undo.
-- **[maintainer] A booker with its own clock, and link drags on group headers** — wanted or not.
-- **[maintainer] The debug panel's hold ends at every playground rebuild**: an edit, or a seek
-  back or lap by replay (2026-11-21). The Player closes its mixes and makes new ones with the same
-  names; the panel's agent frees the hold as the held mix's `gone` arrives, and the panel shows it
-  free while the score plays on at the transport's rate. Which mix the panel picks after is an accident
-  of order: `pickOnly` picks whatever mix is alone on the page as the old ones close and the new
-  ones register. Decide whether the agent carries the pick and the hold, at its rate, to a mix
-  that replaces the held one under the same name. `apps/playground/test/panelHold.test.ts` pins
-  today's behavior.
+- **[agent] Let a dot move beyond its grid place** (decided 2026-12-08): an optional, capped
+  `place?: Expr` on `Composition`, checked in `load`. The Player writes `xy` and calls `moved()`
+  before each sync and seek, and the stage draws place plus `offset`.
+- **[agent] Record level moves** (decided 2026-12-08): an optional, capped `moves` field on `Level`,
+  and a record switch on the transport, one undo step per drag. The Player sets levels from the
+  moves before each sync.
+- **[agent] Build a booker with its own clock, and link drags on group headers** (decided
+  2026-12-08): `book.clock?: { rate }` with a "jump" button on the Events tab, and header lanes that
+  take the clips' Alt-drag and write the group's `anchor`. Remove both lines from the README's "Not
+  in this version".
+- **[agent] Keep the debug panel's hold across a playground rebuild** (decided 2026-12-08): on
+  `gone`, the panel agent remembers the held mix's name, rate, and hold, and adopts the first mix of
+  that name registered before the next frame. Flip `apps/playground/test/panelHold.test.ts`. Ships
+  in the panel's lockstep release.
 - **[waiting] Three unnamed mixes on the playground's debug panel come from weasel** (seen
   2026-11-21): their channels are `pose`, `alpha`, `path` and `data`, a weasel UI kit's, not the
   playground's. Weasel's own mixes need a name, or `close()`, to keep off a host's panel.
 
 ## Companions
 
-- **[maintainer] How should Rapier learn the active tape branch at a fork?** (2026-12-07,
-  `rapier.physics` D7, guided fix 55): two branches can begin with different drive changes at
-  the same host timestamp. Rapier can see the next redo stamp, but after playback crosses the
-  fork that stamp no longer identifies the branch just played. Should the tape expose the
-  active branch identity or notify companions when a branch is switched?
-- **[maintainer] Which physics steps should a seek replay after a capped frame?** (2026-12-07,
-  `rapier.physics` D12, guided fix 55): restoring from a snapshot can apply a single frame's
-  `maxDt` to a stretch that originally ran over several frames, skipping valid steps. Removing
-  the cap for all replay can also reinstate steps dropped during a real stall. Should the
-  engine retain the step ranges it actually executed so Rapier can reproduce both cases?
-
-- **[maintainer] Should a pending handle whose cue a branch cut read `done`?** And go back to
-  `pending` if `switchBranch` restores that branch. Scour defects fireworks D14 and D17 and rapier.frames D1 (`Authored.hold` drops a voice only once
-  it reads `done`, so a cut cue's voice stays tracked) wait on it:
-  with it, D17 needs no app change and D14 is one guard at `apps/fireworks/src/launch.ts:77`;
-  without it, the app routes every host call through one helper and still misses the panel's.
-  It changes `Handle.state`'s public meaning. Closes when ruled (`skulkr scour rule apps.fireworks D14 D17 …`).
-- **[maintainer] blits-quarks: does `drive`'s `carry: 'float'` earn its place?** The exact
-  default also matched magicsmoke byte for byte over 1,200 frames. magicsmoke links
-  `file:../blits/packages/quarks` until a quarks release carries it; its typecheck, suite and bench
-  have not run against the link.
-- **[maintainer] blits-tone: should a spring, glide or fling settle at a time it names**, so
-  `mix.trace` can bend them as it does fades instead of reading them on the grid?
-- **[maintainer] `apps/fireworks` has never been listened to.** One bang peaks at 0.88 of full
-  scale, so two at once may clip.
+- **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
+  `carry: 'float'` stays, but magicsmoke switches to the exact default, which matched it byte for
+  byte over 1,200 frames. Run magicsmoke's suite and bench against the link on the fleet.
+- **[agent] blits-tone: settle a spring, glide, or fling at a time it names** (decided 2026-12-08):
+  `shapeOf` in `trace-plan.ts` plans a law motion with no pending change as stretches, with the
+  closed form minus the line as their bend. Drop spring, glide, and fling from the tone README's
+  grid limit.
+- **[maintainer] `apps/fireworks` has never been listened to.** Its limiter landed in `95024087`;
+  listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
 - **[agent] blits-rapier: a kinematic goal's weight only switches it on or off**; crossfading
   goals needs a core channel that blends rest-less values. A seek's catch-up steps read a log the
   world keeps itself, which can go if blits ever replays recorded host input.
-- **[maintainer] The DevTools extension** is not on the Chrome Web Store. Its `start.js` builds the
-  registry and tape from its own bundled copies, so an engine changing either needs a rebuild or
-  `watch/2`.
+- **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
+  runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
+  the DevTools rebuild to the panel-lockstep release steps.
 
 ## Site and diagrams
 
@@ -528,26 +405,21 @@ built and what is deliberately not offered.
 - **[agent] The three.js guide listing's `stop()` leaves the field's mix open** (2026-12-07): the
   field listing's mix `f` isn't exported, so `stop()` closes only the meshes' mix.
 
-- **[maintainer] light-board still schedules from the frame loop** (2026-11-21; `site.src.live.examples.light-board` D21): "Run the show"
-  cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
-  next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices
-  (2026-11-23), so a panel seek back shows the right look; moving the cueing onto voices too is a
-  redesign.
-- **[maintainer] Two explainer files import from outside `site/src/explainers`** (2026-11-23):
-  `hues.ts` takes `logoHues` from `@brand/hues.js`, and `kit/Timeline.tsx` takes the track drawing
-  from `@pg/widgets/ScoreLanes/track`, though HANDOFF's Traps say explainer source may import only
-  from under `site/src/explainers`. Both predate that line, nothing in the repo enforces it, and the
-  site builds. Decide whether the rule still holds; if it does, one route is a lint rule
-  (`noRestrictedImports` scoped to the folder) and moving the two shared pieces under it.
-- **[maintainer] Should the built-on page's Libraries table list every consumer?** It names
-  klieg, magicsmoke, weasel and agnew; the README's status names nine. Which are public decides it.
+- **[agent] Let explainer source import `@brand/*` and `@pg/*`** (decided 2026-12-08):
+  `sourceFiles` resolves those two through the site tsconfig's paths and throws on any other
+  specifier that isn't a package. Widen `Source.astro`'s glob and GitHub links to match, and replace
+  HANDOFF's trap about explainer imports with that check.
+- **[agent] List every public consumer on the built-on page** (decided 2026-12-08): add blinken to
+  the Libraries table and an Apps table with wod in `site/src/pages/built-on.mdx`, and fix the
+  README's stale "v1.4.0" status.
 - **[maintainer] CI never runs `test:gpu`.** It needs real WebGPU, which GitHub's hosted runners
   don't have; it would take a self-hosted runner with a GPU. The other smoke tests run in
-  `smoke.yml`.
-- **[maintainer] Channel nodes shaped by their fold rule** (parked 2026-11-05). The outline is the
-  region the rule sweeps: `sum` leans, `mul` and `min` lower the top, `max` raises the bottom,
-  `last` narrows to a funnel. `node spikes/fold-shapes/shapes.mjs > shapes.svg` draws the sketch;
-  the inner lines need weasel to take `detail` beside a `Path` outline.
+  `smoke.yml`. The suite takes ~5 s on teitou, ~5 min per onto job with setup; waiting on the
+  maintainer's go to add it to `release.mjs`.
+- **[agent] Shape channel nodes by their fold rule** (decided 2026-12-08, unparked): one
+  `registerOutline` per fold rule (`blits:sum`, `mul`, `max`, `min`, `last`, `angle`), each with a
+  `path` and `detail` ported from `spikes/fold-shapes/shapes.mjs`, registered in the playground's
+  FlowDiagram. Then delete the spike.
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's
   label, `.clearable()` takes only a fixed placeholder, `DiagramView` never reports its first

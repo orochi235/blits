@@ -24,5 +24,7 @@ debug panel and shows readers code they shouldn't write.
 - **Name every mix** (`{ name }`), so the debug panel lists it.
 - **Motion is voices, not frame-loop math.** Looping, easing, fades, crossfades, and ordering are
   cues, weights, `loop`, and roles. The frame loop syncs, probes, and draws, and nothing more.
+- **Looping a whole score is a seek back to its start plus a `rate` write,** as `Player.lap`
+  does; that is playback control, not motion.
 - **Check it in the panel before calling it done.** Open the page with `?panel`. The demo's mixes
   should be listed, and the panel's pause and seek should move what's on screen.
