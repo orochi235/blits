@@ -135,6 +135,7 @@ export default demo((d) => {
 
   let far = start;
   const onLoad = () => {
+    if (load.disabled) return;
     m.announce('loaded');
     far = m.now;
     scrub.max = String(far);
@@ -159,7 +160,11 @@ export default demo((d) => {
     else badge.setAttribute('aria-hidden', 'true');
     badge.style.setProperty('--glow', String(pose.glow));
     // Read from the mix, so a seek to before the announcement offers it again.
-    load.disabled = shone.state !== 'pending';
+    load.disabled =
+      shone.state !== 'pending' ||
+      m
+        .marks(-Infinity, m.timestamp)
+        .some((mark) => mark.mark === undefined && mark.name === 'loaded');
     const r = intro.result;
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
@@ -187,10 +192,28 @@ export default demo((d) => {
     held = false;
     m.rebase();
   };
+  let pointer: number | undefined;
+  d.on(scrub, 'pointerdown', (event) => {
+    if (event.button === 0) pointer = event.pointerId;
+  });
+  const end = (event: PointerEvent) => {
+    if (pointer !== undefined && event.pointerId !== pointer) return;
+    if (pointer === undefined && event.type === 'pointerup') return;
+    pointer = undefined;
+    onRelease();
+  };
   d.on(scrub, 'input', onInput);
-  d.on(scrub, 'change', onRelease);
-  d.on(scrub, 'pointercancel', onRelease);
-  d.on(scrub, 'blur', onRelease);
+  d.on(scrub, 'change', () => {
+    if (pointer === undefined) onRelease();
+  });
+  d.on(window, 'pointerup', end);
+  d.on(window, 'pointercancel', end);
+  const blur = () => {
+    pointer = undefined;
+    onRelease();
+  };
+  d.on(window, 'blur', blur);
+  d.on(scrub, 'blur', blur);
 
   d.frame(
     m,

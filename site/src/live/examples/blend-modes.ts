@@ -41,6 +41,7 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
+import { redraws } from '../guides/redraw';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -90,6 +91,8 @@ const ORDERED = new Set<Mode>([
   'overlay',
   'softLight',
   'hardLight',
+  'colorDodge',
+  'lighterColor',
   'difference',
   'subtract',
   'vividLight',
@@ -262,9 +265,6 @@ export default gpuDemo((d, ready) => {
     let one: Mix<Cell, Tint> | undefined;
     let oneSweep: Handle | undefined;
 
-    // Pausing stops the transport; dragging moves each disc's own voice to that point in its sweep.
-    const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep, oneSweep]);
-
     let draw: () => void;
     let free = () => {};
     let picked: (mx: Mix<Cell, Tint>) => void;
@@ -335,6 +335,13 @@ export default gpuDemo((d, ready) => {
       };
     }
 
+    let seen = '';
+    const invalidate = () => {
+      seen = '';
+      redraw.request();
+    };
+    // Pausing stops the transport; dragging moves each disc's voice and requests a fresh paint.
+    const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep, oneSweep], invalidate);
     const picks = previewPicks(
       show,
       ({ name, mix: view, sweep }: { name: Mode; mix: Mix<Cell, Tint>; sweep: Handle }) => {
@@ -345,9 +352,17 @@ export default gpuDemo((d, ready) => {
         one = view;
         oneSweep = sweep;
         picked(view);
-        seen = '';
+        invalidate();
       },
     );
+    const redraw = redraws(show, () => {
+      picks.follow();
+      scrub.value = String(place());
+      const key = `${show.seq} ${chosen}`;
+      if (key === seen) return;
+      seen = key;
+      draw();
+    });
     const choose = (name: Mode) => {
       const at = place();
       if (one) show.drop(one);
@@ -361,9 +376,9 @@ export default gpuDemo((d, ready) => {
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
-    let seen = '';
     choose(chosen);
     d.stops(() => {
+      redraw.stop();
       picks.close();
       free();
       if (one) {
@@ -375,12 +390,7 @@ export default gpuDemo((d, ready) => {
       show,
       (now) => {
         show.sync(now);
-        picks.follow();
-        scrub.value = String(place());
-        const key = `${show.seq} ${chosen}`;
-        if (key === seen) return;
-        seen = key;
-        draw();
+        redraw.draw(now);
       },
       { settle: false },
     );

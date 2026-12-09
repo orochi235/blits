@@ -39,6 +39,7 @@ describe('the in-order guide', () => {
   it('offers Data loaded again after a scrub to before it', () => {
     vi.advanceTimersByTime(1000);
     const before = scrub().value;
+    vi.advanceTimersByTime(32);
     load().click();
     vi.advanceTimersByTime(500);
     expect(load().disabled).toBe(true);
@@ -112,4 +113,29 @@ it('removes the report and controls on stop so the guide can be restarted', () =
   stop = run(root);
   expect(root.querySelectorAll('article.in-order')).toHaveLength(1);
   expect(root.querySelectorAll('input[type=range]')).toHaveLength(1);
+});
+
+it('keeps Data loaded disabled through a queued paused redraw before the shine starts', () => {
+  vi.advanceTimersByTime(1000);
+  setHeld(root, true);
+  scrubTo(scrub().min);
+  load().click();
+  vi.advanceTimersByTime(34);
+  expect(load().disabled).toBe(true);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'in-order');
+  expect(
+    entry?.mix.marks(-Infinity, Infinity).filter((mark) => mark.name === 'loaded'),
+  ).toHaveLength(1);
+});
+
+it('releases a pointer scrub without a change event', () => {
+  vi.advanceTimersByTime(1000);
+  scrub().dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 2 }));
+  scrubTo(scrub().min);
+  expect(heading()).toBe('');
+  window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
+  vi.advanceTimersByTime(1000);
+  expect(heading()).toBe('Quarterly report');
 });

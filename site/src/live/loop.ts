@@ -1,3 +1,4 @@
+import type { Transport } from '@msb235/blits';
 import { fadeToRest, type Settles, type Settling, settles } from './settle';
 
 /** Sent to a live demo's root to pause it (`detail: true`) or resume it (`detail: false`). */
@@ -19,6 +20,12 @@ export function watchHeld(root: Element, fn: (held: boolean) => void): () => voi
   const hold = (e: Event) => fn((e as CustomEvent<boolean>).detail);
   root.addEventListener(HOLD, hold);
   return () => root.removeEventListener(HOLD, hold);
+}
+
+/** Whether playback still has a recorded call to reach. */
+export function hasFuture(clock: Pick<Transport, 'tape'>): boolean {
+  const tape = clock.tape;
+  return tape?.timestampAt(tape.undoDepth()) !== undefined;
 }
 
 /**
@@ -51,9 +58,10 @@ export interface LoopOptions {
   settle?: readonly Settles[] | (() => readonly Settles[]) | false;
   /**
    * False keeps frames coming while the clock and the mixes it settles are inert, for a demo whose
-   * frames do more than sync and draw, as one that cues from them does. Default true.
+   * frames do more than sync and draw, as one that cues from them does. A function checks whether
+   * the clock can sleep at this frame. Default true.
    */
-  sleep?: boolean;
+  sleep?: boolean | (() => boolean);
 }
 
 /**
@@ -109,7 +117,7 @@ export function loop(
     request();
   };
   const doze = (): boolean => {
-    if (!sleep) return false;
+    if (typeof sleep === 'function' ? !sleep() : !sleep) return false;
     const all = [...new Set<object>([m, ...mixes()])].filter(sleeps);
     if (all.length === 0 || !all.every((x) => x.inert)) return false;
     wakers = all.map((x) => x.onWake(wake));

@@ -148,3 +148,41 @@ it('settles a hovered card on blur while its hit area remains hovered', async ()
   await act(async () => window.dispatchEvent(new Event('blur')));
   expect(hover?.state).toBe('fading');
 });
+
+it('reaches a recorded breathing restart across a silent gap', async () => {
+  const m = entry().mix;
+  const button = host.querySelector('.switch') as HTMLButtonElement;
+  await advance(800);
+  await act(async () => button.click());
+  await advance(550);
+  expect(m.voices('breathe')).toHaveLength(0);
+  const gap = m.seq;
+  await advance(500);
+  // Record a later frame while the idle loop has no frames of its own.
+  await act(async () => m.sync(performance.now()));
+  await act(async () => button.click());
+  await advance(800);
+  expect(m.voices('breathe')).toHaveLength(1);
+  setHeld(host, true);
+  await act(async () => m.seek({ frame: gap }));
+  expect(button.textContent).toBe('Breathe');
+  setHeld(host, false);
+  await advance(1600);
+  expect(m.voices('breathe')).toHaveLength(1);
+  expect(button.textContent).toBe('Stop breathing');
+});
+
+it('preserves future card calls when focus leaves a rewound demo', async () => {
+  await advance(800);
+  const m = entry().mix;
+  const frame = m.seq;
+  await advance(150);
+  await act(async () => card().click());
+  await advance(150);
+  await act(async () => m.seek({ frame }));
+  const tape = m.tape;
+  const depth = tape?.depthAt(Infinity);
+  expect(depth).toBeGreaterThan(tape?.undoDepth() ?? 0);
+  await act(async () => window.dispatchEvent(new Event('blur')));
+  expect(tape?.depthAt(Infinity)).toBe(depth);
+});
