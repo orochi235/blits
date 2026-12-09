@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Fading a subject out of a spatially bounded voice removes it from the bound’s read index.
+
 - Projected subject fades stop contributing after the ramp ends, including jump-start easing.
 
 - Subject fades outside a voice’s fixed subject list leave other voices and their motion untouched.
