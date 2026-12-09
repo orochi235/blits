@@ -252,12 +252,13 @@ export function applied<I>(
   seg: Segment,
   change: Change,
   at: number,
+  remember = false,
 ): Segment {
   const landing = landingFor(this.n);
   depth++;
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
-    return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing);
+    return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing, remember);
   } finally {
     depth--;
   }
@@ -279,7 +280,7 @@ function appliedLatest<I>(
     const runs = motions.runs;
     const b = motions.base(s);
     const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
-    return released(motions, subject, change, at, runs[b + RunField.MS] as number, to, landing);
+    return released(motions, subject, change, at, runs[b + RunField.MS] as number, to, landing, true);
   } finally {
     depth--;
   }
@@ -294,6 +295,7 @@ function released<I>(
   ms: number,
   to: number[],
   landing: Landing,
+  remember: boolean,
 ): Segment {
   const n = motions.n;
   const xs = change.x ?? numbers(landing.x, 0, n);
@@ -303,10 +305,11 @@ function released<I>(
   // One read of the bounds for both, since a per-subject callback may answer anew each time.
   const box = motions.shape.bounds?.(xs, known);
   const aimed = motions.aim(xs, vs, to, known, put, box);
-  const length = subject === absent ? ms : (motions.shape.ms?.(known) ?? 0);
+  const length = change.releasedLength ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
   const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
+  if (remember && motions.shape.ms !== undefined) change.releasedLength ??= length;
   return seg;
 }
 
@@ -332,7 +335,7 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     // Released before it leaves the queue, so a callback that throws leaves it waiting.
     const seg = latest
       ? appliedLatest(this, subject, s, change, a)
-      : this.applied(subject, this.playing(s, a), change, a);
+      : this.applied(subject, this.playing(s, a), change, a, true);
     this.insert(s, seg);
     // A release callback may have put a different change ahead of this one.
     const index = list.indexOf(change);

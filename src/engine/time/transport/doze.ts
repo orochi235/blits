@@ -100,6 +100,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   if (list === null) return;
   mix.dozed = null;
   for (const d of list) {
+    d.change.wokeSeq = mix.transport.seq;
     const v = cuedById(mix, d.id);
     if (v === undefined || d.change.at === undefined) {
       d.change.dozing = false;
