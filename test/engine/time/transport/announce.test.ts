@@ -40,7 +40,7 @@ it('places an anchor on a pre-sync announcement in the first frame', () => {
   const m = mix<string, { x: number }>(kit({ x: sum() }));
   m.announce('go');
   m.cue({
-    with: 'go',
+    anchor: { start: { with: 'go' } },
     patch: patch(25, () => ({ x: 3 }), { writes: ['x'] }),
   });
   m.sync(100);

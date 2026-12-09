@@ -21,7 +21,7 @@ import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
 import { begin, reorigin } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
-import type { Controls, Voice } from '../voice/voice.js';
+import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
@@ -176,22 +176,22 @@ function ahead<I, O>(
       clock: { anchorNow, anchorElapsed, rate, ramp },
       start,
       earlier: o.earlier,
-      logged: o.log?.length ?? 0,
+      logged: o.log?.at(-1),
     };
   });
   try {
     // Anchors are placed on those clocks too, and a plain child placed behind them starts there:
     // on a clock standing still, an owner's time maps to the seek's moment and back to where it
     // was sought, so a later frame would place it again past it.
-    if (mix.anchored > 0) {
-      place(mix);
-      for (const o of back)
-        descendants(o, (v) => {
-          if (v.state === 'pending' && v.spec.anchor !== undefined && v.owner?.fitting === null)
-            visitOne(mix, v, now);
-        });
-    }
-    settle(mix, held, now);
+    if (mix.anchored > 0) place(mix);
+    const waiting = new Set(held ?? []);
+    for (const o of back)
+      descendants(o, (v) => {
+        if (v.owner?.fitting !== null && v.owner !== null) {
+          if (!waiting.has(v) && meets(mix, v, now)) waiting.add(v);
+        } else if (v.state === 'pending' && v.spec.anchor !== undefined) visitOne(mix, v, now);
+      });
+    settle(mix, waiting.size === 0 ? null : [...waiting], now);
   } finally {
     back.forEach((o, i) => {
       const { clock, start, earlier, logged } = kept[i] as (typeof kept)[number];
@@ -202,9 +202,11 @@ function ahead<I, O>(
       o.earlier = earlier;
       const log = o.log;
       if (log !== null)
-        for (let k = logged; k < log.length; k++) {
-          const c = log[k] as Controls;
+        for (let k = log.length - 1; k >= 0; k--) {
+          const c = log[k];
+          if (c === undefined || c === logged) break;
           c.start = start;
+          c.earlier = earlier;
           Object.assign(c, clock);
         }
     });

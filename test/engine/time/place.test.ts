@@ -146,6 +146,7 @@ it('reads a newly placed subject through a finder while the mix is paused', () =
   const slots = [m.place(a)];
   m.cue({
     patch: glowPatch(),
+    weight: () => 1,
     loop: true,
     within: {
       find(out) {

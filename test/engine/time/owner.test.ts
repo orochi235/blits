@@ -1128,3 +1128,30 @@ it('redates a waiting leaf fade when an inner owner takes its faster clock again
   expect(m.probe(a).y).toBeCloseTo(1);
   expect(m.probe(b).y).toBeCloseTo(1);
 });
+
+it('settles a fitted child when its reversing span seeks exactly to the child end', async () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 200 });
+  const child = m.cue({ patch: ramp, owner, loop: false });
+  m.sync(40);
+  owner.rate = -1;
+  owner.seek(100);
+  m.sync(40);
+  expect(child.state).toBe('done');
+  await expect(child.played).resolves.toBe(true);
+});
+
+it('keeps a reversing span’s controls when landing a child prunes its log', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 20, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.span({ duration: 200 });
+  m.cue({ patch: ramp, owner, loop: false });
+  m.sync(20);
+  owner.rate = -1;
+  owner.seek(210);
+  const span = m.cued.find((voice) => voice.id === owner.id);
+  if (span === undefined) throw new Error('missing span');
+  m.sync(100);
+  expect(span.log?.at(-1)?.rate).toBe(-1);
+});
