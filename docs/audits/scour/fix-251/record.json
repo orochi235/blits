@@ -1,0 +1,120 @@
+{
+ "run": 251,
+ "area": "core.lanes.pull.probes",
+ "commit": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+ "on": "main",
+ "ledgerCommit": "29a125b0401d21305b27b889df4b62ba1519685a",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:59:53.731Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/copyout.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/blank.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts",
+      "src/values/color/color.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/trail.ts",
+      "src/engine/lanes/pull/pull.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 80fa91fe30 (guided)",
+     "sha": "80fa91fe30"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour250-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "5d66fc25767420e644956643af6c941273d4fb91"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.461116666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 250,
+   "area": "core.lanes.pull.layout"
+  },
+  {
+   "run": 251,
+   "area": "core.lanes.pull.probes"
+  },
+  {
+   "run": 252,
+   "area": "core.lanes.keys"
+  }
+ ]
+}
