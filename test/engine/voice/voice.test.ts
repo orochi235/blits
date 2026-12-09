@@ -79,6 +79,7 @@ it('wraps a motion on an angle axis when the vector has no rest', () => {
       from: [350, 0],
       to: [10, 1],
       ms: 100,
+      ease: 'linear',
     }),
   });
   m.probe('a');
