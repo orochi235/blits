@@ -253,8 +253,9 @@ export interface Patch<I, O, S = void, H = unknown> {
    */
   velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
   /**
-   * Per-subject state, created on the first frame this patch sees a subject. `patch` requires it
-   * where `S` excludes undefined, as {@link PatchState} says.
+   * Per-subject state, created on the first frame this patch sees a subject. Hand-written patches
+   * must supply this initializer whenever `S` excludes undefined. The `patch()` factory checks
+   * that requirement through {@link PatchState}.
    */
   state?(subject: I): S;
   /**

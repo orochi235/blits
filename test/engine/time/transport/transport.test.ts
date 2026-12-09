@@ -801,19 +801,19 @@ describe('transport membership and frame boundaries', () => {
     expect(wakes).toBe(1);
   });
 
-  it('counts played time and freezes time at the host time of a replayed drop', () => {
+  it.each([0, 50])('counts played time from %s to a replayed drop', (from) => {
     const { t, runs } = stage({ ms: 1000, tape });
     t.sync(0);
     t.sync(100);
     t.drop(runs);
     t.sync(200);
-    t.seek(0);
+    t.seek(from);
     const played = runs.played;
     t.sync(400);
     expect(runs.now).toBe(100);
     expect(runs.time(350)).toBe(100);
-    expect(runs.when(100)).toBe(300);
-    expect(runs.played - played).toBe(100);
+    expect(runs.when(100)).toBe(300 - from);
+    expect(runs.played - played).toBe(100 - from);
   });
 
   it('restores a mix at its drop frame and replays that drop on the next advance', () => {
@@ -826,6 +826,7 @@ describe('transport membership and frame boundaries', () => {
     t.sync(200);
     t.seek({ frame });
     expect(t.marks(0, 1000).some((mark) => mark.name === 'present')).toBe(true);
+    expect(runs.seq).toBe(t.seq);
     t.sync(300);
     expect(() => runs.cue({ patch: type(100) })).toThrow(/dropped/);
   });

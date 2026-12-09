@@ -38,6 +38,7 @@ export function traceMix<I, O>(
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
   const firsts: NonNullable<typeof reading.traceRuns> = new Map();
+  let revision = mix.fieldRevision;
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
@@ -69,6 +70,12 @@ export function traceMix<I, O>(
     from,
     to,
     of: withRuns((subject, channel) => {
+      if (revision !== mix.fieldRevision) {
+        revision = mix.fieldRevision;
+        poses.clear();
+        plans.clear();
+        firsts.clear();
+      }
       const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);

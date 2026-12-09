@@ -409,6 +409,27 @@ export function kit<O>(channels: Kit<O>): Kit<O> {
 export function namesOf<O>(channels: Kit<O>): string[] {
   if (Object.getOwnPropertySymbols(channels).length > 0)
     throw new TypeError('blits: a kit cannot contain symbol channel names');
+  const seen = new Set(Reflect.ownKeys(channels));
+  for (let proto: object | null = Object.getPrototypeOf(channels); proto !== null; ) {
+    const parent: object | null = Object.getPrototypeOf(proto);
+    const ctor = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value;
+    // Object.prototype from a foreign realm likewise contributes no channels.
+    if (
+      parent === null &&
+      typeof ctor === 'function' &&
+      ctor.name === 'Object' &&
+      ctor.prototype === proto
+    )
+      break;
+    for (const key of Reflect.ownKeys(proto)) {
+      if (seen.has(key) || key === 'constructor') continue;
+      seen.add(key);
+      const descriptor = Object.getOwnPropertyDescriptor(proto, key);
+      if (typeof descriptor?.value !== 'function')
+        throw new TypeError(`blits: kit channel "${String(key)}" must be an own property`);
+    }
+    proto = parent;
+  }
   const names = Object.keys(channels as object);
   for (const name of names)
     if (name in Object.prototype)

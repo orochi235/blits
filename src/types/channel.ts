@@ -37,8 +37,9 @@ export interface Channel<V> {
   fold?(into: V, v: V, w: number): V;
   /**
    * A fresh copy of `v`. Optional. The mix makes one of `rest` for `fold` to write into. The mix
-   * copies arrays, typed arrays and plain objects itself; a channel whose `rest` is anything else,
-   * such as a class instance, and that has `fold`, needs this or `cue` refuses it.
+   * copies arrays, typed arrays and plain objects itself. Every pose uses any other rest object,
+   * such as a class instance, as-is. A channel that mutates such values in place needs `copy`.
+   * Without it, `cue` refuses a channel that has `fold`.
    */
   copy?(v: V): V;
 }

@@ -89,8 +89,15 @@ function stage() {
       captured.push(id);
     },
   };
-  const fire = (type: string, timeStamp: number, clientY: number, clientX = 0, pointerId = 1) => {
-    for (const fn of fns.get(type) ?? []) fn({ pointerId, clientX, clientY, timeStamp });
+  const fire = (
+    type: string,
+    timeStamp: number,
+    clientY: number,
+    clientX = 0,
+    pointerId = 1,
+    extra: Pick<PointerLike, 'button' | 'target' | 'currentTarget'> = {},
+  ) => {
+    for (const fn of fns.get(type) ?? []) fn({ pointerId, clientX, clientY, timeStamp, ...extra });
   };
   return { target, fire, captured, fns };
 }
@@ -309,7 +316,7 @@ function stub<V extends number | number[]>(value: V, bounds?: readonly [V, V]) {
     push: (_s: unknown, v: V) => {
       pushed.push(v);
     },
-    ...(bounds && { bounds: () => bounds }),
+    ...(bounds && { bounds: (): readonly [V, V] | undefined => bounds }),
   };
   return { motion, pushed };
 }
@@ -438,8 +445,8 @@ it('takes a new press after a target without capture missed the release', () => 
   fling(target, motion, page);
   fire('pointerdown', 0, 0);
   fire('pointermove', 10, 10);
-  fire('pointerdown', 20, 20, 0, 2);
-  fire('pointermove', 30, 25, 0, 2);
+  fire('pointerdown', 20, 20);
+  fire('pointermove', 30, 25);
   expect(motion.value).toBe(15);
   expect(pushed).toEqual([0, 0, 0]);
 });
@@ -546,4 +553,90 @@ it('preserves a sub-millisecond slope at epoch timestamps', () => {
   t.add(base, 0);
   t.add(base + 0.000244140625, 1);
   expect(t.velocity()).toBe(4_096_000);
+});
+
+it('refuses axes xy for a known three-component motion', () => {
+  const { target } = stage();
+  const triple = glide<typeof page, Pose, [number, number, number]>('p', { from: [0, 0, 0] });
+  // @ts-expect-error: axis xy takes a known width of two or a runtime-sized array.
+  fling(target, triple, page, { axis: 'xy' });
+  const pair = glide<typeof page, Pose, [number, number]>('p', { from: [0, 0] });
+  fling(target, pair, page, { axis: 'xy' })();
+});
+
+it('leaves the motion alone on a secondary-button press', () => {
+  const { motion, pushed } = stub<number>(20);
+  const { target, fire, captured } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 1, { button: 2 });
+  fire('pointermove', 10, 10);
+  expect(motion.value).toBe(20);
+  expect(captured).toEqual([]);
+  expect(pushed).toEqual([]);
+});
+
+it('keeps the active pointer on a target without capture when a second pointer presses', () => {
+  const { motion } = stub<number>(0);
+  const { target, fire } = stage();
+  delete target.setPointerCapture;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  fire('pointerdown', 10, 100, 0, 2);
+  fire('pointermove', 20, 200, 0, 2);
+  expect(motion.value).toBe(0);
+  fire('pointermove', 30, 15);
+  expect(motion.value).toBe(15);
+});
+
+it('keeps the held position when elastic bounds disappear without pointer travel', () => {
+  const { motion } = stub<number>(1060);
+  const { target, fire } = stage();
+  let edges: readonly [number, number] | undefined = [0, 1000];
+  motion.bounds = () => edges;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  edges = undefined;
+  fire('pointermove', 10, 0);
+  expect(motion.value).toBe(1060);
+  fire('pointerup', 20, 20);
+  expect(motion.value).toBe(1080);
+});
+
+it('resumes elastic limits after an outlying catch returns inside the bounds', () => {
+  const { motion } = stub<number>(1200, [0, 1000]);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, -210);
+  expect(motion.value).toBe(990);
+  fire('pointermove', 20, -20);
+  expect(motion.value).toBeGreaterThan(1000);
+  expect(motion.value).toBeLessThan(1120);
+});
+
+it('releases a stationary catch beyond a hard edge where it was held', () => {
+  const { motion, pushed } = stub<number>(120, [0, 100]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 0 });
+  fire('pointerdown', 0, 0);
+  fire('pointerup', 20, 0);
+  expect(motion.value).toBe(120);
+  expect(pushed).toEqual([0, 0]);
+});
+
+it('rejects a home target on a motion with no to method', () => {
+  const { motion } = stub<number>(20);
+  const { target, fns } = stage();
+  expect(() => fling(target, motion, page, { home: 0 })).toThrow(RangeError);
+  expect(fns.size).toBe(0);
+});
+
+it('ignores a descendant’s bubbling lost capture on a parent fling', () => {
+  const { motion } = stub<number>(0);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  fire('lostpointercapture', 10, 0, 0, 1, { target: stage().target, currentTarget: target });
+  fire('pointermove', 20, 20);
+  expect(motion.value).toBe(20);
 });
