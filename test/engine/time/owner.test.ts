@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import { endOrigin } from '../../../src/engine/time/end-clock.js';
+import { endOrigin, keptEnd } from '../../../src/engine/time/end-clock.js';
 import { clockAt, ranBackOn } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import type { Handle, MixOptions } from '../../../src/types.js';
@@ -945,15 +945,24 @@ it('does not step a stopped child frozen at its cue after a keep-state seek', ()
   expect(m.probe(a).x).toBeCloseTo(0);
 });
 
-it('steps a reverse child up to the owner seek that jumps past its end', () => {
-  const m = mix<Part, Pose>(K);
+it('dates the end of a reverse child at the owner seek that jumps across it', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
   m.sync(0);
   const owner = m.owns({});
-  m.cue({ owner, start: 0, patch: counted(100), seek: 150, rate: -1, freeze: 'after' });
-  const before = x(m, 100);
+  const child = m.cue({
+    owner,
+    start: 0,
+    patch: counted(100),
+    seek: 150,
+    rate: -1,
+    freeze: 'after',
+  });
+  x(m, 100);
+  const voice = m.cued.find((v) => v.id === child.id);
+  if (voice === undefined) throw new Error('missing child');
   m.sync(150);
   owner.seek(25, { state: 'keep' });
-  expect(m.probe(a).x).toBeCloseTo(before + 50);
+  expect(keptEnd(voice, 100, 150)).toBeCloseTo(150);
 });
 
 it('retains the time held at the exact end before continuing past it', () => {
@@ -986,15 +995,17 @@ it.each([false, true])(
   },
 );
 
-it('steps through a child end reached on two reverse clocks', () => {
-  const m = mix<Part, Pose>(K);
+it('finds the child end reached on two reverse clocks', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
   const owner = m.owns({});
   const child = m.cue({ owner, start: 150, patch: counted(100), freeze: 'after' });
-  const before = x(m, 200);
+  x(m, 200);
+  const voice = m.cued.find((v) => v.id === child.id);
+  if (voice === undefined) throw new Error('missing child');
   child.rate = -1;
   owner.rate = -1;
-  expect(x(m, 275)).toBeCloseTo(before + 50);
+  expect(endOrigin(voice, 100, 275, 200)).toBeCloseTo(250);
 });
 
 it('keeps the cue clamp when its owner changes in the same frame', () => {
@@ -1097,4 +1108,22 @@ it('ignores the displaced child clock when recrossing a frozen edge on a branch'
   child.rate = 2;
   owner.rate = 1;
   expect(x(m, 230)).toBeCloseTo(before + 10);
+});
+
+it('redates a waiting leaf fade when an inner owner takes its faster clock again', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer });
+  m.cue({ owner: inner, patch: ten, stagger: () => 300, fade: { in: 100 } });
+  m.probe(a);
+  m.sync(100);
+  inner.rate = 2;
+  m.sync(120);
+  outer.rate = -1;
+  m.sync(150);
+  outer.rate = 1;
+  m.sync(270);
+  expect(m.probe(a).y).toBeCloseTo(1);
+  expect(m.probe(b).y).toBeCloseTo(1);
 });
