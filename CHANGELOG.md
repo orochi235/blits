@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tape replay preserves grouped read phases, rebase holds, separate frames at the same timestamp, and saved stagger branches. Grouped calls refuse seeks.
+- Unsubscribing duplicate listeners preserves the order of the surviving registrations.
+
+- Arc marks track scheduled fades, reached boundaries, and reduced motion. Reversing arcs finish at their start, and arcs accept only their own parts.
+- Mark lookups follow voice turnarounds and nested span fits. Rewinding releases discarded score index entries.
+
 - The playground shows cyclic groups and their children on the score with ownership errors.
 
 - Playground edge edits reject display links that would lose a named mark or join.

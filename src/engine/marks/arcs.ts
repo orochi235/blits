@@ -2,7 +2,7 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { originOf } from '../time/origin.js';
-import { ownerReading } from '../time/owner.js';
+import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';
 import { schedule } from '../voice/due.js';
@@ -150,6 +150,15 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     if (arc === null || voice.state === 'done' || voice.state === 'pending') continue;
     const local = ownerReading(voice, now);
     if (!Number.isFinite(local)) continue;
+    if (local <= 0 && heading(voice, now) < 0) {
+      const reached = voice.reaches(0);
+      const at = Number.isFinite(reached)
+        ? Math.max(startOf(voice, true), Math.min(now, reached))
+        : now;
+      voice.play(true, at, mix.transport.seq, mix.transport.seekEffects);
+      retire(mix, voice, at);
+      continue;
+    }
     const hold = heldOf(voice);
     const end = arc.enter + hold + arc.exit;
     if (local >= end) {
@@ -174,11 +183,13 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   const arc = owner?.arc;
   if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
   const end = arcMark(mix, owner, startOf(owner), 'end') ?? Number.POSITIVE_INFINITY;
+  const cut = owner.out?.at ?? owner.outAt;
+  if (Number.isFinite(cut) && child.part > fadePart(owner, cut)) return Math.min(cut, end);
   const hold = heldOf(owner);
   const s = playingSegments(owner, hold)[child.part];
   if (s == null) return Math.min(owner.out?.at ?? Infinity, end);
   if (s[1] === arc.enter + hold + arc.exit) return end;
-  return Math.min(end, owner.timeAt(s[1] + arc.blend / 2));
+  return Math.min(end, owner.timeAt(s[1] + (mix.reducedNow ? 0 : arc.blend / 2)));
 }
 
 /**
@@ -187,7 +198,7 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
  */
 export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   const arc = voice.arc as Arc;
-  const end = voice.timeAt(arc.enter + heldOf(voice) + arc.exit);
+  const end = Math.max(startOf(voice, true), voice.timeAt(arc.enter + heldOf(voice) + arc.exit));
   if (!Number.isFinite(end) || end > at) {
     retire(mix, voice, at);
     return;
@@ -214,7 +225,8 @@ export function arcMark<I, O>(
   const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;
   const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
   if (mark === 'in') {
-    const entered = at(arc.enter);
+    const reached = at(arc.enter, true);
+    const entered = reached !== undefined && reached <= mix.now ? reached : at(arc.enter);
     if (entered === undefined) return undefined;
     const t = Math.max(entered, fullIn(mix, voice, start));
     const end = at(arcEnd(voice)) ?? Infinity;

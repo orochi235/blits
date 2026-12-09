@@ -503,7 +503,7 @@ export interface Mix<I, O, H = unknown> {
    * calls ahead, it starts a new branch, and what the mix does inside `fn` is part of it, made
    * again with it rather than recorded apart. On a seek back to before it, the driver takes back
    * what `fn` did, by {@link Mix.onSeek | `onSeek`}. A read ahead does not make it. Without a
-   * `history.tape` it only calls `fn`. Syncing this mix or its transport inside `fn` throws. With
+   * `history.tape` it only calls `fn`. Syncing or seeking this mix or its transport inside `fn` throws. With
    * a tape, a rate write inside `fn` sets the recorded pace, even while a host drive is active.
    * An `fn` that throws is kept all the same, with what it did
    * before it threw, and its error thrown to the host; made again, its error is thrown again on a

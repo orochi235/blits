@@ -298,3 +298,91 @@ it('moves an already visited exit when released after a backward handle seek', (
   expect(marksOf(m, 'exit').start).toBe(550);
   expect(at(m, 600)).toEqual([0, 0, 0.5]);
 });
+
+it('refuses an arc as an ordinary cue owner', () => {
+  const m = make();
+  const arc = m.arc({ active: { patch: part('b', 100) }, hold: 'open' });
+  // @ts-expect-error an arc's parts must be given through mix.arc
+  expect(() => m.cue({ patch: part('c', 100), owner: arc })).toThrow(/only the parts/);
+});
+
+it('omits an exit start as soon as a fade is scheduled during the hold', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const arc = m.arc({
+    active: { patch: part('b', 100) },
+    exit: { patch: part('c', 100), name: 'exit child' },
+  });
+  expect(marksOf(m, 'exit child').start).toBe(100);
+  arc.fade({ at: 50, over: 300 });
+  expect(marksOf(m, 'exit child').start).toBeUndefined();
+});
+
+it('omits inner marks after the effective blend boundary in reduced motion', () => {
+  const m = make({ reduce: true, history: { ms: 1000, tape } });
+  m.arc({
+    enter: { patch: part('a', 300), duration: 100, name: 'enter', marks: { inside: 115 } },
+    active: { patch: part('b', 300) },
+    blend: 40,
+  });
+  expect(marksOf(m, 'enter').inside).toBeUndefined();
+});
+
+it('clamps the end of an arc cued past its duration to its start', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  m.sync(500);
+  m.arc({ active: { patch: part('b', 100) }, name: 'skip', seek: 200 });
+  expect(marksOf(m, 'skip').end).toBe(500);
+  m.sync(510);
+  expect(marksOf(m, 'skip').end).toBe(500);
+});
+
+it('keeps an arc’s reached in mark when its clock pauses', () => {
+  const m = make();
+  const arc = m.arc({
+    name: 'pause',
+    enter: { patch: part('a', 100) },
+    active: { patch: part('b', 500) },
+  });
+  m.sync(150);
+  expect(marksOf(m, 'pause').in).toBe(100);
+  arc.rate = 0;
+  expect(marksOf(m, 'pause').in).toBe(100);
+});
+
+it('retires a reversing arc where it returns to its start', async () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const arc = m.arc({ name: 'back', active: { patch: part('b', 200) } });
+  m.sync(50);
+  arc.rate = -1;
+  m.sync(120);
+  expect(arc.state).toBe('done');
+  expect(marksOf(m, 'back').end).toBe(100);
+  await expect(arc.played).resolves.toBe(true);
+});
+
+it('does not list a child’s scheduled fade after its owner ends it', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const owner = m.owns({});
+  const h = m.cue({ patch: part('b', 500), owner, name: 'child' });
+  h.fade({ at: 400, over: 50 });
+  m.sync(100);
+  owner.fade({ over: 0 });
+  expect(marksOf(m, 'child').end).toBe(100);
+  expect(marksOf(m, 'child').out).toBe(100);
+});
+
+it('lists an inner mark a backward voice reaches after turning forward', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.cue({
+    patch: part('b', 100),
+    name: 'turn',
+    rate: -1,
+    seek: 80,
+    marks: { inside: 50 },
+  });
+  m.sync(40);
+  h.rate = 1;
+  expect(marksOf(m, 'turn').inside).toBe(50);
+  m.sync(60);
+  expect(marksOf(m, 'turn').inside).toBe(50);
+});
