@@ -37,6 +37,61 @@
    "at": "2026-12-07T05:29:38.613Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4301778,
+   "minutes": 2.4219,
+   "at": "2026-12-08T22:41:24.048Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41452579999999994,
+   "minutes": 2.30015,
+   "at": "2026-12-08T22:43:44.832Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5100938,
+   "minutes": 2.783516666666667,
+   "at": "2026-12-08T23:39:21.675Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6176398,
+   "minutes": 3.129083333333333,
+   "at": "2026-12-08T23:42:30.433Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4049938,
+   "minutes": 2.2171000000000003,
+   "at": "2026-12-09T02:06:03.840Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -53,15 +108,31 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/types/transport.ts",
+    "src/engine/history/paging.ts",
+    "src/types/mix.ts"
+   ]
   },
   {
    "id": "D2",
@@ -115,18 +186,29 @@
    "severity": "medium",
    "scenario": "A child span needs a required budget for fitting its own children but should yield as a weak child of an outer span. Setting priority to required makes Fitting use required for the inner budget and makes the outer fit claim required for that child too. Omitting the field gives the inner budget strong and the outer claim weak, leaving no way to specify the two independently.",
    "fix": [
-    "src/engine/time/spans.ts"
+    "src/engine/time/spans.ts",
+    "src/types/arc.ts"
    ],
    "size": "design",
    "cause": "child hint and span budget share one property",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -181,7 +263,8 @@
    "scenario": "Calling fade({ at: 'rest' }) or fade({ subject: player }) on the handle returned by owns or span type-checks under the documented handle contract. fadeVoice throws for both because an owner may only take a whole-owner fade.",
    "fix": [
     "src/types/mix.ts",
-    "src/types/arc.ts"
+    "src/types/arc.ts",
+    "src/engine/voice/handle.ts"
    ],
    "size": "design",
    "cause": "one fade signature serves voices and owners with different capabilities",
@@ -190,13 +273,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6,
+     8
     ]
    }
   },
@@ -299,18 +386,20 @@
    "fix": [
     "src/engine/voice/fade.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "optional never permits explicit undefined while dispatch checks property presence",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    }
   },
@@ -447,11 +536,13 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     8
     ]
    }
   },
@@ -473,7 +564,348 @@
      3
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "The owner handle type accepts an ordinary voice handle",
+   "where": "src/types/voice.ts:461 (OwnerHandle)",
+   "severity": "medium",
+   "scenario": "Cue a regular voice and pass the returned handle as `owner` in a second cue. The two handle interfaces differ only in a narrower method parameter, so TypeScript's bivariant method checking accepts the ordinary handle as an `OwnerHandle`. The second cue throws in `ownerOf`. Meanwhile, the actual owner returned by a child's `owner` getter is typed as a generic handle and appears to permit a subject fade, which also throws.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/marks/arc-cue.ts",
+    "src/engine/marks/arcs.ts"
+   ],
+   "size": "design",
+   "cause": "structural owner type lacks a discriminator",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Fade options allow a deadline on a timed fade and silently ignore it",
+   "where": "src/types/voice.ts:497 (VoiceFade.deadline)",
+   "severity": "low",
+   "scenario": "Change a fading voice from `fade({ at: 'rest', over: 500, deadline: 200 })` to a scheduled start by changing only `at` to a mix timestamp. The call still typechecks but `fadeVoice` forwards only `at` and `over` to `fadeAt`, so the deadline disappears. The options type should require `at: 'rest'` when a deadline is present.",
+   "size": "design",
+   "cause": "deadline is independent of the fade mode",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "The documented remainder gives the wrong position for a backward loop",
+   "where": "src/types/voice.ts:558 (Handle.elapsed)",
+   "severity": "low",
+   "scenario": "Cue a repeating 100 ms patch at rate -1 and sync 25 ms after it starts. The documented `elapsed % span` recipe, using the 100 ms pass length, gives -25 ms. The patch's phase is 0.75, so a playhead using the recipe points outside the pass instead of at 75 ms.",
+   "size": "line",
+   "cause": "JavaScript remainder preserves the sign of negative elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A second fade replaces a scheduled fade before it starts",
+   "where": "src/types/voice.ts:582 (Handle.fade)",
+   "severity": "medium",
+   "scenario": "At mix time 100 call `fade({ at: 600, over: 100 })` and then `fade({ at: 900, over: 100 })` before 600. The handle contract says the second whole-voice fade leaves the existing fade in place. The voice is still live, so `fadeAt` assigns 900 over its prior `outAt`. The voice still contributes at 700 when the first fade should have removed it.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "the existing-fade guard checks state only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A voice descriptor does not make an owned voice eligible for paging",
+   "where": "src/types/voice.ts:95 (VoiceSpec.as)",
+   "severity": "medium",
+   "scenario": "Give a finite child under `mix.owns` an `as` descriptor and configure a store and reviver. Let the owner and child finish and advance beyond the in-memory window. The descriptor docs promise that the store can page the departed voice out, but `pageable` rejects any voice with an owner. Blended voices have the same restriction.",
+   "size": "line",
+   "cause": "descriptor documentation omits paging eligibility restrictions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/types/mix.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A pending handle can report NaN for its starting position after a mix seek",
+   "where": "src/types/voice.ts:557 (Handle.elapsed)",
+   "severity": "low",
+   "scenario": "Cue a voice with `seek: 25` on a recorded mix, then seek the mix back before that cue. The retained handle reports `state: 'pending'` but its `elapsed` is NaN instead of the documented pending starting position, 25. `park` restores the original controls, but the getter reads through the write guard `#cued`, which filters parked voices out.",
+   "size": "line",
+   "cause": "the elapsed documentation omits the parked state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The documented store key makes the two transport clock records from one rebase overwrite each other",
+   "where": "src/types/history.ts:47 (HistoryStore.page)",
+   "severity": "medium",
+   "scenario": "Rebase a transport with a tape and store, then sync and play beyond the memory window. Pace.hold logs the start of the hold and the resumed clock with the same sequence. When the two clocks page out, both records have the same mix, stream, voice, subject, sequence and mix time. The documented per-key-and-sequence deduplication, also used by test/store.ts, overwrites the first clock. Pace.unshed needs both host-time anchors to reconstruct the held interval and its running clock.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "test/store.ts"
+   ],
+   "size": "design",
+   "cause": "the paging identity lacks a discriminator for same-frame clocks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A child's rate ramp runs on its owner's time instead of mix time, contrary to the documented contract",
+   "where": "src/types/voice.ts:564 (Handle.ramp)",
+   "severity": "medium",
+   "scenario": "For a live child under an owner playing at rate 2, call child.ramp(2, 100). The handle anchors the ramp in owner time and passes 100 directly to retime. The child reaches rate 2 after 50 mix ms, although the contract says the ramp lasts 100 mix ms.",
+   "size": "line",
+   "cause": "ramp duration documentation ignores the parent clock",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A remapped function voice reports nonzero velocity while its pose is clamped at the remap edge",
+   "where": "src/types/voice.ts:162 (VoiceSpec.remap)",
+   "severity": "medium",
+   "scenario": "Remap a 100 ms function patch with a constant nonzero velocity to window [0, 200]. At voice time 150 the patch is sampled at phase 1 and its pose is stationary, as it was at 140. Handle.read still scales the patch's nonzero edge velocity by the remap slope, and a replacement spring inherits that velocity from a stationary pose.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "velocity differentiates the remap before the source-phase clamp",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A handle parked by a mix seek can still retarget the same patch on the new branch",
+   "where": "src/types/voice.ts:608 (Handle.to)",
+   "severity": "medium",
+   "scenario": "Cue a spring and keep its handle, seek back to before that cue, and cue the same spring object on the new branch. Calling to on the old handle reaches the patch now played by the new cue. Writes to a parked handle should be ignored. The same guard is missing from push and set.",
+   "fix": [
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "line",
+   "cause": "motion writes bypass the parked-handle guard",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "landed can report true before a known staggered subject has started moving",
+   "where": "src/types/voice.ts:632 (Handle.landed)",
+   "severity": "medium",
+   "scenario": "Cue a spring from 0 to 1 for a named subject with a 200 ms stagger, using lanes: false. Sync and probe the subject at 0. Its record is early, and it has no motion run yet. Landed skips the early record and finds no moving runs, returning true. The same subject starts moving when probed after its delay.",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "function",
+   "cause": "the landed check skips known subjects waiting out stagger",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A current-frame motion read can initialize a subject's state before the first probe",
+   "where": "src/types/voice.ts:621 (Handle.read)",
+   "severity": "low",
+   "scenario": "Just after cueing a spring at the current time with no stagger, call handle.read(subject) before probing that subject. The contract requires the subject to have been met and started. The unframed path instead allocates a motion slot and returns the initial value and velocity at time 0, running the patch's subject initialization early.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "an initial-velocity fallback for handoffs also runs on public reads",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The span order documentation leaves out that ranks reorder children before they start",
+   "where": "src/types/voice.ts:421 (SpanSpec.order)",
+   "severity": "low",
+   "scenario": "Cue A with rank 10 and then B with rank 0 under a future-starting span using the default queue. Both are still pending. The order field says the children are laid out in cue order, but lineUp puts B before A by rank. Cue order is the tie-breaker for pending children, as SpanHints.rank documents.",
+   "size": "line",
+   "cause": "order documentation omits the pending rank sort",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 835
+ "lines": 835,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 68,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "08800556b1540232d5f0727b853540c152579f35",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "08800556b1540232d5f0727b853540c152579f35",
+   "to": "08800556b1540232d5f0727b853540c152579f35",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "08800556b1540232d5f0727b853540c152579f35",
+   "to": "08800556b1540232d5f0727b853540c152579f35",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "08800556b1540232d5f0727b853540c152579f35",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
