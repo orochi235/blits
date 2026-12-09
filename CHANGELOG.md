@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retargeting an ink spring during a coverage overshoot preserves position and velocity.
+
 - An ink spring with two transparent ends keeps the color introduced by a coverage kick.
 
 - Folding directly into a four-component ink value preserves its chroma and coverage.

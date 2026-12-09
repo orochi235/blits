@@ -31,7 +31,8 @@ function chroma(A: number, B: number, v: ArrayLike<number>, k: number, s: number
  * Two premultiplied colors, `n` numbers each read from `x` at `i` and `y` at `j`, into `out` as
  * `[L, C, h, w]` each, `y`'s hue the short way round from `x`'s. Four numbers are OKLab's
  * `[w·L, w·a, w·b, w]`; five are ink's `[w·L, w·a, w·b, w·C, w]`, whose chroma is their own. A
- * color with no coverage has none of its own to keep, so it takes the other end's.
+ * color with no coverage takes the other end's. A motion can start with negative coverage after
+ * an overshoot, where its signed coverage still carries its premultiplied color.
  */
 export function lchPair(
   x: ArrayLike<number>,
@@ -41,23 +42,26 @@ export function lchPair(
   out: Float64Array,
   xn = 4,
   yn = 4,
+  motion = false,
 ): void {
   const xw = x[i + xn - 1] ?? 0;
   const yw = y[j + yn - 1] ?? 0;
-  const ys = yw > 0 ? 1 / yw : 0;
+  const ownsX = motion ? xw !== 0 : xw > 0;
+  const ownsY = motion ? yw !== 0 : yw > 0;
+  const ys = ownsY ? 1 / yw : 0;
   const yL = (y[j] ?? 0) * ys;
   const yA = (y[j + 1] ?? 0) * ys;
   const yB = (y[j + 2] ?? 0) * ys;
-  const xs = xw > 0 ? 1 / xw : 0;
-  const xL = xw > 0 ? (x[i] ?? 0) * xs : yL;
-  const xA = xw > 0 ? (x[i + 1] ?? 0) * xs : yA;
-  const xB = xw > 0 ? (x[i + 2] ?? 0) * xs : yB;
+  const xs = ownsX ? 1 / xw : 0;
+  const xL = ownsX ? (x[i] ?? 0) * xs : yL;
+  const xA = ownsX ? (x[i + 1] ?? 0) * xs : yA;
+  const xB = ownsX ? (x[i + 2] ?? 0) * xs : yB;
   const yc = chroma(yA, yB, y, j + 3, ys, yn);
-  const xc = xw > 0 ? chroma(xA, xB, x, i + 3, xs, xn) : yc;
-  const toL = yw > 0 ? yL : xL;
-  const toA = yw > 0 ? yA : xA;
-  const toB = yw > 0 ? yB : xB;
-  const toC = yw > 0 ? yc : xc;
+  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, xn) : yc;
+  const toL = ownsY ? yL : xL;
+  const toA = ownsY ? yA : xA;
+  const toB = ownsY ? yB : xB;
+  const toC = ownsY ? yc : xc;
   shortWay(Math.atan2(xB, xA), xc, Math.atan2(toB, toA), toC);
   out[0] = xL;
   out[1] = xc;
@@ -111,7 +115,7 @@ function startRates(
       pair[6] = pair[2] as number;
     }
   }
-  if (!(w > 0)) return;
+  if (w === 0) return;
   const a = (x0[x + 1] as number) / w;
   const b = (x0[x + 2] as number) / w;
   const da = ((v0[v + 1] as number) - dw * a) / w;
@@ -166,7 +170,7 @@ export function closedLch(
   };
   const { pair: p, rates, rest, xs, vs } = scratch[level];
   try {
-    lchPair(x0, x, to, g, p);
+    lchPair(x0, x, to, g, p, 4, 4, law[0] !== EASED);
     if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v);
     let goal: Float64Array = p;
     let o = 4;

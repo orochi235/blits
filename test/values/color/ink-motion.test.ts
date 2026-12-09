@@ -266,6 +266,34 @@ describe('a spring on ink()', () => {
     }
   });
 
+  it('keeps the signed position and velocity when retargeted during an overshoot', () => {
+    const m = made(ink(), false);
+    const s = spring<Part, Pose, number[]>('tint', {
+      from: RED,
+      to: [0, 0, 0, 0],
+      stiffness: 100,
+      damping: 2,
+      settle: 0,
+    });
+    const a = { id: 'a' };
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    m.sync(230);
+    m.probe(a);
+    const before = s.read(a) as { value: number[]; velocity: number[] };
+    expect(before.value[3]).toBeLessThan(0);
+    s.to(a, BLUE, 230);
+    m.sync(230.0001);
+    m.probe(a);
+    const after = s.read(a, 230) as { value: number[]; velocity: number[] };
+    for (let i = 0; i < 4; i++) {
+      expect(after.value[i]).toBeCloseTo(before.value[i] as number, 8);
+      expect(after.velocity[i]).toBeCloseTo(before.velocity[i] as number, 8);
+    }
+    m.close();
+  });
+
   it('carries position and velocity through a retarget mid-flight', () => {
     const s = spring<Part, Pose, number[]>('tint', { from: RED, to: CYAN, settle: 0 });
     const m = made(ink(), false);
