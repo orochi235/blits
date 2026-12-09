@@ -400,15 +400,15 @@ function byFrame<I>(
 
 /** Removes versions made obsolete by changes older than the last readable frame. */
 export function pruneVersions(prior: Segment['prior'], reach: number): Segment['prior'] {
+  let previous: Segment['prior'];
   for (let link = prior; link !== undefined; link = link.segment.prior) {
-    const obsolete = link.by.made ?? Number.NEGATIVE_INFINITY;
-    if (!(obsolete < reach)) continue;
-    if (link === prior) return undefined;
-    // Only versions older than this boundary are shared, and none can be read back.
-    let last = prior as NonNullable<Segment['prior']>;
-    while (last.segment.prior !== link) last = last.segment.prior as NonNullable<Segment['prior']>;
-    delete last.segment.prior;
-    break;
+    const made = link.by.made;
+    if (made === undefined || Number.isNaN(made) || made < reach) {
+      if (previous === undefined) return undefined;
+      delete previous.segment.prior;
+      break;
+    }
+    previous = link;
   }
   return prior;
 }

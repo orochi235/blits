@@ -1061,3 +1061,58 @@ it('reflects through more than 256 crossings without stopping early', () => {
   expect(Math.abs(sample?.velocity as number)).toBeCloseTo(1000 * Math.exp(-600 / 325));
   expect(p.read(a, 10000)?.value).toBeCloseTo(0.5);
 });
+
+it('holds an unprobed subject’s retarget until a sleeping mix wakes', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1000);
+  m.probe(a);
+  expect(m.inert).toBe(true);
+  p.to(b, 10);
+  expect(m.probe(b).x).toBe(0);
+  m.sync(2000);
+  expect(m.probe(b).x).toBe(0);
+  m.sync(2050);
+  expect(m.probe(b).x).toBeCloseTo(5);
+});
+
+it('notifies a wake listener after an explicit motion write was queued', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1000);
+  m.probe(a);
+  expect(m.inert).toBe(true);
+  let observed: number | number[] | undefined;
+  m.onWake(() => {
+    observed = p.read(a, 1000)?.value;
+  });
+  p.set(a, 20, 1000);
+  expect(observed).toBe(20);
+});
+
+it('projects sleeping sets in call order when waking gives them the same time', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1000);
+  m.probe(a);
+  expect(m.inert).toBe(true);
+  p.set(a, 10);
+  h.seek(500);
+  p.set(a, 20);
+  expect(m.project(2000).probe(a).x).toBe(20);
+  m.sync(2000);
+  expect(m.probe(a).x).toBe(20);
+});
