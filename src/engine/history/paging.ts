@@ -4,6 +4,20 @@ import type { Announced } from '../time/transport/announce.js';
 import type { Transport } from '../time/transport/transport.js';
 import { endMarks } from './paged-marks.js';
 
+export {
+  GONE,
+  isObjectSubject,
+  type Key,
+  Keys,
+  lifeData,
+  objectPage,
+  PagedLives,
+  pagedLives,
+  pageOrder,
+} from './page-records.js';
+
+import type { Key } from './page-records.js';
+
 /**
  * A `seek` or `project` reached past memory into records `prepare` had not loaded. Thrown before
  * anything moves, so a restore is never partial: `await prepare(at)` and ask again.
@@ -17,9 +31,12 @@ export class HistoryMiss extends Error {
     readonly stream: string,
     /** The mix time asked for. */
     readonly at: number,
+    readonly seq?: number,
   ) {
     super(
-      `blits: ${at} reaches past memory into ${stream} records of ${mix === '' ? 'the mix' : mix} that were not loaded; await prepare(${at}) first`,
+      seq !== undefined
+        ? `blits: frame ${seq} reaches past memory into ${stream} records; await prepare({ frame: ${seq} }) first`
+        : `blits: ${at} reaches past memory into ${stream} records of ${mix === '' ? 'the mix' : mix} that were not loaded; await prepare(${at}) first`,
     );
     this.name = 'HistoryMiss';
   }
@@ -37,78 +54,19 @@ export class Pager {
   /** The latest numbered frame paged, including one at the time memory still reaches. */
   frame: { at: number; seq: number } | null = null;
   /** Collects writes that an asynchronous store snapshot might miss. */
-  readonly pending = new Set<Paged[]>();
+  readonly pending = new Set<{
+    records: Paged[];
+    through: number;
+    t: number;
+    seq?: number;
+    canceled: boolean;
+  }>();
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
+  markGap: { from: number; to: number; time: number } | null = null;
 
   constructor(readonly store: HistoryStore) {}
-}
-
-interface OrderedPage {
-  order: number;
-  value: unknown;
-}
-
-function isOrdered(data: unknown): data is OrderedPage {
-  return typeof data === 'object' && data !== null && 'order' in data && 'value' in data;
-}
-
-export function pageOrder(r: Paged): number {
-  return isOrdered(r.data) ? r.data.order : 0;
-}
-
-export function lifeData(r: Paged): Paged {
-  return isOrdered(r.data) ? { ...r, data: r.data.value } : r;
-}
-
-/** A subject's key in history records; undefined for the unit subject. */
-export type Key = string | number | undefined;
-
-/** An object subject whose key survives its collection. */
-export const GONE = Symbol('collected history subject');
-
-/**
- * Object subjects by key, for a mix with a store, held weakly: a subject the host has let go of
- * can never be probed again, so nothing it kept is put back.
- */
-export class Keys {
-  private readonly refs = new Map<string | number, WeakRef<object>>();
-  private readonly collected = new Set<string | number>();
-  private readonly gone = new FinalizationRegistry<string | number>((key) => {
-    const ref = this.refs.get(key);
-    if (ref !== undefined && ref.deref() === undefined) {
-      this.refs.delete(key);
-      this.collected.add(key);
-    }
-  });
-
-  constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
-
-  /** The key a subject is paged under; throws for an object subject without `keyOf`. */
-  key(subject: unknown): Key {
-    if (subject === undefined || typeof subject === 'string' || typeof subject === 'number')
-      return subject;
-    const of = this.of;
-    if (of === undefined || typeof subject !== 'object' || subject === null)
-      throw new Error(
-        'blits: a mix whose history has a store pages its subjects by key; give it keyOf for subjects that are not strings or numbers',
-      );
-    const key = of(subject as never);
-    if (this.refs.get(key)?.deref() !== subject) {
-      this.collected.delete(key);
-      this.refs.set(key, new WeakRef(subject));
-      this.gone.register(subject, key);
-    }
-    return key;
-  }
-
-  /** The subject a key stands for: an object the mix met under it, else the key itself. */
-  subject(key: Key): unknown {
-    if (key === undefined) return undefined;
-    const ref = this.refs.get(key);
-    return ref === undefined ? (this.collected.has(key) ? GONE : key) : (ref.deref() ?? GONE);
-  }
 }
 
 /**
@@ -124,6 +82,7 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   data: (e: E) => unknown,
   reach: number,
   order?: number,
+  collect?: (r: Paged) => void,
 ): void {
   const pager = mix.transport.pager;
   if (pager === null || out.length === 0) return;
@@ -135,19 +94,25 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     while (end < out.length && (out[end] as E).seq === seq) end++;
     const e = out[end - 1] as E;
     const payload = pageValue(stream, out, from, end, data);
+    const objectSubject = mix.keys?.weak(subject) === true;
     const r: Paged = {
       mix: name,
       stream,
       at: e.at,
       seq,
-      data: order === undefined ? payload : { order, value: payload },
+      data: objectSubject
+        ? { order: order ?? 0, value: payload, objectSubject: true }
+        : order === undefined
+          ? payload
+          : { order, value: payload },
     };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;
     records.push(r);
     from = end;
   }
-  page(mix.transport, records, reach);
+  if (collect === undefined) page(mix.transport, records, reach);
+  else for (const r of records) collect(r);
 }
 
 /** A store keeps one record per frame key. Pack the entries that convey separate events together. */
@@ -182,7 +147,7 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
     else for (const r of records) loaded.records.push(r);
   }
   for (const r of records) {
-    for (const pending of pager.pending) pending.push(r);
+    for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
       pager.frame = { at: r.at, seq: r.seq };
   }
@@ -209,7 +174,8 @@ export function pageTransport(transport: Transport): void {
   const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
-  if (transport.announced.some((a) => !isPaged(a) && timeOf(a) < reach)) {
+  let gap = pager.markGap;
+  if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
     kept = [];
@@ -234,35 +200,75 @@ export function pageTransport(transport: Transport): void {
       if (ends.has(a)) {
         marked.push(saved);
         kept.push(saved);
+      } else {
+        gap =
+          gap === null
+            ? { from: a.at, to: a.at, time: t }
+            : {
+                from: Math.min(gap.from, a.at),
+                to: Math.max(gap.to, a.at),
+                time: Math.min(gap.time, t),
+              };
       }
     }
   }
   const paces = pace?.outgoing(reach) ?? [];
-  for (const c of paces)
-    records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
+  const byFrame = new Map<number, typeof paces>();
+  for (const c of paces) {
+    const group = byFrame.get(c.seq);
+    if (group === undefined) byFrame.set(c.seq, [c]);
+    else group.push(c);
+  }
+  for (const [seq, clocks] of byFrame) {
+    const first = clocks[0];
+    if (first !== undefined)
+      records.push({ mix: '', stream: 'pace', at: first.anchorElapsed, seq, data: clocks });
+  }
   if (records.length === 0) return;
   page(transport, records, reach);
   if (frames.length > 0) transport.frames.shed(reach);
-  if (paces.length > 0) pace?.shed(reach);
+  if (paces.length > 0) pace?.shed(reach, paces.length);
   if (kept !== undefined) {
+    pager.markGap = gap;
     transport.announced = kept;
     for (const a of marked) pager.marks.add(a);
   }
 }
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
-export async function prepare(transport: Transport, t: number): Promise<void> {
+export async function prepare(
+  transport: Transport,
+  to: number | { readonly frame: number },
+): Promise<void> {
+  const seq = typeof to === 'number' ? undefined : to.frame;
+  if (typeof to !== 'number' && (!Number.isInteger(to.frame) || to.frame < 1))
+    throw new RangeError(`blits: a frame is a number \`seq\` read, not ${to.frame}`);
+  const frame = seq === undefined ? undefined : transport.frames.numbered(seq);
+  const t = typeof to === 'number' ? to : (frame?.at ?? Number.NEGATIVE_INFINITY);
   if (Number.isNaN(t)) throw new RangeError('blits: prepare takes a mix time, not NaN');
   const pager = transport.pager;
   if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
     return;
-  const pending: Paged[] = [];
+  const pending = {
+    records: [] as Paged[],
+    through: Number.POSITIVE_INFINITY,
+    t,
+    seq,
+    canceled: false,
+  };
   pager.pending.add(pending);
   try {
     const records = await pager.store.load(t);
-    if (!pager.pending.has(pending)) return;
+    if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
     if (pager.loaded !== null && pager.loaded.t <= t) return;
-    pager.loaded = { t, now: transport.now, records: merged(records, pending) };
+    pager.loaded = {
+      t,
+      now: transport.now,
+      records: merged(
+        records.filter((r) => r.seq <= pending.through),
+        pending.records,
+      ),
+    };
   } finally {
     pager.pending.delete(pending);
   }

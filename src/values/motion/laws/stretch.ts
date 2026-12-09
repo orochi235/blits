@@ -49,6 +49,8 @@ export interface Change {
    * would a change ahead, and only once timed is it committed, in time order with the rest.
    */
   dozing?: boolean;
+  wokeSeq?: number;
+  releasedLength?: number;
 }
 
 /** A record of a motion patch's history leaving memory, at a mix time and frame. */

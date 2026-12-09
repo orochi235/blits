@@ -1,0 +1,246 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { HistoryMiss, Keys } from '../../../src/engine/history/paging.js';
+import { cover } from '../../../src/engine/history/unpage.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import type { Paged } from '../../../src/types.js';
+import { tween } from '../../../src/values/motion/motion.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+
+it('prepares the first of several paged frames at the same paused time', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const rows = await disk.load(t);
+      const latest = rows.filter((r) => r.stream === 'frame' && r.at < t).at(-1);
+      return rows.filter((r) => r === latest || r.at >= t);
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const frame = m.seq;
+  m.sync(120);
+  m.rate = 1;
+  m.sync(350);
+  expect(() => m.project({ frame })).toThrow(HistoryMiss);
+  try {
+    m.project({ frame });
+  } catch (err) {
+    expect(err).toMatchObject({ seq: frame });
+  }
+  await m.prepare({ frame });
+  expect(m.project({ frame }).timestamp).toBe(100);
+});
+
+it('lets an asynchronous preparation survive a seek through newer history', async () => {
+  const disk = memoryStore();
+  let finish!: (records: readonly Paged[]) => void;
+  let snapshot: readonly Paged[] = [];
+  const store = {
+    ...disk,
+    async load(t: number) {
+      snapshot = await disk.load(t);
+      return new Promise<readonly Paged[]>((resolve) => {
+        finish = resolve;
+      });
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 150, tape, store } });
+  for (const t of [0, 100, 200, 300, 400, 500]) m.sync(t);
+  const pending = m.prepare(100);
+  await Promise.resolve();
+  m.seek(400);
+  finish(snapshot);
+  await pending;
+  expect(m.project(100).timestamp).toBe(100);
+});
+
+it('returns compacted announcements only after preparing their time range', async () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store: memoryStore() } });
+  m.sync(0);
+  for (const at of [10, 20, 30]) {
+    m.sync(at);
+    m.announce('beat', { at });
+  }
+  for (const at of [100, 200]) m.sync(at);
+  expect(() => m.marks(0, 40)).toThrow(HistoryMiss);
+  await m.prepare(0);
+  expect(
+    m
+      .marks(0, 40)
+      .filter((mark) => mark.name === 'beat')
+      .map((mark) => mark.timestamp),
+  ).toEqual([10, 20, 30]);
+});
+
+it('archives keyed booleans and restores the original subjects', async () => {
+  const keys = new Keys((flag) => (flag ? 'enabled' : 'disabled'));
+  expect(keys.key(true)).toBe('enabled');
+  expect(keys.key(false)).toBe('disabled');
+  expect(keys.subject('enabled')).toBe(true);
+  expect(keys.subject('disabled')).toBe(false);
+  const store = memoryStore();
+  const m = mix<boolean, { x: number }>(K, {
+    keyOf: (flag) => (flag ? 'enabled' : 'disabled'),
+    history: { ms: 25, every: 0, tape, store },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch<boolean, { x: number }>(0, (_p, flag) => ({ x: flag === true ? 1 : 2 }), {
+      writes: ['x'],
+    }),
+  });
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe(true);
+    m.probe(false);
+  }
+  await m.prepare(10);
+  expect(m.project(10).probe(true).x).toBe(1);
+  expect(m.project(10).probe(false).x).toBe(2);
+});
+
+it('retries a prepared restore after the patch rejects its first unpack', async () => {
+  const store = memoryStore();
+  let reject = false;
+  const value = patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+    pack: (s) => s.x,
+    unpack: (x) => {
+      if (reject) throw new Error('unpack failed');
+      return { x: x as number };
+    },
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: value });
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  await m.prepare(10);
+  const before = m.transport.frames.all().slice();
+  const loaded = m.transport.pager?.loaded;
+  reject = true;
+  expect(() => cover(m.transport, 10)).toThrow('unpack failed');
+  expect(m.transport.frames.all()).toEqual(before);
+  expect(m.transport.pager?.loaded).toBe(loaded);
+  reject = false;
+  expect(cover(m.transport, 10)).toBe(true);
+});
+
+it('stores and restores two lives that leave in the same frame', async () => {
+  const store = memoryStore();
+  const value = patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+    pack: (s) => s.x,
+    unpack: (x) => ({ x: x as number }),
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 40, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: value });
+  m.probe('a');
+  m.sync(30);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  m.drop('a');
+  const frame = m.seq;
+  for (const t of [100, 200]) m.sync(t);
+  const rows = [...store.held.values()].filter((r) => r.stream === 'left' && r.seq === frame);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.data).toMatchObject({ lives: [{}, {}] });
+  await m.prepare(30);
+  expect(cover(m.transport, 30)).toBe(true);
+  expect(m.cued[0]?.left?.of('a').map((row) => row.seq)).toEqual([frame, frame]);
+});
+
+it('restores the full interval of a paged rebase hold', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, tape, store } });
+  m.sync(0);
+  m.sync(20);
+  m.rebase();
+  m.sync(200);
+  const time = m.now;
+  m.sync(210);
+  m.rate = 2;
+  for (const at of [300, 400, 500]) m.sync(at);
+  const pace = [...store.held.values()].filter((r) => r.stream === 'pace');
+  expect(pace).toContainEqual(
+    expect.objectContaining({
+      at: time,
+      data: expect.arrayContaining([
+        expect.objectContaining({ stop: true }),
+        expect.objectContaining({ rate: 1 }),
+      ]),
+    }),
+  );
+  await m.prepare(time);
+  m.seek(time);
+  expect(m.now).toBe(time);
+});
+
+it('does not resample the duration of a historical tween release', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 1000, tape } });
+  let duration = 200;
+  const motion = tween<string, { x: number }>('x', {
+    from: 0,
+    to: 0,
+    ms: () => duration,
+    ease: 'linear',
+  });
+  m.sync(0);
+  const voice = m.cue({ patch: motion });
+  m.probe('a');
+  m.sync(20);
+  voice.to('a', 20);
+  m.probe('a');
+  m.sync(70);
+  const frame = m.seq;
+  const original = m.probe('a').x;
+  expect(original).toBeCloseTo(5);
+  duration = 400;
+  m.sync(100);
+  voice.to('a', 40);
+  m.probe('a');
+  expect(m.project({ frame }).probe('a').x).toBeCloseTo(original);
+});
+
+it('shows a sleeping motion change only from the frame that woke it', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 1000, tape } });
+  const motion = tween<string, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  const voice = m.cue({ patch: motion });
+  m.probe('a');
+  m.rate = 0;
+  m.sync(500);
+  expect(m.inert).toBe(true);
+  const frame = m.seq;
+  voice.set('a', 10);
+  m.sync(600);
+  expect(m.probe('a').x).toBe(10);
+  expect(m.project({ frame }).probe('a').x).toBe(0);
+});

@@ -1,5 +1,7 @@
 import type { MarkName } from '../../types.js';
+import { HistoryMiss } from '../history/paging.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
+import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -41,7 +43,7 @@ function announcedMarks(
   const lo = from - transport.offset;
   const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of transport.announced)
+  for (const a of announcements(transport, lo, hi))
     if (a.at >= lo && a.at <= hi)
       out.push({
         score: a.score,
@@ -59,6 +61,22 @@ function announcedMarks(
         },
       });
   return out;
+}
+
+function announcements(transport: Transport, lo: number, hi: number): readonly Announced[] {
+  const pager = transport.pager;
+  const gap = pager?.markGap;
+  const live = transport.announced;
+  if (gap == null || hi < gap.from || lo > gap.to || hi < lo) return live;
+  const loaded = pager?.loaded;
+  if (loaded == null || loaded.t > gap.time) throw new HistoryMiss('', 'mark', gap.time);
+  const marks = new Map(live.map((a) => [a.order, a]));
+  for (const r of loaded.records) {
+    if (r.stream !== 'mark') continue;
+    const mark = r.data as Announced;
+    if (!marks.has(mark.order)) marks.set(mark.order, mark);
+  }
+  return [...marks.values()];
 }
 
 /**

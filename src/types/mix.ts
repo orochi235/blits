@@ -72,7 +72,7 @@ export interface MixOptions<H = unknown, I = any> {
   history?: HistoryOptions;
   /**
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
-   * A string or number subject is its own key; with a store, an object subject needs this.
+   * A string or number subject is its own key; with a store, every other defined subject needs this.
    */
   keyOf?: (subject: I) => string | number;
   /**
@@ -372,11 +372,11 @@ export interface Mix<I, O, H = unknown> {
    * Given `{ frame }`, a number `seq` read, it moves to the end of that frame instead, which is how
    * a host reaches an earlier one of several frames rate 0 held at one mix time, for as long as
    * `history.ms` of host time keeps them. The frame has to be one history still holds: not let go
-   * with age, and not after a moment an earlier seek went back to. With a store, one older than memory needs `prepare` of its mix time first.
+   * with age, and not after a moment an earlier seek went back to. With a store, one older than memory needs `prepare({ frame })` or `prepare` of its mix time first.
    */
   seek(to: number | { readonly frame: number }): void;
   /** As `Transport.prepare`, for a mix made alone. */
-  prepare(time: number): Promise<void>;
+  prepare(time: number | { readonly frame: number }): Promise<void>;
   /**
    * The earliest mix time history reaches in memory. Seeking requires a history tape. With a
    * history {@link HistoryOptions.store | `store`}, a seek to earlier times needs `prepare` first.
@@ -575,7 +575,8 @@ export interface Mix<I, O, H = unknown> {
    * Every mark the plan knows between two timestamps on the host's clock, earliest first. They are
    * when voices start, are fully in, end their last pass, begin to fade and are gone, and what the
    * host announced. A mark nothing has fixed yet, such as the out of a voice that loops for good,
-   * is not listed.
+   * is not listed. A range overlapping compacted announcements throws `HistoryMiss` until that
+   * history is prepared.
    */
   marks(from: number, to: number): Marked[];
   /**

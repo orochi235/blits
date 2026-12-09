@@ -1,17 +1,10 @@
 import type { Paged } from '../../types.js';
-import type { Run } from '../../values/motion/laws/stretch.js';
-import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import type { Parted, Parting, Subject } from '../subject/subject.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
-import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
-import type { Controls, Voice } from '../voice/voice.js';
-import { watchLeavings } from './leave-expiry.js';
-import { type PackedRecord, unpackHeld } from './pack.js';
-import { GONE, HistoryMiss, type Keys, lifeData, type Pager, pageOrder } from './paging.js';
-import { Leavings } from './seek/leavings.js';
+import { HistoryMiss, type Pager } from './paging.js';
+import { before, stageMix } from './unpage-voice.js';
 
 type Member = Mixer<unknown, unknown>;
 
@@ -26,9 +19,12 @@ export function cover(transport: Transport, t: number, seq?: number): boolean {
 }
 
 function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
-  (transport.pager as Pager).loaded = null;
   unpage(transport, loaded.records);
-  transport.floor = Math.min(transport.floor, loaded.t);
+  const pager = transport.pager as Pager;
+  pager.loaded = null;
+  if (pager.markGap !== null && loaded.t <= pager.markGap.time) pager.markGap = null;
+  const first = transport.frames.first?.at ?? loaded.t;
+  transport.floor = Math.min(transport.floor, Math.max(first, loaded.t));
 }
 
 /**
@@ -69,7 +65,7 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
     throw new HistoryMiss('', 'frame', t);
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
-    const id = m.outs?.missing(loaded.t, seq, (v) =>
+    const id = m.outs?.missing(t, seq, (v) =>
       loaded.records.some((r) => r.stream === 'voice' && r.voice === v && r.mix === name),
     );
     if (id !== undefined) throw new HistoryMiss(name, 'voice', t);
@@ -107,9 +103,7 @@ function preparedFrame(transport: Transport, seq: number): Paged | undefined {
     (r) => r.stream === 'frame' && r.mix === '' && r.seq === seq,
   );
   if (paged === undefined && seq < (transport.frames.first?.seq ?? Number.POSITIVE_INFINITY))
-    throw new Error(
-      `blits: frame ${seq} reaches past memory; await prepare with its mix time first`,
-    );
+    throw new HistoryMiss('', 'frame', Number.NaN, seq);
   return paged;
 }
 
@@ -136,7 +130,11 @@ export function cut(transport: Transport, seq: number): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
-  pager.pending.clear();
+  for (const load of pager.pending) {
+    load.through = Math.min(load.through, seq);
+    load.records = load.records.filter((r) => r.seq <= seq);
+    load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
+  }
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
@@ -144,7 +142,6 @@ export function cut(transport: Transport, seq: number): void {
 
 /** Puts records a store gave back into memory ahead of what it still holds, as if never paged. */
 function unpage(transport: Transport, records: readonly Paged[]): void {
-  unpageTransport(transport, records);
   const mixes = new Map<string, Member>();
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)])
     mixes.set(m.name ?? '', m);
@@ -156,21 +153,24 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
     if (list === undefined) by.set(m, [r]);
     else list.push(r);
   }
-  // Counted as a read of each mix: a patch's `unpack` may read it but not change it.
-  for (const [m, list] of by) {
-    m.readDepth++;
-    try {
-      unpageMix(m, list);
-    } finally {
-      m.endRead();
-    }
+  const install: (() => void)[] = [];
+  // A restore callback may read any member, but none has its archived state yet.
+  for (const m of mixes.values()) m.readDepth++;
+  try {
+    for (const [m, list] of by) install.push(stageMix(m, list));
+    unpageTransport(transport, records);
+    for (const apply of install) apply();
+  } finally {
+    for (const m of mixes.values()) m.endRead();
   }
 }
 
 /** The transport's own records: its rate changes, the frames it played and the marks announced on it. */
 function unpageTransport(transport: Transport, records: readonly Paged[]): void {
   const own = records.filter((r) => r.mix === '' && r.voice === undefined);
-  const paces = own.filter((r) => r.stream === 'pace').map((r) => r.data as Paced);
+  const paces = own
+    .filter((r) => r.stream === 'pace')
+    .flatMap((r) => (Array.isArray(r.data) ? (r.data as Paced[]) : [r.data as Paced]));
   if (paces.length > 0) transport.pace?.unshed(paces);
   const frames = own
     .filter((r) => r.stream === 'frame')
@@ -190,217 +190,8 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     const mark = r.data as Announced;
     if (held.has(mark.order)) continue;
     held.add(mark.order);
-    marks.push(mark);
+    marks.push({ ...mark });
   }
   if (marks.length > 0)
     transport.announced = [...marks, ...transport.announced].sort((a, b) => a.order - b.order);
-}
-
-function unpageMix(mix: Member, records: readonly Paged[]): void {
-  const voices = new Map<number, Voice<unknown, unknown>>();
-  for (const v of [...mix.cued, ...mix.gone]) voices.set(v.id, v);
-  for (const r of records)
-    if (r.stream === 'voice' && r.voice !== undefined && !voices.has(r.voice)) {
-      const v = reviveVoice(mix, r.voice, r.data as PackedVoice);
-      voices.set(v.id, v);
-      mix.gone.push(v);
-      mix.markIx.add(mix, v);
-      scoredLeft(mix, v);
-    }
-  const host = records.filter((r) => r.stream === 'host');
-  mix.hostLog = before(
-    host.map((r) => ({ at: r.at, seq: r.seq, fields: r.data as Record<string, unknown> })),
-    mix.hostLog,
-  );
-  const byVoice = new Map<number, Paged[]>();
-  for (const r of records) {
-    if (r.voice === undefined) continue;
-    const list = byVoice.get(r.voice);
-    if (list === undefined) byVoice.set(r.voice, [r]);
-    else list.push(r);
-  }
-  const keys = mix.keys as Keys;
-  for (const [id, list] of byVoice) {
-    const voice = voices.get(id);
-    if (voice !== undefined) unpageVoice(mix, voice, list, keys);
-  }
-}
-
-function unpageVoice(
-  mix: Member,
-  voice: Voice<unknown, unknown>,
-  records: readonly Paged[],
-  keys: Keys,
-): void {
-  const of = (stream: Paged['stream']) =>
-    records.filter((r) => r.stream === stream && keys.subject(r.subject) !== GONE);
-  if (voice.log !== null)
-    voice.log = before(
-      of('controls').flatMap((r) =>
-        Array.isArray(r.data) ? (r.data as Controls[]) : [r.data as Controls],
-      ),
-      voice.log,
-      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
-    );
-  const paged = of('left');
-  if (paged.length > 0) {
-    const left = [...(voice.left?.all() ?? [])];
-    for (const r of paged) {
-      const subject = keys.subject(r.subject);
-      const order = pageOrder(r);
-      if (
-        left.some(
-          (e) => e.seq === r.seq && (e.order ?? 0) === order && Object.is(e.subject, subject),
-        )
-      )
-        continue;
-      // A store written before a leaving kept its fades holds two.
-      const [p, sync, ramp = null, parted = null] = lifeData(r).data as [
-        PackedRecord | null,
-        boolean,
-        (Parting | null)?,
-        (Parted | null)?,
-      ];
-      left.push({
-        subject,
-        at: r.at,
-        seq: r.seq,
-        order,
-        sync,
-        held: p === null ? null : unpackHeld(voice, p),
-        ramp,
-        parted,
-      });
-    }
-    left.sort((a, b) => a.seq - b.seq || (a.order ?? 0) - (b.order ?? 0));
-    voice.left = Leavings.from(left);
-    watchLeavings(mix, voice);
-  }
-  for (const [key, list] of bySubject(of('snap'))) {
-    const subject = keys.subject(key);
-    for (const [held, snaps] of lives(voice, subject, list))
-      held.snaps = before(
-        snaps.map((r) => ({
-          at: r.at,
-          seq: r.seq,
-          held: unpackHeld(voice, r.data as PackedRecord),
-        })),
-        held.snaps ?? [],
-      );
-  }
-  for (const [key, list] of bySubject(of('input'))) {
-    const subject = keys.subject(key);
-    for (const [held, inputs] of lives(voice, subject, list))
-      held.inputs = before(
-        inputs.map((r) => ({ at: r.at, seq: r.seq, value: r.data as number })),
-        held.inputs ?? [],
-      );
-  }
-  for (const [key, list] of bySubject(of('band'))) {
-    const subject = keys.subject(key);
-    for (const [held, marks] of lives(voice, subject, list))
-      held.bandLog = before(
-        marks.map((r) => {
-          const [bands, role] = r.data as [number[] | null, number[] | null];
-          return {
-            at: r.at,
-            seq: r.seq,
-            bands: bands === null ? null : Uint8Array.from(bands),
-            role: role === null ? null : Uint8Array.from(role),
-          };
-        }),
-        held.bandLog ?? [],
-      );
-  }
-  for (const [key, list] of bySubject(of('sent'))) {
-    const subject = keys.subject(key);
-    for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent);
-  }
-  const met = of('met');
-  if (met.length > 0) {
-    const read = voice.metRead ?? [];
-    const first = read[0]?.seq ?? Number.POSITIVE_INFINITY;
-    const back = met
-      .filter((r) => r.seq < first)
-      .map((r) => ({ subject: keys.subject(r.subject), seq: r.seq }));
-    voice.metRead = [...back, ...read];
-  }
-  const motion = voice.motion;
-  if (motion === undefined) return;
-  for (const r of of('released'))
-    motion.reclaim(keys.subject(r.subject), r.at, r.seq, r.data as Run, mix.owner, voice.id);
-  for (const [key, list] of bySubject(of('stretch'))) motion.restretch(keys.subject(key), list);
-}
-
-/**
- * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
- * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
- */
-function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
-  const log = mix.sends?.get(held) ?? [];
-  const head = log[0] === -1 ? 3 : 0;
-  const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
-  const back: number[] = [];
-  for (const r of records) {
-    if (!(r.seq < first)) continue;
-    while (back[back.length - 3] === r.seq) back.length -= 3;
-    const counts = Array.isArray(r.data) ? (r.data as number[]) : [r.data as number];
-    for (const n of counts) back.push(r.seq, r.at, n);
-  }
-  if (back.length === 0) return;
-  mix.sends ??= new WeakMap();
-  mix.sends.set(held, [...log.slice(0, head), ...back, ...log.slice(head)]);
-}
-
-function bySubject(records: readonly Paged[]): Map<string | number | undefined, Paged[]> {
-  const out = new Map<string | number | undefined, Paged[]>();
-  for (const r of records) {
-    const list = out.get(r.subject);
-    if (list === undefined) out.set(r.subject, [r]);
-    else list.push(r);
-  }
-  return out;
-}
-
-/**
- * A subject's records in a voice, each with the paged entries from its life: one ends when the
- * subject leaves the voice, and the record it has now began after its last leaving.
- */
-function lives(
-  voice: Voice<unknown, unknown>,
-  subject: unknown,
-  records: readonly Paged[],
-): [Subject<unknown>, Paged[]][] {
-  const left = voice.left?.of(subject) ?? [];
-  const out: [Subject<unknown>, Paged[]][] = [];
-  let after = (_r: Paged): boolean => true;
-  for (const e of left) {
-    const within = (r: Paged): boolean =>
-      r.seq < e.seq || (r.seq === e.seq && pageOrder(r) <= (e.order ?? 0));
-    if (e.held !== null)
-      out.push([e.held, records.filter((r) => after(r) && within(r)).map(lifeData)]);
-    after = (r) => !within(r);
-  }
-  const live = voice.subjects.get(subject);
-  if (live?.reaches) out.push([live, records.filter(after).map(lifeData)]);
-  return out;
-}
-
-/**
- * `loaded`, in the order it was made, ahead of `list`: those older than its first entry, the last
- * of any that share a frame, which is the one a read finds.
- */
-function before<T extends { seq: number }>(
-  loaded: readonly T[],
-  list: T[],
-  same: (a: T, b: T) => boolean = (a, b) => a.seq === b.seq,
-): T[] {
-  const first = list[0]?.seq ?? Number.POSITIVE_INFINITY;
-  const out: T[] = [];
-  for (const e of loaded) {
-    if (!(e.seq < first)) continue;
-    if (out.length > 0 && same(out[out.length - 1] as T, e)) out[out.length - 1] = e;
-    else out.push(e);
-  }
-  return out.length === 0 ? list : [...out, ...list];
 }
