@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
@@ -258,6 +258,8 @@ it('does not index failed state initializers as live history records', () => {
       state: () => {
         throw new Error('bad state');
       },
+      pack: (s) => s.count,
+      unpack: (count) => ({ count: count as number }),
     }),
   });
   for (const subject of ['a', 'b', 'c']) {
@@ -316,4 +318,41 @@ it('retains expired motion meeting removals until the store accepts them', () =>
   m.sync(120);
   expect(voice?.metRead).toBeNull();
   expect(written.map((record) => record.subject)).toEqual(['a']);
+});
+
+it('sweeps history keys for collected object subjects as the index grows', () => {
+  interface Dot {
+    id: number;
+  }
+  let collectedBelow = 0;
+  class TestRef<T extends object> extends WeakRef<T> {
+    override deref(): T | undefined {
+      const subject = super.deref();
+      return subject !== undefined && 'id' in subject && (subject as T & Dot).id < collectedBelow
+        ? undefined
+        : subject;
+    }
+  }
+  vi.stubGlobal('WeakRef', TestRef);
+  try {
+    const m = mix<Dot, { x: number }>(K, {
+      history: { ms: 100, tape, store: memoryStore() },
+      keyOf: (dot) => dot.id,
+      lanes: false,
+      name: 'weak keys',
+    }) as Mixer<Dot, { x: number }>;
+    m.sync(0);
+    m.cue({
+      patch: patch<Dot, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      loop: true,
+    });
+    for (let id = 0; id < 63; id++) m.probe({ id });
+    expect(m.cued[0]?.keyed?.size).toBe(63);
+    collectedBelow = 60;
+    const live = { id: 63 };
+    m.probe(live);
+    expect([...(m.cued[0]?.keyed ?? [])]).toEqual([60, 61, 62, 63]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

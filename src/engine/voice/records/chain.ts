@@ -109,6 +109,7 @@ function linkAll<I, O>(
   was: Subject<unknown> | null,
 ): Subject<unknown> | null {
   const linked: Subject<unknown>[] = [];
+  const voices: Voice<I, O>[] = [];
   let old = was;
   const named = mix.naming === 0 ? undefined : mix.named.get(subject);
   let j = 0;
@@ -132,7 +133,10 @@ function linkAll<I, O>(
       const guess = old !== null && old.voice === next ? old : null;
       if (guess !== null) old = guess.next;
       const held = mix.linkable(next, subject, slot, guess);
-      if (held !== null) linked.push(held);
+      if (held !== null) {
+        linked.push(held);
+        voices.push(next);
+      }
       if (next === voice) break;
     }
   }
@@ -143,7 +147,9 @@ function linkAll<I, O>(
     detached.next = null;
   }
   for (let i = 0; i < linked.length; i++) {
-    (linked[i] as Subject<unknown>).next = linked[i + 1] ?? null;
+    const held = linked[i] as Subject<unknown>;
+    held.voice = voices[i] as Voice<I, O>;
+    held.next = linked[i + 1] ?? null;
   }
   return linked[0] ?? null;
 }
