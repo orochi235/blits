@@ -35,7 +35,7 @@ export class Leavings<I> {
    * Lets go of every entry that left before `reach`, handing each to `out` first. They are at the
    * front: entries are in the order they left, and mix time does not run back along it.
    */
-  expire(reach: number, out: ((e: Left<I>) => void) | null): void {
+  expire(reach: number, out: ((e: Left<I>) => void) | null = null): void {
     const list = this.list;
     let head = this.head;
     while (head < list.length && !((list[head] as Left<I>).at >= reach)) {

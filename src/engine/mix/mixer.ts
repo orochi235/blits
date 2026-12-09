@@ -760,7 +760,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     return this.transport.horizon;
   }
 
-  prepare(time: number): Promise<void> {
+  prepare(time: number | { readonly frame: number }): Promise<void> {
     return this.own('prepare').prepare(time);
   }
 

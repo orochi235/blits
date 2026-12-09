@@ -13,6 +13,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
+
+- Mark listings report missing archived announcements and return them after preparation. Idle mixes release surplus announcement endpoints as frames age out.
+
+- If a history revive or unpack throws, a prepared restore can be retried without changing the live mix.
+
+- Stored history accepts boolean and other keyed subjects, and releases the keys of collected object subjects.
+
+- Paged clock history preserves both edges of a rebase hold.
+
+- History stores preserve multiple departures and their step records when a subject leaves the same voice more than once in a frame.
+
+- Paged history can be prepared by frame number, and a missing frame reports a typed `HistoryMiss`. A seek keeps pending loads of older frames and rejects loads it invalidates.
+
+- A paged seek preserves historical marks and restores all motion reads from the first retained frame.
 - `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.
   It detects subject descriptor and shared buffer changes, checks clone data and motion kit
   compatibility, and leaves a fresh motion available for a replacement cue. Its standalone

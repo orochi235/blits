@@ -2,7 +2,15 @@ import type { Described, OffLane, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
-import { GONE, type Key, type Keys, pageOut } from '../../history/paging.js';
+import {
+  GONE,
+  isObjectSubject,
+  type Key,
+  type Keys,
+  PagedLives,
+  page,
+  pageOut,
+} from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
@@ -72,7 +80,8 @@ interface PackedVoice {
   playedAt: number;
   playedSeq: number;
   records: [Key, PackedRecord][];
-  runs: [Key, Run][];
+  runs: [Key, Run, boolean?][];
+  weakKeys?: Key[];
   /** The fades are absent from a store written before a leaving kept them. */
   left: [
     Key,
@@ -168,7 +177,7 @@ function runsOf<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice['runs'] {
   if (motion !== undefined)
     for (const subject of subjectsOf(motion)) {
       const run = motion.pack(subject);
-      if (run !== undefined) runs.push([keys.key(subject), run]);
+      if (run !== undefined) runs.push([keys.key(subject), run, isObjectSubject(subject)]);
     }
   return runs;
 }
@@ -178,10 +187,13 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
   if (mix.sends !== null) {
+    const pages = new PagedLives();
     for (const e of voice.left?.all() ?? [])
-      pageSends(mix, voice, keys.key(e.subject), e.held, reach);
+      pageSends(mix, voice, keys.key(e.subject), e.held, reach, pages.add);
     for (const key of voice.keyed ?? [])
-      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach);
+      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach, pages.add);
+    const records = pages.packed();
+    if (records.length > 0) page(mix.transport, records, reach);
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)
@@ -215,6 +227,14 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     if (held?.reaches) records.push([key, packHeld(voice, held)]);
   }
   const runs = archived.get(voice) ?? runsOf(voice, keys);
+  const weak = new Set<Key>();
+  for (const key of voice.keyed ?? []) if (keys.weak(key)) weak.add(key);
+  for (const [key, , object] of runs) if (object) weak.add(key);
+  const keyOf = (subject: unknown) => {
+    const key = keys.key(subject);
+    if (isObjectSubject(subject)) weak.add(key);
+    return key;
+  };
   const settled = voice.settled;
   return {
     as: voice.spec.as as Described,
@@ -262,7 +282,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     records,
     runs,
     left: (voice.left?.all() ?? []).map((e) => [
-      keys.key(e.subject),
+      keyOf(e.subject),
       e.at,
       e.seq,
       e.held === null ? null : packHeld(voice, e.held),
@@ -271,27 +291,35 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
       e.parted,
       e.order,
     ]),
-    parts: [...(voice.parts ?? [])].map(([s, r]) => [keys.key(s), r.at, r.over, r.seq, r.early]),
+    parts: [...(voice.parts ?? [])].map(([s, r]) => [keyOf(s), r.at, r.over, r.seq, r.early]),
     parted: [...(voice.parted ?? [])].map(([s, p]) => [
-      keys.key(s),
+      keyOf(s),
       p.at,
       p.seq,
       p.ramp ?? null,
       p.early,
     ]),
-    met: voice.met === null ? null : [...voice.met].map((s) => keys.key(s)),
-    metRead: voice.metRead?.map((e) => [keys.key(e.subject), e.seq]) ?? null,
-    staggers: voice.staggers?.pack((subject) => keys.key(subject)),
+    met: voice.met === null ? null : [...voice.met].map((s) => keyOf(s)),
+    metRead: voice.metRead?.map((e) => [keyOf(e.subject), e.seq]) ?? null,
+    staggers: voice.staggers?.pack((subject) => keyOf(subject)),
+    weakKeys: [...weak],
   };
 }
 
 /** A voice a history store paged out, rebuilt from its descriptor and put back as it left. */
-export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice): Voice<I, O> {
+export function reviveVoice<I, O>(
+  mix: Mixer<I, O>,
+  id: number,
+  d: PackedVoice,
+): {
+  voice: Voice<I, O>;
+  install: () => void;
+} {
   const revive = mix.opts.history?.revive;
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
   const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   playable(mix, spec);
-  motionChannel(mix.kit, spec.patch, true);
+  motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);
   const voice = new Voice<I, O>(
     id,
@@ -309,12 +337,6 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     mix,
   );
   confine(mix, voice);
-  const motion = voice.motion;
-  if (motion !== undefined && motion.owner === null) {
-    mix.owner ??= motionOwner(new WeakRef(mix));
-    motion.pagedBy = mix.owner;
-    motion.ownerId = voice.id;
-  }
   voice.clocks = d.clocks;
   voice.take(d);
   voice.laneDecision = d.laneDecision;
@@ -340,8 +362,9 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();
   const keys = mix.keys as Keys;
-  const subjectOf = (key: Key) => keys.subject(key) as I;
-  const live = (key: Key) => keys.subject(key) !== GONE;
+  const weak = new Set(d.weakKeys);
+  const subjectOf = (key: Key) => keys.subject(key, weak.has(key)) as I;
+  const live = (key: Key) => keys.subject(key, weak.has(key)) !== GONE;
   const entries = <T extends [Key, ...unknown[]]>(rows: readonly T[]) =>
     rows.filter(([key]) => live(key));
   voice.keyed = new Set();
@@ -350,16 +373,13 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
       { ...d.staggers, entries: d.staggers.entries.filter(({ key }) => live(key)) },
       subjectOf,
     );
-    if (voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
   }
   for (const [key, p] of entries(d.records)) {
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);
   }
-  for (const [key, run] of entries(d.runs)) {
-    voice.motion?.unpack(subjectOf(key), run);
-    voice.keyed.add(key);
-  }
+  const runs = entries(d.runs);
+  for (const [key] of runs) voice.keyed.add(key);
   voice.left = Leavings.from(
     entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
       subject: subjectOf(key),
@@ -372,7 +392,6 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
       parted,
     })),
   );
-  watchLeavings(mix, voice);
   if (d.parts.length > 0)
     voice.parts = new Map(
       entries(d.parts).map(([key, at, over, seq, early]) => [
@@ -393,13 +412,27 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
       subject: subjectOf(key),
       seq,
     })) ?? null;
-  const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;
-  if (h === undefined) voice.handle = handle(mix, voice);
-  else {
-    VoiceHandle.rehome(h, voice);
-    voice.handle = h;
-  }
-  return voice;
+  return {
+    voice,
+    install() {
+      motionChannel(mix.kit, spec.patch, true);
+      const motion = voice.motion;
+      if (motion !== undefined && motion.owner === null) {
+        mix.owner ??= motionOwner(new WeakRef(mix));
+        motion.pagedBy = mix.owner;
+        motion.ownerId = voice.id;
+      }
+      for (const [key, run] of runs) motion?.unpack(subjectOf(key), run);
+      if (voice.staggers !== null && voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
+      watchLeavings(mix, voice);
+      const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;
+      if (h === undefined) voice.handle = handle(mix, voice);
+      else {
+        VoiceHandle.rehome(h, voice);
+        voice.handle = h;
+      }
+    },
+  };
 }
 
 export type { PackedVoice };
