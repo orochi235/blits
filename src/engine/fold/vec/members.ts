@@ -1,7 +1,7 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
-import { axesOf, numericOf } from '../channels.js';
+import { axesOf, numericGeometry } from '../channels.js';
 
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
 
@@ -62,7 +62,7 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
   const ms: Member[] = [];
   let at = 0;
   for (const of of list) {
-    const n = numericOf(of);
+    const n = numericGeometry(of);
     const axes = axesOf(of);
     ms.push({
       of,
@@ -124,7 +124,7 @@ function near(
  */
 export function rotationsOf(channel: Channel<unknown>): readonly number[] {
   const ms = memberLists.get(channel);
-  if (ms === undefined) return numericOf(channel)?.signless === true ? [0] : [];
+  if (ms === undefined) return numericGeometry(channel)?.signless === true ? [0] : [];
   const out: number[] = [];
   for (const m of ms) for (const axis of rotationsOf(m.of)) out.push(m.at + axis);
   return out;
@@ -139,7 +139,7 @@ export function memberTurns(channel: Channel<unknown>): readonly number[] | unde
   if (ms === undefined) return undefined;
   let out: number[] | undefined;
   for (const m of ms) {
-    const n = numericOf(m.of);
+    const n = numericGeometry(m.of);
     const turns = n?.turn === undefined ? (n?.turns ?? memberTurns(m.of)) : [n.turn];
     if (turns === undefined) continue;
     for (let i = 0; i < m.axes; i++) {

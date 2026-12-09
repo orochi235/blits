@@ -93,14 +93,49 @@ const product = (a: number, b: number): number => a * b;
 const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
-const numerics = shared<object, Numeric>('numeric@1');
+const numerics = shared<object, StockArithmetic & { numeric: Numeric }>('numeric@2');
+type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
 
 /**
  * The stock arithmetic of a channel `sum`, `mul`, `max` or `vec` made, or `vouch` was given, keyed
  * by the object itself, so a custom channel that claims a stock `kind` is not trusted with a lane.
  */
 export function numericOf(channel: Channel<unknown>): Numeric | undefined {
-  return numerics.get(channel);
+  const n = stockFold(channel);
+  return n !== undefined && channel.lerp === n.lerp ? n.numeric : undefined;
+}
+
+/** CPU scalar lanes use the channel's actual lerp and require stock arithmetic only for the fold. */
+export function laneNumericOf(channel: Channel<unknown>): Numeric | undefined {
+  const n = stockFold(channel);
+  if (n === undefined) return undefined;
+  if (channel.lerp === n.lerp) return n.numeric;
+  const { axes, op, turn } = n.numeric;
+  return axes === 1 &&
+    turn === undefined &&
+    typeof channel.rest === 'number' &&
+    (op === 'sum' || op === 'mul' || op === 'max')
+    ? n.numeric
+    : undefined;
+}
+
+function stockFold(
+  channel: Channel<unknown>,
+): (StockArithmetic & { numeric: Numeric }) | undefined {
+  const n = numerics.get(channel);
+  return n !== undefined &&
+    channel.merge === n.merge &&
+    channel.scale === n.scale &&
+    channel.fold === n.fold
+    ? n
+    : undefined;
+}
+
+/** Geometry remains the channel’s even when its arithmetic callbacks are customized. */
+export function numericGeometry(
+  channel: Channel<unknown>,
+): Pick<Numeric, 'turn' | 'turns' | 'signless' | 'op'> | undefined {
+  return numerics.get(channel)?.numeric;
 }
 
 const intoFolds = shared<object, true>('folds-into@1');
@@ -135,7 +170,8 @@ keepsEnds(lerpNumber);
 
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
 export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
-  numerics.set(channel, numeric);
+  const { merge, scale, lerp, fold } = channel;
+  numerics.set(channel, { numeric, merge, scale, lerp, fold });
   stockLerps.set(channel, channel.lerp);
 }
 

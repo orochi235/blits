@@ -9,7 +9,7 @@ import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 
-import { foldNumber, isVec, numericOf } from './channels.js';
+import { foldNumber, isVec, numericGeometry } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
@@ -36,7 +36,7 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   const rest = channel.rest;
   if (rest === undefined) return value === undefined;
   if (near(value, rest)) return true;
-  const n = numericOf(channel);
+  const n = numericGeometry(channel);
   if (n === undefined) return false;
   if (n.turn !== undefined)
     return typeof value === 'number' && typeof rest === 'number' && nearRest(value, rest, n.turn);
@@ -246,7 +246,8 @@ export function folded<I, O>(
   except?: number,
 ): O {
   const head = this.linked(subject);
-  return this.foldWith(subject, out ?? this.pose(), head, this.linkedLaned, dry, except);
+  const laned = this.linkedLaned;
+  return this.foldWith(subject, out ?? this.pose(), head, laned, dry, except);
 }
 
 /**
@@ -404,12 +405,17 @@ export function foldSharers<I, O>(
     if (rec === null) continue;
     if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
     if (voice.id === except || voice.state === 'done') continue;
-    (this.share as Share).open(voice, rec, head.slot);
+    const share = this.share as Share;
+    const held = share.borrow(voice, rec, head.slot);
     const next = sharers[q];
-    const delta = this.read(voice, subject, now, dry, rec);
-    if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, rec.weight);
-    q = this.shared(voice, head.slot, rec, q);
-    if (delta !== null && this.w > 0) this.apply(pose, voice, rec, delta, this.w, subject);
+    try {
+      const delta = this.read(voice, subject, now, dry, held);
+      if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
+      q = this.shared(voice, head.slot, held, q);
+      if (delta !== null && this.w > 0) this.apply(pose, voice, held, delta, this.w, subject);
+    } finally {
+      share.giveBack(voice, rec, held);
+    }
     sharers = this.sharers;
     if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
   }

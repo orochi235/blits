@@ -11,7 +11,8 @@ export type Copier = (pose: Record<string, unknown>, slot: number) => void;
  * for it where that is the length a new one would be, as a host's `out` holds from its last probe.
  */
 export function copy<I, O>(this: Lanes<I, O>, slot: number, pose: Record<string, unknown>): void {
-  if (this.copier === null) this.copier = copier(this.laned, this.host.arrayNames);
+  if (this.copier === null)
+    this.copier = copier(this.laned, this.host.arrayNames, this.host.arrayRests);
   this.copier(pose, slot);
 }
 
@@ -39,7 +40,11 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
  * A copier for these channels, written out with each channel's name in place: a store under a name
  * that varies boxes every number it writes. Where `Function` is refused, a loop over them.
  */
-export function copier(laned: readonly Laned[], arrayNames: readonly string[]): Copier {
+export function copier(
+  laned: readonly Laned[],
+  arrayNames: readonly string[],
+  arrayRests: ReadonlySet<unknown>,
+): Copier {
   const lines: string[] = [];
   for (let c = 0; c < laned.length; c++) {
     const ch = laned[c] as Laned;
@@ -55,23 +60,23 @@ export function copier(laned: readonly Laned[], arrayNames: readonly string[]): 
       .join('');
     const write = ch.scalar
       ? `${key} = v;`
-      : `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`;
+      : `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h) && !rests.has(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
   const bind = laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ');
-  const make = written<(chans: readonly Laned[], fill: typeof filled) => Copier>(
-    ['chans', 'f'],
-    `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`,
-  );
+  const make = written<
+    (chans: readonly Laned[], fill: typeof filled, rests: ReadonlySet<unknown>) => Copier
+  >(['chans', 'f', 'rests'], `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`);
   return make === undefined
-    ? (pose, slot) => loop(laned, arrayNames, pose, slot)
-    : make(laned, filled);
+    ? (pose, slot) => loop(laned, arrayNames, arrayRests, pose, slot)
+    : make(laned, filled, arrayRests);
 }
 
 function loop(
   laned: readonly Laned[],
   arrayNames: readonly string[],
+  arrayRests: ReadonlySet<unknown>,
   pose: Record<string, unknown>,
   slot: number,
 ): void {
@@ -86,7 +91,7 @@ function loop(
       const arr = filled(
         ch,
         slot,
-        exclusiveArray(pose, arrayNames, ch.name, held) ? held : undefined,
+        exclusiveArray(pose, arrayNames, arrayRests, ch.name, held) ? held : undefined,
       );
       if (arr !== held) pose[ch.name] = arr;
     }

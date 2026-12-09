@@ -1,7 +1,7 @@
 import type { Channel, OffLane } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
-import { foldAtOf, isVec, type Numeric, numericOf } from '../fold/channels.js';
+import { foldAtOf, isVec, laneNumericOf, type Numeric, numericOf } from '../fold/channels.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
@@ -74,7 +74,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     else v.laneDecision = v.offLane = 'none';
   }
   for (const v of present) if (v.id > lanes.known) lanes.known = v.id;
-  const numeric = host.channels.map((c) => numericOf(c) !== undefined);
+  const numeric = host.channels.map((c) => laneNumericOf(c) !== undefined);
   const whys = present.map((v) => whyOff(lanes, v));
   const fits = whys.map((w) => w === undefined);
   if (callsOff) keepCallsOff(present, fits, host.channels);
@@ -199,7 +199,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
   channels.forEach((on, slot) => {
     if (!on) return;
     const channel = host.channels[slot] as Channel<unknown>;
-    const n = numericOf(channel) as Numeric;
+    const n = laneNumericOf(channel) as Numeric;
     // A rest-less channel's values are NaN until some voice passes the band: absent from the pose.
     const rest = (channel.rest ?? Number.NaN) as number | number[];
     const scalar = typeof rest === 'number' && n.axes === 1 && !isVec(channel);
@@ -459,7 +459,7 @@ function settleLeft<I, O>(lanes: Lanes<I, O>, left: readonly Voice<I, O>[]): boo
   const closed = new Set<number>();
   for (const v of left)
     for (const s of v.slots)
-      if (numericOf(host.channels[s] as Channel<unknown>) !== undefined) closed.add(s);
+      if (laneNumericOf(host.channels[s] as Channel<unknown>) !== undefined) closed.add(s);
   let whole = true;
   for (const v of host.voices) {
     if (v.state === 'done' || v.holding !== null) continue;

@@ -34,9 +34,11 @@ export function blanks<O>(
   return () => new P();
 }
 
-/** An in-place fold must receive a rest it can write into. */
-export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void {
+/** Checks a channel can weigh and copy its rest when folded. */
+export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
   const rest = channel.rest;
+  if (rest !== undefined && channel.scale === undefined)
+    throw new TypeError(`blits: channel ${String(key)} has a rest but no scale`);
   if (channel.fold && !channel.copy && typeof rest === 'object' && rest !== null && !copyable(rest))
     throw new TypeError(
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
@@ -50,10 +52,11 @@ export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void
 export function exclusiveArray(
   pose: Record<string, unknown>,
   arrayNames: readonly string[],
+  arrayRests: ReadonlySet<unknown>,
   key: string,
   value: unknown,
 ): value is unknown[] {
-  if (!Array.isArray(value)) return false;
+  if (!Array.isArray(value) || arrayRests.has(value)) return false;
   for (const name of arrayNames) if (name !== key && pose[name] === value) return false;
   return true;
 }
@@ -69,18 +72,22 @@ export type Exclusive = (
  * `exclusiveArray` for one kit, written out with each array channel's name in place: one site
  * reading every name in turn is a slow lookup, 13% of `probed` with two array channels.
  */
-export function createExclusive(arrayNames: readonly string[]): Exclusive {
+export function createExclusive(
+  arrayNames: readonly string[],
+  arrayRests: ReadonlySet<unknown>,
+): Exclusive {
   const reads = arrayNames
     .map((n) => {
       const s = JSON.stringify(n);
       return `if (k !== ${s} && o[${s}] === h) return false;`;
     })
     .join('\n');
-  const make = written<() => Exclusive>(
-    [],
-    `return function exclusive(o, k, h) {\nif (!Array.isArray(h)) return false;\n${reads}\nreturn true;\n};`,
+  const make = written<(rests: ReadonlySet<unknown>) => Exclusive>(
+    ['rests'],
+    `return function exclusive(o, k, h) {\nif (!Array.isArray(h) || rests.has(h)) return false;\n${reads}\nreturn true;\n};`,
   );
   return make === undefined
-    ? (pose, key, value): value is unknown[] => exclusiveArray(pose, arrayNames, key, value)
-    : make();
+    ? (pose, key, value): value is unknown[] =>
+        exclusiveArray(pose, arrayNames, arrayRests, key, value)
+    : make(arrayRests);
 }

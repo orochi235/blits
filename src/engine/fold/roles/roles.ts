@@ -70,13 +70,18 @@ export function foldRoles<I, O>(
       if (voice === null || rec === null) continue;
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
-      const held: Subject<unknown> = rec;
-      if (!mine) (this.share as Share).open(voice, held, head.slot);
+      const share = this.share as Share;
+      const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
-      const read = this.read(voice, subject, now, dry, held);
-      const delta = read === null || !(this.w > 0) ? read : keepDelta(voice, read);
-      if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      if (!mine) q = this.shared(voice, head.slot, held, q);
+      let delta: ReturnType<typeof this.read>;
+      try {
+        const read = this.read(voice, subject, now, dry, held);
+        delta = read === null || !(this.w > 0) ? read : keepDelta(voice, read);
+        if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
+        if (!mine) q = this.shared(voice, head.slot, held, q);
+      } finally {
+        if (!mine) share.giveBack(voice, rec, held);
+      }
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);

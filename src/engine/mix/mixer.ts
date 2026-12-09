@@ -34,9 +34,11 @@ import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
 import {
+  isVec,
   type LerpInto,
   lerpInto,
   namesOf,
+  numericOf,
   reusesHeld,
   STOCK_BAND,
   scalarOp,
@@ -479,6 +481,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly reuses: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
+  readonly arrayRests: ReadonlySet<unknown>;
   /** `exclusiveArray` over `arrayNames`. */
   readonly exclusive: Exclusive;
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
@@ -522,10 +525,14 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
     this.reuses = this.channels.map((c) => reusesHeld(c));
-    this.arrayNames = this.names.filter((_, i) =>
-      Array.isArray(this.channels[i]?.rest),
-    ) as string[];
-    this.exclusive = createExclusive(this.arrayNames);
+    this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
+    this.arrayNames = this.names.filter((_, i) => {
+      const c = this.channels[i] as Channel<unknown>;
+      return (
+        Array.isArray(c.rest) || (c.rest === undefined && (isVec(c) || numericOf(c) !== undefined))
+      );
+    }) as string[];
+    this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);
     this.scalars = this.channels.map((c) => scalarOp(c));
     this.turns = this.channels.map((c) => turnOf(c));

@@ -87,6 +87,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     channels: mix.channels,
     names: mix.names,
     arrayNames: mix.arrayNames,
+    arrayRests: mix.arrayRests,
     get anyCalls() {
       return mix.anyCalls;
     },

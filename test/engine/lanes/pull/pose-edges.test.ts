@@ -275,3 +275,39 @@ it('calls a channel copy method with its channel as receiver when making a pose'
   const m = mix<object, { value: number[] }>(kit({ value: field }));
   expect(m.pose().value).toEqual([1, 2]);
 });
+
+it('detaches two aliased rest-less colors on lanes', () => {
+  type Pose = { a?: number[]; b?: number[] };
+  const m = mix<object, Pose>(kit({ a: color(last()), b: color(last()) }), { lanes: true });
+  const a = oklab(0xff0000);
+  const b = oklab(0x0000ff);
+  m.cue({ patch: patch(0, () => ({ a, b }), { writes: ['a', 'b'] }) });
+  m.sync(0);
+  m.probe(subject);
+  m.probe(other);
+  m.sync(10);
+  const array = new Array<number>(4).fill(0);
+  const out = { a: array, b: array };
+  expect(m.probe(subject, out)).toEqual({ a, b });
+  expect(out.a).not.toBe(out.b);
+  expect((m as Mixer<object, Pose>).linkedLaned).toBe(true);
+  expect((m as Mixer<object, Pose>).lanes?.laned.map((l) => l.name)).toEqual(['a', 'b']);
+});
+
+it.each([false, true])(
+  'never fills an output array backed by another channel rest, lanes %s',
+  (lanes) => {
+    type Pose = { a: number[]; b: number[] };
+    const channels = kit<Pose>({ a: vec(2, sum()), b: vec(2, mul()) });
+    const m = mix<object, Pose>(channels, { lanes });
+    m.cue({ patch: keys(100, [{ at: 0, delta: { a: [2, 3], b: [4, 5] } }]), subjects: [subject] });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(10);
+    const rest = channels.b.rest as number[];
+    const out = { a: rest, b: [0, 0] };
+    expect(m.probe(subject, out)).toEqual({ a: [2, 3], b: [4, 5] });
+    expect(rest).toEqual([1, 1]);
+    expect(m.pose()).toEqual({ a: [0, 0], b: [1, 1] });
+  },
+);

@@ -13,6 +13,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reentrant probes preserve each subject's own lane selection and contribution record.
+- Reused pose arrays keep replacement colors independent and leave channel rests untouched.
+- A stock channel with customized fold callbacks uses those callbacks. Standalone folds refuse
+  channels with a rest and no scale, as mixes do.
 - Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
 - Trace fade fits preserve short easing changes and use the mix's clamped weight.
 - Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets

@@ -8,6 +8,7 @@ export interface LaneHost<I, O> {
   readonly channels: readonly Channel<unknown>[];
   readonly names: readonly string[];
   readonly arrayNames: readonly string[];
+  readonly arrayRests: ReadonlySet<unknown>;
   /** Whether a voice cued on the mix ever `calls` its patch on lanes. */
   readonly anyCalls: boolean;
   /** Whether the mix is a read ahead's copy. */
