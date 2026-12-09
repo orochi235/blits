@@ -1,4 +1,15 @@
-import { color, type Handle, keys, kit, type Mix, mix, mul, oklab, sum } from '@msb235/blits';
+import {
+  color,
+  type Handle,
+  keys,
+  kit,
+  type Mix,
+  mix,
+  mul,
+  type OwnerHandle,
+  oklab,
+  sum,
+} from '@msb235/blits';
 import { rng } from '@stress/rng';
 import { createHistory as tape } from '@weasel-js/history';
 
@@ -25,7 +36,7 @@ const LAYER = kit<Pose>({ x: sum(), opacity: mul(), tint: color() });
 export interface Timeline {
   m: Mix<Clip, Pose>;
   /** The owner every sequence plays under; the editor turns it back to play in reverse. */
-  reel: Handle<Clip>;
+  reel: OwnerHandle<Clip>;
   clips: Clip[];
   /** Each clip's voice, by clip index. */
   voices: Handle<Clip>[];

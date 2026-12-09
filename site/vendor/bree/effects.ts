@@ -1,4 +1,4 @@
-import { type ArcSpec, type ArcVoice, type Handle, type Mix, patch } from '@msb235/blits';
+import { type ArcSpec, type ArcVoice, type Mix, type OwnerHandle, patch } from '@msb235/blits';
 import type { Pose, Subject } from './board.js';
 import { solid } from './modulators/color.js';
 import { MODULATORS } from './modulators/index.js';
@@ -193,7 +193,7 @@ export function stageEffect(
 /** Cues a staged effect's arcs under `owner`, each at its start; one of several is named by its index. */
 export function cueEffect(
   m: Mix<Subject, Pose>,
-  owner: Handle<Subject>,
+  owner: OwnerHandle<Subject>,
   staged: StagedEffect,
   name: string,
 ): void {

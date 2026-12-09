@@ -3,6 +3,7 @@ import {
   type Mix,
   type MixOptions,
   mix,
+  type OwnerHandle,
   type Patch,
   type Placement,
   type Transport,
@@ -33,7 +34,7 @@ export interface Built {
   handles: Map<string, Handle<Subject>>;
   patches: Map<string, Patch<Subject, Mixed, unknown>>;
   /** Each group's handle in the full mix; a span's is a `SpanHandle`. */
-  groupHandles: Map<string, Handle<Subject>>;
+  groupHandles: Map<string, OwnerHandle<Subject>>;
   blendMembers: Voices['blendMembers'];
   blendFaults: Voices['blendFaults'];
   fitFaults: Voices['fitFaults'];

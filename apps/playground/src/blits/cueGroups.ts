@@ -1,4 +1,4 @@
-import type { Handle, Kit, Mix, Patch, SpanSpec } from '@msb235/blits';
+import type { Handle, Kit, Mix, OwnerHandle, Patch, SpanSpec } from '@msb235/blits';
 import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
 import {
@@ -22,7 +22,7 @@ export interface Voices {
   handles: Map<string, Handle<Subject>>;
   patches: Map<string, Patch<Subject, Mixed, unknown>>;
   /** A span's is a `SpanHandle`. */
-  groupHandles: Map<string, Handle<Subject>>;
+  groupHandles: Map<string, OwnerHandle<Subject>>;
   /** The members actually cued, in blend stop order, and the faults of their shared signal. */
   blendMembers: Map<string, readonly string[]>;
   blendFaults: Map<string, Faults>;
