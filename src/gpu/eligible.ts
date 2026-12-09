@@ -67,12 +67,11 @@ export function idle<I, O>(voice: Voice<I, O>): boolean {
   );
 }
 
-/** Why a voice cannot run on the GPU, or null where it can. */
-function why<I, O>(
+/** GPU refusals detectable before looking up any subjects. */
+export function unstageable<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   codes: ChannelLookup,
-  answers: Answers<I>,
   refused?: WeakMap<object, string>,
 ): string | null {
   for (const name of voice.patch.writes as readonly string[])
@@ -95,6 +94,19 @@ function why<I, O>(
   if (voice.out?.rest === true) return 'it fades when its subjects come to rest';
   if (voice.parts !== null || voice.parted !== null) return 'it is parting from subjects';
   if (voice.bound !== null) return 'it is bounded';
+  return null;
+}
+
+/** Why a voice cannot run on the GPU, including the delays it gave registered subjects. */
+function why<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  codes: ChannelLookup,
+  answers: Answers<I>,
+  refused?: WeakMap<object, string>,
+): string | null {
+  const cannot = unstageable(mix, voice, codes, refused);
+  if (cannot !== null) return cannot;
   if (!varies(voice as Voice<unknown, unknown>)) return null;
   // Asked as met, its delays raise `latest` and lower `soonest` only where a host reads subjects.
   // Said before asking, which for a large list costs a call per subject and a store of answers.

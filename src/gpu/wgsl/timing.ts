@@ -56,7 +56,9 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, e, 0.0, 0i); }
   if (finite && e >= span) { return BlitsClock(true, e, 1.0, last_pass); }
   // Voice time 0 exactly, which e - start in f32 can't promise once B is large.
-  if (at_start || e == start) { return BlitsClock(true, e, 0.0, 0i); }
+  // At a distant base the packed start may also round to the next pass.
+  let exact_start = e == start && abs(f32(pass_base)) < 8388608.0;
+  if (at_start || exact_start) { return BlitsClock(true, e, 0.0, 0i); }
   var q = floor(e / duration);
   var r = e - q * duration;
   if (r < 0.0) { r += duration; q -= 1.0; }

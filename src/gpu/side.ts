@@ -5,7 +5,7 @@ import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
 import { Col, ROW } from './columns.js';
-import { codesOf, eligibility, idle, within } from './eligible.js';
+import { codesOf, eligibility, idle, unstageable, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
 import { type Choice, Kernels, runnersOf } from './kernels.js';
@@ -16,7 +16,6 @@ import { type GpuRead, Readback } from './readback.js';
 import { Reads } from './reads.js';
 import { type GpuReason, Reasons } from './reasons.js';
 import { Regions } from './region.js';
-import { packOf } from './runner.js';
 import { StackWarnings } from './stack-warnings.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
@@ -108,8 +107,7 @@ export class GpuSide<I> {
     const delayed = (voice: Voice<I, unknown>) => {
       const named = voice.named;
       if (named?.ordered == null || !named.finite || this.list.length !== named.size) return;
-      const packed = packOf(voice.patch, codesOf(mix));
-      if (packed === undefined || 'why' in packed) return;
+      if (unstageable(mix, voice, codesOf(mix), this.reads.refused) !== null) return;
       if (this.list.every((subject, i) => named.list[i] === subject))
         this.timings.stage(device, voice);
     };
