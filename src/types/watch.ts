@@ -151,9 +151,34 @@ export interface WatchedFrame<I, O> {
  */
 export interface Probed<I, O> {
   subject: I;
-  /** A copy of the pose the probe returned. */
-  pose: O;
+  /**
+   * A copy of the pose the probe returned, made as `structuredClone` makes one: plain data, so a
+   * channel value that is a class instance comes back without its methods.
+   */
+  pose: Cloned<O>;
 }
+
+/**
+ * What `structuredClone` makes of a `T`: its data, without methods or a prototype of its own.
+ * Arrays, typed arrays, dates, maps, and sets keep their kind.
+ *
+ * @category mix
+ */
+export type Cloned<T> = T extends (...args: never[]) => unknown
+  ? never
+  : T extends
+        | ArrayBufferView
+        | ArrayBuffer
+        | Date
+        | RegExp
+        | ReadonlyMap<unknown, unknown>
+        | ReadonlySet<unknown>
+    ? T
+    : T extends readonly unknown[]
+      ? { [K in keyof T]: Cloned<T[K]> }
+      : T extends object
+        ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Cloned<T[K]> }
+        : T;
 
 /**
  * One pull a watched frame recorded.

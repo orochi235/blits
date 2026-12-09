@@ -53,6 +53,7 @@ export type {
   BookOptions,
   Channel,
   Circle,
+  Cloned,
   Columns,
   Described,
   Doubt,

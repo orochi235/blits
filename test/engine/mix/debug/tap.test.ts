@@ -332,3 +332,20 @@ it('leaves out a column the host pulled no array for, and types it as possibly a
   expect(y).toBeUndefined();
   m.close();
 });
+
+it("types a watched pose as the plain data a clone of it is, without a channel value's methods", () => {
+  class Tint {
+    constructor(readonly hue: number) {}
+    shifted(by: number) {
+      return new Tint(this.hue + by);
+    }
+  }
+  type Painted = { tint: Tint };
+  const probed: WatchedFrame<Part, Painted>['probed'][number] = {
+    subject: a,
+    pose: structuredClone({ tint: new Tint(10) }),
+  };
+  expect(probed.pose.tint.hue).toBe(10);
+  // @ts-expect-error: the clone has no methods.
+  expect(() => probed.pose.tint.shifted(1)).toThrow(TypeError);
+});

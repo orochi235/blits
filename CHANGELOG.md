@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   whole array, so a reused buffer's tail from an earlier, longer pull showed as written.
 - `Pulled.columns` and `Pulled.axes` type a channel's entry as possibly undefined, since a pull
   that named no array for a channel records none, whatever the consumer's compiler options.
+- A watched frame's `Probed.pose` is typed `Cloned<O>`, the plain data a structured clone holds,
+  where it promised the methods of a channel value that is a class instance, which the copy lacks.
 
 ## 1.9.0
 
