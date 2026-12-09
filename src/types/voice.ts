@@ -93,7 +93,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   patch: Patch<I, O, any, H>;
   /**
    * What `history.revive` rebuilds this spec from. It lets a history {@link HistoryOptions.store | `store`} page the voice out
-   * once it has left. A voice cued without it stays in memory for as long as history reaches it.
+   * once it has left. A voice without a descriptor, an owner or its child, and a blend member
+   * stay in memory while history reaches them. A voice whose placement retains anchor answers
+   * also stays in memory.
    */
   as?: Described;
   /**
@@ -418,7 +420,10 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   duration?: number;
   /** How hard the budget holds against its children's own lengths. Default `strong`. */
   priority?: Strength;
-  /** How its children are laid out, in the order they were cued. Default `queue`. */
+  /**
+   * How its children are laid out. Children that have started keep their order. Pending children
+   * are ordered by ascending rank, with cue order breaking ties. Default `queue`.
+   */
   order?: Order;
   /** How far through the one before a child starts under `stagger`, 0..1. Default 0.5. */
   share?: number;
@@ -459,6 +464,8 @@ export interface FitResult {
  * @category score
  */
 export interface OwnerHandle<I = unknown> extends Handle<I> {
+  /** Identifies a handle that can own other voices. */
+  readonly ownerHandle: true;
   fade(opts?: { over?: number; at?: number; subject?: never; deadline?: never }): void;
 }
 
@@ -483,20 +490,28 @@ export type FadeOptions<I = unknown> = VoiceFade | SubjectFade<I>;
  *
  * @category blending
  */
-export interface VoiceFade {
-  /** The ramp, ms. Defaults to the voice's own `fade.out`. */
-  over?: number;
-  /**
-   * Mix time the fade begins at, or `'rest'`. A mix time: ahead, the voice plays untouched until then and begins
-   * its fade exactly there, its `out` mark fixed from now, and {@link Handle.rise | `rise`} before then takes it
-   * back with nothing changed; at or behind now, the fade began then and is partway. `'rest'`:
-   * leave per subject at the first frame that subject's contribution is at rest. Default now.
-   */
-  at?: number | 'rest';
-  /** Under `at: 'rest'`, ms after which the voice leaves whether or not it rested. */
-  deadline?: number;
-  subject?: never;
-}
+export type VoiceFade =
+  | {
+      /** The ramp, ms. Defaults to the voice's own `fade.out`. */
+      over?: number;
+      /**
+       * Mix time the fade begins at. A future time fixes the out mark and leaves the voice
+       * untouched until then. {@link Handle.rise | `rise`} can cancel the scheduled fade.
+       * At or behind now, the fade begins at that time. Default now.
+       */
+      at?: number;
+      deadline?: never;
+      subject?: never;
+    }
+  | {
+      /** The ramp, ms. Defaults to the voice's own `fade.out`. */
+      over?: number;
+      /** Leave per subject when its contribution first comes to rest. */
+      at: 'rest';
+      /** Ms after which the voice leaves even if a subject has yet to rest. */
+      deadline?: number;
+      subject?: never;
+    };
 
 /**
  * What {@link Handle.rise | `rise`} takes.
@@ -539,7 +554,7 @@ export interface Handle<I = unknown> {
    */
   readonly state: 'pending' | 'live' | 'frozen' | 'fading' | 'done';
   /** The handle of the owner this voice plays under. Undefined for one on the mix clock. */
-  readonly owner: Handle<I> | undefined;
+  readonly owner: OwnerHandle<I> | undefined;
   /**
    * The voice's weight now, which can be written while it plays. A write shows at the next probe.
    * On a voice whose {@link VoiceSpec.weight | `weight`} is a signal, this reads 1 until written,
@@ -555,13 +570,15 @@ export interface Handle<I = unknown> {
   rate: number;
   /**
    * Where the voice's clock is now, in voice ms: what `seek` moves. It counts every pass of a looping
-   * voice, so `elapsed % span` is the place in the current one; a voice under an owner reads its own
-   * clock. A voice still pending reads where it will start. NaN once the voice is done, and while a
-   * history store holds it.
+   * voice. For a repeating pass of positive duration `pass`, use
+   * `((elapsed % pass) + pass) % pass` to wrap backward playback as well. A voice under an owner
+   * reads its own clock. A pending voice reads where it will start. A finished voice or one parked
+   * by a mix seek or held by a history store reads NaN.
    */
   readonly elapsed: number;
   /**
-   * Moves the rate to `rate` linearly over `over` mix ms. A pause or a slow-motion then eases in
+   * Moves the rate to `rate` linearly over `over` ms on the owner's clock, or on the mix clock for
+   * a top-level voice. A pause or a slow-motion then eases in
    * rather than snapping. The voice clock integrates the ramp, so its position stays continuous and
    * its speed does too. A later `rate` write or `ramp` replaces it; `seek` keeps it.
    */

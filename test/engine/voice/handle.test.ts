@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import type { Handle } from '../../../src/types.js';
+import type { FadeOptions, Handle, OwnerHandle, OwnerSpec, VoiceSpec } from '../../../src/types.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -513,4 +513,42 @@ it('rejects nonfinite scalar weights written to a handle', () => {
     h.weight = Infinity;
   }).toThrow(RangeError);
   expect(m.probe(a).x).toBe(0);
+});
+
+it('types only owner handles as eligible to hold children', () => {
+  const m = mix<Part, Pose>(K);
+  const patchSpec = { patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }) };
+  const owner = m.owns({});
+  const child = m.cue({ ...patchSpec, owner });
+  expectTypeOf({ ...patchSpec, owner: child }).not.toMatchTypeOf<VoiceSpec<Part, Pose>>();
+  expectTypeOf({ owner }).toMatchTypeOf<OwnerSpec<Part>>();
+  expectTypeOf(child.owner).toEqualTypeOf<OwnerHandle<Part> | undefined>();
+  expect(owner.ownerHandle).toBe(true);
+  expect(child.owner).toBe(owner);
+  expect('ownerHandle' in child).toBe(false);
+});
+
+it('only types a deadline as valid for a rest fade', () => {
+  const rest = { at: 'rest', deadline: 200 } as const;
+  expectTypeOf(rest).toMatchTypeOf<FadeOptions<Part>>();
+  expectTypeOf({ ...rest, at: 600 }).not.toMatchTypeOf<FadeOptions<Part>>();
+  expectTypeOf({ deadline: 200 }).not.toMatchTypeOf<FadeOptions<Part>>();
+});
+
+it('waits for a known staggered subject before reporting a spring landed', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  m.sync(0);
+  const handle = m.cue({
+    patch: spring<Part, Pose>('x', { from: 0, to: 1 }),
+    subjects: [a],
+    stagger: () => 200,
+  });
+  expect(m.probe(a).x).toBe(0);
+  expect(handle.landed).toBe(false);
+  m.sync(225);
+  expect(m.probe(a).x).toBeGreaterThan(0);
+  expect(handle.landed).toBe(false);
+  m.sync(5000);
+  m.probe(a);
+  expect(handle.landed).toBe(true);
 });

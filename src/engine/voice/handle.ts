@@ -3,6 +3,7 @@ import type {
   FadeOptions,
   FitResult,
   Handle,
+  OwnerHandle,
   RiseOptions,
   SeekOptions,
 } from '../../types.js';
@@ -82,7 +83,9 @@ function fadeOptions<I>(opts: FadeOptions<I>): FadeOptions<I> {
     ...('at' in opts ? { at: opts.at } : {}),
     ...('deadline' in opts ? { deadline: opts.deadline } : {}),
   };
-  return 'subject' in opts ? { ...control, subject: opts.subject as I } : control;
+  return (
+    'subject' in opts ? { ...control, subject: opts.subject as I } : control
+  ) as FadeOptions<I>;
 }
 
 /** What a handle answers for a voice a history store paged out, which left long ago. */
@@ -130,8 +133,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
     return this.#voice?.state ?? 'done';
   }
 
-  get owner(): Handle<I> | undefined {
-    return this.#voice?.owner?.handle ?? undefined;
+  get owner(): OwnerHandle<I> | undefined {
+    return (this.#voice?.owner?.handle ?? undefined) as OwnerHandle<I> | undefined;
   }
 
   get played(): Promise<boolean> {
@@ -352,6 +355,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const voice = this.#cued;
     return voice === null ? undefined : this.#host.read(voice, subject, at);
   }
+}
+
+export class OwnerVoiceHandle<I, O> extends VoiceHandle<I, O> implements OwnerHandle<I> {
+  readonly ownerHandle = true;
 }
 
 /** What a motion patch may be asked through its voice's handle; each kind has `read`, `set`, and one or both of the rest. */

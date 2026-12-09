@@ -134,8 +134,8 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     let waiting = false;
     for (const subject of met) {
       const h = voice.subjects.get(subject);
-      if (!h?.reaches || !(h.since <= now)) continue;
-      if (isUnread(h)) {
+      if (!h?.reaches) continue;
+      if (h.since > now || isUnread(h)) {
         waiting = true;
         break;
       }

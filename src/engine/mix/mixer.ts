@@ -705,7 +705,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     return this.cueOwner(spec);
   }
 
-  private cueOwner(spec: OwnerSpec<I>, fitting?: Fitting): VoiceHandle<I, O> {
+  private cueOwner(spec: OwnerSpec<I>, fitting?: Fitting): VoiceHandle<I, O> & OwnerHandle<I> {
     this.attached();
     if ((spec as { loop?: unknown }).loop !== undefined)
       throw new Error('blits: an owner does not loop: a pass would have to restart its children');
@@ -713,7 +713,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       this,
       { ...spec, patch: ownerPatch as Patch<I, O, unknown> },
       fitting === undefined ? undefined : { fitting },
-    );
+    ) as VoiceHandle<I, O> & OwnerHandle<I>;
   }
 
   span(spec: SpanSpec<I>): SpanHandle<I> {
