@@ -1,0 +1,127 @@
+import { expect, it } from 'vitest';
+import { watched } from '../src/engine/mix/debug/watch.js';
+import { Buffers } from '../src/gpu/buffers.js';
+import { gpu, gpuOf } from '../src/gpu/engine.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { Usage } from '../src/gpu/webgpu.js';
+import { kit, mix, patch, sum } from '../src/index.js';
+import { fakeDevice } from './gpu-device.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+
+it('allocates an aligned buffer that fits both device limits', () => {
+  const fake = fakeDevice();
+  Object.assign(fake.device, { limits: { maxBufferSize: 49, maxStorageBufferBindingSize: 55 } });
+  const buffers = new Buffers(fake.device);
+  const usage = Usage.STORAGE | Usage.COPY_DST;
+  const buffer = buffers.sized('table', 36, usage);
+  expect(buffer.size).toBe(48);
+  expect(() => buffers.sized('table', 52, usage)).toThrow(/GPU limit/);
+  expect(buffers.of('table')).toBe(buffer);
+  expect(fake.destroyed).toEqual([]);
+});
+
+it('keeps the channel on the CPU when its bytes exceed the allocation limit', () => {
+  const fake = fakeDevice();
+  Object.assign(fake.device, { limits: { maxBufferSize: 32, maxStorageBufferBindingSize: 128 } });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  side.subjects(
+    Array.from({ length: 9 }, () => ({})),
+    () => ({}),
+  );
+  expect(side.channel('x')).toBeNull();
+  expect(fake.made('out')).toBe(0);
+  expect(side.reasons()[0]?.why).toContain('output buffer');
+  m.close();
+});
+
+for (const loss of [false, true]) {
+  it(`releases the uploaded list and reads a prototype getter ${loss ? 'after device loss' : 'after replacing the list'}`, async () => {
+    class Subject {
+      [key: string]: number;
+      readonly rawX = 12;
+      get x() {
+        return this.rawX;
+      }
+    }
+    const fake = fakeDevice();
+    const m = mix<Subject, { x: number }>(K, { engine: gpu(fake) });
+    m.sync(0);
+    m.cue({
+      patch: shaderPatch<Subject, { x: number }>(1000, {
+        fields: { x: 'f32' },
+        wgsl: 'out.x = subject.x;',
+        writes: ['x'],
+        at: (_phase, subject) => ({ x: subject.x }),
+      }),
+    });
+    const side = gpuOf(m);
+    side.subjects([new Subject()], (subject) => subject);
+    side.channel('x');
+    await side.ready;
+    expect(side.channel('x')).not.toBeNull();
+    expect(fake.written('subjects')).toEqual(Float32Array.of(12));
+    const buffers = (side as unknown as { buffers: { uploaded: unknown; group: unknown } }).buffers;
+    expect(buffers.uploaded).not.toBeNull();
+    if (loss) {
+      fake.lose();
+      await fake.device.lost;
+      expect(buffers.group).toBeNull();
+      expect(fake.destroyed).toEqual([]);
+    } else side.subjects([], () => ({}));
+    expect(buffers.uploaded).toBeNull();
+    expect(side.channel('x')).toBeNull();
+    m.close();
+  });
+}
+
+it('exposes the GPU side to a registry listener that closes the mix immediately', async () => {
+  const fake = fakeDevice();
+  let duringAdd: unknown;
+  const stop = watched().on((change) => {
+    if (change.kind !== 'add' || change.entry.name !== 'close gpu on add') return;
+    duringAdd = gpuOf(change.entry.mix);
+    change.entry.mix.close();
+  });
+  try {
+    const m = mix<object, { x: number }>(K, { name: 'close gpu on add', engine: gpu(fake) });
+    expect(gpuOf(m)).toBe(duringAdd);
+    expect(
+      watched()
+        .entries()
+        .some((e) => e.name === 'close gpu on add'),
+    ).toBe(false);
+    expect(await gpuOf(m).read('x')).toBeNull();
+  } finally {
+    stop();
+  }
+});
+
+it('keeps the GPU side after a close refused inside a CPU read', async () => {
+  const fake = fakeDevice();
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const subject = {};
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: patch<object, { x: number }>(
+      0,
+      () => {
+        expect(() => m.close()).toThrow(/close/);
+        return { x: 42 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(subject).x).toBe(42);
+  expect(gpuOf(m)).toBe(side);
+  expect(
+    watched()
+      .entries()
+      .some((entry) => Object.is(entry.mix, m)),
+  ).toBe(true);
+  m.close();
+  expect(await gpuOf(m).read('x')).toBeNull();
+});

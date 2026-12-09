@@ -28,6 +28,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Paged history can be prepared by frame number, and a missing frame reports a typed `HistoryMiss`. A seek keeps pending loads of older frames and rejects loads it invalidates.
 
 - A paged seek preserves historical marks and restores all motion reads from the first retained frame.
+- Pending GPU kernel builds survive cache turnover, and a failed build can keep folding with a compiled stand-in.
+
+- GPU-created mixes expose their GPU side when registered and after closing. A refused close preserves the side.
+
+- GPU registration releases previous subjects immediately, and shader fields can read numeric prototype accessors.
+
+- GPU buffer growth uses both device limits and retains four-byte binding alignment.
+
 - `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.
   It detects subject descriptor and shared buffer changes, checks clone data and motion kit
   compatibility, and leaves a fresh motion available for a replacement cue. Its standalone

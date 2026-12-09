@@ -18,7 +18,15 @@ export function mixerOf<I, O, H>(m: Mix<I, O, H>): Mixer<I, O> {
  * @category gpu
  */
 export interface GpuOptions {
-  /** The device to fold on: `await (await navigator.gpu.requestAdapter()).requestDevice()`. */
+  /**
+   * The device to fold on. Request it from an available adapter:
+   *
+   * ```ts
+   * const adapter = await navigator.gpu.requestAdapter();
+   * if (adapter === null) throw new Error('WebGPU adapter unavailable');
+   * const device = await adapter.requestDevice();
+   * ```
+   */
   device: GpuDevice;
 }
 
@@ -37,22 +45,25 @@ export function gpu(opts: GpuOptions): Engine {
     name: 'gpu',
     runs: new Set<'fn' | 'keys' | 'motion'>(['fn', 'keys', 'motion']),
     create<I, O, H = unknown>(kit: Kit<O>, mixOpts: MixOptions<H, I>): Mix<I, O, H> {
-      const m = made<I, O, H>(kit, mixOpts, Lanes);
-      sides.set(m, new GpuSide<I>(mixerOf(m) as never, opts.device) as GpuSide<unknown>);
-      const close = m.close.bind(m);
-      m.close = () => {
-        const side = sides.get(m);
-        sides.delete(m);
-        side?.close();
-        close();
-      };
-      return m;
+      return made<I, O, H>(kit, mixOpts, Lanes, (m) => {
+        const side = new GpuSide<I>(m as never, opts.device);
+        sides.set(m, side as GpuSide<unknown>);
+        const close = m.close.bind(m);
+        let closed = false;
+        m.close = () => {
+          close();
+          if (closed) return;
+          closed = true;
+          side.close();
+        };
+      });
     },
   };
 }
 
 /**
- * The GPU half of a mix the `gpu` engine made. Throws for any other mix.
+ * The GPU half of a mix the `gpu` engine made. The same side is available after close,
+ * when its reads return null. Throws for any other mix.
  *
  * @category gpu
  */

@@ -19,7 +19,7 @@ import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
 import { type Sample, Twins } from './twins.js';
-import { type GpuBuffer, type GpuDevice, STORAGE_LIMIT } from './webgpu.js';
+import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
 /**
@@ -143,6 +143,7 @@ export class GpuSide<I> {
   /** Stops folding, and lets go of every mirror's watch and the mix's hooks. */
   private release(): void {
     this.off = true;
+    this.buffers.forget();
     this.outputs.clear();
     this.list = [];
     this.fieldsOf = () => ({});
@@ -172,6 +173,7 @@ export class GpuSide<I> {
     if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
+    this.buffers.forgetSubjects();
     this.reads.relist(was, this.list);
     this.hosted.relist(this.list);
     this.fieldsOf = fieldsOf;
@@ -285,7 +287,11 @@ export class GpuSide<I> {
     if (n === 0) return;
     const e = eligibility(mix, this.answers, this.reads.refused);
     const codes = codesOf(mix);
-    const limit = this.device.limits?.maxStorageBufferBindingSize ?? STORAGE_LIMIT;
+    const limit = storageLimit(this.device);
+    if (limit < 16) {
+      this.why.all([...mix.names], 'the device cannot allocate the GPU fold buffers');
+      return;
+    }
     within(e, (v) => roomOf(v, codes, n, this.answers), limit);
     if (!this.reads.read(mix, e.voices as Voice<I, unknown>[], this.list, this.answers)) {
       this.dispatch();
@@ -412,7 +418,9 @@ export class GpuSide<I> {
       if (missing.length > 0)
         this.why.unavailable(
           missing,
-          'the GPU kernel is compiling and no stand-in can fold these channels',
+          selection.status === 'failed'
+            ? 'the GPU kernel did not compile and no stand-in can fold these channels'
+            : 'the GPU kernel is compiling and no stand-in can fold these channels',
         );
     }
     const { frame, seq, now, timestamp } = mix;
