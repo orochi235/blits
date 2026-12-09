@@ -21,7 +21,9 @@ export interface HistoryOptions {
   /**
    * Where history older than `ms` goes instead of being dropped. A `seek` or `project` reaching
    * past memory needs `prepare` first, or throws `HistoryMiss`. With a store, blits never prunes
-   * the tape: the host bounds it.
+   * the tape: the host bounds it. Once paged, a symbol, bigint, boolean or null subject is held
+   * for the life of the mix, even after the host discards its records. Only object subjects
+   * are held weakly.
    */
   store?: HistoryStore;
   /** Rebuilds a cued voice's spec from its descriptor. That lets the voice be paged out. */

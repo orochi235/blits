@@ -308,6 +308,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const voice = this.#cued;
     if (voice === null) return;
     const options = opts === undefined ? undefined : fadeOptions(opts);
+    if (options?.at === 'rest' && options.over !== undefined)
+      throw new Error('blits: a rest fade takes no over');
     this.#host.hush();
     try {
       this.#host.fade(voice, options);

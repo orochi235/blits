@@ -19,7 +19,8 @@ export {
 /**
  * A `Setting` for calling a patch's `at` or `step` outside a mix: `keep` holds per owner as a mix's
  * does, and `send` keeps what is sent in `sent`. Any field may be given; the rest read a voice at
- * full weight at the start of its first pass, 1/60 s after the last frame.
+ * full weight at the start of its first pass, 1/60 s after the last frame. Omitted `state` and
+ * `host` are `undefined` at runtime. Supply each one the tested callback reads.
  *
  * @category patch
  */
