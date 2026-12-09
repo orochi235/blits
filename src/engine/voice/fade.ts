@@ -41,6 +41,10 @@ export function fadeVoice<I, O>(
     'subject' in opts &&
     (opts.subject !== undefined ||
       (voice.holding === null && at === undefined && !('deadline' in opts)));
+  if (bySubject && (at !== undefined || opts?.deadline !== undefined))
+    throw new Error('blits: a subject fade takes neither at nor deadline');
+  if (opts?.deadline !== undefined && at !== 'rest')
+    throw new Error("blits: a fade deadline requires at: 'rest'");
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);

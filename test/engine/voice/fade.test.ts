@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
+import type { FadeOptions } from '../../../src/types/voice.js';
 import { glide, spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -309,5 +310,20 @@ it('waits for the scheduled fade time before the first sync', () => {
   expect(h.state).toBe('pending');
   m.sync(250);
   expect(h.state).toBe('done');
+  m.close();
+});
+
+it('refuses deadlines outside fades at rest and timing options on subject fades', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(0);
+  const fade = (opts: unknown) => h.fade(opts as FadeOptions<Part>);
+  expect(() => fade({ over: 500, deadline: 100 })).toThrow(/deadline requires at: 'rest'/);
+  expect(() => fade({ at: 100, over: 500, deadline: 100 })).toThrow(/deadline requires at: 'rest'/);
+  expect(() => fade({ subject: a, over: 50, at: 100 })).toThrow(/subject fade takes neither/);
+  expect(() => fade({ subject: a, over: 50, deadline: 100 })).toThrow(/subject fade takes neither/);
+  expect(h.state).toBe('live');
+  expect(() => h.fade({ at: 'rest', deadline: 100 })).not.toThrow();
   m.close();
 });
