@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import { spring } from '../../../src/values/motion/motion.js';
+import { glide, spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Part {
@@ -248,4 +248,27 @@ it('releases the old subject record before notifying a drop’s wake listener', 
   expect(heard).toEqual([2]);
   expect(m.probe(a).x).toBe(2);
   m.close();
+});
+
+it('keeps a motion run now owned by another mix when dropping from retained history', () => {
+  const old = mix<Part, Pose>(K, { history: { ms: 2000, tape } });
+  const next = mix<Part, Pose>(K);
+  const a = part();
+  const s = glide<Part, Pose>('x', { from: 0 });
+  const h = old.cue({ patch: s, subjects: [a] });
+  old.sync(0);
+  old.probe(a);
+  h.fade({ over: 0 });
+  old.sync(20);
+  next.cue({ patch: s, subjects: [a] });
+  next.sync(0);
+  next.probe(a);
+  s.push(a, 100, 0);
+  next.sync(20);
+  expect(next.probe(a).x).toBeGreaterThan(0);
+  const before = s.read(a, 20);
+  old.drop(a);
+  expect(s.read(a, 20)).toEqual(before);
+  old.close();
+  next.close();
 });

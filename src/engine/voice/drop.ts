@@ -130,8 +130,12 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  if (!this.projecting) motion.release(subject, ...kept);
-  else if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
+  if (this.projecting) {
+    if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
+    return;
+  }
+  const owner = motion.owner ?? motion.pagedBy;
+  if (owner === null || owner === this.owner) motion.release(subject, ...kept);
 }
 
 export function recordDrop<I, O>(this: Mixer<I, O>, subject: I): void {
