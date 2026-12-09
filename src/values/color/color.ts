@@ -204,6 +204,13 @@ export function checkInkReplacement(value: unknown): void {
     );
 }
 
+function lerpInkReplacement(a: number[], b: number[], u: number): number[] {
+  checkInkReplacement(a);
+  checkInkReplacement(b);
+  return lerpLch(a, b, u);
+}
+hueLerps.set(lerpInkReplacement, true);
+
 /** A `last` color channel, which replaces and travels by `lerp`. */
 function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<number[]> {
   const channel: Channel<number[]> = { kind, merge: (_a, b) => b, lerp };
@@ -295,12 +302,7 @@ const WIDE = doubles(5, 0);
 export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
   if (!averages(of as Channel<unknown> | undefined)) {
     const own = of as Channel<unknown>;
-    if (own.kind === 'last')
-      return replacing('ink(last)', (a, b, u) => {
-        checkInkReplacement(a);
-        checkInkReplacement(b);
-        return lerpLch(a, b, u);
-      });
+    if (own.kind === 'last') return replacing('ink(last)', lerpInkReplacement);
     const mode = modeOf(own);
     if (mode !== undefined) return blending(mode, `ink(${mode})`, lerpLch, own, true);
     throw refuse('ink', own);
