@@ -1187,7 +1187,7 @@ it('rebuilds a kept owner weight on its default handle seek', () => {
   expect(m.probe(a).y).toBe(1);
   m.sync(10);
   expect(m.probe(a).y).toBe(2);
-  owner.seek(0);
+  expect(owner.seek(0)).toBe('stepped');
   m.sync(20);
   expect(m.probe(a).y).toBe(1);
 });
