@@ -4,8 +4,8 @@ Repeated blind reviews of the area `rapier.physics` (7 files, 977 lines) at the 
 `44b8f7d83e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.13. `skulkr scour report rapier.physics` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report rapier.physics` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       45 |       65.0 |   20.0 |    24.8% |       – |
 | all sources | Chao2     |         6 |       45 |        3.0 |   20.0 |    24.8% |       – |
 
 ## Defects
