@@ -39,6 +39,39 @@
    "at": "2026-12-07T02:51:59.689Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5547478,
+   "minutes": 3.1968,
+   "at": "2026-12-08T22:46:55.873Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48833780000000004,
+   "minutes": 2.116433333333333,
+   "at": "2026-12-08T22:49:03.699Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5376978,
+   "minutes": 3.8465,
+   "at": "2026-12-08T22:52:58.538Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -104,16 +137,18 @@
    "fix": [
     "src/gpu/met.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "the fallback checks the original reach answer but ignores completed subject fades",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
     ]
    }
   },
@@ -247,16 +282,20 @@
    "where": "src/gpu/answers.ts:157 (Answers.unnamed)",
    "severity": "medium",
    "scenario": "With history enabled, CPU-probe a registered object reached by a target-only voice, then GPU-fold it. Drop the object, change target to false, and fold again. Seek to the original probe. The CPU can restore the reached record, but Answers.back only clears the packed arrays and unnamed returns the cached null from after the drop before looking at the restored record. The rebuilt GPU reach mask skips the object.",
-   "size": "function",
+   "size": "design",
    "cause": "cached target decisions take precedence over restored history records",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5
     ]
    }
   },
@@ -380,7 +419,177 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "An uncommitted GPU answer survives a CPU meeting that contradicts it",
+   "where": "src/gpu/answers.ts:95 (Answers.of)",
+   "severity": "medium",
+   "scenario": "Cue a looping shader patch with a target that reads a cell's enabled flag. Request its channel while the first kernel compiles and no stand-in can fold it, with the cell disabled. Enable the cell and probe it on the CPU before compilation finishes. The CPU records a positive target answer, but the next GPU fold reuses the cached negative candidate and installs it. The GPU omits a subject the CPU now reaches. Candidate reuse needs to account for CPU meetings since the candidate was built.",
+   "size": "design",
+   "cause": "candidate cache bypasses newer CPU records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A seek landing between two folds erases the earlier GPU meeting",
+   "where": "src/gpu/met.ts:64 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "In a mix with history, fold a named spring at frame A, fold it again at a later frame B, then seek back to A without ever probing that subject on the CPU. The listener deletes B's mark, which had overwritten A's. A spring change made before another GPU fold cannot recover the held clock through unheld, even though a CPU probe at A would already have met the subject.",
+   "size": "design",
+   "cause": "only the newest fold mark survives",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Registering one subject repeatedly can give its rows different stagger delays",
+   "where": "src/gpu/answers.ts:174 (Answers.answer)",
+   "severity": "medium",
+   "scenario": "Register the same cell twice in the GPU subject array and cue an unnamed looping shader patch with a stagger that assigns a delay by first-seen order, as in the stagger replay tests. Both rows miss the previous-answer store, so the callback runs twice and the rows animate with different delays. A CPU probe and the installed hook use the first row's delay. Both positions represent one subject and should share one answer.",
+   "size": "function",
+   "cause": "per-row lookup does not memoize new answers by subject",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A seek landing between two drops brings back a subject the earlier drop released",
+   "where": "src/gpu/met.ts:61 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "Fold a named spring and then call Mix.drop on its registered cell at two distinct frames without an intervening probe or GPU fold. Seek to the first drop's frame. The second drop overwrote the first marker, and seeking deletes it. The pre-drop fold is still marked, so an untimed motion read or change can get a held clock for the cell even though it had already been dropped at that frame.",
+   "size": "design",
+   "cause": "only the newest subject drop survives",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "GPU subject rows leave a zero-weight spring's clock unstarted",
+   "where": "src/gpu/eligible.ts:53 (idle)",
+   "severity": "medium",
+   "scenario": "Cue a named spring at numeric weight 0. In one mix fold the registered subject on the GPU, and in a CPU mix probe the same subject. The CPU links a record even though it skips sampling the spring. The GPU removes the spring from playing altogether and never marks it met. An untimed spring change after that frame gets the current voice time on the CPU and goes through the as-yet-unmet subject path on the GPU, so the changes can start at different times when the weight is raised.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "silent output is treated as absence of a subject meeting",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Dropping one subject makes a CPU probe forget a different subject's GPU answer",
+   "where": "src/gpu/answers.ts:81 (Answers.forget)",
+   "severity": "medium",
+   "scenario": "Fold a target voice on the GPU for two enabled cells without probing either on the CPU. Disable the second cell, drop the first cell, and probe the second cell before another fold. Forgetting the first cell removes the whole CPU hook, so the second cell's predicate runs again and excludes it. Only the dropped cell should be met afresh. The next GPU fold can still use the second cell's original cached yes, disagreeing with the CPU probe.",
+   "size": "function",
+   "cause": "per-subject invalidation removes a per-voice hook",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Unregistering the last subjects leaves their old row map referenced by live voices, so it is never released",
+   "where": "src/gpu/answers.ts:53 (Answers.register)",
+   "severity": "medium",
+   "scenario": "Fold a long-running target-filtered voice over a set of object subjects, then unregister all rows with `side.subjects([], fieldsOf)` and release the objects in the host. Registration replaces the index and answer caches, but the voice's installed hook still strongly references the old index and arrays. An empty list never dispatches, so the old objects and arrays stay retained for as long as the voice plays or until the side closes. The hook should preserve the answers without retaining the superseded list of objects.",
+   "size": "design",
+   "cause": "installed hooks retain obsolete registration maps with strong keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 549
+ "lines": 549,
+ "reviewAt": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+ "fixMoves": [
+  {
+   "run": 87,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+   "changed": true
+  }
+ ]
 }
