@@ -67,6 +67,7 @@ export function varies(voice: Voice<unknown, unknown>): boolean {
 export class Answers<I> {
   private list: readonly I[] = [];
   private at = new Map<I, number>();
+  private repeats = new Map<I, number[]>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
   private candidate = new WeakMap<Voice<I, unknown>, { answer: Answer; checked: number }>();
   private checking = 0;
@@ -89,10 +90,18 @@ export class Answers<I> {
     this.list = list;
     // Installed hooks read the current registration and keep no superseded row arrays.
     const at = new Map<I, number>();
+    const repeats = new Map<I, number[]>();
     list.forEach((s, i) => {
-      if (!at.has(s)) at.set(s, i);
+      const first = at.get(s);
+      if (first === undefined) at.set(s, i);
+      else {
+        const rows = repeats.get(s);
+        if (rows === undefined) repeats.set(s, [first, i]);
+        else rows.push(i);
+      }
     });
     this.at = at;
+    this.repeats = repeats;
     this.made = new WeakMap();
     this.candidate = new WeakMap();
     this.inOrders = new WeakMap();
@@ -214,6 +223,11 @@ export class Answers<I> {
   /** A registered subject's place in the list. */
   index(subject: I): number | undefined {
     return this.at.get(subject);
+  }
+
+  rowsOf(subject: I): readonly number[] {
+    const row = this.at.get(subject);
+    return row === undefined ? [] : (this.repeats.get(subject) ?? [row]);
   }
 
   private answer(voice: Voice<I, unknown>, candidate?: Answer): Answer {

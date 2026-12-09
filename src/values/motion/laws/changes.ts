@@ -112,7 +112,7 @@ export function insertByAt<T extends { readonly at?: number | undefined }>(
   return i;
 }
 
-/** Every change due by `t` applied to a copy of the stretch playing then, committing nothing. */
+/** Samples the stretch and pending changes for `t` without committing. */
 export function peek<I>(
   this: Motions<I>,
   s: number,
@@ -120,26 +120,31 @@ export function peek<I>(
   xo: Float64Array,
   vo: Float64Array,
 ): void {
+  this.evaluateSegment(peekStretch(this, s, t), t, xo, vo);
+}
+
+/** The stretch that gives the preview at `t`, including uncommitted due changes. */
+export function peekStretch<I>(motions: Motions<I>, s: number, t: number): Segment {
   const retimed = reading.retimed;
-  let seg = retimedOf(this.playing(s, t), retimed);
-  const list = this.dueTo(s);
+  let seg = retimedOf(motions.playing(s, t), retimed);
+  const list = motions.dueTo(s);
   if (list !== undefined) {
-    const subject = this.numbers.subject(s);
+    const subject = motions.numbers.subject(s);
     const due = dueBy(list, t, retimed);
     let k = 0;
     for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
       const { a, change } = due[k] as Due;
-      seg = this.applied(subject, seg, change, a);
+      seg = motions.applied(subject, seg, change, a);
     }
     // One landing before the stretch playing at `t` reshapes the run from there on.
     if (k < due.length) {
-      const older = this.older?.[s] ?? [];
-      const chain = [...older, this.latest(s)].map((st) => retimedOf(st, retimed));
+      const older = motions.older?.[s] ?? [];
+      const chain = [...older, motions.latest(s)].map((st) => retimedOf(st, retimed));
       chain.sort((p, q) => p.at - q.at);
-      seg = land(this, subject, chain, due, k, t);
+      seg = land(motions, subject, chain, due, k, t);
     }
   }
-  this.evaluateSegment(seg, t, xo, vo);
+  return seg;
 }
 
 /** Subject `s`'s changes waiting, with those a read ahead's tape made filed among them by time. */

@@ -566,7 +566,7 @@ export class Motions<I> {
   }
 
   /** Whether subject `s` has a change made in a sleep waiting for its time. */
-  private dozingAt(s: number): boolean {
+  dozingAt(s: number): boolean {
     return this.pending?.[s]?.[0]?.dozing === true;
   }
 

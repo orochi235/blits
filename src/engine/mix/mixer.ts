@@ -267,6 +267,10 @@ export class Mixer<I, O> implements Mix<I, O> {
    * holding no record of the subject, times a change by. Null with no gpu engine attached.
    */
   unheld: ((voice: Voice<I, O>, subject: I) => number | undefined) | null = null;
+  /** The GPU's last committed signal sample when a CPU record first takes over. */
+  gpuSample:
+    | ((voice: Voice<I, O>, subject: I) => { stepped: number; probed: number } | undefined)
+    | null = null;
   /**
    * The gpu side's: handed each voice cued with a named stagger, to work out its delays' levels
    * ahead of the frame it starts. Null with no gpu engine attached.

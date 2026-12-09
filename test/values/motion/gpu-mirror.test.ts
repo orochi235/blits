@@ -180,6 +180,7 @@ describe('motion mirror', () => {
       expect(motions.runs[b]).toBe(0);
     }
     mirror.take();
+    expect(mirror.dirtyRows()).toEqual([1]);
     mirror.prepare(616, Number.POSITIVE_INFINITY);
     expect(motions.pending?.[slot]).toBeUndefined();
     expect(motions.runs[b]).toBe(600);
@@ -464,4 +465,99 @@ describe('packing a bounded glide', () => {
       why: 'it glides inside bounds on 9 axes, and the GPU carries the branches of 8 at most',
     });
   });
+});
+
+it('does not change a recycled slot mapping while inspecting dirty rows', () => {
+  const [a, b, c] = cells(3) as [C, C, C];
+  const { m, s, mirror } = setup([a, b, c], [a, b]);
+  mirror.prepare(0, Infinity);
+  mirror.take();
+  m.drop(a);
+  s.to(c, 10, 0);
+  s.to(a, 12, 0);
+  expect(mirror.dirtyRows()).toEqual([0, 2]);
+  mirror.prepare(100, Infinity);
+  expect(mirror.rows[5]).toBe(12);
+  expect(mirror.rows[2 * mirror.stride + 5]).toBe(10);
+});
+
+it.each(['queue', 'drop', 'drop-pending'] as const)(
+  'handles %s of another row during release',
+  (change) => {
+    const [a, b] = cells(2) as [C, C];
+    const m = mix<C, P>(K);
+    m.sync(0);
+    let release = false;
+    const p = tween<C, P>('x', {
+      from: (c) => c.id,
+      to: (c) => c.id,
+      ms: (c) => {
+        if (release && c === a) {
+          release = false;
+          if (change === 'queue') p.to(b, 12, 100);
+          else {
+            b.id = 9;
+            m.drop(b);
+          }
+        }
+        return 100;
+      },
+    });
+    m.cue({ patch: p, subjects: [a, b] });
+    m.probe(a);
+    m.probe(b);
+    const motions = motionOf<C>(p) as Motions<C>;
+    const mirror = new Mirror(motions, [a, b], Float32Array.of(0, 0));
+    mirror.prepare(0, Infinity);
+    mirror.take();
+    p.to(a, 20, 100);
+    if (change === 'drop-pending') p.to(b, 12, 100);
+    release = true;
+    mirror.prepare(150, Infinity);
+    expect(mirror.rows[mirror.stride + 5]).toBe(change === 'queue' ? 12 : 9);
+  },
+);
+
+it('refreshes a constructor first stretch dropped by a later initializer', () => {
+  const [a, b] = cells(2) as [C, C];
+  const m = mix<C, P>(K);
+  const p = spring<C, P>('x', {
+    from: (c) => {
+      if (c === b) {
+        a.id = 9;
+        m.drop(a);
+      }
+      return c.id;
+    },
+    to: (c) => c.id,
+  });
+  m.sync(0);
+  m.cue({ patch: p, subjects: [a, b] });
+  const motions = motionOf<C>(p) as Motions<C>;
+  const mirror = new Mirror(motions, [a, b], Float32Array.of(0, 0));
+  mirror.prepare(0, Infinity);
+  expect(mirror.rows[3]).toBe(9);
+});
+
+it('commits a known retarget queued by a replacement initializer', () => {
+  const [a, b] = cells(2) as [C, C];
+  const m = mix<C, P>(K);
+  let replace = false;
+  const p = spring<C, P>('x', {
+    from: (c) => {
+      if (replace && c === b) p.to(a, 12, 0);
+      return 0;
+    },
+    to: 0,
+  });
+  m.sync(0);
+  m.cue({ patch: p, subjects: [b, a] });
+  const motions = motionOf<C>(p) as Motions<C>;
+  const mirror = new Mirror(motions, [b, a], Float32Array.of(0, 0));
+  mirror.prepare(0, Infinity);
+  mirror.take();
+  replace = true;
+  m.drop(b);
+  mirror.prepare(16, Infinity);
+  expect(mirror.rows[mirror.stride + 5]).toBe(12);
 });

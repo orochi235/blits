@@ -1,6 +1,6 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
-import { kit, level, mix, slew, sum } from '../../src/index.js';
+import { kit, level, mix, patch, slew, sum } from '../../src/index.js';
 import { agree, type C, N, type Script, STAGGER } from './agree.js';
 import { close, readBack, test } from './harness.js';
 import { KINDS, MOTIONS, moving, STACKED } from './kinds.js';
@@ -168,5 +168,59 @@ test('a tiny GPU weight signal survives scaling by its voice', async (device) =>
   const read = await readBack(device, ch.buffer, ch.offset, 8);
   close(read[0] as number, 1, 'unstaggered signal');
   close(read[1] as number, 2, 'both signals');
+  m.close();
+});
+
+test('the first CPU fallback probe continues from a submitted GPU sample', async (device) => {
+  const m = mix<number, { v: number }>(kit({ v: sum() }), { engine: gpu({ device }) });
+  const side = gpuOf(m);
+  side.subjects([0], () => ({}));
+  m.sync(0);
+  const shader = shaderPatch<number, { v: number }>(1000, {
+    wgsl: 'out.v = 10.0;',
+    at: () => ({ v: 10 }),
+    writes: ['v'],
+  });
+  m.cue({ patch: shader, weight: (_, s) => s.dt / 100 });
+  m.sync(20);
+  if (side.channel('v') !== null) throw new Error('expected to wait for the first kernel');
+  await side.ready;
+  const fold = (t: number) => {
+    m.sync(t);
+    const ch = side.channel('v');
+    if (ch === null) throw new Error('expected a submitted GPU fold');
+    return readBack(device, ch.buffer, ch.offset, 4);
+  };
+  close((await fold(40))[0] as number, 4, 'first submitted fold');
+  close((await fold(60))[0] as number, 2, 'next submitted fold');
+  m.sync(80);
+  m.cue({ patch: patch<number, { v: number }>(1000, () => ({ v: 0 }), { writes: ['v'] }) });
+  if (side.channel('v') !== null) throw new Error('expected CPU fallback');
+  close(m.probe(0).v, 2, 'first CPU fallback');
+  m.close();
+});
+
+test('dropping a subject resets the signal clock of every registered row', async (device) => {
+  const m = mix<number, { v: number }>(kit({ v: sum() }), { engine: gpu({ device }) });
+  const side = gpuOf(m);
+  side.subjects([0, 0], () => ({}));
+  m.sync(0);
+  const shader = shaderPatch<number, { v: number }>(1000, {
+    wgsl: 'out.v = 10.0;',
+    at: () => ({ v: 10 }),
+    writes: ['v'],
+  });
+  m.cue({ patch: shader, weight: (_, s) => s.dt / 100 });
+  m.sync(40);
+  side.channel('v');
+  await side.ready;
+  if (side.channel('v') === null) throw new Error('expected the first fold');
+  m.drop(0);
+  m.sync(60);
+  const ch = side.channel('v');
+  if (ch === null) throw new Error('expected a fold after the drop');
+  const values = await readBack(device, ch.buffer, ch.offset, 8);
+  close(values[0] as number, 6, 'first row');
+  close(values[1] as number, 6, 'second row');
   m.close();
 });

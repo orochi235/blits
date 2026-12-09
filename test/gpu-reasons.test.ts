@@ -18,3 +18,21 @@ it('warns once for each distinct CPU fallback reason for a voice', () => {
     warn.mockRestore();
   }
 });
+
+it('reports and warns only about affected channels for a partial fallback', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const voice = {
+      spec: { name: 'turn' },
+      patch: { writes: ['heading', 'opacity'] },
+    } as unknown as Voice<unknown, unknown>;
+    const reasons = new Reasons();
+    reasons.note([{ voice, channels: ['heading'], why: 'mean direction' }]);
+    expect(reasons.list).toEqual([{ voice: 'turn', channels: ['heading'], why: 'mean direction' }]);
+    expect(warn).toHaveBeenCalledWith(
+      'blits: heading: mean direction, so the gpu engine leaves it on the CPU',
+    );
+  } finally {
+    warn.mockRestore();
+  }
+});

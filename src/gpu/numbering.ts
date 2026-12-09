@@ -1,12 +1,11 @@
 import { absent } from '../engine/subject/numbers.js';
-import type { Segment } from '../values/motion/laws/stretch.js';
+import type { Run } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { reaches } from './unread.js';
 
 /** A run the patch has not made: a subject's first stretch, and its flags. */
 export interface Unmet {
-  readonly seg: Segment;
-  readonly flags: number;
+  readonly run: Run;
 }
 
 /**
@@ -41,7 +40,18 @@ export class Numbering<I> {
     for (const subject of this.bySubject.keys()) {
       const slot = motions.known(subject);
       if (slot !== undefined) this.rowsFor(slot);
+      else {
+        for (const row of this.bySubject.get(subject) ?? [])
+          if (this.unmet[row]?.run !== motions.firsts?.get(subject)) this.unmet[row] = undefined;
+      }
     }
+  }
+
+  /** Rows previously or currently assigned to a number, without recording anything. */
+  inspect(slot: number, rows: Set<number>): void {
+    for (const row of this.rowsOf[slot] ?? []) rows.add(row);
+    const subject = this.motions.numbers.subject(slot);
+    if (subject !== absent) for (const row of this.bySubject.get(subject) ?? []) rows.add(row);
   }
 
   /** A number's rows, matching it to its registered subject the first time it is seen. */
@@ -68,8 +78,10 @@ export class Numbering<I> {
     if (now !== absent && this.bySubject.get(now) === rows) return undefined;
     this.rowsOf[slot] = undefined;
     for (const row of rows) {
-      this.slots[row] = -1;
-      this.unmet[row] = undefined;
+      if (this.slots[row] === slot) {
+        this.slots[row] = -1;
+        this.unmet[row] = undefined;
+      }
     }
     return rows;
   }
@@ -87,7 +99,7 @@ export class Numbering<I> {
     let u = this.unmet[row];
     if (u === undefined) {
       const run = this.motions.freshRun(this.list[row] as I);
-      u = { seg: run.stretches[0] as Segment, flags: run.flags };
+      u = { run };
       this.unmet[row] = u;
     }
     return u;
@@ -97,6 +109,6 @@ export class Numbering<I> {
   releaseAt(row: number): number | undefined {
     const s = this.slots[row] as number;
     if (s >= 0) return this.motions.runs[this.motions.base(s)] as number;
-    return this.unmet[row]?.seg.at;
+    return this.unmet[row]?.run.stretches[0]?.at;
   }
 }
