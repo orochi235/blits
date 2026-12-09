@@ -37,6 +37,39 @@
    "at": "2026-12-07T03:34:35.213Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5048116,
+   "minutes": 2.4498666666666664,
+   "at": "2026-12-09T01:06:04.790Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4075046,
+   "minutes": 1.9304000000000001,
+   "at": "2026-12-09T01:08:01.284Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4919498,
+   "minutes": 2.5816166666666667,
+   "at": "2026-12-09T01:10:38.241Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -76,18 +109,23 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     6
     ]
    },
    "fix": [
     "src/engine/voice/drop.ts",
-    "src/engine/fold/contribution.ts"
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/fade.ts"
    ]
   },
   {
@@ -141,18 +179,22 @@
    "id": "D5",
    "claim": "Incremental voice changes can disagree with full qualification about array patch calls",
    "where": "src/engine/lanes/qualify.ts:369 (retouch), src/engine/lanes/qualify.ts:496 (relane)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Start with two unnamed stateless function patches writing the same vector channel, then retire one. Both qualify initially, but the surviving patch stays laned through retirement even though fresh qualification would report `calls` for it. If the survivor also retires, the stale channel entry lets a later single-subject function patch join a crowd on that channel, even though fresh qualification would also leave that patch off.",
    "size": "function",
    "cause": "incremental path assumes call-based eligibility is unchanged when peers come and go",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5,
+     6
     ]
    }
   },
@@ -216,7 +258,95 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Bounded voices can stay alive indefinitely after a fade at rest",
+   "where": "src/engine/lanes/off.ts:32 (markReach)",
+   "severity": "medium",
+   "scenario": "Pull two plotted subjects repeatedly with a numeric lane on x and a looping, stateful bounded patch on y. Let the patch meet both subjects inside its ball at positive weight, move the ball away, and pull until both reported weights are zero and their read records have been pruned from the bound map. Call fade({ at: 'rest' }) on the y voice without a deadline, then keep pulling the same subjects. The refreshed mask still treats the voice as affecting only subjects in the ball or with remembered weights. The optimized pull skips the y voice on both subjects, so contribution never settles either record and the next sync cannot retire the voice. Reading both records on the general path outside the ball would settle them.",
+   "fix": [
+    "src/engine/lanes/off.ts"
+   ],
+   "size": "line",
+   "cause": "bounded reach omits fade-at-rest bookkeeping outside the bound",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A nested probe that grows the subject table discards bound marks already set",
+   "where": "src/engine/lanes/off.ts:61 (rebuildBounds)",
+   "severity": "low",
+   "scenario": "Keep a numeric lane active and an off-lane voice confined by a finder. Fill the subject slots and start a new frame. While marking bounds for a probe of an already numbered subject that the finder includes, let the finder probe one previously unseen subject before returning its indices. Linking the nested subject grows the lane tables and replaces `lanes.off`. The outer rebuild then writes the returned index's bit into the old array and stamps the marks current. A lane-ready probe of the included subject can consequently skip the bounded voice and omit its contribution.",
+   "size": "function",
+   "cause": "reach bitmap captured across a finder callback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A bound added after qualification leaves a stale weight behind when its voice leaves lanes",
+   "where": "src/engine/lanes/qualify.ts:552 (leave)",
+   "severity": "medium",
+   "scenario": "Cue a fitting keys voice on X weighted by `mix.around(ball)` before calling `plot` or `place`, and probe so it gets a lane. Then call `plot` for the first time. This attaches a bound with an empty read map to the existing lane, and a later frame's lane probe inside the ball reports a positive weight. Move the ball away and cue an unfit writer of X naming a different subject, while an unrelated channel stays laned. The first voice loses its lane, and `leave` saves the positive last-probed weight without adding that record to the new bound's read map. The next probe outside the ball can read only the remaining lane, leaving the handle's `weightOf` positive after the subject was probed outside the bound.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "line",
+   "cause": "late confinement enables read tracking for an already laned voice",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 650
+ "lines": 650,
+ "reviewAt": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
+ "fixMoves": [
+  {
+   "run": 149,
+   "after": 3,
+   "from": "03fecd5641c95161e45f6739b9206eacaf134df6",
+   "to": "14de7e482d021f5842e558db26de57fcdea80669",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14de7e482d021f5842e558db26de57fcdea80669",
+   "to": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
+   "changed": true
+  }
+ ]
 }
