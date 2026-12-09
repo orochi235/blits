@@ -21,6 +21,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An object `Easing` is one form: `{ ...preset, steps: 4 }` over a preset with `linear` points is a
   type error, where the steps were ignored. Code that told the forms apart with `'bezier' in e` now
   checks `e.bezier !== undefined`.
+- Under `stepMs`, a patch's `step` is called on the patch, so a `step` method reading `this` works
+  there as it does without a fixed interval, where it threw.
 
 ## 1.9.0
 

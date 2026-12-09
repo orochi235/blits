@@ -407,7 +407,8 @@ export function tick<I, O>(
     const most = Math.floor(cap / tick);
     if (due - n > most) n = due - most;
   }
-  const step = voice.patch.step as NonNullable<Patch<I, O, unknown>['step']>;
+  const patch = voice.patch;
+  const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
   setting.dt = tick;
   // Put back by a seek, its steps up to the count play had sent from were sent the first time,
   // whatever they stamp: a clock turned back or a start moved since can stamp a later one earlier.
@@ -424,7 +425,7 @@ export function tick<I, O>(
       setting.defer(at, held.delay);
       if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
       const before = this.sent.length;
-      step(held.state as never, tick, subject, setting as never);
+      step.call(patch, held.state as never, tick, subject, setting as never);
       held.ticks = n;
       if (logs && this.sent.length !== before) logSend(this, voice, subject, held, n);
     }

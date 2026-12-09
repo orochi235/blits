@@ -221,3 +221,24 @@ it('replays kept state along with declared state after a fixed-step seek', () =>
   m.sync(160);
   expect(m.probe(watched)).toEqual({ x: 11, y: 11 });
 });
+
+it('calls a fixed step on its own patch, as a step each frame is', () => {
+  const base = patch<Part, Pose, { n: number }>(1000, (_p, _s, st) => ({ x: st.state.n }), {
+    writes: ['x'],
+    state: () => ({ n: 0 }),
+  });
+  const p = {
+    ...base,
+    step(this: typeof base, s: { n: number }) {
+      s.n += this.duration;
+    },
+  };
+  for (const stepMs of [10, undefined]) {
+    const m = mix<Part, Pose>(K, { stepMs });
+    m.cue({ patch: p });
+    m.sync(0);
+    m.probe(watched);
+    m.sync(10);
+    expect(m.probe(watched).x).toBeGreaterThan(0);
+  }
+});
