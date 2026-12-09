@@ -93,6 +93,50 @@
    "at": "2026-12-09T02:32:41.045Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4528512,
+   "minutes": 4.8726666666666665,
+   "at": "2026-12-09T20:13:59.247Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5821832,
+   "minutes": 4.4564,
+   "at": "2026-12-09T20:22:49.086Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6414774,
+   "minutes": 3.6184666666666665,
+   "at": "2026-12-09T20:26:28.257Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.7416654,
+   "minutes": 5.1347000000000005,
+   "at": "2026-12-09T20:31:39.770Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -369,13 +413,15 @@
    "sightings": [
     2,
     4,
-    8
+    8,
+    10
    ],
    "sources": {
     "codex": [
      2,
      4,
-     8
+     8,
+     10
     ]
    }
   },
@@ -519,12 +565,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    6
+    6,
+    9,
+    11,
+    12
    ],
    "sources": {
     "codex": [
      4,
-     6
+     6,
+     9,
+     11,
+     12
     ]
    },
    "movedTo": {
@@ -597,11 +649,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    10
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     10
     ]
    }
   },
@@ -688,16 +742,21 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    8
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      5,
-     8
+     8,
+     9,
+     10
     ]
    },
    "fix": [
-    "src/engine/voice/fade.ts"
+    "src/engine/voice/fade.ts",
+    "src/engine/mix/move.ts"
    ],
    "movedTo": {
     "area": "core.voice.cue",
@@ -891,16 +950,151 @@
      8
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Parting the last reached subject changes the voice's rest-fade controls without recording the change in history",
+   "where": "src/engine/voice/fade.ts:245 (letGo)",
+   "severity": "medium",
+   "scenario": "With history, probe the only subject of a looping voice, start a fade at rest, then immediately fade that subject out with over: 0. The live voice marks the rest fade empty and retires on the next move. Seek to a retained frame after the subject left and before retirement. The parting is restored but the control log still contains the original rest fade, so the next move has zero seen subjects and no restEmptied flag and can leave the voice fading indefinitely. Dropping the same subject records the control change.",
+   "size": "line",
+   "cause": "subject parting omits the control log update after unrecord changes the ramp",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A projected subject fade can release the real run of a parked motion",
+   "where": "src/engine/voice/fade.ts:500 (asks)",
+   "severity": "medium",
+   "scenario": "With tape history, cue a spring after the first frame, probe A, and fade A out with over: 0. Seek before the cue so the voice is parked and rewind can restore the released run. Project forward over the cue and fade → cue replay does not attach the motion to the projected mix. Both owner fields are null and the patch still carries the parked voice's ID, so part can call release on the shared patch, removing the real run and its cached initial state during a read.",
+   "size": "line",
+   "cause": "two null motion owners compare equal in the ownership check",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Rising a pending child at its start time while its owner runs backward starts the child early",
+   "where": "src/engine/voice/fade.ts:387 (beginRise)",
+   "severity": "low",
+   "scenario": "Cue a future child under an owner, fade the child before it starts with a long ramp, then seek the owner past the child’s start while the child is still fading. Run the owner backward to exactly the child’s start and call `rise()`. The child has never begun. At this boundary `startsOn` still says it must wait, but the strict less-than check treats it as live and calls `begin`.",
+   "size": "function",
+   "cause": "rise uses a different start condition from normal playback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A fade at rest accepts a ramp length that never affects the fade",
+   "where": "src/engine/voice/fade.ts:279 (beginFade)",
+   "severity": "low",
+   "scenario": "Call `fade({ at: 'rest', over: 200, deadline: 500 })` on a voice still contributing to its subject. The public type describes `over` as a ramp length, but changing it never affects the envelope, the removal at rest, or retirement at the deadline. The option is meaningful for timed fades and should be excluded from the rest variant.",
+   "fix": [
+    "src/types/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the rest variant accepts the timed fade’s ramp option",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Fading a cue created while the mix is asleep can keep it from ever starting",
+   "where": "src/engine/voice/fade.ts:289 (beginFade)",
+   "severity": "medium",
+   "scenario": "Sync an idle mix, read `inert` as true, cue a nonzero patch with no explicit start, and call `fade({ over: 200 })` on that handle before the next sync. The cue is due to start on the waking sync. Its start is still Infinity when the fade changes its state from pending to fading, and the wake path only places pending voices. The fade runs without the patch ever contributing. With `at: 'rest'` and no deadline, the same sequence can leave the voice fading forever because it never contributes or settles a subject.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "fading state bypasses deferred start placement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Projecting through a replacement cue ignores retargets of its patch made after the replacement",
+   "where": "src/engine/voice/replaces.ts:59 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, cue a spring that replaces a tagged donor, probe it, retarget it with `spring.to`, and advance. Seek back before the replacement cue and project to a frame after the retarget. Replaying the cue installs a motion loan, which makes the contribution use `sampleThen` on a fresh run. That path never reads the replayed motion changes in `reading.ahead`. The projected pose follows the initial spring target after live playback has turned toward the new one.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/lanes/keys/moved.ts"
+   ],
+   "size": "function",
+   "cause": "loan sampling bypasses replayed changes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 631,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
  "fixMoves": [
   {
    "run": 96,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "72098f2863333b4f3e9fc82e61d2442e6fc0cd44",
+   "changed": true
+  },
+  {
+   "run": 227,
+   "after": 8,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "f0293dfe547ac68990492d2aeb1d30848ad43a7b",
    "changed": true
   }
  ],
@@ -912,6 +1106,24 @@
    "after": 8,
    "from": "72098f2863333b4f3e9fc82e61d2442e6fc0cd44",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "f0293dfe547ac68990492d2aeb1d30848ad43a7b",
+   "to": "cee384ef7cce9903d119c5cbb13aeb6f7fa4b4eb",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "cee384ef7cce9903d119c5cbb13aeb6f7fa4b4eb",
+   "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "changed": true
   }
  ]

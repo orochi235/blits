@@ -1,0 +1,119 @@
+{
+ "run": 311,
+ "area": "core.voice.fade",
+ "commit": "f5fc71d1b38610a42911f840966a9359c1e369a9",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:12:28.082Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f5fc71d1b38610a42911f840966a9359c1e369a9",
+   "defects": [
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/then.ts",
+      "src/engine/lanes/keys/moved.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour310-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "bb4fb3237219d606587525a606b338eb70163c09"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.362033333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 310,
+   "area": "core.voice.cue"
+  },
+  {
+   "run": 311,
+   "area": "core.voice.fade"
+  },
+  {
+   "run": 312,
+   "area": "core.voice.gone.filed"
+  }
+ ]
+}
