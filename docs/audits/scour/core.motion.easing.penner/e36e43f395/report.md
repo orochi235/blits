@@ -4,7 +4,7 @@ Repeated blind reviews of the area `core.motion.easing.penner` (1 file, 902 line
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
 Stopped: fewer than 1 defect per thousand lines estimated unseen (0.00). No new defect is expected. `skulkr scour report core.motion.easing.penner` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -18,6 +18,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        2 |   2 |        2 |   2 |   0 |          – |      – |        – | $0.10 |    $0.05 |     0.8 |
 |   2 | codex  |        2 |   0 |        2 |   0 |   2 |        2.0 |    0.0 |     0.0% | $0.13 |    $0.12 |     1.0 |
 |   3 | codex  |        2 |   0 |        2 |   0 |   0 |        2.0 |    0.0 |     0.0% | $0.11 |    $0.18 |     1.2 |
+|   4 | codex  |        1 |   2 |        4 |   2 |   0 |        4.8 |    0.8 |    15.0% | $0.31 |    $0.17 |     1.9 |
+|   5 | codex  |        0 |   0 |        4 |   2 |   0 |        4.8 |    0.8 |    16.7% | $0.14 |    $0.20 |     1.0 |
+|   6 | codex  |        1 |   0 |        4 |   0 |   2 |        4.0 |    0.0 |     0.0% | $0.31 |    $0.28 |     1.9 |
 
 ## Estimates
 
@@ -27,13 +30,15 @@ the same things every time. Chapman between two sources is better while they fin
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
 | codex       | Chao2     |         3 |        2 |        2.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |         3 |        2 |        3.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |         6 |        4 |        6.0 |    0.0 |     0.0% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                         | where                                                         | first | codex | severity |
-|-----|--------------------------------------------------------------------------------|---------------------------------------------------------------|------:|------:|----------|
-| D1  | The ease-in-out cubic fit briefly moves a value away from its destination      | src/values/motion/easing/penner.ts:50 (penner.easeInOutCubic) |     1 |     3 | low      |
-| D2  | Changing exported Penner data can corrupt a named easing for unrelated callers | src/values/motion/easing/penner.ts:10 (penner)                |     1 |     3 | low      |
+| id  | defect                                                                                | where                                                         | first | codex | severity |
+|-----|---------------------------------------------------------------------------------------|---------------------------------------------------------------|------:|------:|----------|
+| D1  | The ease-in-out cubic fit briefly moves a value away from its destination             | src/values/motion/easing/penner.ts:50 (penner.easeInOutCubic) |     1 |     3 | low      |
+| D2  | Changing exported Penner data can corrupt a named easing for unrelated callers        | src/values/motion/easing/penner.ts:10 (penner)                |     1 |     3 | low      |
+| D3  | The easeInExpo fit, used to retarget, sends a subject far past its starting position  | src/values/motion/easing/penner.ts:329 (penner.easeInExpo)    |     4 |     2 | medium   |
+| D4  | The easeOutCirc fit, used to retarget, sends a subject far past its starting position | src/values/motion/easing/penner.ts:421 (penner.easeOutCirc)   |     4 |     2 | medium   |
