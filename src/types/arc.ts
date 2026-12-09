@@ -47,12 +47,17 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I
 export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
   /** Remap individual parts rather than the arc's own clock. */
   remap?: never;
+  /** The arc holds its parts at their edges. */
+  freeze?: never;
   /** What plays as it arrives. The arc's `in` mark is at the later of this part's end and the
    * arc's own fade-in completing, if the arc makes it fully in. */
   enter?: ArcPart<I, O, H>;
   /** What plays between the two, over the hold. Its end is the arc's `coast` mark. */
   active?: ArcPart<I, O, H>;
-  /** What plays as it leaves. Its start is the arc's `out` mark, and its end the arc's `end`. */
+  /**
+   * What plays as it leaves naturally, from the arc's `out` to its `end` mark. Fading the arc
+   * skips the exit and moves `out` to the start of that fade.
+   */
   exit?: ArcPart<I, O, H>;
   /**
    * How long `active` plays, ms on the arc's clock, or `'open'`. A number loops `active` for it

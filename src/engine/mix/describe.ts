@@ -1,4 +1,5 @@
 import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
+import { cueLayerEnd } from '../time/cue-layer.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
@@ -20,13 +21,15 @@ function copyAnchor(anchor: Anchor): Anchor;
 function copyAnchor(anchor: number | Anchor): number | Anchor;
 function copyAnchor(anchor: number | Anchor): number | Anchor {
   if (typeof anchor === 'number') return anchor;
-  if ('all' in anchor) return { all: Array.from(anchor.all, (member) => copyAnchor(member)) };
-  if ('any' in anchor) return { any: Array.from(anchor.any, (member) => copyAnchor(member)) };
+  if (anchor.all !== undefined)
+    return { all: Array.from(anchor.all, (member) => copyAnchor(member)) };
+  if (anchor.any !== undefined)
+    return { any: Array.from(anchor.any, (member) => copyAnchor(member)) };
   const { by } = anchor;
   const offset = by === undefined ? {} : { by };
-  if ('of' in anchor) return { of: copyQuery(anchor.of), mark: anchor.mark, ...offset };
-  if ('after' in anchor) return { after: copyQuery(anchor.after), ...offset };
-  if ('with' in anchor) return { with: copyQuery(anchor.with), ...offset };
+  if (anchor.of !== undefined) return { of: copyQuery(anchor.of), mark: anchor.mark, ...offset };
+  if (anchor.after !== undefined) return { after: copyQuery(anchor.after), ...offset };
+  if (anchor.with !== undefined) return { with: copyQuery(anchor.with), ...offset };
   return { before: copyQuery(anchor.before), ...offset };
 }
 
@@ -36,7 +39,7 @@ function copyPlacement(placement: Placement): Placement {
     ...(start === undefined ? {} : { start: copyAnchor(start) }),
     ...(fadeIn === undefined ? {} : { in: copyAnchor(fadeIn) }),
     ...(out === undefined ? {} : { out: copyAnchor(out) }),
-    ...(end === undefined ? {} : { end: copyAnchor(end) }),
+    ...(end === undefined || cueLayerEnd(end) ? {} : { end: copyAnchor(end) }),
   };
 }
 

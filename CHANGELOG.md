@@ -18,6 +18,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mix dropped from a transport retains the timestamp and frame number it had on removal.
 - Custom channel copy methods keep their receiver when making poses. Pulling an array from an
   undeclared-width channel explains how to give the array a width with `vec`.
+- Anchors to the end of a named, layered show cue follow its last layer to finish.
+
+- Shows reject nonfinite numeric parameters, identifying the cue and parameter path.
+- A placement query that inherits its voice's score finds host announcements only on its own mix.
+- TypeScript rejects anchors with multiple selectors and arcs with a freeze setting.
 
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 

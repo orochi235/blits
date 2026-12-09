@@ -5,6 +5,7 @@ import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scor
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
 import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { ownerReading } from './owner.js';
@@ -38,7 +39,7 @@ export function resolve<I, O>(
 ): number | undefined | null {
   const o = self.owner;
   if (typeof a === 'number') return o === null ? mixAt(mix, a - self.offset) : a;
-  if ('all' in a) {
+  if (a.all !== undefined) {
     // Every member is asked, so each one known keeps its answer for once its target has left.
     let latest = Number.NEGATIVE_INFINITY;
     let unknown = false;
@@ -51,7 +52,7 @@ export function resolve<I, O>(
     }
     return a.all.length === 0 || unknown ? undefined : gone ? null : latest;
   }
-  if ('any' in a) {
+  if (a.any !== undefined) {
     // A member still unknown answers no earlier than now plus its lead, so the earliest known one
     // stands once no unknown member could still come before it.
     const now = Number.isNaN(mix.now) ? Number.NEGATIVE_INFINITY : localNow(mix, self);
@@ -71,13 +72,13 @@ export function resolve<I, O>(
   let query: string | Query;
   let mark: MarkName;
   let by = a.by ?? 0;
-  if ('of' in a) {
+  if (a.of !== undefined) {
     query = a.of;
     mark = a.mark;
-  } else if ('after' in a) {
+  } else if (a.after !== undefined) {
     query = a.after;
     mark = 'end';
-  } else if ('with' in a) {
+  } else if (a.with !== undefined) {
     query = a.with;
     mark = 'start';
   } else {
@@ -104,17 +105,17 @@ export function resolve<I, O>(
  * `all` no less than its greatest.
  */
 function leadOf(a: Anchor): number {
-  if ('any' in a) {
+  if (a.any !== undefined) {
     let least = Number.POSITIVE_INFINITY;
     for (const m of a.any) least = Math.min(least, leadOf(m));
     return least;
   }
-  if ('all' in a) {
+  if (a.all !== undefined) {
     let most = Number.NEGATIVE_INFINITY;
     for (const m of a.all) most = Math.max(most, leadOf(m));
     return most;
   }
-  return 'before' in a ? -(a.by ?? 0) : (a.by ?? 0);
+  return a.before !== undefined ? -(a.by ?? 0) : (a.by ?? 0);
 }
 
 /**
@@ -187,6 +188,7 @@ function pickMark<I, O>(
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
+    matchesCueLayer(q, v.spec) &&
     v.spec.score === score &&
     (anywhere || v.owner === self.owner) &&
     (q.name === undefined || v.spec.name === q.name) &&
@@ -287,9 +289,10 @@ export function hears(
 ): boolean {
   return (
     q.writes === undefined &&
+    matchesCueLayer(q) &&
     (anywhere || unowned) &&
     a.score === score &&
-    (score !== undefined || a.slot === slot) &&
+    (anywhere || a.slot === slot) &&
     (q.name === undefined || a.name === q.name) &&
     (q.tag === undefined || a.tags.includes(q.tag))
   );

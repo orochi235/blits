@@ -87,9 +87,16 @@ export function itemQueryFor(
 }
 
 function queried(a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>) {
-  const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
+  const given =
+    a.of !== undefined
+      ? a.of
+      : a.after !== undefined
+        ? a.after
+        : a.with !== undefined
+          ? a.with
+          : a.before;
   const query: Query = typeof given === 'string' ? { name: given } : given;
-  return { query, mark: 'of' in a ? a.mark : 'after' in a ? 'end' : 'start' };
+  return { query, mark: a.of !== undefined ? a.mark : a.after !== undefined ? 'end' : 'start' };
 }
 
 const matches = (asker: Item, y: Item, q: Query): boolean =>
@@ -117,8 +124,10 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
   const after = orderedItems(next);
   const oldById = new Map(before.map((x) => [x.id, x]));
   const finds = (composition: Composition, items: Item[], asker: Item, a: Anchor): boolean => {
-    if ('all' in a) return a.all.every((member) => finds(composition, items, asker, member));
-    if ('any' in a) return a.any.some((member) => finds(composition, items, asker, member));
+    if (a.all !== undefined)
+      return a.all.every((member) => finds(composition, items, asker, member));
+    if (a.any !== undefined)
+      return a.any.some((member) => finds(composition, items, asker, member));
     const { query, mark } = queried(a);
     const met = items.filter((y) => matches(asker, y, query));
     const hasMark = (y: Item) => MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
@@ -174,8 +183,9 @@ export function waitsOnSelf(
     return result;
   };
   const anchorWaits = (asker: Item, a: Anchor): boolean => {
-    if ('all' in a) return a.all.some((member) => anchorWaits(asker, member));
-    if ('any' in a) return a.any.length > 0 && a.any.every((member) => anchorWaits(asker, member));
+    if (a.all !== undefined) return a.all.some((member) => anchorWaits(asker, member));
+    if (a.any !== undefined)
+      return a.any.length > 0 && a.any.every((member) => anchorWaits(asker, member));
     const { query, mark } = queried(a);
     const met = items.filter((y) => matches(asker, y, query));
     if (met.length === 0)

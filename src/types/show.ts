@@ -5,7 +5,7 @@ import type { FadeSpec, Handle, OwnerHandle } from './voice.js';
 
 /**
  * Data a show can serialize as JSON. Numeric parameters must be finite to round-trip:
- * serialization turns `NaN` and infinities into `null` and loses the sign of zero.
+ * `play` rejects `NaN` and infinities in parameters. It allows negative zero, whose sign JSON loses.
  *
  * @category show
  */
@@ -39,7 +39,7 @@ export interface Fade extends Omit<FadeSpec, 'ease'> {
  * @category show
  */
 export interface CueBase {
-  /** What other cues' anchors call it by. */
+  /** What other cues' anchors call it by. A layered cue ends when its last layer leaves. */
   name?: string;
   /** Ms on the show's clock, or an anchor to another cue. Default 0. */
   start?: number | Anchor;
@@ -66,7 +66,8 @@ export interface KindCue extends CueBase {
   /**
    * A limit on playback, ms from the cue's start. The scheduled fade out ends there when the
    * voice plays that long, and a patch that ends naturally may finish sooner. At most one of
-   * this and `end`. With neither, a numeric start takes the show's `duration` as its limit
+   * this and `end`, which `play` checks. When a voice freezes after, length is passed to the
+   * factory and does not schedule an end. With neither, a numeric start takes the show's `duration` as its limit
    * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
@@ -77,7 +78,10 @@ export interface KindCue extends CueBase {
    * but a motion, which takes no remap.
    */
   ease?: Ease;
-  /** As a voice's {@link VoiceSpec.freeze | `freeze`}. One freezing after has no end of its own: it stays until the show is stopped. */
+  /**
+   * As a voice's {@link VoiceSpec.freeze | `freeze`}. A voice freezing after stays until the show
+   * stops. `play` rejects `end` with either `'after'` or `'both'`.
+   */
   freeze?: 'before' | 'after' | 'both';
 }
 
@@ -97,7 +101,7 @@ export interface Piece {
 
 /**
  * A cue that plays as `mix.arc` does: an enter, an active held for `hold`, and an exit, each a
- * piece or several layered.
+ * piece or several layered. Give at least one nonempty part among `enter`, `active`, and `exit`.
  *
  * @category show
  */
