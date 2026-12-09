@@ -266,17 +266,20 @@ it.each([
 });
 
 it('keeps a backdated change queued when rebuilding a later release throws', () => {
-  let calls = 0;
-  let failAt = Infinity;
+  let failRebuild = false;
   const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
   const p = tween<Part, Pose>('x', {
     from: 0,
     to: 100,
-    ease: 'linear',
-    ms: () => {
-      if (++calls === failAt) throw new Error('cannot release');
-      return 1000;
+    ease: (progress) => {
+      // The rebuilt 200 ms release samples the new 80 ms segment at 12%.
+      if (failRebuild && Math.abs(progress - 0.12) < 1e-9) {
+        failRebuild = false;
+        throw new Error('cannot release');
+      }
+      return progress;
     },
+    ms: 1000,
   });
   m.sync(0);
   m.cue({ patch: p });
@@ -284,13 +287,13 @@ it('keeps a backdated change queued when rebuilding a later release throws', () 
   p.to(a, 200, 200);
   m.sync(250);
   m.probe(a);
-  p.set(a, 0, 100);
+  p.set(a, 0, 80);
   m.sync(260);
-  failAt = calls + 2;
+  failRebuild = true;
   expect(() => m.probe(a)).toThrow('cannot release');
   m.sync(280);
   m.probe(a);
-  expect(p.read(a, 200)?.value).toBeCloseTo(10, 9);
+  expect(p.read(a, 200)?.value).toBeCloseTo(12, 9);
 });
 
 // Sampled by the host itself, as a patch of its own might: on no mix, so the change is not refused.
