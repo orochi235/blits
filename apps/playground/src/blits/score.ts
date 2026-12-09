@@ -15,7 +15,7 @@ import {
   windowStopsOf,
 } from './clip';
 import type { Built } from './compile';
-import type { Composition, Voice } from './composition';
+import { type Composition, isMotion, type Voice } from './composition';
 import { scopeOf } from './expr';
 import { ancestorsOf, rowsOf, underSpan } from './groups';
 import { without } from './keyed';
@@ -169,7 +169,7 @@ function edited(
     case 'fadeOut':
       return edit.ms === (v.fade.out ?? 0) ? v : { ...v, fade: { ...v.fade, out: edit.ms } };
     case 'hatch':
-      if (edit.hatch === freezeOf(v)) return v;
+      if (isMotion(v.patch) || edit.hatch === freezeOf(v)) return v;
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
       const to = c.voices.find((x) => x.id === edit.link.to.clip);

@@ -15,6 +15,8 @@ export interface Clip {
   freezeAfter: boolean;
   hatch?: Hatch;
   inheritedHatch?: boolean;
+  /** Motion clips cannot freeze outside their passes. */
+  canHatch?: false;
   /** The hatch a member would inherit after clearing its own. */
   groupHatch?: Hatch;
   pending?: boolean;

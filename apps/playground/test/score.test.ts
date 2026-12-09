@@ -489,6 +489,15 @@ describe('applyEdit', () => {
     expect(applyEdit(d, link('end', 'b'))).toBe(d);
     expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
   });
+  it('does not offer or save a hatch on a motion clip', () => {
+    expect(clipsOf(c, subjects).clips.find((clip) => clip.id === 'c')).toMatchObject({
+      canHatch: false,
+      freezeBefore: false,
+      freezeAfter: false,
+    });
+    expect(applyEdit(c, { clip: 'c', kind: 'hatch', hatch: 'both' })).toBe(c);
+  });
+
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(

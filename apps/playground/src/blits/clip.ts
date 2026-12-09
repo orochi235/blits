@@ -104,7 +104,8 @@ export function clipOf(
   clock: number,
   groupHatch: Hatch = null,
 ): Clip {
-  const freeze = isMotion(v.patch) ? null : (v.freeze ?? groupHatch);
+  const motion = isMotion(v.patch);
+  const freeze = motion ? null : (v.freeze ?? groupHatch);
   const period = periodOf(v.patch) ?? 0;
   const passes = passesOf(v);
   const beginless = v.rate < 0 && (period > 0 ? v.loop === true : v.patch.kind === 'fn');
@@ -121,6 +122,7 @@ export function clipOf(
     freezeBefore: freeze === (clock < 0 ? 'after' : 'before') || freeze === 'both',
     freezeAfter: freeze === (clock < 0 ? 'before' : 'after') || freeze === 'both',
     ...(clock < 0 && freeze !== null ? { hatch: freeze } : {}),
+    ...(motion ? { canHatch: false as const } : {}),
     ...(groupHatch !== null ? { groupHatch } : {}),
     ...(freeze !== null && v.freeze === undefined ? { inheritedHatch: true } : {}),
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
