@@ -194,12 +194,6 @@ Owner tags:
   cued voice with a null handle, no tape entry, and a place in later fits. Refuse before the voice
   exists (a trial fit before adoption) or undo the registrations, as history.unpage D8 and
   gone.filed D4 did for other host throws. Making the handle first fixes the null but not the tape.
-- **[maintainer] What `over` means on a rest fade** (2026-12-09, `core.voice.fade` D37 with
-  `core.types.voice` D41, one defect): `fade({ at: 'rest', over })` ignores `over`, and the deadline
-  cuts the voice with no ramp. (a) throw at runtime, types unchanged, as fade D27 and handle D17 were
-  ruled; (b) ramp out over `over` once the deadline passes, which moves marks' `end`; or (c) document
-  it as ignored? `Mix.mute` shares the type and does use `over`, so the type can't just drop it.
-  Rule both ids with `skulkr scour rule`.
 - **[maintainer] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
