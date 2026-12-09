@@ -89,8 +89,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Projections retain a nested owner's fade origin. Descendant fades follow restored owner
   clocks, and remapped marks follow the direction of the enclosing owners.
 
-- Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
-  the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
 - A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
   `V`, where it promised the literal types `V` was given, which a value mid-flight is not.
 - `spring`, `glide`, and `tween` accept only a channel whose type holds what they move
@@ -116,6 +114,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A weight `Signal` is handed a `Setting<unknown, H>`, since its setting is its voice's and holds
   the patch's state, where it promised `Setting<void, H>`. `Setting`'s state type defaults to
   `unknown` to match, so a signal written with a bare `Setting` parameter still typechecks.
+
+## 1.9.1
+
+### Fixed
+
+- Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
+  the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
 
 ## 1.9.0
 
