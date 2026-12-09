@@ -57,6 +57,22 @@ describe('gpu readback ring', () => {
     expect(got.subjects).toEqual(abcd);
   });
 
+  it('reads this fold after a speculative copy failed before anyone read it', async () => {
+    const { d, r, fold, fill, read } = ring();
+    r.want('s');
+    r.fold(fold(1));
+    r.turn(2, 2);
+    d.refuse();
+    await d.settle();
+    fill(40);
+    r.fold(fold(2));
+    const pending = read('s', 2);
+    await d.settle();
+    const got = await pending;
+    expect(got?.timestamp).toBe(1002);
+    expect(got?.values).toEqual(Float32Array.of(40, 41, 42, 43));
+  });
+
   it('copies nothing when nothing was read, the fold is this frame’s, or it was copied already', () => {
     const { d, r, fold } = ring();
     r.fold(fold(1));
@@ -349,12 +365,13 @@ describe('gpu readback ring', () => {
     r.want('s');
     r.fold(fold(1));
     r.turn(2, 2);
+    const failed = read('s', 2);
     const set = vi.spyOn(Float32Array.prototype, 'set').mockImplementationOnce(() => {
       throw new Error('no range');
     });
     await d.settle();
     set.mockRestore();
-    expect(await read('s', 2)).toBeNull();
+    expect(await failed).toBeNull();
     r.want('s');
     r.fold(fold(2));
     r.turn(3, 3);
@@ -384,12 +401,13 @@ describe('gpu readback ring', () => {
       r.want('s');
       r.fold(fold(frame));
       r.turn(frame + 1, frame + 1);
+      const failed = read('s', frame + 1);
       const set = vi.spyOn(Float32Array.prototype, 'set').mockImplementation(() => {
         throw new Error('no range');
       });
       await d.settle();
       set.mockRestore();
-      expect(await read('s', frame + 1)).toBeNull();
+      expect(await failed).toBeNull();
       return r;
     };
     await fail(1);

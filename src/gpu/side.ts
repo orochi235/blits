@@ -291,6 +291,7 @@ export class GpuSide<I> {
     } finally {
       this.mix.endRead();
     }
+    if (this.off) return;
     if (this.outputs.size === 0) {
       this.readback.forget();
       this.mirrors.clear();
@@ -301,6 +302,7 @@ export class GpuSide<I> {
   }
 
   private dispatch(repacked = false): void {
+    if (this.off) return;
     const mix = this.mix;
     const n = this.list.length;
     if (n === 0) return;
@@ -412,6 +414,7 @@ export class GpuSide<I> {
             mix,
             this.list,
             c.runners,
+            k.outputs,
             (i, picks) => {
               const voice = voices[i];
               const weigh = weighs[i];
@@ -436,6 +439,7 @@ export class GpuSide<I> {
     );
     for (const v of silent) this.answers.of(v);
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
+    if (this.off) return;
     const placed = place();
     const out = submit(
       {

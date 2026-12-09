@@ -4,7 +4,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
 import { type Answers, varies } from './answers.js';
-import type { Kernel } from './kernel.js';
+import type { Kernel, Output } from './kernel.js';
 import { mapCopy, staging } from './readback.js';
 import type { Runner } from './runner.js';
 import { elapsedOf } from './table.js';
@@ -18,11 +18,24 @@ const RELATIVE = 1e-4;
 const ABSOLUTE = 1e-3;
 const SAMPLES = 16;
 
+interface Check {
+  pending: boolean;
+  complete: boolean;
+  failedAt?: number;
+}
+
+interface Target {
+  runner: Runner;
+  output: Output;
+  check: Check;
+}
+
 /** The CPU's values for a sample of the registered subjects, by their place in the list. */
 export interface Sample {
   readonly picks: readonly number[];
   readonly cpu: readonly Record<string, unknown>[];
-  readonly fresh: readonly Runner[];
+  readonly fresh: readonly Target[];
+  readonly now: number;
 }
 
 function picksOf(n: number): number[] {
@@ -63,57 +76,60 @@ function differs(gpu: number, cpu: number): boolean {
   return Math.abs(gpu - cpu) > ABSOLUTE + RELATIVE * Math.abs(cpu);
 }
 
-function report(fresh: readonly Runner[], error: unknown): void {
-  for (const runner of fresh)
+function report(fresh: readonly Target[], error: unknown): void {
+  for (const { runner } of fresh)
     errorOnce(runner, `a gpu twin check could not read its values back: ${error}`);
 }
 
-/** Compares `s` with the fold `k` wrote to `out`, warning where they disagree. */
+/** The first sampled disagreement for this output, if any. */
+function disagreement(o: Output, got: Float32Array, s: Sample): string | undefined {
+  for (const [j, i] of s.picks.entries()) {
+    const want = s.cpu[j]?.[o.name];
+    const wants = typeof want === 'number' ? [want] : Array.isArray(want) ? (want as number[]) : [];
+    for (let a = 0; a < o.axes; a++) {
+      const g = got[o.offset + i * o.axes + a] as number;
+      const w = wants[a] ?? Number.NaN;
+      if (differs(g, w))
+        return `the GPU runner writing ${o.name} gives ${g} on the GPU and ${w} on the CPU for subject ${i}; the runner and the patch's JS disagree`;
+    }
+  }
+}
+
+/** Compares `s` with the fold `k` wrote to `out`. */
 function compare(
   device: GpuDevice,
   k: Kernel,
   out: GpuBuffer,
   s: Sample,
   pending: Set<GpuBuffer>,
-  done: (checked: boolean) => void,
+  done: () => void,
 ): void {
   const read = staging(device, k.size * 4, 'blits gpu twins');
   pending.add(read);
-  const check = () => {
+  const compareMapped = () => {
     const got = new Float32Array(read.getMappedRange());
-    for (const o of k.outputs) {
-      const about = s.fresh.find((r) => r.writes.includes(o.name));
-      if (about === undefined) continue;
-      s.picks.forEach((i, j) => {
-        const want = s.cpu[j]?.[o.name];
-        const wants =
-          typeof want === 'number' ? [want] : Array.isArray(want) ? (want as number[]) : [];
-        for (let a = 0; a < o.axes; a++) {
-          const g = got[o.offset + i * o.axes + a] as number;
-          const w = wants[a] ?? Number.NaN;
-          if (differs(g, w))
-            warnOnce(
-              about,
-              `the GPU runner writing ${o.name} gives ${g} on the GPU and ${w} on the CPU for subject ${i}; the runner and the patch's JS disagree`,
-            );
-        }
-      });
+    const differences = new Map<string, string | undefined>();
+    for (const { output, check } of s.fresh) {
+      if (!differences.has(output.name)) differences.set(output.name, disagreement(output, got, s));
+      const message = differences.get(output.name);
+      if (message === undefined) check.complete = true;
+      else if (check.failedAt === undefined) check.failedAt = s.now;
+      else {
+        check.complete = true;
+        warnOnce(check, message);
+      }
     }
   };
   try {
     mapCopy(device, read, [{ from: out, offset: 0, at: 0, bytes: k.size * 4 }], (mapped) => {
       if (!pending.delete(read)) return;
-      let checked = false;
       try {
-        if (mapped) {
-          check();
-          checked = true;
-        }
+        if (mapped) compareMapped();
       } catch (error) {
         report(s.fresh, error);
       } finally {
         read.destroy();
-        done(checked);
+        done();
       }
     });
   } catch (error) {
@@ -123,10 +139,9 @@ function compare(
   }
 }
 
-/** Checks, in development, the first fold of each runner against the CPU. */
+/** Checks each runner’s outputs against the CPU in development. */
 export class Twins {
-  private readonly checked = new WeakSet<Runner>();
-  private readonly pending = new WeakSet<Runner>();
+  private readonly checks = new WeakMap<Runner, Map<string, Check>>();
   private readonly buffers = new Set<GpuBuffer>();
   private closed = false;
 
@@ -141,21 +156,37 @@ export class Twins {
     mix: Mixer<I, unknown>,
     list: readonly I[],
     runners: readonly Runner[],
+    outputs: readonly Output[],
     weighs: (index: number, picks: readonly number[]) => boolean,
     project: () => Projection<I, unknown>,
   ): Sample | null {
     if (this.closed || production() || !Number.isFinite(mix.now)) return null;
     const picks = picksOf(list.length);
-    const fresh = [
-      ...new Set(
-        runners.filter((r, i) => !this.checked.has(r) && !this.pending.has(r) && weighs(i, picks)),
-      ),
-    ];
+    const now = mix.now;
+    const fresh: Target[] = [];
+    const included = new Set<Runner>();
+    for (const [i, runner] of runners.entries()) {
+      if (included.has(runner)) continue;
+      const checks = this.checks.get(runner) ?? new Map<string, Check>();
+      const targets = outputs.filter(({ name }) => {
+        if (!runner.writes.includes(name)) return false;
+        const check = checks.get(name);
+        return check === undefined || (!check.complete && !check.pending && check.failedAt !== now);
+      });
+      if (targets.length === 0 || !weighs(i, picks)) continue;
+      included.add(runner);
+      this.checks.set(runner, checks);
+      for (const output of targets) {
+        const check = checks.get(output.name) ?? { complete: false, pending: false };
+        checks.set(output.name, check);
+        fresh.push({ runner, output, check });
+      }
+    }
     if (fresh.length === 0) return null;
     try {
       const frame = project();
       const cpu = picks.map((i) => ({ ...(frame.probe(list[i] as I) as Record<string, unknown>) }));
-      return { picks, cpu, fresh };
+      return { picks, cpu, fresh, now };
     } catch (error) {
       report(fresh, error);
       return null;
@@ -165,17 +196,14 @@ export class Twins {
   /** Checks the fold `k` wrote to `out` against `s`. */
   after(device: GpuDevice, k: Kernel, out: GpuBuffer, s: Sample | null): void {
     if (this.closed || s === null) return;
-    for (const r of s.fresh) this.pending.add(r);
-    const done = (checked: boolean) => {
-      for (const r of s.fresh) {
-        this.pending.delete(r);
-        if (checked) this.checked.add(r);
-      }
+    for (const { check } of s.fresh) check.pending = true;
+    const done = () => {
+      for (const { check } of s.fresh) check.pending = false;
     };
     try {
       compare(device, k, out, s, this.buffers, done);
     } catch (error) {
-      done(false);
+      done();
       report(s.fresh, error);
     }
   }

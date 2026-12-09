@@ -15,6 +15,7 @@ type Name = (typeof NAMES)[number];
 /** The GPU side's buffers, each grown as needed, and the bind group over them. */
 export class Buffers {
   private readonly made: Partial<Record<Name, GpuBuffer>> = {};
+  private closed = false;
   private group: { of: GpuComputePipeline; group: GpuBindGroup } | null = null;
   private uploaded: {
     list: readonly unknown[];
@@ -54,6 +55,7 @@ export class Buffers {
     fields: readonly string[],
     revision: number,
   ): void {
+    if (this.closed) return;
     const u = this.uploaded;
     if (
       u !== null &&
@@ -64,13 +66,14 @@ export class Buffers {
       return;
     const width = Math.max(1, fields.length);
     const data = new Float32Array(list.length * width);
-    list.forEach((s, i) => {
-      const f = fieldsOf(s);
+    for (const [i, subject] of list.entries()) {
+      const f = fieldsOf(subject);
+      if (this.closed) return;
       fields.forEach((name, j) => {
         const value = f[name];
         data[i * width + j] = typeof value === 'number' ? value : 0;
       });
-    });
+    }
     const b = this.sized('subjects', data.byteLength, Usage.STORAGE | Usage.COPY_DST);
     this.device.queue.writeBuffer(b, 0, data);
     this.uploaded = { list, fields, revision };
@@ -88,6 +91,7 @@ export class Buffers {
 
   /** Lets go of the working buffers, and destroys them only on explicit close. */
   close(destroy: boolean): void {
+    this.closed = true;
     for (const name of NAMES) {
       if (destroy) this.made[name]?.destroy();
       delete this.made[name];
