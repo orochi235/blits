@@ -587,7 +587,8 @@ export interface Mix<I, O, H = unknown> {
    * first probe for every subject probed that frame or the last. Under {@link MixOptions.stepMs | `stepMs`} each carries the
    * end of the interval it happened in, so what is sent and when does not depend on how the host
    * spaces its probes. Time `rebase` took out sends nothing. Given a tag, it takes only the events
-   * of voices carrying it and leaves the rest for whoever drains them.
+   * of voices carrying it and leaves the rest for whoever drains them. `E` is the caller's
+   * assertion about the events it receives, unchecked.
    */
   drain<E = unknown>(tag?: string): Sent<I, E>[];
   /**
@@ -597,7 +598,7 @@ export interface Mix<I, O, H = unknown> {
    * out, and a booking whose time moves is stopped and taken again. Nothing is booked twice: a mark
    * is known by its voice and which mark, a hit by its voice, index and pass. `project` books
    * nothing, and nothing about booking is replayed under {@link MixOptions.history | `history`}. A mix with no booker pays
-   * nothing for it.
+   * nothing for it. `E` is the caller’s assertion about hit events, unchecked.
    */
   book<E = unknown>(opts: BookOptions<E, I>): Booker;
 }
