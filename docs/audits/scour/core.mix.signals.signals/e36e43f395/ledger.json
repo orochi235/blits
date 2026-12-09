@@ -40,6 +40,39 @@
    "at": "2026-12-07T03:45:41.068Z",
    "matcher": "gpt-6.2-sol",
    "findings": 20
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44551260000000004,
+   "minutes": 2.2670166666666667,
+   "at": "2026-12-09T01:52:05.092Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5079225999999999,
+   "minutes": 2.7676,
+   "at": "2026-12-09T01:54:51.769Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5193114,
+   "minutes": 2.8326166666666666,
+   "at": "2026-12-09T01:57:42.563Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -139,6 +172,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D31"
    }
   },
   {
@@ -148,7 +185,8 @@
    "severity": "medium",
    "scenario": "Use the same patch in two blend members, with the patch using setting.keep under a shared owner key to count its own steps. Have the blend's signal also use keep under a different key. The initial signal read aliases the whole kept map across the two member records, so their patches use and mutate the same counter for that subject instead of each starting with its own counter.",
    "fix": [
-    "src/engine/voice/setting.ts"
+    "src/engine/voice/setting.ts",
+    "src/engine/mix/signals/reading.ts"
    ],
    "size": "design",
    "cause": "sharing the whole record map instead of the signal's entries",
@@ -157,14 +195,22 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D32"
    }
   },
   {
@@ -191,6 +237,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D33"
    }
   },
   {
@@ -217,6 +267,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D16"
    }
   },
   {
@@ -332,6 +386,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D17"
    }
   },
   {
@@ -356,6 +414,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D18"
    }
   },
   {
@@ -377,6 +439,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D34"
    }
   },
   {
@@ -409,23 +475,30 @@
    "where": "src/engine/mix/signals/blend.ts:101 (laneRead)",
    "severity": "medium",
    "scenario": "Probe a registered subject after its blend is running on lanes, set the blend's level to a different value, and probe again before syncing. The level change invalidates the lane fill, but the new fill keeps taking the previous shares because the blend cache only checks the mix frame. The fill should read the changed input once and use its new shares.",
-   "size": "function",
+   "size": "design",
    "cause": "lane blend cache ignores input invalidation",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
-    "src/engine/mix/hosts.ts"
-   ]
+    "src/engine/mix/hosts.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D35"
+   }
   },
   {
    "id": "D17",
@@ -444,6 +517,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D19"
    }
   },
   {
@@ -523,6 +600,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D20"
    }
   },
   {
@@ -568,17 +649,419 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Watching balls can take exponential time for shared signal dependencies",
+   "where": "src/engine/mix/signals/around.ts:16 (eachBall)",
+   "severity": "low",
+   "scenario": "Build a chain of `input(read, of)` signals where each signal can select either of the preceding two signals based on the subject, starting with two around signals. A single weight read takes one branch at each node. Qualifying the voice for lanes walks both dependency branches and revisits each shared node on every path, so a few dozen levels can stall the first probe despite only a few dozen distinct signals and two balls.",
+   "size": "function",
+   "cause": "the dependency walk does not track visited signals",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An overshooting around easing returns weights outside the signal range",
+   "where": "src/engine/mix/signals/around.ts:87 (around)",
+   "severity": "low",
+   "scenario": "Use a CSS linear easing with outputs [0, 1.2, 1]. At half the radius, calling the around signal produces 1.2 even though signals promise values from 0 to 1. Composing it with `share(near, 1, 2)` then gives the last member 0.8 instead of the full weight it gets at input 1.",
+   "size": "line",
+   "cause": "the easing output is returned unclamped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A projected drop can leave a subject visible to an around signal",
+   "where": "src/engine/mix/signals/around.ts:71 (around)",
+   "severity": "medium",
+   "scenario": "With history, record a drop of a plotted subject, seek back before it, then project forward past it. Use peak(m.around(ball), level(0)) as an all-subject voice's weight. The projected drop masks the index in the copy, but the wrapped around signal reads the live mix's restored index and can give the dropped subject a positive spatial weight.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/signals/reading.ts"
+   ],
+   "size": "design",
+   "cause": "signal resolves live places during ahead reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A NaN ball coordinate invalidates every lane probe",
+   "where": "src/engine/mix/signals/around.ts:48 (ballsStand)",
+   "severity": "low",
+   "scenario": "Set a laned around ball's x to NaN while its center is unavailable. After a fill snapshots that value, each successive probe in the same frame triggers another fill even though the host has made no further changes.",
+   "size": "function",
+   "cause": "NaN snapshots never compare equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A laned around signal does not notice when positions change in its source mix",
+   "where": "src/engine/mix/signals/around.ts:19 (eachBall)",
+   "severity": "medium",
+   "scenario": "Cue a receiver mix with a source mix's around signal, as in the cross-mix around test, and settle the receiver onto lanes. Move a shared subject from the center to outside the ball with source.put, then probe the receiver again at the same time. The general path reads 0 from the source's new position, while the laned receiver reuses its old weight. Its dependency tracks the ball fields, and source.put invalidates only the source's lanes.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/lanes.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "lane dependency omits the source position revision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D21",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A live probe nested inside a projection reads the projection's spatial indices",
+   "where": "src/engine/mix/signals/around.ts:81 (around)",
+   "severity": "medium",
+   "scenario": "Use a history-enabled mix with a plotted subject and a voice weighted by a combinator over around. Drop the subject while keeping the plot array, then read a projection from before the drop. If a projected patch reads that subject through the live mix's probe, the live around read takes the historical view from reading.copies, where the dropped subject still has its index. The same live probe outside the projection finds no index and reads 0. A combinator keeps the live read from being clipped first by an implicit bound.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "projection spatial context leaks into nested live reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D24",
+    "sightings": [
+     4,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "With jump-start easing, around does not return the zero its docs promise at the radius",
+   "where": "src/engine/mix/signals/around.ts:103 (around)",
+   "severity": "low",
+   "scenario": "Plot a point at x = 2 on one axis and use around({ x: 0, r: 2 }, { ease: { steps: 1, jump: 'start' } }), the hard-edged weight suggested by checkWithin. The signal returns 1 on the boundary and 0 just beyond it, although the around reference promises 0 at r. Callers relying on the reference get a fully weighted subject at the cutoff. Document the inclusive edge and how easing determines its value to preserve the hard-edged behavior.",
+   "fix": [
+    "src/types/mix.ts",
+    "site/src/pages/glossary.mdx",
+    "site/src/pages/signal.mdx"
+   ],
+   "size": "line",
+   "cause": "documentation omits easing's effect at the inclusive edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.bound",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D25",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A follower moves off its explicit starting value on its first read when the direction snaps",
+   "where": "src/engine/mix/signals/follow.ts:105 (slew), src/engine/mix/signals/follow.ts:159 (lag)",
+   "severity": "low",
+   "scenario": "Cue a voice with `slew(level(1), { from: 0 })` or the corresponding `lag` and probe with finite dt. Both allocate state at 0 and return 1 on that first sample because the default rise time is zero. The documented first sample is 0 when `from` is supplied and dt is finite.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts"
+   ],
+   "size": "function",
+   "cause": "immediate following takes precedence over first-sample initialization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A follower that has returned to its input keeps a paused mix awake",
+   "where": "src/engine/mix/signals/signals.ts:77 (steadyAt)",
+   "severity": "medium",
+   "scenario": "Pause a mix with `slew(level(0), { riseMs: 100 })` on a started voice. Set the level to 1 and sync and probe at the paused timestamp. The follower is still at 0 and records that timestamp in `movedAt`. Set the level back to 0 and keep syncing and probing. The follower is on its input in every subsequent frame, but `movedAt` still equals the paused timestamp and `inert` stays false indefinitely.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts",
+    "src/engine/mix/signals/signals.ts",
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "design",
+   "cause": "follower activity is keyed by clock time instead of sample frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A cached atRest-only result outlives an input change reported in the same frame",
+   "where": "src/engine/mix/signals/rests.ts:34 (restsNow)",
+   "severity": "medium",
+   "scenario": "With a started voice that contributes a non-rest value at weight 1, use `level(0)` for its weight. After sync, call `atRest(subject)` before any probe, on the general fold path. Set the level to 1 and ask `atRest(subject)` again before the next sync. The old rest stamp is reused even though the input changed and a fresh probe would contribute the voice. Only a result associated with a pose already given to the host should survive the input change.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "rest stamps do not distinguish a speculative fold from a host probe",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An unrelated input change advances a blend's stateful selector a second time in the same frame",
+   "where": "src/engine/mix/signals/blend.ts:149 (blended)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, use a blend selector that keeps a counter and returns `++n / 10`, as in the blend tests. Probe once, set an unrelated level used in another mix, and probe the first mix's same subject again without syncing it. The selector runs again and changes both shares. The blend's documented once-per-subject read should still apply because neither the frame nor any of its selector inputs changed.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "design",
+   "cause": "selector cache uses the global input revision for every selector",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A blend member that takes over after a seek resumes an obsolete selector state",
+   "where": "src/engine/mix/signals/blend.ts:231 (shareKept)",
+   "severity": "medium",
+   "scenario": "With lanes disabled and tape history, run a two-member blend whose selector increments a counter in `setting.keep`, using the pattern in blend.test.ts. Seek back to a frame with both members' snapshots, then probe and keep playing with the first member taking the reads. Retire the first member and probe the second alone. History restores separate copies of each member's kept entries, and the first member's subsequent increments never reach the second because propagation only runs when a new keep entry is made. The blend's next share can jump backward to the counter from the restored snapshot.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "per-voice history clones break shared selector state identity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Lag skips its landing floor when the input moves at a paused timestamp",
+   "where": "src/engine/mix/signals/follow.ts:160 (lag)",
+   "severity": "low",
+   "scenario": "Let `lag(level(0.5), { riseMs: 200, floor: 0.05 })` settle and pause the mix. Set the level to 0.52 and keep syncing and probing. The unchanged timestamp takes the early return on every read, leaving the output at 0.5. A gap of 0.02 is already inside the configured floor, so the documented landing rule calls for 0.52.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate-timestamp guard bypasses the landing check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A met motion subject can count as landed before its stagger starts",
+   "where": "src/engine/mix/signals/rests.ts:120 (landed)",
+   "severity": "medium",
+   "scenario": "Cue an unnamed tween from 0 to 10 with a stagger callback returning 200 ms for the subject. Probe that subject in the first frame, before the delay ends. The subject is in voice.met, but landed skips it until its origin and motionLanded sees an empty run table, so the handle can report true while the subject has yet to move toward the target.",
+   "size": "line",
+   "cause": "met subjects whose origin is in the future are skipped",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A pose pulled later in the same frame does not refresh the cached atRest answer, so atRest keeps answering for the previous pose",
+   "where": "src/engine/mix/signals/rests.ts:34 (restsNow)",
+   "severity": "medium",
+   "scenario": "Use a sum channel and a constant nonzero patch weighted by level(0). After sync, call atRest(subject), probe(subject), set the level to 1, and pull the same subject without another sync. With lanes disabled, the pull writes the nonzero pose but atRest still returns true, so a host using it to skip writes can discard the new pose.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "pose rest stamps are written by probe but survive newer pull output",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.bound",
+    "id": "D30"
    }
   }
  ],
  "lines": 774,
- "reviewAt": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
  "fixMoves": [
   {
    "run": 18,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+   "changed": true
+  },
+  {
+   "run": 199,
+   "after": 3,
+   "from": "90161b10922795f75443613cc2fd7cb7a0d27fbd",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
   }
  ]

@@ -1,0 +1,166 @@
+{
+ "run": 301,
+ "area": "core.mix.signals.signals",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:04:52.183Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/follow.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/follow.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/follow.ts",
+      "src/engine/mix/signals/signals.ts",
+      "src/engine/mix/signals/rests.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts",
+      "src/engine/lanes/lanes.ts",
+      "src/engine/mix/plot.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/probe.ts",
+      "src/engine/history/tape/project.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/types/mix.ts",
+      "site/src/pages/glossary.mdx",
+      "site/src/pages/signal.mdx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour301-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "9df61eddfad7419de88b86d91b2e48d27d0bb173"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.659016666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 301,
+   "area": "core.mix.signals.signals"
+  },
+  {
+   "run": 302,
+   "area": "core.mix.signals.bound"
+  },
+  {
+   "run": 303,
+   "area": "core.types.place"
+  },
+  {
+   "run": 304,
+   "area": "core.gpu.runner"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/signals/follow.ts",
+  "src/engine/mix/signals/signals.ts",
+  "src/engine/mix/signals/rests.ts",
+  "src/engine/lanes/qualify.ts",
+  "src/engine/lanes/lanes.ts",
+  "src/engine/mix/plot.ts",
+  "src/engine/mix/probe.ts",
+  "src/engine/history/tape/project.ts",
+  "src/types/mix.ts",
+  "site/src/pages/glossary.mdx",
+  "site/src/pages/signal.mdx",
+  "src/engine/history/seek/seek.ts",
+  "src/engine/history/history.ts",
+  "src/types/arc.ts",
+  "src/types/outline.ts",
+  "src/types/place.ts",
+  "src/types/show.ts",
+  "src/gpu/wgsl/shader-bindings.ts",
+  "site/src/pages/engine.mdx",
+  "src/gpu/shader-patch.ts"
+ ],
+ "verifyRefused": "2026-12-09T21:20:56.640Z",
+ "relanded": "2026-12-09T21:23:32.437Z"
+}
