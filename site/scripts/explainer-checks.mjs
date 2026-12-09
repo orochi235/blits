@@ -258,7 +258,7 @@ export async function explainerChecks(browser, base) {
     await page.emulateMedia({ forcedColors: 'none' });
     await page.setViewportSize({ width: 200, height: 844 });
     await visit('examples/stack-order/?engine=cpu');
-    await page.locator('.rig-pair').scrollIntoViewIfNeeded();
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
     assert.ok(
       await page.locator('.rig-pair').evaluate((pair) => {
         const bounds = pair.closest('.live-stage').getBoundingClientRect();
