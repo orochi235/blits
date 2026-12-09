@@ -1,0 +1,113 @@
+{
+ "run": 308,
+ "area": "apps.stress.grid",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:05:53.374Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/cli.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/cli.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/cli.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/cli.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour305-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "c9f1580ac95d082e95de902d03c85de9bd35e07e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.2395,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 305,
+   "area": "core.history.unpage-voice"
+  },
+  {
+   "run": 306,
+   "area": "core.subject"
+  },
+  {
+   "run": 307,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 308,
+   "area": "apps.stress.grid"
+  },
+  {
+   "run": 309,
+   "area": "apps.fireworks"
+  }
+ ]
+}
