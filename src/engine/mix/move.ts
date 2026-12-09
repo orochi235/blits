@@ -12,7 +12,7 @@ import { descendants, type Holding, heading, ownerReading, plays, starts } from 
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
-import { bookedFrom, landAnnounced, stampAnnounced } from '../time/transport/announce.js';
+import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -70,17 +70,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   if (mix.waking) wake(mix, now);
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
-  // Kept while still ahead, while history reaches it, or while a booker may still take it late;
-  // anchors waiting on one were placed above, in every mix on the transport.
-  landAnnounced(
-    mix.transport,
-    !placesLast(mix)
-      ? null
-      : Math.min(
-          mix.opts.history === undefined ? now : mix.transport.keepsFrom(),
-          bookedFrom(mix.transport, now),
-        ),
-  );
+  if (mix.transport.history !== undefined && placesLast(mix))
+    landAnnounced(mix.transport, now, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const queued = !mix.projecting && !mix.walkAll;
   const visit = queued ? popDue(mix, now) : mix.cued;

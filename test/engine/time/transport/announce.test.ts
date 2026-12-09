@@ -46,3 +46,17 @@ it('places an anchor on a pre-sync announcement in the first frame', () => {
   m.sync(100);
   expect(m.probe('subject').x).toBe(3);
 });
+
+it('releases paused announcements after the largest finite booking window', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }));
+  m.sync(0);
+  m.rate = 0;
+  let host = 0;
+  m.book({ clock: () => host, ahead: 0, late: 100, take: () => undefined });
+  m.announce('future', { at: 500 });
+  for (host = 0; host <= 300; host += 50) {
+    m.sync(host);
+    m.announce(String(host));
+  }
+  expect(m.marks(0, 500).map((mark) => mark.name)).toEqual(['200', '250', '300', 'future']);
+});
