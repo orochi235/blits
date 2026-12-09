@@ -16,7 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
-import { gpuGrid, layStack, probed } from '../gpu-grid';
+import { gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { playPause } from '../play';
 import { type BoardLook, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
@@ -232,7 +232,8 @@ export default gpuDemo((d, ready) => {
           { name: 'master', axes: 4 },
         ],
         bases: CELLS.map((c) => c.base),
-        body: `${layStack('gel', 'shown')} ${layStack('spots', 'shown')} shown = blits_over_free(c4_master(i), shown);`,
+        body: (layStack) =>
+          `${layStack('gel', 'shown')} ${layStack('spots', 'shown')} shown = blits_over_free(c4_master(i), shown);`,
         cpu: probed(m, CELLS),
       });
       draw = () => grid.draw();

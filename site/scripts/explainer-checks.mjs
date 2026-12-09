@@ -12,6 +12,31 @@ export async function explainerChecks(browser, base) {
   };
   const style = (locator, property) =>
     locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  const contrast = (locator, glow) =>
+    locator.evaluate((original, peak) => {
+      const el = peak === undefined ? original : original.cloneNode(true);
+      if (peak !== undefined) {
+        el.style.setProperty('--glow', String(peak));
+        original.after(el);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      const luminance = (color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
+          const s = n / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(el);
+      const fg = luminance(style.color);
+      const bg = luminance(style.backgroundColor);
+      if (peak !== undefined) el.remove();
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    }, glow);
   try {
     await visit('');
     const ledger = page.getByRole('region', { name: 'Voice ledger' }).first();
@@ -35,24 +60,7 @@ export async function explainerChecks(browser, base) {
     await page.getByRole('button', { name: 'Data loaded' }).click();
     const badge = page.locator('.in-order-badge');
     await badge.waitFor({ state: 'visible' });
-    const ratio = await badge.evaluate((el) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 1;
-      const ctx = canvas.getContext('2d');
-      const luminance = (color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 0, 1, 1);
-        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
-          const s = n / 255;
-          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
-      const style = getComputedStyle(el);
-      const fg = luminance(style.color);
-      const bg = luminance(style.backgroundColor);
-      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-    });
+    const ratio = await contrast(badge);
     assert.ok(ratio >= 4.5, `the live badge contrast is ${ratio.toFixed(2)}:1`);
 
     await visit('engine/');
@@ -184,6 +192,45 @@ export async function explainerChecks(browser, base) {
     assert.equal(await lamp.getAttribute('aria-pressed'), 'true');
     assert.equal(await style(lamp, 'border-top-style'), 'double');
 
+    assert.equal(await style(page.locator('.debug-read'), 'white-space'), 'pre');
+    assert.equal(await style(page.locator('.debug-read'), 'overflow-x'), 'auto');
+    assert.notEqual(
+      ...(await lamp.evaluate((el) => {
+        const copy = el.cloneNode(true);
+        el.after(copy);
+        const widths = [0, 1].map((glow) => {
+          copy.style.setProperty('--glow', String(glow));
+          return getComputedStyle(copy).outlineWidth;
+        });
+        copy.remove();
+        return widths;
+      })),
+    );
+
+    await visit('guides/in-order/');
+    const rule = page.locator('.in-order-rule');
+    assert.notEqual(
+      await style(rule, 'background-color'),
+      await style(page.locator('.in-order'), 'background-color'),
+    );
+
+    await visit('examples/retheme/');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
+    const mock = page.locator('.mock-primary');
+    assert.equal(await style(mock, 'forced-color-adjust'), 'none');
+    const previous = await style(mock, 'background-color');
+    await page.getByRole('button', { name: 'Teal', exact: true }).click();
+    const teal = page.getByRole('button', { name: 'Teal', exact: true });
+    await page.waitForFunction(
+      () => document.querySelector('.rig-row button[aria-pressed="true"]')?.textContent === 'Teal',
+    );
+    assert.equal(await style(teal, 'outline-style'), 'solid');
+    await page.waitForFunction(
+      (before) =>
+        getComputedStyle(document.querySelector('.mock-primary')).backgroundColor !== before,
+      previous,
+    );
+
     await visit('guides/patch-library/');
     const lampColors = await page
       .locator('.glow-lamp')
@@ -204,6 +251,77 @@ export async function explainerChecks(browser, base) {
       .locator('xpath=following::figure[contains(@class, "live")][1]');
     await crossfade.scrollIntoViewIfNeeded();
     assert.equal(await style(crossfade.locator('.dot').first(), 'border-top-style'), 'solid');
+    assert.ok(
+      await crossfade.locator('.dots').evaluate((row) => {
+        const stage = row.closest('.live-stage').getBoundingClientRect();
+        for (const dot of row.children) dot.style.transform = 'scale(1.5)';
+        return [...row.children].every((dot) => {
+          const rect = dot.getBoundingClientRect();
+          return rect.left >= stage.left && rect.right <= stage.right;
+        });
+      }),
+      'pulse dots fit the 320px stage at maximum scale',
+    );
+
+    await page.emulateMedia({ forcedColors: 'none', colorScheme: 'dark' });
+    await visit('guides/debugging/');
+    assert.ok(
+      (await contrast(page.locator('.debug-lamp').first(), 1)) >= 4.5,
+      'the brightest dark-mode lamp keeps its label legible',
+    );
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 200, height: 844 });
+    await visit('examples/stack-order/?engine=cpu');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
+    assert.ok(
+      await page.locator('.rig-pair').evaluate((pair) => {
+        const bounds = pair.closest('.live-stage').getBoundingClientRect();
+        return [...pair.querySelectorAll('canvas')].every((canvas) => {
+          const rect = canvas.getBoundingClientRect();
+          return rect.left >= bounds.left && rect.right <= bounds.right + 1;
+        });
+      }),
+      'each comparison canvas fits a single narrow column',
+    );
+    const stage = page.locator('.live-stage').first();
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    const hint = page.locator('.stage-hint').first();
+    await hint.waitFor({ state: 'attached' });
+    assert.equal(await style(hint, 'text-overflow'), 'ellipsis');
+    assert.ok(
+      await page
+        .locator('.stage-controls')
+        .first()
+        .evaluate((row) =>
+          [...row.querySelectorAll('button')].every(
+            (button) =>
+              button.getBoundingClientRect().top ===
+              row.firstElementChild.getBoundingClientRect().top,
+          ),
+        ),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await stage.evaluate((el) => {
+      el.dataset.failed = '';
+    });
+    await page
+      .locator('.stage-controls')
+      .first()
+      .getByRole('button', { name: 'Pause' })
+      .waitFor({ state: 'hidden' });
+    await stage.evaluate((el) => {
+      delete el.dataset.failed;
+    });
+    await page.locator('.stage-controls').first().getByRole('button', { name: 'Pause' }).waitFor();
+
+    await page.setViewportSize({ width: 640, height: 844 });
+    await visit('guides/react/');
+    const card = page.getByRole('button', { name: 'Channel', exact: true });
+    await card.click();
+    await card.locator('..').getByText('lifted', { exact: true }).waitFor();
+    await page.setViewportSize({ width: 320, height: 844 });
+
+    await page.emulateMedia({ forcedColors: 'active' });
     await visit('');
     const head = page.locator('.timeline-head').first();
     assert.notEqual(await style(head, 'background-color'), await style(head, 'outline-color'));

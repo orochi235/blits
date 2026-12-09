@@ -31,9 +31,14 @@ export interface Demo {
 }
 
 /** A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all. */
-export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => void {
+export function demo(
+  setup: (d: Demo) => void,
+  report = failDemo,
+): (root: HTMLElement) => () => void {
   return (root) => {
     const undo: (() => void)[] = [];
+    let stopped = false;
+    let clearFailure: (() => void) | undefined;
     const history = (ms = KEPT) => ({ ms, tape: createHistory });
     const d: Demo = {
       root,
@@ -41,8 +46,8 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
       options: (name, more = {}, ms = KEPT) => {
         const { history: own, ...rest } = more;
         return {
-          name,
           ...rest,
+          name,
           ...(rest.transport ? {} : { history: 'history' in more ? own : history(ms) }),
         };
       },
@@ -51,7 +56,20 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
         undo.push(() => target.removeEventListener(type, fn as EventListener));
       },
       frame: (clock, frame, opts) => {
-        undo.push(loop(clock, root, frame, opts));
+        undo.push(
+          loop(
+            clock,
+            root,
+            (now) => {
+              try {
+                frame(now);
+              } catch (err) {
+                fail(err);
+              }
+            },
+            opts,
+          ),
+        );
       },
       closes: (...mixes) => {
         for (const m of mixes) undo.push(() => m.close());
@@ -62,6 +80,8 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
     };
     // One undo that throws is reported, and the rest still run.
     const stop = () => {
+      if (stopped) return;
+      stopped = true;
       for (const fn of undo.splice(0).reverse())
         try {
           fn();
@@ -69,14 +89,22 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
           console.error(err);
         }
     };
+    const fail = (err: unknown) => {
+      if (stopped) return;
+      stop();
+      console.error(err);
+      clearFailure = report(root, err);
+    };
     try {
       setup(d);
     } catch (err) {
       // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
-      stop();
-      console.error(err);
-      undo.push(failDemo(root, err));
+      fail(err);
     }
-    return stop;
+    return () => {
+      stop();
+      clearFailure?.();
+      clearFailure = undefined;
+    };
   };
 }

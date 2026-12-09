@@ -16,7 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
-import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
+import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 
 interface Cell {
@@ -169,7 +169,7 @@ export default gpuDemo((d, ready) => {
           side: gpuOf(made),
           channels: [{ name: 'hit', axes: 34 }],
           bases: cells.map((c) => c.base),
-          body: layStack('hit', 'shown'),
+          body: (layStack) => layStack('hit', 'shown'),
           cpu: probed(made, cells),
         });
         grid = g;

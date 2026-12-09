@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { logoAt } from '../explainers/hues';
+import { logoAt, steerLogo } from '../explainers/hues';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
@@ -252,4 +252,23 @@ it('paints the first frame even if it arrives after the idle cutoff', () => {
   expect(last().draws).toBe(1);
   frames.shift()?.(31_050);
   expect(last().draws).toBe(1);
+});
+
+it('keeps drawing while Home steers its hue time and idles when that clock stops', () => {
+  let held: number | undefined;
+  const unsteer = steerLogo(() => held ?? performance.now());
+  try {
+    start();
+    vi.advanceTimersByTime(31_000);
+    const late = last().draws;
+    vi.advanceTimersByTime(100);
+    expect(last().draws).toBeGreaterThan(late);
+    held = performance.now();
+    vi.advanceTimersByTime(31_000);
+    const idle = last().draws;
+    vi.advanceTimersByTime(100);
+    expect(last().draws).toBe(idle);
+  } finally {
+    unsteer();
+  }
 });
