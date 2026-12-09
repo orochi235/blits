@@ -108,8 +108,8 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  *   takes every member with it.
  * - `'calls'`: a voice whose patch a lane would call, writing only channels with array rests
  *   that do not fold by `last`. A lane fill walks the subjects again, so the voice stays off
- *   lanes unless it shares a channel with a qualifying voice of another kind or two qualifying
- *   voices that are each probed across many subjects.
+ *   lanes unless one of its channels also has a qualifying voice of another kind or is shared
+ *   by at least two qualifying voices that are each probed across many subjects.
  * - `'kind'`: it writes a channel no lane folds, such as a custom one.
  * - `'shared'`: it writes a channel that a voice off lanes also writes, which closes the channel.
  * - `'remap'`: its clock, or an owner's above it, runs through a remap.
