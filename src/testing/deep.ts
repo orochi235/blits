@@ -9,7 +9,8 @@ const typedArrayProto: object = Object.getPrototypeOf(Uint8Array.prototype);
 const typedName = Object.getOwnPropertyDescriptor(typedArrayProto, Symbol.toStringTag)?.get;
 
 const bufferOf = (x: object): x is ArrayBuffer | SharedArrayBuffer =>
-  x instanceof ArrayBuffer || x instanceof SharedArrayBuffer;
+  x instanceof ArrayBuffer ||
+  (typeof SharedArrayBuffer !== 'undefined' && x instanceof SharedArrayBuffer);
 
 /** A same-kind copy of a view, even when its constructor lives in another realm. */
 function copyView(v: ArrayBufferView): ArrayBufferView {
