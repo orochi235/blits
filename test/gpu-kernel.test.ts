@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { groupsFor, kernel, prefixed } from '../src/gpu/kernel.js';
+import { groupsFor, kernel } from '../src/gpu/kernel.js';
 import { packOf, type Runner } from '../src/gpu/runner.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { literal } from '../src/gpu/wgsl/literal.js';
+import { prefixed } from '../src/gpu/wgsl/source.js';
 import { spring } from '../src/index.js';
 
 type O = { y: number; z: number; v: number };
@@ -135,6 +136,12 @@ describe('kernel', () => {
   it('binds the per-subject buffer', () => {
     expect(k.code).toContain('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   });
+  it('leaves runner-like field names on nested structs alone', () => {
+    expect(
+      prefixed('out.x = subject.x + sample . subject . x + sample.out.y + sample.params.gain;'),
+    ).toBe('out.o_x = subject.s_x + sample . subject . x + sample.out.y + sample.params.gain;');
+  });
+
   it('prefixes the names an author wrote, so a reserved word such as cast is fine', () => {
     expect(prefixed('out.cast = subject.loop * params.var; let out2 = 1.0;')).toBe(
       'out.o_cast = subject.s_loop * params_var; let out2 = 1.0;',

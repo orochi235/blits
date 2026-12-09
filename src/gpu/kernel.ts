@@ -4,6 +4,7 @@ import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
 import { shaderScope } from './wgsl/shader-scope.js';
+import { prefixed } from './wgsl/source.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
 /** The most roles one frame's GPU voices may play; a frame with more keeps its channels on the CPU. */
@@ -43,17 +44,6 @@ export interface Kernel {
 
 /** A name WGSL takes as an identifier once prefixed, as `prefixed` and the kernel's structs spell it. */
 export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-/**
- * A runner body with the names its author wrote made safe: \`out.cast\` becomes \`out.o_cast\`,
- * \`subject.\` fields likewise, and \`params.k\` the local \`params_k\`, since WGSL reserves many plain words.
- */
-export function prefixed(wgsl: string): string {
-  return wgsl
-    .replace(/\bout\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'out.o_$1')
-    .replace(/\bsubject\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'subject.s_$1')
-    .replace(/\bparams\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'params_$1');
-}
 
 const ty = (axes: number) => (axes === 1 ? 'f32' : `array<f32, ${axes}>`);
 /** How many numbers a voice's value for a channel takes. */
