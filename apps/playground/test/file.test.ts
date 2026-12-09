@@ -28,6 +28,10 @@ describe('file', () => {
     expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
   });
 
+  it('keeps complete graphemes when truncating the title', () => {
+    expect(fileName({ ...DEFAULT, title: 'नि'.repeat(41) })).toBe(`${'नि'.repeat(40)}.blits.json`);
+  });
+
   it('avoids Windows device names even with a file extension', () => {
     expect(fileName({ ...DEFAULT, title: 'CON' })).toBe('con-composition.blits.json');
     expect(fileName({ ...DEFAULT, title: 'LPT²' })).toBe('lpt²-composition.blits.json');

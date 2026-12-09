@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground keeps complete characters when truncating an exported filename.
+
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its
   weight changes. Checking rest keeps the weight the last probe reported.
 - Fixed steps resume after the last reduced-motion advance. Paused seek rebuilds retain only
