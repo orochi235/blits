@@ -4,7 +4,7 @@ import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
 import { mix } from '../mixer.js';
-import { appended, Baseline, describe, show, snapshot } from './outputs.js';
+import { Baseline, describe, show, snapshot } from './outputs.js';
 
 /**
  * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
@@ -58,6 +58,8 @@ export interface DriverScene {
    * follows the mix's state, false for one whose output, once sent, is not taken back.
    */
   restores: boolean;
+  /** Whether each output is a cumulative log or a frame’s own data. Defaults to `'frame'`. */
+  output?: 'log' | 'frame';
   /** Frames each check plays, 16 ms apart so every time is exact: a whole number above 0. Default 240. */
   frames?: number;
 }
@@ -152,6 +154,9 @@ export function checkDriver(scene: DriverScene): string[] {
     },
     get restores() {
       return scene.restores;
+    },
+    get output() {
+      return scene.output;
     },
     get frames() {
       return scene.frames;
@@ -254,7 +259,7 @@ function checks(scene: DriverScene): string[] {
     const from = half + 1;
     for (let f = from; f <= half + 30; f++) {
       const got = paused.frame(f);
-      if (f === from && !want.cumulative && !appended(still, got)) {
+      if (f === from && scene.output !== 'log') {
         still = got;
         continue;
       }

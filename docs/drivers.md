@@ -71,3 +71,9 @@ should put out, or what a seek owes a driver whose output stays once sent, since
 driver's to decide: those rules stay in the driver's own tests. `packages/quarks/test/conformance.test.ts`,
 `packages/tone/test/conformance.test.ts`, and `packages/rapier/test/conformance.test.ts` are scenes to copy.
 
+Declare `output: 'log'` on a scene whose output includes everything emitted so far, including a
+bounded rolling log. The checker then compares the first paused frame with the last playing frame.
+Frame output can change when playback first pauses, and must hold steady afterward. This is the
+default and can be declared with `output: 'frame'`.
+
+A run can also provide `close()` to release driver-owned resources after the checker closes its mix.

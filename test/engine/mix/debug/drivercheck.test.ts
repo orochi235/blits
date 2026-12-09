@@ -228,6 +228,7 @@ describe('checkDriver', () => {
     const problems = checkDriver({
       tape,
       restores: false,
+      output: 'log',
       make(opts: DriverMixOptions) {
         const m = mixFor(opts);
         const log: string[] = [];
@@ -255,6 +256,7 @@ describe('checkDriver', () => {
       tape,
       frames: 60,
       restores: false,
+      output: 'log',
       make(opts: DriverMixOptions) {
         const m = mixFor(opts);
         const log: number[] = [];
@@ -277,6 +279,28 @@ describe('checkDriver', () => {
     });
     expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
   });
+
+  it.each([false, true])(
+    'allows a frame to rewrite or clear its sliding window at pause, clear=%s',
+    (clear) => {
+      const problems = checkDriver({
+        tape,
+        frames: 60,
+        restores: false,
+        output: 'frame',
+        make(opts) {
+          const mix = mixFor(opts);
+          return {
+            mix,
+            frame() {},
+            output: () =>
+              mix.rate === 0 && clear ? [] : [mix.played, mix.played + (mix.rate === 0 ? 0 : 16)],
+          };
+        },
+      });
+      expect(problems).toEqual([]);
+    },
+  );
 
   it('across a rebase, passes what a frame that moved nothing puts out, and checks the last frame', () => {
     const perFrame = checkDriver({
@@ -601,6 +625,7 @@ it.each([false, true])('catches one event emitted as playback pauses, nested=%s'
     tape,
     frames: 4,
     restores: false,
+    output: 'log',
     make(opts) {
       const mix = mixFor(opts);
       const events = ['start'];

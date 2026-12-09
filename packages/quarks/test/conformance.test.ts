@@ -12,6 +12,7 @@ it('passes checkDriver: how many particles each subject emitted, frame by frame'
     tape,
     // Particles once emitted stay; a seek does not take them back.
     restores: false,
+    output: 'log',
     make(opts: DriverMixOptions) {
       const m = mix<Spot, Emission>(
         K,
