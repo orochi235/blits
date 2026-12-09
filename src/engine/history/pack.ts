@@ -19,6 +19,8 @@ export interface PackedRecord {
   state?: unknown;
   /** The delta already emitted when this sample kept its state. */
   sample?: Record<string, unknown>;
+  sampleWeight?: number;
+  sampleFrom?: number;
   stepped: number;
   ticks: number;
   rebuilt: number;
@@ -69,7 +71,11 @@ export function packHeld<I, O>(
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
-  if (sample && h.delta !== null) p.sample = clone(h.delta);
+  if (sample && h.delta !== null) {
+    p.sample = clone(h.delta);
+    if (h.deltaWeight !== undefined) p.sampleWeight = h.deltaWeight;
+    if (h.steppedFrom !== undefined) p.sampleFrom = h.steppedFrom;
+  }
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
@@ -97,7 +103,11 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
     p.reaches,
     'state' in p ? (patch.unpack ? patch.unpack(clone(p.state)) : clone(p.state)) : undefined,
   );
-  if (p.sample !== undefined) h.delta = clone(p.sample);
+  if (p.sample !== undefined) {
+    h.delta = clone(p.sample);
+    h.deltaWeight = p.sampleWeight ?? p.weight;
+    h.steppedFrom = p.sampleFrom;
+  }
   h.delay = p.delay;
   h.since = p.since;
   h.shown = p.shown;

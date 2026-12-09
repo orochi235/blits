@@ -481,7 +481,11 @@ function snapOf<I, O>(
   const copied =
     spare === undefined ? copyHeld(voice, held) : copyHeldInto(voice, held, spare.held);
   // A sampler may have already advanced kept state to produce this delta.
-  if (held.kept !== null && held.delta !== null) copied.delta = clone(held.delta);
+  if (held.kept !== null && held.delta !== null) {
+    copied.delta = clone(held.delta);
+    copied.deltaWeight = held.deltaWeight;
+    copied.steppedFrom = held.steppedFrom;
+  }
   if (spare === undefined) return { at: mix.now, seq: mix.transport.seq, held: copied };
   spare.at = mix.now;
   spare.seq = mix.transport.seq;
