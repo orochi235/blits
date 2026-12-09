@@ -70,7 +70,7 @@ export interface Keyframe<O> {
  *
  * @category state
  */
-export interface Setting<S = void, H = unknown> {
+export interface Setting<S = unknown, H = unknown> {
   /**
    * Mix time at this frame, not a host timestamp: the host's timestamp less any time {@link Mix.rebase | `rebase`} took
    * out, run at the mix's {@link Mix.rate | `rate`}. Identical for every probe in the frame.

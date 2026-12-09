@@ -36,7 +36,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A watched frame's `Probed.pose` is typed `Cloned<O>`, the plain data a structured clone holds,
   where it promised the methods of a channel value that is a class instance, which the copy lacks.
 - A weight `Signal` is handed a `Setting<unknown, H>`, since its setting is its voice's and holds
-  the patch's state, where it promised `Setting<void, H>`.
+  the patch's state, where it promised `Setting<void, H>`. `Setting`'s state type defaults to
+  `unknown` to match, so a signal written with a bare `Setting` parameter still typechecks.
 
 ## 1.9.0
 
