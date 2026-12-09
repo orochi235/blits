@@ -18,10 +18,10 @@ function targetOf(
   if (a === undefined || typeof a === 'number') return null;
   let q: unknown;
   let edge: Edge;
-  if ('after' in a) [q, edge] = [a.after, 'end'];
-  else if ('with' in a) [q, edge] = [a.with, 'start'];
-  else if ('before' in a) [q, edge] = [a.before, 'start'];
-  else if ('of' in a) [q, edge] = [a.of, edgeOfMark(a.mark)];
+  if (a.after !== undefined) [q, edge] = [a.after, 'end'];
+  else if (a.with !== undefined) [q, edge] = [a.with, 'start'];
+  else if (a.before !== undefined) [q, edge] = [a.before, 'start'];
+  else if (a.of !== undefined) [q, edge] = [a.of, edgeOfMark(a.mark)];
   // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
   else return null;
   const x = typeof q === 'string' ? { name: q } : (q as Query);
@@ -31,7 +31,7 @@ function targetOf(
     name: x.name,
     ...(x.score !== undefined ? { score: x.score } : {}),
     edge,
-    ...('of' in a ? innerMark(a.mark) : {}),
+    ...(a.of !== undefined ? innerMark(a.mark) : {}),
   };
 }
 

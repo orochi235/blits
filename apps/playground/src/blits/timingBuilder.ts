@@ -22,9 +22,9 @@ const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Ma
 
 /** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
 function leafOf(a: Leaf): { q: string | Query; mark: MarkName; text: string } {
-  if ('after' in a) return { q: a.after, mark: 'end', text: `after${moved(a.by)}` };
-  if ('with' in a) return { q: a.with, mark: 'start', text: `with${moved(a.by)}` };
-  if ('before' in a)
+  if (a.after !== undefined) return { q: a.after, mark: 'end', text: `after${moved(a.by)}` };
+  if (a.with !== undefined) return { q: a.with, mark: 'start', text: `with${moved(a.by)}` };
+  if (a.before !== undefined)
     return { q: a.before, mark: 'start', text: a.by ? `${ms(a.by)} before` : 'before' };
   return { q: a.of, mark: a.mark, text: `its ${a.mark}${moved(a.by)}` };
 }
@@ -150,7 +150,7 @@ export class Builder {
   /** Draws anchor `a` into `to`; `sets` is the mark of `to` it places, unset into a join. */
   anchor(a: Anchor, asker: Item, to: string, path: string, sets?: Slot, slot = sets) {
     const said = (text: string) => (sets ? `${sets} ${text}` : text);
-    const join = 'all' in a ? 'all' : 'any' in a ? 'any' : null;
+    const join = a.all !== undefined ? 'all' : a.any !== undefined ? 'any' : null;
     if (join) {
       const id = this.node({ id: `join:${path}`, kind: 'join', label: join });
       const list = (a as Record<string, readonly Anchor[]>)[join] ?? [];
@@ -168,7 +168,7 @@ export class Builder {
     const one = a as Leaf;
     const leaf = leafOf(one);
     const from = this.source(leaf.q, asker, leaf.mark, path, slot);
-    const by = 'before' in one ? -(one.by ?? 0) : (one.by ?? 0);
+    const by = one.before !== undefined ? -(one.by ?? 0) : (one.by ?? 0);
     this.edge({
       from,
       to,
