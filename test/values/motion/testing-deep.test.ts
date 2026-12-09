@@ -201,3 +201,116 @@ it('reports changing the subject even when a later sample undoes the change', ()
   expect(checkPatch(p, { subject })).toEqual([changed]);
   expect(subject.list).toEqual([2, 1]);
 });
+
+it('keeps overlapping typed and DataView regions on one backing buffer', () => {
+  const state = () => {
+    const bytes = new ArrayBuffer(12);
+    return { a: new Uint8Array(bytes, 2, 4), b: new DataView(bytes, 3, 3) };
+  };
+  const preserved = cloning(state, ({ a, b }) => {
+    const buffer = a.buffer.slice(0);
+    return {
+      a: new Uint8Array(buffer, a.byteOffset, a.length),
+      b: new DataView(buffer, b.byteOffset, b.byteLength),
+    };
+  });
+  const split = cloning(state, ({ a, b }) => ({
+    a: new Uint8Array(a.buffer.slice(0), a.byteOffset, a.length),
+    b: new DataView(b.buffer.slice(0), b.byteOffset, b.byteLength),
+  }));
+  expect(checkPatch(preserved, { subject: {} })).toEqual([]);
+  expect(checkPatch(split, { subject: {} })).toEqual([
+    'clone() gives a state unequal to the one it was given',
+  ]);
+});
+
+it('checks buffer and typed view metadata and preserves their cycles', () => {
+  const tag = Symbol('tag');
+  const buffer = Object.assign(new ArrayBuffer(4), { note: { count: 1 } });
+  const view = Object.assign(new Uint8Array(buffer), { [tag]: { count: 1 } });
+  Object.assign(buffer, { view });
+  const subject = { view };
+  expect(checkPatch(touching(), { subject })).toEqual([]);
+  expect(
+    checkPatch(
+      touching<typeof subject>((s) => {
+        s.view[tag].count++;
+      }),
+      { subject },
+    ),
+  ).toContain(changed);
+  expect(
+    checkPatch(
+      touching<typeof subject>(() => {
+        buffer.note.count++;
+      }),
+      { subject },
+    ),
+  ).toContain(changed);
+  const shared = { count: 1 };
+  const p = cloning(
+    () => Object.assign(new Uint8Array(1), { note: shared }),
+    (source) => Object.assign(source.slice(), { note: { ...source.note } }),
+  );
+  expect(checkPatch(p, { subject: {} })).toContain(
+    'state() hands every subject the same state.note, so they share state',
+  );
+});
+
+it('reads foreign collection and standalone buffer contents', () => {
+  const subject = runInNewContext(
+    '({ map: new Map(), set: new Set(), buffer: new ArrayBuffer(2), date: new Date(0) })',
+  ) as {
+    map: Map<string, number>;
+    set: Set<number>;
+    buffer: ArrayBuffer;
+    date: Date;
+  };
+  expect(checkPatch(touching(), { subject })).toEqual([]);
+  for (const touch of [
+    (s: typeof subject) => s.map.set('seen', (s.map.get('seen') ?? 0) + 1),
+    (s: typeof subject) => s.set.add(s.set.size),
+    (s: typeof subject) => {
+      const bytes = new Uint8Array(s.buffer);
+      bytes[0] = (bytes[0] as number) + 1;
+    },
+    (s: typeof subject) => s.date.setTime(s.date.getTime() + 1),
+  ])
+    expect(checkPatch(touching(touch), { subject })).toContain(changed);
+});
+
+it('detects independently wrapped shared storage and restores bytes', () => {
+  const state = () => {
+    const view = new Uint8Array(new SharedArrayBuffer(4));
+    view[0] = 17;
+    return { view };
+  };
+  const p = cloning(state, (s) => structuredClone(s));
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() shares state.view.buffer with the state it was given, so changing the copy changes it',
+  ]);
+  const independent = cloning(state, ({ view }) => {
+    const copy = state();
+    copy.view.set(view);
+    return copy;
+  });
+  expect(checkPatch(independent, { subject: {} })).toEqual([]);
+  const source = state();
+  const alias = cloning(
+    () => source,
+    (s) => structuredClone(s),
+  );
+  checkPatch(alias, { subject: {} });
+  expect(source.view[0]).toBe(17);
+});
+
+it('checks whether independently unpacked records share mutable state', () => {
+  const cached = { count: 0 };
+  const p = patch<object, Pose, typeof cached>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => ({ count: 0 }),
+    pack: (state) => state.count,
+    unpack: () => cached,
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual(['unpack() shares mutable state between records']);
+});

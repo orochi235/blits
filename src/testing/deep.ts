@@ -4,54 +4,166 @@ declare function structuredClone<T>(value: T): T;
 /** `v` through `structuredClone`, as a history store keeps what `pack` gives. */
 export const roundTrip = <T>(v: T): T => structuredClone(v);
 
-type TypedArrayOf = new (from: ArrayBufferView) => ArrayBufferView;
+type TypedArrayOf = new (
+  buffer: ArrayBufferLike,
+  offset: number,
+  length: number,
+) => ArrayBufferView;
+
 const typedArrayProto: object = Object.getPrototypeOf(Uint8Array.prototype);
-const typedName = Object.getOwnPropertyDescriptor(typedArrayProto, Symbol.toStringTag)?.get;
+const getter = (proto: object, key: PropertyKey) =>
+  Object.getOwnPropertyDescriptor(proto, key)?.get as (this: object) => unknown;
+const typedName = getter(typedArrayProto, Symbol.toStringTag);
+const typedBuffer = getter(typedArrayProto, 'buffer');
+const typedOffset = getter(typedArrayProto, 'byteOffset');
+const typedLength = getter(typedArrayProto, 'length');
+const dataBuffer = getter(DataView.prototype, 'buffer');
+const dataOffset = getter(DataView.prototype, 'byteOffset');
+const dataLength = getter(DataView.prototype, 'byteLength');
+const arrayBufferLength = getter(ArrayBuffer.prototype, 'byteLength');
+const sharedBufferLength =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : getter(SharedArrayBuffer.prototype, 'byteLength');
+const mapSize = getter(Map.prototype, 'size');
+const setSize = getter(Set.prototype, 'size');
+const regexpSource = getter(RegExp.prototype, 'source');
+const regexpFlags = 'dgimsuvy';
+const regexpOptions = [
+  'hasIndices',
+  'global',
+  'ignoreCase',
+  'multiline',
+  'dotAll',
+  'unicode',
+  'unicodeSets',
+  'sticky',
+].map((key) => getter(RegExp.prototype, key));
 
-const bufferOf = (x: object): x is ArrayBuffer | SharedArrayBuffer =>
-  x instanceof ArrayBuffer ||
-  (typeof SharedArrayBuffer !== 'undefined' && x instanceof SharedArrayBuffer);
+const brands = new Map<string, (this: object) => unknown>([
+  ['[object ArrayBuffer]', arrayBufferLength],
+  ['[object Map]', mapSize],
+  ['[object Set]', setSize],
+  ['[object Date]', Date.prototype.getTime],
+  ['[object RegExp]', regexpSource],
+  [
+    '[object WeakMap]',
+    function () {
+      return WeakMap.prototype.has.call(this, brands);
+    },
+  ],
+  [
+    '[object WeakSet]',
+    function () {
+      return WeakSet.prototype.has.call(this, brands);
+    },
+  ],
+]);
+if (sharedBufferLength !== undefined) brands.set('[object SharedArrayBuffer]', sharedBufferLength);
 
-/** A same-kind copy of a view, even when its constructor lives in another realm. */
-function copyView(v: ArrayBufferView): ArrayBufferView {
-  const name = typedName?.call(v) as string | undefined;
-  if (name === undefined)
-    return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  const TypedArray = (globalThis as unknown as Record<string, TypedArrayOf>)[name] as TypedArrayOf;
-  return new TypedArray(v);
+/** Use local intrinsics to inspect objects from this realm or another one. */
+function brand(x: object): string {
+  if (ArrayBuffer.isView(x)) return '';
+  // Inspect the tag without invoking an application getter on the subject or state.
+  let tag: PropertyDescriptor | undefined;
+  for (let p: object | null = x; p !== null && tag === undefined; p = Object.getPrototypeOf(p))
+    tag = Object.getOwnPropertyDescriptor(p, Symbol.toStringTag);
+  const name =
+    tag === undefined
+      ? Object.prototype.toString.call(x)
+      : typeof tag.value === 'string'
+        ? `[object ${tag.value}]`
+        : '';
+  const check = brands.get(name);
+  if (check !== undefined && hasBrand(x, check)) return name;
+  // A subclass can override the visible tag without changing its built-in storage.
+  if (tag !== undefined)
+    for (const [other, test] of brands) if (other !== name && hasBrand(x, test)) return other;
+  return '';
 }
 
-/**
- * The own keys a snapshot copies and `equal` compares: every one, symbols and nonenumerable ones
- * included, less an array's `length` and a buffer's or view's, whose contents are compared whole.
- */
+function hasBrand(x: object, check: (this: object) => unknown): boolean {
+  try {
+    check.call(x);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function regexFlags(x: object): string {
+  return regexpOptions.map((option, i) => (option?.call(x) ? regexpFlags[i] : '')).join('');
+}
+
+function viewOf(view: ArrayBufferView) {
+  const name = typedName.call(view) as string | undefined;
+  return name === undefined
+    ? {
+        name,
+        buffer: dataBuffer.call(view) as ArrayBufferLike,
+        offset: dataOffset.call(view) as number,
+        length: dataLength.call(view) as number,
+      }
+    : {
+        name,
+        buffer: typedBuffer.call(view) as ArrayBufferLike,
+        offset: typedOffset.call(view) as number,
+        length: typedLength.call(view) as number,
+      };
+}
+
+/** Own keys other than contents already compared through built-in storage. */
 function keysOf(x: object): PropertyKey[] {
-  if (bufferOf(x) || ArrayBuffer.isView(x)) return [];
   const keys = Reflect.ownKeys(x);
-  return Array.isArray(x) ? keys.filter((k) => k !== 'length') : keys;
+  if (Array.isArray(x)) return keys.filter((key) => key !== 'length');
+  if (ArrayBuffer.isView(x) && typedName.call(x) !== undefined) {
+    const length = typedLength.call(x) as number;
+    return keys.filter(
+      (key) =>
+        typeof key !== 'string' ||
+        String(Number(key)) !== key ||
+        !Number.isInteger(Number(key)) ||
+        Number(key) < 0 ||
+        Number(key) >= length,
+    );
+  }
+  return keys;
 }
 
-/** A new object of `x`'s kind and prototype holding its date, pattern or bytes, with no own keys. */
-function shellOf(x: object): object {
-  const made =
-    x instanceof Date
-      ? new Date(x.getTime())
-      : x instanceof RegExp
-        ? new RegExp(x.source, x.flags)
-        : bufferOf(x)
-          ? x.slice(0)
-          : ArrayBuffer.isView(x)
-            ? copyView(x)
-            : x instanceof Map
-              ? new Map()
-              : x instanceof Set
-                ? new Set()
-                : Array.isArray(x)
-                  ? new Array(x.length)
-                  : Object.create(Object.getPrototypeOf(x));
-  const proto = Object.getPrototypeOf(x);
-  if (Object.getPrototypeOf(made) !== proto) Object.setPrototypeOf(made, proto);
-  return made;
+function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): object {
+  if (ArrayBuffer.isView(x)) {
+    const { name, buffer, offset, length } = viewOf(x);
+    const backing = copy(buffer) as ArrayBufferLike;
+    if (name === undefined) return new DataView(backing, offset, length);
+    const ArrayType = (globalThis as unknown as Record<string, TypedArrayOf>)[name] as TypedArrayOf;
+    return new ArrayType(backing, offset, length);
+  }
+  switch (kind) {
+    case '[object Date]':
+      return new Date(Date.prototype.getTime.call(x));
+    case '[object RegExp]':
+      return new RegExp(regexpSource.call(x) as string, regexFlags(x));
+    case '[object Map]':
+      return new Map();
+    case '[object Set]':
+      return new Set();
+    case '[object WeakMap]':
+      return new WeakMap();
+    case '[object WeakSet]':
+      return new WeakSet();
+    case '[object ArrayBuffer]':
+    case '[object SharedArrayBuffer]': {
+      const bytes = new Uint8Array(x as ArrayBufferLike);
+      const clone =
+        kind === '[object ArrayBuffer]'
+          ? new ArrayBuffer(bytes.length)
+          : new SharedArrayBuffer(bytes.length);
+      new Uint8Array(clone).set(bytes);
+      return clone;
+    }
+    default:
+      return Array.isArray(x) ? new Array(x.length) : Object.create(Object.getPrototypeOf(x));
+  }
 }
 
 /**
@@ -61,29 +173,42 @@ function shellOf(x: object): object {
  */
 export function snapshot<T>(v: T): T {
   const made = new Map<object, object>();
+  const pending: { source: object; out: object; kind: string }[] = [];
   const copy = (x: unknown): unknown => {
     if (typeof x !== 'object' || x === null) return x;
     const was = made.get(x);
     if (was !== undefined) return was;
-    const out = shellOf(x);
+    const kind = brand(x);
+    const out = shellOf(x, kind, copy);
+    const proto = Object.getPrototypeOf(x);
+    if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
     made.set(x, out);
-    if (x instanceof Map) for (const [k, e] of x) Map.prototype.set.call(out, copy(k), copy(e));
-    else if (x instanceof Set) for (const e of x) Set.prototype.add.call(out, copy(e));
-    for (const k of keysOf(x)) {
-      const d = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
-      if ('value' in d) d.value = copy(d.value);
-      Object.defineProperty(out, k, d);
+    pending.push({ source: x, out, kind });
+    return out;
+  };
+  const result = copy(v);
+  // Register each shell before copying metadata, which can point back to its buffer or view.
+  for (const { source, out, kind } of pending) {
+    if (kind === '[object Map]')
+      for (const [key, entry] of Map.prototype.entries.call(source))
+        Map.prototype.set.call(out, copy(key), copy(entry));
+    else if (kind === '[object Set]')
+      for (const entry of Set.prototype.values.call(source))
+        Set.prototype.add.call(out, copy(entry));
+    for (const key of keysOf(source)) {
+      const descriptor = Object.getOwnPropertyDescriptor(source, key) as PropertyDescriptor;
+      if ('value' in descriptor) descriptor.value = copy(descriptor.value);
+      Object.defineProperty(out, key, descriptor);
     }
-    if (Array.isArray(x))
+    if (Array.isArray(source))
       Object.defineProperty(
         out,
         'length',
-        Object.getOwnPropertyDescriptor(x, 'length') as PropertyDescriptor,
+        Object.getOwnPropertyDescriptor(source, 'length') as PropertyDescriptor,
       );
-    if (!Object.isExtensible(x)) Object.preventExtensions(out);
-    return out;
-  };
-  return copy(v) as T;
+    if (!Object.isExtensible(source)) Object.preventExtensions(out);
+  }
+  return result as T;
 }
 
 /**
@@ -105,19 +230,39 @@ export function equal(a: unknown, b: unknown, descriptors = false): boolean {
     if (x === y) return true;
     if (descriptors && Object.isExtensible(x) !== Object.isExtensible(y)) return false;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
-    if (x instanceof Date && !Object.is(x.getTime(), (y as Date).getTime())) return false;
+    const kind = brand(x);
+    if (kind !== brand(y)) return false;
     if (
-      x instanceof RegExp &&
-      (x.source !== (y as RegExp).source || x.flags !== (y as RegExp).flags)
+      kind === '[object Date]' &&
+      !Object.is(Date.prototype.getTime.call(x), Date.prototype.getTime.call(y))
     )
       return false;
-    if (bufferOf(x)) return sameBytes(new Uint8Array(x), new Uint8Array(y as ArrayBufferLike));
-    if (ArrayBuffer.isView(x)) return sameBytes(bytesOf(x), bytesOf(y as ArrayBufferView));
-    if (x instanceof Map || x instanceof Set) {
-      const ys = y as Map<unknown, unknown> | Set<unknown>;
-      if (x.size !== ys.size) return false;
-      const yi = ys.entries();
-      for (const [xk, xv] of x.entries()) {
+    if (
+      kind === '[object RegExp]' &&
+      (regexpSource.call(x) !== regexpSource.call(y) || regexFlags(x) !== regexFlags(y))
+    )
+      return false;
+    if (kind === '[object ArrayBuffer]' || kind === '[object SharedArrayBuffer]') {
+      if (!sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike)))
+        return false;
+    } else if (ArrayBuffer.isView(x)) {
+      if (!ArrayBuffer.isView(y)) return false;
+      const a = viewOf(x);
+      const b = viewOf(y);
+      if (
+        a.name !== b.name ||
+        a.offset !== b.offset ||
+        a.length !== b.length ||
+        !eq(a.buffer, b.buffer)
+      )
+        return false;
+    } else if (ArrayBuffer.isView(y)) return false;
+    if (kind === '[object Map]' || kind === '[object Set]') {
+      const size = kind === '[object Map]' ? mapSize : setSize;
+      const entries = kind === '[object Map]' ? Map.prototype.entries : Set.prototype.entries;
+      if (size.call(x) !== size.call(y)) return false;
+      const yi = entries.call(y);
+      for (const [xk, xv] of entries.call(x)) {
         const [yk, yv] = yi.next().value as [unknown, unknown];
         if (!eq(xk, yk) || !eq(xv, yv)) return false;
       }
@@ -152,8 +297,6 @@ export function equal(a: unknown, b: unknown, descriptors = false): boolean {
   return eq(a, b);
 }
 
-const bytesOf = (v: ArrayBufferView) => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
@@ -162,16 +305,17 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 /** What `x` holds, each with its path from `at`: own data properties, map keys and entries, set entries, and a view's buffer. */
 function* partsOf(x: object, at: string): Generator<[unknown, string]> {
-  if (x instanceof Map) {
+  const kind = brand(x);
+  if (kind === '[object Map]') {
     let i = 0;
-    for (const [k, v] of x) {
+    for (const [k, v] of Map.prototype.entries.call(x)) {
       yield [k, `${at} key ${i}`];
       yield [v, `${at} entry ${i++}`];
     }
-  } else if (x instanceof Set) {
+  } else if (kind === '[object Set]') {
     let i = 0;
-    for (const v of x) yield [v, `${at} entry ${i++}`];
-  } else if (ArrayBuffer.isView(x)) yield [x.buffer, `${at}.buffer`];
+    for (const entry of Set.prototype.values.call(x)) yield [entry, `${at} entry ${i++}`];
+  } else if (ArrayBuffer.isView(x)) yield [viewOf(x).buffer, `${at}.buffer`];
   for (const k of keysOf(x)) {
     const d = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
     if (!('value' in d)) continue;
@@ -185,15 +329,31 @@ function* partsOf(x: object, at: string): Generator<[unknown, string]> {
 /** Whether nothing can change `x` itself: frozen, and not a kind whose contents a freeze leaves writable. */
 const inert = (x: object): boolean =>
   Object.isFrozen(x) &&
-  !(
-    x instanceof Map ||
-    x instanceof Set ||
-    x instanceof WeakMap ||
-    x instanceof WeakSet ||
-    x instanceof Date ||
-    bufferOf(x) ||
-    ArrayBuffer.isView(x)
-  );
+  !ArrayBuffer.isView(x) &&
+  ![
+    '[object Map]',
+    '[object Set]',
+    '[object WeakMap]',
+    '[object WeakSet]',
+    '[object Date]',
+    '[object ArrayBuffer]',
+    '[object SharedArrayBuffer]',
+  ].includes(brand(x));
+
+/** Different SharedArrayBuffer wrappers can address the same bytes. Restore the probe byte. */
+function sameStorage(a: object, b: object): boolean {
+  const source = new Uint8Array(a as SharedArrayBuffer);
+  const copy = new Uint8Array(b as SharedArrayBuffer);
+  if (source.length === 0 || source.length !== copy.length) return false;
+  const first = Atomics.load(source, 0);
+  if (first !== Atomics.load(copy, 0)) return false;
+  const original = Atomics.xor(copy, 0, 255);
+  try {
+    return Atomics.load(source, 0) === (original ^ 255);
+  } finally {
+    Atomics.xor(copy, 0, 255);
+  }
+}
 
 /**
  * Where a copy holds an object reachable from its source rather than its own, as a path from
@@ -202,9 +362,11 @@ const inert = (x: object): boolean =>
  */
 export function sharedIn(copy: unknown, source: unknown, name: string): string | undefined {
   const theirs = new Set<object>();
+  const buffers: object[] = [];
   const reach = (x: unknown) => {
     if (typeof x !== 'object' || x === null || theirs.has(x)) return;
     theirs.add(x);
+    if (brand(x) === '[object SharedArrayBuffer]') buffers.push(x);
     for (const [part] of partsOf(x, '')) reach(part);
   };
   reach(source);
@@ -214,6 +376,12 @@ export function sharedIn(copy: unknown, source: unknown, name: string): string |
     if (theirs.has(x) && !inert(x)) return at;
     if (met.has(x)) return undefined;
     met.add(x);
+    if (
+      buffers.length > 0 &&
+      brand(x) === '[object SharedArrayBuffer]' &&
+      buffers.some((source) => sameStorage(source, x))
+    )
+      return at;
     for (const [part, path] of partsOf(x, at)) {
       const found = walk(part, path);
       if (found !== undefined) return found;

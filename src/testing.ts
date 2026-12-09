@@ -312,13 +312,24 @@ function checkPack<S>(
   if (data === failed) return;
   if (!equal(state, was)) note('pack() changed the state it was given');
   let kept: unknown;
+  let again: unknown;
   try {
     kept = roundTrip(data);
+    again = roundTrip(data);
   } catch (e) {
     note(`pack() gives data structuredClone refuses: ${(e as Error)?.message ?? String(e)}`);
     return;
   }
   const back = attempt('unpack()', () => unpack(kept));
-  if (back !== failed && !equal(back, was))
+  if (back === failed) return;
+  const restored = snapshot(back);
+  const other = attempt('unpack()', () => unpack(again));
+  if (!equal(restored, was) || (other !== failed && !equal(other, was)))
     note('unpack(pack(state)) through structuredClone gives another state');
+  const shared =
+    sharedIn(back, state, 'state') ??
+    (other === failed
+      ? undefined
+      : (sharedIn(other, back, 'state') ?? sharedIn(other, state, 'state')));
+  if (shared !== undefined) note(`unpack() shares mutable ${shared} between records`);
 }
