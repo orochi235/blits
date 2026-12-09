@@ -223,9 +223,11 @@ export function copyHeld<I, O>(
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
     stepped: h.stepped,
+    steppedFrom: h.steppedFrom,
     ticks: h.ticks,
     probed: h.probed,
     delta: h.delta,
+    deltaWeight: h.deltaWeight,
     phase: h.phase,
     seeks: h.seeks,
     rebuilt: h.rebuilt,
@@ -320,7 +322,9 @@ export function copyHeldInto<I, O>(
  */
 export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
+  h.steppedFrom = undefined;
   h.delta = null;
+  h.deltaWeight = undefined;
   h.phase = 0;
   h.seeks = 0;
   h.snaps = undefined;
@@ -477,7 +481,11 @@ function snapOf<I, O>(
   const copied =
     spare === undefined ? copyHeld(voice, held) : copyHeldInto(voice, held, spare.held);
   // A sampler may have already advanced kept state to produce this delta.
-  if (held.kept !== null && held.delta !== null) copied.delta = clone(held.delta);
+  if (held.kept !== null && held.delta !== null) {
+    copied.delta = clone(held.delta);
+    copied.deltaWeight = held.deltaWeight;
+    copied.steppedFrom = held.steppedFrom;
+  }
   if (spare === undefined) return { at: mix.now, seq: mix.transport.seq, held: copied };
   spare.at = mix.now;
   spare.seq = mix.transport.seq;

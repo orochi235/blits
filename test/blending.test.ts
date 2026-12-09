@@ -522,7 +522,15 @@ describe('retarget on interruption', () => {
   });
 
   // A subject moving 1 a ms is taken over at mix time 160 by a voice that runs back to where it was.
-  const takeOver = (lanes: boolean, spec: { rate?: number; delay?: number; loop?: number }) => {
+  const takeOver = (
+    lanes: boolean,
+    spec: {
+      rate?: number;
+      delay?: number;
+      loop?: number;
+      remap?: { window: [number, number]; curve: (u: number) => number };
+    },
+  ) => {
     const m = mix<Part, Pose>(PART, { lanes });
     const mover = m.cue({
       patch: patch<Part, Pose>(0, () => ({ crawl: m.now }), { writes: ['crawl'] }),
@@ -545,6 +553,7 @@ describe('retarget on interruption', () => {
       role: 'r',
       ...(spec.rate === undefined ? {} : { rate: spec.rate }),
       ...(spec.loop === undefined ? {} : { loop: spec.loop }),
+      ...(spec.remap === undefined ? {} : { remap: spec.remap }),
     });
     m.sync(160);
     expect(m.probe(part).crawl).toBeCloseTo(start, 9);
@@ -569,6 +578,15 @@ describe('retarget on interruption', () => {
         expect(speed(160 + 100 / rate)).toBe(0);
         expect(speed(160 + 500 / rate)).toBeCloseTo(1, 2);
       }
+    });
+
+    it(`carries the measured speed at the end of a remapped track delay${without}`, () => {
+      const speed = takeOver(lanes, {
+        delay: 500,
+        remap: { window: [0, 1000], curve: (u) => (u + u * u) / 2 },
+      });
+      expect(speed(260)).toBe(0);
+      expect(speed(160 + 500 * (Math.sqrt(5) - 1))).toBeCloseTo(1, 2);
     });
 
     it(`leaves at the subject's speed on its first pass only${without}`, () => {

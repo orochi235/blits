@@ -124,10 +124,11 @@ export function weighAt<I, O>(voice: Voice<I, O>, slot: number, w: number, cap: 
 /** Where a subject's timing numbers sit in `stamps`. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 const enum Stamp {
-  SIZE = 3,
+  SIZE = 4,
   PROBED = 0,
   SEEKS = 1,
   STEPPED = 2,
+  DELTA_WEIGHT = 3,
 }
 
 /**
@@ -151,6 +152,7 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
   const at = stamps[o + Stamp.PROBED] as number;
   rec.probed = at;
   rec.seeks = stamps[o + Stamp.SEEKS] as number;
+  rec.deltaWeight = stamps[o + Stamp.DELTA_WEIGHT] as number;
   if (!Number.isNaN(at)) rec.stepped = stamps[o + Stamp.STEPPED] as number;
   // A subject never read holds no delta, and its place in `deltas` may never have been written.
   rec.delta = Number.isNaN(at)
@@ -204,6 +206,7 @@ export function shut<I, O>(
   stamps[o + Stamp.PROBED] = rec.probed;
   stamps[o + Stamp.SEEKS] = rec.seeks;
   stamps[o + Stamp.STEPPED] = rec.stepped;
+  stamps[o + Stamp.DELTA_WEIGHT] = rec.deltaWeight ?? Number.NaN;
   (voice.deltas as Subject<unknown>['delta'][])[slot] = rec.delta;
 }
 
@@ -235,6 +238,7 @@ export function resight<I, O>(voice: Voice<I, O>, from: number, to: number, cap:
     stamps[t + Stamp.PROBED] = stamps[o + Stamp.PROBED] as number;
     stamps[t + Stamp.SEEKS] = stamps[o + Stamp.SEEKS] as number;
     stamps[t + Stamp.STEPPED] = stamps[o + Stamp.STEPPED] as number;
+    stamps[t + Stamp.DELTA_WEIGHT] = stamps[o + Stamp.DELTA_WEIGHT] as number;
     const deltas = voice.deltas as Subject<unknown>['delta'][];
     deltas[to] = deltas[from] ?? null;
   }

@@ -426,3 +426,18 @@ it('reports an infinite rest unchanged', () => {
   expect(m.probe(part).value).toBe(rest);
   expect(m.atRest(part)).toBe(true);
 });
+
+it('reports the weight of the last probe after a dry rest check', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const h = m.cue({
+    patch: patch(0, () => ({ crawl: 4 }), { writes: ['crawl'] }),
+    weight: (_subject, setting) => (setting.dt > 0 ? 1 : 0),
+  });
+  m.sync(0);
+  m.probe(part);
+  m.sync(16);
+  expect(m.probe(part).crawl).toBe(4);
+  expect(h.weightOf(part)).toBe(1);
+  expect(m.atRest(part)).toBe(false);
+  expect(h.weightOf(part)).toBe(1);
+});

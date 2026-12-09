@@ -1,10 +1,15 @@
 import type { Channel, Patch, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import { childSpeed, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
+import {
+  childSpeed,
+  ownTime,
+  remapSlope,
+  sourceOf,
+  sourcePhase,
+} from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
-import { pageOut } from '../history/paging.js';
 import { moved } from '../lanes/keys/moved.js';
 import type { Sample } from '../lanes/pull/trail.js';
 import { copySample } from '../mix/debug/clone.js';
@@ -23,8 +28,9 @@ import { checkWrites, type Voice } from '../voice/voice.js';
 
 import { numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
+import { logSend } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { Primed } from './weigh.js';
+import { frameGap, Primed } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -144,7 +150,12 @@ export function contribution<I, O>(
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
 
-  if (held.probed === now && held.delta && held.seeks === voice.seeks) {
+  if (
+    held.probed === now &&
+    held.delta &&
+    held.seeks === voice.seeks &&
+    (voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight)
+  ) {
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
     this.w = weight;
     return held.delta;
@@ -187,6 +198,9 @@ export function contribution<I, O>(
           this.heldTo = this.sentTo;
         }
         held.stepped = to;
+        const interval = voice.spec.stepMs ?? this.opts.stepMs;
+        if (interval !== undefined && interval > 0)
+          held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
       }
     } else if (sought) own(voice, held);
   }
@@ -224,6 +238,7 @@ export function contribution<I, O>(
         : sourcePhase(source, voice.patch.duration);
     delta = voice.patch.at(phase, subject, setting as never) as Record<string, unknown>;
     if (voice.unchecked) checkWrites(voice, delta);
+    held.deltaWeight = weight;
   }
   held.delta = delta;
   held.probed = now;
@@ -445,49 +460,6 @@ export function tick<I, O>(
 }
 
 /**
- * Notes that a record's step `n` sent in this frame, letting go of frames memory no longer reaches,
- * which a history store is given.
- */
-function logSend<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-  n: number,
-): void {
-  mix.sends ??= new WeakMap();
-  let log = mix.sends.get(held);
-  if (log === undefined) {
-    log = [];
-    mix.sends.set(held, log);
-  }
-  const seq = mix.transport.seq;
-  // A rebuild stands as its own entry, a count of 0, which a seek reads.
-  if (log.length > 0 && log[log.length - 3] === seq && n !== 0 && log[log.length - 1] !== 0) {
-    log[log.length - 1] = n;
-    return;
-  }
-  log.push(seq, mix.now, n);
-  // The latest frame before memory's reach stays, for a seek to a frame between it and the next;
-  // those before it give way to a mark, frame -1 and then the first frame it sent in, before which
-  // it had sent nothing, and between which and the frames kept its count is not known but to a
-  // store, which `prepare` loads back.
-  const reach = mix.transport.memoryFrom();
-  const head = log[0] === -1 ? 3 : 0;
-  let cut = head;
-  while (log.length - cut > 3 && (log[cut + 4] as number) < reach) cut += 3;
-  while (cut > head && log[cut - 3] === log[cut]) cut -= 3;
-  if (cut === head) return;
-  if (mix.transport.pager !== null) {
-    const out: { seq: number; at: number; n: number }[] = [];
-    for (let i = head; i < cut; i += 3)
-      out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-    pageOut(mix, 'sent', voice.id, mix.keys?.key(subject), out, (e) => e.n, reach);
-  }
-  log.splice(0, cut, -1, head === 3 ? (log[1] as number) : (log[0] as number), Number.NaN);
-}
-
-/**
  * Up to when what a record's steps send was sent the first time: the moment sought for one a seek
  * put back, and never for one made since, whose steps before that moment were first made after it.
  */
@@ -603,13 +575,19 @@ export function slopeFor<I, O>(
   const duration = voice.duration;
   const raw = voice.rawAt(at, voice.subjects.get(subject)?.delay ?? 0);
   const phase = phaseOf(voice.shownTime(raw, voice.before(raw, at), at), duration, voice.passes);
-  const speed =
-    clockSpeed(voice, at) *
-    (remap === null ? 1 : duration > 0 ? remapSlope(remap, phase) / duration : 0);
-  if (!(speed > 0 && speed < Number.POSITIVE_INFINITY)) return undefined;
+  const localSpeed = clockSpeed(voice, at);
+  if (!(localSpeed > 0 && Number.isFinite(localSpeed))) return undefined;
   const slope: Record<string, unknown> = {};
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
+    const delay = voice.built?.tracks.find((track) => track.channel === key)?.delay ?? 0;
+    const leaves =
+      remap !== null && duration > 0 && remap.to > remap.from && delay > sourceOf(remap, phase)
+        ? ownTime(remap, delay) / duration
+        : phase;
+    const speed =
+      localSpeed * (remap === null ? 1 : duration > 0 ? remapSlope(remap, leaves) / duration : 0);
+    if (!(speed > 0 && Number.isFinite(speed))) continue;
     const readings = samples.filter((s) => {
       const value = s.pose[key];
       return typeof value === 'number' || Array.isArray(value);
@@ -698,17 +676,16 @@ export function read<I, O>(
     if (voice.out?.rest && isRested(held)) return null;
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       const setting = voice.setting;
-      // The setting the probe that read the delta had, but for `dt`: a dry read advances nothing.
+      // Reading rest does not publish a new weight for the already probed subject.
       const raw = voice.rawAt(now, held.delay);
       setting.timestamp = now;
-      setting.dt = 0;
+      setting.dt = this.capped(frameGap(held, now));
       setting.placeAt(voice.shownTime(raw, voice.before(raw, now), now));
       setting.weight = 0;
       setting.state = held.state;
       setting.mark = 0;
       voice.keepOn = held;
       this.w = outsideBound(this, voice, subject, held) ? 0 : this.weigh(voice, subject, now, held);
-      held.weight = this.w;
       if (voice.bound !== null && !Object.is(this.w, 0)) noteRead(this, voice, subject, held);
       if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
       return held.delta;

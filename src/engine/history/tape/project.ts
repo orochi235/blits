@@ -325,6 +325,8 @@ export function recall<I, O>(
     h.from = h.stepped;
     if (copy !== undefined && snap.at === t && snap.seq === cut.seq && snap.held.delta !== null) {
       h.delta = clone(snap.held.delta);
+      h.deltaWeight = snap.held.deltaWeight ?? snap.held.weight;
+      h.steppedFrom = snap.held.steppedFrom;
       h.probed = t;
       h.seeks = copy.seeks;
     }

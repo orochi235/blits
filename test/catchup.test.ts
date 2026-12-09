@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { MixOptions } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
@@ -241,4 +241,62 @@ it('calls a fixed step on its own patch, as a step each frame is', () => {
     m.sync(10);
     expect(m.probe(watched).x).toBeGreaterThan(0);
   }
+});
+
+it('weighs a stepped contribution with the same catch-up gap on both probes', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  m.cue({
+    patch: patch(0, () => ({ x: 4 }), { writes: ['x'], step: () => {} }),
+    weight: (_subject, setting) => (setting.dt > 0 ? 1 : 0),
+  });
+  m.sync(0);
+  m.probe(watched);
+  m.sync(16);
+  expect(m.probe(watched).x).toBe(4);
+  expect(m.probe(watched).x).toBe(4);
+});
+
+it('resumes fixed steps after the time reached under reduced motion', () => {
+  let reduce = false;
+  const m = mix<Part, Pose>(K, { stepMs: 10, lanes: false, reduce: () => reduce });
+  const log: { dt: number; at: number; id: string }[] = [];
+  m.cue({ patch: counting('x', log) });
+  for (const t of [0, 10]) {
+    m.sync(t);
+    m.probe(watched);
+  }
+  reduce = true;
+  m.sync(30);
+  m.probe(watched);
+  reduce = false;
+  m.sync(40);
+  m.probe(watched);
+  expect(log.map(({ at, dt }) => [at, dt])).toEqual([
+    [10, 10],
+    [30, Infinity],
+    [40, 10],
+  ]);
+});
+
+it('keeps only reachable rebuild markers while scrubbing a paused fixed-step voice', () => {
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 20, tape },
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: counting('x', []) });
+  m.sync(0);
+  m.probe(watched);
+  m.rate = 0;
+  for (let t = 10; t <= 3000; t += 10) {
+    m.sync(t);
+    h.seek(t % 100);
+    m.probe(watched);
+  }
+  const held = m.cued[0]?.subjects.get(watched);
+  expect(held).toBeDefined();
+  if (held === undefined) throw new Error('missing subject record');
+  const log = m.sends?.get(held) ?? [];
+  expect(log.length).toBeGreaterThan(0);
+  expect(log.length / 3).toBeLessThan(40);
 });

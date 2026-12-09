@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeat probes use the same catch-up gap for a step, but recompute a function patch when its
+  weight changes. Checking rest keeps the weight the last probe reported.
+- Fixed steps resume after the last reduced-motion advance. Paused seek rebuilds retain only
+  reachable send markers and the preceding seed.
+- Delayed retargets under a remap carry the measured speed when their track starts moving.
+
 - Reentrant probes preserve each subject's own lane selection and contribution record.
 - Reused pose arrays keep replacement colors independent and leave channel rests untouched.
 - A stock channel with customized fold callbacks uses those callbacks. Standalone folds refuse

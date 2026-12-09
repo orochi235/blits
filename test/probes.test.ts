@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { level } from '../src/engine/mix/signals/signals.js';
 import type { Channel } from '../src/types.js';
 import { angle } from '../src/values/geometry/rotation.js';
 import { keys, patch } from '../src/values/motion/patch.js';
@@ -228,4 +229,17 @@ it('keeps the outer lane decision when copying a pose makes a nested probe', () 
   m.probe('warm');
   warms = true;
   expect(m.folded('cold').x).toBe(14);
+});
+
+it('recomputes a function patch after its weight changes within the frame', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  const weight = level<string>(0.5);
+  m.cue({
+    patch: patch(0, (_phase, _subject, setting) => ({ x: 10 * setting.weight }), { writes: ['x'] }),
+    weight,
+  });
+  m.sync(0);
+  expect(m.probe('a').x).toBe(2.5);
+  weight.set(1);
+  expect(m.probe('a').x).toBe(10);
 });

@@ -528,7 +528,12 @@ export function call<I, O>(
   const subject = this.subjectAt(slot);
   if (subject === absent) return false;
   // Called already this frame, by the general path or a fill before a refill: reuse, as a probe does.
-  if (rec.probed === this.now && rec.delta !== null && rec.seeks === voice.seeks) {
+  if (
+    rec.probed === this.now &&
+    rec.delta !== null &&
+    rec.seeks === voice.seeks &&
+    rec.deltaWeight === w
+  ) {
     if (w > 0) this.foldDelta(chans, slot, rec.delta);
     return true;
   }
@@ -548,6 +553,7 @@ export function call<I, O>(
   if (voice.unchecked) checkWrites(voice, delta);
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;
+  rec.deltaWeight = w;
   rec.probed = this.now;
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
