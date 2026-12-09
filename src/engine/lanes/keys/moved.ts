@@ -28,7 +28,7 @@ export function moved<I>(
   else if (
     back !== null ||
     loan !== undefined ||
-    (!reading.live && run.known(subject) === undefined)
+    (!reading.live && reading.traceRuns !== null && run.known(subject) === undefined)
   )
     scalar =
       (sampleThen(run, subject, setting.elapsed, back ?? { seq: Infinity, strict: false }, loan) &
