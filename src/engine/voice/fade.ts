@@ -60,6 +60,7 @@ export function fadeSubject<I, O>(
   over?: number,
 ): void {
   if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
+  if (voice.named !== null && !voice.named.has(subject)) return;
   mix.share?.unshare(mix, voice);
   mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);

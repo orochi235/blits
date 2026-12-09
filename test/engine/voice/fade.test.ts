@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
+import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Part {
@@ -159,5 +160,34 @@ it.each(['drop', 'fade'] as const)('releases the last patch record on subject %s
   expect(v?.subjects.has(a)).toBe(false);
   expect(v?.keepOn).toBeNull();
   expect(v?.setting.state).toBeUndefined();
+  m.close();
+});
+
+it('does not retain a fade requested for a subject outside the voice’s fixed list', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: one(), subjects: [part()], loop: true });
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  m.sync(0);
+  h.fade({ subject: part(), over: 100 });
+  expect(v?.parts).toBeNull();
+  m.sync(120);
+  expect(v?.parted).toBeNull();
+  m.close();
+});
+
+it('keeps the shared spring run when another voice fades an unrelated subject', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const s = spring<Part, Pose>('x', { from: 0, to: 0 });
+  const a = part();
+  m.cue({ patch: s, subjects: [a] });
+  const other = m.cue({ patch: s, subjects: [part()] });
+  m.sync(0);
+  m.probe(a);
+  s.to(a, 10, 0);
+  m.sync(60);
+  expect(m.probe(a).x).toBeGreaterThan(0);
+  const before = s.read(a, 60);
+  other.fade({ subject: a, over: 0 });
+  expect(s.read(a, 60)).toEqual(before);
   m.close();
 });
