@@ -1,0 +1,88 @@
+{
+ "run": 268,
+ "area": "apps.playground",
+ "commit": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+ "on": "main",
+ "ledgerCommit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:10:36.936Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/panel/package.json",
+      "apps/playground/vite.config.ts",
+      "site/astro.config.mjs",
+      "apps/playground/src/app/Inspector.tsx",
+      "apps/playground/src/app/ReadBack.tsx",
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+      "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/FlowDiagram/style.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour263-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 50,
+     "total": 50
+    },
+    "tip": "56a3d3941718910008936d0ec4b794c5de7f3248"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.11535,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 263,
+   "area": "apps.playground.blits.timing"
+  },
+  {
+   "run": 264,
+   "area": "apps.playground.blits.blend"
+  },
+  {
+   "run": 265,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 266,
+   "area": "apps.playground.blits.player"
+  },
+  {
+   "run": 267,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 268,
+   "area": "apps.playground"
+  }
+ ]
+}

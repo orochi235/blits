@@ -60,6 +60,37 @@
    "at": "2026-12-07T00:02:49.196Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2651728,
+   "minutes": 1.4490999999999998,
+   "at": "2026-12-08T19:26:26.684Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.1211696,
+   "minutes": 1.8656166666666667,
+   "at": "2026-12-08T19:28:20.977Z",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1676592,
+   "minutes": 1.19775,
+   "at": "2026-12-08T19:29:33.457Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -165,7 +196,60 @@
      5
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "A debug-panel module that fails to load can stop the standalone editor from rendering at all",
+   "where": "apps/playground/src/Playground.tsx:3 (Playground)",
+   "severity": "medium",
+   "scenario": "Start the standalone Vite dev server and open the editor while the request for the debug panel's mount module or one of its debugger-only dependencies fails. The editor goes blank even with `?panel=off`. Static editor imports such as `Inspector.tsx` load the panel package's barrel, which re-exports `./mount.js`; Vite serves that barrel as source in development, so its static graph must load before `main.tsx` can run its dynamic import or render the editor. The editor should start with the panel off, and show its failure message when the panel was requested.",
+   "fix": [
+    "packages/panel/package.json",
+    "apps/playground/vite.config.ts",
+    "site/astro.config.mjs",
+    "apps/playground/src/app/Inspector.tsx",
+    "apps/playground/src/app/ReadBack.tsx",
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/FlowDiagram/style.ts"
+   ],
+   "size": "design",
+   "cause": "static editor imports share the debugger's entry point",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 43
+ "lines": 43,
+ "reviewAt": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+ "fixMoves": [
+  {
+   "run": 194,
+   "after": 5,
+   "from": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+   "changed": false
+  }
+ ]
 }

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground` (3 files, 43 lines) at the 
 `e67a6cc9f7`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report apps.playground` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.32. `skulkr scour report apps.playground` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        2 |   0 |        3 |   1 |   0 |        3.0 |    0.0 |     0.0% | $0.09 |    $0.08 |     0.6 |
 |   4 | codex  |        2 |   0 |        3 |   1 |   0 |        3.0 |    0.0 |     0.0% | $0.12 |    $0.12 |     0.8 |
 |   5 | codex  |        2 |   1 |        4 |   2 |   0 |        4.8 |    0.8 |    12.1% | $0.08 |    $0.11 |     0.7 |
+|   6 | codex  |        1 |   1 |        5 |   3 |   0 |        7.5 |    2.5 |    20.8% | $0.27 |    $0.14 |     1.4 |
+|   7 | codex  |        0 |   0 |        5 |   3 |   0 |        7.6 |    2.6 |    21.4% | $0.12 |    $0.17 |     1.9 |
+|   8 | codex  |        0 |   0 |        5 |   3 |   0 |        7.6 |    2.6 |    21.9% | $0.17 |    $0.20 |     1.2 |
 
 ## Estimates
 
@@ -28,16 +31,17 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        4 |        4.8 |    0.8 |    12.1% |       – |
-| all sources | Chao2     |         5 |        4 |        5.0 |    0.8 |    12.1% |       – |
+| codex       | Chao2     |         3 |        1 |        1.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |         8 |        5 |        8.0 |    2.6 |    21.9% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                         | where                                                  | first | codex | severity |
-|-----|--------------------------------------------------------------------------------|--------------------------------------------------------|------:|------:|----------|
-| D1  | A failed Oswald download raises an unhandled promise rejection                 | apps/playground/src/Playground.tsx:17 (Playground)     |     1 |     5 | medium   |
-| D2  | A slow diagram font download blocks the entire playground                      | apps/playground/src/Playground.tsx:26 (Playground)     |     1 |     1 | low      |
-| D3  | The standalone playground opens the debug panel for `?panel=off`               | apps/playground/src/main.tsx:5 (module initialization) |     1 |     4 | low      |
-| D4  | A failed panel import leaves the requested debug panel absent without feedback | apps/playground/src/main.tsx:6 (entry point)           |     5 |     1 | low      |
+| id  | defect                                                                                       | where                                                  | first | codex | severity |
+|-----|----------------------------------------------------------------------------------------------|--------------------------------------------------------|------:|------:|----------|
+| D1  | A failed Oswald download raises an unhandled promise rejection                               | apps/playground/src/Playground.tsx:17 (Playground)     |     1 |     5 | medium   |
+| D2  | A slow diagram font download blocks the entire playground                                    | apps/playground/src/Playground.tsx:26 (Playground)     |     1 |     1 | low      |
+| D3  | The standalone playground opens the debug panel for `?panel=off`                             | apps/playground/src/main.tsx:5 (module initialization) |     1 |     4 | low      |
+| D4  | A failed panel import leaves the requested debug panel absent without feedback               | apps/playground/src/main.tsx:6 (entry point)           |     5 |     1 | low      |
+| D5  | A debug-panel module that fails to load can stop the standalone editor from rendering at all | apps/playground/src/Playground.tsx:3 (Playground)      |     6 |     1 | medium   |
