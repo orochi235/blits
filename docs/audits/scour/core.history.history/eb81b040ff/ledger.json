@@ -41,6 +41,50 @@
    "at": "2026-12-07T19:41:31.971Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7293989999999999,
+   "minutes": 4.748433333333334,
+   "at": "2026-12-09T02:10:18.500Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6348466,
+   "minutes": 4.056433333333334,
+   "at": "2026-12-09T02:14:22.507Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4624078,
+   "minutes": 2.3115666666666668,
+   "at": "2026-12-09T02:16:41.895Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.512405,
+   "minutes": 2.80715,
+   "at": "2026-12-09T02:19:31.069Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -79,7 +123,11 @@
    "fix": [
     "src/engine/history/paging.ts",
     "src/engine/history/unpage.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D19"
+   }
   },
   {
    "id": "D2",
@@ -115,7 +163,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/history/paging.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D20"
+   }
   },
   {
    "id": "D3",
@@ -148,7 +200,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D21"
+   }
   },
   {
    "id": "D4",
@@ -182,7 +238,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D22"
+   }
   },
   {
    "id": "D5",
@@ -205,6 +265,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D23"
    }
   },
   {
@@ -236,7 +300,11 @@
      1
     ]
    },
-   "firstOccasion": 3
+   "firstOccasion": 3,
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D24"
+   }
   },
   {
    "id": "D7",
@@ -260,6 +328,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D25"
    }
   },
   {
@@ -271,13 +343,21 @@
    "fix": [
     "src/engine/marks/marks.ts",
     "src/types/mix.ts",
-    "src/types/transport.ts"
+    "src/types/transport.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/marks/listed.ts"
    ],
    "size": "design",
    "cause": "range listings share the compacted anchor index",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
    "carried": {
     "area": "core.history.unpage",
     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
@@ -285,7 +365,12 @@
     "sightings": [
      3
     ]
-   }
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D26"
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D9",
@@ -305,6 +390,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D27"
    }
   },
   {
@@ -325,6 +414,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D28"
    }
   },
   {
@@ -453,6 +546,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D29"
    }
   },
   {
@@ -479,6 +576,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D30"
    }
   },
   {
@@ -501,6 +602,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D31"
    }
   },
   {
@@ -577,19 +682,729 @@
    "scenario": "Change a handle's weight before a frame's first probe, probe, then change the weight again in that same frame. Advance until both controls entries page in one batch and the frame is archived. Project its exact mix time after prepare. Paging retained only the late controls entry, which the strict cut excludes, so the projection uses older controls instead of the early entry the probe saw.",
    "fix": [
     "src/engine/history/history.ts",
-    "src/engine/history/unpage.ts"
+    "src/engine/history/unpage.ts",
+    "src/types/history.ts"
    ],
    "size": "design",
    "cause": "per-frame deduplication drops the early controls version",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
+     3,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Numbered projections lose earlier input readings while the clock is paused",
+   "where": "src/engine/history/history.ts:265 (recordInput)",
+   "severity": "medium",
+   "scenario": "With `history.inputs` enabled, show a subject with input weight 0.2 in frame 10, pause at the same mix time, then show it with input weight 0.8 in frame 11 → recording frame 11 overwrites frame 10's entry, so projecting frame 10 replays 0.8 instead of the 0.2 that frame showed. The same-time overwrite is covered by a unit test, but the two numbered frames are still separately projectable.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/fold/weigh.ts",
+    "test/engine/history/history.test.ts"
+   ],
+   "size": "design",
+   "cause": "input history collapses distinct frames by mix time and reads them by time alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
      3
     ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Host history misses a field whose undefined-valued key changes",
+   "where": "src/engine/history/history.ts:45 (same)",
+   "severity": "medium",
+   "scenario": "A patch reads a host object that changes from `{ a: undefined }` to `{ b: undefined }` and uses `Object.keys` or `Object.hasOwn` to choose its output → both objects have one key and looking up `a` yields undefined in both, so the second frame is recorded as unchanged and projects with the first object's keys.",
+   "size": "line",
+   "cause": "value comparison never checks whether the second object owns the key",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Prototype-named host fields are never recorded",
+   "where": "src/engine/history/history.ts:245 (recordHost)",
+   "severity": "low",
+   "scenario": "A patch declares `reads: ['constructor']` for a host with its own numeric `constructor` field and that value changes between frames → `constructor in fields` starts true on the empty accumulator, so projection of the old frame falls through to the current host value instead of replaying the old one.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "inherited names masquerade as fields already copied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Host history treats different Date values as unchanged",
+   "where": "src/engine/history/history.ts:45 (same)",
+   "severity": "medium",
+   "scenario": "A patch declares a host field containing a Date and uses its timestamp. Replace that Date between frames → both cloned Date values have no enumerable keys, so the new timestamp is never logged and a projection of the second frame uses the first Date.",
+   "size": "function",
+   "cause": "enumerable-key comparison ignores structured-clone types with internal state",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A cyclic host field makes the second recording throw",
+   "where": "src/engine/history/history.ts:51 (same)",
+   "severity": "medium",
+   "scenario": "A patch reads a host field set to an object whose `self` points back to itself → the first capture succeeds through structuredClone, but on the next sampled frame comparing the two separate cycles recurses until stack overflow.",
+   "size": "function",
+   "cause": "recursive equality has no visited-pair tracking",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Repeated syncs at one host timestamp accumulate frames without a bound",
+   "where": "src/engine/history/frames.ts:43 (Frames.push)",
+   "severity": "medium",
+   "scenario": "A caller repeatedly syncs at a fixed simulation timestamp with positive `history.ms` → each sync starts a numbered frame, but all frames have the same host and mix times. Neither the host-time cutoff in push nor the mix-time cutoff in shed ever removes one, so the frame array grows with call count.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "duplicate timestamps create frames that never age",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A paused mix retains every band transition after its frames expire",
+   "where": "src/engine/history/history.ts:303 (recordBands)",
+   "severity": "medium",
+   "scenario": "With history enabled, hold a mix at rate 0 and toggle an input weight above and below a discrete channel's thresholds over successive host syncs → each crossed threshold records a band mark at the fixed mix time. Frames.push sheds expired frame numbers by host age, but band pruning compares only mix time, so marks for permanently unreachable frames accumulate for the whole pause.",
+   "size": "design",
+   "cause": "band retention ignores the frame retention boundary",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/frames.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Expired subject leavings stay attached to long-lived voices",
+   "where": "src/engine/history/history.ts:432 (leave)",
+   "severity": "medium",
+   "scenario": "Drop many subjects from a long-lived voice, then keep syncing it with no further subject departures → after the history window passes, the voice still retains every dropped subject and record, and a configured store never receives those leavings. Only another qualifying departure triggers expiry.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/history/seek/leavings.ts"
+   ],
+   "size": "design",
+   "cause": "expiry and paging are driven by new departures rather than by advancing history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D8",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Live host updates grow host history without bound during a pause.",
+   "where": "src/engine/history/history.ts:247 (recordHost)",
+   "severity": "medium",
+   "scenario": "Leave a mix paused at rate 0 with input history and a patch that reads a changing host value, such as a pointer coordinate. Keep syncing and probing newly encountered subjects as the value changes, so the probes reach recordHost even though mix time is unchanged. Every changed frame adds a cloned entry at the same mix time. The age test never discards them, even as Frames drops the old paused frame numbers and they are no longer queryable.",
+   "size": "function",
+   "cause": "host log expires by mix time alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Handle writes grow voice control history without bound during a pause.",
+   "where": "src/engine/history/history.ts:75 (noted)",
+   "severity": "medium",
+   "scenario": "Keep a transport at rate 0 and adjust a voice's weight across host frames, for example with a slider. Each adjustment appends controls at the paused mix time. The mix-time cutoff never reaches those entries, so they remain in memory long after the paused frames they describe have been discarded.",
+   "size": "design",
+   "cause": "controls expire by mix time alone",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/frames.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Host history treats negative and positive zero as the same value.",
+   "where": "src/engine/history/history.ts:46 (same)",
+   "severity": "low",
+   "scenario": "A patch derives a direction from the sign of a host offset using Object.is(offset, -0). Change the offset from -0 to +0 in a new frame. The equality shortcut suppresses the new host sample, so projection of the new frame can report the previous direction.",
+   "size": "line",
+   "cause": "strict equality merges distinct signed zeros",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Host history treats different Map values as unchanged.",
+   "where": "src/engine/history/history.ts:48 (same)",
+   "severity": "medium",
+   "scenario": "A patch reads a Date field and uses getTime() to calculate its output. Replace the date and probe the next frame. The two cloned Date instances both have zero enumerable keys, so recording skips the changed value and a later projection reads the old date. Map contents have the same problem.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "equality ignores state outside enumerable own keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.sorted",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Restoring a collected object subject creates state for a primitive subject",
+   "where": "src/engine/history/paging.ts:83 (Keys.subject)",
+   "severity": "medium",
+   "scenario": "Page a stateful object subject keyed by its string ID, release the object and let it be collected, then prepare and seek to a frame that held it. The dead WeakRef and the deleted registry entry both make the lookup return the string ID as a subject. Subject restore and voice revival install history under that string even though the object subject can never be probed again.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "dead object keys are indistinguishable from primitive subjects",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Subjects dropped while paused keep their records after their frames expire",
+   "where": "src/engine/history/history.ts:495 (leave)",
+   "severity": "medium",
+   "scenario": "Hold a live voice at rate zero, keep syncing, and repeatedly probe and drop distinct subjects, as a changing collection can do. Each departure adds a subject and record to the voice's leavings. The expiry watermark stays at the same mix time even when Frames discards the corresponding numbered frames by host age. The retained records and subject references grow for the duration of the pause.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/seek/leavings.ts"
+   ],
+   "size": "design",
+   "cause": "leaving retention uses mix time alone",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Earlier frames from a completed pause stop aging by host time",
+   "where": "src/engine/history/frames.ts:37 (Frames.push)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history, pause for 80 host ms, record several numbered frames, then resume at rate 0.01. Hundreds of host ms later an early numbered frame inside the pause is still seekable because mix time barely moved. As soon as time changes, push stops applying the host-age cutoff to the previous held run. The latest frame at the paused mix time can remain a mix-time anchor, while earlier frames from that run should expire by host age.",
+   "size": "design",
+   "cause": "host-age pruning only visits the newest equal-time run",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A store load can omit the exact paused frame requested",
+   "where": "src/engine/history/paging.ts:228 (prepare)",
+   "severity": "medium",
+   "scenario": "Record two frames at mix time 100 during a short pause, resume before either expires by host age, and let both page out. A store implementing the documented load contract returns the latest frame at or before 100 and every frame after 100. After prepare(100), project({ frame: earlierSeq }) still fails because the exact earlier frame was omitted. Its associated controls and input baselines can likewise be omitted by a load at the same time.",
+   "fix": [
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "the store query is keyed by time while restore can address an earlier sequence at that time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Host recording breaks reference identity between declared fields",
+   "where": "src/engine/history/history.ts:290 (recordHost)",
+   "severity": "medium",
+   "scenario": "A patch declares reads of current and selected, and branches on setting.host.current === setting.host.selected. Give both host fields the same object for a frame. The live condition is true, but projecting that frame evaluates it as false because the fields were cloned independently. Replacing selected with a separate but equal object on the next frame also looks unchanged to the history comparison.",
+   "size": "function",
+   "cause": "cloning fields separately flattens cross-field aliases",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/history.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A store write failure discards input, band and host history before a retry",
+   "where": "src/engine/history/history.ts:115 (older)",
+   "severity": "medium",
+   "scenario": "Use a history store backed by synchronous storage that temporarily throws on page, for example when a browser write hits its quota. When a host, input or band record ages out during a probe, older splices it from memory before pageOut calls the store. After storage is freed, later probes cannot retry that batch and past reads lose its values. Controls and subject snapshots already remove entries only after paging succeeds.",
+   "size": "design",
+   "cause": "aging logs are truncated before successful persistence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/history.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A later tween change makes past projections recompute an already-recorded duration",
+   "where": "src/engine/history/then.ts:19 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use the supported per-subject tween duration callback with a duration that can change between retargets. Commit a retarget at elapsed 20 with a 200 ms duration and probe at elapsed 70. Change the callback's answer to 400 ms, commit a second retarget at elapsed 100, then project the frame at 70. Filtering out the second retarget also rebuilds the first from scratch, asks the callback again, and uses 400 ms for the stretch that originally took 200 ms.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "rebuilding surviving stretches resamples their release-time configuration",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Paging two departures of one subject in the same frame loses the original life",
+   "where": "src/engine/history/paging.ts:91 (pageOut)",
+   "severity": "medium",
+   "scenario": "Probe a subject with a stateful patch, drop it, probe it again to create a fresh state, and drop it again without a sync. In memory a projection to before the drops uses the first departure's state. When both departures expire, leave-expiry pages them separately under the same mix, voice, subject and seq. A conforming store keeps only the second payload, so a prepared projection to before the drops starts from the wrong life.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/seek/leavings.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "one store key is used for distinct same-frame departure events",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A seek during an async prepare makes it resolve without preparing the requested time",
+   "where": "src/engine/history/paging.ts:229 (prepare)",
+   "severity": "medium",
+   "scenario": "Start prepare for an archived time using an asynchronous store, then seek back to a newer time still in memory before the load resolves. The seek invalidates pending loads when it cuts the store. The pending prepare then resolves normally without installing any records, so the caller can immediately get HistoryMiss when projecting the time it just awaited. A retry against the new branch or an explicit rejection would let the caller distinguish the cancellation from success.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "an invalidated pending load exits through the success path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Driver replay comparisons treat -0 and +0 as equal",
+   "where": "src/engine/history/history.ts:55 (equal)",
+   "severity": "low",
+   "scenario": "A driver tested with checkDriver outputs plain numeric velocity components or samples. If original playback emits -0 for a component and replay emits +0 for it, the equality check treats the outputs as identical. That can hide a replay difference a consumer observes when deriving a heading with Math.atan2 or inspecting the sign with Object.is.",
+   "size": "line",
+   "cause": "strict equality folds signed zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Pruning control history during a pause removes the control value that the oldest retained frame shows",
+   "where": "src/engine/history/history.ts:129 (prunePaused)",
+   "severity": "medium",
+   "scenario": "Pause a mix and change a visible voice's weight in successive paused frames after probing each frame. Once frame trimming makes a frame with only a late control write the oldest retained paused frame, make one more control change to trigger pruning. Project that oldest frame by number. Its strict cut excludes the late write, but pruning has removed the preceding paused value that the live probe showed. The projection falls back to an older value or to the late write itself.",
+   "size": "function",
+   "cause": "pruning seeds from the final state of the oldest frame without preserving its pre-read state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/history.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Repeated syncs at an unchanged host time discard recent frame numbers",
+   "where": "src/engine/history/frames.ts:45 (Frames.push)",
+   "severity": "low",
+   "scenario": "Reuse one animation timestamp while importing or previewing edits, syncing between handle writes to capture each edit in its own frame. Save the frame number of the first preview, then make another 32 previews with that same timestamp. The saved frame is discarded, and a numbered project or seek throws even though zero host milliseconds have elapsed in the documented retention window. The test for repeated syncs exercises the same eviction with identical clocks but does not distinguish the host edits those frames can contain.",
+   "size": "design",
+   "cause": "repeated timestamp eviction ignores frame contents and host-time age",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/frames.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A valid keyOf callback cannot page boolean subjects",
+   "where": "src/engine/history/paging.ts:68 (Keys.key)",
+   "severity": "low",
+   "scenario": "Use a stored mix with boolean subjects and provide `keyOf: flag => flag ? 'enabled' : 'disabled'`. Both the subject type and the callback type are accepted, but recording a subject throws the error asking for `keyOf` without calling the supplied callback.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "the subject type and the paging key contract allow different domains",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Touching host data after a probe overwrites the frame's first host snapshot",
+   "where": "src/engine/history/history.ts:293 (recordHost)",
+   "severity": "medium",
+   "scenario": "Enable history inputs and probe a patch that reads `host.level` when its value is 1. Change the value to 2, call `mix.touch(subject)`, and probe again before the next sync. After advancing, project the saved frame number. The strict historical read uses 2 because the second probe overwrote the only snapshot for the frame, although the first probe showed 1.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "same-frame host changes overwrite the first-read snapshot",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "With an every-frame history interval, remembered snapshots pile up for the whole pause instead of being bounded",
+   "where": "src/engine/history/history.ts:431 (remember)",
+   "severity": "medium",
+   "scenario": "Keep the mix at rate 0 and use the stateful patch and `history.every: 0` setup from `test/engine/history/tape/project.test.ts`, which seeks the handle and probes on each sync to force a fresh copy. As the host clock progresses, old numbered frames expire but their snapshots never do during the pause. Every snapshot has the current mix time, which stays above the mix-time pruning threshold.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot expiry uses only mix time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A historical motion read shows a sleeping change in frames before the change woke",
+   "where": "src/engine/history/then.ts:16 (sampleThen)",
+   "severity": "medium",
+   "scenario": "While a history-enabled mix is held at rate 0, sync an already-settled motion, check that the mix is inert before probing that frame, and call an untimed motion set. That frame's live probe still shows the old value. Sync again while still held to wake the change, and probe it to commit the new value. Projecting the earlier numbered frame then shows the new value because the segment's change still has the earlier frame's early stamp, and its retimed voice time is the same under the hold.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "the motion change has a creation stamp but loses its distinct wake frame",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.unpage",
+    "id": "D55"
    }
   }
  ],
@@ -632,5 +1447,15 @@
   ],
   "after": 0
  },
- "lines": 913
+ "lines": 913,
+ "reviewAt": "aeecdb029f520e58d64f2756f849ea12a3b9e121",
+ "fixMoves": [
+  {
+   "run": 93,
+   "after": 3,
+   "from": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+   "to": "aeecdb029f520e58d64f2756f849ea12a3b9e121",
+   "changed": true
+  }
+ ]
 }
