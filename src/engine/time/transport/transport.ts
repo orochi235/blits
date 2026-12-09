@@ -218,7 +218,7 @@ export class Transport implements TransportApi {
     if (this.members.length === 0) this.woke();
   }
 
-  prepare(time: number): Promise<void> {
+  prepare(time: number | { readonly frame: number }): Promise<void> {
     refuseInAnyRead(this.members, 'prepare');
     return prepare(this, time);
   }

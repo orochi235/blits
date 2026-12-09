@@ -107,9 +107,7 @@ function preparedFrame(transport: Transport, seq: number): Paged | undefined {
     (r) => r.stream === 'frame' && r.mix === '' && r.seq === seq,
   );
   if (paged === undefined && seq < (transport.frames.first?.seq ?? Number.POSITIVE_INFINITY))
-    throw new Error(
-      `blits: frame ${seq} reaches past memory; await prepare with its mix time first`,
-    );
+    throw new HistoryMiss('', 'frame', Number.NaN, seq);
   return paged;
 }
 
@@ -136,7 +134,11 @@ export function cut(transport: Transport, seq: number): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
-  pager.pending.clear();
+  for (const load of pager.pending) {
+    load.through = Math.min(load.through, seq);
+    load.records = load.records.filter((r) => r.seq <= seq);
+    load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
+  }
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);

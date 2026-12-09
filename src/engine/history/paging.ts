@@ -17,9 +17,12 @@ export class HistoryMiss extends Error {
     readonly stream: string,
     /** The mix time asked for. */
     readonly at: number,
+    readonly seq?: number,
   ) {
     super(
-      `blits: ${at} reaches past memory into ${stream} records of ${mix === '' ? 'the mix' : mix} that were not loaded; await prepare(${at}) first`,
+      seq !== undefined
+        ? `blits: frame ${seq} reaches past memory into ${stream} records; await prepare({ frame: ${seq} }) first`
+        : `blits: ${at} reaches past memory into ${stream} records of ${mix === '' ? 'the mix' : mix} that were not loaded; await prepare(${at}) first`,
     );
     this.name = 'HistoryMiss';
   }
@@ -37,7 +40,7 @@ export class Pager {
   /** The latest numbered frame paged, including one at the time memory still reaches. */
   frame: { at: number; seq: number } | null = null;
   /** Collects writes that an asynchronous store snapshot might miss. */
-  readonly pending = new Set<Paged[]>();
+  readonly pending = new Set<{ records: Paged[]; through: number; t: number; seq?: number; canceled: boolean }>();
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
@@ -182,7 +185,7 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
     else for (const r of records) loaded.records.push(r);
   }
   for (const r of records) {
-    for (const pending of pager.pending) pending.push(r);
+    for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
       pager.frame = { at: r.at, seq: r.seq };
   }
@@ -251,18 +254,27 @@ export function pageTransport(transport: Transport): void {
 }
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
-export async function prepare(transport: Transport, t: number): Promise<void> {
+export async function prepare(transport: Transport, to: number | { readonly frame: number }): Promise<void> {
+  const seq = typeof to === 'number' ? undefined : to.frame;
+  if (typeof to !== 'number' && (!Number.isInteger(to.frame) || to.frame < 1))
+    throw new RangeError(`blits: a frame is a number \`seq\` read, not ${to.frame}`);
+  const frame = seq === undefined ? undefined : transport.frames.numbered(seq);
+  const t = typeof to === 'number' ? to : (frame?.at ?? Number.NEGATIVE_INFINITY);
   if (Number.isNaN(t)) throw new RangeError('blits: prepare takes a mix time, not NaN');
   const pager = transport.pager;
   if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
     return;
-  const pending: Paged[] = [];
+  const pending = { records: [] as Paged[], through: Number.POSITIVE_INFINITY, t, seq, canceled: false };
   pager.pending.add(pending);
   try {
     const records = await pager.store.load(t);
-    if (!pager.pending.has(pending)) return;
+    if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
     if (pager.loaded !== null && pager.loaded.t <= t) return;
-    pager.loaded = { t, now: transport.now, records: merged(records, pending) };
+    pager.loaded = {
+      t,
+      now: transport.now,
+      records: merged(records.filter((r) => r.seq <= pending.through), pending.records),
+    };
   } finally {
     pager.pending.delete(pending);
   }
