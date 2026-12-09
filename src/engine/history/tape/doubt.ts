@@ -3,7 +3,6 @@ import type { Mixer } from '../../mix/mixer.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
-import { heldByInput } from '../../time/owner.js';
 import type { Voice } from '../../voice/voice.js';
 import { last } from '../sorted.js';
 
@@ -28,14 +27,18 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
-    const d = doubtOf(mix, voice, held);
+    const d = doubtOf(mix, voice, subject, held);
     const delta = held.delta;
     const role = roleKey(voice);
     const bands = role === undefined ? held.bands : head?.roles?.get(role);
-    for (const slot of voice.slots) {
+    for (const [i, slot] of voice.slots.entries()) {
       const name = mix.names[slot] as string;
       // A channel it left out of this read, which the fold skipped, took nothing of its doubt.
-      if (bands?.[slot] === 2 || (delta !== null && delta[name] === undefined)) continue;
+      if (
+        bands?.[role === undefined ? i : slot] === 2 ||
+        (delta !== null && delta[name] === undefined)
+      )
+        continue;
       if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
     }
   };
@@ -55,13 +58,23 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
-function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): Doubt {
+function doubtOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
   // A weight read back from a recording is what the mix used then, so its signal's state is moot.
   const replayed = held.replay !== undefined && last(held.replay, mix.now, true) !== undefined;
   if (typeof weight === 'function' && weight.input && !replayed) return 'held';
-  if (voice.owner !== null && heldByInput(voice)) return 'held';
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    const signal = owner.spec.weight;
+    if (typeof signal !== 'function' || !signal.input) continue;
+    const replay = owner.subjects.get(subject)?.replay;
+    if (replay === undefined || last(replay, mix.now, true) === undefined) return 'held';
+  }
   const reads = voice.patch.reads;
   if (reads !== undefined && reads.length > 0) {
     const then = mix.hostThen?.fields;

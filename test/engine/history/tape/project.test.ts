@@ -945,7 +945,7 @@ it('requires history to read back with a patch that reads host fields', () => {
 
 it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role %s', (role) => {
   const a = { id: 'a' };
-  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+  const m = mix<Part, { x: number; key: string }>(kit({ x: sum(), key: last() }), {
     band: { on: 0.6, off: 0.4 },
   });
   m.cue({
@@ -1076,4 +1076,20 @@ it('takes a replayed from-current cue’s base from the live probe history', () 
   expect(m.probe(a).x).toBe(1);
   expect(shown).toBe(1);
   expect(m.project(225).probe(a).x).toBeCloseTo(shown);
+});
+
+it('assesses a child with a replayed owner input as exact', () => {
+  const weight = level<Part>(0.25);
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, inputs: true } });
+  const owner = m.owns({ weight });
+  m.cue({ owner, patch: patch(1000, () => ({ x: 8 }), { writes: ['x'] }) });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(2);
+  const frame = m.seq;
+  weight.set(0.75);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(6);
+  const past = m.project({ frame });
+  expect(past.probe(a).x).toBe(2);
+  expect(past.assess(a).x).toBe('exact');
 });
