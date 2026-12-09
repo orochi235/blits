@@ -4,6 +4,7 @@ import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Mix, MixOptions } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -1092,4 +1093,79 @@ it('assesses a child with a replayed owner input as exact', () => {
   const past = m.project({ frame });
   expect(past.probe(a).x).toBe(2);
   expect(past.assess(a).x).toBe('exact');
+});
+
+it('samples a sampler’s kept state at a known mark on the way to the projection', () => {
+  const owner = {};
+  const m = mix<Part, Pose>(K);
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_phase, _subject, setting) => ({ x: ++setting.keep(owner, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  m.announce('mid', { at: 100 });
+  const projected = m.project(200).probe(a).x;
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  m.sync(200);
+  expect(m.probe(a).x).toBe(3);
+  expect(projected).toBe(3);
+});
+
+it('uses a stateless voice’s last projected read for the next signal dt', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({
+    patch: patch(0, () => ({ x: 10 }), { writes: ['x'] }),
+    weight: (_subject, setting) => Math.min(1, setting.dt / 200),
+  });
+  m.sync(0);
+  m.probe(a);
+  m.announce('mid', { at: 100 });
+  const projected = m.project(200).probe(a).x;
+  m.sync(100);
+  m.probe(a);
+  m.sync(200);
+  expect(m.probe(a).x).toBe(5);
+  expect(projected).toBe(5);
+});
+
+it('does not sample across a formerly attached mix’s announcement', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const leaving = mix<Part, Pose>(K, { transport: t });
+  const kept = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  leaving.announce('mid', { at: 100, score: 'shared' });
+  kept.cue({
+    patch: patch<Part, Pose, { sum: number }>(0, (_phase, _s, st) => ({ x: st.state.sum }), {
+      writes: ['x'],
+      state: () => ({ sum: 0 }),
+      step: (state, dt) => {
+        state.sum += dt * dt;
+      },
+    }),
+  });
+  expect(kept.probe(a).x).toBe(0);
+  t.drop(leaving);
+  expect(t.marks(0, 200).some((mark) => mark.name === 'mid')).toBe(false);
+  expect(t.project(200).of(kept).probe(a).x).toBe(40_000);
+});
+
+it('replays a cue anchored after an earlier announcement retained by history', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const first = m.seq;
+  m.sync(100);
+  m.announce('go');
+  m.sync(200);
+  m.cue({
+    patch: patch(0, () => ({ x: 3 }), { writes: ['x'] }),
+    anchor: { start: { after: 'go' } },
+  });
+  expect(m.probe(a).x).toBe(3);
+  m.seek({ frame: first });
+  expect(m.project(250).probe(a).x).toBe(3);
 });

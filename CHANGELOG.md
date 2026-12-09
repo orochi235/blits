@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Read-ahead projections sample kept state at known marks, preserve the previous sample time, and ignore marks from dropped mixes.
+
 - Projection assessment accounts for replayed owner weights and ignores channels blocked by weight bands.
 
 - Traces preserve exact breakpoint values and loop resets, including on epoch clocks.

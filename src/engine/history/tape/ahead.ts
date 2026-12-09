@@ -84,7 +84,10 @@ export function playAhead(
 function carries(c: Transport): boolean {
   for (const m of c.members)
     for (const v of m.cued)
-      if (v.state !== 'done' && (v.patch.step !== undefined || typeof v.spec.weight === 'function'))
+      if (
+        v.state !== 'done' &&
+        (v.patch.step !== undefined || v.keeping || typeof v.spec.weight === 'function')
+      )
         return true;
   return false;
 }
@@ -124,7 +127,8 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
       const inner = v.spec.marks;
       if (inner !== undefined) for (const mark of Object.keys(inner)) sooner(markOf(m, v, mark));
     }
-  for (const a of c.announced) sooner(markAt(c.pace, a, c.u));
+  for (const a of c.announced)
+    if (a.slot < 0 || c.members.some((m) => m.slot === a.slot)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;
 }
 
