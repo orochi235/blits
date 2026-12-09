@@ -357,21 +357,25 @@ describe('groups on the score', () => {
   it('does not mark an already-finished child as shed when another child was skipped', () => {
     const fitted = comp(
       [
-        once('kept', { owner: 's', patch: { kind: 'keys', period: 500, stops: [] }, fade: {} }),
+        once('kept', {
+          owner: 's',
+          patch: { kind: 'keys', period: 500, stops: [{ at: 0, delta: { glow: 1 } }] },
+          fade: {},
+        }),
         once('spent', {
           owner: 's',
-          patch: { kind: 'keys', period: 100, stops: [] },
+          patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
           seek: 100,
           fade: {},
         }),
         once('ballast', {
           owner: 's',
-          patch: { kind: 'keys', period: 1000, stops: [] },
+          patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
           hints: { ballast: true },
           fade: {},
         }),
       ],
-      [group({ id: 's', kind: 'span', span: { duration: 500, fit: { kind: 'shed' } } })],
+      [group({ id: 's', kind: 'span', span: { duration: 500, fit: [{ kind: 'shed' }] } })],
     );
     const score = clipsOf(fitted, subjects, { built: compile(fitted, subjects) });
     expect(score.clips.find((clip) => clip.id === 'ballast')).toMatchObject({ skipped: true });
