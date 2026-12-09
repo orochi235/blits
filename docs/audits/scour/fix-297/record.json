@@ -1,0 +1,216 @@
+{
+ "run": 297,
+ "area": "core.types.voice",
+ "commit": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:57:02.743Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+   "defects": [
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "src/types/voice.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "src/types/voice.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "src/types/voice.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": true,
+     "files": [
+      "src/types/voice.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": true,
+     "files": [
+      "src/engine/voice/fade.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D45",
+     "verdict": "not fixed",
+     "line": "[D45] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D42",
+     "verdict": "not fixed",
+     "line": "[D42] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D37",
+     "verdict": "not fixed",
+     "line": "[D37] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour297-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "19edb564874074d01cdba47ec7fef3dedf7e18eb"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.433183333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 297,
+   "area": "core.types.voice"
+  },
+  {
+   "run": 298,
+   "area": "core.voice.gone.lives"
+  }
+ ],
+ "groupFiles": [
+  "src/types/voice.ts",
+  "src/types/history.ts",
+  "src/engine/time/spans.ts",
+  "src/engine/mix/signals/bound.ts",
+  "src/engine/voice/fade.ts",
+  "src/values/motion/motions.ts",
+  "src/engine/mix/move.ts",
+  "src/engine/time/transport/transport.ts",
+  "src/engine/history/unpage.ts"
+ ]
+}

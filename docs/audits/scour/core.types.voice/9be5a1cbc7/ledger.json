@@ -92,6 +92,72 @@
    "at": "2026-12-09T02:06:03.840Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7876572000000001,
+   "minutes": 9.200266666666668,
+   "at": "2026-12-09T20:18:35.186Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6065114,
+   "minutes": 4.801816666666666,
+   "at": "2026-12-09T20:23:28.059Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5771782000000001,
+   "minutes": 3.7130833333333335,
+   "at": "2026-12-09T20:27:13.073Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6030562,
+   "minutes": 3.937666666666667,
+   "at": "2026-12-09T20:31:13.249Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.379575,
+   "minutes": 2.4973166666666664,
+   "at": "2026-12-09T20:34:03.260Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7108304,
+   "minutes": 4.556116666666667,
+   "at": "2026-12-09T20:38:37.729Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -113,7 +179,10 @@
     5,
     6,
     7,
-    8
+    8,
+    12,
+    13,
+    14
    ],
    "sources": {
     "codex": [
@@ -124,14 +193,19 @@
      5,
      6,
      7,
-     8
+     8,
+     12,
+     13,
+     14
     ]
    },
    "fix": [
     "src/engine/history/unpage.ts",
     "src/types/transport.ts",
     "src/engine/history/paging.ts",
-    "src/types/mix.ts"
+    "src/types/mix.ts",
+    "test/engine/history/paging-frames.test.ts",
+    "src/engine/history/tape/project.ts"
    ]
   },
   {
@@ -187,7 +261,8 @@
    "scenario": "A child span needs a required budget for fitting its own children but should yield as a weak child of an outer span. Setting priority to required makes Fitting use required for the inner budget and makes the outer fit claim required for that child too. Omitting the field gives the inner budget strong and the outer claim weak, leaving no way to specify the two independently.",
    "fix": [
     "src/engine/time/spans.ts",
-    "src/types/arc.ts"
+    "src/types/arc.ts",
+    "src/types/voice.ts"
    ],
    "size": "design",
    "cause": "child hint and span budget share one property",
@@ -199,7 +274,12 @@
     5,
     6,
     7,
-    8
+    8,
+    9,
+    10,
+    11,
+    13,
+    14
    ],
    "sources": {
     "codex": [
@@ -208,7 +288,12 @@
      5,
      6,
      7,
-     8
+     8,
+     9,
+     10,
+     11,
+     13,
+     14
     ]
    }
   },
@@ -275,7 +360,10 @@
     2,
     3,
     6,
-    8
+    8,
+    11,
+    13,
+    14
    ],
    "sources": {
     "codex": [
@@ -283,7 +371,10 @@
      2,
      3,
      6,
-     8
+     8,
+     11,
+     13,
+     14
     ]
    }
   },
@@ -507,20 +598,25 @@
    "id": "D18",
    "claim": "A subject-specific fade-out can run while the whole voice is fading.",
    "where": "src/types/voice.ts:566 (Handle.fade)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Start a 200 ms whole-voice fade on a voice reaching two subjects, then call fade({ subject: a, over: 0 }) before the ramp ends. The second call immediately removes a's contribution and leaves b on the ramp, although the documentation says a call on an already fading voice leaves it as it is.",
    "size": "line",
    "cause": "the whole-voice fade guard is documented as applying to subject fades",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    9
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     9
     ]
-   }
+   },
+   "fix": [
+    "src/types/voice.ts"
+   ]
   },
   {
    "id": "D19",
@@ -529,7 +625,9 @@
    "severity": "medium",
    "scenario": "At mix time 0, cue a freeze-before voice for time 200 and call fade({ at: 50, over: 100 }). The already visible first frame still shows at full weight at time 100 because visitOne only starts a scheduled fade for live or frozen voices. At 200 the fade starts from 200, despite the documented fade start at 50.",
    "fix": [
-    "src/engine/mix/move.ts"
+    "src/engine/mix/move.ts",
+    "src/types/voice.ts",
+    "src/engine/voice/fade.ts"
    ],
    "size": "function",
    "cause": "scheduled fade processing excludes pending voices and clamps to the start",
@@ -537,12 +635,16 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    8
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      3,
-     8
+     8,
+     9,
+     10
     ]
    }
   },
@@ -811,18 +913,21 @@
    "severity": "medium",
    "scenario": "Cue a spring from 0 to 1 for a named subject with a 200 ms stagger, using lanes: false. Sync and probe the subject at 0. Its record is early, and it has no motion run yet. Landed skips the early record and finds no moving runs, returning true. The same subject starts moving when probed after its delay.",
    "fix": [
-    "src/engine/mix/signals/rests.ts"
+    "src/engine/mix/signals/rests.ts",
+    "src/values/motion/landing.ts"
    ],
    "size": "function",
    "cause": "the landed check skips known subjects waiting out stagger",
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    14
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     14
     ]
    }
   },
@@ -866,16 +971,346 @@
      8
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Subject fade options accept whole-voice timing controls that are then ignored",
+   "where": "src/types/voice.ts:531 (SubjectFade)",
+   "severity": "medium",
+   "scenario": "For a string subject, pass an options variable inferred from `{ subject: 'lead', at: 1000, over: 0 }` to `handle.fade`. It typechecks structurally as `SubjectFade<string>`. The runtime takes the subject out immediately and ignores the supplied time. The type should forbid `at` and `deadline` on subject fades, as the whole-voice variants already forbid incompatible fields.",
+   "fix": [
+    "src/types/voice.ts"
+   ],
+   "size": "design",
+   "cause": "subject variant leaves incompatible fields unrestricted",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Store load groups records without the mix in the key, so records from different mixes can mix together",
+   "where": "src/types/history.ts:52 (HistoryStore.load)",
+   "severity": "medium",
+   "scenario": "Two named mixes on one transport step the same subject. They both page host snapshots, which have neither a voice nor a subject key. At a requested time after both mixes' last archived host writes, a store grouping by the documented stream, voice and subject returns only the newer snapshot. Unpaging routes it to its original mix, so the other mix lacks the host fields it needs for replay. The latest timestamp must be selected separately for each mix as well.",
+   "fix": [
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "documented lookup key omits Paged.mix",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A span's default spill can place a child before its documented earliest time",
+   "where": "src/types/voice.ts:37 (SpanHints.earliest)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms child with `earliest: 800` into a default strong span with a 500 ms budget. The child is weak by default and the default fit cannot meet both its floor and the budget. The instant spill skips the child, and `fit` assigns the skip time zero when the floor lies beyond the budget. The child jumps to its end during the cue frame even though `earliest` promises the fit never places it sooner than 800.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "instant spill replaces an out-of-budget floor with zero",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A subject fade requested while the whole voice is fading is ignored, although the docs say it applies",
+   "where": "src/types/voice.ts:599 (Handle.fade)",
+   "severity": "medium",
+   "scenario": "Start a 500 ms whole-voice fade on a voice reaching two subjects, sync into the ramp, then call `fade({ subject: second, over: 0 })`. The second subject should leave immediately under the documented contract. `fadeVoice` skips `fadeSubject` once the voice state is `fading`, so the second subject keeps contributing through the whole-voice ramp.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "whole-voice fading state blocks per-subject dispatch",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An ordinary owner accepts a ballast hint that its parent span then ignores",
+   "where": "src/types/voice.ts:33 (SpanHints.ballast)",
+   "severity": "low",
+   "scenario": "Put a plain owner made with `mix.owns({ owner: span, ballast: true })` in a short span and cue a longer voice under that owner. The hint documents that the child may jump to its end and singles out nested spans as unskippable. The parent clears the ballast hint and suppresses skips for every child with `holding`, including a plain owner, so callers cannot opt into shedding that owner.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "the flag applies to owner specs but the fit only honors it for patch voices",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A cue typechecks with a patch that needs a narrower subject type than the mix provides",
+   "where": "src/types/voice.ts:93 (VoiceSpec.patch)",
+   "severity": "medium",
+   "scenario": "In a mix of photo and text rows, build a patch for photo rows whose callback reads `row.image.width`, then cue the patch without a subject filter. A patch of the narrower photo type is assignable to the mix's patch type because the subject-consuming methods of `Patch` are bivariant. Probing a text row calls the callback with that row and throws. A cue that can reach all rows should require a callback that handles all rows.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "method bivariance erases the required subject narrowing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The history store type accepts asynchronous writes but gives no contract for when they complete",
+   "where": "src/types/history.ts:50 (HistoryStore.page)",
+   "severity": "medium",
+   "scenario": "Implement a persistent store with `async page(records)` and `async cut(seq)`, each opening a storage transaction after awaiting a database connection. Both methods satisfy the interface because TypeScript accepts promise-returning functions where the return is `void`. The transport removes paged data from memory as soon as the callback returns, so an immediate `prepare` can load before the write happens, and a rejected write is detached from the operation that discarded the in-memory copy.",
+   "size": "design",
+   "cause": "void permits asynchronous callbacks while the engine assumes synchronous completion",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Rest fades accept a ramp duration and silently ignore it",
+   "where": "src/types/voice.ts:508 (VoiceFade.over)",
+   "severity": "medium",
+   "scenario": "Call fade({ at: 'rest', deadline: 200, over: 100 }) on a looping voice in motion. The documented ramp suggests a gradual exit. The rest branch of envelope applies no ramp, and the deadline path retires the voice immediately at 200 ms, even if it is still contributing.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/time/clock.ts"
+   ],
+   "size": "design",
+   "cause": "rest fade shares a ramp option with timed fades despite using a separate removal path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A projected frame calls its finder once per subject instead of once per frame",
+   "where": "src/types/voice.ts:78 (Finder.find)",
+   "severity": "medium",
+   "scenario": "Create a bounded signal voice whose finder walks a spatial index, project a timestamp, and probe a hundred placed subjects in that projection. The live path reuses the frame's indices, but the projecting branch of inBound allocates a fresh array and reruns find for each subject. The one-call-per-frame guarantee is what lets a caller afford a spatial query in find.",
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "function",
+   "cause": "projection bypasses the frame's finder cache",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A tape branch timestamp can differ from the host time its type promises",
+   "where": "src/types/history.ts:143 (TapeBranch.timestamp)",
+   "severity": "low",
+   "scenario": "Record several calls after a sync at host time 100 and seek to a branch point between those calls. A future beginning with the second call has a tape timestamp strictly above 100 because Stamps.mint advances equal timestamps. With a tape lacking idAt, a sibling collision can also move the timestamp of a new branch. A host using the field to associate a branch with its originating frame needs to know it is the tape's ordering stamp.",
+   "fix": [
+    "src/types/history.ts"
+   ],
+   "size": "line",
+   "cause": "branch documentation describes host time instead of the recorded ordering stamp",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Instant spill cannot skip an arc child even when the child is weaker than its span",
+   "where": "src/types/voice.ts:440 (SpanSpec.spill)",
+   "severity": "medium",
+   "scenario": "Put a finite 500 ms arc under a strong span with a 200 ms budget, default child rate hints, and spill: 'instant'. The fitter identifies the weak arc for spill, then clears its skip flag because the arc is an owner. The arc plays past the budget even though the documented policy says every weaker child jumps to its end. SpanHints mentions an exception for nested spans, but gives no exception for arcs.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "the applied plan exempts owner-backed children from the advertised spill policy",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A cue can give both an anchor and an explicit start time, and the explicit timestamp is silently thrown away",
+   "where": "src/types/voice.ts:275 (VoiceSpec.anchor)",
+   "severity": "low",
+   "scenario": "Cue a voice with `start: 300` and `anchor: { start: 600 }`. VoiceSpec permits both, and cue discards the timestamp in favor of 600. A start-setting anchor and a standalone start should be mutually exclusive, while a standalone start with an out-only anchor should remain valid. OwnerSpec has the same ambiguity.",
+   "size": "design",
+   "cause": "independent properties encode alternative start sources",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The owner remap type allows the window to be left out, though every owner needs one",
+   "where": "src/types/voice.ts:384 (OwnerSpec.remap)",
+   "severity": "low",
+   "scenario": "Reuse the valid finite-voice remap `{ length: 500 }` when building an owner. `mix.owns({ remap: { length: 500 } })` typechecks but throws before cueing because there is no source window to infer. The owner option should require its window while retaining the voice's optional window.",
+   "size": "design",
+   "cause": "owner and voice share a window-optional remap type",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A fade backdated to before now on an already-live voice starts later than its declared time",
+   "where": "src/types/voice.ts:500 (VoiceFade)",
+   "severity": "low",
+   "scenario": "Start a long voice at mix time 100. At 125 call fade({ at: 50, over: 100 }). The declared contract puts the ramp 75 ms in, but fadeAt clamps it to the voice's start and the ramp is only 25 ms in. A caller scheduling a handoff against that contract sees a different overlap. The public documentation should describe the clamp if it is intentional.",
+   "fix": [
+    "src/types/voice.ts"
+   ],
+   "size": "line",
+   "cause": "the public fade-time contract omits the live-voice start clamp",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 835,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "2339e0ce4fafacc4fe57c766c35d6fb61a03ed67",
  "fixMoves": [
   {
    "run": 68,
    "after": 3,
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "08800556b1540232d5f0727b853540c152579f35",
+   "changed": true
+  },
+  {
+   "run": 220,
+   "after": 8,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "eefce9f0ac801c3c277e624e70888957c84f8fd6",
    "changed": true
   }
  ],
@@ -906,6 +1341,15 @@
    "from": "08800556b1540232d5f0727b853540c152579f35",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "eefce9f0ac801c3c277e624e70888957c84f8fd6",
+   "to": "2339e0ce4fafacc4fe57c766c35d6fb61a03ed67",
+   "changed": false
   }
  ]
 }
