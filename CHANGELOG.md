@@ -73,6 +73,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Driver checks call the driver’s optional teardown after closing its mix.
 
 - Driver check diagnostics distinguish non-finite numbers from null.
+- Bookers deliver late hits crossed just before a voice ramp reversed.
+
+- Seeking an owner back through a child’s reversing ramp restores the incoming half immediately.
+
+- A fade at rest finishes when its last subject is dropped.
+
+- A forward seek on a reversing span settles children reached at their exact ends and preserves the span’s reverse rate in history.
+
+- History projections keep a subject’s refreshed host fields separate from other subjects’ reads.
+
+- Touching one subject leaves a newly cued voice’s target selection until its first read.
+
+- Placing or moving subjects refreshes spatial finder results and blend weights while the clock is paused or between syncs.
+
+- Paused mixes without history discard announcements when their host-time booking window expires.
+
+- Voices anchored to a mark announced before the clock starts now begin on the first sync.
 
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.

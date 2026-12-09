@@ -129,6 +129,7 @@ export function contribution<I, O>(
   primed[Primed.PASS] = pass;
   this.prime(voice, held);
   const setting = voice.setting;
+  if (this.hostFor !== null) setting.host = this.hostFor(subject);
   // Outside its bound nothing weighs it, which is where a send learns whose it is otherwise.
   this.sending.voice = voice;
   this.sending.subject = subject;
@@ -151,7 +152,8 @@ export function contribution<I, O>(
 
   const keptBefore = reading.kept;
   const history = this.opts.history;
-  if (history?.inputs && voice.patch.reads !== undefined && !this.projecting) recordHost(this, now);
+  if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
+    recordHost(this, subject, now);
   // Only a motion reads it.
   if (voice.motion !== undefined) reading.horizon = this.horizonFor(voice, held.delay, now);
 

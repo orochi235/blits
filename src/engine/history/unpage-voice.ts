@@ -5,6 +5,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
+import { restoreHostTouch, SUBJECT_HOST } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
 import { GONE, type Keys, lifeData, objectPage, pagedLives, pageOrder } from './page-records.js';
@@ -24,7 +25,7 @@ export function stageMix(mix: Member, records: readonly Paged[]): () => void {
     }
   const byVoice = new Map<number, Paged[]>();
   for (const r of records) {
-    if (r.voice === undefined) continue;
+    if (r.voice === undefined || r.stream === 'host') continue;
     const list = byVoice.get(r.voice);
     if (list === undefined) byVoice.set(r.voice, [r]);
     else list.push(r);
@@ -53,7 +54,9 @@ export function stageMix(mix: Member, records: readonly Paged[]): () => void {
       mix.markIx.add(mix, voice);
       scoredLeft(mix, voice);
     }
-    const host = records.filter((r) => r.stream === 'host');
+    const host = records.filter((r) => r.stream === 'host' && r.voice === undefined);
+    for (const r of records)
+      if (r.stream === 'host' && r.voice === SUBJECT_HOST) restoreHostTouch(mix, r);
     mix.hostLog = before(
       host.map((r) => ({ at: r.at, seq: r.seq, fields: r.data as Record<string, unknown> })),
       mix.hostLog,

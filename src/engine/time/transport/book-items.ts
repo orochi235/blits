@@ -1,5 +1,7 @@
 import type { Hit, Marked } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
+import type { Clock } from '../clock.js';
+import { elapsedAt } from '../origin.js';
 import { mixTime } from '../owner.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
@@ -25,17 +27,25 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
  * The furthest a voice's clock reads between mix times `from` and `to`: at `to`, or where a ramp
  * of its own or an owner's crosses rate 0 between them and turns it back.
  */
-export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
+export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number, prev: number): number {
   let hi = voice.elapsedAt(to);
+  const meet = (
+    owner: Voice<I, O> | null,
+    clock: Clock,
+    lo: number,
+    hiAt: number,
+    until: number,
+  ) => {
+    const r = clock.ramp;
+    if (r === null || !(r.from > 0 && r.to < 0)) return;
+    const turn = clock.anchorNow + (r.over * r.from) / (r.from - r.to);
+    if (turn > until) return;
+    const at = owner === null ? turn : mixTime(owner, turn);
+    if (at >= lo && at <= hiAt) hi = Math.max(hi, elapsedAt(voice, at));
+  };
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    const r = c.ramp;
-    if (r === null || !(r.from > 0 && r.to < 0)) continue;
-    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
-    const at = c.owner === null ? turn : mixTime(c.owner, turn);
-    if (at > from && at < to) {
-      const e = voice.elapsedAt(at);
-      if (e > hi) hi = e;
-    }
+    meet(c.owner, c, from, to, Infinity);
+    for (const clock of c.clocks ?? []) meet(c.owner, clock, prev, from, clock.until);
   }
   return hi;
 }
