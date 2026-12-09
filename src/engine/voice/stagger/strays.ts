@@ -219,6 +219,7 @@ function changeAhead<I, O>(
   given: unknown,
   change: Change,
 ): void {
+  console.error('change ahead', id, to.now, change.at, change.to);
   const subject = given as I;
   const v = cuedById(to, id);
   let at = change.at;
@@ -235,6 +236,7 @@ function changeAhead<I, O>(
       parts.delete(subject);
       if (parts.size === 0) v.parts = null;
     }
+    console.error('ramp', ramp, ran, parted);
     if (parted) {
       unpart(to, v, subject);
       // Met afresh, as live: not with the record the stop before kept while it was faded out.

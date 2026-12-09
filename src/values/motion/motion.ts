@@ -99,6 +99,7 @@ class MotionPatch<I, O, V extends Value> {
   at(_phase: number, subject: I, setting: Setting<void>): Partial<O> {
     const state = this.motions;
     const fresh = reading.aheadRuns?.get(state)?.get(subject);
+    if (!reading.live) console.error('read proj', setting.elapsed, reading.aheadRuns?.size, !!fresh, reading.ahead?.size);
     if (fresh !== undefined) {
       const flags = sampleAheadRun(state, subject, setting.elapsed, fresh);
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
