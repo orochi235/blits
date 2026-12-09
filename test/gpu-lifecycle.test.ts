@@ -63,12 +63,17 @@ for (const loss of [false, true]) {
     await side.ready;
     expect(side.channel('x')).not.toBeNull();
     expect(fake.written('subjects')).toEqual(Float32Array.of(12));
-    const buffers = (side as unknown as { buffers: { uploaded: unknown; group: unknown } }).buffers;
+    const { buffers, kernels } = side as unknown as {
+      buffers: Pick<Buffers, 'of'> & { uploaded: unknown; group: unknown };
+      kernels: { built: Map<string, unknown> };
+    };
     expect(buffers.uploaded).not.toBeNull();
     if (loss) {
       fake.lose();
       await fake.device.lost;
       expect(buffers.group).toBeNull();
+      expect(buffers.of('out')).toBeUndefined();
+      expect(kernels.built.size).toBe(0);
       expect(fake.destroyed).toEqual([]);
     } else side.subjects([], () => ({}));
     expect(buffers.uploaded).toBeNull();
@@ -124,4 +129,109 @@ it('keeps the GPU side after a close refused inside a CPU read', async () => {
   ).toBe(true);
   m.close();
   expect(await gpuOf(m).read('x')).toBeNull();
+});
+
+it('clears readiness for an empty subject list during compilation', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  side.subjects([{}], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  const previous = side.ready;
+  side.subjects([], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  expect(side.ready).not.toBe(previous);
+  await expect(side.ready).resolves.toBeUndefined();
+  m.close();
+});
+
+it('releases staged stagger codes without destroying them on device loss', async () => {
+  const fake = fakeDevice();
+  const subjects = Array.from({ length: 33_000 }, (_, index) => ({ index }));
+  const m = mix<{ index: number }, { x: number }>(K, { engine: gpu(fake) });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects,
+    stagger: (s) => s.index % 4,
+  });
+  expect(fake.made('codes')).toBeGreaterThan(0);
+  fake.lose();
+  await fake.device.lost;
+  expect(fake.destroyed).toEqual([]);
+  m.close();
+  expect(fake.destroyed).toEqual([]);
+});
+
+it('refuses mix changes inside GPU weight signals', () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const subject = {};
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    weight: (s) => {
+      m.touch(s);
+      return 1;
+    },
+  });
+  side.subjects([subject], () => ({}));
+  expect(() => side.channel('x')).toThrow(/cannot touch.*inside/);
+  expect(() => m.touch(subject)).not.toThrow();
+  m.close();
+});
+
+it('counts a GPU signal’s first sample from its start after waiting for a kernel', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const reads: number[] = [];
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    weight: (_subject, setting) => {
+      reads.push(setting.dt);
+      return 1;
+    },
+  });
+  side.subjects([{}], () => ({}));
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    expect(side.channel('x')).toBeNull();
+  }
+  fake.compiled();
+  await side.ready;
+  m.sync(40);
+  reads.length = 0;
+  expect(side.channel('x')).not.toBeNull();
+  expect(reads[0]).toBe(40);
+  m.close();
+});
+
+it('uses a CPU meeting made while a first GPU fold waits for compilation', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<{ enabled: boolean }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const subject = { enabled: false };
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    target: (s) => s.enabled,
+  });
+  side.subjects([subject], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  subject.enabled = true;
+  expect(m.probe(subject).x).toBe(1);
+  m.sync(16);
+  fake.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  const raw = m as unknown as import('../src/engine/mix/mixer.js').Mixer<
+    typeof subject,
+    { x: number }
+  >;
+  expect(raw.cued[0]?.asked?.reaches(subject)).toBe(true);
+  m.close();
 });

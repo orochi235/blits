@@ -61,7 +61,7 @@ export function roomOf<I>(
 export function prepare<I>(
   p: Preparing<I>,
 ):
-  | { table: Table; place: () => Placement }
+  | { table: Table; weighs: readonly Weighs[]; place: () => Placement }
   | { refused: Voice<I, unknown>[] }
   | 'unfit'
   | 'unhosted' {
@@ -168,6 +168,7 @@ export function prepare<I>(
   const table = voiceTable(mix, voices, slots, weighs);
   return {
     table,
+    weighs,
     place: () => {
       for (const apply of commit) apply();
       const placed = p.regions.frame(entries, p.limit / 4);

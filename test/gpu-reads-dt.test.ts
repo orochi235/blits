@@ -47,10 +47,13 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
     if (probe) for (const c of FOUR) m.probe(c);
     if (!read) {
       reads.read(mixer, [], list, answers);
+      reads.commit([]);
       return null;
     }
     side = 'gpu';
-    reads.read(mixer, mixer.cued.includes(voice) ? [voice] : [], list, answers);
+    const voices = mixer.cued.includes(voice) ? [voice] : [];
+    reads.read(mixer, voices, list, answers);
+    reads.commit(voices);
     return {
       cpu: FOUR.map((c) => seen.cpu.get(c.x) ?? null),
       gpu: FOUR.map((c) => seen.gpu.get(c.x) ?? null),
