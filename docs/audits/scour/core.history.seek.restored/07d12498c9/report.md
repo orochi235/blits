@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.seek.restored` (5 files, 843 li
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (6.1%). The next defect should cost about $0.33. `skulkr scour report core.history.seek.restored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.17. `skulkr scour report core.history.seek.restored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.27 |    $0.02 |     2.2 |
 |   2 | codex  |       11 |   2 |       13 |   4 |   9 |       13.4 |    0.4 |     3.3% | $0.24 |    $0.04 |     2.2 |
 |   3 | codex  |       12 |   2 |       15 |   4 |   4 |       16.3 |    1.3 |     6.1% | $0.21 |    $0.05 |     2.1 |
+|   4 | codex  |        5 |   3 |       18 |   6 |   4 |       21.4 |    3.4 |    10.7% | $0.56 |    $0.07 |     3.0 |
+|   5 | codex  |        7 |   5 |       23 |  10 |   5 |       31.0 |    8.0 |    17.4% | $0.62 |    $0.08 |     3.8 |
 
 ## Estimates
 
@@ -26,27 +28,34 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       15 |       16.3 |    1.3 |     6.1% |       – |
-| all sources | Chao2     |         3 |       15 |        3.0 |    1.3 |     6.1% |       – |
+| all sources | Chao2     |         5 |       23 |        5.0 |    8.0 |    17.4% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                      | where                                                     | first | codex | severity |
-|-----|---------------------------------------------------------------------------------------------|-----------------------------------------------------------|------:|------:|----------|
-| D1  | A live voice retains the first rewind's discarded subject records indefinitely              | src/engine/history/seek/restored.ts:133 (Restored.back)   |     1 |     3 | medium   |
-| D2  | Dropped value keys remain in restored voices indefinitely                                   | src/engine/history/seek/restored.ts:240 (Restored.delete) |     1 |     3 | medium   |
-| D3  | Historical place lookups lose a dropped NaN subject                                         | src/engine/history/seek/places.ts:224 (Places.viewWith)   |     1 |     3 | low      |
-| D4  | A projected drop leaves NaN visible to place lookups                                        | src/engine/history/seek/places.ts:236 (Places.without)    |     1 |     2 | low      |
-| D5  | A drop before the first sync blocks pruning of all later parked indices                     | src/engine/history/seek/places.ts:179 (Places.prune)      |     1 |     2 | medium   |
-| D6  | A second rewind at the same mix time moves an older lazy restoration forward in frame order | src/engine/history/seek/restored.ts:143 (Restored.back)   |     1 |     3 | medium   |
-| D7  | A paging error corrupts the index of remaining leavings                                     | src/engine/history/seek/leavings.ts:39 (Leavings.expire)  |     1 |     3 | medium   |
-| D8  | Many replayed drops can overflow the stack when a projection reads a surviving subject      | src/engine/history/seek/places.ts:236 (Places.without)    |     1 |     1 | medium   |
-| D9  | Deleting a key at a later stop fabricates values for unread stops in between                | src/engine/history/seek/store.ts:189 (Along.delete)       |     1 |     3 | medium   |
-| D10 | Replotting live objects accumulates finalization registrations                              | src/engine/history/seek/places.ts:69 (Places.set)         |     1 |     3 | medium   |
-| D11 | A fade after a frame's read is treated as already complete in that frame                    | src/engine/history/seek/leavings.ts:60 (Leavings.at)      |     1 |     2 | medium   |
-| D12 | Parked object subjects remain past the seek window when membership stops changing.          | src/engine/history/seek/places.ts:167 (Places.drop)       |     2 |     2 | medium   |
-| D13 | Seeking between a subject's drop and later re-placement returns its future index.           | src/engine/history/seek/places.ts:195 (Places.back)       |     2 |     1 | medium   |
-| D14 | A throwing target callback can leave an unrestored record marked current.                   | src/engine/history/seek/restored.ts:200 (Restored.from)   |     3 |     1 | medium   |
-| D15 | Voice leavings outlive the history window when no more subjects leave.                      | src/engine/history/seek/leavings.ts:15 (Leavings)         |     3 |     1 | medium   |
+| id  | defect                                                                                                                                                           | where                                                                                                          | first | codex | severity |
+|-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|------:|------:|----------|
+| D1  | A live voice retains the first rewind's discarded subject records indefinitely                                                                                   | src/engine/history/seek/restored.ts:133 (Restored.back)                                                        |     1 |     5 | medium   |
+| D2  | Dropped value keys remain in restored voices indefinitely                                                                                                        | src/engine/history/seek/restored.ts:240 (Restored.delete)                                                      |     1 |     3 | medium   |
+| D3  | Historical place lookups lose a dropped NaN subject                                                                                                              | src/engine/history/seek/places.ts:224 (Places.viewWith)                                                        |     1 |     3 | low      |
+| D4  | A projected drop leaves NaN visible to place lookups                                                                                                             | src/engine/history/seek/places.ts:236 (Places.without)                                                         |     1 |     2 | low      |
+| D5  | A drop before the first sync blocks pruning of all later parked indices                                                                                          | src/engine/history/seek/places.ts:179 (Places.prune)                                                           |     1 |     2 | medium   |
+| D6  | A second rewind at the same mix time moves an older lazy restoration forward in frame order                                                                      | src/engine/history/seek/restored.ts:143 (Restored.back)                                                        |     1 |     3 | medium   |
+| D7  | A paging error corrupts the index of remaining leavings                                                                                                          | src/engine/history/seek/leavings.ts:39 (Leavings.expire)                                                       |     1 |     3 | medium   |
+| D8  | Many replayed drops can overflow the stack when a projection reads a surviving subject                                                                           | src/engine/history/seek/places.ts:236 (Places.without)                                                         |     1 |     1 | medium   |
+| D9  | Deleting a key at a later stop fabricates values for unread stops in between                                                                                     | src/engine/history/seek/store.ts:189 (Along.delete)                                                            |     1 |     3 | medium   |
+| D10 | Replotting live objects accumulates finalization registrations                                                                                                   | src/engine/history/seek/places.ts:69 (Places.set)                                                              |     1 |     3 | medium   |
+| D11 | A fade after a frame's read is treated as already complete in that frame                                                                                         | src/engine/history/seek/leavings.ts:60 (Leavings.at)                                                           |     1 |     2 | medium   |
+| D12 | Parked object subjects remain past the seek window when membership stops changing.                                                                               | src/engine/history/seek/places.ts:167 (Places.drop)                                                            |     2 |     3 | medium   |
+| D13 | Seeking between a subject's drop and later re-placement returns its future index.                                                                                | src/engine/history/seek/places.ts:195 (Places.back)                                                            |     2 |     1 | medium   |
+| D14 | A throwing target callback can leave an unrestored record marked current.                                                                                        | src/engine/history/seek/restored.ts:200 (Restored.from)                                                        |     3 |     1 | medium   |
+| D15 | Voice leavings outlive the history window when no more subjects leave.                                                                                           | src/engine/history/seek/leavings.ts:15 (Leavings)                                                              |     3 |     2 | medium   |
+| D16 | Reusing a freed index that lies past the plotted list leaves that subject without a position                                                                     | src/engine/history/seek/places.ts:107 (Places.place)                                                           |     4 |     2 | medium   |
+| D17 | A seek reuses a target rejection recorded after the sought frame                                                                                                 | src/engine/history/seek/leavings.ts:64 (Leavings.at)                                                           |     4 |     1 | medium   |
+| D18 | A cue created after a booker's probe is counted in the frame that probe already read                                                                             | src/engine/history/seek/cut.ts:15 (beforeRead)                                                                 |     4 |     1 | medium   |
+| D19 | A later fade overwrites an earlier real target rejection, so historical reads before the fade lose the rejection                                                 | src/engine/history/seek/leavings.ts:65 (Leavings.at)                                                           |     5 |     1 | medium   |
+| D20 | While the clock is paused, drops and leavings keep piling up because pruning keys on mix time even though the tape is shedding the frames that could rewind them | src/engine/history/seek/places.ts:190 (Places.prune), src/engine/history/seek/leavings.ts:41 (Leavings.expire) |     5 |     1 | medium   |
+| D21 | Paging departures that share a frame drops the subject's earlier incarnation                                                                                     | src/engine/history/seek/leavings.ts:43 (Leavings.expire)                                                       |     5 |     1 | medium   |
+| D22 | A second projected drop brings the record back with its state from the first drop                                                                                | src/engine/history/seek/store.ts:192 (Along.delete)                                                            |     5 |     1 | medium   |
+| D23 | Without a tape, a historical projection loses a dropped subject's spatial index                                                                                  | src/engine/history/seek/places.ts:221 (Places.backTo)                                                          |     5 |     1 | medium   |
