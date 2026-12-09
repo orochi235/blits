@@ -18,6 +18,8 @@ export interface Laned {
   plain: boolean;
   /** A plain channel's values lerp straight across each axis, not through the channel's `lerp`. */
   straight: boolean;
+  /** Each axis uses the stock numerical interpolation for keys. */
+  linear: boolean;
   /** Widens a contribution to the channel's axes before it folds as numbers, as `ink`'s does. */
   widen: Widen | null;
   /** An angle's full turn, and 0 for any other channel. */

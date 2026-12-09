@@ -227,7 +227,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   /**
    * A `keys` voice whose first stop reads wherever this subject is now. It leaves at the subject's
    * speed in mix time, whatever its `rate`; a channel its `delayBy` holds stands still for the
-   * delay first, then leaves at that speed.
+   * delay first, then leaves at that speed. When speed comes from pull history, the mix uses
+   * the last two frames in which any pull ran. A subject not pulled in both has no speed from pull.
    */
   from?: 'current';
   /**

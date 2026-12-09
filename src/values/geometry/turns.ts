@@ -163,7 +163,8 @@ export function gatherTurns<I, O>(
   for (let a = 0; a < axes; a++) {
     if (!((turns[a] as number) > 0)) continue;
     const i = (slot * axes + a) * m + member;
-    vs[i] = arr === null ? ch.rest : (arr[a] ?? ch.rest);
+    const rest = ch.start[a] ?? ch.rest;
+    vs[i] = arr?.[a] ?? rest;
     ws[i] = (ws[i] as number) + w;
   }
 }

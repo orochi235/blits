@@ -44,7 +44,7 @@ export function keep<I, O>(
   // Kept in `probes` by the chain head; the pose store, a copy a lookup, only without one.
   if (head !== null && !this.projecting) {
     this.probes ??= new Probes(this.names, this.channels);
-    this.probes.note(head, pose as Record<string, unknown>, this);
+    this.probes.note(head, pose as Record<string, unknown>, this, ++this.sampleOrder);
     return;
   }
   if (!asked) return;
@@ -58,13 +58,18 @@ export function keep<I, O>(
     this.lastPoses.set(subject, {
       pose: kept,
       at: this.now,
+      order: ++this.sampleOrder,
       prev: undefined,
       prevAt: Number.NaN,
     });
-  else if (rec.at === this.now) rec.pose = kept;
-  else {
+  else if (rec.at === this.now) {
+    rec.pose = kept;
+    rec.order = ++this.sampleOrder;
+  } else {
     rec.prev = rec.pose;
     rec.prevAt = rec.at;
+    rec.prevOrder = rec.order ?? 0;
+    rec.order = ++this.sampleOrder;
     rec.pose = kept;
     rec.at = this.now;
   }
@@ -129,7 +134,8 @@ function pullBatch<I, O>(
     );
   const lanes = nested ? null : mix.lanes;
   const now = mix.now;
-  const whole = lanes !== null && !mix.wantsPose && !overlaps(columns, size);
+  const overlapping = overlaps(columns, size);
+  const whole = lanes !== null && !mix.wantsPose && !overlapping;
   // A nested pull must not replace the outer pull's partial pose, head cache or lane queue.
   const was = nested ? [] : mix.pulled;
   const heads = nested ? [] : mix.pulledHeads;
@@ -168,7 +174,7 @@ function pullBatch<I, O>(
   mix.readDepth++;
   try {
     try {
-      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects);
+      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects, trail);
     } finally {
       if (lanes !== null) {
         lanes.pulling = 0;
@@ -177,7 +183,7 @@ function pullBatch<I, O>(
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
-    if (!mix.wantsPose) trail?.record(now, was, columns, size);
+    if (!mix.wantsPose && !overlapping) trail?.record(now, was, columns, size, ++mix.sampleOrder);
   } finally {
     mix.endRead();
     trail?.end();
@@ -231,6 +237,7 @@ function readAll<I, O>(
   since: number,
   whole: boolean,
   readSubjects?: I[],
+  trail?: Trail<I> | null,
 ): void {
   const { was, heads, slots, scratch, size, nested } = batch;
   const lanes = nested ? null : mix.lanes;
@@ -262,6 +269,7 @@ function readAll<I, O>(
         for (let i = from; i < n; i++)
           stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
       }
+      trail?.readThrough(n);
       if (n === size) break;
     }
     const subject = list[n] as I;
@@ -318,6 +326,7 @@ function readAll<I, O>(
         if (mix.bounded.length > 0) lanePose ??= mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
+      trail?.readThrough(n + 1);
       continue;
     }
     const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
@@ -329,6 +338,7 @@ function readAll<I, O>(
     mix.keep(subject, pose as O, scratch, head);
     stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
+    trail?.readThrough(n + 1);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
 }

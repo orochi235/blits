@@ -99,6 +99,7 @@ export function copyVoices<I, O>(
 /** Gives a projection's copy what it reads of the live mix as it is, before its voices are copied. */
 export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.lastPoses = mix.lastPoses;
+  c.sampleOrder = mix.sampleOrder;
   c.wantsPose = mix.wantsPose;
   c.poseHost = mix.poseHost;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;

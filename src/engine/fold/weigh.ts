@@ -12,6 +12,18 @@ import { ownersWeight, ownWeight } from '../time/owner.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Voice } from '../voice/voice.js';
 
+const laneBases = new WeakMap<object, { frame: number; seeks: number; value: number }>();
+
+/** Keeps a successful lane signal read for the general fold that replaces its invalidated fill. */
+export function carryLaneBase(
+  held: Subject<unknown>,
+  frame: number,
+  seeks: number,
+  value: number,
+): void {
+  laneBases.set(held, { frame, seeks, value });
+}
+
 /**
  * Where `prime` reads its numbers in `Mixer.primed`: as arguments, each would be boxed wherever V8
  * does not inline the call, which turns on the order its compiles ran (bench/frame.mjs `glow`,
@@ -224,6 +236,13 @@ export function base<I, O>(
   this.sending.subject = subject;
   const signal = typeof voice.spec.weight === 'function' ? voice.spec.weight : null;
   if (signal === null) return 1;
+  if (slot < 0 && voice.keeping) {
+    const read = laneBases.get(held);
+    if (read !== undefined) {
+      laneBases.delete(held);
+      if (read.frame === this.frame && read.seeks === voice.seeks) return read.value;
+    }
+  }
   const was = held.replay && last(held.replay, now, true);
   const base = was
     ? was.value

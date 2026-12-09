@@ -2940,7 +2940,7 @@ it.each([true, false])(
         if (!keep || subject !== keeper) return 1;
         const state = setting.keep(memory, () => ({ count: 0 }));
         if (++state.count === 1 && throws) throw new Error('after keep');
-        return 1;
+        return state.count / 10;
       },
     });
     for (const t of [0, 16]) {
@@ -2952,7 +2952,7 @@ it.each([true, false])(
     keep = true;
     m.sync(32);
     if (throws) expect(() => m.probe(keeper)).toThrow('after keep');
-    else expect(m.probe(keeper).crawl).toBe(10);
+    else expect(m.probe(keeper).crawl).toBe(1);
     expect(voice?.keeping).toBe(true);
     expect(voice?.subjects.get(keeper)?.snaps?.[0]?.at).toBe(32);
   },
