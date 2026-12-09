@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.live.examples.light-board` (5 files
 `4654ccb7d3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (16.4%). The next defect should cost about $0.20. `skulkr scour report site.src.live.examples.light-board` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.15. `skulkr scour report site.src.live.examples.light-board` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,8 +16,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |       10 |  10 |       10 |  10 |   0 |          – |      – |        – | $0.34 |    $0.03 |     2.8 |
-|   2 | codex  |       10 |   4 |       14 |   8 |   6 |       16.7 |    2.7 |    16.0% | $0.32 |    $0.05 |     2.3 |
-|   3 | codex  |        7 |   1 |       15 |   7 |   4 |       19.1 |    4.1 |    16.5% | $0.31 |    $0.06 |     2.5 |
+|   2 | codex  |       10 |   3 |       14 |   8 |   6 |       16.7 |    2.7 |    16.0% | $0.32 |    $0.05 |     2.3 |
+|   3 | codex  |        7 |   0 |       15 |   7 |   4 |       19.1 |    4.1 |    16.5% | $0.31 |    $0.06 |     2.5 |
 
 ## Estimates
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       27 |       33.3 |    6.3 |    16.4% |       – |
 | all sources | Chao2     |         6 |       27 |        3.0 |    6.3 |    16.4% |       – |
 
 ## Defects
@@ -66,3 +65,4 @@ Each source's column counts the occasions that found the defect.
 | D29 | A look with no fixtures can hang automatic playback.                                        | site/src/live/examples/light-board-looks.ts:110 (read)                                                         |     2 |     1 | low      |
 | D30 | Asynchronous canvas setup failures bypass demo cleanup.                                     | site/src/live/examples/light-board.ts:192 (demo setup), site/src/live/examples/stack-order.ts:249 (demo setup) |     2 |     1 | medium   |
 | D31 | The sequence comment misstates the relationship between the last two bars.                  | site/src/live/examples/sequence.ts:48 (demo setup)                                                             |     2 |     1 | low      |
+| D32 | Rapid loop switches fade the dots toward transparent                                        | site/src/live/examples/crossfade.ts:78 (switch click handler)                                                  |     – |     0 | medium   |

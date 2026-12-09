@@ -375,6 +375,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D12"
    }
   },
   {
@@ -396,6 +400,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D13"
    }
   },
   {
@@ -416,6 +424,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D14"
    }
   },
   {
@@ -436,6 +448,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D15"
    }
   },
   {
@@ -588,6 +604,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D16"
    }
   },
   {
@@ -632,6 +652,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D17"
    }
   },
   {
@@ -717,6 +741,31 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rapid loop switches fade the dots toward transparent",
+   "where": "site/src/live/examples/crossfade.ts:78 (switch click handler)",
+   "severity": "medium",
+   "scenario": "Switch to pulse, then switch back before the 1.2 s handoff completes → the first wave keeps its existing fade, the still-rising pulse fades from its partial weight, and the replacement wave starts a full-length fade from zero. The role weights sum below one during the handoff, so the dot backgrounds lose opacity instead of staying fully colored through the crossfade.",
+   "size": "function",
+   "cause": "independent envelopes lose total role weight on interruption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
    }
   }
  ],
@@ -759,5 +808,15 @@
   ],
   "after": 3
  },
- "lines": 996
+ "lines": 996,
+ "reviewAt": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+ "fixMoves": [
+  {
+   "run": 150,
+   "after": 3,
+   "from": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+   "to": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+   "changed": true
+  }
+ ]
 }
