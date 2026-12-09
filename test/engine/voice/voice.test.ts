@@ -39,7 +39,7 @@ it('restores an unskipped span child when seeking back before a fit skipped it',
   });
   m.cue({ owner: span, patch: hold });
   const child = m.cue({ owner: span, patch: hold }) as VoiceHandle<string, Pose>;
-  const spanVoice = VoiceHandle.voiceOf(span as VoiceHandle<string, Pose>);
+  const spanVoice = VoiceHandle.voiceOf(span as unknown as VoiceHandle<string, Pose>);
   const childVoice = VoiceHandle.voiceOf(child);
   if (!spanVoice || !childVoice) throw new Error('missing span or child');
   m.sync(50);

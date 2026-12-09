@@ -27,7 +27,7 @@ import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { beginRise, fadeVoice } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
-import { type HandleHost, VoiceHandle } from '../voice/handle.js';
+import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { slotOf } from '../voice/records/chain.js';
 import { begin, patchKeeps, reorigin, voiceKeeps } from '../voice/records/held.js';
 import { unreach } from '../voice/records/unreached.js';
@@ -237,7 +237,9 @@ export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I)
 
 export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
   mix.handles ??= handleHost(mix);
-  return new VoiceHandle(voice, mix.handles);
+  return voice.holding === null
+    ? new VoiceHandle(voice, mix.handles)
+    : new OwnerVoiceHandle(voice, mix.handles);
 }
 
 function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {

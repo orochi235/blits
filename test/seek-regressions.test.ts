@@ -122,7 +122,7 @@ describe('owner leaps recorded by history', () => {
       m.sync(frame * 5);
       h.seek(frame);
     }
-    const owner = VoiceHandle.voiceOf(h as VoiceHandle<string, Pose>);
+    const owner = VoiceHandle.voiceOf(h as unknown as VoiceHandle<string, Pose>);
     const frames = (m as Mixer<string, Pose>).transport.frames;
     expect(m.now).toBe(0);
     expect(owner?.leaps?.length).toBeGreaterThan(0);

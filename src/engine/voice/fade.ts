@@ -44,6 +44,7 @@ export function fadeVoice<I, O>(
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);
+  if (!bySubject && voice.outSet) return;
   forkStaggers(mix);
   if (bySubject) {
     if (voice.state !== 'fading') fadeSubject(mix, voice, opts.subject as I, opts.over);

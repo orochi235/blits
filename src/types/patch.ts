@@ -244,6 +244,9 @@ export interface Patch<I, O, S = void, H = unknown> {
    * velocity (a handle's `read`, `replaces`, `mix.velocity`): times a remap's speed, and 0 while
    * the voice is frozen. Absent, the patch moves at no velocity anyone can read. Asked with a
    * setting of its own, like `at` at a read.
+   * A function patch can use `setting.elapsed` after a remap takes it outside the source pass.
+   * If its value uses only the clamped phase, return zero velocity while source time is outside
+   * that pass.
    */
   velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
   /**

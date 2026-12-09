@@ -49,8 +49,8 @@ export interface HistoryStore {
   /** Records leaving memory. One brought back by a seek may be paged again: keep one per key and {@link Paged.seq | `seq`}. */
   page(out: readonly Paged[]): void;
   /**
-   * Loads what a restore to mix time `t` needs, for every mix. That is, from each stream, per voice
-   * and subject, the latest record at or before `t`, every record at `t`, and every record after it.
+   * Loads what a restore to mix time `t` needs, for every mix. For each stream, voice, and subject,
+   * return every record at the latest timestamp at or before `t`, plus every record after `t`.
    * A numbered preparation with no retained time asks for `-Infinity`. Returning
    * everything is fine.
    */

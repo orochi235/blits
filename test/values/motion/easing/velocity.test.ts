@@ -368,3 +368,31 @@ it('skips excluded and uninitialized subjects in an explicit function read', () 
   m.probe(a);
   expect(h.read(a, 50)).toEqual({ value: 2, velocity: 1 });
 });
+
+it('can report a stationary phase while the remap source clock continues', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = patch<Part, Pose>(100, (phase) => ({ x: 100 * phase }), {
+    writes: ['x'],
+    velocity: (_phase, _subject, { elapsed }) => ({ x: elapsed > 100 ? 0 : 1000 }),
+  });
+  m.sync(0);
+  const h = m.cue({ patch: p, subjects: [a], remap: { window: [0, 200] } });
+  expect(h.read(a, 50)).toEqual({ value: 50, velocity: 1000 });
+  expect(h.read(a, 150)).toEqual({ value: 100, velocity: 0 });
+});
+
+it('leaves a current-frame motion read uninitialized until the first probe', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  let initializations = 0;
+  m.sync(0);
+  const h = m.cue({
+    patch: spring<Part, Pose>('x', { from: () => ++initializations, to: 2 }),
+  });
+  expect(h.read(a)).toBeUndefined();
+  expect(initializations).toBe(0);
+  expect(m.probe(a).x).toBe(1);
+  expect(h.read(a)?.value).toBe(1);
+  expect(initializations).toBe(1);
+});

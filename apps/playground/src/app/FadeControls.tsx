@@ -119,12 +119,9 @@ export function fadeOptions(
 ): FadeOptions<Subject> | null {
   const over = auto.has('fade.over') ? {} : { over: c.over };
   if (c.one) return subject === undefined ? null : { subject, ...over };
-  return {
-    ...over,
-    ...(c.when === 'rest' ? { at: 'rest' as const } : {}),
-    ...(c.when === 'at' ? { at: c.at } : {}),
-    ...(c.when === 'rest' && !auto.has('fade.deadline') ? { deadline: c.deadline } : {}),
-  };
+  if (c.when === 'rest')
+    return { ...over, at: 'rest', ...(auto.has('fade.deadline') ? {} : { deadline: c.deadline }) };
+  return c.when === 'at' ? { ...over, at: c.at } : over;
 }
 
 /** The options `handle.rise` takes: only `over`. */

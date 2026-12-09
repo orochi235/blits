@@ -4,7 +4,7 @@ import { kit, mul, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { slew } from '../src/engine/mix/signals/follow.js';
 import { transport } from '../src/engine/time/transport/transport.js';
-import type { Handle, Mix, MixOptions } from '../src/types.js';
+import type { Handle, Mix, MixOptions, OwnerHandle } from '../src/types.js';
 import { spring } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -38,7 +38,8 @@ const drift = () =>
     },
   });
 
-type Scene = (m: Mix<Part, Pose>, t: number, h: Record<string, Handle<Part>>) => void;
+type Handles = Record<string, Handle<Part>> & { o?: OwnerHandle<Part>; owner?: OwnerHandle<Part> };
+type Scene = (m: Mix<Part, Pose>, t: number, h: Handles) => void;
 const frames: number[] = [];
 for (let t = 0; t <= 800; t += 16) frames.push(t);
 const probes = (m: { probe(s: Part): Pose }) =>
@@ -47,7 +48,7 @@ const probes = (m: { probe(s: Part): Pose }) =>
 /** Plays a scene's calls after each frame's sync, keeping what each frame showed. */
 function play(scene: Scene) {
   const m = mix<Part, Pose>(K, kept());
-  const h: Record<string, Handle<Part>> = {};
+  const h: Handles = {};
   const poses = new Map<number, number[]>();
   const mixT = new Map<number, number>();
   for (const t of frames) {

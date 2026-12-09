@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
-import type { BookedHit, Handle, Mix, MixOptions } from '../../../../src/types.js';
+import type { BookedHit, Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -39,7 +39,8 @@ const every = (from: number, to: number, step: number) => {
   return out;
 };
 
-type Scene = (m: Mix<Part, Pose>, t: number, h: Record<string, Handle<Part>>) => void;
+type Handles = Record<string, Handle<Part>> & { o?: OwnerHandle<Part>; owner?: OwnerHandle<Part> };
+type Scene = (m: Mix<Part, Pose>, t: number, h: Handles) => void;
 
 /** Plays a scene frame by frame, the host making its calls at frame `t` only up to `until`. */
 function play(
@@ -50,7 +51,7 @@ function play(
   until = Number.POSITIVE_INFINITY,
 ) {
   const m = mix<Part, Pose>(K, opts);
-  const h: Record<string, Handle<Part>> = {};
+  const h: Handles = {};
   const poses = new Map<number, Pose[]>();
   for (const t of frames) {
     m.sync(t);
@@ -959,7 +960,7 @@ const kept100k = (): MixOptions => ({ history: { ms: 100_000, every: 50, tape },
 /** The mix time at each host frame of `scene`. */
 function mixTimes(scene: Scene, frames: number[]): Map<number, number> {
   const m = mix<Part, Pose>(K, kept100k());
-  const h: Record<string, Handle<Part>> = {};
+  const h: Handles = {};
   const out = new Map<number, number>();
   for (const t of frames) {
     m.sync(t);

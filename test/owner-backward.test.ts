@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import type { Handle, Mix } from '../src/types.js';
+import type { Handle, Mix, OwnerHandle } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 import { a, clock, K, type Part, type Pose, ramp, x } from './owner-fixtures.js';
 
@@ -140,7 +140,7 @@ describe('a fading child its owner runs back before its start', () => {
     expect(poses(true, times, act)).toEqual(poses(false, times, act));
 
   it('shows nothing on lanes once a span run back passes it, on a crowd row', () => {
-    let s: Handle<string>;
+    let s: OwnerHandle<string>;
     same([33, 83, 100, 133, 166, 200], (m, t) => {
       if (t === 0) s = m.span({ duration: 316 });
       if (t === 83) s.rate = 0;
@@ -151,7 +151,7 @@ describe('a fading child its owner runs back before its start', () => {
   });
 
   it('holds the frame it starts on, on lanes, once its owner is sought back before it and it fades', () => {
-    let o: Handle<string>;
+    let o: OwnerHandle<string>;
     let c: Handle<string>;
     same([100, 200, 216, 232, 248, 264, 300], (m, t) => {
       if (t === 0) o = m.owns({});
@@ -164,7 +164,7 @@ describe('a fading child its owner runs back before its start', () => {
   });
 
   it('shows nothing on lanes once its owner runs back past it, over every subject', () => {
-    let o: Handle<string>;
+    let o: OwnerHandle<string>;
     let c: Handle<string>;
     same([16, 50, 100, 116, 140, 180, 260], (m, t) => {
       if (t === 0) o = m.owns({});

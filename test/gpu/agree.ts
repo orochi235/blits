@@ -8,8 +8,8 @@ import {
   type Mix,
   mix,
   mixer,
+  type OwnerHandle,
   type Signal,
-  type Handle as VoiceHandle,
 } from '../../src/index.js';
 import { close, closeNear, nudge, readBack } from './harness.js';
 
@@ -141,7 +141,7 @@ export function make(
     ...(history ? { history: { ms: 1e5, tape: createHistory } } : {}),
   });
   m.sync(0);
-  const held: VoiceHandle<C>[] = [];
+  const held: OwnerHandle<C>[] = [];
   for (const { owner, span, ...rest } of owners) {
     const spec = { ...rest, ...(owner === undefined ? {} : { owner: held[owner] }) };
     held.push(span === undefined ? m.owns(spec) : m.span({ ...spec, ...span }));

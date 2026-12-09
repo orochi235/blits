@@ -2,7 +2,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
-import type { Handle, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
+import type { Handle, Mix, MixOptions, OwnerHandle, VoiceSpec } from '../../../src/types.js';
 import { memoryStore } from '../../store.js';
 import {
   type CueOp,
@@ -65,7 +65,7 @@ function specOf(e: Env, c: CueOp, m: Mix<Part, Pose>): VoiceSpec<Part, Pose> {
   }
   if (c.subjects) s.subjects = c.subjects.map((i) => SUBJ[i] as Part);
   if (c.role) s.role = c.role;
-  if (ownerH) s.owner = ownerH;
+  if (ownerH) s.owner = ownerH as OwnerHandle<Part>;
   if (e.mode.transport) s.score = 's';
   if (c.anchor) {
     const { how, of, by } = c.anchor;
@@ -118,7 +118,7 @@ export function apply(e: Env, op: Op): void {
         if (op.fade) spec.fade = op.fade;
         if (op.start !== undefined) spec.start = m.timestamp + op.start;
         const o = op.owner !== undefined ? e.hs.get(op.owner) : undefined;
-        if (o) spec.owner = o;
+        if (o) spec.owner = o as OwnerHandle<Part>;
         if (e.mode.transport) spec.score = 's';
         if (op.span) {
           if (op.remap !== undefined)
@@ -142,7 +142,7 @@ export function apply(e: Env, op: Op): void {
         const spec: VoiceSpec<Part, Pose> = { loop: op.loop } as VoiceSpec<Part, Pose>;
         if (op.fade) spec.fade = op.fade;
         const o = op.owner !== undefined ? e.hs.get(op.owner) : undefined;
-        if (o) spec.owner = o;
+        if (o) spec.owner = o as OwnerHandle<Part>;
         const hs = m.blend(members, (p: Part) => (p.id % 3) * 0.6, spec as never);
         for (const [q, h] of hs.entries()) e.hs.set(op.id + q, h);
         break;

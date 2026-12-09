@@ -5,7 +5,7 @@ import { level } from '../../../src/engine/mix/signals/signals.js';
 import { endOrigin, keptEnd } from '../../../src/engine/time/end-clock.js';
 import { clockAt, ranBackOn } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
-import type { Handle, MixOptions } from '../../../src/types.js';
+import type { Handle, MixOptions, OwnerHandle } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { a, b, clock, drift, K, type Part, type Pose, ramp, ten, x } from '../../owner-fixtures.js';
 
@@ -323,6 +323,7 @@ describe('mix.owns', () => {
     const m = mix<Part, Pose>(K);
     expect(() => m.owns({ loop: true } as never)).toThrow(/loop/);
     const voice = m.cue({ patch: ten });
+    // @ts-expect-error ordinary handles are also refused at runtime
     expect(() => m.cue({ patch: ten, owner: voice })).toThrow(/owner/);
     const other = mix<Part, Pose>(K).owns({});
     expect(() => m.cue({ patch: ten, owner: other })).toThrow(/owner/);
@@ -359,7 +360,7 @@ describe('mix.owns', () => {
     const frames = [0, 50, 100, 150, 200, 250, 300, 350, 400];
     const m = mix<Part, Pose>(K, { history: { ms: 1000 } });
     const live = new Map<number, Pose>();
-    let o: Handle<Part> | undefined;
+    let o: OwnerHandle<Part> | undefined;
     for (const t of frames) {
       m.sync(t);
       if (t === 0) {
