@@ -1,5 +1,5 @@
 import type { Motions } from '../../values/motion/motions.js';
-import { releasing } from '../history/history.js';
+import { noteControls, releasing } from '../history/history.js';
 import { Masked } from '../history/seek/store.js';
 import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -100,7 +100,9 @@ export function dropIn<I, O>(
   leaveVoice(this, voice, subject, held);
   if (held === undefined) voice.subjects.delete(subject);
   else {
+    const out = voice.out;
     unrecord(voice, subject, held);
+    if (voice.out !== out) noteControls(this, voice);
     unkey(this, voice, subject);
   }
   unmeet(this, voice, subject);

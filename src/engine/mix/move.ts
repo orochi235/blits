@@ -318,11 +318,11 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     mix.lanes?.refill();
   }
   if (voice.state === 'fading' && voice.out) {
-    const { at, over, rest, deadline } = voice.out;
+    const { at, over, rest, deadline, restEmptied } = voice.out;
     const spent = now - at;
     if (rest) {
       const out = deadline !== undefined && spent >= deadline;
-      const settled = voice.seen > 0 && voice.restedCount >= voice.seen;
+      const settled = (voice.seen > 0 || restEmptied) && voice.restedCount >= voice.seen;
       if (out) retire(mix, voice, at + (deadline as number));
       else if (settled) retire(mix, voice);
     } else if (spent >= over) {

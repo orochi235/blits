@@ -159,6 +159,8 @@ export interface Ramp {
   at: number;
   over: number;
   rest: boolean;
+  /** A drop or part removed the last subject this fade at rest was waiting for. */
+  restEmptied?: boolean;
   /** The arc part this fade first interrupted, before later clock changes. */
   arcPart?: 0 | 1 | 2;
   /** Begun while the mix slept: `at` becomes the next sync's time. */

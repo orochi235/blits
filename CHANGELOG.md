@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fade at rest finishes when its last subject is dropped.
+
 - A forward seek on a reversing span settles children reached at their exact ends and preserves the span’s reverse rate in history.
 
 - History projections keep a subject’s refreshed host fields separate from other subjects’ reads.
