@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { Row } from '../../../src/engine/lanes/lane.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { angle } from '../../../src/values/geometry/rotation.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -456,4 +457,39 @@ it('refuses a crowd row whose weight fades its own subject, and keeps the crowd'
   expect(() => read(10)).toThrow('blits: cannot fade inside a patch, easing or signal');
   armed = false;
   expect(read(20)).toEqual([10, 10, 10]);
+});
+
+it('uses the vector member interpolator in busy named keys crowds', () => {
+  type VectorPose = { p: [number, number] };
+  const axis = sum();
+  const p = vec(2, axis);
+  axis.lerp = (a, b, u) => a + (b - a) * u * u;
+  const m = mix<Part, VectorPose>(kit({ p }), { lanes: true }) as Mixer<Part, VectorPose>;
+  const parts = Array.from({ length: 10 }, (_, id) => ({ id }));
+  const delta = keys<Part, VectorPose>(100, [
+    { at: 0, delta: { p: [0, 0] } },
+    { at: 1, delta: { p: [8, 8] } },
+  ]);
+  for (const subject of parts) m.cue({ subjects: [subject], patch: delta });
+  const out = new Float64Array(20);
+  for (const t of [0, 10, 50]) {
+    m.sync(t);
+    m.pull(parts, { p: out });
+  }
+  expect(m.lanes?.crowds.some((crowd) => !crowd.idle)).toBe(true);
+  expect([...out]).toEqual(new Array(20).fill(2));
+});
+
+it('folds a mixed angle and multiplier vector at its keys weight', () => {
+  type VectorPose = { p: number[] };
+  const m = mix<Part, VectorPose>(kit({ p: vec([angle(), mul()]) }), { lanes: true });
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+  m.cue({
+    patch: keys(100, [{ at: 0, delta: { p: [40, 2] } }]),
+    weight: 0.5,
+  });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    for (const subject of parts) expect(m.probe(subject).p).toEqual([20, 1.5]);
+  }
 });
