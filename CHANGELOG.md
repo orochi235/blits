@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projected subject fades stop contributing after the ramp ends, including jump-start easing.
+
 - Subject fades outside a voice’s fixed subject list leave other voices and their motion untouched.
 
 - Dropping or fading a subject releases the patch state left by its last probe.

@@ -191,3 +191,16 @@ it('keeps the shared spring run when another voice fades an unrelated subject', 
   expect(s.read(a, 60)).toEqual(before);
   m.close();
 });
+
+it('projects zero weight after a jump-start subject fade ends', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 2000, tape }, lanes: false });
+  const a = part();
+  const h = m.cue({ patch: one(), loop: true, fade: { ease: { steps: 2, jump: 'start' } } });
+  m.sync(0);
+  m.probe(a);
+  m.sync(20);
+  h.fade({ subject: a, over: 100 });
+  m.sync(80);
+  expect(m.project(140).probe(a).x).toBe(0);
+  m.close();
+});

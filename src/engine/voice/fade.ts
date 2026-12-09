@@ -102,6 +102,7 @@ export function parting<I, O>(
 ): number {
   const r = voice.parts?.get(subject);
   if (r === undefined) return 1;
+  if (now - r.at >= r.over) return 0;
   const reduced = this.reducedNow;
   const w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
   const fadeIn = voice.fade.in ?? 0;
