@@ -95,6 +95,17 @@
    "at": "2026-12-08T23:49:25.159Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4224948,
+   "minutes": 2.729566666666667,
+   "at": "2026-12-09T20:08:21.575Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -122,6 +133,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D21"
    }
   },
   {
@@ -148,6 +163,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D22"
    }
   },
   {
@@ -223,13 +242,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    9
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     9
     ]
    }
   },
@@ -280,14 +301,16 @@
     1,
     2,
     3,
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     5
+     5,
+     9
     ]
    }
   },
@@ -336,7 +359,8 @@
     5,
     6,
     7,
-    8
+    8,
+    9
    ],
    "sources": {
     "codex": [
@@ -347,8 +371,13 @@
      5,
      6,
      7,
-     8
+     8,
+     9
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D23"
    }
   },
   {
@@ -453,6 +482,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D24"
    }
   },
   {
@@ -553,7 +586,8 @@
     5,
     6,
     7,
-    8
+    8,
+    9
    ],
    "sources": {
     "codex": [
@@ -561,7 +595,8 @@
      5,
      6,
      7,
-     8
+     8,
+     9
     ]
    },
    "fix": [
@@ -588,6 +623,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D25"
    }
   },
   {
@@ -644,6 +683,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D26"
    }
   },
   {
@@ -674,7 +717,11 @@
    },
    "fix": [
     "src/gpu/side.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D27"
+   }
   },
   {
    "id": "D24",
@@ -934,11 +981,106 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Retired shaders keep increasing the subject buffer's required width",
+   "where": "src/gpu/bounds.ts:21 (overBinding)",
+   "severity": "medium",
+   "scenario": "Run a shader that reads many fields with a short subject list, retire it, then register enough subjects that current numeric patches fit but the retired shader's fields do not. The binding check uses every runner ever seen and rejects the entire GPU fold, even though none of the active runners reads those fields.",
+   "fix": [
+    "src/gpu/kernels.ts",
+    "src/gpu/side.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "historical runners determine the active subject layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "After a failed prefetch, the first later read returns null even though the current fold could be copied",
+   "where": "src/gpu/readback.ts:365 (Readback.copy)",
+   "severity": "medium",
+   "scenario": "Read a GPU channel, sync again, refresh with channel(), and let the automatically scheduled previous-frame map reject before calling read() again while the channel still folds. The prefetch has no takers, so it stays held with done=false. The new read accepts that failed shot and returns null; it could copy the current fold instead. A second read can recover because the first one finally evicts the failed shot.",
+   "size": "line",
+   "cause": "failed prefetch eviction depends on active readers",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Closing the GPU side while subject fields are being collected leaves newly created GPU resources behind",
+   "where": "src/gpu/side.ts:424 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "A registered fieldsOf callback detects that its host has shut down, calls side.close(), and returns its field record. close() releases the resources and sets off, but the interrupted dispatch resumes, allocates buffers, and submits a fold. A later close() is a no-op, so those buffers escape explicit teardown.",
+   "fix": [
+    "src/gpu/buffers.ts"
+   ],
+   "size": "design",
+   "cause": "side teardown is unguarded during an in-progress fold",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Once one output of a runner has been twin-checked, later checks of that runner's other outputs are skipped",
+   "where": "src/gpu/twins.ts:173 (Twins.after)",
+   "severity": "low",
+   "scenario": "Cue a shader patch writing x and y, with matching JS and WGSL for x and a discrepancy for y. While a JS-only voice also writes y, the GPU can fold x and the twin comparison sees only x. Once the JS-only voice leaves and y can fold, the same shader runner is already checked and the discrepancy on y goes unreported.",
+   "size": "design",
+   "cause": "check completion is keyed by runner without recording compared outputs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D33"
    }
   }
  ],
  "lines": 984,
- "reviewAt": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+ "reviewAt": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
  "fixMoves": [
   {
    "run": 35,
@@ -952,6 +1094,13 @@
    "after": 3,
    "from": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
    "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  },
+  {
+   "run": 230,
+   "after": 8,
+   "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "to": "3d0cd87936ad730a8d4adae018dd5f0ec58e612a",
    "changed": true
   }
  ],
@@ -973,6 +1122,33 @@
    "from": "8e477397f6551ba6324b6fc5af8dd14fa76eeaf1",
    "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
    "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "3d0cd87936ad730a8d4adae018dd5f0ec58e612a",
+   "to": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
+   "to": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "cb7ce365ef2c8af37d88455ad5cc18ec93bbc44b",
+   "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "changed": true
   }
  ]
 }

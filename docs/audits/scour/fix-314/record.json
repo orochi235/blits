@@ -1,0 +1,79 @@
+{
+ "run": 314,
+ "area": "core.gpu.side",
+ "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:26:24.406Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78b630050d8fadf2057d8da07aea884da039284e",
+   "defects": [
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "src/gpu/buffers.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 6c60a9acbc (guided)",
+     "sha": "6c60a9acbc"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 6c60a9acbc (guided)",
+     "sha": "6c60a9acbc"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour313-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 27,
+     "total": 27
+    },
+    "tip": "6c60a9acbcabfb91f863ef194aed53a31d554dc6"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 4.9184,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 313,
+   "area": "core.gpu.answers"
+  },
+  {
+   "run": 314,
+   "area": "core.gpu.side"
+  },
+  {
+   "run": 315,
+   "area": "core.gpu.runner"
+  }
+ ]
+}
