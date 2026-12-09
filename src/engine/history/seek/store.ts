@@ -75,18 +75,27 @@ export class Store<K, V> {
  */
 export class Masked<K, V> extends Store<K, V> {
   private readonly hidden = new Store<K, true>();
+  private cleared = false;
 
   constructor(private readonly under: Store<K, V>) {
     super();
   }
 
   override get(key: K): V | undefined {
-    return super.get(key) ?? (this.hidden.get(key) ? undefined : this.under.get(key));
+    return (
+      super.get(key) ?? (this.cleared || this.hidden.get(key) ? undefined : this.under.get(key))
+    );
   }
 
   override delete(key: K): void {
     super.delete(key);
-    this.hidden.set(key, true);
+    if (!this.cleared) this.hidden.set(key, true);
+  }
+
+  override clear(): void {
+    super.clear();
+    this.hidden.clear();
+    this.cleared = true;
   }
 }
 
@@ -193,6 +202,10 @@ export class Along<K, V> extends Store<K, V> {
       e.at = at;
       e.gone = true;
     }
+  }
+
+  override clear(): never {
+    throw new Error('blits: cannot clear one view of a shared store');
   }
 
   private own(): Store<K, V> {

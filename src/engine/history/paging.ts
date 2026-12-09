@@ -45,10 +45,10 @@ export class HistoryMiss extends Error {
 /** A transport's history store: what left memory, and what `prepare` loaded back. */
 export class Pager {
   /**
-   * What the last `prepare` loaded at mix time `now`, and every record paged since, until a seek or
+   * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
    * read takes it, or memory's length of mix time passes.
    */
-  loaded: { t: number; now: number; records: Paged[] } | null = null;
+  loaded: { t: number; now: number; u: number; records: Paged[] } | null = null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -64,7 +64,7 @@ export class Pager {
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
-  markGap: { from: number; to: number; time: number } | null = null;
+  markGap: { from: number; to: number; time: number; seq: number } | null = null;
 
   constructor(readonly store: HistoryStore) {}
 }
@@ -83,6 +83,7 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   reach: number,
   order?: number,
   collect?: (r: Paged) => void,
+  objectSubject = mix.keys?.weak(subject) === true,
 ): void {
   const pager = mix.transport.pager;
   if (pager === null || out.length === 0) return;
@@ -94,7 +95,6 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     while (end < out.length && (out[end] as E).seq === seq) end++;
     const e = out[end - 1] as E;
     const payload = pageValue(stream, out, from, end, data);
-    const objectSubject = mix.keys?.weak(subject) === true;
     const r: Paged = {
       mix: name,
       stream,
@@ -142,8 +142,8 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   pager.store.page(records);
   const loaded = pager.loaded;
   if (loaded !== null) {
-    // Left unread for longer than memory reaches, it is let go: the store still has it all.
-    if (transport.now - loaded.now > (transport.history?.ms ?? 0)) pager.loaded = null;
+    // While mix time is held the host clock still ages out the prepared copy.
+    if (loadedExpired(transport, loaded)) pager.loaded = null;
     else for (const r of records) loaded.records.push(r);
   }
   for (const r of records) {
@@ -154,6 +154,11 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   const last = records[records.length - 1] as Paged;
   pager.last = { mix: last.mix, stream: last.stream };
   if (reach > transport.floor) transport.floor = reach;
+}
+
+function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']>): boolean {
+  const ms = transport.history?.ms ?? 0;
+  return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
 /**
@@ -182,6 +187,12 @@ export function pageTransport(transport: Transport): void {
   const marked: Announced[] = [];
   let gap = pager.markGap;
   if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
+    let late = 0;
+    for (const m of transport.members) {
+      if (m.bookers === null) continue;
+      for (const booker of m.bookers) if (booker.late > late) late = booker.late;
+    }
+    const bookFrom = transport.u - late;
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
     kept = [];
@@ -191,7 +202,7 @@ export function pageTransport(transport: Transport): void {
         kept.push(a);
         continue;
       }
-      // Freeze only the archived copy. Tape replay reads the timestamp through its own clock.
+      // Kept endpoints also have a fixed time. Their live copy can be unfrozen by a seek.
       const paged = isPaged(a);
       const saved = paged ? a : { ...a, t };
       if (!paged)
@@ -201,19 +212,20 @@ export function pageTransport(transport: Transport): void {
           subject: a.order,
           at: t,
           seq: a.seq,
-          data: saved,
+          data: { ...saved, tags: [...saved.tags] },
         });
-      if (ends.has(a)) {
+      if (ends.has(a) || a.at >= bookFrom) {
         marked.push(saved);
         kept.push(saved);
       } else {
         gap =
           gap === null
-            ? { from: a.at, to: a.at, time: t }
+            ? { from: a.at, to: a.at, time: t, seq: a.seq }
             : {
                 from: Math.min(gap.from, a.at),
                 to: Math.max(gap.to, a.at),
                 time: Math.min(gap.time, t),
+                seq: Math.min(gap.seq, a.seq),
               };
       }
     }
@@ -266,10 +278,12 @@ export async function prepare(
   try {
     const records = await pager.store.load(t);
     if (pending.canceled) throw new HistoryMiss('', 'history', t, seq);
-    if (pager.loaded !== null && pager.loaded.t <= t) return;
+    if (pager.loaded !== null && pager.loaded.t <= t && !loadedExpired(transport, pager.loaded))
+      return;
     pager.loaded = {
       t,
       now: transport.now,
+      u: transport.u,
       records: merged(
         records.filter((r) => r.seq <= pending.through),
         pending.records,

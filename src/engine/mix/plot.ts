@@ -64,10 +64,11 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       const target = stage.mix(this);
       if (target === undefined) return;
       const to = placesOf(target);
+      if (to.at.has(subject)) return;
       if (target.projecting) target.places = to.withPlace(subject, i);
       else {
-        to.replayPlace(subject, i);
-        to.notePlace(subject, i, { seq: target.seq, t: target.now, early: beforeRead(target) });
+        const index = to.replayPlace(subject, i);
+        to.notePlace(subject, index, { seq: target.seq, t: target.now, early: beforeRead(target) });
       }
       target.lanes?.refill();
       target.stir();

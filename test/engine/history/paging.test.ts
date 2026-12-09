@@ -613,3 +613,24 @@ it('reports the same rate on a done voice after paging its handle out', () => {
   expect(VoiceHandle.voiceOf(h as VoiceHandle<string, P>)).toBeNull();
   expect(h.rate).toBe(2);
 });
+
+it('keeps each mix’s endpoint for a locally inherited score after archiving', () => {
+  const t = transport({ history: { ms: 100, tape, store: memoryStore() } });
+  const first = mix<string, P>(K, { name: 'first', transport: t });
+  const middle = mix<string, P>(K, { name: 'middle', transport: t });
+  const last = mix<string, P>(K, { name: 'last', transport: t });
+  t.sync(0);
+  for (const [i, m] of [first, middle, last].entries()) {
+    t.sync(10 + i * 10);
+    m.announce('beat', { score: 'song' });
+  }
+  t.sync(180);
+  t.sync(250);
+  const h = middle.cue({
+    patch: ramp(1000),
+    score: 'song',
+    anchor: { start: { with: 'beat' } },
+  });
+  t.sync(260);
+  expect(h.elapsed).toBe(240);
+});

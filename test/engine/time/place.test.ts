@@ -1,5 +1,6 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, mix, mul, patch } from '../../../src/index.js';
 import type { Finder } from '../../../src/types.js';
@@ -21,25 +22,58 @@ describe('place', () => {
     expect(m.place('b')).toBe(4);
   });
 
-  it("frees a collected subject's index for the next subject", async () => {
-    setFlagsFromString('--expose_gc');
-    const gc = runInNewContext('gc') as () => void;
-    const m = mix<Dot, Pose>(K);
-    const kept = { id: 0 };
-    m.place(kept);
-    const ref = (() => {
-      const gone = { id: 1 };
-      expect(m.place(gone)).toBe(1);
-      return new WeakRef(gone);
-    })();
-    // A finalizer runs some time after its WeakRef clears.
-    const freed = () => (m as unknown as { places: { free: number[] } }).places.free.length > 0;
-    for (let i = 0; i < 50 && !freed(); i++) {
-      await new Promise((r) => setTimeout(r, 0));
-      gc();
-    }
-    expect(ref.deref()).toBeUndefined();
-    expect(m.place({ id: 2 })).toBe(1);
+  it.each([undefined, { ms: 1000 }])(
+    "frees a collected subject's index under history %s",
+    async (history) => {
+      setFlagsFromString('--expose_gc');
+      const gc = runInNewContext('gc') as () => void;
+      const m = mix<Dot, Pose>(K, { history });
+      m.sync(0);
+      const kept = { id: 0 };
+      m.place(kept);
+      const ref = (() => {
+        const gone = { id: 1 };
+        expect(m.place(gone)).toBe(1);
+        return new WeakRef(gone);
+      })();
+      // A finalizer runs some time after its WeakRef clears.
+      const freed = () => (m as unknown as { places: { free: number[] } }).places.free.length > 0;
+      for (let i = 0; i < 50 && !freed(); i++) {
+        await new Promise((r) => setTimeout(r, 0));
+        gc();
+      }
+      expect(ref.deref()).toBeUndefined();
+      expect(m.place({ id: 2 })).toBe(1);
+    },
+  );
+
+  it('replays a placement beside a replacement plot', () => {
+    const m = mix<string, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    m.sync(10);
+    expect(m.place('a')).toBe(0);
+    m.plot(['b'], new Float64Array(8));
+    m.sync(20);
+    m.seek(0);
+    m.seek(20);
+    expect(m.place('b')).toBe(0);
+    expect(m.place('a')).toBe(1);
+  });
+
+  it('reclaims a placement recorded inside a grouped call', () => {
+    const m = mix<string, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    m.sync(10);
+    let index = -1;
+    m.call('place a subject', () => {
+      index = m.place('a');
+    });
+    expect(index).toBe(0);
+    m.sync(20);
+    m.seek(0);
+    index = -1;
+    m.seek(20);
+    expect(index).toBe(0);
   });
 
   it('numbers after plot from the end of its list, and a reused index reads what xy holds there', () => {

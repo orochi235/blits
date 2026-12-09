@@ -147,6 +147,7 @@ export function cut(transport: Transport, seq: number): void {
     load.records = load.records.filter((r) => r.seq <= seq);
     load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
   }
+  if (pager.markGap !== null && seq < pager.markGap.seq) pager.markGap = null;
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
