@@ -182,6 +182,33 @@ describe('gpu stand-in kernel', () => {
     ]);
   });
 
+  it('continues folding on a stand-in after the new shader rejects', async () => {
+    const { d, m, side } = await compiled();
+    const rejected = new Error('invalid shader');
+    d.device.createComputePipelineAsync = async () => {
+      throw rejected;
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      m.cue({
+        patch: shaderPatch<C, P>(1000, {
+          wgsl: 'out.y = broken;',
+          at: () => ({ y: 2 }),
+          writes: ['y'],
+        }),
+        subjects: cells,
+      });
+      m.sync(20);
+      expect(side.channel('y')).not.toBeNull();
+      await expect(side.ready).rejects.toBe(rejected);
+      expect(side.channel('y')).not.toBeNull();
+      expect(side.reasons()).toEqual([]);
+    } finally {
+      error.mockRestore();
+      m.close();
+    }
+  });
+
   it('explains channels left on the CPU after a rejected compilation', async () => {
     const { device } = fakeDevice();
     const rejected = new Error('invalid shader');

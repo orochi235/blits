@@ -35,7 +35,10 @@ export class Buffers {
     if (have !== undefined && have.size >= bytes) return have;
     const limit = storageLimit(this.device);
     const needed = Math.max(16, Math.ceil(bytes / 4) * 4);
-    if (needed > limit) throw new RangeError(`blits: the ${name} buffer needs ${needed} bytes, over the GPU limit of ${limit}`);
+    if (needed > limit)
+      throw new RangeError(
+        `blits: the ${name} buffer needs ${needed} bytes, over the GPU limit of ${limit}`,
+      );
     const size = Math.min(2 ** Math.ceil(Math.log2(needed)), limit);
     const made = this.device.createBuffer({ size, usage, label: `blits gpu ${name}` });
     have?.destroy();

@@ -51,15 +51,35 @@ it('ignores a compile that completes after the kernel cache is cleared', async (
   expect(changed).not.toHaveBeenCalled();
 });
 
+it('does not recompile a pending kernel after more than eight distinct shapes', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
+  const kernels = new Kernels(d.device, () => {});
+  const voices = [voiceWith()];
+  choose(kernels, voices, 1);
+  const first = kernels.ready;
+  for (let n = 2; n <= 9; n++) choose(kernels, voices, n);
+  choose(kernels, voices, 1);
+  expect(kernels.ready).toBe(first);
+  expect(builds).toHaveBeenCalledTimes(9);
+  d.compiled();
+  await first;
+});
+
 it('retains only recently used subject counts and runner generations', async () => {
   const d = fakeDevice();
   const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
   const kernels = new Kernels(d.device, () => {});
   const first = [voiceWith()];
   choose(kernels, first, 1);
-  for (let n = 2; n <= 8; n++) choose(kernels, first, n);
+  await kernels.ready;
+  for (let n = 2; n <= 8; n++) {
+    choose(kernels, first, n);
+    await kernels.ready;
+  }
   choose(kernels, first, 1);
   choose(kernels, [voiceWith()], 1);
+  await kernels.ready;
   choose(kernels, first, 1);
   expect(builds).toHaveBeenCalledTimes(9);
   choose(kernels, first, 2);
