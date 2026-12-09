@@ -201,3 +201,19 @@ it('converts a time the mix reached before it reversed and dropped', () => {
   expect(a.when(80)).toBe(80);
   expect(a.when(150)).toBe(Infinity);
 });
+
+it('projects the current drop frame by timestamp and sequence', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  a.cue({ patch: keys(300, [{ at: 0, delta: { x: 10 } }]) });
+  t.sync(100);
+  const now = t.now;
+  const seq = t.seq;
+  t.drop(a);
+  const subject = { id: 'a' };
+  expect(t.project({ frame: seq }).of(a).probe(subject).x).toBe(10);
+  expect(t.project(now).of(a).probe(subject).x).toBe(10);
+  expect(() => t.project(now + 1).of(a)).toThrow(/not on this transport/);
+});

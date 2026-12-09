@@ -51,6 +51,14 @@ export function projectAll(
         `blits: project was given ${at}; it takes a mix time as a finite number`,
       );
     t = at;
+    // The current frame can still be read as it stood before a mix was dropped from it.
+    if (
+      stopped === undefined &&
+      kept &&
+      t === transport.now &&
+      transport.dropped.some((d) => d.at === t && d.seq === transport.seq)
+    )
+      numbered = coverFrame(transport, transport.seq);
   } else {
     if (!kept) throw new Error('blits: reading a frame back needs a mix made with history');
     numbered = coverFrame(transport, at.frame);

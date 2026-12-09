@@ -9,6 +9,9 @@ export interface PointerLike {
   clientX: number;
   clientY: number;
   timeStamp: number;
+  button?: number;
+  target?: object | null;
+  currentTarget?: object | null;
 }
 
 /** Anything pointer events come from: an element, or a stand-in for one. */
@@ -80,7 +83,11 @@ export function fling<I, O, V extends readonly number[]>(
   target: PointerTarget,
   motion: FlingMotion<I, O, V>,
   subject: I,
-  opts: FlingOptions<V> & { axis: 'xy' },
+  opts: FlingOptions<NoInfer<V>> & { axis: 'xy' } & (number extends V['length']
+      ? unknown
+      : [V['length']] extends [2]
+        ? unknown
+        : never),
 ): () => void;
 export function fling<I, O, V extends Value>(
   target: PointerTarget,
@@ -94,6 +101,8 @@ export function fling<I, O, V extends Value>(
   if (!Number.isFinite(scale)) throw new RangeError('blits: a fling takes a finite scale');
   if (!(give >= 0 && give < Number.POSITIVE_INFINITY))
     throw new RangeError('blits: a fling takes a finite give of 0 or more');
+  if (opts.home !== undefined && typeof motion.to !== 'function')
+    throw new RangeError('blits: a fling with home needs a motion that takes a target');
   const width = axis === 'xy' ? 2 : 1;
   const path = track<number[]>(opts);
   let drag: Drag | undefined;
@@ -126,9 +135,14 @@ export function fling<I, O, V extends Value>(
     motion.push(subject, zero);
   };
   const down = (e: PointerLike) => {
+    if (e.button !== undefined && e.button !== 0) return;
     if (drag !== undefined) {
       // A nested target may have lost pending capture before the browser could report it.
-      if (target.setPointerCapture !== undefined && target.hasPointerCapture?.(drag.id) !== false)
+      if (
+        target.setPointerCapture === undefined
+          ? e.pointerId !== drag.id
+          : target.hasPointerCapture?.(drag.id) !== false
+      )
         return;
       rest();
     }
@@ -163,12 +177,29 @@ export function fling<I, O, V extends Value>(
       release(e.pointerId);
       throw error;
     }
-    drag = { id: e.pointerId, from, far, p0, pointed: p0 };
+    drag = { id: e.pointerId, from, far, p0, pointed: p0, held: here, edges };
   };
   /** Places the held subject and samples it where the followed axes moved. */
   const follow = (e: PointerLike, current: Drag) => {
     const p = at(e);
     const edges = bounds();
+    const moved = p.some((pk, k) => pk !== current.pointed[k]);
+    const before = current.edges;
+    current.edges = edges;
+    if (before !== undefined && edges === undefined) {
+      // Without the old edges, the inverse-resistance offset is no longer a drag origin.
+      current.from = current.held;
+      current.far.fill(0);
+      current.p0 = p;
+      current.pointed = p;
+      if (moved) path.add(e.timeStamp, current.held);
+      return;
+    }
+    const unchanged =
+      before === undefined || edges === undefined
+        ? before === edges
+        : edges.every((edge, i) => edge.every((x, k) => x === before[i]?.[k]));
+    if (!moved && unchanged) return;
     const x = current.from.map((from, k) => {
       const travel = ((p[k] as number) - (current.p0[k] as number)) * scale;
       const aim = from + travel;
@@ -177,10 +208,12 @@ export function fling<I, O, V extends Value>(
       const hi = edges[1][k] as number;
       if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
       if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
+      current.far[k] = 0;
       return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
     });
     hold(x);
-    if (p.some((pk, k) => pk !== current.pointed[k])) {
+    current.held = x;
+    if (moved) {
       path.add(e.timeStamp, x);
       current.pointed = p;
     }
@@ -210,7 +243,12 @@ export function fling<I, O, V extends Value>(
     ['pointerup', up],
     ['pointercancel', cancel],
     // Another element can take the capture with no cancel, and the release then lands elsewhere.
-    ['lostpointercapture', cancel],
+    [
+      'lostpointercapture',
+      (e) => {
+        if (e.target === undefined || e.target === (e.currentTarget ?? target)) cancel(e);
+      },
+    ],
   ];
   for (const [type, fn] of on) target.addEventListener(type, fn);
   return () => {
@@ -225,4 +263,6 @@ interface Drag {
   far: number[];
   p0: number[];
   pointed: number[];
+  held: number[];
+  edges: readonly [number[], number[]] | undefined;
 }

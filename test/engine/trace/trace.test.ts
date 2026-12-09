@@ -4,7 +4,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { kit, sum, wave } from '../../../src/index.js';
 import { motionOf, tween } from '../../../src/values/motion/motion.js';
-import { keys } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
 
 const ramp = keys<Part, Pose>(400, [
@@ -805,4 +805,27 @@ it('does not claim an exact line across a sleeping retarget’s unknown release'
   p.to('a', 10);
   p.to('a', 20, 950);
   expect(m.trace(1000, 1200).of('a', 'x').exact).toBe(false);
+});
+
+it('reads the same input revision for cached and fresh subjects after touch', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const table = new Map([
+    ['a', 1],
+    ['b', 2],
+  ]);
+  m.cue({
+    patch: patch<Part, Pose>(Infinity, (_phase, subject) => ({ x: table.get(subject.id) ?? 0 }), {
+      writes: ['x'],
+    }),
+  });
+  m.sync(0);
+  const trace = m.trace(0, 5);
+  expect(trace.of(a, 'x').value).toEqual([1, 1]);
+  table.set('a', 3);
+  table.set('b', 4);
+  m.touch();
+  expect(trace.of(b, 'x').value).toEqual([4, 4]);
+  expect(trace.of(a, 'x').value).toEqual([3, 3]);
 });

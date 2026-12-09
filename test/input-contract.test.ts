@@ -266,3 +266,20 @@ describe('a number out of range is refused where it is given', () => {
     expect((e as Error).message).toBe(`blits: ${message}`);
   });
 });
+
+it('requires kit channels to be own properties without calling inherited getters', () => {
+  class Inherited {
+    get x(): ReturnType<typeof sum> {
+      throw new Error('getter called');
+    }
+  }
+  expect(() => kit<{ x: number }>(new Inherited())).toThrow(/channel "x" must be an own property/);
+  expect(() => mix(new Inherited())).toThrow(/channel "x" must be an own property/);
+  class Own {
+    x = sum();
+    helper() {
+      return this.x;
+    }
+  }
+  expect(kit<{ x: number }>(new Own()).x).toBeDefined();
+});

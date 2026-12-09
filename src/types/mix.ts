@@ -1,5 +1,5 @@
 import type { ArcHandle, ArcSpec } from './arc.js';
-import type { Kit } from './channel.js';
+import type { Channel, Kit } from './channel.js';
 import type { HistoryOptions, Tape } from './history.js';
 import type { Value } from './motion.js';
 import type { Outline } from './outline.js';
@@ -292,7 +292,9 @@ export interface Mix<I, O, H = unknown> {
    */
   probe(subject: I, out?: O): O;
   /**
-   * A new pose initialized with a copy of every channel's rest, in kit order. Use it as `probe`'s
+   * A new pose initialized with each channel's rest, in kit order. The mix copies arrays, typed
+   * arrays and plain objects. It uses other rest objects as-is unless the channel defines
+   * {@link Channel.copy | `copy`}, which channels that mutate such values in place need. Use it as `probe`'s
    * `out` every frame. An `out` made as `{}` or
    * a literal shares V8's shapes with the host's other small objects, which can leave each number
    * written into it boxed; this one has a shape of its own, so the mix writes numbers into it
@@ -354,6 +356,7 @@ export interface Mix<I, O, H = unknown> {
    * folds by `sum`, or by `mul` from one such voice, and has no `bounds`. A stretch can fit up to
    * eight overlapping bends. The
    * window lies at or after the mix's own time, and the tape holds no calls ahead.
+   * A trace is valid until the mix is next synced, cued, or touched.
    */
   trace(from: number, to: number, opts?: TraceOptions): Trace<I, O>;
   /**

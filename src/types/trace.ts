@@ -72,7 +72,7 @@ export type NumberChannel<O> = {
 
 /**
  * The mix read over a window of mix time, with nothing in the live mix moved. Valid until the mix
- * is next synced or cued.
+ * is next synced, cued, or touched.
  *
  * @category mix
  */
