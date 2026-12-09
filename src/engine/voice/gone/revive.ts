@@ -42,6 +42,7 @@ interface PackedVoice {
   hold: number;
   past: number;
   clocks: Past[] | null;
+  originPrefix?: Past[] | null;
   /** Absent from a store written before a voice kept it. */
   earlier?: Earlier | null;
   /** Absent from a store written before a voice kept it. */
@@ -241,6 +242,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     earlier: voice.earlier,
     later: voice.later,
     clocks: voice.clocks,
+    originPrefix: voice.originPrefix,
     cuedAt: voice.cuedAt,
     cueOwnerTime: voice.cueOwnerTime,
     cuedSeq: voice.cuedSeq,
@@ -318,6 +320,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     motion.ownerId = voice.id;
   }
   voice.clocks = d.clocks;
+  voice.originPrefix = d.originPrefix ?? null;
   voice.take(d);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;

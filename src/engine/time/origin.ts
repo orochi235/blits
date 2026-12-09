@@ -53,19 +53,22 @@ export function leave<I, O>(
   if (soughtAt !== undefined) left.soughtAt = soughtAt;
   if (past === null) voice.clocks = [left];
   // Down to the latest half, so the copy comes once every MOST / 2 clocks, not on each.
-  else if (past.length >= MOST && n % (MOST / 2) === 0)
-    voice.clocks = [...compact(past, reach, rebuilds), left];
-  else past.push(left);
+  else if (past.length >= MOST) {
+    const split = past.length - MOST / 2;
+    if (reach !== 0) {
+      const prior = voice.originPrefix ?? [];
+      voice.originPrefix = compact(prior.concat(past.slice(0, split)), reach, rebuilds);
+    }
+    voice.clocks = [...past.slice(split), left];
+  } else past.push(left);
 }
 
 /** An evicted clock only stays where it was first to reach part of the retained elapsed range. */
 function compact(past: Past[], reach: number, rebuilds: number): Past[] {
-  const split = past.length - MOST / 2;
-  if (reach === 0) return past.slice(split);
   const all: [number, number][] = [];
   const current: [number, number][] = [];
   const kept: Past[] = [];
-  for (let i = 0; i < split; i++) {
+  for (let i = 0; i < past.length; i++) {
     const p = past[i] as Past;
     const end = elapsedWith(p, p.until);
     const r = p.ramp;
@@ -81,7 +84,7 @@ function compact(past: Past[], reach: number, rebuilds: number): Past[] {
     const rebuilt = p.rebuilds === rebuilds && extendReach(current, lo, hi);
     if (general || rebuilt) kept.push(p.n === undefined ? { ...p, n: i } : p);
   }
-  return kept.concat(past.slice(split));
+  return kept;
 }
 
 function extendReach(ranges: [number, number][], lo: number, hi: number): boolean {
@@ -222,19 +225,31 @@ function origin<I, O>(
   // A voice with no first pass shows every subject from its start, whatever its stagger.
   let t = subject && voice.beginless ? voice.start : Number.NaN;
   if (past !== null && Number.isNaN(t)) {
-    const from = rebuilt ? Math.max(fresh(voice), backFrom(voice, past, elapsed)) : 0;
-    for (let i = from; i < past.length; i++) {
-      const p = past[i] as Past;
-      const at = timeWith(p, elapsed);
-      if (at >= p.anchorNow && at <= p.until) {
-        t = at;
-        break;
-      }
-    }
+    const afterSeek = rebuilt ? backFrom(voice, past, elapsed) : 0;
+    const prefix = voice.originPrefix;
+    if (afterSeek === 0 && prefix != null)
+      t = readingIn(prefix, 0, elapsed, rebuilt ? voice.rebuilds : undefined);
+    if (Number.isNaN(t))
+      t = readingIn(past, afterSeek, elapsed, rebuilt ? voice.rebuilds : undefined);
   }
   // Infinity where its clock will never read it: the subject waits for a clock that will.
   if (Number.isNaN(t)) t = timeWith(voice, elapsed);
   return voice.owner === null ? t : origin(voice.owner, ownTimeFor(voice.owner, t), rebuilt, false);
+}
+
+function readingIn(
+  clocks: readonly Past[],
+  from: number,
+  elapsed: number,
+  rebuilds: number | undefined,
+): number {
+  for (let i = from; i < clocks.length; i++) {
+    const p = clocks[i] as Past;
+    if (rebuilds !== undefined && p.rebuilds !== rebuilds) continue;
+    const at = timeWith(p, elapsed);
+    if (at >= p.anchorNow && at <= p.until) return at;
+  }
+  return Number.NaN;
 }
 
 export function crossing<I, O>(

@@ -341,6 +341,8 @@ export class Voice<I, O> {
   leaps: { seq: number; at: number; pending: Voice<I, O>[] }[] | null = null;
   /** The clocks it ran on before its current one, where a subject's origin may lie; null for none. */
   clocks: Past[] | null = null;
+  /** Expired clocks that still supply a first crossing. */
+  originPrefix: Past[] | null = null;
   /**
    * The clocks a fit or its handle's rate write replaced, latest first, and no more than `MOST`
    * once a write adds one; null for none.
@@ -589,6 +591,7 @@ export class Voice<I, O> {
       this.fitting.report = fitted.report;
     }
     if (this.clocks !== null) this.clocks = pastAt(this.clocks, c.past);
+    if (this.originPrefix !== null) this.originPrefix = pastAt(this.originPrefix, c.past);
   }
 
   /**
