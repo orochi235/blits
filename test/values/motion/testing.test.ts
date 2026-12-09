@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { kit, max, mul, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
 import { checkPatch, setting } from '../../../src/testing.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
 import { glide, spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -105,7 +107,6 @@ describe('checkPatch', () => {
     expect(checkPatch(integrator({ state: () => one }), { subject })).toEqual([
       'state() hands every subject the same object, so they share state',
       'at() gives a different delta for the same phase, subject and state',
-      'step() lands somewhere else from the same start and steps',
     ]);
   });
 
@@ -314,4 +315,58 @@ it('reports motion bounds a quaternion channel does not support', () => {
   expect(checkPatch(p, { subject, kit: kit<Rotation>({ q: quat() }) })).toContainEqual(
     expect.stringMatching(/glide it without bounds/),
   );
+});
+
+it('rejects the same incomplete wave writes as cue', () => {
+  const p = {
+    ...wave<Part, Pose>(100, { depth: { x: 1, gain: 1 } }),
+    writes: ['x'] as const,
+    at: () => ({ x: 1 }),
+  };
+  expect(checkPatch(p, { subject, kit: K })).toEqual([
+    "blits: the wave has depth for gain; set the patch's writes to match",
+  ]);
+});
+
+it('uses the kit channel interpolator for keyed patches', () => {
+  const k = kit<Pose>({
+    x: {
+      ...sum(),
+      lerp: () => {
+        throw new Error('kit interpolation');
+      },
+    },
+    gain: mul(),
+  });
+  const p = keys<Part, Pose>(100, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 } },
+  ]);
+  expect(checkPatch(p, { subject, kit: k })).toEqual(['at() threw: kit interpolation']);
+});
+
+it('checks fresh motion initialization even when a live run already exists', () => {
+  const current = { id: 'live', hue: 1 };
+  const p = spring<typeof current, Pose>('x', {
+    from: ({ hue }) => {
+      if (hue === 0) throw new Error('pose missing');
+      return hue;
+    },
+    to: 2,
+  });
+  const m = mix<typeof current, Pose>(K);
+  m.cue({ patch: p });
+  m.sync(0);
+  expect(m.probe(current).x).toBe(1);
+  current.hue = 0;
+  expect(checkPatch(p, { subject: current })).toEqual(['at() threw: pose missing']);
+  expect(p.read(current, 0)?.value).toBe(1);
+});
+
+it('checks for unmatched serialization hooks even with no explicit state', () => {
+  const p = {
+    ...patch<Part, Pose>(0, (_p, _s, at) => ({ x: at.keep(subject, () => 1) }), { writes: ['x'] }),
+    pack: () => [],
+  };
+  expect(checkPatch(p, { subject })).toEqual(['pack and unpack come as a pair']);
 });
