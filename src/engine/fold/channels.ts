@@ -101,13 +101,33 @@ type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold
  * by the object itself, so a custom channel that claims a stock `kind` is not trusted with a lane.
  */
 export function numericOf(channel: Channel<unknown>): Numeric | undefined {
+  const n = stockFold(channel);
+  return n !== undefined && channel.lerp === n.lerp ? n.numeric : undefined;
+}
+
+/** CPU scalar lanes use the channel's actual lerp and require stock arithmetic only for the fold. */
+export function laneNumericOf(channel: Channel<unknown>): Numeric | undefined {
+  const n = stockFold(channel);
+  if (n === undefined) return undefined;
+  if (channel.lerp === n.lerp) return n.numeric;
+  const { axes, op, turn } = n.numeric;
+  return axes === 1 &&
+    turn === undefined &&
+    typeof channel.rest === 'number' &&
+    (op === 'sum' || op === 'mul' || op === 'max')
+    ? n.numeric
+    : undefined;
+}
+
+function stockFold(
+  channel: Channel<unknown>,
+): (StockArithmetic & { numeric: Numeric }) | undefined {
   const n = numerics.get(channel);
   return n !== undefined &&
     channel.merge === n.merge &&
     channel.scale === n.scale &&
-    channel.lerp === n.lerp &&
     channel.fold === n.fold
-    ? n.numeric
+    ? n
     : undefined;
 }
 
