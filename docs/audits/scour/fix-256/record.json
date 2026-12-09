@@ -1,0 +1,70 @@
+{
+ "run": 256,
+ "area": "core.geometry.turns",
+ "commit": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:59:56.237Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/affine.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7bba521997 (guided)",
+     "sha": "7bba521997"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour253-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 27,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "175aa21c72aed207e44f4599c561712ea09e2343"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.895266666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 253,
+   "area": "core.gpu.wgsl"
+  },
+  {
+   "run": 254,
+   "area": "core.gpu.timings"
+  },
+  {
+   "run": 255,
+   "area": "core.gpu.runners"
+  },
+  {
+   "run": 256,
+   "area": "core.geometry.turns"
+  }
+ ]
+}
