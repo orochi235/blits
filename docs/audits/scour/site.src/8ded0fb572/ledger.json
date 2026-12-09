@@ -37,6 +37,39 @@
    "at": "2026-12-07T04:31:07.726Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.29279219999999995,
+   "minutes": 1.29505,
+   "at": "2026-12-08T19:37:37.135Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.268529,
+   "minutes": 1.4382833333333334,
+   "at": "2026-12-08T19:39:05.819Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2211486,
+   "minutes": 0.8632166666666666,
+   "at": "2026-12-08T19:39:59.506Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -117,7 +150,8 @@
    "severity": "low",
    "scenario": "Open Built on blits and follow Next to Playground. The standalone Playground page mounts the app without Pager, so there is no Previous link back to Built on blits even though both pages participate in the documented reading order.",
    "fix": [
-    "site/src/pages/playground.astro"
+    "site/src/pages/playground.astro",
+    "site/README.md"
    ],
    "size": "function",
    "cause": "standalone app route included in the documentation pager sequence",
@@ -126,16 +160,72 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The 404 page served directly carries no noindex directive, so external search engines can index it",
+   "where": "site/src/layouts/Page.astro:40 (Page layout)",
+   "severity": "low",
+   "scenario": "Request the built `/404.html` directly. The repository's static smoke server returns HTTP 200 for an existing file, so a crawler can receive the error document as a successful page. The `notFound` flag removes its canonical URL and suppresses Pagefind indexing, but the HTML gives external crawlers no `noindex` directive.",
+   "fix": [
+    "site/src/layouts/Page.astro"
+   ],
+   "size": "line",
+   "cause": "missing robots directive on the not-found layout",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The reading-order pager, documented to follow the rail's order, leaves out the Playground page",
+   "where": "site/src/nav.ts:68 (reading)",
+   "severity": "low",
+   "scenario": "A reader follows the README's description of the pager as walking the rail in order and reaches Built on blits. Playground is the next rail link, but the pager ends because reading explicitly excludes it. The README and the declaration comment should identify Built on blits as the intended endpoint.",
+   "fix": [
+    "site/README.md"
+   ],
+   "size": "line",
+   "cause": "pager documentation predates the Playground exclusion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
  ],
- "lines": 144
+ "lines": 144,
+ "reviewAt": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+ "fixMoves": [
+  {
+   "run": 184,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+   "changed": true
+  }
+ ]
 }

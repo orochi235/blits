@@ -1,0 +1,93 @@
+{
+ "run": 316,
+ "area": "site.src",
+ "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:26:34.964Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78b630050d8fadf2057d8da07aea884da039284e",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/layouts/Page.astro"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/README.md"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed fe0c535579 (guided)",
+     "sha": "fe0c535579"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed fe0c535579 (guided)",
+     "sha": "fe0c535579"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour316-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 17,
+     "total": 17
+    },
+    "tip": "c91fbc52a7abf24657723ec6b9169522c11c4ad0"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.682083333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 316,
+   "area": "site.src"
+  },
+  {
+   "run": 317,
+   "area": "site.src.pages"
+  },
+  {
+   "run": 318,
+   "area": "site.src.explainers.Home"
+  },
+  {
+   "run": 319,
+   "area": "site.src.live.examples.light-board"
+  }
+ ],
+ "groupFiles": [
+  "site/src/layouts/Page.astro",
+  "site/README.md",
+  "site/src/pages/locus.astro",
+  "site/src/pages/reference.astro",
+  "site/src/explainers/hues.ts",
+  "site/src/explainers/kit/player.ts",
+  "site/src/live/logo.ts",
+  "site/src/live/examples/light-board-looks.ts"
+ ]
+}
