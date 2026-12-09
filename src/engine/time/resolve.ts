@@ -107,11 +107,11 @@ function answer<I, O>(
   } else if (a.with !== undefined) {
     query = a.with;
     mark = 'start';
-  } else {
+  } else if (a.before !== undefined) {
     query = a.before;
     mark = 'start';
     by = -by;
-  }
+  } else return { time: undefined };
   const picked = pickMark(mix, query, mark, self);
   const t = picked.answer();
   if (t === undefined || t === null || t === Infinity) {

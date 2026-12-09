@@ -203,6 +203,14 @@ it('keeps a precue reservation without blocking journal expiry, and spends it on
   expect(journal.size).toBe(1);
 });
 
+it('lets a trace-only reservation age out', () => {
+  const journal = new Staggers<string>();
+  journal.hold('a', 10, 1, 20, -1, -Infinity, true);
+  journal.prune(100);
+  expect(journal.size).toBe(0);
+  expect(journal.next('a')).toBeUndefined();
+});
+
 it('prunes by frame age and records departures after the original answer has expired', () => {
   const journal = new Staggers<string>();
   journal.give('a', 0, 1, 10, -1);
@@ -331,6 +339,28 @@ it('reuses the delay reserved by a revival that was never probed', () => {
   m.seek(140);
   m.probe(a);
   expect(voiceOf(h).subjects.get(a)?.delay).toBe(20);
+});
+
+it('projects a revived motion from its fresh run', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 40 });
+  m.sync(0);
+  const h = m.cue({ patch: motion });
+  m.sync(50);
+  m.probe(a);
+  motion.to(a, 50, 50);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(50);
+  const saved = m.seq;
+  m.sync(110);
+  h.fade({ subject: a, over: 20 });
+  m.sync(150);
+  motion.to(a, 100, 150);
+  m.sync(170);
+  const after = m.probe(a).x;
+  m.seek({ frame: saved });
+  expect(m.project(170).probe(a).x).toBeCloseTo(after);
+  expect(motion.read(a, 100)?.value).toBe(50);
 });
 
 it('removes every stray subject entry once a shared motion has stopped playing', () => {

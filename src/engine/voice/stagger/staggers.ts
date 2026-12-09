@@ -17,6 +17,7 @@ interface Entry<I> {
   readonly seq: number;
   readonly delay: number;
   readonly leaves: boolean;
+  trace?: true;
   state: typeof GIVEN | typeof AHEAD | typeof SPENT;
 }
 
@@ -28,6 +29,7 @@ export interface PackedStaggers<K> {
     delay: number | null | string;
     ahead: boolean;
     reserved?: true;
+    trace?: true;
   }[];
   sought?: number;
 }
@@ -69,6 +71,7 @@ export class Staggers<I> {
         delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
         ahead: e.state === AHEAD,
         ...(reserved ? { reserved } : {}),
+        ...(e.trace === true ? { trace: true } : {}),
       });
     };
     for (let i = this.head; i < this.list.length; i++) {
@@ -87,7 +90,7 @@ export class Staggers<I> {
       const delay = e.delay === null ? Number.NaN : Number(e.delay);
       const at = e.at ?? Number.NaN;
       const reach = Number.NEGATIVE_INFINITY;
-      if (e.reserved) journal.hold(subject, at, e.seq, delay, reach);
+      if (e.reserved) journal.hold(subject, at, e.seq, delay, reach, -Infinity, e.trace);
       else {
         const entry = journal.push(
           subject,
@@ -182,11 +185,32 @@ export class Staggers<I> {
   }
 
   /** Keeps an answer for the next meeting of `subject` to take, as a replay's would be. */
-  hold(subject: I, at: number, seq: number, delay: number, reach: number, first = -Infinity): void {
+  hold(
+    subject: I,
+    at: number,
+    seq: number,
+    delay: number,
+    reach: number,
+    first = -Infinity,
+    trace?: true,
+  ): void {
     this.prune(reach, first);
     this.takeReservation(subject);
-    this.reserved.set(subject, { subject, at, seq, delay, state: AHEAD, leaves: false });
+    this.reserved.set(subject, {
+      subject,
+      at,
+      seq,
+      delay,
+      state: AHEAD,
+      leaves: false,
+      ...(trace ? { trace } : {}),
+    });
     this.size++;
+  }
+
+  retainReservation(subject: I): void {
+    const e = this.reserved.get(subject);
+    if (e !== undefined) delete e.trace;
   }
 
   private takeReservation(subject: I): number | undefined {
@@ -228,6 +252,10 @@ export class Staggers<I> {
     }
     for (const [subject, e] of this.reserved) {
       if (e.seq <= seq) continue;
+      if (e.trace) {
+        this.takeReservation(subject);
+        continue;
+      }
       this.reserved.delete(subject);
       const tail = list.at(-1);
       if (tail !== undefined && (e.at < tail.at || e.seq < tail.seq)) this.ordered = false;
@@ -290,7 +318,8 @@ export class Staggers<I> {
     }
     while (this.head < list.length && list[this.head] === undefined) this.head++;
     for (const [subject, e] of this.reserved)
-      if (Number.isNaN(e.at) || e.at <= reach || e.seq < first) this.takeReservation(subject);
+      if (e.trace && (Number.isNaN(e.at) || e.at <= reach || e.seq < first))
+        this.takeReservation(subject);
     if (compact || (this.head >= SLACK && this.head * 2 >= list.length)) {
       this.list = list.filter((e) => e !== undefined);
       this.head = 0;
