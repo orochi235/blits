@@ -54,6 +54,41 @@ describe('kernel', () => {
     expect(mixed.code).toContain('case 1u');
     expect(mixed.code).toContain('out.o_v = 1.0;');
   });
+  it('scopes authored helpers before binding runner table calls and scalar inputs', () => {
+    const p = shaderPatch<unknown, O, { gain: number }, 'grid'>(1, {
+      helpers: `
+        fn blits_table(x: f32, y: f32) -> f32 { return x + y; }
+        fn params_gain() -> f32 { return 2.0; }
+      `,
+      params: { gain: 'f32' },
+      tables: { grid: { width: 1, height: 1 } },
+      wgsl: 'out.y = table_grid(0, 0) + blits_table(2.0, 3.0) + params.gain * params_gain();',
+      at: () => ({}),
+      writes: ['y'],
+    });
+    const code = kernel([runnerOf(p)], channels, 1).code;
+    expect(code).toContain('blits_table(blits_table_base + 1u, 1u, 1u, f32(0), f32(0))');
+    expect(code).toMatch(/blits_shader_\d+_blits_table\(2\.0, 3\.0\)/);
+    expect(code).toMatch(/params__gain \* blits_shader_\d+_params_gain\(\)/);
+  });
+
+  it('keeps authored locals distinct from scalar bindings and the voice table offset', () => {
+    const p = shaderPatch<unknown, O, { gain: number }, 'grid'>(1, {
+      params: { gain: 'f32' },
+      tables: { grid: { width: 1, height: 1 } },
+      wgsl: '{ let base = 0u; let params_gain = 2.0 * params.gain; out.y = params_gain + table_grid(base, 0); }',
+      at: () => ({}),
+      writes: ['y'],
+    });
+    const code = kernel([runnerOf(p)], channels, 1).code;
+    expect(code).toContain('let blits_table_base = base;');
+    expect(code).toContain('let params__gain = values[base + 0u];');
+    expect(code).toContain('let params_gain = 2.0 * params__gain;');
+    expect(code).toContain(
+      'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, f32(base), f32(0))',
+    );
+  });
+
   it('gives the same code for the same runner keys', () => {
     const again = kernel([runnerOf(a), stub], channels, 100);
     expect(again.code).toBe(kernel([runnerOf(a), stub], channels, 100).code);

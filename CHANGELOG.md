@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
+
 - Shader table lookup rewriting preserves helper names with Unicode prefixes.
 
 - Shader patches preserve fields on author-defined structs that share names with runner inputs.

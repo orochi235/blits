@@ -83,17 +83,19 @@ export function kernel(
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
   const scopes = new Map<string, ReturnType<typeof shaderScope>>();
-  const programs = runners.map((r) => prefixed(r.wgsl));
-  const bodies = runners.map((r, i) => {
-    const body = programs[i] as string;
+  const programs = runners.map((r) => r.wgsl);
+  const bodies = runners.map((r) => {
+    let body = r.wgsl;
     const helpers = r.shaderHelpers;
-    if (!helpers) return body;
-    let scope = scopes.get(helpers);
-    if (scope === undefined) {
-      scope = shaderScope(helpers, `blits_${r.key.replace(':', '_')}_`, programs);
-      scopes.set(helpers, scope);
+    if (helpers) {
+      let scope = scopes.get(helpers);
+      if (scope === undefined) {
+        scope = shaderScope(helpers, `blits_${r.key.replace(':', '_')}_`, programs);
+        scopes.set(helpers, scope);
+      }
+      body = scope.body(body);
     }
-    return scope.body(body);
+    return r.bindShader?.(body) ?? prefixed(body);
   });
   const helpers = [
     EASING_WGSL,

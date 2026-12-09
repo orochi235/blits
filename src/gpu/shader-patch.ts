@@ -1,7 +1,8 @@
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
-import { callArgs, withoutComments } from './wgsl/source.js';
+import { shaderBindings, TABLE_HELPER } from './wgsl/shader-bindings.js';
+import { withoutComments } from './wgsl/source.js';
 
 /**
  * A WGSL scalar type a subject field or a patch parameter can have.
@@ -111,38 +112,6 @@ function check(kind: string, names: readonly string[]): void {
 }
 
 /**
- * Rewrites each `table_<name>(x, y)` into a call of the shared `blits_table`, with the table's
- * place in `values` and its size written in; helpers are shared across runners, so a table
- * cannot be a function of its own.
- */
-function withTables(
-  wgsl: string,
-  tables: readonly { name: string; width: number; height: number; at: number }[],
-): string {
-  if (tables.length === 0) return wgsl;
-  const call = /(?<!\p{XID_Continue})table_([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
-  let out = '';
-  let last = 0;
-  for (let m = call.exec(wgsl); m !== null; m = call.exec(wgsl)) {
-    const t = tables.find((x) => x.name === m[1]);
-    if (t === undefined) continue;
-    const { args, end } = callArgs(wgsl, m.index + m[0].length - 1);
-    if (args.length !== 2 || args.includes(''))
-      throw new Error(`blits: table_${t.name} takes two arguments, x and y`);
-    const [x, y] = args.map((a) => withTables(a, tables));
-    out += `${wgsl.slice(last, m.index)}blits_table(base + ${t.at}u, ${t.width}u, ${t.height}u, f32(${x}), f32(${y}))`;
-    last = end;
-    call.lastIndex = end;
-  }
-  return out + wgsl.slice(last);
-}
-
-const TABLE_HELPER = `fn blits_table(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
-  if (!(x >= 0.0 && x < f32(w) && y >= 0.0 && y < f32(h))) { return 0.0; }
-  return values[at + u32(floor(y)) * w + u32(floor(x))];
-}`;
-
-/**
  * A patch written twice: as WGSL, which the `gpu` engine runs on the GPU, and as a JS `at`, which
  * every other path runs. The two must compute the same thing; in development the `gpu` engine
  * compares a sample of subjects from each and warns where they disagree. On any other engine it
@@ -189,14 +158,14 @@ export function shaderPatch<
     tables: declared.map(([name, { width, height }]) => ({ name, width, height })),
     writes,
   };
+  const source = withoutComments(shader.wgsl);
+  const helpers = withoutComments(shader.helpers);
   const runner: Runner = {
     key: `shader:${made++}`,
     helpers: placed.length === 0 ? '' : TABLE_HELPER,
-    shaderHelpers: withoutComments(shader.helpers),
-    wgsl: [
-      ...params.map((n, k) => `let params_${n} = values[base + ${k}u];`),
-      withTables(withoutComments(spec.wgsl), placed),
-    ].join(' '),
+    shaderHelpers: helpers,
+    bindShader: shaderBindings(source, helpers, params, placed),
+    wgsl: source,
     writes,
     fields,
   };
