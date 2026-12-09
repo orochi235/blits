@@ -5,7 +5,8 @@ import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
 import { type Key, PagedLives, page, pageOut } from './paging.js';
 
-const checks = new WeakMap<object, Map<object, (reach: number) => boolean>>();
+type Paused = { at: number; seq: number };
+const checks = new WeakMap<object, Map<object, (reach: number, paused?: Paused) => boolean>>();
 
 /** Monitor the voices with leavings without visiting every voice on each sync. */
 export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
@@ -16,7 +17,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
     checks.set(mix, active);
   }
   if (!active.has(voice)) {
-    active.set(voice, (reach) => {
+    active.set(voice, (reach, paused) => {
       const left = voice.left;
       if (left === null) return false;
       const keys = mix.keys;
@@ -41,7 +42,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
         const records = pages.packed();
         if (records.length > 0) page(mix.transport, records, reach);
       }
-      left.expire(reach);
+      left.expire(reach, null, paused);
       if (left.empty) {
         voice.left = null;
         return false;
@@ -51,10 +52,10 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
   }
 }
 
-export function expireLeavings(mix: object, reach: number): void {
+export function expireLeavings(mix: object, reach: number, paused?: Paused): void {
   const active = checks.get(mix);
   if (active !== undefined)
-    for (const [voice, prune] of active) if (!prune(reach)) active.delete(voice);
+    for (const [voice, prune] of active) if (!prune(reach, paused)) active.delete(voice);
 }
 
 /** Pages a subject life's remaining step-send counts alongside its record. */

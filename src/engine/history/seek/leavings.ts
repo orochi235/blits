@@ -1,4 +1,5 @@
 import type { Left, Subject } from '../../subject/subject.js';
+import { lastIndex } from '../sorted.js';
 import { type Cut, within } from './cut.js';
 import { Store } from './store.js';
 
@@ -35,21 +36,41 @@ export class Leavings<I> {
    * Lets go of every entry that left before `reach`, handing each to `out` first. They are at the
    * front: entries are in the order they left, and mix time does not run back along it.
    */
-  expire(reach: number, out: ((e: Left<I>) => void) | null = null): void {
+  expire(
+    reach: number,
+    out: ((e: Left<I>) => void) | null = null,
+    paused?: { at: number; seq: number },
+  ): void {
     const list = this.list;
     let head = this.head;
     while (head < list.length && !((list[head] as Left<I>).at >= reach)) {
       const e = list[head] as Left<I>;
       if (out !== null) out(e);
-      const own = this.by.get(e.subject) as Left<I>[];
-      if (own.length === 1) this.by.delete(e.subject);
-      else own.shift();
+      this.unindex(e);
       this.head = ++head;
+    }
+    if (paused !== undefined) {
+      const from = Math.max(head, lastIndex(list, paused.at, false, head) + 1);
+      let end = from;
+      while (end < list.length) {
+        const e = list[end] as Left<I>;
+        if (e.at !== paused.at || e.seq >= paused.seq) break;
+        this.unindex(e);
+        end++;
+      }
+      if (end > from) list.splice(from, end - from);
     }
     if (head >= 32 && head * 2 >= list.length) {
       this.list = list.slice(head);
       this.head = 0;
     }
+  }
+
+  private unindex(e: Left<I>): void {
+    const own = this.by.get(e.subject) as Left<I>[];
+    if (own.length === 1) this.by.delete(e.subject);
+    else if (own[0] === e) own.shift();
+    else own.splice(own.indexOf(e), 1);
   }
 
   /**
@@ -62,7 +83,9 @@ export class Leavings<I> {
     for (const e of own)
       if (!within(cut, e.seq, e.sync))
         return e.held === null ||
+          e.held.metSeq > cut.seq ||
           (!e.held.reaches &&
+            e.held.metSeq < 0 &&
             e.parted !== null &&
             !within(cut, e.parted.seq, e.parted.early ?? e.sync))
           ? undefined
@@ -77,7 +100,7 @@ export class Leavings<I> {
     for (const e of this.all())
       if (!within(cut, e.seq, e.sync) && !seen.has(e.subject)) {
         seen.add(e.subject);
-        out.push(e);
+        if (e.held === null || e.held.metSeq <= cut.seq) out.push(e);
       }
     return out;
   }

@@ -355,7 +355,7 @@ function closed<I, O>(
   if (h === null || owner.fitting === null || h.kids === 0 || h.played !== h.kids) return;
   const coast = markOf(mix, owner, 'coast');
   const at = coast === undefined ? leaves : Math.min(coast, leaves);
-  if (Number.isFinite(at)) owner.play(true, at, mix.transport.seq);
+  if (Number.isFinite(at)) owner.play(true, at, mix.transport.seq, mix.transport.seekEffects);
 }
 
 /**
@@ -547,8 +547,8 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   // The frames up to this one showed it, though its fade ended before: it leaves the list now.
   mix.transport.settle();
   closed(mix, voice, voice.doneAt);
-  voice.play(false, voice.doneAt, voice.doneSeq);
-  voice.resolve();
+  voice.play(false, voice.doneAt, voice.doneSeq, mix.transport.seekEffects);
+  voice.resolve(mix.transport.seekEffects);
   // An owner takes what it holds with it, and leaves with its last child.
   if (voice.holding !== null)
     for (const child of [...voice.holding.children])

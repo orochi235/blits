@@ -12,15 +12,22 @@ export function leap<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): void {
   descendants(owner, (v) => {
     if (v.state === 'pending') pending.push(v);
   });
-  // With a store a seek reaches past memory, so the host bounds the tape.
-  const transport = mix.transport;
-  const reach = transport.keepsFrom();
-  const leaps =
-    owner.leaps?.filter(
-      (l) => l.at >= reach && (transport.pager !== null || !transport.frames.passed(l.seq)),
-    ) ?? [];
+  const leaps = surviving(mix, owner);
   leaps.push({ seq: mix.transport.seq, at: mix.now, pending });
   owner.leaps = leaps;
+}
+
+function surviving<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>) {
+  const { frames, pager } = mix.transport;
+  const reach = mix.transport.keepsFrom();
+  return (
+    owner.leaps?.filter(
+      (l) =>
+        l.at >= reach &&
+        (frames.numbered(l.seq) !== undefined ||
+          (pager !== null && l.seq < (frames.first?.seq ?? Infinity))),
+    ) ?? []
+  );
 }
 
 /**
@@ -49,6 +56,10 @@ export function carryLeaps<I, O>(mix: Mixer<I, O>, from: number): void {
   if (mix.leapt === null) return;
   for (const owner of mix.leapt) {
     const leap = owner.leaps?.at(-1);
-    if (leap?.seq === from) owner.leaps?.push({ ...leap, seq: mix.transport.seq });
+    if (leap?.seq === from) {
+      const leaps = surviving(mix, owner);
+      leaps.push({ ...leap, seq: mix.transport.seq });
+      owner.leaps = leaps;
+    }
   }
 }

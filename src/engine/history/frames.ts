@@ -33,6 +33,7 @@ export class Frames {
   push(frame: Frame, heldMs = Number.POSITIVE_INFINITY): void {
     const list = this.list;
     const last = list[list.length - 1];
+    if (last !== undefined) last.end ??= frame.k;
     list.push(frame);
     if (last === undefined || last.at !== frame.at) {
       this.run = list.length - 1;

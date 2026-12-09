@@ -188,7 +188,7 @@ describe('a forward seek that throws', () => {
 
   it.each(['play', 'jump'] as const)(
     'rolls back both mixes when the last frame move throws, mode %s',
-    (seek) => {
+    async (seek) => {
       const t = transport({ history: H, seek });
       const first = mix<string, Pose>(K, { name: 'first', transport: t }) as Mixer<string, Pose>;
       const second = mix<string, Pose>(K, { name: 'second', transport: t });
@@ -196,6 +196,12 @@ describe('a forward seek that throws', () => {
       let fail = false;
       t.sync(0);
       first.cue({ patch: run(100), freeze: 'after' });
+      const finishing = first.cue({ patch: run(100) });
+      const done = finishing.done;
+      const played = finishing.played;
+      let settled = 0;
+      void done.then(() => settled++);
+      void played.then(() => settled++);
       const span = second.span({
         duration: 1000,
         fit: (_span, _kids, plan) => {
@@ -212,10 +218,16 @@ describe('a forward seek that throws', () => {
       fail = false;
       expect({ at: t.now, frame: t.seq, x: first.probe('a').x }).toEqual(before);
       expect(first.transport.pace).toBeNull();
+      await Promise.resolve();
+      expect(settled).toBe(0);
+      expect(finishing.done).toBe(done);
+      expect(finishing.played).toBe(played);
       expect(a.state).toBe('live');
       expect(b.state).toBe('pending');
       t.seek(150);
       expect(t.now).toBe(150);
+      await Promise.all([done, played]);
+      expect(settled).toBe(2);
     },
   );
 });

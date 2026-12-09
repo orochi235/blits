@@ -1,6 +1,8 @@
 import type { PlotOptions } from '../../types.js';
 import { production, warnOnce } from '../../warn.js';
+import { beforeRead } from '../history/seek/cut.js';
 import { Places } from '../history/seek/places.js';
+import { record } from '../history/tape/tape.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -56,6 +58,21 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
   const i = places.place(subject);
+  if (this.opts.history !== undefined && !Number.isNaN(this.now)) {
+    places.notePlace(subject, i, { seq: this.seq, t: this.now, early: beforeRead(this) });
+    record(this, 'place', (stage) => {
+      const target = stage.mix(this);
+      if (target === undefined) return;
+      const to = placesOf(target);
+      if (target.projecting) target.places = to.withPlace(subject, i);
+      else {
+        to.replayPlace(subject, i);
+        to.notePlace(subject, i, { seq: target.seq, t: target.now, early: beforeRead(target) });
+      }
+      target.lanes?.refill();
+      target.stir();
+    });
+  }
   // A paused sync needs to open the next finder frame even when mix time stands still.
   this.lanes?.refill();
   this.stir();

@@ -15,7 +15,7 @@ export const replayedBeforeRead = new WeakMap<object, boolean>();
 
 /** Whether a change made to `mix` now comes before its frame's read, so a read of that frame shows it. */
 export function beforeRead(mix: { readonly syncing: boolean; readonly looked: boolean }): boolean {
-  return replayedBeforeRead.get(mix) ?? (mix.syncing || !mix.looked);
+  return replayedBeforeRead.get(mix) ?? !mix.looked;
 }
 
 /**

@@ -100,7 +100,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
     prune(mix);
     mix.due.pruneRetired();
   }
-  forget(mix);
+  const effects = mix.transport.seekEffects;
+  if (effects === null) forget(mix);
+  else effects.defer(() => forget(mix));
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }
@@ -251,7 +253,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (voice.state === 'live' && voice.out === null && voice.turns) {
     const exit = exitBeforeTurn(voice, now);
     if (exit !== undefined && exit.at < voice.outAt) {
-      voice.play(true, now, mix.transport.seq);
+      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
       beginFade(
         mix,
         voice,
@@ -289,7 +291,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       ? atStart && !holds
       : Number.isFinite(voice.span) && at >= voice.span + voice.latest;
     if (over) {
-      voice.play(true, now, mix.transport.seq);
+      voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
       // the same at any frame rate and a read at another time can find it.
       if (voice.state === 'live' && voice.out === null) {
@@ -593,9 +595,11 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 /** Lets go of the voices that have left and that history no longer reaches. */
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
-  if (!mix.projecting && mix.transport.tape !== undefined && mix.transport.pager === null)
-    mix.places?.prune(mix.transport.keepsFrom());
-  if (history && !mix.projecting) expireLeavings(mix, mix.now - history.ms);
+  if (history && !mix.projecting) {
+    const paused = mix.transport.pager === null ? mix.transport.frames.firstAt(mix.now) : undefined;
+    if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
+    expireLeavings(mix, mix.now - history.ms, paused);
+  }
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.
     if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);
