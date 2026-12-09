@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.mix.debug.watch` (4 files, 782 lines) a
 `5ffda08637`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (8.5%). The next defect should cost about $0.20. `skulkr scour report core.mix.debug.watch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.15. `skulkr scour report core.mix.debug.watch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       19 |  19 |       19 |  19 |   0 |          – |      – |        – | $0.34 |    $0.02 |     3.9 |
 |   2 | codex  |       16 |   5 |       24 |  12 |  12 |       27.0 |    3.0 |    11.1% | $0.32 |    $0.03 |     2.9 |
 |   3 | codex  |       14 |   2 |       26 |   9 |  10 |       28.7 |    2.7 |     8.5% | $0.29 |    $0.04 |     2.0 |
+|   4 | codex  |       10 |   6 |       32 |  14 |  10 |       39.4 |    7.3 |    15.8% | $0.60 |    $0.05 |     3.8 |
+|   5 | codex  |       10 |   3 |       35 |  14 |  12 |       41.5 |    6.5 |    14.0% | $0.49 |    $0.06 |     2.6 |
 
 ## Estimates
 
@@ -26,57 +28,101 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       26 |       28.7 |    2.7 |     8.5% |       – |
-| all sources | Chao2     |         3 |       26 |        3.0 |    2.7 |     8.5% |       – |
+| all sources | Chao2     |         5 |       35 |        5.0 |    6.5 |    14.0% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                       | where                                                                | first | codex | severity |
-|-----|--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|------:|------:|----------|
-| D1  | Watching a pull can throw after its output has already been written                                          | src/engine/mix/debug/tap.ts:113 (tap)                                |     1 |     3 | medium   |
-| D2  | Watched pulls can report a different buffer from the one the engine wrote                                    | src/engine/mix/debug/tap.ts:109 (tap)                                |     1 |     2 | medium   |
-| D3  | A reentrant probe can be overwritten while the tap delivers the preceding frame                              | src/engine/mix/debug/tap.ts:212 (readyFrame)                         |     1 |     1 | medium   |
-| D4  | A second watch with the same callback replaces the first subscription                                        | src/engine/mix/debug/tap.ts:141 (tap)                                |     – |     0 | medium   |
-| D5  | A held frame seek accepts paged-out frames that have never been prepared                                     | src/engine/mix/debug/hold.ts:70 (pin)                                |     – |     0 | medium   |
-| D6  | A step can overshoot when it replays a rate increase                                                         | src/engine/mix/debug/hold.ts:171 (hold.step)                         |     2 |     2 | medium   |
-| D7  | A held sync reports virtual time as the host timestamp                                                       | src/engine/mix/debug/hold.ts:122 (hold)                              |     1 |     1 | medium   |
-| D8  | Collecting a dropped watched mix leaves its transport permanently tapped                                     | src/engine/mix/debug/watch.ts:49 (registry finalizer)                |     – |     0 | low      |
-| D9  | A registry listener can receive gone before add for the same mix                                             | src/engine/mix/debug/watch.ts:74 (tell)                              |     – |     0 | medium   |
-| D10 | A dropped registry entry can acquire a hold on a transport it no longer plays on                             | src/engine/mix/debug/watch.ts:151 (register)                         |     – |     0 | medium   |
-| D11 | Reading a dropped mix at its frozen time throws through its registry entry                                   | src/engine/mix/debug/watch.ts:150 (register)                         |     – |     0 | medium   |
-| D12 | Stepping or seeking does not deliver a pending watched frame                                                 | src/engine/mix/debug/hold.ts:157 (hold.seek and hold.step)           |     – |     0 | medium   |
-| D13 | Watching can make a probe throw on an unrelated property of its output object                                | src/engine/mix/debug/tap.ts:247 (copy)                               |     – |     0 | low      |
-| D14 | A watched subject probed or pulled before the first sync is unknown without a watcher                        | src/engine/mix/debug/watch.ts:149 (register)                         |     – |     0 | medium   |
-| D15 | A step after a pending rebase advances two frame numbers                                                     | src/engine/mix/debug/hold.ts:55 (at)                                 |     – |     0 | medium   |
-| D16 | An old registry unsubscribe can remove a later subscription                                                  | src/engine/mix/debug/watch.ts:65 (registry.on)                       |     – |     0 | low      |
-| D17 | Watching a pull can report subjects in the wrong order.                                                      | src/engine/mix/debug/tap.ts:113 (tap)                                |     – |     0 | medium   |
-| D18 | Driving out of a reverse seek postpones the clock handoff until the hold is freed.                           | src/engine/mix/debug/hold.ts:94 (hold)                               |     – |     0 | medium   |
-| D19 | A paused hold accumulates an unbounded history of frames at the same timestamp.                              | src/engine/mix/debug/hold.ts:120 (hold.sync)                         |     1 |     2 | high     |
-| D20 | Dropping a watched mix strands its last frame.                                                               | src/engine/mix/debug/tap.ts:42 (fit)                                 |     – |     0 | medium   |
-| D21 | Taking a hold throws with a valid frozen tape.                                                               | src/engine/mix/debug/hold.ts:83 (hold)                               |     – |     0 | low      |
-| D22 | Repeated reads within one frame discard the preceding frame's subjects.                                      | src/engine/mix/debug/tap.ts:212 (readyFrame)                         |     – |     0 | medium   |
-| D23 | Taking a hold skips wake listeners on the held mixes.                                                        | src/engine/mix/debug/hold.ts:207 (hold)                              |     – |     0 | medium   |
-| D24 | A held transport accepts invalid negative rates that fail asynchronously on release.                         | src/engine/mix/debug/hold.ts:94 (hold)                               |     – |     0 | medium   |
-| D25 | Editing a drained event changes the pending watched frame.                                                   | src/engine/mix/debug/tap.ts:121 (tap)                                |     1 |     3 | medium   |
-| D26 | A host ramp issued from an onSeek listener bypasses a hold.                                                  | src/engine/mix/debug/hold.ts:47 (later)                              |     1 |     2 | medium   |
-| D27 | An invalid sync delivers a watched frame before rejecting its timestamp.                                     | src/engine/mix/debug/tap.ts:42 (fit)                                 |     – |     0 | medium   |
-| D28 | Early primitive reads accumulate for the lifetime of the mix.                                                | src/engine/mix/debug/early-reads.ts:13 (readEarly)                   |     1 |     3 | medium   |
-| D29 | Registry notifications can arrive out of order across different copies of blits.                             | src/engine/mix/debug/watch.ts:84 (tell)                              |     1 |     3 | medium   |
-| D30 | A watcher can execute a seek or step after freeing the hold.                                                 | src/engine/mix/debug/hold.ts:171 (hold, handle.seek and handle.step) |     1 |     3 | medium   |
-| D31 | A queued frame seek can lose its prepared paged frame target.                                                | src/engine/mix/debug/hold.ts:77 (hold, pin)                          |     1 |     3 | medium   |
-| D32 | Watching mixes from two copies can disable frame delivery on a shared transport.                             | src/engine/mix/debug/tap.ts:37 (fit)                                 |     1 |     1 | medium   |
-| D33 | Two copies can take simultaneous holds on the same transport.                                                | src/engine/mix/debug/hold.ts:23 (hold)                               |     1 |     2 | medium   |
-| D34 | A dropped mix retains strong references to watched subjects after their frames expire.                       | src/engine/mix/debug/tap.ts:69 (ageEach)                             |     1 |     3 | medium   |
-| D35 | Reading a dropped mix through the registry mutates its live subject state.                                   | src/engine/mix/debug/watch.ts:171 (register, entry.read)             |     1 |     2 | medium   |
-| D36 | Registry entries disagree about how a shared transport acquired its history.                                 | src/engine/mix/debug/watch.ts:142 (register, entry.history)          |     1 |     2 | low      |
-| D37 | Finite debugger rates and timestamps can corrupt a hold's clock.                                             | src/engine/mix/debug/hold.ts:137 (hold, held.sync)                   |     1 |     1 | low      |
-| D38 | A running hold can write jump entries to the tape.                                                           | src/engine/mix/debug/hold.ts:89 (hold)                               |     1 |     1 | medium   |
-| D39 | A rejected debugger seek delivers the current watched frame prematurely.                                     | src/engine/mix/debug/hold.ts:174 (hold, handle.seek)                 |     1 |     2 | low      |
-| D40 | A watched pull can report different subjects from those it sampled because it rereads the input array slots. | src/engine/mix/debug/tap.ts:151 (tap)                                |     2 |     2 | low      |
-| D41 | A backward seek retains reads from the discarded frame.                                                      | src/engine/mix/debug/tap.ts:208 (recent)                             |     2 |     1 | medium   |
-| D42 | A clock change pending before the hold can execute after later clock changes.                                | src/engine/mix/debug/hold.ts:56 (later)                              |     2 |     2 | medium   |
-| D43 | A host seek starts a new frame without delivering the previous watched frame.                                | src/engine/mix/debug/tap.ts:37 (fit)                                 |     2 |     1 | medium   |
-| D44 | A probe snapshot can capture a pose written by the previous frame's watcher.                                 | src/engine/mix/debug/tap.ts:134 (tap)                                |     3 |     1 | low      |
-| D45 | Reading a listed mix at the default time before its first sync throws.                                       | src/engine/mix/debug/watch.ts:169 (register)                         |     3 |     1 | low      |
+| id  | defect                                                                                                             | where                                                                | first | codex | severity |
+|-----|--------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|------:|------:|----------|
+| D1  | Watching a pull can throw after its output has already been written                                                | src/engine/mix/debug/tap.ts:113 (tap)                                |     1 |     3 | medium   |
+| D2  | Watched pulls can report a different buffer from the one the engine wrote                                          | src/engine/mix/debug/tap.ts:109 (tap)                                |     1 |     2 | medium   |
+| D3  | A reentrant probe can be overwritten while the tap delivers the preceding frame                                    | src/engine/mix/debug/tap.ts:212 (readyFrame)                         |     1 |     1 | medium   |
+| D4  | A second watch with the same callback replaces the first subscription                                              | src/engine/mix/debug/tap.ts:141 (tap)                                |     – |     0 | medium   |
+| D5  | A held frame seek accepts paged-out frames that have never been prepared                                           | src/engine/mix/debug/hold.ts:70 (pin)                                |     – |     0 | medium   |
+| D6  | A step can overshoot when it replays a rate increase                                                               | src/engine/mix/debug/hold.ts:171 (hold.step)                         |     2 |     2 | medium   |
+| D7  | A held sync reports virtual time as the host timestamp                                                             | src/engine/mix/debug/hold.ts:122 (hold)                              |     1 |     1 | medium   |
+| D8  | Collecting a dropped watched mix leaves its transport permanently tapped                                           | src/engine/mix/debug/watch.ts:49 (registry finalizer)                |     – |     0 | low      |
+| D9  | A registry listener can receive gone before add for the same mix                                                   | src/engine/mix/debug/watch.ts:74 (tell)                              |     – |     0 | medium   |
+| D10 | A dropped registry entry can acquire a hold on a transport it no longer plays on                                   | src/engine/mix/debug/watch.ts:151 (register)                         |     – |     0 | medium   |
+| D11 | Reading a dropped mix at its frozen time throws through its registry entry                                         | src/engine/mix/debug/watch.ts:150 (register)                         |     – |     0 | medium   |
+| D12 | Stepping or seeking does not deliver a pending watched frame                                                       | src/engine/mix/debug/hold.ts:157 (hold.seek and hold.step)           |     – |     0 | medium   |
+| D13 | Watching can make a probe throw on an unrelated property of its output object                                      | src/engine/mix/debug/tap.ts:247 (copy)                               |     – |     0 | low      |
+| D14 | A watched subject probed or pulled before the first sync is unknown without a watcher                              | src/engine/mix/debug/watch.ts:149 (register)                         |     – |     0 | medium   |
+| D15 | A step after a pending rebase advances two frame numbers                                                           | src/engine/mix/debug/hold.ts:55 (at)                                 |     – |     0 | medium   |
+| D16 | An old registry unsubscribe can remove a later subscription                                                        | src/engine/mix/debug/watch.ts:65 (registry.on)                       |     – |     0 | low      |
+| D17 | Watching a pull can report subjects in the wrong order.                                                            | src/engine/mix/debug/tap.ts:113 (tap)                                |     – |     0 | medium   |
+| D18 | Driving out of a reverse seek postpones the clock handoff until the hold is freed.                                 | src/engine/mix/debug/hold.ts:94 (hold)                               |     – |     0 | medium   |
+| D19 | A paused hold accumulates an unbounded history of frames at the same timestamp.                                    | src/engine/mix/debug/hold.ts:120 (hold.sync)                         |     1 |     2 | high     |
+| D20 | Dropping a watched mix strands its last frame.                                                                     | src/engine/mix/debug/tap.ts:42 (fit)                                 |     – |     0 | medium   |
+| D21 | Taking a hold throws with a valid frozen tape.                                                                     | src/engine/mix/debug/hold.ts:83 (hold)                               |     – |     0 | low      |
+| D22 | Repeated reads within one frame discard the preceding frame's subjects.                                            | src/engine/mix/debug/tap.ts:212 (readyFrame)                         |     – |     0 | medium   |
+| D23 | Taking a hold skips wake listeners on the held mixes.                                                              | src/engine/mix/debug/hold.ts:207 (hold)                              |     – |     0 | medium   |
+| D24 | A held transport accepts invalid negative rates that fail asynchronously on release.                               | src/engine/mix/debug/hold.ts:94 (hold)                               |     – |     0 | medium   |
+| D25 | Editing a drained event changes the pending watched frame.                                                         | src/engine/mix/debug/tap.ts:121 (tap)                                |     1 |     5 | medium   |
+| D26 | A host ramp issued from an onSeek listener bypasses a hold.                                                        | src/engine/mix/debug/hold.ts:47 (later)                              |     1 |     3 | medium   |
+| D27 | An invalid sync delivers a watched frame before rejecting its timestamp.                                           | src/engine/mix/debug/tap.ts:42 (fit)                                 |     – |     0 | medium   |
+| D28 | Early primitive reads accumulate for the lifetime of the mix.                                                      | src/engine/mix/debug/early-reads.ts:13 (readEarly)                   |     1 |     5 | medium   |
+| D29 | Registry notifications can arrive out of order across different copies of blits.                                   | src/engine/mix/debug/watch.ts:84 (tell)                              |     1 |     3 | medium   |
+| D30 | A watcher can execute a seek or step after freeing the hold.                                                       | src/engine/mix/debug/hold.ts:171 (hold, handle.seek and handle.step) |     1 |     3 | medium   |
+| D31 | A queued frame seek can lose its prepared paged frame target.                                                      | src/engine/mix/debug/hold.ts:77 (hold, pin)                          |     1 |     4 | medium   |
+| D32 | Watching mixes from two copies can disable frame delivery on a shared transport.                                   | src/engine/mix/debug/tap.ts:37 (fit)                                 |     1 |     3 | medium   |
+| D33 | Two copies can take simultaneous holds on the same transport.                                                      | src/engine/mix/debug/hold.ts:23 (hold)                               |     1 |     2 | medium   |
+| D34 | A dropped mix retains strong references to watched subjects after their frames expire.                             | src/engine/mix/debug/tap.ts:69 (ageEach)                             |     1 |     3 | medium   |
+| D35 | Reading a dropped mix through the registry mutates its live subject state.                                         | src/engine/mix/debug/watch.ts:171 (register, entry.read)             |     1 |     2 | medium   |
+| D36 | Registry entries disagree about how a shared transport acquired its history.                                       | src/engine/mix/debug/watch.ts:142 (register, entry.history)          |     1 |     2 | low      |
+| D37 | Finite debugger rates and timestamps can corrupt a hold's clock.                                                   | src/engine/mix/debug/hold.ts:137 (hold, held.sync)                   |     1 |     1 | low      |
+| D38 | A running hold can write jump entries to the tape.                                                                 | src/engine/mix/debug/hold.ts:89 (hold)                               |     1 |     1 | medium   |
+| D39 | A rejected debugger seek delivers the current watched frame prematurely.                                           | src/engine/mix/debug/hold.ts:174 (hold, handle.seek)                 |     1 |     2 | low      |
+| D40 | A watched pull can report different subjects from those it sampled because it rereads the input array slots.       | src/engine/mix/debug/tap.ts:151 (tap)                                |     2 |     2 | low      |
+| D41 | A backward seek retains reads from the discarded frame.                                                            | src/engine/mix/debug/tap.ts:208 (recent)                             |     2 |     1 | medium   |
+| D42 | A clock change pending before the hold can execute after later clock changes.                                      | src/engine/mix/debug/hold.ts:56 (later)                              |     2 |     2 | medium   |
+| D43 | A host seek starts a new frame without delivering the previous watched frame.                                      | src/engine/mix/debug/tap.ts:37 (fit)                                 |     2 |     1 | medium   |
+| D44 | A probe snapshot can capture a pose written by the previous frame's watcher.                                       | src/engine/mix/debug/tap.ts:134 (tap)                                |     3 |     1 | low      |
+| D45 | Reading a listed mix at the default time before its first sync throws.                                             | src/engine/mix/debug/watch.ts:169 (register)                         |     3 |     1 | low      |
+| D46 | Watching pull consumes an oversized iterator beyond the normal stopping point                                      | src/engine/mix/debug/watch.ts:295 (tap)                              |     – |     0 | high     |
+| D47 | A throwing registry subscriber interrupts mix construction and notification                                        | src/engine/mix/debug/watch.ts:151 (register)                         |     – |     0 | medium   |
+| D48 | Subjects read while watched remain listed after arbitrarily many idle frames                                       | src/engine/mix/debug/watch.ts:357 (frameOf)                          |     – |     0 | medium   |
+| D49 | A watcher that unsubscribes from its callback can make a host probe throw                                          | src/engine/mix/debug/watch.ts:291 (tap)                              |     – |     0 | medium   |
+| D50 | Watching a large drain can throw after the messages have been removed                                              | src/engine/mix/debug/watch.ts:305 (tap)                              |     – |     0 | medium   |
+| D51 | An invalid held sync timestamp is swallowed or poisons later syncs                                                 | src/engine/mix/debug/watch.ts:498 (hold)                             |     – |     0 | medium   |
+| D52 | Queued seeks on a hold defer errors the caller would normally receive immediately                                  | src/engine/mix/debug/watch.ts:443 (hold)                             |     – |     0 | medium   |
+| D53 | An old unsubscribe can stop a later watch using the same callback                                                  | src/engine/mix/debug/watch.ts:336 (stopper)                          |     – |     0 | medium   |
+| D54 | A queued frame seek can change target after it was validated                                                       | src/engine/mix/debug/watch.ts:453 (hold)                             |     – |     0 | low      |
+| D55 | One noncloneable channel makes watched poses alias otherwise copyable values                                       | src/engine/mix/debug/watch.ts:389 (copy)                             |     – |     0 | medium   |
+| D56 | A retained freed hold keeps all queued clock calls                                                                 | src/engine/mix/debug/watch.ts:568 (hold)                             |     – |     0 | low      |
+| D57 | A retained debugger entry can reinstall hooks after its mix closes.                                                | src/engine/mix/debug/watch.ts:147 (register)                         |     – |     0 | medium   |
+| D58 | A watcher in another loaded copy can replace the transport's active hold.                                          | src/engine/mix/debug/watch.ts:221 (ctlOf)                            |     – |     0 | medium   |
+| D59 | A watcher can miss another mix's frame when it drops a transport member.                                           | src/engine/mix/debug/watch.ts:239 (fit)                              |     – |     0 | low      |
+| D60 | Closing the last listed mix during the hold wake can strand the transport                                          | src/engine/mix/debug/watch.ts:508 (hold)                             |     – |     0 | medium   |
+| D61 | A watched pull loses the column named __proto__                                                                    | src/engine/mix/debug/watch.ts:298 (tap)                              |     – |     0 | low      |
+| D62 | Suppressing a tape entry still overwrites the next recorded call's stamp                                           | src/engine/mix/debug/hold.ts:92 (hold)                               |     – |     0 | medium   |
+| D63 | Watched pull can throw after writing a valid output column                                                         | src/engine/mix/debug/tap.ts:132 (tap)                                |     – |     0 | medium   |
+| D64 | Watched pull reads an accessor-backed output column twice                                                          | src/engine/mix/debug/tap.ts:133 (tap)                                |     – |     0 | medium   |
+| D65 | Watched pull can report subjects that were never sampled                                                           | src/engine/mix/debug/tap.ts:139 (tap)                                |     – |     0 | medium   |
+| D66 | A held step can overshoot when the tape replays a rate change                                                      | src/engine/mix/debug/hold.ts:132 (stepBy)                            |     – |     0 | medium   |
+| D67 | A hold can silently discard a rate change requested before it was taken                                            | src/engine/mix/debug/hold.ts:54 (later)                              |     – |     0 | medium   |
+| D68 | Invalid negative rates are deferred until free                                                                     | src/engine/mix/debug/hold.ts:103 (hold)                              |     – |     0 | medium   |
+| D69 | A frame seek beyond memory can be queued before its data is prepared                                               | src/engine/mix/debug/hold.ts:79 (pin)                                |     – |     0 | medium   |
+| D70 | A watcher can free a hold and the old step still moves the clock                                                   | src/engine/mix/debug/hold.ts:193 (step)                              |     – |     0 | medium   |
+| D71 | A paused hold can lose its synthetic clock with finite timestamps                                                  | src/engine/mix/debug/hold.ts:145 (hold)                              |     – |     0 | low      |
+| D72 | A dropped mix's watched frame is stranded at the next transport sync                                               | src/engine/mix/debug/tap.ts:59 (flushEach)                           |     – |     0 | medium   |
+| D73 | Shared registry changes can arrive out of order across copies                                                      | src/engine/mix/debug/watch.ts:83 (tell)                              |     – |     0 | medium   |
+| D74 | A paused hold grows frame history without bound while the host keeps syncing                                       | src/engine/mix/debug/hold.ts:147 (hold)                              |     – |     0 | medium   |
+| D75 | Dropping one held mix in its wake callback skips the next mix's wake                                               | src/engine/mix/debug/hold.ts:176 (hold)                              |     – |     0 | medium   |
+| D76 | A reentrant watcher read can cause the same frame to be delivered on two successive syncs                          | src/engine/mix/debug/tap.ts:263 (flush)                              |     – |     0 | medium   |
+| D77 | A live Mix.call callback can change the clock during a hold                                                        | src/engine/mix/debug/hold.ts:57 (later)                              |     – |     0 | medium   |
+| D78 | A probe can be attributed to a frame that began after the probe sampled                                            | src/engine/mix/debug/tap.ts:121 (tap)                                |     – |     0 | medium   |
+| D79 | A hold cannot step a mix whose host has paused it at rate zero                                                     | src/engine/mix/debug/hold.ts:133 (stepBy)                            |     – |     0 | medium   |
+| D80 | Watched frames report the hold's synthetic timestamp as the host timestamp                                         | src/engine/mix/debug/tap.ts:250 (readyFrame)                         |     – |     0 | medium   |
+| D81 | A dropped entry's reach moves past its last readable time                                                          | src/engine/mix/debug/watch.ts:143 (register, reach getter)           |     4 |     1 | medium   |
+| D82 | The registry forgets unwatched probes made before the first sync                                                   | src/engine/mix/debug/watch.ts:166 (register, knows)                  |     – |     0 | low      |
+| D83 | A held transport with no members rejects valid backward clock seeks                                                | src/engine/mix/debug/hold.ts:100 (pin)                               |     4 |     2 | low      |
+| D84 | A sync made by a deferred seek listener uses up the rebase meant for release, leaving the clock on the hold's time | src/engine/mix/debug/hold.ts:253 (free)                              |     4 |     2 | medium   |
+| D85 | A step that crosses the host boundary of a taped jump can overshoot the requested mix time                         | src/engine/mix/debug/hold.ts:171 (stepBy)                            |     4 |     2 | medium   |
+| D86 | A prepared page can be seeked to below the reach the hold advertises                                               | src/engine/mix/debug/hold.ts:16 (reachOf)                            |     4 |     1 | low      |
+| D87 | A step that cannot be taken still delivers the watched frame before any new frame begins                           | src/engine/mix/debug/hold.ts:243 (step)                              |     4 |     1 | low      |
+| D88 | An exception thrown while a pending rebase settles can leave a newly acquired hold stranded                        | src/engine/mix/debug/hold.ts:282 (hold)                              |     5 |     1 | medium   |
+| D89 | Reading a prepared past pose through a registry entry changes the live transport's history                         | src/engine/mix/debug/watch.ts:177 (register, Watched.read)           |     5 |     1 | medium   |
+| D90 | A booker clock that throws leaves the watched frame labeled with the previous host time                            | src/engine/mix/debug/tap.ts:54 (fit)                                 |     5 |     1 | low      |

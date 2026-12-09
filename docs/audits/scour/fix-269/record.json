@@ -1,0 +1,169 @@
+{
+ "run": 269,
+ "area": "core.mix.debug.watch",
+ "commit": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+ "on": "main",
+ "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:11:45.966Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+   "defects": [
+    {
+     "id": "D86",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/hold.ts"
+     ]
+    },
+    {
+     "id": "D83",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/hold.ts"
+     ]
+    },
+    {
+     "id": "D85",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/hold.ts"
+     ]
+    },
+    {
+     "id": "D87",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/hold.ts"
+     ]
+    },
+    {
+     "id": "D88",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/hold.ts"
+     ]
+    },
+    {
+     "id": "D84",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/tap.ts"
+     ]
+    },
+    {
+     "id": "D90",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/tap.ts"
+     ]
+    },
+    {
+     "id": "D89",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/project.ts",
+      "src/engine/history/unpage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D86",
+     "verdict": "fixed",
+     "line": "[D86] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D83",
+     "verdict": "fixed",
+     "line": "[D83] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D85",
+     "verdict": "fixed",
+     "line": "[D85] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D87",
+     "verdict": "fixed",
+     "line": "[D87] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D88",
+     "verdict": "fixed",
+     "line": "[D88] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D84",
+     "verdict": "fixed",
+     "line": "[D84] (scour): fixed 4a65286af5 (guided)",
+     "sha": "4a65286af5"
+    },
+    {
+     "id": "D90",
+     "verdict": "fixed",
+     "line": "[D90] (scour): fixed 0bb50abaae (guided)",
+     "sha": "0bb50abaae"
+    },
+    {
+     "id": "D89",
+     "verdict": "fixed",
+     "line": "[D89] (scour): fixed 7319f9a11b (guided)",
+     "sha": "7319f9a11b"
+    }
+   ],
+   "commits": 35,
+   "branch": "scour269-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 382,
+     "total": 382
+    },
+    "tip": "69867b00d9e66271e2958aa4166fa237bcaae37e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.22975,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 269,
+   "area": "core.mix.debug.watch"
+  },
+  {
+   "run": 270,
+   "area": "core.mix.debug.clone"
+  },
+  {
+   "run": 271,
+   "area": "site.src.api"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/debug/hold.ts",
+  "src/engine/mix/debug/tap.ts",
+  "src/engine/history/tape/project.ts",
+  "src/engine/history/unpage.ts",
+  "src/engine/mix/debug/clone.ts",
+  "src/engine/mix/debug/frame.ts",
+  "site/src/api/entries.ts",
+  "site/src/components/ApiEntry.astro",
+  "site/src/api/links.ts"
+ ]
+}
