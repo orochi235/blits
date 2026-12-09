@@ -38,6 +38,50 @@
    "at": "2026-12-07T04:09:37.422Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5963538,
+   "minutes": 3.75535,
+   "at": "2026-12-09T02:36:00.418Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5432678,
+   "minutes": 2.9898333333333333,
+   "at": "2026-12-09T02:39:00.737Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5492754,
+   "minutes": 2.648633333333333,
+   "at": "2026-12-09T02:41:40.942Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6632258,
+   "minutes": 4.3365,
+   "at": "2026-12-09T02:46:01.729Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -722,16 +766,407 @@
     "area": "core.time.transport.book",
     "id": "D26"
    }
+  },
+  {
+   "id": "D29",
+   "claim": "If one booking callback drops its mix, the same mix's other bookers still run and take work",
+   "where": "src/engine/time/transport/transport.ts:342 (Transport.book)",
+   "severity": "medium",
+   "scenario": "Register two bookers on one mix with a future hit in range. The first booker's take callback drops that mix. Drop retracts pending bookings via sought(), but the loop still calls sync() on the second booker from its snapshot. That booker can take the future hit on the detached mix, and later transport syncs never revisit the mix to retract it.",
+   "size": "line",
+   "cause": "attachment checked before the callback loop only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pruning a tape prefix erases the replay timing a surviving alternate branch still needs",
+   "where": "src/engine/time/transport/stamps.ts:119 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Record A, then B. Seek back to a frame after A but before B, and record C, preserving B as an alternate future from A. Advance until the transport prunes through A but before either B or C. The tape retains the fork at its new floor, but stamp pruning only rekeys C and deletes B's stamp because its predecessor was A. Seek to that floor and switch to B's branch. Replay now treats B as an unsynced call, so it can run on the first sync after the seek instead of waiting for the host time originally recorded for B.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "pruning preserves timing only for the selected branch at the new tape floor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.drive",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Seeking back to the frame where a mix was dropped leaves the mix detached",
+   "where": "src/engine/time/transport/transport.ts:202 (Transport.undrop)",
+   "severity": "medium",
+   "scenario": "Announce a mark on a mix, sync to a new frame, drop the mix in that frame, then sync again. Seek back by frame number to the frame of the drop. The mix stays detached and its mark stays absent from transport.marks(), although Transport.drop documents that seeking to the drop frame restores the mix as well as seeking before it.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "restoration and tape positioning treat the drop as already applied at its frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A paused transport keeps dropped mixes after their history frames expire",
+   "where": "src/engine/time/transport/transport.ts:458 (Transport.syncAt)",
+   "severity": "medium",
+   "scenario": "Pause a transport with finite history and no tape, keep syncing it, and repeatedly create and drop temporary mixes on it. Frames.push discards old paused frames by host time, but the mix-time history cutoff stays fixed and every drop has the same mix time. The dropped array retains each full mix indefinitely, including mixes whose drop and every earlier frame can no longer be reached.",
+   "size": "function",
+   "cause": "drop retention ignores frame eviction at a held mix time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The stamp map can grow without bound even when the tape is bounded",
+   "where": "src/engine/time/transport/stamps.ts:71 (Stamps)",
+   "severity": "medium",
+   "scenario": "Use a history tape with a finite entry limit. Repeatedly seek to the same retained fork point and make a different call at the same point in the run. The tape evicts old alternate branches at its branch limit while its oldest selected entry stays put. Stamps retains each evicted branch's metadata because pruning is by timestamp or predecessor and no cutoff advances past those calls. Memory grows with each edit even though the number of tape entries stays bounded.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "stamp lifetime is disconnected from branch eviction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.time.transport.drive",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A drop that is replayed freezes the mix at the outer sync's host timestamp",
+   "where": "src/engine/time/transport/transport.ts:187 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "With taped history and a second mix still attached, sync at 0, 100 and 200, dropping the first mix at 100. Seek to 0 and sync at 400. The drop replays at mix time 100 (host time 300 after the seek), but droppedTimestamp is set to 400. The detached mix reports now = 100 and time(350) = 150. Its time should already be frozen at 100, and when(100) should identify the replayed drop's host time.",
+   "size": "line",
+   "cause": "drop stores the outer sync timestamp instead of its replay frame's timestamp",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A mix loses the playback time leading up to its replayed drop",
+   "where": "src/engine/time/transport/transport.ts:327 (Transport.played)",
+   "severity": "low",
+   "scenario": "On a taped transport drop one of two mixes at mix time 100, advance to 200, seek to 0, and sync far enough to replay the drop and reach 200 again. The dropped mix played from 0 to 100 on that sync. Its played counter adds nothing because sync counts time only for mixes still attached at the end.",
+   "size": "function",
+   "cause": "playback accounting uses end-of-sync membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A bare clock running in reverse returns the wrong host timestamp for a mix time it can reach",
+   "where": "src/engine/time/transport/transport.ts:677 (Transport.when)",
+   "severity": "medium",
+   "scenario": "Make an empty transport without history, sync at 100, and set rate to -1. time(110) reads 90, but when(90) answers 100 because the paced inverse treats a steady negative rate like a stopped clock. The clock reaches mix time 90 at host time 110.",
+   "fix": [
+    "src/engine/time/transport/pace.ts",
+    "src/engine/time/clock.ts"
+   ],
+   "size": "function",
+   "cause": "the bare reverse clock uses a forward-only inverse",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A mix that joins a bare clock running in reverse gets reverse playback without history",
+   "where": "src/engine/time/transport/transport.ts:171 (Transport.join)",
+   "severity": "medium",
+   "scenario": "Sync an empty transport without history, set its rate to -1, then create a mix on it and cue a finite voice. The mix joins successfully and inherits the negative rate. Subsequent syncs move mix time backward directly through the normal forward move path, with no restoration of the voice's earlier state. A transport with a mix requires taped history for negative playback, but that check only runs when the rate is written.",
+   "size": "function",
+   "cause": "attaching a mix bypasses the reverse-rate history requirement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Dropping the last resting mix leaves the ticker asleep while the clock keeps running",
+   "where": "src/engine/time/transport/transport.ts:179 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "Add a transport at its default rate of 1 to a ticker, with one empty mix attached. After the first sync the ticker sleeps because the mix is inert. Drop that mix. The empty transport now answers false to `inert` because its own clock is running, but the drop never calls `woke()`, so the ticker never requests the next frame.",
+   "size": "line",
+   "cause": "dropping the last member skips wake notification",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A canceled clock edit can still reanchor a voice at the next wake",
+   "where": "src/engine/time/transport/doze.ts:74 (wakeVoice)",
+   "severity": "medium",
+   "scenario": "Start a voice at mix time 0 with the transport paused and sync several host frames at 0. After reading `inert`, change the voice's rate and seek back to an earlier paused frame where the voice had its original clock. Make a host call such as announcing a mark to branch away from that rate edit, then seek ahead to mix time 50. Restoring the old controls leaves the voice's deferred wake fields set, and the original clock still shares the discarded edit's anchor time of 0. The wake reanchors that old clock at 50, so the voice reads its starting position instead of advancing to 50.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "deferred wake survives rewind and is matched only by anchor time",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A pending sleeping rate can override a newer rate set on a reverse drive",
+   "where": "src/engine/time/transport/transport.ts:728 (Transport.setRamp)",
+   "severity": "medium",
+   "scenario": "Use a shared transport with history and a tape. Run it backward to the history floor with recorded calls still ahead so the drive holds at rate 0. Once the members are inert, set rate 1, which queues a sleeping rate. Attach a new mix, then set rate 2 before the next sync. The new mix prevents deferral, so rate 2 steers immediately, but the queued rate 1 survives and `unheld()` applies it after that sync, replacing the newer rate.",
+   "size": "line",
+   "cause": "steering bypasses deferred rate invalidation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A booking cancellation can seek back before the drop has been recorded",
+   "where": "src/engine/time/transport/transport.ts:190 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "A mix on a taped transport has an upcoming booking whose returned `cancel()` seeks to a retained frame strictly before the drop. Call `transport.drop(mix)`. The cancellation runs after the mix leaves `members` but before it enters `dropped`, so that seek cannot find the mix to restore it. When the callback returns, the outer drop logs the new seek destination and sequence instead of the original drop frame, while the mix still has its original drop timestamp.",
+   "size": "function",
+   "cause": "external cancellation runs before drop history is committed",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A sync at a repeated host timestamp skips the calls recorded in that frame",
+   "where": "src/engine/time/transport/transport.ts:408 (syncAt)",
+   "severity": "medium",
+   "scenario": "Sync at 100, save the frame number, sync again at 100, and cue a voice in that second frame. Advance, seek back to the saved frame, then sync at the host timestamp of the seek. The next taped cue has the same logical host time as the restored frame. The sync starts a frame but skips replay because host time did not advance, so the cue is absent until a later sync actually advances the host clock.",
+   "size": "function",
+   "cause": "tape replay gated on host-time advancement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "When a wake listener drops its own mix, the next mix's wake listener is skipped",
+   "where": "src/engine/time/transport/transport.ts:294 (unhush)",
+   "severity": "medium",
+   "scenario": "Sync a transport with two mixes, leave them awake, and set the transport's rate. Both mixes are queued for wake delivery. If the first mix's onWake listener drops that same mix, drop splices the live member array while unhush walks it. The second mix is skipped, leaving its callback undelivered and its unwoken flag set.",
+   "size": "function",
+   "cause": "callback mutates live iteration array",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A reverse drive can put its ticker to sleep before it moves",
+   "where": "src/engine/time/transport/transport.ts:240 (Transport.inert)",
+   "severity": "medium",
+   "scenario": "With a tape and a looping voice, sync forward to 100, pause the transport, and sync again. Before polling inert, set rate to -1 and call rebase, then sync at the resumed host timestamp. The drive correctly skips the gap, so mix time stays at 100 for this sync. The sync clears the members' stirred flags, and their rest check still sees the paused underlying pace. The transport reports inert even though the next frame should begin playing the voice backward.",
+   "size": "function",
+   "cause": "the moving drive is ignored by the member-based inert check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A drop can wake the detached mix through a booking cancellation callback",
+   "where": "src/engine/time/transport/transport.ts:190 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "Give a steady voice a level signal and book a future announced mark. Have the booking's cancel callback update the level. After syncing, read the transport as inert so the mix subscribes to the level, then drop the mix. Drop marks it detached but invokes the cancel callback before unregistering its input wait, so the level change fires the detached mix's onWake handler.",
+   "size": "line",
+   "cause": "teardown calls user code before removing the signal subscription",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "lines": 973,
- "reviewAt": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+ "reviewAt": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
  "fixMoves": [
   {
    "run": 8,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+   "changed": true
+  },
+  {
+   "run": 189,
+   "after": 3,
+   "from": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+   "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "changed": true
   }
  ]
