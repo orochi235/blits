@@ -29,13 +29,13 @@ const BRANDS = [
 const brand = (rgb: number) =>
   patch<Token, Theme>(0, () => ({ brand: full(rgb) }), { writes: ['brand'] });
 
-/** Round the hue circle once over `ms`, at the chroma of indigo. */
+/** Round the hue circle once over `ms`, with every source hue inside sRGB. */
 const CYCLE = 8000;
 const cycle = patch<Token, Theme>(
   CYCLE,
   (phase) => {
     const h = 2 * Math.PI * phase;
-    return { brand: [0.5, 0.15 * Math.cos(h), 0.15 * Math.sin(h), 1] };
+    return { brand: [0.5, 0.075 * Math.cos(h), 0.075 * Math.sin(h), 1] };
   },
   { writes: ['brand'] },
 );
@@ -110,6 +110,7 @@ export default demo((d) => {
   readout.className = 'rig-read';
   wrap.append(mock, row, readout);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const show = transport({ history: d.history(2 * CYCLE) });
   const m = mix<Token, Theme>(THEME, d.options('retheme', { transport: show }));
@@ -171,16 +172,15 @@ export default demo((d) => {
 
   d.on(muteButton, 'click', () => {
     const on = !muted();
-    for (const v of m.voices('mute')) if (v.state !== 'fading') v.fade();
-    const name = on ? 'Disabled' : 'Enabled';
-    m.cue({
-      patch: on ? mute : unmute,
-      subjects: tokens,
-      role: 'mute',
-      name,
-      tags: ['mute', name],
-      fade: { in: 500, out: 500 },
-    });
+    const mutedVoices = new Set(m.voices('Disabled'));
+    const scene = (disabled: boolean) => {
+      const name = disabled ? 'Disabled' : 'Enabled';
+      return { patch: disabled ? mute : unmute, role: 'mute', name, tags: ['mute', name] };
+    };
+    const leaving = m.voices('mute');
+    if (leaving.length === 0)
+      m.cue({ ...scene(on), subjects: tokens, fade: { in: 500, out: 500 } });
+    else handoff(m, tokens, leaving, (v) => scene(mutedVoices.has(v)), scene(on), 500);
     press();
   });
   pick(-1);
@@ -188,22 +188,25 @@ export default demo((d) => {
   const NONE = [0, 0, 0, 0];
   const pose: Theme = {};
   let drawn = -1;
+  const paint = () => {
+    press();
+    drawn = show.seq;
+    let fill = 0;
+    for (const t of tokens) {
+      m.probe(t, pose);
+      const out = toHex(pose.mute ?? NONE, toHex(pose.brand ?? NONE, t.base));
+      t.el.style.setProperty(t.prop, hex(out));
+      if (t.el === primary && t.prop === '--bg') fill = out;
+    }
+    const L = oklab(fill)[0] ?? 0;
+    readout.textContent = `Publish ${hex(fill)}   lightness ${L.toFixed(3)}, as designed ${(oklab(0x3b5bdb)[0] ?? 0).toFixed(3)}`;
+  };
+  d.stops(show.onSeek(paint));
   d.frame(
     show,
     (now) => {
       show.sync(now);
-      press();
-      if (show.seq === drawn) return;
-      drawn = show.seq;
-      let fill = 0;
-      for (const t of tokens) {
-        m.probe(t, pose);
-        const out = toHex(pose.mute ?? NONE, toHex(pose.brand ?? NONE, t.base));
-        t.el.style.setProperty(t.prop, hex(out));
-        if (t.el === primary && t.prop === '--bg') fill = out;
-      }
-      const L = oklab(fill)[0] ?? 0;
-      readout.textContent = `Publish ${hex(fill)}   lightness ${L.toFixed(3)}, as designed ${(oklab(0x3b5bdb)[0] ?? 0).toFixed(3)}`;
+      if (show.seq !== drawn) paint();
     },
     { settle: [m] },
   );
