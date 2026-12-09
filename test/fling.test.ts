@@ -316,7 +316,7 @@ function stub<V extends number | number[]>(value: V, bounds?: readonly [V, V]) {
     push: (_s: unknown, v: V) => {
       pushed.push(v);
     },
-    ...(bounds && { bounds: () => bounds }),
+    ...(bounds && { bounds: (): readonly [V, V] | undefined => bounds }),
   };
   return { motion, pushed };
 }

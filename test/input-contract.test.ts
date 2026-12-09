@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { track } from '../src/fling.js';
 import {
@@ -282,4 +283,8 @@ it('requires kit channels to be own properties without calling inherited getters
     }
   }
   expect(kit<{ x: number }>(new Own()).x).toBeDefined();
+  const foreign = runInNewContext('({ x: channel })', { channel: sum() }) as {
+    x: ReturnType<typeof sum>;
+  };
+  expect(kit<{ x: number }>(foreign)).toBe(foreign);
 });
