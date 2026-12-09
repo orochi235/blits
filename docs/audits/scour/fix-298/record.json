@@ -1,0 +1,102 @@
+{
+ "run": 298,
+ "area": "core.voice.gone.lives",
+ "commit": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:57:02.745Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+   "defects": [
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts",
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 19edb56487 (guided)",
+     "sha": "19edb56487"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour297-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "19edb564874074d01cdba47ec7fef3dedf7e18eb"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.433333333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 297,
+   "area": "core.types.voice"
+  },
+  {
+   "run": 298,
+   "area": "core.voice.gone.lives"
+  }
+ ]
+}
