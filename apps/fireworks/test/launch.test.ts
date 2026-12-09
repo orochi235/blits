@@ -132,3 +132,15 @@ describe('keeping launching', () => {
     expect(shells.length - before).toBeGreaterThanOrEqual(2);
   });
 });
+
+it('launches the replacement beat before a discarded flight’s late timestamp', () => {
+  const { m, shells, launcher, run } = keeping();
+  run(790, 790);
+  expect(shells).toHaveLength(1);
+  m.seek(0);
+  launcher.launch(shell(0, 5));
+  const before = shells.length;
+  run(250, 10);
+  expect(m.now).toBeLessThan(790);
+  expect(shells).toHaveLength(before + 1);
+});

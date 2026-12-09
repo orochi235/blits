@@ -1,5 +1,6 @@
 import { kit, mix, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+import { frameTime, hasFuture, loop } from '../../../live/loop';
 import { type GlowHost, type GlowPose, glowChannels, type Lamp, near, pulse } from './glow';
 
 interface Pose extends GlowPose {
@@ -8,34 +9,53 @@ interface Pose extends GlowPose {
 
 const K = kit<Pose>({ ...glowChannels, x: sum() });
 
-export function mountLamps(lamps: Lamp[], draw: (lamp: Lamp, pose: Pose) => void): () => void {
+export function mountLamps(
+  surface: HTMLElement,
+  lamps: readonly Lamp[],
+  draw: (lamp: Lamp, pose: Pose) => void,
+): () => void {
   // The host object is the app's: the mix hands it to every patch as `setting.host`.
-  const host: GlowHost = { pointer: { x: 0, y: 0 } };
+  const host: GlowHost = { pointer: null };
   const m = mix<Lamp, Pose, GlowHost>(K, {
     name: 'lamps',
     host,
-    history: { ms: 10_000, tape: createHistory },
+    history: { ms: 10_000, tape: createHistory, inputs: true },
   });
-  m.sync(performance.now());
+  m.sync(frameTime());
   m.cue({ patch: pulse, loop: true });
-  m.cue({ patch: near, subjects: lamps });
+  m.cue({ patch: near });
 
   const point = (e: PointerEvent) => {
-    host.pointer.x = e.clientX;
-    host.pointer.y = e.clientY;
+    const { left, top } = surface.getBoundingClientRect();
+    host.pointer = { x: e.clientX - left, y: e.clientY - top };
     m.touch(); // something a patch reads changed: ask it again at the next probe
   };
-  window.addEventListener('pointermove', point);
+  const leave = () => {
+    host.pointer = null;
+    m.touch();
+  };
+  surface.addEventListener('pointermove', point);
+  surface.addEventListener('pointerleave', leave);
 
-  let id = requestAnimationFrame(function frame(now) {
-    m.sync(now);
-    for (const lamp of lamps) draw(lamp, m.probe(lamp));
-    id = requestAnimationFrame(frame);
-  });
-
+  let stopped = false;
+  const stop = loop(
+    m,
+    surface,
+    (now) => {
+      m.sync(now);
+      for (const lamp of lamps) {
+        if (stopped) break;
+        draw(lamp, m.probe(lamp));
+      }
+    },
+    { settle: () => (hasFuture(m) ? [] : [m]) },
+  );
   return () => {
-    cancelAnimationFrame(id);
-    window.removeEventListener('pointermove', point);
+    if (stopped) return;
+    stopped = true;
+    stop();
+    surface.removeEventListener('pointermove', point);
+    surface.removeEventListener('pointerleave', leave);
     m.close();
   };
 }

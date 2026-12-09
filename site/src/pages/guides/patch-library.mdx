@@ -23,7 +23,7 @@ Naming a kit does two things. A patch given `kit` and no [`writes`](Patch.writes
 
 <Listing of="snippets/guides/patch-library/app.ts" />
 
-Pass your lamps and a draw function to `mountLamps`. Keep the returned cleanup function and call it when the lamps are removed.
+Call `mountLamps(surface, lamps, draw)` with the element you draw into. Give each lamp its `x` and `y` in CSS pixels from that element’s top-left corner. Keep the returned cleanup function and call it when the view is removed.
 
 [`touch`](Mix.touch) tells the mix that something a patch reads from outside it has changed, so the next probe calls the patch again rather than reuse what it read this frame. A voice whose patch reads host fields never runs as a lane, since a change between two probes would not reach a lane.
 

@@ -10,10 +10,10 @@ export const glowChannels: Kit<GlowPose> = { glow: sum(), tint: color() };
 
 /** What these patches read from the host's `host` option. */
 export interface GlowHost {
-  pointer: { x: number; y: number };
+  pointer: { x: number; y: number } | null;
 }
 
-/** A subject has to say where it is for `near` to work. */
+/** A lamp position in CSS pixels from the drawing element’s top-left corner. */
 export interface Lamp {
   x: number;
   y: number;
@@ -30,7 +30,9 @@ export const pulse = patch<Lamp, GlowPose>(
 export const near = patch<Lamp, GlowPose, void, GlowHost>(
   0,
   (_phase, lamp, setting) => {
-    const d = Math.hypot(lamp.x - setting.host.pointer.x, lamp.y - setting.host.pointer.y);
+    const pointer = setting.host.pointer;
+    if (pointer === null) return { glow: 0 };
+    const d = Math.hypot(lamp.x - pointer.x, lamp.y - pointer.y);
     return { glow: Math.max(0, 1 - d / 200) };
   },
   { writes: ['glow'], kit: glowChannels, reads: ['pointer'] },

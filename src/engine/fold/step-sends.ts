@@ -3,6 +3,33 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 
+interface Rebuild {
+  seq: number;
+  at: number;
+}
+
+/** Count triples with the last rebuild before their retained entries. */
+export type SendLog = number[] & { priorRebuild?: Rebuild };
+
+/** Archived counts carry their rebuild even when the store returns only this frame. */
+export interface SentCount {
+  n: number;
+  rebuilt?: Rebuild;
+}
+
+export function sentRows(log: SendLog, from: number, to: number) {
+  const out: { seq: number; at: number; count: SentCount }[] = [];
+  let rebuilt = log.priorRebuild;
+  for (let i = from; i < to; i += 3) {
+    const seq = log[i] as number;
+    const at = log[i + 1] as number;
+    const n = log[i + 2] as number;
+    if (n === 0) rebuilt = { seq, at };
+    out.push({ seq, at, count: { n, rebuilt } });
+  }
+  return out;
+}
+
 /**
  * Notes that a record's step `n` sent in this frame, letting go of frames memory no longer reaches,
  * which a history store is given.
@@ -39,11 +66,11 @@ export function logSend<I, O>(
   while (cut > head && log[cut - 3] === log[cut]) cut -= 3;
   if (cut === head) return;
   if (mix.transport.pager !== null) {
-    const out: { seq: number; at: number; n: number }[] = [];
-    for (let i = head; i < cut; i += 3)
-      out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-    pageOut(mix, 'sent', voice.id, mix.keys?.key(subject), out, (e) => e.n, reach);
+    const out = sentRows(log, head, cut);
+    pageOut(mix, 'sent', voice.id, mix.keys?.key(subject), out, (e) => e.count, reach);
   }
+  const reset = lastRebuild(log, head, cut);
+  if (reset >= head) log.priorRebuild = { seq: log[reset] as number, at: log[reset + 1] as number };
   log.splice(0, cut, -1, head === 3 ? (log[1] as number) : (log[0] as number), Number.NaN);
 }
 
@@ -59,5 +86,15 @@ function trimHeldFrames<I, O>(log: number[], mix: Mixer<I, O>): void {
   while (i > head && log[i - 3] === seed) i -= 3;
   let before = i;
   while (before > head && log[before - 2] === mix.now) before -= 3;
-  if (before < i) log.splice(before, i - before);
+  if (before < i) {
+    const rebuild = lastRebuild(log, before, i);
+    if (rebuild < before) log.splice(before, i - before);
+    else log.splice(before, i - before, log[rebuild] as number, log[rebuild + 1] as number, 0);
+  }
+}
+
+function lastRebuild(log: readonly number[], from: number, to: number): number {
+  let i = to - 3;
+  while (i >= from && log[i + 2] !== 0) i -= 3;
+  return i;
 }

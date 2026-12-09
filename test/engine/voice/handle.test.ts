@@ -623,3 +623,18 @@ it('replaces a fading child’s discarded future clock with a write before its s
   expect(child.rate).toBe(3);
   expect(child.elapsed).toBeCloseTo(355);
 });
+
+it.each([1, -1])('ends a named voice at its last subject at rate %s', (rate) => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }));
+  m.sync(0);
+  const h = m.cue({
+    patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['a', 'b'],
+    stagger: (subject) => (rate > 0 ? (subject === 'a' ? -30 : -20) : subject === 'a' ? 20 : 30),
+    rate,
+  });
+  m.sync(79);
+  expect(h.state).toBe('live');
+  m.sync(80);
+  expect(h.state).toBe('done');
+});

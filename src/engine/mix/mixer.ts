@@ -68,6 +68,7 @@ import {
 } from '../fold/fold.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
+import type { SendLog } from '../fold/step-sends.js';
 import { axisWeights, turnOf } from '../fold/vec/axes.js';
 import {
   base,
@@ -472,7 +473,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a count of
    * 0: what a seek reads `resent`'s counts and `redone` from.
    */
-  sends: WeakMap<Subject<unknown>, number[]> | null = null;
+  sends: WeakMap<Subject<unknown>, SendLog> | null = null;
   /** Stamps at or before this send nothing: `sentTo`, or while a record steps, its own horizon. */
   heldTo = Number.NEGATIVE_INFINITY;
   /** The weight `contribution` found besides the delta, read by the caller at once. */

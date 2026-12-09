@@ -1,0 +1,79 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { lifeData } from '../../../src/engine/history/paging.js';
+import { cover } from '../../../src/engine/history/unpage.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+
+it('clears a compacted mark gap after restoring its independently keyed rows', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  for (const at of [10, 20, 30]) m.announce('beat', { at });
+  for (const at of [50, 100, 150]) m.sync(at);
+  expect(m.transport.pager?.markGap?.time).toBe(20);
+  await m.prepare(50);
+  expect(cover(m.transport, 50)).toBe(true);
+  expect(
+    m
+      .marks(0, 40)
+      .filter((mark) => mark.name === 'beat')
+      .map((mark) => mark.timestamp),
+  ).toEqual([10, 20, 30]);
+});
+
+it('restores the rebuild boundary from one compact sent row', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const rows = await disk.load(t);
+      const last = rows.filter((r) => r.stream === 'sent' && r.at <= t).at(-1);
+      return rows.filter((r) => r.stream !== 'sent' || r === last || r.at > t);
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 200, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }, { n: number }>(
+      1000,
+      (_phase, _subject, st) => ({ x: st.state.n }),
+      {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          setting.send(++state.n);
+        },
+        pack: (state) => ({ ...state }),
+        unpack: (data) => ({ ...(data as { n: number }) }),
+      },
+    ),
+  });
+  let rebuilt = -1;
+  for (let at = 0; at <= 250; at += 10) {
+    m.sync(at);
+    if (at === 50) {
+      h.seek(0);
+      rebuilt = m.seq;
+    }
+    m.probe('player');
+    m.drain();
+  }
+  const saved = [...disk.held.values()].find((r) => r.stream === 'sent' && r.at === 80);
+  expect(saved).toBeDefined();
+  if (saved === undefined) return;
+  expect(lifeData(saved).data).toMatchObject({ rebuilt: { seq: rebuilt, at: 50 } });
+  await m.prepare(80);
+  expect(cover(m.transport, 80)).toBe(true);
+  const held = m.cued[0]?.subjects.get('player');
+  const sends = held === undefined ? undefined : m.sends?.get(held);
+  expect(sends?.slice(3, 9)).toEqual([rebuilt, 50, 0, saved.seq, 80, 3]);
+});

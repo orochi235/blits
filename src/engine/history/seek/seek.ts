@@ -1,6 +1,7 @@
 import type { Sought } from '../../../types/mix.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
+import type { SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
@@ -177,9 +178,12 @@ function putBack<I, O>(
       sent = log[0] === -1 && end === 3 && seq < (log[1] as number) ? 0 : (log[end - 1] as number);
     for (let i = end - 3; !redone && i >= 0 && (log[i] as number) > copied; i -= 3)
       redone = log[i + 2] === 0;
-    const kept = h === live ? log : log.slice(0, end);
+    const prior = log.priorRebuild;
+    const kept: SendLog = h === live ? log : log.slice(0, end);
     kept.length = end;
-    (mix.sends as WeakMap<Subject<unknown>, number[]>).set(h, kept);
+    kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
+    if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied) redone = true;
+    mix.sends?.set(h, kept);
   }
   if (mix.resent === null) mix.resent = new WeakMap();
   mix.resent.set(h, sent);
