@@ -364,6 +364,8 @@ export class Voice<I, O> {
   parked = false;
   /** The mix time it was cued at; -Infinity before the first sync. */
   cuedAt = Number.NEGATIVE_INFINITY;
+  /** The owner's child clock when this voice was cued. */
+  cueOwnerTime: number | undefined;
   /** The frame it was cued in. */
   cuedSeq = Number.NEGATIVE_INFINITY;
   /**
@@ -623,6 +625,7 @@ export class Voice<I, O> {
     this.restedCount = 0;
     this.restedRecords = null;
     this.cuedAt = Number.NEGATIVE_INFINITY;
+    this.cueOwnerTime = undefined;
     this.cuedSeq = Number.NEGATIVE_INFINITY;
     this.begunSeq = Number.POSITIVE_INFINITY;
     this.doneAt = Number.POSITIVE_INFINITY;

@@ -6,7 +6,7 @@ import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
 import { clockAt, MOST } from './origin.js';
-import { ownerReading } from './owner.js';
+import { descendants, ownerReading } from './owner.js';
 
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
@@ -31,6 +31,7 @@ export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): 
   if (!moved) return;
   mix.frame = nextFrame();
   reorigin(mix, child, now);
+  descendants(child, (voice) => reorigin(mix, voice, now));
   noted(mix, child);
   mix.lanes?.refill();
 }

@@ -300,8 +300,12 @@ export function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
         clock = later;
       return clock;
     }
-    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev)
+    let oldest = undefined;
+    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
       if (t >= earlier.anchorNow) return earlier;
+      oldest = earlier;
+    }
+    if (oldest !== undefined) return oldest;
   }
   if (t < voice.anchorNow && voice.clocks !== null) {
     for (let i = voice.clocks.length - 1; i >= 0; i--) {
@@ -360,6 +364,11 @@ export function forgetStart(voice: object): void {
   started.delete(voice);
 }
 
+export function copyStart(from: object, to: object): void {
+  const start = started.get(from);
+  if (start !== undefined) started.set(to, start);
+}
+
 /** The mix time a voice started, or will by its owners' controls now: where its clock read 0. */
 export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   const owner = voice.owner;
@@ -378,7 +387,10 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   // An owner standing still reads the child's start at every mix time since it stopped; the child
   // started no earlier than its cue, so its fade in counts from there.
   const at =
-    t < voice.cuedAt && ownerReadingAt(owner, voice.cuedAt) === voice.start ? voice.cuedAt : t;
+    t < voice.cuedAt &&
+    (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
+      ? voice.cuedAt
+      : t;
   if (Number.isFinite(at) && at <= now) {
     const rebuilds: number[] = [];
     for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) rebuilds.push(o.rebuilds);

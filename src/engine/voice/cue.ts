@@ -369,6 +369,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (owner !== null) adopt(owner, voice);
   if (!Number.isNaN(mix.now)) {
     voice.cuedAt = mix.now;
+    voice.cueOwnerTime = owner === null ? undefined : ownerReading(owner, mix.now);
     voice.cuedSeq = mix.transport.seq;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.now;

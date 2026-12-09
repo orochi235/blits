@@ -47,6 +47,7 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   later?: Earlier | null;
   cuedAt: number;
+  cueOwnerTime?: number;
   cuedSeq: number;
   /** Absent from a store written before a voice kept it. */
   cuedEarly?: boolean;
@@ -241,6 +242,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     later: voice.later,
     clocks: voice.clocks,
     cuedAt: voice.cuedAt,
+    cueOwnerTime: voice.cueOwnerTime,
     cuedSeq: voice.cuedSeq,
     cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
@@ -319,6 +321,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.take(d);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;
+  voice.cueOwnerTime = d.cueOwnerTime;
   voice.cuedSeq = d.cuedSeq;
   noteCue(voice, d.cuedEarly ?? true);
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
