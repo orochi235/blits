@@ -42,6 +42,50 @@
    "at": "2026-12-07T03:04:48.443Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6370526000000001,
+   "minutes": 3.7816666666666663,
+   "at": "2026-12-09T01:54:05.679Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5598426000000001,
+   "minutes": 2.83225,
+   "at": "2026-12-09T01:56:56.419Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6350746,
+   "minutes": 3.1593999999999998,
+   "at": "2026-12-09T02:00:06.949Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.744879,
+   "minutes": 3.6565666666666665,
+   "at": "2026-12-09T02:03:47.074Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -193,7 +237,8 @@
    "scenario": "Keep a GPU side open on a mix whose only channel is occupied by a CPU-only voice. Repeatedly cue and retire short voices naming 32,768 subjects with a repeated stagger. Each cue stages a new 64 KiB code buffer before eligibility, and dispatch exits without placing any timing blocks. The map retains every retired voice and staged allocation until close or a later placement.",
    "fix": [
     "src/gpu/side.ts",
-    "src/engine/voice/cue.ts"
+    "src/engine/voice/cue.ts",
+    "src/gpu/timings.ts"
    ],
    "size": "design",
    "cause": "staged buffers are pruned only during placement",
@@ -202,13 +247,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     7
     ]
    }
   },
@@ -472,7 +521,267 @@
     "area": "core.gpu.webgpu",
     "id": "D12"
    }
+  },
+  {
+   "id": "D17",
+   "claim": "The host runner passes shader callbacks a frame delta of zero",
+   "where": "src/gpu/hosted.ts:182 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "A shader patch's JS fallback reads the public `setting.dt`, for example to choose its first-frame or advancing-frame value. Probe an advancing subject that was sampled 16 ms earlier and the CPU supplies 16 ms. When the same callback runs through the host runner while its pipeline compiles, it receives 0 on every frame and produces the first-frame value.",
+   "fix": [
+    "src/gpu/shader-patch.ts",
+    "src/gpu/hosted.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "the full callback setting is promised without providing a subject clock",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Leaving out a channel named `constructor` can make the host refuse a hosted shader voice",
+   "where": "src/gpu/hosted.ts:185 (Hosted.values)",
+   "severity": "low",
+   "scenario": "Declare a numeric channel named `constructor` and a shader patch that writes it for only some subjects. For an omitted subject, delete the optional `constructor` property from the plain object typed as `Partial<Pose>` that `at` returns. The CPU folds no contribution from that channel. On the stand-in, the inherited `Object.prototype.constructor` reaches `numbersOf`, which refuses the voice and leaves its channel unavailable while the pipeline compiles.",
+   "size": "line",
+   "cause": "inherited properties counted as contributions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A stand-in that gets rejected can still commit motion retargets",
+   "where": "src/gpu/prepare.ts:88 (prepare)",
+   "severity": "medium",
+   "scenario": "Compile a spring kernel for a mix with one channel, then cue a fresh spring using the same runner and queue an untimed retarget for a subject the new voice has never sampled. Also cue a new shader on that channel whose JS callback calls `setting.keep`. Preparing the stand-in advances the new spring and stamps the retarget before `Hosted.place` refuses the shader. The retry has no stand-in that can fold the channel. The unprobed subject's retarget has already started even though neither the GPU nor the CPU folded it.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "motion commits precede candidate acceptance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A hosted shader runs its state initializers even when it refuses the voice",
+   "where": "src/gpu/hosted.ts:106 (Hosted.setting.keep)",
+   "severity": "medium",
+   "scenario": "A shader callback uses the documented `setting.keep` to create per-subject state on the CPU. While the shader compiles, the stand-in runs the initializer and discards its result, then refuses the voice. When the host probes the unavailable channel, the initializer runs again for the same voice and subject. The initializer should run once for the record that keeps its result.",
+   "size": "function",
+   "cause": "refusal is deferred until after executing the initializer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Unregistering subjects leaves their timing code buffers allocated",
+   "where": "src/gpu/timings.ts:271 (Timings.clear)",
+   "severity": "medium",
+   "scenario": "Fold a named stagger over 40,000 subjects with repeated delays, then let the voice end and call `gpuOf(m).subjects([], fieldsOf)` while keeping the mix alive. The timing blocks clear, but their dedicated GPU code buffers and the owning voices remain in `sent`. Empty registrations exit before timing placement, so even subsequent channel reads leave those buffers allocated until another named stagger is cued, a nonempty layout is prepared, or the side closes.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "function",
+   "cause": "registration reset drops blocks without releasing cached GPU buffers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Delay compression keeps a full 32 KiB array alive for every small stagger",
+   "where": "src/gpu/levels.ts:63 (distinct)",
+   "severity": "low",
+   "scenario": "Cue 10,000 live voices naming two subjects each with different delays, and fold on the GPU. Each cached pair of delay levels retains the full 4,096-double scratch array because the result is a subarray view. The delay values alone retain about 313 MiB for 20,000 doubles, even when only two values per voice are needed.",
+   "fix": [
+    "src/gpu/levels.ts"
+   ],
+   "size": "line",
+   "cause": "cached subarray retains full scratch backing store",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A staggered motion can consume a change while its arc still holds the first frame",
+   "where": "src/gpu/prepare.ts:90 (prepare)",
+   "severity": "medium",
+   "scenario": "Give an arc a 200 ms enter and a 100 ms blend into an active spring. Name its subjects, give one a stagger of −80 ms, and queue a spring set at voice time 40 ms. Read during the blend at arc time 175 ms, before active starts. The CPU and GPU table both hold the active voice at elapsed 0. Preparation hands the mirror raw time 0, from which the mirror subtracts −80 ms, so it advances the spring through the set at 40 ms while the voice should still be showing its original first frame. Without history the released stretch can also replace the original run.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "function",
+   "cause": "mirror preparation omits the pending voice's held-clock rule",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Unregistering all subjects leaves the hosted frame's CPU arrays allocated",
+   "where": "src/gpu/hosted.ts:151 (Hosted.place)",
+   "severity": "medium",
+   "scenario": "Fold a large registered crowd through a stand-in while a new shader compiles, then unregister all subjects with `gpu.subjects([], fieldsOf)`. The side skips preparation for empty registration and leaves the previous stand-in's per-voice, per-subject typed arrays referenced by `Hosted.placed`. A long-lived mix can retain the entire frame's arrays until another successful preparation or device teardown.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "registration teardown omits hosted placements",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.hosted",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cueing a voice that runs only on the CPU still stages GPU timing codes for the subjects it names",
+   "where": "src/gpu/timings.ts:293 (Timings.stage)",
+   "severity": "low",
+   "scenario": "On a GPU mix, cue ordinary function patches on large named crowds with repeated stagger delays, while drawing those voices via the CPU. The cue hook creates a dedicated GPU buffer for each voice with at least 64 KiB of codes, even when no subjects are registered or the patch cannot run on the GPU. Multiple live voices retain these buffers for their lifetime. Staging should be limited to voices and registrations that can use the uploaded codes.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "staging ignores registration and eligibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 946
+ "lines": 946,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 163,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
