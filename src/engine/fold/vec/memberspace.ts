@@ -25,6 +25,20 @@ interface Stretch {
 
 const stretches = new WeakMap<Space, readonly Stretch[]>();
 
+/** Stock vector channels can build two equivalent spaces over the same member solvers. */
+export function sameSpace(x: Space | null, y: Space | null): boolean {
+  if (x === y) return true;
+  if (x === null || y === null) return false;
+  const a = stretches.get(x);
+  const b = stretches.get(y);
+  return (
+    a !== undefined &&
+    b !== undefined &&
+    a.length === b.length &&
+    a.every((p, i) => p.at === b[i]?.at && p.axes === b[i]?.axes && p.space === b[i]?.space)
+  );
+}
+
 /**
  * The space a motion on a `vec` moves in where some member has one of its own: each such member
  * solved whole in its space, as a `quat` turns on its sphere, and the axes between them each on its

@@ -506,3 +506,20 @@ it('clears released subjects when a retained patch’s voice leaves history', ()
   frame(m, 250);
   expect(motionOf<Part>(g)?.released).toHaveLength(0);
 });
+
+it('applies replayed retargets after the replacement borrows its velocity', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape } });
+  const a = { id: 'a' };
+  const next = flung(0);
+  m.cue({ patch: flung(400), tags: ['donor'], subjects: [a] });
+  frame(m, 0, a);
+  frame(m, 20, a);
+  m.cue({ patch: next, replaces: 'donor', subjects: [a] });
+  frame(m, 40, a);
+  next.to(a, -300);
+  frame(m, 100, a);
+  const want = m.probe(a).x;
+  frame(m, 120);
+  m.seek(0);
+  expect(m.project(100).probe(a).x).toBeCloseTo(want, 10);
+});

@@ -1,6 +1,7 @@
 import { type Due, land, playingIn, stretchThen } from '../../values/motion/laws/chain.js';
 import type { Change, Run, Segment } from '../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
+import { reading } from '../mix/signals/reading.js';
 import { type Cut, within } from './seek/cut.js';
 
 /** Whether `c` was made by frame `cut`; one made with no mix playing its patch was. */
@@ -36,7 +37,11 @@ export function sampleThen<I>(
     for (const seg of kept.slice(1))
       if (seg.change !== undefined && seg.at <= t) due.push({ a: seg.at, change: seg.change });
   }
-  for (const change of run.pending ?? []) {
+  const changes =
+    loan === undefined
+      ? run.pending
+      : (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined);
+  for (const change of changes ?? []) {
     const a = change.at ?? t;
     if (a <= t && change.dozing !== true && madeBy(change, cut)) due.push({ a, change });
   }

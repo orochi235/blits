@@ -288,3 +288,30 @@ it('requires kit channels to be own properties without calling inherited getters
   };
   expect(kit<{ x: number }>(foreign)).toBe(foreign);
 });
+
+it('accepts readable declared fields on a callable host', () => {
+  const host = Object.assign(() => 0, { gain: 0.5 });
+  const m = mix<Part, Pose, typeof host>(K, { host });
+  m.cue({
+    patch: patch<Part, Pose, void, typeof host>(
+      0,
+      (_phase, _subject, setting) => ({ x: setting.host.gain }),
+      { writes: ['x'], reads: ['gain'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe({ id: 'a' }).x).toBe(0.5);
+});
+
+it('refuses a shared angle cue that would rewrite existing linear motion runs', () => {
+  const line = mix<Part, Pose>(K);
+  const turn = mix<Part, Pose>(kit({ x: angle() }));
+  const part = { id: 'a' };
+  const moving = tween<Part, Pose>('x', { from: 350, to: 10, ms: 100, ease: 'linear' });
+  line.cue({ patch: moving });
+  line.sync(0);
+  expect(line.probe(part).x).toBe(350);
+  expect(() => turn.cue({ patch: moving })).toThrow(/different turns or motion space/);
+  line.sync(50);
+  expect(line.probe(part).x).toBeCloseTo(180);
+});

@@ -1,5 +1,7 @@
 import type { Handle, Mix, VoiceSpec } from '../../types.js';
+import type { Mixer } from '../mix/mixer.js';
 import { type Reader, refuseInRead } from '../mix/refuse.js';
+import { VoiceHandle } from './handle.js';
 
 /**
  * A bound cue supplies the subject itself.
@@ -28,6 +30,7 @@ export interface Binding<I, O, H = unknown> {
  */
 export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<I, O, H> {
   let dropped = false;
+  let dropping = false;
   // Weak, and never pruned on `done`: a seek back can bring a voice that ended back on its handle.
   const cued = new WeakSet<Handle<I>>();
   return {
@@ -48,19 +51,28 @@ export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<
     drop() {
       // Refused before anything changes, so the binding stays whole.
       refuseInRead(mix as unknown as Reader, 'drop');
-      if (dropped) return;
-      dropped = true;
-      for (const h of mix.voices())
-        if (cued.has(h)) {
-          cut(h);
-        }
-      mix.drop(subject);
+      if (dropping) return;
+      const live = mix.voices().filter((h) => cued.has(h));
+      // The binding stays closed to new cues, but a seek can bring its earlier voices back.
+      if (dropped && live.length === 0) return;
+      dropping = true;
+      const transport = (mix as unknown as Mixer<I, O>).transport;
+      if (transport !== undefined) transport.hushed++;
+      try {
+        for (const h of live) cut(h);
+        mix.drop(subject);
+        dropped = true;
+      } finally {
+        dropping = false;
+        transport?.unhush();
+      }
     },
   };
 }
 
 /** Also cuts a voice whose fade is already under way. */
 function cut<I>(h: Handle<I>): void {
+  if (h instanceof VoiceHandle && h.cutQuiet()) return;
   h.rise({ over: 0 });
   h.fade({ over: 0 });
 }

@@ -339,3 +339,19 @@ it('preserves narrow voice order when the group between them is swept', () => {
   f.sweep();
   expect(f.get(0)).toEqual([b, a]);
 });
+
+it('compacts all dead overlaps when visiting their shared subject', () => {
+  const f = new Filed<number, V>();
+  const shared = range(1023);
+  const group = Array.from({ length: 64 }, (_, i) => voice(i + 1, [...shared, 2000 + i]));
+  for (const v of group) f.file(v);
+  expect(raw(f, 0)).toHaveLength(group.length);
+  for (const v of group) f.unfile(v);
+  f.sweep();
+  expect(f.get(0)).toBeUndefined();
+  expect(raw(f, 0)?.length ?? 0).toBe(0);
+  expect(dead(f)).toBeGreaterThan(0);
+  settle(f);
+  expect(dead(f)).toBe(0);
+  expect(f.get(2000)).toBeUndefined();
+});

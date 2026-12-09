@@ -30,7 +30,8 @@ export interface HandleHost<I, O> {
    */
   sought(voice: Voice<I, O>, rebuild: boolean, ahead: boolean): Doubt;
   fade(voice: Voice<I, O>, opts: FadeOptions<I> | undefined): void;
-  rise(voice: Voice<I, O>, opts: RiseOptions | undefined): void;
+  rise(voice: Voice<I, O>, opts: RiseOptions | undefined): boolean;
+  cutQuiet(voice: Voice<I, O>): boolean;
   release(voice: Voice<I, O>): void;
   weightOf(voice: Voice<I, O>, subject: I): number;
   /** Whether every subject the voice's motion reaches sits where it heads at the latest frame. */
@@ -324,9 +325,25 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const options = opts === undefined ? undefined : { over: opts.over };
     this.#host.hush();
     try {
-      this.#host.rise(voice, options);
+      if (!this.#host.rise(voice, options)) return;
       voice.written = true;
       if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(options));
+    } finally {
+      this.#host.unhush();
+    }
+  }
+
+  /** Ends a quiet child retained by its owner, when a binding cuts the voices it cued. */
+  cutQuiet(): boolean {
+    const voice = this.#cued;
+    if (voice === null) return false;
+    this.#host.writable('drop');
+    this.#host.hush();
+    try {
+      if (!this.#host.cutQuiet(voice)) return false;
+      voice.written = true;
+      if (this.#host.taping()) this.#host.record(this, 'cut', (h) => h.cutQuiet());
+      return true;
     } finally {
       this.#host.unhush();
     }

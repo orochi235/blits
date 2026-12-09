@@ -273,7 +273,11 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   if (patch.reads) {
     const host = mix.opts.host;
     for (const field of patch.reads)
-      if (typeof host !== 'object' || host === null || !(field in host))
+      if (
+        (typeof host !== 'object' && typeof host !== 'function') ||
+        host === null ||
+        !(field in host)
+      )
         throw new Error(`blits: the patch reads host.${field}, which this mix's host lacks`);
   }
   if (
@@ -311,7 +315,7 @@ export function motionChannel<I, O, S, H>(
     return;
   const ownSpace = scalar ? null : space;
   if (apply) motion.cuedOn(String(channel), scalar, ownSpace, turns);
-  else motion.checkChannel(String(channel), scalar, ownSpace);
+  else motion.checkChannel(String(channel), scalar, ownSpace, turns);
 }
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {

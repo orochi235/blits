@@ -1,6 +1,6 @@
 import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
-import { leave, noted, releasing } from '../history/history.js';
+import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, retireArc } from '../marks/arcs.js';
@@ -19,7 +19,15 @@ import {
 } from '../time/clock.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
-import { type Holding, mixTime, orphan, ownerReading, plays, turnedBack } from '../time/owner.js';
+import {
+  type Holding,
+  mixTime,
+  orphan,
+  ownerReading,
+  plays,
+  starts,
+  turnedBack,
+} from '../time/owner.js';
 import { lingers, refit } from '../time/spans.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from './due.js';
@@ -242,7 +250,9 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
   if (held !== undefined || departing) leave(mix, voice, subject, held, departing);
   if (held !== undefined) {
     if (!mix.projecting) voice.bound?.reads?.delete(held);
+    const out = voice.out;
     unrecord(voice, subject, held);
+    if (voice.out !== out) noteControls(mix, voice);
     unkey(mix, voice, subject);
   }
   unmeet(mix, voice, subject);
@@ -367,7 +377,7 @@ export function beginRise<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   opts: { over?: number },
-): void {
+): boolean {
   if (opts.over !== undefined) rampTime(opts.over);
   const out = voice.out;
   if (voice.state !== 'fading' && voice.outSet) {
@@ -376,9 +386,9 @@ export function beginRise<I, O>(
     voice.outOver = Number.NaN;
     voice.outSet = false;
     noted(mix, voice);
-    return;
+    return true;
   }
-  if (voice.state !== 'fading' || out === null) return;
+  if (voice.state !== 'fading' || out === null) return false;
   const at = nowFor(mix, voice);
   const over = fadeMsFor(mix, opts.over ?? voice.fade.in ?? voice.fade.out ?? 0);
   const left = out.rest || out.over === 0 ? 1 : 1 - (at - out.at) / out.over;
@@ -386,7 +396,7 @@ export function beginRise<I, O>(
   // A voice faded before its start waits for it again, as a seek back finds it.
   const waiting =
     Number.isNaN(mix.now) ||
-    (voice.owner === null ? at : ownerReading(voice.owner, at)) < voice.start;
+    !starts(voice, voice.owner === null ? at : ownerReading(voice.owner, at), at);
   voice.out = null;
   voice.outAt = Number.POSITIVE_INFINITY;
   voice.outOver = Number.NaN;
@@ -443,6 +453,7 @@ export function beginRise<I, O>(
   if (waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
   if (voice.back?.waking) doze(mix, voice);
+  return true;
 }
 
 /**
@@ -498,7 +509,7 @@ function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
 
 /** Whether a motion patch still asks this voice of this mix for its time. */
 function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): boolean {
-  return motion.owner === mix.owner && motion.ownerId === voice.id;
+  return mix.owner !== null && motion.owner === mix.owner && motion.ownerId === voice.id;
 }
 
 /** What a child leaving tells its owner of when the owner coasts. */

@@ -14,6 +14,7 @@ import { listed } from '../marks/listed.js';
 import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
+import { nowFor } from '../time/now.js';
 import {
   descendants,
   heldByInput,
@@ -27,7 +28,7 @@ import { unfit as restoreFitClock } from '../time/span-clock.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
-import { beginRise, fadeVoice } from '../voice/fade.js';
+import { beginRise, fadeVoice, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { slotOf } from '../voice/records/chain.js';
@@ -360,6 +361,11 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     fade: (voice, opts) => fadeVoice(mix, voice, opts),
     rise: (voice, opts) => beginRise(mix, voice, opts ?? {}),
+    cutQuiet: (voice) => {
+      if (!voice.quietAt(nowFor(mix, voice))) return false;
+      retire(mix, voice);
+      return true;
+    },
     release: (voice) => release(mix, voice),
     weightOf: (voice, subject) => {
       if (voice.state === 'done') return 0;
