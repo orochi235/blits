@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Color and ink interpolation clamp negative coverage to transparency on CPU and WebGPU.
+
 - Ink drift settles once at release using the hue-space velocity it will actually use.
 
 - Ink members in packed vectors move around the hue, keeping their chroma between opposite hues.

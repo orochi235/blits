@@ -85,13 +85,33 @@ const LERP = {};
 
 const PAIR = new Float64Array(8);
 
+/** Straight OKLab travel with transparent coverage at an easing undershoot. */
+function lerpLab(x: number[], y: number[], u: number): number[] {
+  const w = lerpNumber(x[3] as number, y[3] as number, u);
+  if (w < 0) return [0, 0, 0, 0];
+  return [
+    lerpNumber(x[0] as number, y[0] as number, u),
+    lerpNumber(x[1] as number, y[1] as number, u),
+    lerpNumber(x[2] as number, y[2] as number, u),
+    w,
+  ];
+}
+
+const coverageLerps = shared<object, true>('coverage-lerp@1');
+coverageLerps.set(lerpLab, true);
+
+/** Whether the channel's straight color interpolation clamps coverage. */
+export function lerpsCoverage(channel: Channel<unknown>): boolean {
+  return coverageLerps.has(channel.lerp);
+}
+
 /** Two OKLab colors with coverage, interpolated in OKLCH: color by `u`, coverage by `u` alongside. */
 function lerpLch(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return x.slice();
-  if (u === 1) return y.slice();
+  if (u === 0) return (x[3] as number) < 0 ? [0, 0, 0, 0] : x.slice();
+  if (u === 1) return (y[3] as number) < 0 ? [0, 0, 0, 0] : y.slice();
   const p = PAIR;
   lchPair(x, 0, y, 0, p);
-  const w = lerpNumber(p[3] as number, p[7] as number, u);
+  const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
   const C = lerpNumber(p[1] as number, p[5] as number, u);
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
@@ -118,11 +138,14 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
 
 /** Two colors, four numbers or five, interpolated round the hue into ink's five. */
 function lerpInk(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return inked(x, 1, doubles(5, 0));
-  if (u === 1) return inked(y, 1, doubles(5, 0));
+  if (u === 0 || u === 1) {
+    const value = u === 0 ? x : y;
+    const out = doubles(5, 0);
+    return (value[value.length > 4 ? 4 : 3] as number) < 0 ? out : inked(value, 1, out);
+  }
   const p = PAIR;
   lchPair(x, 0, y, 0, p, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
-  const w = lerpNumber(p[3] as number, p[7] as number, u);
+  const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
   const Cw = lerpNumber(p[1] as number, p[5] as number, u) * w;
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
@@ -213,13 +236,17 @@ export function color(
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
     channel.kind = `color(sum${space})`;
-    if (!round) return channel;
+    if (!round) {
+      channel.lerp = lerpLab;
+      vouch(channel, { op: 'sum', axes: 4 });
+      return channel;
+    }
     const turning: Channel<number[]> = { ...channel, lerp: lerpLch };
     vouch(turning, { op: 'own', axes: 4, folds: 'sum' });
     return turning;
   }
   const own = of as Channel<unknown>;
-  const travel = round ? lerpLch : vec(4, sum()).lerp;
+  const travel = round ? lerpLch : lerpLab;
   if (own.kind === 'last') return replacing(`color(last${space})`, travel);
   const mode = modeOf(own);
   if (mode !== undefined) return blending(mode, `color(${mode}${space})`, travel, own, round);

@@ -154,3 +154,16 @@ it('widens an ink fold accumulator before adding the next contribution', () => {
   expect(red).toEqual(expected);
   expect(red[4]).toBe(1.5);
 });
+
+it.each([color(), color(last()), ink(), ink(last())])(
+  'keeps extrapolated negative coverage transparent ($kind)',
+  (channel) => {
+    const from = [0, 0, 0, 0];
+    for (const to of [oklab(0), oklab(RED)]) {
+      const pose = channel.lerp(from, to, -1);
+      expect(pose.at(-1)).toBe(0);
+      expect(toHex(pose, 0x456789)).toBe(0x456789);
+      expect(css(pose)).toBe('oklab(0 0 0 / 0)');
+    }
+  },
+);
