@@ -1,0 +1,85 @@
+{
+ "run": 302,
+ "area": "core.mix.signals.bound",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:04:52.185Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/signals.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts",
+      "src/engine/history/history.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed fa2a47647c (guided)",
+     "sha": "fa2a47647c"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour301-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "9df61eddfad7419de88b86d91b2e48d27d0bb173"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.659133333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 301,
+   "area": "core.mix.signals.signals"
+  },
+  {
+   "run": 302,
+   "area": "core.mix.signals.bound"
+  },
+  {
+   "run": 303,
+   "area": "core.types.place"
+  },
+  {
+   "run": 304,
+   "area": "core.gpu.runner"
+  }
+ ],
+ "verifyRefused": "2026-12-09T21:20:56.640Z"
+}
