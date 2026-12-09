@@ -18,8 +18,10 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.9.0
-  (in lockstep), blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15 (2026-12-08).
+- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine 1.9.1 (2026-12-08, a
+  maintenance release from `release-1.9.x` off v1.9.0, since `main`'s Unreleased has a Breaking
+  entry), blits-panel 1.9.0, blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15. The panel
+  missed lockstep: it pins `@msb235/blits` `1.9.0` exactly as a peer, so it refuses 1.9.1.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no GPU); `--no-gpu` skips it when the fleet
@@ -96,7 +98,7 @@ answer whichever ones we can".
 the branches in manually. no tests until everything is merged").** Done for runs 121, 124, 127–132 and 134: their
 nine `--land` processes were stopped, `main` fast-forwarded to skulkr's already-built `batch/2026-12-08-scour129`
 and merged the 124 and 127 batches, the full suite passed at `ef9790f9` (424 files, `onto test`), and `main` was
-pushed ("push", ~21:20). Run 133 then landed through skulkr. Runs 135–149 have since landed through skulkr (recorded on `main`); a Codex session (`01a2518a`, shell pid 71006) drives the rounds now, landing with `--land`, so leave its runs alone. The nine show "landed, unrecorded" in `scour guide ls`; which skulkr command
+pushed ("push", ~21:20). Run 133 then landed through skulkr. Runs 135–149 have since landed through skulkr (recorded on `main`); The nine show "landed, unrecorded" in `scour guide ls`; which skulkr command
 records them is unchecked. WebGPU tests (`npm run test:gpu` on teitou) passed at `6202ac04`, 562 of 562.
 Why the skulkr landings stalled: a gated train failed `not fast-forwarded: the main checkout has uncommitted changes`;
 skulkr-60 fixed that (skulkr `860c2ef`, `be5be98`, unpushed): a fast-forward now lands over unrelated dirty files.
