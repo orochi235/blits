@@ -23,6 +23,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   checks `e.bezier !== undefined`.
 - Under `stepMs`, a patch's `step` is called on the patch, so a `step` method reading `this` works
   there as it does without a fixed interval, where it threw.
+- A `Patch`, and `patch`'s options, require `state` where the state type excludes undefined, where
+  leaving it out typechecked and the first frame read a state never made. `Patch` is now
+  `PatchCore & PatchState`.
 
 ## 1.9.0
 

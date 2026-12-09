@@ -41,10 +41,14 @@ describe('numbered seeks with held timestamps', () => {
       let restful = false;
       m.sync(0);
       const h = m.cue({
-        patch: patch<string, Pose, object>(0, (_p, s) => ({ x: s === 'a' && restful ? 0 : 1 }), {
-          writes: ['x'],
-          ...(stateful ? { state: () => ({}) } : {}),
-        }),
+        patch: patch<string, Pose, object | undefined>(
+          0,
+          (_p, s) => ({ x: s === 'a' && restful ? 0 : 1 }),
+          {
+            writes: ['x'],
+            ...(stateful ? { state: () => ({}) } : {}),
+          },
+        ),
         subjects: ['a', 'b'],
       });
       m.probe('a');

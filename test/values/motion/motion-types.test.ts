@@ -1,7 +1,8 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { Motion } from '../../../src/types/motion.js';
-import type { Easing } from '../../../src/types/patch.js';
+import type { Easing, Patch } from '../../../src/types/patch.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
+import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -44,5 +45,26 @@ describe('an object easing', () => {
     const jumped: Easing = { bezier: [0, 0, 1, 1], jump: 'start' };
     expectTypeOf(both).toEqualTypeOf<Easing>();
     expectTypeOf(jumped).toEqualTypeOf<Easing>();
+  });
+});
+
+describe("a patch's state", () => {
+  it('is required where the state type has no undefined to start from', () => {
+    const at = (_p: number, _s: Part, setting: { readonly state: { n: number } }) => ({
+      x: setting.state.n,
+    });
+    patch<Part, Pose, { n: number }>(100, at, { writes: ['x'], state: () => ({ n: 0 }) });
+    // @ts-expect-error: at would read a state never made.
+    patch<Part, Pose, { n: number }>(100, at, { writes: ['x'] });
+    patch<Part, Pose, { n: number } | undefined>(100, () => ({ x: 0 }), { writes: ['x'] });
+    patch<Part, Pose>(100, () => ({ x: 0 }), { writes: ['x'] });
+    // @ts-expect-error: nor may a patch written out by hand leave it out.
+    const bare: Patch<Part, Pose, { n: number }> = {
+      form: 'fn',
+      duration: 100,
+      writes: ['x'],
+      at: () => ({ x: 0 }),
+    };
+    expectTypeOf(bare.state).toEqualTypeOf<(subject: Part) => { n: number }>();
   });
 });

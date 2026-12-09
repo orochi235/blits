@@ -206,7 +206,14 @@ export interface TweenSpec {
  *
  * @category patch
  */
-export interface Patch<I, O, S = void, H = unknown> {
+export type Patch<I, O, S = void, H = unknown> = PatchCore<I, O, S, H> & PatchState<I, S>;
+
+/**
+ * Everything a {@link Patch} has but its `state`.
+ *
+ * @category patch
+ */
+export interface PatchCore<I, O, S = void, H = unknown> {
   /**
    * Which authoring form built it. `'fn'` from `patch`, `'keys'` from `keys`, `'motion'` from
    * `spring`, `glide` or `tween`. An engine declares which forms it runs.
@@ -245,8 +252,6 @@ export interface Patch<I, O, S = void, H = unknown> {
    * setting of its own, like `at` at a read.
    */
   velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
-  /** Per-subject state, created on the first frame this patch sees a subject. */
-  state?(subject: I): S;
   /**
    * Advances a subject's state once per whole interval when its effective `stepMs` is positive.
    * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With
@@ -293,6 +298,17 @@ export interface Patch<I, O, S = void, H = unknown> {
   pack?(state: S): unknown;
   unpack?(data: unknown): S;
 }
+
+/**
+ * A {@link Patch}'s `state`: per-subject state, created on the first frame the patch sees a subject.
+ * Required where `S` excludes undefined, since `at` and `step` would otherwise read a state never
+ * made.
+ *
+ * @category patch
+ */
+export type PatchState<I, S> = undefined extends S
+  ? { state?(subject: I): S }
+  : { state(subject: I): S };
 
 /**
  * How fast each of some channels is changing, in units per second: a number for a scalar channel,
