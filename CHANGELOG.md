@@ -29,6 +29,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A staggered motion stays unlanded while a known subject waits to start.
 - TypeScript distinguishes owner handles from ordinary voice handles and reserves fade deadlines
   for rest fades.
+- Driver checks share unchanged prefixes of cumulative logs nested inside an output.
+
+- Clearing a cumulative log no longer expands every previous driver output into a full copy.
+
+- Driver call checks retain enough history for changes in playback speed made by the call.
+
+- Driver checks still compare output after consecutive seeks when the destination is the last paused frame.
+
+- Driver checks compare the output drawn immediately after scrubbing back.
+
+- Driver checks use the scene’s declared output kind for pause comparisons. Declare cumulative output with `output: 'log'`.
+
+- Driver size checks catch sustained growth even when a driver keeps only a few samples per window.
+
+- Driver checks create a short-history run only for scenes that provide a size measurement.
+
+- Driver parity checks put the driver behind a second named mix on the shared transport.
+
+- Driver checks call the driver’s optional teardown after closing its mix.
+
+- Driver check diagnostics distinguish non-finite numbers from null.
 
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.

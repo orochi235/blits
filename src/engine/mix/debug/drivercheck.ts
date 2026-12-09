@@ -2,8 +2,10 @@ import type { HistoryOptions, TapeMaker } from '../../../types/history.js';
 import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
-import { transport as makeTransport } from '../../time/transport/transport.js';
-import { appended, Baseline, describe, show, snapshot } from './outputs.js';
+import { mix } from '../mixer.js';
+import { seeksAgain } from './driver-replay.js';
+import { collect, FRAME, historySpan, run } from './driver-run.js';
+import { type Baseline, describe, show } from './outputs.js';
 
 /**
  * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
@@ -36,6 +38,8 @@ export interface DriverRun {
   output(): unknown;
   /** How much the driver keeps, checked not to grow as the mix plays on. */
   size?(): number;
+  /** Releases resources the driver owns, after the checker closes its mix. */
+  close?(): void;
   /**
    * A call the host makes on the driver once, such as an impulse on a body, for a scene that
    * `restores`: checked to be made again after a seek back past it, and to be left behind when
@@ -55,78 +59,14 @@ export interface DriverScene {
    * follows the mix's state, false for one whose output, once sent, is not taken back.
    */
   restores: boolean;
+  /** Whether each output is a cumulative log or a frame’s own data. Defaults to `'frame'`. */
+  output?: 'log' | 'frame';
   /** Frames each check plays, 16 ms apart so every time is exact: a whole number above 0. Default 240. */
   frames?: number;
 }
 
-const FRAME = 16;
-const at = (f: number) => 1000 + f * FRAME;
-
-/** The least history a run keeps: more where the scene's run spans more mix time than half this. */
+// The least history a run keeps, before measuring its span.
 const HISTORY = 60_000;
-
-/** A run of the scene, alone or on a transport, frame `f` at host time `at(f) + shift`. */
-function run(scene: DriverScene, shared: boolean, ms: number) {
-  const history: HistoryOptions = { ms, tape: scene.tape };
-  const t = shared ? makeTransport({ history }) : undefined;
-  const r = scene.make(
-    t === undefined ? { name: 'driver', history } : { name: 'driver', history, transport: t },
-  );
-  let shift = 0;
-  /** The mix time each frame played at, where a seek on to it lands, whatever the mix's rate. */
-  const times: number[] = [];
-  /** The number of each frame, where a seek back to it lands, among frames at one mix time too. */
-  const seqs: number[] = [];
-  const sync = (f: number) => {
-    const now = at(f) + shift;
-    if (t === undefined) r.mix.sync(now);
-    else t.sync(now);
-    return t === undefined ? r.mix.now : t.now;
-  };
-  return {
-    r,
-    times,
-    /** Plays frame `f`, making `call` between the sync and the driver's frame work. */
-    frame(f: number, call?: () => void) {
-      times[f] = sync(f);
-      seqs[f] = t === undefined ? r.mix.seq : t.seq;
-      call?.();
-      r.frame();
-      return snapshot(r.output());
-    },
-    /** Plays a frame for the size check without snapshotting its output or retaining its time. */
-    drive(f: number) {
-      const now = sync(f);
-      r.frame();
-      return now;
-    },
-    seek(from: number, to: number) {
-      // On, a frame played before a seek back is gone, so it is sought by its time.
-      const where = to < from ? { frame: seqs[to] as number } : (times[to] as number);
-      if (t === undefined) r.mix.seek(where);
-      else t.seek(where);
-      let reached = to;
-      if (typeof where === 'number')
-        while (reached + 1 < times.length && times[reached + 1] === where) reached++;
-      shift += at(from) - at(reached);
-      return reached;
-    },
-    get tape() {
-      return r.mix.tape as NonNullable<DriverRun['mix']['tape']>;
-    },
-    set rate(v: number) {
-      if (t === undefined) r.mix.rate = v;
-      else t.rate = v;
-    },
-    rebase() {
-      if (t === undefined) r.mix.rebase();
-      else t.rebase();
-    },
-    skip(ms: number) {
-      shift += ms;
-    },
-  };
-}
 
 /**
  * What a driver does that a host cannot rely on, one sentence per problem; empty when none. It
@@ -142,6 +82,7 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
  */
 export function checkDriver(scene: DriverScene): string[] {
   const made: DriverRun[] = [];
+  let closePeer: (() => void) | undefined;
   const tracked: DriverScene = {
     get tape() {
       return scene.tape;
@@ -149,10 +90,17 @@ export function checkDriver(scene: DriverScene): string[] {
     get restores() {
       return scene.restores;
     },
+    get output() {
+      return scene.output;
+    },
     get frames() {
       return scene.frames;
     },
     make(opts) {
+      if (opts.transport !== undefined) {
+        const peer = mix({}, { name: 'driver peer', transport: opts.transport });
+        closePeer = () => peer.close();
+      }
       const r = scene.make(opts);
       made.push(r);
       return r;
@@ -162,12 +110,19 @@ export function checkDriver(scene: DriverScene): string[] {
     return checks(tracked);
   } finally {
     // Closed, so a debugger listing the registry is told each scene mix is gone.
-    for (const r of made)
+    for (const r of made) {
       try {
         r.mix.close();
       } catch {
         // A mix the driver closed or broke itself.
       }
+      try {
+        r.close?.();
+      } catch {
+        // A failed teardown must not keep the other drivers open.
+      }
+    }
+    closePeer?.();
   }
 }
 
@@ -182,22 +137,21 @@ function checks(scene: DriverScene): string[] {
   const half = Math.floor(frames / 2);
 
   let want: Baseline;
+  let checksSize: boolean;
   // History keeps frames for its span of host time, which the seeks back and on stretch past the
   // span a run plays.
   let ms = Math.max(HISTORY, 4 * frames * FRAME);
   try {
     let alone = run(scene, false, ms);
-    want = new Baseline();
-    for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
-    // Twice the mix time the run spans, so every seek back lands within history at any rate.
-    const span = (alone.times[frames] as number) - (alone.times[0] as number);
-    if (span * 2 > ms) {
-      ms = span * 2;
+    want = collect(alone, frames);
+    const span = historySpan(alone);
+    if (span > ms) {
+      ms = span;
       // Played again with the history every other run keeps, which a driver may read.
       alone = run(scene, false, ms);
-      want = new Baseline();
-      for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
+      want = collect(alone, frames);
     }
+    checksSize = alone.r.size !== undefined;
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
@@ -237,7 +191,7 @@ function checks(scene: DriverScene): string[] {
     const from = half + 1;
     for (let f = from; f <= half + 30; f++) {
       const got = paused.frame(f);
-      if (f === from && !want.cumulative && !appended(still, got)) {
+      if (f === from && scene.output !== 'log') {
         still = got;
         continue;
       }
@@ -280,13 +234,13 @@ function checks(scene: DriverScene): string[] {
     sought.seek(frames, back);
     if (scene.restores) {
       const off = first(
-        (f) => sought.frame(f),
-        back + 1,
+        (f) => (f === back ? sought.draw() : sought.frame(f)),
+        back,
         (f) => want.at(f),
       );
       if (off !== undefined)
         problems.push(
-          `after a seek back to frame ${back}, playing on puts out ${off} played first`,
+          `after a seek back to frame ${back}, drawing and playing on puts out ${off} played first`,
         );
       // Played to the end, as output it may put out anew is no reason to stop short of a throw.
     } else for (let f = back + 1; f <= frames; f++) sought.frame(f);
@@ -296,6 +250,7 @@ function checks(scene: DriverScene): string[] {
 
   if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
 
+  if (!checksSize) return problems;
   try {
     // A second of history, so what is kept for history's reach stops growing within the run; the
     // first count is taken past three of them in mix time, however few frames the scene asks for
@@ -311,117 +266,16 @@ function checks(scene: DriverScene): string[] {
       const before = long.r.size();
       const more = Math.max(2 * frames, least);
       for (let f = warm + 1; f <= warm + more; f++) long.drive(f);
+      const middle = long.r.size();
+      for (let f = warm + more + 1; f <= warm + 2 * more; f++) long.drive(f);
       const later = long.r.size();
-      if (later - before > 8)
-        problems.push(`what it keeps grew from ${before} to ${later} over ${more} more frames`);
+      if (before < middle && middle < later)
+        problems.push(
+          `what it keeps grew from ${before} to ${middle} to ${later} over two windows of ${more} frames`,
+        );
     }
   } catch (e) {
     problems.push(`threw playing on: ${describe(e)}`);
-  }
-  return problems;
-}
-
-type First = (
-  play: (f: number) => unknown,
-  from: number,
-  expected: (f: number) => unknown,
-  to?: number,
-) => string | undefined;
-
-/**
- * What a driver whose output follows the mix gets wrong across seeks beyond one seek back: two
- * seeks with no frame between, and, where the scene makes one, a call of its own on the tape.
- */
-function seeksAgain(
-  scene: DriverScene,
-  ms: number,
-  frames: number,
-  want: Baseline,
-  first: First,
-): string[] {
-  const problems: string[] = [];
-  const eighth = Math.floor(frames / 8);
-  const quarter = Math.floor(frames / 4);
-  const half = Math.floor(frames / 2);
-  const on = half + quarter;
-  // Past the frame every seek back here goes to, however few frames the scene plays.
-  const callAt = Math.max(half, quarter + 1);
-  try {
-    const sought = run(scene, false, ms);
-    for (let f = 0; f <= frames; f++) sought.frame(f);
-    sought.seek(frames, quarter);
-    for (let f = quarter + 1; f <= half; f++) sought.frame(f);
-    sought.seek(half, eighth);
-    const reached = sought.seek(eighth, on);
-    const off = first(
-      (f) => sought.frame(f),
-      reached + 1,
-      (f) => want.at(f),
-    );
-    if (off !== undefined)
-      problems.push(
-        `after a seek back to frame ${eighth} and on to ${reached} with no frame between, playing on puts out ${off} played first`,
-      );
-  } catch (e) {
-    problems.push(`threw across two seeks with no frame between: ${describe(e)}`);
-  }
-
-  try {
-    const called = run(scene, false, ms);
-    if (called.r.call === undefined) return problems;
-    const wantCalled = new Baseline();
-    // A replay makes the call in the sync of its frame, before the driver's frame work, so the
-    // first run makes it there too.
-    const play = (r: ReturnType<typeof run>, f: number) =>
-      r.frame(f, f === callAt ? () => r.r.call?.() : undefined);
-    for (let f = 0; f <= frames; f++) wantCalled.push(play(called, f));
-    const sought = run(scene, false, ms);
-    for (let f = 0; f <= frames; f++) play(sought, f);
-    sought.seek(frames, quarter);
-    let off = first(
-      (f) => sought.frame(f),
-      quarter + 1,
-      (f) => wantCalled.at(f),
-    );
-    // A check that fails stops its run short of the frame the next seek counts from.
-    if (off !== undefined)
-      return [
-        ...problems,
-        `after a seek back to frame ${quarter}, playing on past its call at frame ${callAt} puts out ${off} played first`,
-      ];
-    sought.seek(frames, quarter);
-    const original = sought.tape.branches().find((b) => b.current)?.id;
-    // A host call no driver sees, made at the frame sought so it stays clear of the driver's call.
-    sought.r.mix.call('checkDriver', () => {});
-    off = first(
-      (f) => sought.frame(f),
-      quarter + 1,
-      (f) => want.at(f),
-    );
-    if (off !== undefined)
-      return [
-        ...problems,
-        `after a seek back and a host call starting a new future, it puts out ${off} with no call at frame ${callAt}`,
-      ];
-    sought.seek(frames, quarter);
-    const old = sought.tape.branches().find((b) => b.id === original && !b.current);
-    if (old === undefined)
-      return [
-        ...problems,
-        `after a seek back and a host call starting a new future, its tape keeps no branch with the call at frame ${callAt} to switch back to`,
-      ];
-    sought.tape.switchBranch(old.id);
-    off = first(
-      (f) => sought.frame(f),
-      quarter + 1,
-      (f) => wantCalled.at(f),
-    );
-    if (off !== undefined)
-      problems.push(
-        `after switchBranch back to the future with its call at frame ${callAt}, it puts out ${off} played first`,
-      );
-  } catch (e) {
-    problems.push(`threw across a seek past its call: ${describe(e)}`);
   }
   return problems;
 }
