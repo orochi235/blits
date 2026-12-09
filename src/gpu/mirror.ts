@@ -1,4 +1,5 @@
 import { reading } from '../engine/mix/signals/reading.js';
+import { peekStretch } from '../values/motion/laws/changes.js';
 import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
@@ -31,7 +32,8 @@ export class Mirror<I> {
   private moved: [number, number] | null = null;
   private numbering: Numbering<I>;
   /** Subject numbers whose run or pending changes moved, or that were given up, since the last `prepare`. */
-  private touched = new Set<number>();
+  private readonly touched = new Set<number>();
+  private readonly firsts = new Set<number>();
   /** Subject numbers with a change still to come or an earlier stretch kept, met every frame. */
   private due = new Set<number>();
   /** Rows written since the last `take`. */
@@ -47,7 +49,10 @@ export class Mirror<I> {
     this.touched.add(s);
   };
   private readonly forgot = (subject: I) => {
-    for (const row of this.numbering.forget(subject)) this.dirty.add(row);
+    for (const row of this.numbering.forget(subject)) {
+      this.dirty.add(row);
+      this.firsts.add(row);
+    }
   };
 
   constructor(
@@ -81,6 +86,7 @@ export class Mirror<I> {
     this.stride = runWidth(m.n);
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
+    this.firsts.clear();
     this.rewrite = true;
     this.all = true;
     return numbering;
@@ -111,7 +117,10 @@ export class Mirror<I> {
       const rows = this.numbering.recheck(s);
       if (rows === undefined) continue;
       this.due.delete(s);
-      for (const row of rows) this.dirty.add(row);
+      for (const row of rows) {
+        this.dirty.add(row);
+        this.firsts.add(row);
+      }
     }
   }
 
@@ -131,15 +140,15 @@ export class Mirror<I> {
     );
   }
 
-  /** The rows that will be written next, in order. */
+  /** Rows due for upload or that can change on the next preparation, in order. */
   dirtyRows(): number[] {
     if (this.all) return Array.from(this.list, (_, i) => i);
     const rows = new Set(this.dirty);
     if (this.moved !== null)
       for (let row = this.moved[0]; row < this.moved[1]; row++) rows.add(row);
-    for (const s of this.touched) {
-      for (const row of this.numbering.rowsFor(s) ?? []) rows.add(row);
-    }
+    for (const s of this.touched) this.numbering.inspect(s, rows);
+    // The next frame can release pending changes or discard older stretches at a new horizon.
+    for (const s of this.due) this.numbering.inspect(s, rows);
     return [...rows].sort((a, b) => a - b);
   }
 
@@ -184,36 +193,54 @@ export class Mirror<I> {
       const m = this.moved;
       this.moved = m === null ? step : [Math.min(m[0], step[0]), Math.max(m[1], step[1])];
     }
-    const work = new Set([...this.touched, ...this.due]);
-    this.touched.clear();
-    if (!Number.isNaN(t) && reading.live) {
-      const was = reading.horizon;
-      reading.horizon = horizon;
-      try {
-        for (const s of work) {
-          for (const row of this.numbering.rowsFor(s) ?? []) {
+    if (this.rewrite) for (let row = 0; row < this.list.length; row++) this.firsts.add(row);
+    const work = new Set(this.due);
+    const was = reading.horizon;
+    const live = !Number.isNaN(t) && reading.live;
+    try {
+      // An initializer or a release can drop, number, or retarget another subject.
+      while (this.firsts.size > 0 || work.size > 0 || this.touched.size > 0) {
+        if (this.touched.size > 0) {
+          this.recheck();
+          for (const s of this.touched) {
+            work.add(s);
+            this.numbering.inspect(s, this.dirty);
+          }
+          this.touched.clear();
+        }
+        if (this.firsts.size > 0) {
+          const row = this.firsts.values().next().value as number;
+          if ((this.numbering.slots[row] as number) < 0) this.numbering.unmetAt(row);
+          this.firsts.delete(row);
+          continue;
+        }
+        const s = work.values().next().value;
+        if (s === undefined) continue;
+        const rows = this.numbering.rowsFor(s);
+        if (rows !== undefined && live) {
+          for (const row of rows) {
             const at = atRow(row);
             if (Number.isNaN(at) || unread?.(row)) continue;
             reading.horizon = horizon - (this.delays?.[row] ?? 0);
-            m.advance(s, at);
+            if (!m.quiet(s, at)) {
+              m.advance(s, at);
+              for (const changed of rows) this.dirty.add(changed);
+            } else if (this.flags(s) & OLDER) {
+              // A backwards clock can move between retained stretches without pruning them.
+              for (const changed of rows) this.dirty.add(changed);
+            }
             break;
           }
         }
-      } catch (err) {
-        for (const s of work) this.touched.add(s);
-        throw err;
-      } finally {
-        reading.horizon = was;
+        work.delete(s);
+        if (rows !== undefined && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
+        else this.due.delete(s);
       }
-    }
-    for (const s of this.touched) work.add(s);
-    this.touched.clear();
-    this.due = new Set();
-    for (const s of work) {
-      const rows = this.numbering.rowsFor(s);
-      if (rows === undefined) continue;
-      for (const row of rows) this.dirty.add(row);
-      if (this.flags(s) & (PENDING | OLDER)) this.due.add(s);
+    } catch (error) {
+      for (const s of work) this.touched.add(s);
+      throw error;
+    } finally {
+      reading.horizon = was;
     }
     if (this.rewrite) {
       for (let row = 0; row < this.list.length; row++) this.write(row, atRow(row));
@@ -246,14 +273,17 @@ export class Mirror<I> {
     const s = this.numbering.slots[row] as number;
     if (s < 0) {
       const u = this.numbering.unmetAt(row);
-      if (u !== undefined) this.put(row, u.flags, u.seg);
+      if (u !== undefined) this.put(row, u.run.flags, u.run.stretches[0] as Segment);
       return;
     }
     const b = m.base(s);
     const runs = m.runs;
     const flags = runs[b + 1] as number;
+    // A change made in a sleep can show before wake time stamps and commits it.
+    if (!Number.isNaN(t) && m.dozingAt(s)) this.put(row, flags, peekStretch(m, s, t));
     // An earlier stretch plays at `t`, as after a seek back with history kept.
-    if ((flags & OLDER) !== 0 && t < (runs[b] as number)) this.put(row, flags, m.playing(s, t));
+    else if ((flags & OLDER) !== 0 && t < (runs[b] as number))
+      this.put(row, flags, m.playing(s, t));
     else this.put(row, flags, m.latest(s));
   }
 
