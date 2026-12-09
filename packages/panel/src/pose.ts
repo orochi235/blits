@@ -107,7 +107,8 @@ export function pulledPose(
     if (at < 0) continue;
     for (const [name, column] of Object.entries(columns)) {
       const width = axes[name];
-      if (width === undefined || width <= 0 || (at + 1) * width > column.length) continue;
+      if (column === undefined || width === undefined || width <= 0) continue;
+      if ((at + 1) * width > column.length) continue;
       const start = at * width;
       const kind = entry.kinds[entry.channels.indexOf(name)];
       fields[name] =
