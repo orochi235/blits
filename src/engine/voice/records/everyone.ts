@@ -293,6 +293,13 @@ export function unshare<I, O>(
   mix.lanes?.refill();
 }
 
+/** Whether the chain saw this subject or the lane already sampled it. */
+export function hasSample<I, O>(voice: Voice<I, O>, slot: number): boolean {
+  if (slot < 0) return false;
+  const at = voice.stamps?.[slot * Stamp.SIZE + Stamp.PROBED];
+  return sighted(voice, slot) || (at !== undefined && !Number.isNaN(at));
+}
+
 /** Gives a record just made for a subject a sharing voice had seen what the voice kept for it. */
 export function inherit<I, O>(voice: Voice<I, O>, held: Subject<unknown>, slot: number): void {
   held.weight = weightAt(voice, slot);
@@ -317,6 +324,7 @@ export const share = {
   unsight,
   unshare,
   inherit,
+  hasSample,
 };
 
 export type Share = typeof share;

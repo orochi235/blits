@@ -69,11 +69,18 @@ export class Steps<V extends Ordered, I> {
     if (!(version >= this.from)) return undefined;
     const ids = this.ids;
     const voices = this.voices;
-    for (let k = version - this.from; k < ids.length; k++) {
-      const id = ids[k] as number;
-      if (id < 0) return undefined;
+    const from = version - this.from;
+    const end = ids.length;
+    const wants: (Subject<unknown> | null)[] = [];
+    for (let k = from; k < end; k++) {
+      if ((ids[k] as number) < 0) return undefined;
       const live = voices[k] as V | null;
-      const want = live === null ? null : mix.linkable(live, subject, slot);
+      wants.push(live === null ? null : mix.linkable(live, subject, slot));
+    }
+    for (let k = from; k < end; k++) {
+      const id = ids[k] as number;
+      const live = voices[k] as V | null;
+      const want = wants[k - from] ?? null;
       if (want === null && live !== null && live.sharing) continue;
       let prev: Subject<unknown> | null = null;
       let at = head;

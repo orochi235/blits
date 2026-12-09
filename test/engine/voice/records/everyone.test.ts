@@ -345,3 +345,61 @@ it('reports the weight a voice that stopped sharing gave a subject before its ne
   expect(weights(true)).toBe(weights(false));
   expect(weights(true)).toBeGreaterThan(0);
 });
+
+it('reopens a shared patch sample after an atRest of another subject', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 0 };
+  const b = { id: 1 };
+  let nested = false;
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_phase, subject, setting) => {
+        const gap = setting.dt;
+        if (nested && subject === a) m.atRest(b);
+        return { x: gap };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(70);
+  m.probe(a);
+  m.sync(90);
+  m.probe(b);
+  m.sync(100);
+  nested = true;
+  expect(m.probe(a).x).toBe(30);
+  nested = false;
+  m.touch(a);
+  expect(m.probe(a).x).toBe(30);
+});
+
+it('preserves a lane sample when its subject gets a record before a direct probe', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const parts = Array.from({ length: 24 }, (_, id) => ({ id }));
+  const a = parts[0] as Part;
+  const b = parts[1] as Part;
+  m.sync(0);
+  for (const subject of parts) m.probe(subject);
+  let bReads = 0;
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_phase, subject) => {
+        if (subject === b) bReads++;
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(16);
+  expect(m.probe(a).x).toBe(1);
+  const voice = voiceOf(h);
+  expect(voice.sharing).toBe(true);
+  expect(voice.laned).toBe(true);
+  expect(bReads).toBe(1);
+  h.fade({ subject: a, over: 0 });
+  expect(m.probe(b).x).toBe(1);
+  expect(bReads).toBe(1);
+});
