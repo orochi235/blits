@@ -13,6 +13,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
+
+- Shader table lookup rewriting preserves helper names with Unicode prefixes.
+
+- Shader patches preserve fields on author-defined structs that share names with runner inputs.
+
+- Shader patch CPU callbacks report which parameter or table they read without a declaration.
+
+- Reordering wave or keyframe channels reuses the same GPU runner.
+
+- Shader patches fold each output channel once when their declared write lists overlap.
+
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.
 - Transport drops stop input wakes and bookings, a moving bare clock wakes after its last mix

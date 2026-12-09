@@ -1,7 +1,8 @@
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
-import { callArgs, withoutComments } from './wgsl/source.js';
+import { shaderBindings, TABLE_HELPER } from './wgsl/shader-bindings.js';
+import { withoutComments } from './wgsl/source.js';
 
 /**
  * A WGSL scalar type a subject field or a patch parameter can have.
@@ -111,38 +112,6 @@ function check(kind: string, names: readonly string[]): void {
 }
 
 /**
- * Rewrites each `table_<name>(x, y)` into a call of the shared `blits_table`, with the table's
- * place in `values` and its size written in; helpers are shared across runners, so a table
- * cannot be a function of its own.
- */
-function withTables(
-  wgsl: string,
-  tables: readonly { name: string; width: number; height: number; at: number }[],
-): string {
-  if (tables.length === 0) return wgsl;
-  const call = /\btable_([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
-  let out = '';
-  let last = 0;
-  for (let m = call.exec(wgsl); m !== null; m = call.exec(wgsl)) {
-    const t = tables.find((x) => x.name === m[1]);
-    if (t === undefined) continue;
-    const { args, end } = callArgs(wgsl, m.index + m[0].length - 1);
-    if (args.length !== 2 || args.includes(''))
-      throw new Error(`blits: table_${t.name} takes two arguments, x and y`);
-    const [x, y] = args.map((a) => withTables(a, tables));
-    out += `${wgsl.slice(last, m.index)}blits_table(base + ${t.at}u, ${t.width}u, ${t.height}u, f32(${x}), f32(${y}))`;
-    last = end;
-    call.lastIndex = end;
-  }
-  return out + wgsl.slice(last);
-}
-
-const TABLE_HELPER = `fn blits_table(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
-  if (!(x >= 0.0 && x < f32(w) && y >= 0.0 && y < f32(h))) { return 0.0; }
-  return values[at + u32(floor(y)) * w + u32(floor(x))];
-}`;
-
-/**
  * A patch written twice: as WGSL, which the `gpu` engine runs on the GPU, and as a JS `at`, which
  * every other path runs. The two must compute the same thing; in development the `gpu` engine
  * compares a sample of subjects from each and warns where they disagree. On any other engine it
@@ -164,7 +133,8 @@ export function shaderPatch<
   const params = Object.keys(spec.params ?? {});
   check('field', fields);
   check('parameter', params);
-  check('channel', spec.writes);
+  const writes = [...new Set(spec.writes)];
+  check('channel', writes);
   const declared = Object.entries<{ width: number; height: number }>(spec.tables ?? {});
   check(
     'table',
@@ -186,24 +156,20 @@ export function shaderPatch<
     fields,
     params,
     tables: declared.map(([name, { width, height }]) => ({ name, width, height })),
-    writes: spec.writes,
+    writes,
   };
+  const source = withoutComments(shader.wgsl);
+  const helpers = withoutComments(shader.helpers);
   const runner: Runner = {
     key: `shader:${made++}`,
     helpers: placed.length === 0 ? '' : TABLE_HELPER,
-    shaderHelpers: withoutComments(shader.helpers),
-    wgsl: [
-      ...params.map((n, k) => `let params_${n} = values[base + ${k}u];`),
-      withTables(withoutComments(spec.wgsl), placed),
-    ].join(' '),
-    writes: spec.writes,
+    shaderHelpers: helpers,
+    bindShader: shaderBindings(source, helpers, params, placed),
+    wgsl: source,
+    writes,
     fields,
   };
-  const make = (
-    extras: Record<string, unknown>,
-    values: readonly number[],
-    contents: Float32Array[],
-  ): ShaderPatch<I, O, P, T> => {
+  const make = (values: readonly number[], contents: Float32Array[]): ShaderPatch<I, O, P, T> => {
     const lookups = Object.fromEntries(
       placed.map((t, k) => [
         t.name,
@@ -216,15 +182,22 @@ export function shaderPatch<
       ]),
     );
     const scalars = Object.fromEntries(params.map((name, k) => [name, values[k]]));
-    const args = { ...extras, ...scalars, ...lookups } as WithTables<
-      P,
-      T,
-      (x: number, y: number) => number
-    >;
+    const args = new Proxy(
+      { ...scalars, ...lookups },
+      {
+        get(values, name) {
+          if (typeof name === 'string' && !Object.hasOwn(values, name))
+            throw new Error(
+              `blits: shaderPatch at() reads ${name}, which is not declared in params or tables`,
+            );
+          return Reflect.get(values, name);
+        },
+      },
+    ) as WithTables<P, T, (x: number, y: number) => number>;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
-      writes: spec.writes,
+      writes,
       at: (phase, subject, setting) =>
         spec.at(phase, subject, setting as Setting<void, unknown>, args),
       with(given) {
@@ -243,12 +216,7 @@ export function shaderPatch<
             );
           return Float32Array.from(v);
         });
-        const extras = Object.fromEntries(
-          Object.keys(next)
-            .filter((name) => !params.includes(name) && !declared.some(([table]) => table === name))
-            .map((name) => [name, next[name]]),
-        );
-        return make(extras, values, bound);
+        return make(values, bound);
       },
     };
     descriptors.set(patch, {
@@ -260,7 +228,6 @@ export function shaderPatch<
     return patch;
   };
   return make(
-    {},
     params.map(() => 0),
     placed.map((t) => new Float32Array(t.width * t.height)),
   );

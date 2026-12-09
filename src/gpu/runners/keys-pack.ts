@@ -55,7 +55,7 @@ function angleStop(value: number, turn: number): number {
 }
 
 /**
- * A `keys` patch's runner and numbers: its duration, then per track in `writes` order its delay,
+ * A `keys` patch's runner and numbers: its duration, then per track in channel order its delay,
  * its stop count, and per stop its phase, its curve and its value.
  */
 export function keysPack(patch: object, channels: ChannelLookup): Packed | undefined {
@@ -67,7 +67,10 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
   const codes: ChannelCode[] = [];
   // A curve whose numbers outrun its slot, by where its head sits: the rest goes after every track.
   const tails: [head: number, rest: readonly number[]][] = [];
-  for (const track of built.tracks) {
+  const tracks = [...built.tracks].sort((a, b) =>
+    a.channel < b.channel ? -1 : a.channel > b.channel ? 1 : 0,
+  );
+  for (const track of tracks) {
     const code = channels.get(track.channel);
     if (code === undefined || (code.lerp === undefined && code.lerpAll === undefined))
       return { why: `the GPU cannot interpolate ${track.channel}` };
@@ -132,7 +135,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
   return {
     runner: keysRunner(
       channels,
-      built.tracks.map((t) => t.channel),
+      tracks.map((t) => t.channel),
       codes,
     ),
     values: Float32Array.from(values),

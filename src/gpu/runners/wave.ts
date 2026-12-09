@@ -38,13 +38,18 @@ export function wavePack(patch: object, channels: ChannelLookup): Packed | undef
     if (half(start) !== half(packed))
       return { why: 'its initial phase rounds across a wave discontinuity' };
   }
+  const writes = [...plan.writes].sort();
+  const indexes = new Map(plan.writes.map((name, i) => [name, i]));
   const values = Float32Array.from([
     SHAPES[plan.shape],
     plan.cycles,
     packed,
-    ...plan.writes.flatMap((_, k) => [plan.depths[k] as number, plan.rests[k] as number]),
+    ...writes.flatMap((name) => {
+      const k = indexes.get(name) as number;
+      return [plan.depths[k] as number, plan.rests[k] as number];
+    }),
   ]);
   for (const value of values)
     if (!Number.isFinite(value)) return { why: 'its wave values exceed the finite f32 range' };
-  return { runner: runnerFor(channels, plan.writes), values };
+  return { runner: runnerFor(channels, writes), values };
 }

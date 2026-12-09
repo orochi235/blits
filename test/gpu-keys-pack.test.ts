@@ -51,7 +51,7 @@ describe('packing a keys patch', () => {
     expect(pack(k)).toMatchObject({ runner: { writes: ['v'] } });
   });
 
-  it('packs tracks in writes order, each with its delay and its axes', () => {
+  it('packs tracks in channel order, each with its delay and its axes', () => {
     const k = keys<unknown, O>(
       500,
       [
@@ -206,4 +206,31 @@ it('packs a tween eased by a stock curve from another module instance', async ()
   )) as typeof import('../src/values/motion/easing/easing.js');
   const p = tween<unknown, O>('v', { from: 0, to: 1, ms: 200, ease: other.curve('ease') });
   expect(pack(p)).toHaveProperty('values');
+});
+
+it('reuses runners and packs identical values after reordering key and wave channels', () => {
+  type Axes = { y: number; v: number };
+  const channels = new Map([
+    ['v', codeOf(v as Channel<unknown>)],
+    ['y', codeOf(v as Channel<unknown>)],
+  ]);
+  const pairs = [
+    [
+      keys<unknown, Axes>(500, [{ at: 0, delta: { y: 4, v: 3 } }]),
+      keys<unknown, Axes>(500, [{ at: 0, delta: { v: 3, y: 4 } }]),
+    ],
+    [
+      wave<unknown, Axes>(500, { depth: { y: 4, v: 3 } }),
+      wave<unknown, Axes>(500, { depth: { v: 3, y: 4 } }),
+    ],
+  ];
+  for (const [first, second] of pairs) {
+    const a = packOf(first as object, channels);
+    const b = packOf(second as object, channels);
+    if (a === undefined || b === undefined || !('runner' in a) || !('runner' in b))
+      throw new Error('not packed');
+    expect(a.runner).toBe(b.runner);
+    expect(a.runner.writes).toEqual(['v', 'y']);
+    expect(a.values).toEqual(b.values);
+  }
 });

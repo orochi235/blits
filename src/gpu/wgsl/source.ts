@@ -57,3 +57,15 @@ export function callArgs(src: string, open: number): { args: string[]; end: numb
   }
   throw new Error('blits: a table call in the WGSL has no closing parenthesis');
 }
+
+/** Prefixes runner inputs and outputs without changing fields on an author's own structs. */
+export function prefixed(wgsl: string, params = 'params_'): string {
+  return wgsl.replace(
+    /(?<![\p{XID_Continue}]|\.\s*)(out|subject|params)\s*\.\s*([_\p{XID_Start}][_\p{XID_Continue}]*)/gu,
+    (_, owner: string, field: string) => {
+      if (owner === 'out') return `out.o_${field}`;
+      if (owner === 'subject') return `subject.s_${field}`;
+      return params + field;
+    },
+  );
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { kernel } from '../src/gpu/kernel.js';
 import { gpuDescriptor, shaderPack, shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, mix, sum } from '../src/index.js';
 
@@ -15,6 +16,12 @@ const band = shaderPatch<C, P, { at: number }>(0, {
   at: (_phase, c, _s, p) => ({ y: c.x - p.at }),
   writes: ['y'],
 });
+
+const wgslOf = (patch: object) => {
+  const descriptor = gpuDescriptor(patch);
+  if (descriptor === undefined) throw new Error('no shader descriptor');
+  return kernel([descriptor.runner], new Map(), 1).code;
+};
 
 describe('shaderPatch', () => {
   it('is a fn patch whose CPU paths run at with its parameters', () => {
@@ -51,6 +58,16 @@ describe('shaderPatch', () => {
     expect(gpuDescriptor(a)?.values).toEqual([1]);
   });
 
+  it('writes each declared channel once even when lists overlap', () => {
+    const p = shaderPatch<C, P>(0, {
+      wgsl: 'out.y = 3.0;',
+      at: () => ({ y: 3 }),
+      writes: ['y', 'y'],
+    });
+    expect(p.writes).toEqual(['y']);
+    expect(gpuDescriptor(p)?.runner.writes).toEqual(['y']);
+  });
+
   it('refuses a name that is not a WGSL identifier', () => {
     expect(() =>
       shaderPatch<C, P>(0, {
@@ -64,6 +81,24 @@ describe('shaderPatch', () => {
 
   it('refuses a value missing from with', () => {
     expect(() => band.with({} as { at: number })).toThrow(/at/);
+  });
+
+  it('names a scalar read by at when its declaration is missing', () => {
+    const p = shaderPatch<C, P, { gain: number }>(0, {
+      wgsl: 'out.y = 0.0;',
+      at: (_phase, _c, _s, p) => ({ y: Number(p.gain.toFixed(2)) }),
+      writes: ['y'],
+    });
+    expect(() => p.at(0, { x: 5 }, undefined as never)).toThrow(/gain.*not declared/);
+  });
+
+  it('names a table read by at even when with supplies an undeclared table', () => {
+    const p = shaderPatch<C, P, Record<never, never>, 'grid'>(0, {
+      wgsl: 'out.y = 0.0;',
+      at: (_phase, _c, _s, p) => ({ y: p.grid(0, 0) }),
+      writes: ['y'],
+    }).with({ grid: [1] });
+    expect(() => p.at(0, { x: 5 }, undefined as never)).toThrow(/grid.*not declared/);
   });
 
   it('has no GPU descriptor on a plain patch', () => {
@@ -129,9 +164,19 @@ describe('shaderPatch', () => {
         at: () => ({ y: 0 }),
         writes: ['y'],
       });
-      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
-        'blits_table(base + 0u, 2u, 1u, f32(array<f32, 2>(0.0, 1.0)[1]), f32(0.0))',
+      expect(wgslOf(t)).toContain(
+        'blits_table(blits_table_base + 0u, 2u, 1u, f32(array<f32, 2>(0.0, 1.0)[1]), f32(0.0))',
       );
+    });
+
+    it('rewrites a table call without editing a Unicode-prefixed helper name', () => {
+      const p = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 1, height: 1 } },
+        wgsl: 'out.y = étable_a(0, 0) + table_a(0, 0);',
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(wgslOf(p)).toContain('étable_a(0, 0) + blits_table(');
     });
 
     it('ignores table calls in line and nested block comments', () => {
@@ -143,10 +188,8 @@ describe('shaderPatch', () => {
         at: () => ({ y: 0 }),
         writes: ['y'],
       });
-      expect(gpuDescriptor(t)?.runner.wgsl).not.toContain('table_a(');
-      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
-        'blits_table(base + 0u, 2u, 1u, f32(1), f32(0))',
-      );
+      expect(wgslOf(t)).not.toContain('table_a(');
+      expect(wgslOf(t)).toContain('blits_table(blits_table_base + 0u, 2u, 1u, f32(1), f32(0))');
     });
 
     it('puts the contents after the parameters, and rewrites table calls with their place', () => {
@@ -157,14 +200,13 @@ describe('shaderPatch', () => {
         at: () => ({ y: 0 }),
         writes: ['y'],
       }).with({ k: 7, a: [1, 2], b: [3, 4, 5] });
-      const d = gpuDescriptor(t);
       expect((shaderPack(t) as { values: Float32Array }).values).toEqual(
         Float32Array.of(7, 1, 2, 3, 4, 5),
       );
-      expect(d?.runner.wgsl).toContain(
-        'blits_table(base + 3u, 3u, 1u, f32(blits_table(base + 1u, 2u, 1u, f32(0), f32(0))), f32(0))',
+      expect(wgslOf(t)).toContain(
+        'blits_table(blits_table_base + 3u, 3u, 1u, f32(blits_table(blits_table_base + 1u, 2u, 1u, f32(0), f32(0))), f32(0))',
       );
-      expect(d?.runner.wgsl).toContain('blits_table(base + 1u, 2u, 1u, f32(1), f32(0))');
+      expect(wgslOf(t)).toContain('blits_table(blits_table_base + 1u, 2u, 1u, f32(1), f32(0))');
     });
   });
 });

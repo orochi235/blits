@@ -1,7 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
-import { type ShaderPatch, shaderPatch } from '../../src/gpu/shader-patch.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
-import { kit, mix, mixer, sum } from '../../src/index.js';
+import { kit, mix, mixer, type Patch, sum } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {
@@ -33,7 +33,7 @@ const reach = shaderPatch<C, P, None, 'bitmap'>(1000, {
   writes: ['v'],
 });
 
-type Voice = ShaderPatch<C, P, None, 'bitmap'> | ShaderPatch<C, P, None, 'bitmap' | 'rows'>;
+type Voice = Patch<C, P>;
 const make = (engine: typeof mixer, patches: Voice[]) => {
   const m = mix<C, P>(kit<P>({ v: sum() }), { engine });
   m.sync(0);
@@ -77,6 +77,33 @@ test('tables: out-of-range reads are 0', async (d) => {
 
 test('tables: two voices with different tables in one frame', async (d) => {
   await agree(d, [reach.with({ bitmap }), reach.with({ bitmap: bitmap.map((v) => 1 - v) })], [10]);
+});
+
+test('tables: authored names and nested fields leave each voice’s bindings intact', async (d) => {
+  const paired = shaderPatch<C, P, { gain: number; scale: number }, 'grid'>(1000, {
+    params: { gain: 'f32', scale: 'f32' },
+    tables: { grid: { width: 1, height: 1 } },
+    helpers: `
+      struct Point { x: f32 }
+      struct Sample { subject: Point }
+      fn blits_table(x: f32, y: f32) -> f32 { return x + y; }
+      fn params_scale() -> f32 { return 2.0; }
+    `,
+    wgsl: `{
+      let base = 0u;
+      let params_gain = 2.0 * params.gain;
+      let named = Sample(Point(1.0));
+      out.v = table_grid(base, 0) + blits_table(1.0, 2.0) + params_gain
+        + params.scale * params_scale() + named.subject.x;
+    }`,
+    at: (_phase, _cell, _s, p) => ({ v: p.grid(0, 0) + 3 + 2 * p.gain + 2 * p.scale + 1 }),
+    writes: ['v'],
+  });
+  await agree(
+    d,
+    [paired.with({ gain: 1, scale: 2, grid: [7] }), paired.with({ gain: 3, scale: 4, grid: [11] })],
+    [10],
+  );
 });
 
 test('tables: new contents reach the GPU without a recompile', async (device) => {
