@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shows leave endless cues at phase zero with a bare ease, retain cues that inherit freeze after,
+  and give only the first matching layered voice the cue's name. Kind voices may leave their
+  score undefined, and show playback refuses replacements before cueing them.
+- A show returns an owner handle with the owner fade options and tears down a failed show when
+  its engine refuses to attach the cue handles.
+
 - Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
   the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
 - A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
