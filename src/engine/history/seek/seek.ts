@@ -219,6 +219,10 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
   voice.take(c);
+  if (voice.dozedSeq > seq) {
+    voice.dozedAt = Number.NaN;
+    voice.dozedSeq = 0;
+  }
   if (voice.reopen(seq) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
   voice.doneSeq = Number.POSITIVE_INFINITY;
@@ -390,7 +394,9 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   } else {
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
-    tape.goto(tape.depthAt(Number.isNaN(end) ? hostBack(transport, t, frame) : end));
+    const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
+    const dropped = t === frame.at ? transport.dropped.find((d) => d.seq === frame.seq) : undefined;
+    tape.goto(tape.depthAt(dropped === undefined ? stamp : Math.min(stamp, dropped.before)));
     backTo(transport, t, frame);
     transport.tick(t);
     for (const mix of transport.members) carryLeaps(mix, frame.seq);
@@ -451,7 +457,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   // On the frame itself, its own host time: rate 0 may have held the clock there for several.
   const u = hostBack(transport, t, frame);
   const seq = frame.seq;
-  transport.undrop(seq);
+  transport.undrop(seq, t === frame.at);
   // What history kept after the frame is let go; the tape holds the calls that made it.
   transport.announced = transport.announced.filter((a) => a.seq <= seq);
   // A mark still ahead of the moment sought is read through the clocks played on from there.

@@ -9,6 +9,7 @@ import {
   rateWith,
   rebaseWith,
   retime,
+  reversed,
   timeWith,
 } from '../clock.js';
 import type { Transport } from './transport.js';
@@ -115,17 +116,6 @@ export function drivenWhen(transport: Transport, drive: Drive, time: number): nu
   const c = { ...drive.clock };
   rebaseWith(c, drive.wall);
   // Behind, the clock is read as its mirror, which runs forward wherever it runs back.
-  const at = time < c.anchorElapsed ? timeWith(mirror(c), -time) : timeWith(c, time);
+  const at = time < c.anchorElapsed ? timeWith(reversed(c), -time) : timeWith(c, time);
   return at + transport.last - drive.wall;
-}
-
-/** A clock reading the negative of `c` at every moment. */
-function mirror(c: Clock): Clock {
-  const r = c.ramp;
-  return {
-    anchorNow: c.anchorNow,
-    anchorElapsed: -c.anchorElapsed,
-    rate: -c.rate,
-    ramp: r === null ? null : { from: -r.from, to: -r.to, over: r.over },
-  };
 }

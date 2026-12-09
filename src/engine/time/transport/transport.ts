@@ -3,7 +3,15 @@ import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
-import { calling, madeTo, pruneTape, record, replay, tapeOf } from '../../history/tape/tape.js';
+import {
+  calling,
+  madeTo,
+  pruneTape,
+  record,
+  replay,
+  replayBefore,
+  tapeOf,
+} from '../../history/tape/tape.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -73,7 +81,7 @@ export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
   /** Under history, mixes dropped while a seek back may still reach them, by when. */
-  dropped: { mix: Member; at: number; seq: number }[] = [];
+  dropped: { mix: Member; at: number; seq: number; before: number }[] = [];
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
@@ -169,9 +177,13 @@ export class Transport implements TransportApi {
   }
 
   /** Takes a mix on, after every mix that joined before it; `slot` keeps one a seek puts back in place. */
-  join(mix: Member, slot = this.slots++): void {
-    mix.slot = slot;
-    const i = this.members.findIndex((m) => m.slot > slot);
+  join(mix: Member, slot?: number): void {
+    if (this.bare) {
+      const reverse = Math.min(this.rate, this.ramping?.to ?? 0);
+      if (reverse < 0) steerable(this, reverse);
+    }
+    mix.slot = slot ?? this.slots++;
+    const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
     else this.members.splice(i, 0, mix);
     scoredJoin(mix);
@@ -186,26 +198,33 @@ export class Transport implements TransportApi {
     scoredDrop(m);
     m.dropped = true;
     m.droppedAt = this.now;
-    m.droppedTimestamp = this.last;
+    m.droppedTimestamp = this.replaying ? this.u + this.offset - this.lag : this.last;
     m.droppedSeq = this.seq;
     retireTap(m);
-    // It hears no more syncs: nothing it booked ahead plays, and no input wakes it.
-    if (m.bookers !== null) for (const b of m.bookers) b.sought();
     m.unwait();
     if (this.history !== undefined) {
-      this.dropped.push({ mix: m, at: this.now, seq: this.seq });
+      const before = replayBefore(this) ?? madeTo(this.tape);
+      this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });
       record(this, 'drop', (stage) => {
         const to = stage.mix(m);
         if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);
       });
     } else this.settle();
+    // Cancellation can call the transport, so the dropped state and its tape entry come first.
+    if (m.bookers !== null)
+      for (const b of [...m.bookers]) {
+        if (!m.dropped) break;
+        b.sought();
+      }
+    if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
-  /** A seek back to frame `seq`: every mix dropped after it is back on, as it stood then. */
-  undrop(seq: number): void {
-    const back = this.dropped.filter((d) => d.seq > seq);
+  /** A backward seek puts back the mixes dropped at or after the moment sought. */
+  undrop(seq: number, exact: boolean): void {
+    const first = exact ? seq : seq + 1;
+    const back = this.dropped.filter((d) => d.seq >= first);
     if (back.length === 0) return;
-    this.dropped = this.dropped.filter((d) => d.seq <= seq);
+    this.dropped = this.dropped.filter((d) => d.seq < first);
     for (const d of back) {
       d.mix.dropped = false;
       this.join(d.mix, d.mix.slot);
@@ -246,6 +265,12 @@ export class Transport implements TransportApi {
   get inert(): boolean {
     // With no mix, the clock itself: stopped, with nothing changed since the last sync.
     if (this.members.length === 0) return !this.woken && this.rate === 0 && this.ramping === null;
+    const drive = this.drive;
+    if (
+      drive !== null &&
+      (rateWith(drive.clock, drive.wall) !== 0 || rampOf(drive.clock, drive.wall))
+    )
+      return false;
     // Each mix's own `inert` puts it to sleep, which only a transport answering true may.
     if (!this.members.every((m) => !m.stirred && m.restful())) return false;
     return this.members.every((m) => m.inert);
@@ -297,8 +322,8 @@ export class Transport implements TransportApi {
   /** Ends a call `hushed` counted, telling the listeners of each mix it stirred. */
   unhush(): void {
     if (--this.hushed > 0) return;
-    for (const m of this.members)
-      if (m.unwoken) {
+    for (const m of [...this.members])
+      if (m.unwoken && !m.dropped) {
         m.unwoken = false;
         if (!m.syncing) m.wake();
       }
@@ -317,7 +342,7 @@ export class Transport implements TransportApi {
     const before = this.now;
     try {
       this.syncAt(timestamp);
-      if (!Number.isNaN(before) && this.now > before) this.played(this.now - before);
+      if (!Number.isNaN(before) && this.now > before) this.played(before, members);
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -330,12 +355,11 @@ export class Transport implements TransportApi {
     }
   }
 
-  /** Counts `dt` ms a sync moved the clock on into each mix's `played`, capped by its `maxDt`. */
-  private played(dt: number): void {
-    for (const m of this.members) {
-      const cap = m.opts.maxDt;
-      m.played += cap !== undefined && dt > cap ? cap : dt;
-    }
+  /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
+  private played(before: number, members: readonly Member[]): void {
+    for (const m of this.members) countPlayed(m, this.now - before);
+    for (const m of members)
+      if (m.dropped && m.droppedAt > before) countPlayed(m, m.droppedAt - before);
   }
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
@@ -346,7 +370,11 @@ export class Transport implements TransportApi {
     // A take may drop a mix, splicing the list.
     for (const m of [...this.members]) {
       const bookers = m.bookers;
-      if (bookers !== null && !m.dropped) for (const b of [...bookers]) b.sync();
+      if (bookers !== null)
+        for (const b of [...bookers]) {
+          if (m.dropped) break;
+          b.sync();
+        }
       if (m.unbooked.length > 0) m.unbooked = [];
     }
   }
@@ -412,8 +440,17 @@ export class Transport implements TransportApi {
     // Host time moving while the mix clock stands still lands what waits on host time or the host,
     // and so does the sync a rebase resumes on, which leaves both where they were.
     const lands = (later && pace !== null) || rebased;
-    if (this.tape !== undefined && later) {
-      const last = replay(this, (s) => jumpFrom(s) <= u + this.lag, this, undefined, lands);
+    if (this.tape !== undefined && (later || this.callsAhead)) {
+      const last = replay(
+        this,
+        // Different mix positions can share one host timestamp after a precise seek. Only replay
+        // calls at the current mix position until host time advances.
+        (s) => (later ? jumpFrom(s) <= u + this.lag : s.at === now && s.u <= u + this.lag),
+        this,
+        undefined,
+        lands,
+      );
+      if (!later && last > u) this.lag = Math.max(this.lag, last - u);
       if (this.lag !== 0) {
         u += this.lag;
         this.offset -= this.lag;
@@ -422,7 +459,7 @@ export class Transport implements TransportApi {
       }
       begun = last === u;
       pace = this.pace;
-      now = pace === null ? u : pace.reading(u);
+      if (later || !Number.isNaN(last)) now = pace === null ? u : pace.reading(u);
     }
     if (!begun) {
       if (!this.idleHeldFrame(now)) this.tick(now);
@@ -461,9 +498,11 @@ export class Transport implements TransportApi {
       }
       this.taped = reach;
     }
-    if (history !== undefined && this.dropped.length > 0)
-      this.dropped = this.dropped.filter((d) => d.at >= reach);
     this.frames.shed(reach);
+    if (history !== undefined && this.dropped.length > 0) {
+      const first = this.pager === null ? (this.frames.first?.seq ?? 0) : 0;
+      this.dropped = this.dropped.filter((d) => d.at >= reach && d.seq >= first);
+    }
     // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
     if (history !== undefined) this.pace?.shed(reach);
     pageTransport(this);
@@ -684,7 +723,10 @@ export class Transport implements TransportApi {
 
   when(time: number): number {
     const drive = this.drive;
-    if (drive === null) return hostOf(this, time);
+    if (drive === null) {
+      const back = this.bare && time < this.now ? this.pace?.timeBack(this.u, time) : undefined;
+      return back === undefined ? hostOf(this, time) : back + this.offset;
+    }
     if (time < this.now && time >= driveFloor(this)) return hostOf(this, time);
     return drivenWhen(this, drive, time);
   }
@@ -734,6 +776,7 @@ export class Transport implements TransportApi {
     // A call the tape plays again sets the rate it recorded; a drive is the host's, never taped. A
     // rate set while recorded calls lie ahead drives too, so it plays them on rather than cutting them.
     if (!this.replaying && !this.bare && (rate < 0 || this.drive !== null || this.callsAhead)) {
+      this.dozedRamp = null;
       steer(this, rate, over);
       return;
     }
@@ -755,6 +798,11 @@ export class Transport implements TransportApi {
     }
     if (this.members.length === 0) this.woke();
   }
+}
+
+function countPlayed(mix: Member, dt: number): void {
+  const cap = mix.opts.maxDt;
+  mix.played += cap !== undefined && dt > cap ? cap : dt;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   rateWith,
   rebaseWith,
   retime,
+  reversed,
   timeWith,
 } from '../clock.js';
 
@@ -101,6 +102,14 @@ export class Pace {
     // A time a jump passed over is reached where the jump lands.
     const next = log[i + 1];
     return next !== undefined && u > next.anchorNow ? next.anchorNow : u;
+  }
+
+  /** A backward crossing still ahead of a bare clock at host time `u`. */
+  timeBack(u: number, time: number): number | undefined {
+    const c = { ...this.clock };
+    rebaseWith(c, u);
+    if (c.rate >= 0 && (c.ramp?.to ?? 0) >= 0) return undefined;
+    return timeWith(reversed(c), -time);
   }
 
   /**

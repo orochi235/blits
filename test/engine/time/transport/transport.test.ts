@@ -4,9 +4,9 @@ import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Marked, TransportOptions } from '../../../../src/types.js';
-import { patch } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
 
 describe('a timestamp that is not a number', () => {
@@ -772,5 +772,245 @@ describe('a mix on a transport whose history keeps inputs', () => {
         expect(m.project(at).assess('a').chars).toBe('exact');
       }
     }
+  });
+});
+
+describe('transport membership and frame boundaries', () => {
+  it('refuses a new mix on a bare reverse clock and inverts the bare clock', () => {
+    const t = transport();
+    t.sync(100);
+    t.rate = -1;
+    expect(t.time(110)).toBe(90);
+    expect(t.when(90)).toBe(110);
+    expect(() => mix(ROWS, { transport: t })).toThrow(/only under history with a tape/);
+    t.sync(110);
+    expect(t.now).toBe(90);
+    t.rate = 1;
+    expect(() => mix(ROWS, { transport: t })).not.toThrow();
+  });
+
+  it('wakes the clock when its last sleeping mix is dropped', () => {
+    const t = transport();
+    const m = mix(ROWS, { transport: t });
+    t.sync(0);
+    expect(t.inert).toBe(true);
+    let wakes = 0;
+    t.onWake(() => wakes++);
+    t.drop(m);
+    expect(t.inert).toBe(false);
+    expect(wakes).toBe(1);
+  });
+
+  it('counts played time and freezes time at the host time of a replayed drop', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    t.sync(100);
+    t.drop(runs);
+    t.sync(200);
+    t.seek(0);
+    const played = runs.played;
+    t.sync(400);
+    expect(runs.now).toBe(100);
+    expect(runs.time(350)).toBe(100);
+    expect(runs.when(100)).toBe(300);
+    expect(runs.played - played).toBe(100);
+  });
+
+  it('restores a mix at its drop frame and replays that drop on the next advance', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    runs.announce('present');
+    t.sync(100);
+    const frame = t.seq;
+    t.drop(runs);
+    t.sync(200);
+    t.seek({ frame });
+    expect(t.marks(0, 1000).some((mark) => mark.name === 'present')).toBe(true);
+    t.sync(300);
+    expect(() => runs.cue({ patch: type(100) })).toThrow(/dropped/);
+  });
+
+  it('records a drop before a booking cancellation can seek back over it', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    runs.announce('present');
+    const frame = t.seq;
+    let canceled = 0;
+    runs.book({
+      clock: () => 0,
+      ahead: 1000,
+      late: 0,
+      take(item) {
+        if ('hit' in item || item.name !== 'future') return;
+        return {
+          cancel: () => {
+            if (canceled++ === 0) t.seek({ frame });
+          },
+        };
+      },
+    });
+    runs.announce('future', { at: 500 });
+    t.sync(100);
+    t.drop(runs);
+    expect(canceled).toBe(1);
+    expect(t.now).toBe(0);
+    expect(t.marks(0, 1000).some((mark) => mark.name === 'present')).toBe(true);
+    t.sync(250);
+    expect(() => runs.cue({ patch: type(100) })).toThrow(/dropped/);
+  });
+
+  it('does not wake a dropped mix when cancellation writes one of its waiting inputs', () => {
+    const { t, runs } = stage();
+    const weight = level(1);
+    runs.cue({
+      patch: keys<string, Row>(100, [
+        { at: 0, delta: { chars: 1 } },
+        { at: 1, delta: { chars: 1 } },
+      ]),
+      freeze: 'after',
+      weight,
+    });
+    let canceled = 0;
+    let host = 0;
+    runs.book({
+      clock: () => host,
+      ahead: 1000,
+      late: 0,
+      take(item) {
+        if ('hit' in item || item.name !== 'future') return;
+        return {
+          cancel: () => {
+            canceled++;
+            weight.set(0.5);
+          },
+        };
+      },
+    });
+    runs.announce('future', { at: 500 });
+    t.sync(0);
+    host = 200;
+    t.sync(host);
+    runs.probe('r');
+    host = 210;
+    t.sync(host);
+    expect(canceled).toBe(0);
+    expect(t.inert).toBe(true);
+    let wakes = 0;
+    runs.onWake(() => wakes++);
+    t.drop(runs);
+    expect(canceled).toBe(1);
+    expect(wakes).toBe(0);
+  });
+
+  it('notifies the next mix when the first wake listener drops its own mix', () => {
+    const { t, orbs, runs } = stage();
+    t.sync(0);
+    const wakes: string[] = [];
+    orbs.onWake(() => {
+      wakes.push('orbs');
+      t.drop(orbs);
+    });
+    runs.onWake(() => wakes.push('runs'));
+    t.rate = 2;
+    expect(wakes).toEqual(['orbs', 'runs']);
+  });
+
+  it('does not pass a dropped mix to its second booker', () => {
+    const { t, runs } = stage();
+    const taken: string[] = [];
+    runs.book({
+      clock: () => 0,
+      ahead: 1000,
+      late: 0,
+      take() {
+        taken.push('first');
+        t.drop(runs);
+      },
+    });
+    runs.book({
+      clock: () => 0,
+      ahead: 1000,
+      late: 0,
+      take: () => {
+        taken.push('second');
+      },
+    });
+    runs.announce('future', { at: 500 });
+    t.sync(0);
+    expect(taken).toEqual(['first']);
+  });
+
+  it('releases dropped mixes as paused history frames expire', () => {
+    const t = transport({ history: { ms: 1 } }) as Transport;
+    t.rate = 0;
+    for (let at = 0; at < 100; at++) {
+      t.sync(at);
+      t.drop(mix(ROWS, { transport: t }));
+    }
+    expect(t.dropped.length).toBeLessThan(40);
+    expect(t.dropped.at(-1)?.seq).toBe(t.seq);
+  });
+
+  it('replays a cue on a repeated host timestamp after seeking to the preceding frame', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(100);
+    const frame = t.seq;
+    t.sync(100);
+    runs.cue({ patch: type(100), name: 'again' });
+    t.sync(120);
+    t.seek({ frame });
+    expect(starts(t, 'again')).toEqual([]);
+    t.sync(120);
+    expect(starts(t, 'again')).toHaveLength(1);
+    expect(t.now).toBe(100);
+  });
+
+  it('keeps a rebased reverse drive awake through its first held sync', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    runs.cue({ patch: type(1000), loop: true });
+    t.sync(100);
+    t.rate = 0;
+    t.sync(120);
+    t.rate = -1;
+    t.rebase();
+    t.sync(200);
+    expect(t.now).toBe(100);
+    expect(t.inert).toBe(false);
+    t.sync(210);
+    expect(t.now).toBe(90);
+  });
+
+  it('keeps the newest rate when a deferred rate is followed by a live drive edit', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    t.sync(100);
+    runs.cue({ patch: type(1000) });
+    t.sync(200);
+    t.rate = -1;
+    t.sync(400);
+    t.sync(401);
+    expect(t.inert).toBe(true);
+    t.rate = 1;
+    mix(ROWS, { transport: t });
+    t.rate = 2;
+    t.sync(420);
+    expect(t.rate).toBe(2);
+  });
+
+  it('does not reanchor a clock when a sleeping edit was taken back', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.rate = 0;
+    t.sync(0);
+    const h = runs.cue({ patch: type(400), loop: true });
+    t.sync(10);
+    const before = t.seq;
+    t.sync(20);
+    expect(t.inert).toBe(true);
+    h.rate = 2;
+    t.seek({ frame: before });
+    runs.announce('branch');
+    t.seek(50);
+    expect(h.elapsed).toBe(50);
   });
 });
