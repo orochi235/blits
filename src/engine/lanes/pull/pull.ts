@@ -4,6 +4,7 @@ import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { stampRest } from '../../mix/signals/rests.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
 import { type Column, columnsOf, overlaps } from './layout.js';
@@ -128,7 +129,8 @@ function pullBatch<I, O>(
     );
   const lanes = nested ? null : mix.lanes;
   const now = mix.now;
-  const whole = lanes !== null && !mix.wantsPose && !overlaps(columns, size);
+  const whole =
+    lanes !== null && !mix.wantsPose && mix.restStamps === null && !overlaps(columns, size);
   // A nested pull must not replace the outer pull's partial pose, head cache or lane queue.
   const was = nested ? [] : mix.pulled;
   const heads = nested ? [] : mix.pulledHeads;
@@ -302,6 +304,7 @@ function readAll<I, O>(
     if (
       laned &&
       ready &&
+      mix.restStamps === null &&
       (lanes as Lanes<I, O>).alone(slot) &&
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
@@ -315,6 +318,7 @@ function readAll<I, O>(
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     mix.keep(subject, pose as O, scratch, head);
+    stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }

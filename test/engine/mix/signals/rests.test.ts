@@ -57,3 +57,30 @@ describe('atRest after a probe this frame', () => {
     expect(m.probe(a).crawl).toBe(5);
   });
 });
+
+it('does not reuse a speculative rest result after an input changes', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const k = level<Part>(0);
+  const a = { id: 'a' };
+  m.cue({ patch: holds(10), weight: k });
+  m.sync(0);
+  expect(m.atRest(a)).toBe(true);
+  k.set(1);
+  expect(m.atRest(a)).toBe(false);
+});
+
+it.each([true, false])('answers for the latest delivered pose after pull, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
+  const k = level<Part>(0);
+  const a = { id: 'a' };
+  m.cue({ patch: holds(10), weight: k });
+  m.sync(0);
+  m.atRest(a);
+  expect(m.probe(a).crawl).toBe(0);
+  k.set(1);
+  const crawl = new Float64Array(1);
+  m.pull([a], { crawl });
+  expect(crawl[0]).toBe(10);
+  k.set(0);
+  expect(m.atRest(a)).toBe(false);
+});
