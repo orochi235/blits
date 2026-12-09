@@ -244,3 +244,76 @@ it('shows a sleeping motion change only from the frame that woke it', () => {
   expect(m.probe('a').x).toBe(10);
   expect(m.project({ frame }).probe('a').x).toBe(0);
 });
+
+it('does not index failed state initializers as live history records', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store },
+    name: 'keys',
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { count: number }>(1000, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => {
+        throw new Error('bad state');
+      },
+    }),
+  });
+  for (const subject of ['a', 'b', 'c']) {
+    expect(() => m.probe(subject)).toThrow('bad state');
+    m.drop(subject);
+  }
+  expect(m.cued[0]?.keyed?.size ?? 0).toBe(0);
+});
+
+it('expires motion meeting removals without further subject drops', () => {
+  const m = mix<object, { x: number }>(K, { history: { ms: 50, tape } }) as Mixer<
+    object,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: tween('x', { from: 0, to: 1, ms: 1000 }), stagger: () => 500, loop: true });
+  m.sync(10);
+  const a = {};
+  m.probe(a);
+  m.drop(a);
+  const voice = m.cued[0];
+  expect(voice?.metRead?.length).toBe(1);
+  m.sync(100);
+  m.sync(110);
+  expect(voice?.metRead).toBeNull();
+});
+
+it('retains expired motion meeting removals until the store accepts them', () => {
+  const disk = memoryStore();
+  let fail = true;
+  const written: Paged[] = [];
+  const store = {
+    ...disk,
+    page(records: readonly Paged[]) {
+      const meetings = records.filter((record) => record.stream === 'met');
+      if (meetings.length > 0 && fail) throw new Error('paging meetings failed');
+      written.push(...meetings);
+      disk.page(records);
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 50, tape, store },
+    name: 'meetings',
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: tween('x', { from: 0, to: 1, ms: 1000 }), stagger: () => 500, loop: true });
+  m.sync(10);
+  m.probe('a');
+  m.drop('a');
+  const voice = m.cued[0];
+  expect(voice?.metRead?.length).toBe(1);
+  m.sync(100);
+  expect(() => m.sync(110)).toThrow('paging meetings failed');
+  expect(voice?.metRead?.length).toBe(1);
+  fail = false;
+  m.sync(120);
+  expect(voice?.metRead).toBeNull();
+  expect(written.map((record) => record.subject)).toEqual(['a']);
+});

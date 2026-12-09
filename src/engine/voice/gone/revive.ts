@@ -20,6 +20,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
+import { rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
@@ -381,11 +382,12 @@ export function reviveVoice<I, O>(
     );
   }
   for (const [key, p] of entries(d.records)) {
-    voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
-    voice.keyed.add(key);
+    const subject = subjectOf(key);
+    voice.subjects.set(subject, unpackHeld(voice, p));
+    rememberKey(voice, subject, key);
   }
   const runs = entries(d.runs);
-  for (const [key] of runs) voice.keyed.add(key);
+  for (const [key] of runs) rememberKey(voice, subjectOf(key), key);
   voice.left = Leavings.from(
     entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
       subject: subjectOf(key),
