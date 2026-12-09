@@ -329,9 +329,13 @@ function checks(scene: DriverScene): string[] {
       const before = long.r.size();
       const more = Math.max(2 * frames, least);
       for (let f = warm + 1; f <= warm + more; f++) long.drive(f);
+      const middle = long.r.size();
+      for (let f = warm + more + 1; f <= warm + 2 * more; f++) long.drive(f);
       const later = long.r.size();
-      if (later - before > 8)
-        problems.push(`what it keeps grew from ${before} to ${later} over ${more} more frames`);
+      if (before < middle && middle < later)
+        problems.push(
+          `what it keeps grew from ${before} to ${middle} to ${later} over two windows of ${more} frames`,
+        );
     }
   } catch (e) {
     problems.push(`threw playing on: ${describe(e)}`);

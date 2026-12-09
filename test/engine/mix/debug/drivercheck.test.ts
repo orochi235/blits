@@ -392,6 +392,27 @@ describe('checkDriver', () => {
     expect(keeping(1, 16, false)).toEqual([expect.stringMatching(/^what it keeps grew/)]);
   });
 
+  it('detects growth in both size windows even when each adds only a few samples', () => {
+    for (const limit of [Infinity, 8]) {
+      const problems = checkDriver({
+        tape,
+        restores: false,
+        make(opts) {
+          const mix = mixFor(opts);
+          return {
+            mix,
+            frame() {},
+            output: () => null,
+            size: () => Math.min(limit, Math.floor(mix.played / 1000)),
+          };
+        },
+      });
+      if (limit === Infinity)
+        expect(problems).toEqual([expect.stringMatching(/^what it keeps grew from 3 to 11 to 19/)]);
+      else expect(problems).toEqual([]);
+    }
+  });
+
   it('passes a driver whose frame work reads what its taped call set', () => {
     expect(
       checkDriver({
