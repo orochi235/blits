@@ -222,3 +222,27 @@ test('keys: a long piecewise-linear easing after a large stop list', async (d) =
   const result = await readBack(d, channel.buffer, channel.offset, 4);
   close(result[0] as number, 0.5, 'sample within the prepared long easing');
 });
+
+test('GPU keys at an interior stop take its value before easing', async (device) => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }), { engine: gpu({ device }) });
+  const subject = {};
+  m.sync(0);
+  m.cue({
+    patch: keys(100, [
+      { at: 0, delta: { x: 0 } },
+      { at: 0.5, delta: { x: 10 }, ease: { linear: [0, 0.5] } },
+      { at: 1, delta: { x: 20 } },
+    ]),
+  });
+  const side = gpuOf(m);
+  side.subjects([subject], () => ({}));
+  side.channel('x');
+  await side.ready;
+  m.sync(50);
+  const ch = side.channel('x');
+  if (ch === null) throw new Error('expected the GPU key channel');
+  const x = await readBack(device, ch.buffer, ch.offset, 4);
+  close(x[0] as number, 10, 'interior key');
+  side.close();
+  m.close();
+});

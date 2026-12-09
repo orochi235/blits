@@ -57,7 +57,9 @@ export function dueBy(
 ): Due[] {
   const due: Due[] = [];
   for (const change of list) {
-    const a = retimed?.get(change) ?? change.at ?? (unstamped ? change.firstAt : undefined);
+    const moved = retimed?.get(change);
+    if (moved === undefined && change.dozing === true) continue;
+    const a = moved ?? change.at ?? (unstamped ? change.firstAt : undefined);
     if (a !== undefined && a <= t) due.push({ a, change });
   }
   // Waking requeues each sleeping change after the changes already booked for that time.

@@ -393,6 +393,14 @@ export function closed(
   const by = law[1] as number;
   const length = by < 0;
   const settle = length ? -by : by;
+  const form = law[0];
+  if (dt === Infinity && (form === CRITICAL || form === OVER || (form === UNDER && law[2] !== 0))) {
+    for (let i = 0; i < n; i++) {
+      xo[i] = to[g + i] as number;
+      vo[i] = 0;
+    }
+    return settle > 0;
+  }
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
   // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.

@@ -1,6 +1,7 @@
 import type { Bend, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
+import { reading } from '../mix/signals/reading.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
 import { timeRounding } from './trace-time.js';
@@ -36,6 +37,7 @@ export function traceMix<I, O>(
   const known = knowable(mix, from);
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
+  const firsts: NonNullable<typeof reading.traceRuns> = new Map();
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
@@ -51,10 +53,22 @@ export function traceMix<I, O>(
     return pose;
   };
 
+  const withRuns =
+    (read: (subject: I, channel: NumberChannel<O>) => Run) =>
+    (subject: I, channel: NumberChannel<O>): Run => {
+      const before = reading.traceRuns;
+      reading.traceRuns = firsts;
+      try {
+        return read(subject, channel);
+      } finally {
+        reading.traceRuns = before;
+      }
+    };
+
   return {
     from,
     to,
-    of(subject: I, channel: NumberChannel<O>): Run {
+    of: withRuns((subject, channel) => {
       const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
@@ -178,7 +192,7 @@ export function traceMix<I, O>(
       }
       add(to, value(to));
       return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
-    },
+    }),
   };
 }
 

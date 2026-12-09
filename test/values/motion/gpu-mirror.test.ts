@@ -561,3 +561,15 @@ it('commits a known retarget queued by a replacement initializer', () => {
   mirror.prepare(16, Infinity);
   expect(mirror.rows[mirror.stride + 5]).toBe(12);
 });
+
+it('rewrites a prepared first GPU run after lending it replacement velocity', () => {
+  const a = { id: 1 };
+  const { motions, mirror } = setup([a]);
+  mirror.prepare(0, Infinity);
+  mirror.take();
+  expect(mirror.rows[4]).toBe(0);
+  motions.lend(new Map([[a, [5]]]));
+  mirror.prepare(0, Infinity);
+  expect(mirror.rows[4]).toBe(5);
+  expect(motions.known(a)).toBeUndefined();
+});

@@ -104,8 +104,16 @@ class MotionPatch<I, O, V extends Value> {
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const back = reading.back;
-    if (back !== null) {
-      const flags = sampleThen(state, subject, setting.elapsed, back);
+    if (
+      back !== null ||
+      (!reading.live && reading.traceRuns !== null && state.known(subject) === undefined)
+    ) {
+      const flags = sampleThen(
+        state,
+        subject,
+        setting.elapsed,
+        back ?? { seq: Infinity, strict: false },
+      );
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
     }
     const s = state.slot(subject);

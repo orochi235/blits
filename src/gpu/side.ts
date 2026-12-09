@@ -155,13 +155,13 @@ export class GpuSide<I> {
     this.buffers.close(destroy);
     this.kernels.clear();
     this.outputs.clear();
+    this.mirrors.relist(this.list, []);
     this.list = [];
     this.fieldsOf = () => ({});
     this.hosted.clear();
     this.regions.clear();
     this.answers.detach();
     this.answers = new Answers(this.mix);
-    this.mirrors.clear();
     this.timings.close(destroy);
     this.reads.clear();
     this.unfollow();
@@ -189,7 +189,7 @@ export class GpuSide<I> {
     this.hosted.relist(this.list);
     this.fieldsOf = fieldsOf;
     this.frame = Number.NaN;
-    this.mirrors.clear();
+    this.mirrors.relist(was, this.list);
     this.answers.register(this.list);
     this.met.relist(was, this.list);
     this.timings.clear();

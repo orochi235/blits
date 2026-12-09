@@ -123,3 +123,32 @@ it('keeps a never-landed drift moving when read at Infinity', () => {
   expect([...x]).toEqual([Infinity, 2]);
   expect([...v]).toEqual([10, 0]);
 });
+
+it.each([4, 20, 32])(
+  'reads the limit of an exact damped spring at Infinity (damping %s)',
+  (damping) => {
+    const run = solveSpring({ from: [1], to: [0], stiffness: 100, damping, settle: 0 });
+    const value = Float64Array.of(9);
+    const velocity = Float64Array.of(9);
+    expect(run.landsIn(0)).toBe(Infinity);
+    expect(run.at(Infinity, value, velocity)).toBe(false);
+    expect([...value, ...velocity]).toEqual([0, 0]);
+  },
+);
+
+it('finds no landing when undamped axes have no simultaneous settling window', () => {
+  const x = 1.2 / Math.sqrt(2);
+  const run = solveSpring({
+    from: [1.2, x],
+    to: [0, 0],
+    velocity: [0, -x],
+    stiffness: 1,
+    damping: 0,
+    settle: 1,
+  });
+  expect(run.landsIn(0)).toBe(Infinity);
+  const value = new Float64Array(2);
+  const velocity = new Float64Array(2);
+  expect(run.at(0, value, velocity)).toBe(false);
+  expect([...value]).toEqual([1.2, x]);
+});

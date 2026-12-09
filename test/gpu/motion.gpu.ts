@@ -478,7 +478,7 @@ test('motion: a tween preserves both endpoints even if their difference exceeds 
     [0, 500, 1000],
   ));
 
-test('a dozing spring previews a set on the GPU before the wake sync', async (device) => {
+test('a dozing spring releases a set on the GPU at the wake sync', async (device) => {
   const m = mix<C, { x: number }>(kit({ x: sum() }), { engine: gpu({ device }) });
   const c = { id: 0 };
   const p = spring<C, { x: number }>('x', { from: 0, to: 0 });
@@ -498,7 +498,12 @@ test('a dozing spring previews a set on the GPU before the wake sync', async (de
   if (ch === null) throw new Error('expected a GPU preview');
   const values = await readBack(device, ch.buffer, ch.offset, 4);
   close(values[0] as number, m.probe(c).x, 'preview');
-  close(values[0] as number, 9, 'set value');
+  close(values[0] as number, 0, 'held value');
+  m.sync(48);
+  const woke = side.channel('x');
+  if (woke === null) throw new Error('expected a GPU fold after waking');
+  const after = await readBack(device, woke.buffer, woke.offset, 4);
+  close(after[0] as number, 9, 'waking set value');
   m.close();
 });
 

@@ -335,10 +335,15 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     }
   }
   const subject = this.numbers.subject(s);
-  while (list.length > 0) {
-    const change = list[0] as Change;
+  let start = 0;
+  while (start < list.length) {
+    const change = list[start] as Change;
     const a = change.at;
-    if (a === undefined || a > t || change.dozing === true) break;
+    if (a === undefined || a > t) break;
+    if (change.dozing === true) {
+      start++;
+      continue;
+    }
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
     // Released before it leaves the queue, so a callback that throws leaves it waiting.
@@ -349,6 +354,7 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     // A release callback may have put a different change ahead of this one.
     const index = list.indexOf(change);
     if (index >= 0) list.splice(index, 1);
+    start = 0;
   }
   if (list.length === 0) {
     (this.pending as (Change[] | undefined)[])[s] = undefined;

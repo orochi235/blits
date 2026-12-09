@@ -4,6 +4,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
 import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -636,4 +637,55 @@ it("refuses an edit to a built patch's stops, which its copies would play and it
   // @ts-expect-error: and so is its phase.
   stop.at = 0.5;
   expectTypeOf(stop.ease).toEqualTypeOf<Easing | undefined>();
+});
+
+it.each([false, true])(
+  'gives an interior key its authored value despite its easing (lanes %s)',
+  (lanes) => {
+    const m = mix<object, { a: number }>(kit({ a: sum() }), { lanes });
+    const p = keys<object, { a: number }>(100, [
+      { at: 0, delta: { a: 0 } },
+      { at: 0.5, delta: { a: 10 }, ease: { linear: [0, 0.5] } },
+      { at: 1, delta: { a: 20 } },
+    ]);
+    const s = {};
+    m.sync(0);
+    m.cue({ patch: p, subjects: [s] });
+    m.sync(50);
+    expect(p.at(0.5, s, {} as never).a).toBe(10);
+    expect(m.probe(s).a).toBe(10);
+  },
+);
+
+it('snapshots nested keyframe arrays before their author changes them', () => {
+  const start = [
+    [1, 2],
+    [3, 4],
+  ];
+  const p = keys<object, { a: number[][] }>(100, [
+    { at: 0, delta: { a: start } },
+    {
+      at: 1,
+      delta: {
+        a: [
+          [0, 0],
+          [0, 0],
+        ],
+      },
+    },
+  ]);
+  (start[0] as number[])[0] = 9;
+  expect(p.at(0, {}, {} as never).a).toEqual([
+    [1, 2],
+    [3, 4],
+  ]);
+});
+
+it('samples a detached keys or wave callback from its original build', () => {
+  const k = keys<object, { a: number }>(100, [{ at: 0, delta: { a: 3 } }]);
+  const w = wave<object, { a: number }>(100, { depth: { a: 4 } });
+  for (const p of [k, w]) {
+    const at = p.at;
+    expect(at(0.25, {}, {} as never)).toEqual(p.at(0.25, {}, {} as never));
+  }
 });

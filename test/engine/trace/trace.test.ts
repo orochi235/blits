@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { kit, sum, wave } from '../../../src/index.js';
-import { tween } from '../../../src/values/motion/motion.js';
+import { motionOf, tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
 
@@ -767,4 +767,42 @@ it('lets a retained trace drop its projection snapshots', async () => {
   }
   expect(refs.every((ref) => ref.deref() === undefined)).toBe(true);
   expect(trace.of({ id: 'next' }, 'x').value).toEqual([0, 0]);
+});
+
+it('leaves unseen string subjects out of the live first-run store after a trace', () => {
+  const m = mix<string, Pose>(K);
+  const p = tween<string, Pose>('x', { from: 1, to: 2, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  for (const s of ['a', 'b']) {
+    expect(m.trace(0, 100).of(s, 'x').exact).toBe(true);
+    expect(motionOf<string>(p)?.firsts?.has(s) ?? false).toBe(false);
+    expect(motionOf<string>(p)?.known(s)).toBeUndefined();
+  }
+});
+
+it('plans the timed stretch after an unstamped change queued before cue', () => {
+  const m = mix<string, Pose>(K);
+  const p = tween<string, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  p.to('a', 10);
+  m.sync(0);
+  m.cue({ patch: p });
+  m.sync(50);
+  p.to('a', 20);
+  const drawn = m.trace(60, 170).of('a', 'x');
+  expect(drawn.at).toContain(150);
+  expect(drawn.value.at(-1)).toBeCloseTo(20);
+});
+
+it('does not claim an exact line across a sleeping retarget’s unknown release', () => {
+  const m = mix<string, Pose>(K, { lanes: false });
+  const p = tween<string, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.sync(1000);
+  m.probe('a');
+  expect(m.inert).toBe(true);
+  p.to('a', 10);
+  p.to('a', 20, 950);
+  expect(m.trace(1000, 1200).of('a', 'x').exact).toBe(false);
 });

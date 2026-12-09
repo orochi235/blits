@@ -1,4 +1,6 @@
+import type { Run } from '../../../values/motion/laws/stretch.js';
 import type { Cut } from '../../history/seek/cut.js';
+import type { Store } from '../../history/seek/store.js';
 import type { AheadRuns } from '../../history/then.js';
 import type { Mixer } from '../mixer.js';
 
@@ -41,6 +43,8 @@ export const reading = {
    */
   ahead: null as Map<object, Map<unknown, unknown[]>> | null,
   aheadRuns: null as AheadRuns | null,
+  /** First runs shared by the planner and samples of one trace. */
+  traceRuns: null as Map<object, Store<unknown, Run>> | null,
   /**
    * While a read back under history reads: the frame it reads, so a motion patch reads the run a
    * subject had then and only the changes made by then. Null for every other read.
