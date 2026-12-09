@@ -57,7 +57,7 @@ describe('stagger edges', () => {
         ],
       );
     const label = (c: ReturnType<typeof span>) => timingOf(c).edges[0]?.label;
-    expect(label(span(120))).toBe('up to 50% in');
+    expect(label(span(120))).toBe('up to 50% in · may spill');
     expect(label(span())).toBe('50% in');
   });
 });
@@ -105,4 +105,31 @@ it('points the queue turn to the pass boundary when the predecessor fades early'
     mark: 'coast',
     sets: 'turn',
   });
+});
+
+it('draws instant spill as a conditional turn and leaves a bypassed turn dark', () => {
+  const pass = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+  const c = comp(
+    [
+      voice({ id: 'a', patch: pass, loop: false, owner: 's', hints: { priority: 'required' } }),
+      voice({ id: 'b', patch: pass, loop: false, owner: 's', hints: { priority: 'weak' } }),
+    ],
+    [
+      group({
+        id: 's',
+        kind: 'span',
+        span: { duration: 500, priority: 'strong', spill: 'instant' },
+      }),
+    ],
+  );
+  const timing = timingOf(c);
+  expect(timing.edges[0]?.label).toContain('may spill');
+  const live = {
+    host: 1000,
+    at: (id: string, mark: string) => (id === 'a' && mark === 'out' ? 1000 : 0),
+    phaseOf: () => 'live' as const,
+    heardAt: () => undefined,
+    idOf: () => undefined,
+  };
+  expect(lit(timing, live).edges[0]?.met).toBe(false);
 });

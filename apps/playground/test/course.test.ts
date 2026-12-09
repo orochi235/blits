@@ -380,6 +380,30 @@ it('composites blend-mode color traces over the supplied stage accent', () => {
   expect(red).not.toEqual(teal);
 });
 
+it.each([
+  ['rgb(0, 128, 255)', '#0080ff', 128],
+  ['#08f', '#0088ff', 136],
+])('uses the stage parser for a %s track backdrop', (accent, equivalent, green) => {
+  const ctx = {
+    fillStyle: '',
+    fillRect: vi.fn(),
+    getImageData: () => ({ data: [0, green, 255, 255] }),
+  };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+  try {
+    const c = {
+      ...comp([warm]),
+      rules: { color: { rule: 'multiply' as const, type: 'color' as const } },
+    };
+    const trace = (backdrop: string) =>
+      finish(tracing(c, subjects, 0, 9, backdrop)).colors.get('warm');
+    expect(trace(accent)).toEqual(trace(equivalent));
+    expect(ctx.fillStyle).toBe(accent);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('samples the audible weight of a still pending voice frozen before its cue', () => {
   const c = comp([held('early', { start: 200, freeze: 'before' })]);
   expect(coursesOf(c, subjects, 0, 21).get('early')?.weights[0]).toBe(1);
@@ -399,4 +423,14 @@ it('unwraps full turns between plotted samples using the intermediate frames', (
   const track = coursesOf(c, subjects, 0, 4).get('spin');
   expect(track?.channel).toBe('turn');
   expect(track?.values?.map(Math.round)).toEqual([0, 360, 720, 1080]);
+});
+
+it('keeps the owner weight at the opening of its child’s fade', () => {
+  const c = {
+    ...comp([held('kid', { owner: 'g', fade: { in: 100 } })], [group({ id: 'g', weight: 0.75 })]),
+    mix: { lanes: false },
+  };
+  const weights = finish(weighing(c, subjects, 21)).weights;
+  expect(weights.get('kid')?.[0]).toBe(0);
+  expect(weights.get('g')?.[0]).toBe(0.75);
 });

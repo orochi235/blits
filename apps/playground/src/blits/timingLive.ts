@@ -6,7 +6,7 @@ import { markOf } from './markNode';
 import { clockOf, placedAnnouncements } from './placed';
 import type { Timing, TimingEdge } from './timing';
 import { announcementDetail } from './timingBuilder';
-import { hostLead, hostOffset, itemOf } from './timingClock';
+import { hostLead, hostOffset, itemOf, rampShift } from './timingClock';
 
 export type Phase = Handle<unknown>['state'];
 
@@ -48,6 +48,12 @@ export function liveOf(built: Built, host: number, ahead: number | Timing = 0): 
     handleOf(id) === undefined ? undefined : ownerRate(id) * built.transport.rate;
   const shift = (id: string, from: number, by: number): number | undefined => {
     if (by === 0) return from;
+    const owner = handleOf(id)?.owner;
+    const moving = rampShift(owner, built.transport.now, built.transport.time(from), by);
+    if (moving !== null) {
+      const shifted = moving === undefined ? Number.NaN : built.transport.when(moving);
+      return Number.isFinite(shifted) ? shifted : undefined;
+    }
     const local = hostOffset(by, ownerRate(id));
     if (local === undefined) return undefined;
     const moved = built.transport.when(built.transport.time(from) + local);
@@ -141,6 +147,12 @@ export function lit(t: Timing, live: Live): Flow {
   const answerAt = (e: TimingEdge): number | undefined | null => {
     const at = timeAt(e.from, e.mark);
     if (!known(at)) return at;
+    if (e.opening !== undefined) {
+      const opened = live.futureAt
+        ? live.futureAt(e.opening, 'start')
+        : live.at(e.opening, 'start');
+      if (!known(opened) || at < opened) return undefined;
+    }
     return shifted(e, at, e.by ?? 0);
   };
   const shifted = (e: TimingEdge, at: number, by: number): number | undefined => {
@@ -217,9 +229,12 @@ export function lit(t: Timing, live: Live): Flow {
       const asker = itemOf(p.asker) ?? '';
       const started = live.at(asker, 'start');
       const leaving = p.slot === 'out' || p.slot === 'end';
+      const out = leaving ? live.at(asker, 'out') : undefined;
       const ask =
         leaving && live.phaseOf(asker) !== 'pending'
-          ? live.host
+          ? known(out) && out <= live.host
+            ? out
+            : live.host
           : known(started) && started <= live.host
             ? started
             : live.host;
@@ -252,8 +267,13 @@ export function lit(t: Timing, live: Live): Flow {
     if (e.sets === undefined) return passed(answerAt(e));
     const id = itemOf(e.to);
     if (id === undefined) return undefined;
-    if (e.sets !== 'turn' && passed(answerAt(e)) !== true) return false;
-    return passed(live.at(id, e.sets === 'turn' ? 'start' : e.sets));
+    const answer = answerAt(e);
+    if (e.sets === 'turn') {
+      const start = live.at(id, 'start');
+      return known(start) && known(answer) && start >= answer && start <= live.host;
+    }
+    if (passed(answer) !== true) return false;
+    return passed(live.at(id, e.sets));
   };
   const toned = <T extends { id: string }>(x: T): T => {
     const p = phase(x.id);
@@ -269,7 +289,7 @@ export function lit(t: Timing, live: Live): Flow {
     }),
     boxes: t.boxes.map(toned),
     edges: t.edges.map((edge) => {
-      const { mark: _mark, sets: _sets, by: _by, asker: _asker, ...e } = edge;
+      const { mark: _mark, sets: _sets, by: _by, asker: _asker, opening: _opening, ...e } = edge;
       const m = met(edge);
       return m === undefined ? e : { ...e, met: m };
     }),

@@ -228,3 +228,63 @@ it('resolves a latest query even when a backward candidate never reaches its mar
   expect(metAt(c, 99, 'query:reply:start.0', 'join:reply:start')).toBe(false);
   expect(metAt(c, 100, 'query:reply:start.0', 'join:reply:start')).toBe(true);
 });
+
+it('integrates a live owner ramp before lighting a join member', () => {
+  const c = comp(
+    [
+      voice({ id: 'cue', patch: { ...keys, period: 2000 }, owner: 'g', marks: { beat: 750 } }),
+      voice({
+        id: 'x',
+        patch: keys,
+        owner: 'g',
+        anchor: { start: { all: [{ of: 'cue', mark: 'beat', by: 400 }] } },
+      }),
+    ],
+    [group({ id: 'g' })],
+  );
+  const subs = subjectsOf(c.stage);
+  const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
+  p.liveRate('g', 3, 1000);
+  const t = timingOf(c);
+  const met = () =>
+    lit(t, liveOf(p.built, p.built.transport.timestamp, t)).edges.find(
+      (edge) => edge.from === 'voice:cue' && edge.to === 'join:x:start',
+    )?.met;
+  p.built.transport.sync(680);
+  expect(liveOf(p.built, 680, t).shift?.('x', 500, 400)).toBeCloseTo(683.2159566);
+  expect(met()).toBe(false);
+  p.built.transport.sync(700);
+  expect(met()).toBe(true);
+});
+
+it('keeps a next exit dependency met after the selected beat passes', () => {
+  const c: Composition = {
+    ...comp([
+      voice({
+        id: 'x',
+        patch: { ...keys, period: 2000 },
+        loop: false,
+        anchor: { end: { of: { name: 'beat', resolver: 'next' }, mark: 'start' } },
+      }),
+    ]),
+    announced: [{ name: 'beat', at: 1000 }],
+  };
+  expect(metAt(c, 1100, 'query:x:end', 'voice:x')).toBe(true);
+});
+
+it('does not light a pre-opening scored end on an owned voice', () => {
+  const c = comp(
+    [
+      voice({ id: 'cue', patch: keys, score: 'other', loop: false }),
+      voice({
+        id: 'x',
+        patch: keys,
+        owner: 'g',
+        loop: false,
+        anchor: { end: { after: { name: 'cue', score: 'other' } } },
+      }),
+    ],
+    [group({ id: 'g', start: 1000 })],
+  );
+  expect(metAt(c, 1590, 'voice:cue', 'voice:x')).toBe(false);
+});

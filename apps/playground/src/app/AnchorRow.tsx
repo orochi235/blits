@@ -54,6 +54,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
         value={x.anchor ? JSON.stringify(x.anchor) : ''}
         error={error}
         onCommit={commit}
+        commitContext={spanned}
         onRevert={() => setError(null)}
       />
       <div className={g.actions}>

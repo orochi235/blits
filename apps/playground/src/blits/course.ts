@@ -1,6 +1,6 @@
 import { css, type Handle, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
-import { hexOf } from './color';
+import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
@@ -94,6 +94,14 @@ export function* weighing(
       }
     }
     const weighed = [...handles, ...groupHandles];
+    const fadingIn = new Set(
+      c.voices
+        .filter((voice) => (voice.fade.in ?? 0) > 0)
+        .flatMap((voice) => {
+          const handle = handles.get(voice.id);
+          return handle === undefined ? [] : [handle.id];
+        }),
+    );
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length, built.colorAxes);
     const scratch = Player.columnsFor(subjects.length, built.colorAxes);
@@ -108,17 +116,31 @@ export function* weighing(
       },
       (host) => {
         out.at.push(host);
+        // At the opening mark a child's fade can still be zero even though it weighed its owner.
+        const opening = new Set(
+          fadingIn.size === 0
+            ? []
+            : mix
+                .marks(host, host)
+                .flatMap((mark) =>
+                  mark.mark === 'start' && mark.voice !== undefined && fadingIn.has(mark.voice)
+                    ? [mark.voice]
+                    : [],
+                ),
+        );
         for (const [id, h] of weighed) {
           let w = pulled ? 0 : Number.NaN;
           const children = members.get(h);
-          if (pulled) {
+          if (pulled)
             for (const subject of subjects) {
-              // Owners keep their last record even after no child reaches this subject.
-              if (groupHandles.has(id) && !children?.some((child) => child.weightOf(subject) > 0))
+              // Skip an old owner record once no child contributes for that subject.
+              if (
+                groupHandles.has(id) &&
+                !children?.some((child) => child.weightOf(subject) > 0 || opening.has(child.id))
+              )
                 continue;
               w = Math.max(w, drawnWeight(h.weightOf(subject)));
             }
-          }
           out.weights.get(id)?.push(w);
         }
       },
@@ -151,7 +173,7 @@ export function* tracing(
     if (one === undefined) return out;
     const colorRule = c.rules?.color?.rule;
     const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
-    const base = Number.parseInt(backdrop.slice(1), 16);
+    const base = packedColor(backdrop);
     const colorOf = (color: number[] | undefined) => {
       if (color === undefined) return CLEAR;
       if (!hasBlend) return css(color);

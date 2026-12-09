@@ -216,6 +216,7 @@ export function ExprRow({
   value = typeof row.value === 'string' ? row.value : '',
   onCommit = (code) => row.setValue(code),
   onRevert,
+  commitContext,
 }: {
   row: LeafContext;
   placeholder?: string;
@@ -223,6 +224,7 @@ export function ExprRow({
   value?: string;
   onCommit?(code: string): void;
   onRevert?(): void;
+  commitContext?: unknown;
 }) {
   return (
     <ExprInput
@@ -233,6 +235,7 @@ export function ExprRow({
       error={error}
       onCommit={onCommit}
       onRevert={onRevert}
+      commitContext={commitContext}
       settleOnIdle={false}
     />
   );

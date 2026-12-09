@@ -18,5 +18,7 @@ it('explains an inverted or empty time range instead of plotting another span', 
   }
   const LastSample = () =>
     render({ ...args, span: true, from: 2950, to: 3000 }, undefined as never);
-  expect(renderToStaticMarkup(createElement(LastSample))).toContain('<svg');
+  const html = renderToStaticMarkup(createElement(LastSample));
+  expect(html).toContain('<svg');
+  expect(html).toContain('outside the plotted span');
 });

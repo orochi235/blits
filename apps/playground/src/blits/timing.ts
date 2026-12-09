@@ -8,6 +8,7 @@ import { hostLead } from './timingClock';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
+const STRENGTH = { weak: 0, strong: 1, required: 2 };
 
 export interface TimingEdge extends FlowEdge {
   /** The mark of `from` it waits on: one of its five, or one placed inside it. */
@@ -18,6 +19,8 @@ export interface TimingEdge extends FlowEdge {
   by?: number;
   /** The voice or group whose owner clock measures the offset. */
   asker?: string;
+  /** An owner that must already be open for this leaf to answer. */
+  opening?: string;
 }
 /** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
 export interface QueryPick {
@@ -150,16 +153,22 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       const overlaps = order === 'queue' && fits;
       const end = byNode.get(from)?.anchor;
       const anchoredOut = order === 'queue' && (end?.out !== undefined || end?.end !== undefined);
+      const maySpill =
+        g.span?.duration !== undefined &&
+        (g.span.spill ?? 'instant') === 'instant' &&
+        STRENGTH[hintsOf(to)?.priority ?? 'weak'] < STRENGTH[g.span.priority ?? 'strong'];
       b.edge({
         from,
         to,
-        label: overlaps
-          ? 'then · may overlap'
-          : fits
-            ? `up to ${label}`
-            : anchoredOut
-              ? 'then · span fit'
-              : label,
+        label: `${
+          overlaps
+            ? 'then · may overlap'
+            : fits
+              ? `up to ${label}`
+              : anchoredOut
+                ? 'then · span fit'
+                : label
+        }${maySpill ? ' · may spill' : ''}`,
         mark: order === 'queue' && !overlaps ? (anchoredOut ? 'coast' : 'out') : 'start',
         sets: 'turn',
         dashed: true,

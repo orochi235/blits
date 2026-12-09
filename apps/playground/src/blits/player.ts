@@ -7,6 +7,7 @@ import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
+import { noteClock } from './timingClock';
 
 export { type Columns, copied, tryPull } from './playerColumns';
 
@@ -282,6 +283,16 @@ export class Player {
     this.isLive = true;
     this.shown();
     this.emit();
+  }
+
+  /** Changes a live rate, retaining the ramp's clock for Timing offsets. */
+  liveRate(id: string, to: number, over = 0): void {
+    this.live(id, (handle, _, _heard, full) => {
+      const from = handle.rate;
+      const start = handle.owner?.elapsed ?? this.built.transport.now;
+      handle.ramp(to, over);
+      if (full) noteClock(handle, start, from, to, over);
+    });
   }
 
   /** Acts on the full mix and every solo mix as they run; lasts as long as `live`'s changes. */

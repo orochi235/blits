@@ -7,6 +7,8 @@ export interface ExprInputProps {
   value: string;
   onCommit(next: string): void;
   onRevert?(): void;
+  /** Changing validation context allows the same draft to be submitted again. */
+  commitContext?: unknown;
   /** Commit on a pause while typing. False waits for Enter or blur. */
   settleOnIdle?: boolean;
   error?: string | null;
@@ -20,13 +22,14 @@ export function ExprInput({
   value,
   onCommit,
   onRevert,
+  commitContext,
   settleOnIdle = true,
   error,
   placeholder,
   label,
   hideLabel = false,
 }: ExprInputProps) {
-  const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit);
+  const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit, commitContext);
   const composing = useRef(false);
   const commit = () => {
     idle.stop();

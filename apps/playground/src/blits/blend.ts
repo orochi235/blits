@@ -123,6 +123,7 @@ function blendSpanFault(c: Composition, role: string | undefined): string | null
   if (owner.span?.order !== 'together')
     return 'a span must play its children together to hold a blend';
   for (const member of members) {
+    if (member.rate < 0) return 'a span cannot cue a blend backward';
     const fault = spanPatchFault(member.patch);
     if (fault !== null) return fault;
   }
@@ -132,13 +133,13 @@ function blendSpanFault(c: Composition, role: string | undefined): string | null
 const blendFaults = [blendFromFault, blendMarkFault, blendSpanFault];
 
 export function blendActivationFault(c: Composition, role: string | undefined): string | null {
+  if (role === undefined) return null;
+  const next = withBlendSignal(c, role, { code: '0' });
   for (const check of blendFaults) {
-    const fault = check(c, role);
+    const fault = check(next, role);
     if (fault !== null) return fault;
   }
-  const lead = c.voices.find((v) => v.role === role);
-  if (lead === undefined) return null;
-  const next = { ...c, voices: c.voices.map((v) => (v.role === role ? follow(v, lead) : v)) };
+  if (waitsOnSelfIn(c, next)) return 'a voice would wait on its own mark';
   return losesAnchor(c, next) ? 'a voice would lose an anchor target' : null;
 }
 
@@ -159,14 +160,18 @@ export function introducesBlendFault(
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
   if (by !== undefined && blendBy(c, role) === undefined && blendActivationFault(c, role) !== null)
     return c;
+  const synced = withBlendSignal(c, role, by);
+  return losesAnchor(c, synced) || waitsOnSelfIn(c, synced) ? c : synced;
+}
+
+function withBlendSignal(c: Composition, role: string, by: Expr | undefined): Composition {
   // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
   const blends = Object.fromEntries([
     ...Object.entries(c.blends ?? {}).filter(([r]) => r !== role),
     ...(by === undefined ? [] : [[role, by] as const]),
   ]);
   const lead = c.voices.find((v) => v.role === role);
-  const synced = syncBlend({ ...c, blends }, lead?.id);
-  return losesAnchor(c, synced) || waitsOnSelfIn(c, synced) ? c : synced;
+  return syncBlend({ ...c, blends }, lead?.id);
 }
 
 /**
