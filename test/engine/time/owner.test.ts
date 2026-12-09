@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { endOrigin } from '../../../src/engine/time/end-clock.js';
-import { ranBackOn } from '../../../src/engine/time/origin.js';
+import { clockAt, ranBackOn } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import type { Handle, MixOptions } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -912,4 +912,189 @@ it('dates a child keep-state seek at its actual visit to the owner time', () => 
   m.sync(120);
   child.seek(110, { state: 'keep' });
   expect(x(m, 130)).toBe(120);
+});
+
+it('keeps the first stagger crossing when the clock drops later rate writes', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const child = m.cue({ patch: counted(10000), stagger: () => 100 });
+  for (let i = 0; i < 257; i++) {
+    m.sync(1000 + i * 10);
+    child.rate = i % 2 === 0 ? 2 : 1;
+  }
+  expect(x(m, 3580)).toBeCloseTo(3480);
+});
+
+it('preserves the earlier freeze crossing when seeking to the exact boundary before probing', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const child = m.cue({ patch: counted(100), freeze: 'after' });
+  m.probe(a);
+  m.sync(150);
+  child.seek(100, { state: 'keep' });
+  expect(x(m, 160)).toBeCloseTo(100);
+});
+
+it('does not step a stopped child frozen at its cue after a keep-state seek', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const child = m.cue({ patch: counted(100), seek: 100, rate: 0, freeze: 'after' });
+  m.probe(a);
+  m.sync(50);
+  child.seek(200, { state: 'keep' });
+  expect(m.probe(a).x).toBeCloseTo(0);
+});
+
+it('steps a reverse child up to the owner seek that jumps past its end', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, start: 0, patch: counted(100), seek: 150, rate: -1, freeze: 'after' });
+  const before = x(m, 100);
+  m.sync(150);
+  owner.seek(25, { state: 'keep' });
+  expect(m.probe(a).x).toBeCloseTo(before + 50);
+});
+
+it('retains the time held at the exact end before continuing past it', () => {
+  const run = (dense: boolean) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const child = m.cue({ patch: counted(100), freeze: 'after' });
+    x(m, 50);
+    m.sync(100);
+    child.rate = 0;
+    m.sync(150);
+    if (dense) m.probe(a);
+    child.rate = 1;
+    return x(m, 175);
+  };
+  expect(run(false)).toBeCloseTo(run(true));
+});
+
+it.each([false, true])(
+  'steps to the keep-state seek which jumps across its end (%s owner)',
+  (seekOwner) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    const child = m.cue({ owner, patch: counted(100), freeze: 'after' });
+    m.probe(a);
+    m.sync(40);
+    (seekOwner ? owner : child).seek(120, { state: 'keep' });
+    expect(x(m, 50)).toBeCloseTo(40);
+  },
+);
+
+it('steps through a child end reached on two reverse clocks', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, start: 150, patch: counted(100), freeze: 'after' });
+  const before = x(m, 200);
+  child.rate = -1;
+  owner.rate = -1;
+  expect(x(m, 275)).toBeCloseTo(before + 50);
+});
+
+it('keeps the cue clamp when its owner changes in the same frame', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.sync(100);
+  owner.rate = 0;
+  m.sync(200);
+  m.cue({ owner, patch: ten, fade: { in: 200 } });
+  owner.seek(150, { state: 'keep' });
+  m.sync(210);
+  expect(m.probe(a).y).toBeCloseTo(0.5);
+});
+
+it('starts a stateful stagger on time under two backward owners', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({ seek: 400, rate: -1 });
+  const inner = m.owns({ owner: outer, start: 0, seek: 400, rate: -1 });
+  m.cue({ owner: inner, start: 0, patch: counted(1000), stagger: () => 100 });
+  expect(x(m, 150)).toBeCloseTo(50);
+});
+
+it('uses the oldest surviving owned clock before its earliest retained anchor', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.owns({ owner });
+  m.cue({ owner: child, patch: counted(10000) });
+  for (let t = 1; t <= 260; t++) {
+    m.sync(t);
+    child.rate = t % 2 === 0 ? 1 : 2;
+  }
+  const voice = m.cued.find((v) => v.id === child.id);
+  if (voice === undefined) throw new Error('missing owner');
+  let oldest = voice.earlier;
+  while (oldest?.prev) oldest = oldest.prev;
+  expect(oldest?.anchorNow).toBeGreaterThan(0);
+  expect(clockAt(voice, 0)).toBe(oldest);
+});
+
+it('copies the established nested fade start into a projection', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, start: 100, fade: { in: 1000 } });
+  m.cue({ owner: inner, patch: ten });
+  m.sync(200);
+  expect(m.probe(a).y).toBeCloseTo(1);
+  for (let t = 201; t <= 480; t++) {
+    m.sync(t);
+    outer.rate = t % 2 ? 2 : 3;
+  }
+  expect(m.project(490).probe(a).y).toBeCloseTo(3.9);
+});
+
+it('starts the fixed step grid at a cue on a paused owner', () => {
+  const m = mix<Part, Pose>(K, { stepMs: 10 });
+  m.sync(0);
+  const owner = m.owns({});
+  m.sync(100);
+  owner.rate = 0;
+  m.sync(200);
+  m.cue({ owner, patch: counted(400) });
+  expect(m.probe(a).x).toBeCloseTo(0);
+});
+
+it('places a remapped mark at the plateau edge reached under a reversed ancestor', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, remap: plateau });
+  const child = m.cue({ owner: inner, patch: ramp, start: 100, freeze: 'both' });
+  m.sync(400);
+  outer.rate = -1;
+  const mark = m.marks(400, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(500);
+});
+
+it('lists a plain owner mark on the reachable second leg of its ramp', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ seek: 200 });
+  const child = m.cue({ owner, patch: ramp, start: 150, freeze: 'both' });
+  owner.ramp(-1, 200);
+  const mark = m.marks(0, 300).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(250);
+});
+
+it('ignores the displaced child clock when recrossing a frozen edge on a branch', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(120), freeze: 'after' });
+  x(m, 150);
+  child.rate = -1;
+  owner.rate = -1;
+  const before = x(m, 200);
+  child.rate = 2;
+  owner.rate = 1;
+  expect(x(m, 230)).toBeCloseTo(before + 10);
 });

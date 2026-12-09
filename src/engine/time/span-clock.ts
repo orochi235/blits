@@ -31,7 +31,7 @@ export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): 
   if (!moved) return;
   mix.frame = nextFrame();
   reorigin(mix, child, now);
-  descendants(child, (voice) => reorigin(mix, voice, now));
+  if (child.holding !== null) descendants(child, (voice) => reorigin(mix, voice, now));
   noted(mix, child);
   mix.lanes?.refill();
 }
