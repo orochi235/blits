@@ -35,6 +35,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   that named no array for a channel records none, whatever the consumer's compiler options.
 - A watched frame's `Probed.pose` is typed `Cloned<O>`, the plain data a structured clone holds,
   where it promised the methods of a channel value that is a class instance, which the copy lacks.
+- A weight `Signal` is handed a `Setting<unknown, H>`, since its setting is its voice's and holds
+  the patch's state, where it promised `Setting<void, H>`.
 
 ## 1.9.0
 

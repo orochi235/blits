@@ -331,7 +331,8 @@ export type Velocities<O> = {
  * @category signal
  */
 export interface Signal<I, H = unknown> {
-  (subject: I, setting: Setting<void, H>): number;
+  /** `setting` is its voice's, so its `state` is whatever the voice's patch keeps, if anything. */
+  (subject: I, setting: Setting<unknown, H>): number;
   readonly input?: boolean;
 }
 

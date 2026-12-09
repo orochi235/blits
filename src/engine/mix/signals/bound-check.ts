@@ -31,7 +31,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   const mix = b.mix;
   const places = mix.places as Places<I>;
   const voice = b.voice;
-  const signal = voice.spec.weight as (subject: I, setting: Setting<void, unknown>) => number;
+  const signal = voice.spec.weight as (subject: I, setting: Setting<unknown, unknown>) => number;
   const now = mix.now;
   const state = new Map<object, unknown>();
   const setting = {
@@ -47,7 +47,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
       return state.get(owner) as T;
     },
     send: () => {},
-  } satisfies Setting<void, unknown>;
+  } satisfies Setting<unknown, unknown>;
   const step = Math.max(1, Math.floor(n / checkSubjects));
   const from = (b.frames / checkEvery) % step;
   const found = list.slice(0, n);

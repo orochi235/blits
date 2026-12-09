@@ -16,7 +16,7 @@ interface Slewed {
 const firstSight = (
   target: number,
   from: number | undefined,
-  setting: Setting<void, unknown>,
+  setting: Setting<unknown, unknown>,
 ): Slewed =>
   from === undefined || !Number.isFinite(setting.dt)
     ? { value: target, seen: Number.NaN }
@@ -30,7 +30,7 @@ function note(f: Followed | undefined, value: number, target: number, timestamp:
 }
 
 /** Ms since a follower last moved on, less any its mix slept through. */
-const gapOf = (f: Followed | undefined, seen: number, setting: Setting<void, unknown>): number =>
+const gapOf = (f: Followed | undefined, seen: number, setting: Setting<unknown, unknown>): number =>
   Math.max(
     0,
     Math.min(setting.timestamp - Math.max(seen, f?.wokeAt ?? Number.NEGATIVE_INFINITY), setting.dt),
@@ -53,7 +53,7 @@ const snaps = (
   target: number,
   riseMs: number,
   fallMs: number,
-  setting: Setting<void, unknown>,
+  setting: Setting<unknown, unknown>,
 ): boolean =>
   !((target > held.value ? riseMs : fallMs) > 0) ||
   !Number.isFinite(setting.dt) ||
@@ -107,7 +107,7 @@ export function slew<I, H = unknown>(
   { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
 ): Signal<I, H> {
   checkFollow('slew', riseMs, fallMs, from);
-  const read = (subject: I, setting: Setting<void, H>): number => {
+  const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
@@ -163,7 +163,7 @@ export function lag<I, H = unknown>(
 ): Signal<I, H> {
   checkFollow('lag', riseMs, fallMs, from);
   if (!(floor >= 0)) refuse('lag', 'floor', '0 or more', floor);
-  const read = (subject: I, setting: Setting<void, H>): number => {
+  const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
@@ -205,7 +205,7 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
   const off = typeof band === 'number' ? band : band.off;
   if (Number.isNaN(on)) refuse('gate', 'band.on', 'a number', on);
   if (!(off <= on)) refuse('gate', 'band.off', `a number no more than band.on (${on})`, off);
-  const read = (subject: I, setting: Setting<void, H>): number => {
+  const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const input = of(subject, setting);
     // Every read updates it, a second one at the same mix time too: a read with the same input

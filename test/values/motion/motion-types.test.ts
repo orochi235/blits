@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { Motion } from '../../../src/types/motion.js';
-import type { Easing } from '../../../src/types/patch.js';
+import type { Easing, Signal } from '../../../src/types/patch.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -69,5 +69,11 @@ describe("a function patch's velocity", () => {
     patch<Part, Pose>(100, at, { writes: ['x'], velocity: () => ({ x: [1, -1] }) });
     // @ts-expect-error: a scalar for the two-axis p.
     patch<Part, Pose>(100, at, { writes: ['p'], velocity: () => ({ p: 1 }) });
+  });
+});
+
+describe("a weight signal's setting", () => {
+  it("holds its voice's state, whatever the patch keeps", () => {
+    expectTypeOf<Parameters<Signal<Part>>[1]['state']>().toEqualTypeOf<unknown>();
   });
 });
