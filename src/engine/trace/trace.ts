@@ -53,145 +53,147 @@ export function traceMix<I, O>(
     return pose;
   };
 
-  return {
-    from,
-    to,
-    of(subject: I, channel: NumberChannel<O>): Run {
+  const withRuns =
+    (read: (subject: I, channel: NumberChannel<O>) => Run) =>
+    (subject: I, channel: NumberChannel<O>): Run => {
       const before = reading.traceRuns;
       reading.traceRuns = firsts;
       try {
-        return runOf(subject, channel);
+        return read(subject, channel);
       } finally {
         reading.traceRuns = before;
       }
-    },
-  };
+    };
 
-  function runOf(subject: I, channel: NumberChannel<O>): Run {
-    const name = String(channel);
-    const slot = mix.slotOf.get(name);
-    if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
-    const value = (t: number): number => {
-      const v = (poseAt(subject, t) as Record<string, unknown>)[name];
-      return typeof v === 'number' ? v : Number.NaN;
-    };
-    if (from === to) {
-      const once = { at: [from], value: [value(from)], exact: true };
-      return bending ? { ...once, bends: [] } : once;
-    }
+  return {
+    from,
+    to,
+    of: withRuns((subject, channel) => {
+      const name = String(channel);
+      const slot = mix.slotOf.get(name);
+      if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
+      const value = (t: number): number => {
+        const v = (poseAt(subject, t) as Record<string, unknown>)[name];
+        return typeof v === 'number' ? v : Number.NaN;
+      };
+      if (from === to) {
+        const once = { at: [from], value: [value(from)], exact: true };
+        return bending ? { ...once, bends: [] } : once;
+      }
 
-    let plan = plans.get(subject);
-    if (known && plan === undefined) {
-      plan = planOf(mix, subject, from, to);
-      plans.set(subject, plan);
-    }
-    const op = mix.scalars[slot];
-    const shaped =
-      plan !== undefined &&
-      !plan.unknown.has(slot) &&
-      !mix.bounded.includes(slot) &&
-      (op === 'sum' || (op === 'mul' && (plan.writers.get(slot) ?? 0) <= 1));
-    const bent = plan?.bent.get(slot);
-    // A bend meeting a stretch only within rounding of its end does not bend it.
-    const over = (a: number, b: number): Bent[] => {
-      if (bent === undefined) return [];
-      const slack = timeRounding(a, b);
-      return bent.filter(([lo, hi]) => lo < b - slack && hi > a + slack);
-    };
-    const at: number[] = [];
-    const values: number[] = [];
-    const bends: Bend[] = [];
-    let exact = true;
-    let priorError = 0;
-    const same = (a: number, b: number, error: number): boolean =>
-      Object.is(a, b) || Math.abs(a - b) <= error;
-    const add = (t: number, v: number, error = 0): void => {
-      const n = at.length;
-      const prior = values[n - 1] as number;
-      if (n > 0 && at[n - 1] === t && same(prior, v, priorError + error)) values[n - 1] = v;
-      else {
-        at.push(t);
-        values.push(v);
+      let plan = plans.get(subject);
+      if (known && plan === undefined) {
+        plan = planOf(mix, subject, from, to);
+        plans.set(subject, plan);
       }
-      priorError = error;
-    };
-    const begin = (a: number, right: number, error = 0): void => {
-      const atKnot = value(a);
-      if (same(atKnot, right, error)) {
-        add(a, atKnot, error);
-        return;
-      }
-      if (a !== from) {
-        if (!same(atKnot, values[values.length - 1] as number, priorError)) exact = false;
+      const op = mix.scalars[slot];
+      const shaped =
+        plan !== undefined &&
+        !plan.unknown.has(slot) &&
+        !mix.bounded.includes(slot) &&
+        (op === 'sum' || (op === 'mul' && (plan.writers.get(slot) ?? 0) <= 1));
+      const bent = plan?.bent.get(slot);
+      // A bend meeting a stretch only within rounding of its end does not bend it.
+      const over = (a: number, b: number): Bent[] => {
+        if (bent === undefined) return [];
+        const slack = timeRounding(a, b);
+        return bent.filter(([lo, hi]) => lo < b - slack && hi > a + slack);
+      };
+      const at: number[] = [];
+      const values: number[] = [];
+      const bends: Bend[] = [];
+      let exact = true;
+      let priorError = 0;
+      const same = (a: number, b: number, error: number): boolean =>
+        Object.is(a, b) || Math.abs(a - b) <= error;
+      const add = (t: number, v: number, error = 0): void => {
+        const n = at.length;
+        const prior = values[n - 1] as number;
+        if (n > 0 && at[n - 1] === t && same(prior, v, priorError + error)) values[n - 1] = v;
+        else {
+          at.push(t);
+          values.push(v);
+        }
+        priorError = error;
+      };
+      const begin = (a: number, right: number, error = 0): void => {
+        const atKnot = value(a);
+        if (same(atKnot, right, error)) {
+          add(a, atKnot, error);
+          return;
+        }
+        if (a !== from) {
+          if (!same(atKnot, values[values.length - 1] as number, priorError)) exact = false;
+          at.push(a);
+          values.push(atKnot);
+        }
         at.push(a);
-        values.push(atKnot);
-      }
-      at.push(a);
-      values.push(right);
-      priorError = error;
-    };
-    add(from, value(from));
-    const knots = [from, ...(plan?.knots.get(slot) ?? []), to];
-    for (let i = 0; i + 1 < knots.length; i++) {
-      const a = knots[i] as number;
-      const b = knots[i + 1] as number;
-      const bows = shaped ? bowsOver(a, b, over(a, b)) : null;
-      if (bows !== null && bows.length === 0) {
-        // Read inside, so a jump at either end is not read; the line reaches each end exactly.
-        const t1 = a + (b - a) / 3;
-        const t2 = b - (b - a) / 3;
-        if (!(a < t1 && t1 < t2 && t2 < b)) {
-          begin(a, value(a));
-          if (t1 > a && t1 < b) add(t1, value(t1));
-          if (t2 > t1 && t2 < b) add(t2, value(t2));
-          add(b, value(b));
+        values.push(right);
+        priorError = error;
+      };
+      add(from, value(from));
+      const knots = [from, ...(plan?.knots.get(slot) ?? []), to];
+      for (let i = 0; i + 1 < knots.length; i++) {
+        const a = knots[i] as number;
+        const b = knots[i + 1] as number;
+        const bows = shaped ? bowsOver(a, b, over(a, b)) : null;
+        if (bows !== null && bows.length === 0) {
+          // Read inside, so a jump at either end is not read; the line reaches each end exactly.
+          const t1 = a + (b - a) / 3;
+          const t2 = b - (b - a) / 3;
+          if (!(a < t1 && t1 < t2 && t2 < b)) {
+            begin(a, value(a));
+            if (t1 > a && t1 < b) add(t1, value(t1));
+            if (t2 > t1 && t2 < b) add(t2, value(t2));
+            add(b, value(b));
+            continue;
+          }
+          const v1 = value(t1);
+          const v2 = value(t2);
+          const slope = (v2 - v1) / (t2 - t1);
+          const error =
+            32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2)) +
+            Math.abs(slope) * timeRounding(a, b);
+          begin(a, v1 - slope * (t1 - a), error);
+          add(b, v1 + slope * (b - t1), error);
           continue;
         }
-        const v1 = value(t1);
-        const v2 = value(t2);
-        const slope = (v2 - v1) / (t2 - t1);
-        const error =
-          32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2)) +
-          Math.abs(slope) * timeRounding(a, b);
-        begin(a, v1 - slope * (t1 - a), error);
-        add(b, v1 + slope * (b - t1), error);
-        continue;
+        // A stretch that could bend but fits a line is a line, bends asked for or not.
+        const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
+        if (fit !== null && (bending || fit.flat)) {
+          begin(a, fit.va, fit.edgeError);
+          if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
+          add(b, fit.vb, fit.edgeError);
+          continue;
+        }
+        exact = false;
+        const rounding = timeRounding(a, b);
+        const e = Math.min(Math.max(NUDGE, rounding), Math.max(grid / 2, rounding), (b - a) / 4);
+        const edge = (t: number, into: number): readonly [number, number] => {
+          const near = value(t + into);
+          const farther = value(t + 2 * into);
+          const advance = near - farther;
+          const limit = near + advance;
+          const error =
+            Math.abs(advance) + 32 * Number.EPSILON * Math.max(Math.abs(near), Math.abs(farther));
+          return Number.isFinite(limit) ? [limit, error] : [near, 0];
+        };
+        begin(a, ...(a === from || a + e === a ? ([value(a), 0] as const) : edge(a, e)));
+        const slack = Math.min(grid / 2, Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)));
+        for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
+          const g = from + k * grid;
+          if (g >= b - slack) break;
+          if (g > a + slack) add(g, value(g));
+        }
+        if (b - e < b && (b !== to || plan?.endKnots.has(slot))) {
+          const [left, error] = edge(b, -e);
+          add(b, left, error);
+        } else add(b, value(b));
       }
-      // A stretch that could bend but fits a line is a line, bends asked for or not.
-      const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
-      if (fit !== null && (bending || fit.flat)) {
-        begin(a, fit.va, fit.edgeError);
-        if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
-        add(b, fit.vb, fit.edgeError);
-        continue;
-      }
-      exact = false;
-      const rounding = timeRounding(a, b);
-      const e = Math.min(Math.max(NUDGE, rounding), Math.max(grid / 2, rounding), (b - a) / 4);
-      const edge = (t: number, into: number): readonly [number, number] => {
-        const near = value(t + into);
-        const farther = value(t + 2 * into);
-        const advance = near - farther;
-        const limit = near + advance;
-        const error =
-          Math.abs(advance) + 32 * Number.EPSILON * Math.max(Math.abs(near), Math.abs(farther));
-        return Number.isFinite(limit) ? [limit, error] : [near, 0];
-      };
-      begin(a, ...(a === from || a + e === a ? ([value(a), 0] as const) : edge(a, e)));
-      const slack = Math.min(grid / 2, Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)));
-      for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
-        const g = from + k * grid;
-        if (g >= b - slack) break;
-        if (g > a + slack) add(g, value(g));
-      }
-      if (b - e < b && (b !== to || plan?.endKnots.has(slot))) {
-        const [left, error] = edge(b, -e);
-        add(b, left, error);
-      } else add(b, value(b));
-    }
-    add(to, value(to));
-    return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
-  }
+      add(to, value(to));
+      return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
+    }),
+  };
 }
 
 /**
