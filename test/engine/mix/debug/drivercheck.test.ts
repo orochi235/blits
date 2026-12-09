@@ -408,6 +408,24 @@ describe('checkDriver', () => {
     ]);
   });
 
+  it('distinguishes unavailable numbers from null in a mismatch', () => {
+    const problems = checkDriver({
+      tape,
+      frames: 4,
+      restores: false,
+      make(opts) {
+        return {
+          mix: mixFor(opts),
+          frame() {},
+          output: () => ({ x: opts.transport ? null : Number.NaN }),
+        };
+      },
+    });
+    expect(problems).toEqual([
+      'on a shared transport it puts out {"x":null} at frame 0, where {"x":"NaN"} alone',
+    ]);
+  });
+
   it('reports a scene that throws when made for the call check, rather than throwing', () => {
     const scene = kicked(true);
     let made = 0;

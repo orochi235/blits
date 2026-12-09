@@ -52,7 +52,12 @@ function text(v: unknown): string {
 export function show(v: unknown): string {
   let s: string;
   try {
-    s = JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `${x}n` : x)) ?? text(v);
+    s =
+      JSON.stringify(v, (_k, x) => {
+        if (typeof x === 'bigint') return `${x}n`;
+        if (typeof x === 'number' && !Number.isFinite(x)) return String(x);
+        return x;
+      }) ?? text(v);
   } catch {
     // A cycle, or a value that throws when read.
     s = text(v);
