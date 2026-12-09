@@ -48,3 +48,61 @@ it('keeps the other touch glowing and removes only the row on teardown', () => {
     undo();
   }
 });
+
+it('starts a hover before its first draw at rest and eases on subsequent frames', () => {
+  const undo = fakeClock();
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = glow(root);
+  try {
+    const hit = root.querySelector('.card-hit');
+    const face = hit?.querySelector<HTMLElement>('.card');
+    hit?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    vi.advanceTimersByTime(16);
+    expect(Number(face?.style.getPropertyValue('--glow'))).toBe(0);
+    vi.advanceTimersByTime(64);
+    const lift = Number(face?.style.getPropertyValue('--glow'));
+    expect(lift).toBeGreaterThan(0);
+    expect(lift).toBeLessThan(1);
+  } finally {
+    stop();
+    root.remove();
+    undo();
+  }
+});
+
+it('tracks a captured touch over the card under its coordinates', () => {
+  const undo = fakeClock();
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = glow(root);
+  const prior = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+  try {
+    const [first, second] = root.querySelectorAll<HTMLElement>('.card-hit');
+    if (first === undefined || second === undefined) throw new Error('missing cards');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: (x: number) => (x === 1 ? second : root),
+    });
+    const touch = (type: string, clientX: number) =>
+      first.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerId: 4, pointerType: 'touch', clientX }),
+      );
+    const at = (hit: HTMLElement) =>
+      Number(hit.querySelector<HTMLElement>('.card')?.style.getPropertyValue('--glow'));
+    touch('pointerdown', 0);
+    vi.advanceTimersByTime(800);
+    expect(at(first)).toBeGreaterThan(0.95);
+    touch('pointermove', 1);
+    vi.advanceTimersByTime(1800);
+    expect(at(first)).toBeLessThan(0.05);
+    expect(at(second)).toBeGreaterThan(0.95);
+    touch('pointermove', 2);
+    vi.advanceTimersByTime(1800);
+    expect(at(second)).toBeLessThan(0.05);
+  } finally {
+    if (prior === undefined) Reflect.deleteProperty(document, 'elementFromPoint');
+    else Object.defineProperty(document, 'elementFromPoint', prior);
+    stop();
+    root.remove();
+    undo();
+  }
+});

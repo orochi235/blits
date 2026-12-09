@@ -29,7 +29,8 @@ afterEach(async () => {
   undo();
 });
 
-const card = () => host.querySelector('button.card') as HTMLButtonElement;
+const card = () => host.querySelector('button.react-card-hit') as HTMLButtonElement;
+const face = () => card().querySelector<HTMLElement>('.card') as HTMLElement;
 const entry = () => {
   const current = watched()
     .entries()
@@ -42,18 +43,18 @@ const advance = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 it('redraws the card and lift label on a panel seek while paused', async () => {
   await advance(1000);
   const time = entry().mix.now;
-  const original = card().style.transform;
+  const original = face().style.transform;
   await advance(32);
   await act(async () => card().click());
   await advance(120);
-  expect(card().style.transform).not.toBe(original);
+  expect(face().style.transform).not.toBe(original);
   expect(host.querySelector('.react-card-state')?.textContent).toBe('lifted');
   setHeld(host, true);
   const hold = entry().hold();
   try {
     await act(async () => hold.seek(time));
     await advance(32);
-    expect(card().style.transform).toBe(original);
+    expect(face().style.transform).toBe(original);
     expect(host.querySelector('.react-card-state')?.textContent).toBe('resting');
   } finally {
     hold.free();
@@ -74,7 +75,7 @@ it('rises the same breathing voice when restarted during its fade', async () => 
 
 it('clears the tracked transform when React releases the card', async () => {
   await advance(1000);
-  const el = card();
+  const el = face();
   expect(el.style.transform).not.toBe('');
   await act(async () => root.render(null));
   expect(el.style.transform).toBe('');
@@ -84,7 +85,7 @@ it('redraws after each paused card edit without advancing the mix clock', async 
   await advance(1000);
   setHeld(host, true);
   const now = entry().mix.now;
-  const cards = [...host.querySelectorAll<HTMLButtonElement>('button.card')];
+  const cards = [...host.querySelectorAll<HTMLButtonElement>('button.react-card-hit')];
   const labels = () => [...host.querySelectorAll('.react-card-state')].map((el) => el.textContent);
   for (const index of [0, 1]) {
     await act(async () => cards[index]?.click());
@@ -97,7 +98,7 @@ it('redraws after each paused card edit without advancing the mix clock', async 
 it('clears a restored hover when a different card cuts the recorded leave', async () => {
   await advance(1000);
   const m = entry().mix;
-  const [channel, patch] = [...host.querySelectorAll<HTMLButtonElement>('button.card')];
+  const [channel, patch] = [...host.querySelectorAll<HTMLButtonElement>('button.react-card-hit')];
   if (channel === undefined || patch === undefined) throw new Error('missing demo cards');
   let pointed: HTMLElement | null = channel;
   for (const button of [channel, patch])
@@ -134,4 +135,16 @@ it('clears a restored hover when a different card cuts the recorded leave', asyn
   await advance(400);
   expect(m.voices('hover Channel')).toHaveLength(0);
   expect(m.voices('hover Patch').some((v) => v.state === 'live')).toBe(true);
+});
+
+it('settles a hovered card on blur while its hit area remains hovered', async () => {
+  await advance(1000);
+  const target = card();
+  vi.spyOn(target, 'matches').mockImplementation((selector) => selector === ':hover');
+  await act(async () => target.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+  await advance(200);
+  const hover = entry().mix.voices('hover Channel')[0];
+  expect(hover?.state).toBe('live');
+  await act(async () => window.dispatchEvent(new Event('blur')));
+  expect(hover?.state).toBe('fading');
 });

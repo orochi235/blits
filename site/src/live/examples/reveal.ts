@@ -70,12 +70,16 @@ export default demo((d) => {
   });
 
   const pose = { rise: 0, show: 0 };
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     for (const letter of letters) {
       m.probe(letter, pose);
       letter.el.style.opacity = String(pose.show);
       letter.el.style.transform = `translateY(${pose.rise}px)`;
     }
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });

@@ -24,7 +24,9 @@ const CARD = kit<CardPose>({ y: sum(), scale: mul() });
 
 interface Stage {
   mix: Mix<HTMLElement, CardPose> | null;
-  track(el: HTMLElement | null): (() => void) | undefined;
+  track(el: HTMLElement, hit: HTMLElement, hover: string): () => void;
+  /** Reconciles restored hovers before a host input can branch the tape. */
+  reconcileHover(): void;
   /** Requests a frame for a control change while the demo is paused. */
   redraw(): void;
   /** Calls `fn` after every frame, until the returned function is called. */
@@ -48,7 +50,7 @@ function StageProvider({
   root: Element;
   onFrame: () => void;
 }) {
-  const elements = useRef(new Set<HTMLElement>()).current;
+  const elements = useRef(new Map<HTMLElement, { hit: HTMLElement; hover: string }>()).current;
   const frames = useRef(new Set<() => void>()).current;
   const requestDraw = useRef<(() => void) | null>(null);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
@@ -67,7 +69,7 @@ function StageProvider({
     setMix(m);
     const pose = { y: 0, scale: 1 };
     const draw = () => {
-      for (const el of elements) {
+      for (const el of elements.keys()) {
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
@@ -76,33 +78,10 @@ function StageProvider({
     };
     const redraw = redraws(m, draw);
     requestDraw.current = redraw.request;
-    const settle = {
-      get now() {
-        return m.now;
-      },
-      get rate() {
-        return m.rate;
-      },
-      get reduced() {
-        return 'reduced' in m && m.reduced === true;
-      },
-      time(timestamp: number) {
-        return m.time(timestamp);
-      },
-      voices() {
-        const hovers = new Set(TITLES.flatMap((title) => m.voices(`hover ${title}`)));
-        return m.voices().filter((voice) => !hovers.has(voice));
-      },
-    };
-    const stop = loop(
-      m,
-      root,
-      (now) => {
-        m.sync(now);
-        redraw.draw(now);
-      },
-      { settle: [settle] },
-    );
+    const stop = loop(m, root, (now) => {
+      m.sync(now);
+      redraw.draw(now);
+    });
     return () => {
       stop();
       redraw.stop();
@@ -114,14 +93,19 @@ function StageProvider({
   const stage = useMemo<Stage>(
     () => ({
       mix: m,
-      track(el) {
-        if (el === null) return undefined;
-        elements.add(el);
+      track(el, hit, hover) {
+        elements.set(el, { hit, hover });
         return () => {
           elements.delete(el);
           el.style.removeProperty('transform');
           m?.drop(el);
         };
+      },
+      reconcileHover() {
+        for (const { hit, hover } of elements.values()) {
+          if (hit.matches(':hover')) continue;
+          for (const v of m?.voices(hover) ?? []) if (v.state !== 'fading') v.fade();
+        }
       },
       redraw() {
         if (isHeld(root)) requestDraw.current?.();
@@ -155,44 +139,39 @@ function Card({ title }: { title: string }) {
   const lifts = `lift ${title}`;
   const hovers = `hover ${title}`;
   const [lifted, setLifted] = useState(false);
-  const button = useRef<HTMLButtonElement | null>(null);
+  const card = useRef<HTMLSpanElement | null>(null);
   const track = useCallback(
-    (el: HTMLButtonElement | null) => {
-      button.current = el;
-      const untrack = stage.track(el);
+    (el: HTMLSpanElement | null) => {
+      if (el === null || el.parentElement === null) return;
+      card.current = el;
+      const untrack = stage.track(el, el.parentElement, hovers);
       return () => {
-        button.current = null;
-        untrack?.();
+        card.current = null;
+        untrack();
       };
     },
-    [stage.track],
+    [stage, hovers],
   );
   useRendered();
-  // Read from every lift on this card in the mix each frame, so a seek into any of them, or one
-  // that takes a lift back, shows; React renders only when the answer changes.
+  // A seek into a lift, or back before it, updates the label at its next draw.
   useEffect(
     () =>
       stage.everyFrame(() => {
-        const m = stage.mix;
-        const on = m?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
+        const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
         setLifted(on ?? false);
-        const tape = m?.tape;
-        if (tape !== undefined && tape.depthAt(Infinity) > tape.undoDepth()) return;
-        if (!button.current?.matches(':hover')) {
-          for (const voice of m?.voices(hovers) ?? []) if (voice.state !== 'fading') voice.fade();
-        }
       }),
-    [stage, lifts, hovers],
+    [stage, lifts],
   );
   return (
     <div className="react-card">
       <button
         type="button"
-        className="card"
-        ref={track}
-        onPointerEnter={(e) => {
+        className="react-card-hit"
+        onPointerEnter={() => {
           const m = stage.mix;
-          if (m === null) return;
+          const el = card.current;
+          if (m === null || el === null) return;
+          stage.reconcileHover();
           const raises = m.voices(hovers);
           // Back during the fade out, it turns that fade around rather than adding a second raise.
           const fading = raises.find((v) => v.state === 'fading');
@@ -200,7 +179,7 @@ function Card({ title }: { title: string }) {
           else if (raises.length === 0)
             m.cue({
               patch: raised,
-              subjects: [e.currentTarget],
+              subjects: [el],
               fade: { in: 150, out: 300 },
               tags: [hovers],
             });
@@ -210,12 +189,17 @@ function Card({ title }: { title: string }) {
           for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
           stage.redraw();
         }}
-        onClick={(e) => {
-          stage.mix?.cue({ patch: lift, subjects: [e.currentTarget], tags: [lifts] });
+        onClick={() => {
+          const el = card.current;
+          if (el === null) return;
+          stage.reconcileHover();
+          stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
           stage.redraw();
         }}
       >
-        {title}
+        <span className="card" ref={track}>
+          {title}
+        </span>
       </button>
       <span className="react-card-state">{lifted ? 'lifted' : 'resting'}</span>
     </div>
@@ -236,7 +220,7 @@ const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
   m.voices('breathe').some((v) => v.state !== 'fading');
 
 function Breathe() {
-  const { mix, redraw } = useStage();
+  const { mix, redraw, reconcileHover } = useStage();
   useRendered();
   const mounted = useRef(false);
   useEffect(() => {
@@ -244,6 +228,7 @@ function Breathe() {
     mounted.current = true;
     // A seek back may have put a breathe voice back already; that one plays on.
     if (!breathingIn(mix)) {
+      reconcileHover();
       const fading = mix.voices('breathe').find((voice) => voice.state === 'fading');
       if (fading) fading.rise({ over: 400 });
       else mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
@@ -255,11 +240,12 @@ function Breathe() {
       // cut off the tape ahead of a seek back that mounted this component.
       queueMicrotask(() => {
         if (mounted.current) return;
+        reconcileHover();
         for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
         redraw();
       });
     };
-  }, [mix, redraw]);
+  }, [mix, redraw, reconcileHover]);
   return null;
 }
 

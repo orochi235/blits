@@ -48,7 +48,18 @@ export default demo((d) => {
   d.on(row, 'pointerover', (e) => point(e.pointerId, cardAt(e.target)));
   d.on(row, 'pointerout', (e) => point(e.pointerId, cardAt(e.relatedTarget)));
   d.on(row, 'pointerleave', (e) => point(e.pointerId));
+  d.on(row, 'pointerdown', (e) => {
+    if (e.pointerType === 'touch') point(e.pointerId, cardAt(e.target));
+  });
+  d.on(row, 'pointermove', (e) => {
+    // A captured touch still reports to its original hit element.
+    if (e.pointerType === 'touch')
+      point(e.pointerId, cardAt(document.elementFromPoint(e.clientX, e.clientY)));
+  });
   d.on(row, 'pointercancel', (e) => point(e.pointerId));
+  d.on(row, 'lostpointercapture', (e) => {
+    if (e.pointerType === 'touch') point(e.pointerId);
+  });
   d.on(row, 'pointerup', (e) => {
     if (e.pointerType === 'touch') point(e.pointerId);
   });
@@ -61,15 +72,19 @@ export default demo((d) => {
     d.options('glow', { history: { ...d.history(), inputs: true } }),
   );
   d.closes(m);
-  m.cue({ patch: raised, weight: lag(over, { riseMs: 80, fallMs: 350, floor: 0.01 }) });
+  m.cue({ patch: raised, weight: lag(over, { riseMs: 80, fallMs: 350, floor: 0.01, from: 0 }) });
 
   const pose = { lift: 0, glow: 0 };
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     for (const card of cards) {
       m.probe(card, pose);
       card.el.style.transform = `translateY(${-8 * pose.lift}px)`;
       card.el.style.setProperty('--glow', String(pose.glow));
     }
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });

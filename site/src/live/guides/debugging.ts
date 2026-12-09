@@ -57,6 +57,7 @@ export default demo((d) => {
   read.className = 'rig-read debug-read';
   wrap.append(stage, controls, read);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const m = mix<HTMLElement, Pose>(
     LAMP,
@@ -143,8 +144,7 @@ export default demo((d) => {
   d.stops(() => panelCheck.disconnect());
 
   const pose = m.pose();
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     showIdle();
     for (const el of lamps) {
       m.probe(el, pose);
@@ -169,5 +169,10 @@ export default demo((d) => {
     for (let i = lines.length; i <= ROWS; i++) lines.push('');
     lines.push(`m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`);
     read.textContent = lines.join('\n');
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });
