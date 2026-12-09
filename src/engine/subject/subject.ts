@@ -155,6 +155,9 @@ export interface Subject<S> {
   kept: Map<object, unknown> | null;
   /** Kept state a history store gave back, which each owner takes in turn on its first keep. */
   unkept?: unknown[];
+  /** Counts of new entries made inside each initializer, live and then still waiting for a keep. */
+  keepSpans?: Map<object, number>;
+  unkeptSpans?: number[];
   /** Under `history`, copies of this record by the mix time they were taken, oldest first. */
   snaps?: Snap<S>[];
   /** In a projection: where this record started from, and whether nothing known could be. */

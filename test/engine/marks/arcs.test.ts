@@ -5,6 +5,13 @@ import { patch } from '../../../src/values/motion/patch.js';
 import { at, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
 describe('arc parts', () => {
+  it('leaves no owner or child when a reused part has its own start anchor', () => {
+    const m = make();
+    const enter = { patch: part('a', 100), anchor: { start: 100 } };
+    expect(() => m.arc({ name: 'refused', enter })).toThrow(/start or an anchored start/);
+    expect(m.voices()).toHaveLength(0);
+  });
+
   it('treats an empty part list as a part the arc lacks', () => {
     const m = make();
     m.arc({

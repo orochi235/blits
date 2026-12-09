@@ -29,6 +29,7 @@ export interface PackedRecord {
    * order, so each owner takes the next value on its first keep.
    */
   kept: unknown[] | null;
+  keepSpans?: number[];
   base?: Record<string, unknown>;
   slope?: Record<string, unknown>;
   snaps?: [at: number, seq: number, held: PackedRecord][];
@@ -55,6 +56,10 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
     rebuilt: h.rebuilt,
     kept: kept.length === 0 ? null : kept.map(clone),
   };
+  if (h.keepSpans !== undefined || h.unkeptSpans !== undefined) {
+    const spans = [...(h.kept?.keys() ?? [])].map((owner) => h.keepSpans?.get(owner) ?? 0);
+    p.keepSpans = spans.concat(h.unkeptSpans ?? []);
+  }
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
@@ -99,6 +104,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
   if (p.kept !== null) h.unkept = p.kept.map(clone);
+  h.unkeptSpans = p.keepSpans?.slice();
   if (p.base !== undefined) h.base = clone(p.base);
   if (p.slope !== undefined) h.slope = clone(p.slope);
   if (p.snaps !== undefined)

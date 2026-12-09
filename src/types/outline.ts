@@ -106,8 +106,10 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  *   among them), or naming one subject.
  * - `'role'`: it plays a motion in a role, or another member of its role is off lanes, which
  *   takes every member with it.
- * - `'calls'`: an `fn` voice writing only vecs, where no voice but its like writes them, which
- *   runs faster off lanes than on, where a fill walks its subjects a second time.
+ * - `'calls'`: a voice whose patch a lane would call, writing only channels with array rests
+ *   that do not fold by `last`. A lane fill walks the subjects again, so the voice stays off
+ *   lanes unless one of its channels also has a qualifying voice of another kind or is shared
+ *   by at least two qualifying voices that are each probed across many subjects.
  * - `'kind'`: it writes a channel no lane folds, such as a custom one.
  * - `'shared'`: it writes a channel that a voice off lanes also writes, which closes the channel.
  * - `'remap'`: its clock, or an owner's above it, runs through a remap.

@@ -174,3 +174,20 @@ it('refuses a cue from a member stagger and cues no member', () => {
   ).toThrow('blits: cannot cue inside a patch, easing or signal');
   expect(m.voices()).toEqual([]);
 });
+
+it('takes both retired members back when playing through the blend cue', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 5000, tape } });
+  m.sync(0);
+  m.sync(20);
+  const finite = (v: number) => patch<Part, Pose>(50, () => ({ crawl: v }), { writes: ['crawl'] });
+  m.blend([finite(0), finite(10)], level<Part>(0.5));
+  const of = blendIn(m);
+  m.sync(30);
+  expect(m.probe({ id: 'a' }).crawl).toBe(5);
+  m.sync(90);
+  expect(of.members).toHaveLength(0);
+  m.seek(0);
+  m.sync(120);
+  expect(of.members).toHaveLength(2);
+  m.close();
+});

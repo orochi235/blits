@@ -1,6 +1,7 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { passAt, phaseOf } from '../../../engine/time/clock.js';
+import { nowFor } from '../../../engine/time/now.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
@@ -48,14 +49,13 @@ export function readOf<I, O>(
       }
     }
     if (at === undefined && !off && Number.isNaN(when) && unframed(mix, voice, subject)) {
-      if (mix.projecting && motion.known(subject) === undefined) {
+      if (motion.known(subject) === undefined) {
         const run = motion.freshRun(subject, false);
         const first = run.stretches[0] as Segment;
         return run.flags & RunFlag.SCALAR
           ? { value: first.x0[0] as number, velocity: first.v0[0] as number }
           : { value: first.x0, velocity: first.v0 };
       }
-      if (!mix.projecting) motion.slot(subject);
       when = 0;
     }
     return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
@@ -176,6 +176,8 @@ export function velocityUnder<I, O>(
   for (const v of mix.cued) {
     if (v.id >= below) break;
     if (!lends(mix, v, subject, tag)) continue;
+    const fade = v.parts?.get(subject);
+    if (fade !== undefined && fade.at + fade.over <= nowFor(mix, v)) continue;
     const read = readOf(mix, v, subject, channel);
     if (read === undefined) continue;
     const vel = axes(read.velocity);

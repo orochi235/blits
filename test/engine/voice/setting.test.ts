@@ -8,6 +8,7 @@ import { patch } from '../../../src/values/motion/patch.js';
 it('restores nested keeps to the owners that entered their initializers', () => {
   const outer = {};
   const inner = {};
+  const later = {};
   const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
   m.sync(0);
   const h = m.cue({
@@ -28,7 +29,63 @@ it('restores nested keeps to the owners that entered their initializers', () => 
   const held = voice?.subjects.get('part');
   if (!voice || !held) throw new Error('missing subject record');
   voice.keepOn = unpackHeld(voice, packHeld(voice, held));
-  expect(voice.setting.keep(outer, () => ({ x: 0 }))).toEqual({ x: 1 });
+  expect(
+    voice.setting.keep(outer, () => {
+      expect(voice.setting.keep(inner, () => ({ y: 0 }))).toEqual({ y: 2 });
+      return { x: 0 };
+    }),
+  ).toEqual({ x: 1 });
+  expect(voice.setting.keep(later, () => 3)).toBe(3);
   expect(voice.setting.keep(inner, () => ({ y: 0 }))).toEqual({ y: 2 });
+  m.close();
+});
+
+it('keeps the outer subject and deferred timing across a nested probe', () => {
+  const owner = {};
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, string>(
+      100,
+      (_p, s, setting) => {
+        if (s === 'a') {
+          expect(m.probe('b').x).toBe(1);
+          expect(setting.state).toBe('a');
+          expect(setting.elapsed).toBe(20);
+        }
+        const count = setting.keep(owner, () => ({ n: 0 }));
+        return { x: ++count.n };
+      },
+      { writes: ['x'], state: (s) => s },
+    ),
+    stagger: (s) => (s === 'a' ? 0 : 10),
+  });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(1);
+  m.close();
+});
+
+it('samples each fixed step on the clock that ran at its timestamp', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { stepMs: 25, lanes: false });
+  const steps: number[][] = [];
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }, object>(50, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({}),
+      step: (_state, _dt, _subject, s) => steps.push([s.timestamp, s.elapsed, s.pass]),
+    }),
+    loop: true,
+  });
+  m.probe('a');
+  m.sync(50);
+  h.rate = 2;
+  m.sync(75);
+  m.probe('a');
+  expect(steps).toEqual([
+    [25, 25, 0],
+    [50, 50, 1],
+    [75, 100, 2],
+  ]);
   m.close();
 });

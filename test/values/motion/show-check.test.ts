@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { type Cue, type Kind, play, type Show } from '../../../src/show.js';
-import type { ArcSpec } from '../../../src/types.js';
+import type { Anchor, ArcSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -37,6 +37,20 @@ it('accepts a remapped arc part and rejects a remap on the arc itself', () => {
   expectTypeOf({ active, remap }).not.toMatchTypeOf<ArcSpec<Row, Pose>>();
 });
 
+it('treats anchor selectors as mutually exclusive, including spreads', () => {
+  const after = { after: 'intro' };
+  expectTypeOf(after).toMatchTypeOf<Anchor>();
+  expectTypeOf({ all: [after] }).toMatchTypeOf<Anchor>();
+  expectTypeOf({ ...after, with: 'chorus' }).not.toMatchTypeOf<Anchor>();
+  expectTypeOf({ with: 'intro', any: [{ with: 'fallback' }] }).not.toMatchTypeOf<Anchor>();
+});
+
+it('rejects freeze carried into an arc through an owner spec', () => {
+  const extras = { freeze: 'after' } as const;
+  const active = { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) };
+  expectTypeOf({ ...extras, active }).not.toMatchTypeOf<ArcSpec<Row, Pose>>();
+});
+
 it('checks cue variants even when a cue is assigned from a variable', () => {
   const kind = { kind: 'k', length: 100 };
   const arc = { active: { kind: 'k' }, hold: 50 };
@@ -47,6 +61,35 @@ it('checks cue variants even when a cue is assigned from a variable', () => {
 });
 
 describe('play checks a show before cueing any of it', () => {
+  it('pinpoints a nonfinite parameter before any kind runs', () => {
+    for (const value of [NaN, Infinity, -Infinity]) {
+      const m = make();
+      const { made, kind } = counting();
+      const params = { limits: [{ upper: value }] };
+      const message = /cue 1 (?:.*)params\["limits"\]\[0\]\["upper"\] must be finite/;
+      for (const bad of [{ kind: 'k', params }, { active: { kind: 'k', params } }]) {
+        expect(() => play(m, { cues: [{ kind: 'k' }, bad] }, { k: kind })).toThrow(RangeError);
+        expect(() => play(m, { cues: [{ kind: 'k' }, bad] }, { k: kind })).toThrow(message);
+        expect(made.calls).toBe(0);
+      }
+    }
+  });
+
+  it('passes negative zero through to the kind', () => {
+    const m = make();
+    const { kind } = counting();
+    play(
+      m,
+      { cues: [{ kind: 'k', params: { value: -0 } }] },
+      {
+        k: (params, input) => {
+          expect(Object.is(params.value, -0)).toBe(true);
+          return kind(params, input);
+        },
+      },
+    );
+  });
+
   it('refuses a bad length before calling any kind', () => {
     for (const bad of [
       { kind: 'k', length: -1 },

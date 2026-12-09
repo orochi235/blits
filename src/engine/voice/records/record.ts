@@ -48,6 +48,8 @@ export function wholeRecord(
     keyDerivatives: undefined,
     kept: null,
     unkept: undefined,
+    keepSpans: undefined,
+    unkeptSpans: undefined,
     snaps: undefined,
     bandLog: undefined,
     from: undefined,

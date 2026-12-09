@@ -88,8 +88,8 @@ export interface Setting<S = unknown, H = unknown> {
   /**
    * Milliseconds of patch time at the sample. Without a remap this is voice time, with the voice's
    * rate applied, and can be below 0 for a backward voice with no end. With a remap it is the
-   * mapped source time, which can also be negative. Fixed steps use the same sample's elapsed
-   * time for each interval, while their timestamps mark the individual interval ends.
+   * mapped source time, which can also be negative. Each fixed step reads the elapsed time
+   * at its interval's end.
    */
   readonly elapsed: number;
   /** The current pass on the voice clock, 0 first, negative for passes before the first. */

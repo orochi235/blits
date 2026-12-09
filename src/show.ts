@@ -1,3 +1,4 @@
+import { type CueLayer, cueLayer } from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
@@ -7,6 +8,7 @@ import type {
   Cue,
   Ease,
   Handle,
+  Json,
   Kind,
   KindCue,
   KindVoice,
@@ -16,10 +18,12 @@ import type {
   Patch,
   Piece,
   Placement,
+  Query,
   Show,
   ShowHandle,
   VoiceSpec,
 } from './types.js';
+import { patch } from './values/motion/patch.js';
 
 export type {
   ArcCue,
@@ -43,11 +47,11 @@ type AnyPatch<I, O, H> = Patch<I, O, any, H>;
 
 /** `anchor` moved later by `ms`. Every form takes it: `before` counts back from its target's start. */
 function shifted(anchor: Anchor, ms: number): Anchor {
-  if ('all' in anchor) return { all: anchor.all.map((a) => shifted(a, ms)) };
-  if ('any' in anchor) return { any: anchor.any.map((a) => shifted(a, ms)) };
-  if ('of' in anchor) return { ...anchor, by: (anchor.by ?? 0) + ms };
-  if ('after' in anchor) return { after: anchor.after, by: (anchor.by ?? 0) + ms };
-  if ('with' in anchor) return { with: anchor.with, by: (anchor.by ?? 0) + ms };
+  if (anchor.all !== undefined) return { all: anchor.all.map((a) => shifted(a, ms)) };
+  if (anchor.any !== undefined) return { any: anchor.any.map((a) => shifted(a, ms)) };
+  if (anchor.of !== undefined) return { ...anchor, by: (anchor.by ?? 0) + ms };
+  if (anchor.after !== undefined) return { after: anchor.after, by: (anchor.by ?? 0) + ms };
+  if (anchor.with !== undefined) return { with: anchor.with, by: (anchor.by ?? 0) + ms };
   return { with: anchor.before, by: ms - (anchor.by ?? 0) };
 }
 
@@ -135,6 +139,17 @@ function checkLength(length: number | undefined, where: string): void {
 
 const PARTS = ['enter', 'active', 'exit'] as const;
 
+function checkParams(value: Json | undefined, where: string, path = 'params'): void {
+  if (typeof value === 'number' && !Number.isFinite(value))
+    throw new RangeError(`blits: ${where}'s ${path} must be finite, got ${value}`);
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) checkParams(value[i], where, `${path}[${i}]`);
+  } else if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value))
+      checkParams(item, where, `${path}[${JSON.stringify(key)}]`);
+  }
+}
+
 /** Refuses a cue `play` would cue part of before failing, or play as something it is not. */
 function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: string): void {
   const kind = (k: string, at: string) => {
@@ -151,6 +166,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
         `blits: ${where} freezes after, so it stays until the show stops and takes no end`,
       );
     checkLength(lengthOf(cue, show), where);
+    checkParams(cue.params, where);
     return;
   }
   const arc = cue;
@@ -160,9 +176,11 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
   known(cue, ARC_KEYS, where, 'an arc cue');
   for (const part of PARTS)
     listOf(arc[part])?.forEach((piece, i) => {
-      known(piece, PIECE_KEYS, `${where}'s ${part} ${i}`, 'a piece');
-      kind(piece.kind, `${where}'s ${part} ${i}`);
-      checkLength(piece.length, `${where}'s ${part} ${i}`);
+      const location = `${where}'s ${part} ${i}`;
+      known(piece, PIECE_KEYS, location, 'a piece');
+      kind(piece.kind, location);
+      checkLength(piece.length, location);
+      checkParams(piece.params, location);
     });
 }
 
@@ -184,14 +202,21 @@ function playKind<I, O, H>(
     if (typeof start === 'number') anchor.end = start + length;
     else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
-  return voices.map((v, i) => {
+  const layers: Anchor[] = [];
+  const namedLayers = cue.name !== undefined && voices.length > 1;
+  const handles = voices.map((v, i) => {
     const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
     const placement =
       cue.end === undefined && (freeze === 'after' || freeze === 'both') ? { start } : anchor;
-    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor: placement };
-    if (cue.name !== undefined) {
-      if (i === 0) spec.name = cue.name;
-      else if (spec.name === cue.name) delete spec.name;
+    const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
+    if (namedLayers) {
+      const token = Symbol();
+      const query: Query & CueLayer = { [cueLayer]: token };
+      layers.push({ after: query });
+      Object.assign(spec, { [cueLayer]: token });
+      if (i === 0 || spec.name === cue.name) delete spec.name;
+    } else if (cue.name !== undefined) {
+      spec.name = cue.name;
     }
     if (cue.fade !== undefined) spec.fade = cue.fade;
     if (cue.freeze !== undefined) spec.freeze = cue.freeze;
@@ -200,6 +225,18 @@ function playKind<I, O, H>(
     if (cue.muted) handle.weight = 0;
     return handle;
   });
+  if (namedLayers) {
+    // The named boundary follows the real layers, which keep their own placement and clocks.
+    mix.cue({
+      name: cue.name,
+      owner,
+      patch: patch<I, O, void, H>(Infinity, () => ({}), { writes: [] }),
+      anchor: { start, end: { all: layers } },
+      freeze: 'before',
+      subjects: [],
+    });
+  }
+  return handles;
 }
 
 function playArc<I, O, H>(

@@ -502,6 +502,7 @@ function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
+  if (voice.state !== 'done') mix.due.retired(voice);
   voice.state = 'done';
   if (motion !== undefined && asks(mix, motion, voice)) {
     motion.owner = null;
