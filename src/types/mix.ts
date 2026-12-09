@@ -307,7 +307,7 @@ export interface Mix<I, O, H = unknown> {
    * same order: the mix remembers the last array's subjects by position, holding them until the
    * next `pull`, and skips looking up any still in its place. Throws when an array is too short for
    * the subjects. Editing the subjects array while a pull is running is unsupported.
-   * A first retarget from current uses the last two frames in which any pull ran for its speed.
+   * A first retarget with `from: 'current'` uses the last two frames in which any pull ran for its speed.
    * A subject missing from either pull frame has no velocity from pull.
    */
   pull(subjects: Iterable<I>, into: Columns<O>): void;
