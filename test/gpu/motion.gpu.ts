@@ -477,3 +477,25 @@ test('motion: a tween preserves both endpoints even if their difference exceeds 
     () => tween<C, P>('x', { from: 2e38, to: -2e38, ms: 1000, ease: 'linear' }),
     [0, 500, 1000],
   ));
+
+test('a dozing spring previews a set on the GPU before the wake sync', async (device) => {
+  const m = mix<C, { x: number }>(kit({ x: sum() }), { engine: gpu({ device }) });
+  const c = { id: 0 };
+  const p = spring<C, { x: number }>('x', { from: 0, to: 0 });
+  const side = gpuOf(m);
+  side.subjects([c], () => ({}));
+  m.sync(0);
+  m.cue({ patch: p, subjects: [c] });
+  m.sync(16);
+  m.probe(c);
+  side.channel('x');
+  await side.ready;
+  if (side.channel('x') === null || !m.inert) throw new Error('expected a sleeping spring');
+  p.set(c, 9);
+  const ch = side.channel('x');
+  if (ch === null) throw new Error('expected a GPU preview');
+  const values = await readBack(device, ch.buffer, ch.offset, 4);
+  close(values[0] as number, m.probe(c).x, 'preview');
+  close(values[0] as number, 9, 'set value');
+  m.close();
+});
