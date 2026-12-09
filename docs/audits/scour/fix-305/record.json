@@ -1,0 +1,119 @@
+{
+ "run": 305,
+ "area": "core.history.unpage-voice",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:05:53.363Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/step-sends.ts",
+      "src/engine/history/leave-expiry.ts",
+      "src/engine/history/unpage-voice.ts",
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts",
+      "src/engine/marks/listed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour305-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "c9f1580ac95d082e95de902d03c85de9bd35e07e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.238033333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 305,
+   "area": "core.history.unpage-voice"
+  },
+  {
+   "run": 306,
+   "area": "core.subject"
+  },
+  {
+   "run": 307,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 308,
+   "area": "apps.stress.grid"
+  },
+  {
+   "run": 309,
+   "area": "apps.fireworks"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/move.ts",
+  "src/engine/fold/step-sends.ts",
+  "src/engine/history/leave-expiry.ts",
+  "src/engine/history/unpage-voice.ts",
+  "src/engine/history/seek/seek.ts",
+  "src/engine/history/paging.ts",
+  "src/engine/marks/listed.ts",
+  "src/engine/subject/named.ts",
+  "site/src/snippets/guides/patch-library/app.ts",
+  "site/src/pages/guides/patch-library.mdx",
+  "site/src/snippets/guides/patch-library/glow.ts",
+  "apps/stress/src/cli.ts",
+  "apps/fireworks/src/launch.ts"
+ ]
+}
