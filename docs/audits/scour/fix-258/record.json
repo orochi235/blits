@@ -1,0 +1,157 @@
+{
+ "run": 258,
+ "area": "site.src.live.guides.react-stage",
+ "commit": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+ "on": "main",
+ "ledgerCommit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:59:58.181Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+   "defects": [
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/debugging.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/debugging.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed e93c74093b (guided)",
+     "sha": "e93c74093b"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour257-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 10,
+     "total": 10
+    },
+    "tip": "cbbb072b1892fd8199cdedc8739f85b3b1c06c59"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.08985,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 257,
+   "area": "site.src.live.examples.retheme"
+  },
+  {
+   "run": 258,
+   "area": "site.src.live.guides.react-stage"
+  },
+  {
+   "run": 259,
+   "area": "site.src.live.loop"
+  }
+ ]
+}
