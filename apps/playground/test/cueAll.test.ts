@@ -203,3 +203,23 @@ it('does not reserve a failed blend member’s name', () => {
     { voice: 'good', field: 'role', error: 'its blend has errors', line: null },
   ]);
 });
+
+it('reports all omitted members when the mixer rejects one indexed member', () => {
+  const anchor = { start: { after: 'b' } };
+  const c = {
+    ...comp([
+      voice({ id: 'a', role: 'fade', patch: blip, anchor }),
+      voice({ id: 'b', role: 'fade', patch: blip, anchor }),
+    ]),
+    blends: { fade: { code: '() => 0.5' } },
+  };
+  const built = compile(c, subjects);
+  expect(built.handles.size).toBe(0);
+  expect(built.errors).toContainEqual(expect.objectContaining({ voice: 'b', field: 'cue' }));
+  expect(built.errors).toContainEqual({
+    voice: 'a',
+    field: 'role',
+    error: 'its blend has errors',
+    line: null,
+  });
+});
