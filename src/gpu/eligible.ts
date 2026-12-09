@@ -18,7 +18,7 @@ export interface Eligibility<I, O> {
   /** The live voices writing those channels, in voice order. */
   readonly voices: Voice<I, O>[];
   /** For each voice that kept a channel on the CPU, a sentence saying why. */
-  readonly reasons: { voice: Voice<I, O>; why: string }[];
+  readonly reasons: { voice: Voice<I, O>; why: string; channels?: readonly string[] }[];
 }
 
 const lookups = new WeakMap<object, ChannelLookup>();
@@ -167,7 +167,7 @@ export function eligibility<I, O>(
 ): Eligibility<I, O> {
   const channels = new Set<string>();
   const kept = new Set<string>();
-  const reasons: { voice: Voice<I, O>; why: string }[] = [];
+  const reasons: { voice: Voice<I, O>; why: string; channels?: readonly string[] }[] = [];
   const codes = codesOf(mix);
   for (const name of mix.names) if (!codes.has(name)) kept.add(name);
   // An owner writes nothing itself: its weight and clock reach the GPU through its children's rows.
@@ -205,7 +205,7 @@ function meanTurns<I, O>(
   mix: Mixer<I, O>,
   playing: readonly Voice<I, O>[],
   kept: Set<string>,
-  reasons: { voice: Voice<I, O>; why: string }[],
+  reasons: { voice: Voice<I, O>; why: string; channels?: readonly string[] }[],
 ): void {
   mix.turns.forEach((turn, slot) => {
     if (!(turn > 0)) return;
@@ -225,6 +225,7 @@ function meanTurns<I, O>(
       for (const voice of members)
         reasons.push({
           voice,
+          channels: [name],
           why: `its role blends ${name} from three or more angles, which meet at their mean direction on the CPU`,
         });
     }

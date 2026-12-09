@@ -246,6 +246,14 @@ export class Reads<I> {
     }
   }
 
+  sample(voice: Voice<I, unknown>, row: number): { stepped: number; probed: number } | undefined {
+    const held = this.held.get(voice);
+    if (held === undefined) return undefined;
+    const stepped = held.steps === null ? held.stepped : (held.steps[row] as number);
+    const probed = held.probes === null ? held.probed : (held.probes[row] as number);
+    return Number.isNaN(stepped) ? undefined : { stepped, probed };
+  }
+
   /** Continue a subject's step from its more recent CPU probe after a fallback. */
   private resume(voice: Voice<I, unknown>, held: Held, list: readonly I[]): void {
     let { steps, probes } = held;

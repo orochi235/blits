@@ -25,14 +25,16 @@ export class Reasons {
   }
 
   /** Records a fold's reasons, warning about each the first time it is given. */
-  note<I>(reasons: readonly { voice: Voice<I, unknown>; why: string }[]): void {
+  note<I>(
+    reasons: readonly { voice: Voice<I, unknown>; why: string; channels?: readonly string[] }[],
+  ): void {
     this.why = Object.freeze(
       reasons.map((r) =>
-        entry(r.voice.spec.name, r.voice.patch.writes as readonly string[], r.why),
+        entry(r.voice.spec.name, r.channels ?? (r.voice.patch.writes as readonly string[]), r.why),
       ),
     );
-    for (const r of reasons) {
-      const key = `${(r.voice.patch.writes as readonly string[]).join(',')}: ${r.why}`;
+    for (const r of this.why) {
+      const key = `${r.channels.join(',')}: ${r.why}`;
       if (this.told.has(key)) continue;
       this.told.add(key);
       warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`);

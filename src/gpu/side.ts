@@ -89,6 +89,7 @@ export class GpuSide<I> {
         this.reads.drop(row);
         this.hosted.drop(this.list[row] as I);
       },
+      (voice, row) => this.reads.sample(voice, row),
     );
     this.buffers = new Buffers(device);
     this.readback = new Readback(device);
@@ -290,7 +291,7 @@ export class GpuSide<I> {
     this.rested = this.mix.restful();
   }
 
-  private dispatch(): void {
+  private dispatch(repacked = false): void {
     const mix = this.mix;
     const n = this.list.length;
     if (n === 0) return;
@@ -303,10 +304,10 @@ export class GpuSide<I> {
     }
     within(e, (v) => roomOf(v, codes, n, this.answers), limit);
     if (!this.reads.read(mix, e.voices as Voice<I, unknown>[], this.list, this.answers)) {
-      this.dispatch();
+      this.dispatch(repacked);
       return;
     }
-    this.why.note(e.reasons as { voice: Voice<I, unknown>; why: string }[]);
+    this.why.note(e.reasons);
     if (e.channels.size === 0) return;
     const runners = runnersOf(e.voices as Voice<I, unknown>[], codes);
     const channels = new Map<string, ChannelCode>();
@@ -351,13 +352,17 @@ export class GpuSide<I> {
         hosting: choice.hosting,
       });
       if (prepared === 'unfit') {
-        this.dispatch();
-        return;
+        if (!repacked) {
+          this.dispatch(true);
+          return;
+        }
+        tableRefusal ??= 'the motion rows do not match their GPU runners';
+        continue;
       }
       if (prepared === 'unhosted') continue;
       if ('refused' in prepared) {
         for (const v of prepared.refused) this.unhostable.add(v);
-        this.dispatch();
+        this.dispatch(repacked);
         return;
       }
       const refused =

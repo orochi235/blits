@@ -122,6 +122,11 @@ export function held<I, O>(
   held.delay = delay;
   originate(this, voice, held);
   const fresh = meet(this, voice, held, now);
+  const sample = this.gpuSample?.(voice, subject);
+  if (sample !== undefined && sample.stepped <= now && !(sample.probed > now)) {
+    held.stepped = sample.stepped;
+    held.probed = sample.probed;
+  }
   if (this.projecting) {
     held.from = held.stepped;
     held.unknown = (this.backward && voice.spec.from === 'current') || fresh;
