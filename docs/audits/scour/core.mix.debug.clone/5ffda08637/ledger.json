@@ -40,6 +40,39 @@
    "at": "2026-12-07T17:37:53.166Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41109039999999997,
+   "minutes": 2.081783333333333,
+   "at": "2026-12-08T17:56:15.308Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.497745,
+   "minutes": 2.70785,
+   "at": "2026-12-08T17:59:20.531Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4551562,
+   "minutes": 2.5040666666666667,
+   "at": "2026-12-08T18:01:51.470Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
   }
  ],
  "defects": [
@@ -154,7 +187,11 @@
      2
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D1"
+   }
   },
   {
    "id": "D5",
@@ -162,11 +199,19 @@
    "where": "src/engine/mix/debug/drivercheck.ts:289 (checks)",
    "severity": "medium",
    "scenario": "With the default frame count, a driver reports 2,000 fixed entries plus one retained item every frame. Its size grows from 2,241 to 2,721 during the measurement. That is below 1.5 times the starting size plus eight, so the driver passes despite retaining an item every frame indefinitely.",
-   "size": "function",
+   "size": "design",
    "cause": "growth allowance scales with fixed storage",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
    "carried": {
     "area": "core.mix.debug.outputs",
     "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
@@ -175,7 +220,15 @@
      1,
      2
     ]
-   }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D2"
+   },
+   "firstOccasion": 5,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
   },
   {
    "id": "D6",
@@ -200,6 +253,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D3"
    }
   },
   {
@@ -225,6 +282,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D4"
    }
   },
   {
@@ -252,7 +313,11 @@
      1
     ]
    },
-   "firstOccasion": 3
+   "firstOccasion": 3,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D5"
+   }
   },
   {
    "id": "D9",
@@ -305,7 +370,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D6"
+   }
   },
   {
    "id": "D11",
@@ -340,7 +409,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/mix/debug/outputs.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D7"
+   }
   },
   {
    "id": "D12",
@@ -397,7 +470,11 @@
      2
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D8"
+   }
   },
   {
    "id": "D14",
@@ -410,12 +487,14 @@
    "confidence": "sure",
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    },
    "carried": {
@@ -427,7 +506,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D9"
+   }
   },
   {
    "id": "D15",
@@ -461,7 +544,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/mix/debug/outputs.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D10"
+   }
   },
   {
    "id": "D16",
@@ -536,6 +623,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D11"
    }
   },
   {
@@ -565,7 +656,11 @@
      3
     ]
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D12"
+   }
   },
   {
    "id": "D20",
@@ -578,12 +673,16 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5
     ]
    },
    "carried": {
@@ -597,7 +696,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/mix/debug/drivercheck.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D13"
+   }
   },
   {
    "id": "D21",
@@ -617,6 +720,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D14"
    }
   },
   {
@@ -641,6 +748,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D15"
    }
   },
   {
@@ -824,6 +935,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D16"
    }
   },
   {
@@ -863,7 +978,11 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D17"
+   }
   },
   {
    "id": "D30",
@@ -894,6 +1013,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D18"
    }
   },
   {
@@ -925,6 +1048,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D19"
    }
   },
   {
@@ -956,6 +1083,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D20"
    }
   },
   {
@@ -986,6 +1117,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D21"
    }
   },
   {
@@ -1058,6 +1193,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D22"
    }
   },
   {
@@ -1088,6 +1227,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D23"
    }
   },
   {
@@ -1118,6 +1261,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D24"
    }
   },
   {
@@ -1182,6 +1329,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D25"
    }
   },
   {
@@ -1208,6 +1359,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D26"
    }
   },
   {
@@ -1496,7 +1651,11 @@
    "fix": [
     "src/engine/mix/debug/drivercheck.ts",
     "src/engine/mix/debug/outputs.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D27"
+   }
   },
   {
    "id": "D50",
@@ -1534,7 +1693,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/mix/debug/drivercheck.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D28"
+   }
   },
   {
    "id": "D51",
@@ -1562,6 +1725,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D29"
    }
   },
   {
@@ -1575,12 +1742,16 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5
     ]
    },
    "carried": {
@@ -1602,7 +1773,11 @@
    "firstOccasion": 1,
    "fix": [
     "src/engine/mix/debug/drivercheck.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D30"
+   }
   },
   {
    "id": "D53",
@@ -1610,11 +1785,17 @@
    "where": "src/engine/mix/debug/drivercheck.ts:254 (checkDriver)",
    "severity": "medium",
    "scenario": "Set frames to 16 and use a driver that keeps one entry every frame forever. The checker compares 189 entries with 221 and accepts the growth because 221 is below 189 × 1.5 + 8. A per-frame leak can therefore pass every time for this supported scene length.",
-   "size": "function",
+   "size": "design",
    "cause": "growth threshold exceeds the observation window's capacity",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
    "carried": {
     "area": "core.mix.debug",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -1630,7 +1811,15 @@
       3
      ]
     }
-   }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D31"
+   },
+   "firstOccasion": 5,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
   },
   {
    "id": "D54",
@@ -1660,6 +1849,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D32"
    }
   },
   {
@@ -1690,6 +1883,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D33"
    }
   },
   {
@@ -1717,6 +1914,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D34"
    }
   },
   {
@@ -1745,6 +1946,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D35"
    }
   },
   {
@@ -1773,6 +1978,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D36"
    }
   },
   {
@@ -1799,6 +2008,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D37"
    }
   },
   {
@@ -1828,6 +2041,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D38"
    }
   },
   {
@@ -1857,6 +2074,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D39"
    }
   },
   {
@@ -1909,6 +2130,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D40"
    }
   },
   {
@@ -1917,11 +2142,19 @@
    "where": "src/engine/mix/debug/drivercheck.ts:293 (seeksAgain)",
    "severity": "medium",
    "scenario": "A restoring driver updates output inside frame() and leaves it stale when the host seeks while paused. The immediate output after the second seek is wrong, but the next frame refreshes it before comparison. The checker can pass a driver that displays stale state while scrubbing.",
-   "size": "function",
+   "size": "design",
    "cause": "output sampled only after frame work",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
    "carried": {
     "area": "core.mix.debug",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -1935,7 +2168,15 @@
       2
      ]
     }
-   }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D41"
+   },
+   "firstOccasion": 5,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
   },
   {
    "id": "D65",
@@ -1961,6 +2202,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D42"
    }
   },
   {
@@ -1987,19 +2232,29 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D43"
    }
   },
   {
    "id": "D67",
    "claim": "The rebase check skips the last logical frame of the straight run.",
    "where": "src/engine/mix/debug/drivercheck.ts:210 (checkDriver)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "In a 240-frame scene, a driver first publishes its final pose when mix time reaches the normal frame 240. After rebase the checker expects an extra held frame, so host frame 240 is compared with normal frame 239 and playback stops. A driver that publishes the wrong final pose after rebase can pass because the check never advances to that logical frame.",
-   "size": "function",
+   "size": "design",
    "cause": "comparison window loses one frame to the rebase hold",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
    "carried": {
     "area": "core.mix.debug",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -2013,7 +2268,15 @@
       3
      ]
     }
-   }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D44"
+   },
+   "firstOccasion": 5,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
   },
   {
    "id": "D68",
@@ -2039,6 +2302,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D45"
    }
   },
   {
@@ -2142,6 +2409,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D46"
    }
   },
   {
@@ -2165,6 +2436,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D47"
    }
   },
   {
@@ -2184,6 +2459,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D48"
    }
   },
   {
@@ -2203,6 +2482,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D49"
    }
   },
   {
@@ -2231,18 +2514,356 @@
    "severity": "medium",
    "scenario": "A driver exposes a ring buffer of its last 16 emissions. It incorrectly emits one additional entry on the transition to rate zero, then holds the log steady. The ordinary run stops extending the prior array when the ring starts overwriting entries, so cumulative is false. The pause check takes its reference after the erroneous entry has already landed and sees no difference on subsequent paused frames.",
    "fix": [
-    "src/engine/mix/debug/outputs.ts"
+    "src/engine/mix/debug/outputs.ts",
+    "src/engine/mix/debug/drivercheck.ts"
    ],
    "size": "design",
    "cause": "append-only heuristic conflates bounded logs with per-frame output",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A pose clone freezes a length-tracking view when the clone meets its buffer first",
+   "where": "src/engine/mix/debug/clone.ts:242 (clonedView)",
+   "severity": "low",
+   "scenario": "A watched pose contains a resizable ArrayBuffer followed by a Uint8Array created over it without an explicit length. The buffer is already in the clone's map when it reaches the view, so it constructs a fixed-length view. Resizing the watched copy's buffer then leaves the view at its old length, unlike the original and unlike the copy made when the view is visited first.",
+   "size": "design",
+   "cause": "flexible view reconstruction uses an explicit length",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "Driver comparison misses changes to bare buffers and DataView output",
+   "where": "src/engine/mix/debug/drivercheck.ts:209 (checks)",
+   "severity": "medium",
+   "scenario": "A driver returns its DataView each frame and erroneously writes different bytes on shared transport or while paused. snapshot isolates the bytes, but same sees no enumerable keys on either DataView and treats different contents as equal. A raw ArrayBuffer or SharedArrayBuffer output has the same problem. The fallback snapshot also loses the bytes of an ordinary DataView next to an uncloneable proxy.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts",
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "design",
+   "cause": "enumerable-key comparison ignores binary storage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A watched pose's shared bytes can change after capture or between watchers",
+   "where": "src/engine/mix/debug/frame.ts:24 (copyPose)",
+   "severity": "medium",
+   "scenario": "A pose includes a Uint8Array on SharedArrayBuffer, as exercised by the debug clone tests. The host updates a byte after probe and before the next sync delivers its watched frame. The watcher sees the new byte. With two watchers, the first can also write through its copy and change what the second receives, because the buffer wrapper was cloned but its storage is shared.",
+   "size": "function",
+   "cause": "pose snapshots preserve native shared storage",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D81",
+   "claim": "Seek checks miss stale output at the frame actually scrubbed to",
+   "where": "src/engine/mix/debug/drivercheck.ts:280 (checks)",
+   "severity": "medium",
+   "scenario": "A restoring driver caches the displayed pose and invalidates it only when sync advances, leaving the last displayed pose on the first frame the host draws immediately after a seek. The documented scrub path calls frame directly after seek. The checker syncs before calling frame again, so the cache can recover and pass. The two-seek test also skips drawing the destination frame.",
+   "size": "function",
+   "cause": "comparisons start after the next sync",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A documented plain-object fold rest can throw when the mix makes its working copy",
+   "where": "src/engine/mix/debug/clone.ts:179 (copy)",
+   "severity": "medium",
+   "scenario": "A custom channel folds into a plain rest value such as { points: [0], format: String }, updating points and retaining its formatting callback. Channel.copy is documented as optional for a plain object and checkFoldCopy accepts it. The blank-pose copy calls strict clone, which throws on the callback when the mix first needs the rest. A primitive-only array containing a callback takes the spread path and succeeds.",
+   "size": "design",
+   "cause": "copyability validated by container shape but cloning rejects nested callables",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Copying an error in a watched pose breaks aliases to its cause",
+   "where": "src/engine/mix/debug/clone.ts:125 (copied)",
+   "severity": "low",
+   "scenario": "A diagnostic pose returns { detail, error: new Error('failed', { cause: detail }) }, where detail is a plain object. The watcher receives a separate copy of detail inside error.cause because the Error subtree is cloned independently. Updating the copied detail leaves the copied cause stale, even though the pose used one object for both and a native clone of the whole pose would preserve that relationship.",
+   "size": "design",
+   "cause": "native subgraph clone cannot reuse the outer identity map",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D84",
+   "claim": "A sampled object can keep live shared-memory bytes, so later writes change the recorded sample",
+   "where": "src/engine/mix/debug/clone.ts:189 (copySample)",
+   "severity": "medium",
+   "scenario": "A patch returns a channel value containing a Uint8Array over a SharedArrayBuffer, for example { bytes: view }. The sample stores a cloned object whose view still shares the patch's buffer. Editing the original bytes changes the kept sample. Returning the view directly takes viewCopy and keeps independent bytes.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "nested shared buffers bypass the independent view copy",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Per-frame sliding-window output is misclassified as a cumulative log",
+   "where": "src/engine/mix/debug/outputs.ts:126 (hasRing)",
+   "severity": "medium",
+   "scenario": "A driver publishes a frame-local pair of consecutive samples, such as [0, 1], [1, 2], [2, 3], and returns [] on frames when rate is zero because it publishes no samples then. Two overlaps classify the pairs as a rolling log, so the checker reports the first empty paused frame as unexpected output.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "design",
+   "cause": "sampled array overlap is used to infer the output contract",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A growing log nested inside an output record still makes baseline memory quadratic",
+   "where": "src/engine/mix/debug/outputs.ts:88 (Baseline.push)",
+   "severity": "medium",
+   "scenario": "A driver reports { events } with one new plain record appended per frame for 10,000 frames. The first snapshot immediately selects whole because the output is an object. The baseline retains roughly 50 million event copies instead of sharing the unchanged prefixes, which can exhaust the test process heap.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "design",
+   "cause": "prefix storage only applies to top-level arrays",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "The driver checker never releases the Rapier worlds it creates",
+   "where": "src/engine/mix/debug/drivercheck.ts:167 (checkDriver)",
+   "severity": "high",
+   "scenario": "Run packages/rapier/test/conformance.test.ts. Each scene allocates Rapier worlds, and only sim.close() frees all of them. The conformance scene returns sim.mix and no teardown because DriverRun has no teardown hook. The checker's finally calls Mix.close(), which unlists the mix without freeing its driver's worlds. Native allocations remain after repeated checks.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "packages/rapier/test/conformance.test.ts"
+   ],
+   "size": "design",
+   "cause": "run cleanup covers the mix registry but lacks driver teardown",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D55"
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A watcher that has been stopped can still receive a queued frame",
+   "where": "src/engine/mix/debug/frame.ts:43 (FrameDelivery.send)",
+   "severity": "low",
+   "scenario": "Watcher A advances and probes the mix reentrantly, then syncs again to queue the next frame. A then calls B's stop function. The queued frame still invokes B because FrameDelivery captured the callback before B unsubscribed. B receives a new frame after stopping.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "the delivery backlog captures callbacks without tracking subscription lifetime",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The fallback snapshot drops the bytes of an ordinary DataView",
+   "where": "src/engine/mix/debug/outputs.ts:26 (plainCopy)",
+   "severity": "medium",
+   "scenario": "A driver returns a reused output with a DataView and a callback, as in the existing fallback coverage with Uint8Array. The callback forces the fallback. The DataView has no enumerable byte keys, so its snapshot is an empty object regardless of the bytes the driver wrote.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary DataView falls through to enumerable-key copying",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.debug.drivercheck",
+    "id": "D56"
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "copySample drops named properties on an array of scalar values",
+   "where": "src/engine/mix/debug/clone.ts:187 (copySample)",
+   "severity": "low",
+   "scenario": "Use the named numeric array shape already exercised in clone.test.ts, Object.assign([1, 2, 3], { tag: 'x' }), as a channel retained by the pull sampler. Its stored sample has the elements but loses tag. An object element switches the copy to clonePose and keeps the tag.",
+   "size": "line",
+   "cause": "scalar-array shortcut copies only iterator values",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -2287,13 +2908,20 @@
   "after": 0
  },
  "lines": 787,
- "reviewAt": "a56018a1fa4a1d301426794ad7e07c026b68bd88",
+ "reviewAt": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
  "fixMoves": [
   {
    "run": 47,
    "after": 3,
    "from": "5ffda086374efb4b3272abffcdfc46a1169116ec",
    "to": "a56018a1fa4a1d301426794ad7e07c026b68bd88",
+   "changed": true
+  },
+  {
+   "run": 190,
+   "after": 3,
+   "from": "a56018a1fa4a1d301426794ad7e07c026b68bd88",
+   "to": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "changed": true
   }
  ]

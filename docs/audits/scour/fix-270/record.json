@@ -1,0 +1,106 @@
+{
+ "run": 270,
+ "area": "core.mix.debug.clone",
+ "commit": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+ "on": "main",
+ "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:11:45.969Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cd5978f33cc8832007d892a1ad634283fb6a940d",
+   "defects": [
+    {
+     "id": "D82",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D90",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D84",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D88",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/frame.ts",
+      "src/engine/mix/debug/tap.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D82",
+     "verdict": "fixed",
+     "line": "[D82] (scour): fixed 0bb50abaae (guided)",
+     "sha": "0bb50abaae"
+    },
+    {
+     "id": "D90",
+     "verdict": "fixed",
+     "line": "[D90] (scour): fixed 0bb50abaae (guided)",
+     "sha": "0bb50abaae"
+    },
+    {
+     "id": "D84",
+     "verdict": "fixed",
+     "line": "[D84] (scour): fixed 0bb50abaae (guided)",
+     "sha": "0bb50abaae"
+    },
+    {
+     "id": "D88",
+     "verdict": "fixed",
+     "line": "[D88] (scour): fixed 0bb50abaae (guided)",
+     "sha": "0bb50abaae"
+    }
+   ],
+   "commits": 35,
+   "branch": "scour269-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 382,
+     "total": 382
+    },
+    "tip": "69867b00d9e66271e2958aa4166fa237bcaae37e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.23,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 269,
+   "area": "core.mix.debug.watch"
+  },
+  {
+   "run": 270,
+   "area": "core.mix.debug.clone"
+  },
+  {
+   "run": 271,
+   "area": "site.src.api"
+  }
+ ]
+}
