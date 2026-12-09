@@ -1,3 +1,4 @@
+import { production } from '../warn.js';
 import type { Buffers } from './buffers.js';
 import { layoutOf } from './compile.js';
 import type { Hosted } from './hosted.js';
@@ -39,7 +40,13 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
   const had = buf.of('values');
   const v = buf.sized('values', regions.length * 4, Usage.STORAGE | Usage.COPY_DST);
   const f = buf.sized('frame', 16, Usage.UNIFORM | Usage.COPY_DST);
-  const out = buf.sized('out', k.size * 4, Usage.STORAGE | Usage.COPY_SRC);
+  const out = buf.sized(
+    'out',
+    k.size * 4,
+    Usage.STORAGE | Usage.COPY_SRC | (production() ? 0 : Usage.COPY_DST),
+  );
+  if (k.overflow !== undefined)
+    dev.queue.writeBuffer(out, k.overflow.offset * 4, new Uint32Array(k.overflow.rules.length));
   const hadSub = buf.of('persub');
   const persub = buf.sized(
     'persub',

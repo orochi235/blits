@@ -1,6 +1,6 @@
-import { hasStockLerp, numericOf } from '../../engine/fold/channels.js';
+import { hasStockLerp, lerpNumber, numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
-import { blendRuleOf } from '../../values/color/blend-modes.js';
+import { type BlendRule, blendRuleOf } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { extremeOf } from '../../values/color/extremes.js';
 import { LAB_WGSL } from './lab.js';
@@ -44,6 +44,8 @@ export interface ChannelCode {
    * expression of `x` and `y`, each `array<f32, input>`, and `u`. Takes the place of `lerp`.
    */
   readonly lerpAll?: string;
+  /** A role's interpolated ordered layer is stored through clipped linear sRGB. */
+  readonly ordered?: Extract<BlendRule, { kind: 'stack' }>;
   /** The CPU `lerp` that `lerp` or `lerpAll` ports: a keys track interpolating by any other stays on the CPU. */
   readonly source?: Channel<unknown>['lerp'];
 }
@@ -66,7 +68,10 @@ export function lerpWgsl(
 }
 
 export function roleLerpWgsl(code: ChannelCode | undefined, axes: number, into: string): string {
-  if (code?.roleTurn === undefined) return lerpWgsl(code, axes, into, into, 'v', 'w / total');
+  if (code?.roleTurn === undefined) {
+    const lerp = lerpWgsl(code, axes, into, into, 'v', 'w / total');
+    return code?.ordered === undefined ? lerp : `${lerp} ${into} = blits_store_layer(${into});`;
+  }
   return `for (var a = 0u; a < ${axes}u; a++) { ${into}[a] = blits_role_turn(${into}[a], v[a], t, w, ${code.roleTurn}); }`;
 }
 
@@ -80,7 +85,10 @@ const STRAIGHT = 'mix(x, y, u)';
 /** Each stock op's fold of one axis `a`, its rest, for a channel of numbers or a `vec` of them. */
 const OPS: Record<string, { rest: number; fold: string }> = {
   sum: { rest: 0, fold: 'acc[a] = acc[a] + v[a] * w;' },
-  mul: { rest: 1, fold: 'acc[a] = acc[a] * (1.0 + (v[a] - 1.0) * w);' },
+  mul: {
+    rest: 1,
+    fold: 'if (w >= 1.0) { acc[a] *= v[a]; } else { acc[a] *= 1.0 + (v[a] - 1.0) * w; }',
+  },
   max: { rest: 0, fold: 'acc[a] = max(acc[a], v[a] * w);' },
 };
 
@@ -113,7 +121,7 @@ export function codeFor(channel: Channel<unknown>): ChannelCode | { why: string 
     ...(channel.bounds === undefined ? {} : { bounds: channel.bounds }),
     ...(code.lerp === undefined && code.lerpAll === undefined
       ? {}
-      : { source: channel.lerp, stockLerp: hasStockLerp(channel) }),
+      : { source: channel.lerp, stockLerp: hasStockLerp(channel) || channel.lerp === lerpNumber }),
   };
 }
 
@@ -148,6 +156,7 @@ function angleDivisor(turn: number): string {
 
 function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   const n = numericOf(channel);
+  if (n?.axes === 0) return undefined;
   const plain = typeof channel.rest === 'number';
   if (n !== undefined && n.turn !== undefined && n.op === 'sum' && n.axes === 1 && plain) {
     const t = angleDivisor(n.turn);
@@ -286,6 +295,16 @@ export function freeTravel(
 const LAYER =
   'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
 
+/** A role's next member sees a stack lerp's single layer converted back to OKLab. */
+const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {
+  let cov = v[3];
+  if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+  ${LAYER}
+  let a = min(cov, 1.0);
+  let lab = blits_lab(c) * a;
+  return array<f32, 4>(lab.x, lab.y, lab.z, a);
+}`;
+
 /**
  * A blend mode's `lerp`, as `blending` and `stacking` give it: straight across OKLab or round the
  * hue, a stack's held at either end. None for a rule that does not say which.
@@ -355,11 +374,14 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     };
   }
   const axes = 2 + 4 * rule.layers;
+  const path = travel(rule);
   return {
     axes,
     input: 4,
     rest: [rule.tag, 0, ...Array.from({ length: 4 * rule.layers }, () => 0)],
-    ...travel(rule),
+    ...path,
+    ordered: rule,
+    helpers: [...helpersOf(path.helpers), LAB_WGSL, STORE_LAYER_WGSL],
     fold: `let cov = v[3]; let alpha = w * min(cov, 1.0); let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = alpha; }`,
   };
 }

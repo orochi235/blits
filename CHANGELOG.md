@@ -13,6 +13,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folds preserve small full-weight multipliers, exact stagger starts, and spring release positions. Coast settling uses the release velocity, and near-critical overdamped springs remain stable.
+- Ordered GPU colors convert role intermediates through their stored layers and report layer overflow in development.
+- GPU timing data releases its buffers when the subject list changes and skips uploads for CPU-only voices. Tween curve lengths share generated runners, and custom keyframe interpolation stays on the CPU.
+
 - Tape replay preserves grouped read phases, rebase holds, separate frames at the same timestamp, and saved stagger branches. Grouped calls refuse seeks.
 - Unsubscribing duplicate listeners preserves the order of the surviving registrations.
 

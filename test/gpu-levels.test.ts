@@ -8,6 +8,7 @@ describe('levelsOf', () => {
   it('gives each distinct delay one level, in order of first appearance', () => {
     const delays = Float64Array.from({ length: 1000 }, (_, i) => (i % 7) * 0.25);
     const l = levelsOf(delays);
+    expect(l.values.buffer.byteLength).toBe(l.values.byteLength);
     expect([...l.values]).toEqual([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5]);
     expect(expand(l, 1000)).toEqual([...delays]);
   });

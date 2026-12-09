@@ -4,7 +4,19 @@ import { eligibility } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { packOf } from '../src/gpu/runner.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
-import { type Channel, keys, kit, last, mix, spring, sum, tween, vec, wave } from '../src/index.js';
+import {
+  type Channel,
+  keys,
+  kit,
+  last,
+  min,
+  mix,
+  spring,
+  sum,
+  tween,
+  vec,
+  wave,
+} from '../src/index.js';
 
 type O = { v: number; p: number[]; s: string };
 const v = sum();
@@ -233,4 +245,39 @@ it('reuses runners and packs identical values after reordering key and wave chan
     expect(a.runner.writes).toEqual(['v', 'y']);
     expect(a.values).toEqual(b.values);
   }
+});
+
+it.each([false, true])(
+  'refuses the receiving channel’s overridden lerp (explicit=%s)',
+  (explicit) => {
+    const c = min();
+    c.lerp = (a, b, u) => a + (b - a) * u * u;
+    const lookup = new Map([['v', codeOf(c as Channel<unknown>)]]);
+    const patch = keys<unknown, O>(
+      100,
+      [
+        { at: 0, delta: { v: 0 } },
+        { at: 1, delta: { v: 1 } },
+      ],
+      explicit ? { lerpBy: () => c.lerp as never } : {},
+    );
+    expect(packOf(patch, lookup)).toEqual({ why: 'v interpolates by its own lerp' });
+  },
+);
+
+it('uses the same motion runner for different linear easing lengths', () => {
+  const a = pack(tween<unknown, O>('v', { from: 0, to: 1, ms: 100, ease: { linear: [0, 1] } }));
+  const b = pack(
+    tween<unknown, O>('v', { from: 0, to: 1, ms: 100, ease: { linear: [0, 0.4, 1] } }),
+  );
+  if (a === undefined || b === undefined || !('runner' in a) || !('runner' in b))
+    throw new Error('expected two GPU tween packs');
+  expect(a.runner).toBe(b.runner);
+  expect(a.values.length).not.toBe(b.values.length);
+  expect(a.values[5]).toBe(0);
+  expect(b.values[5]).toBe(0);
+});
+
+it('does not produce a GPU rule for a zero-width vector', () => {
+  expect(codeFor(vec(0, sum()) as Channel<unknown>)).toBeUndefined();
 });

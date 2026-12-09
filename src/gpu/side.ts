@@ -5,7 +5,7 @@ import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
 import { Col, ROW } from './columns.js';
-import { codesOf, eligibility, idle, within } from './eligible.js';
+import { codesOf, eligibility, idle, unstageable, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
 import { type Choice, Kernels, runnersOf } from './kernels.js';
@@ -16,6 +16,7 @@ import { type GpuRead, Readback } from './readback.js';
 import { Reads } from './reads.js';
 import { type GpuReason, Reasons } from './reasons.js';
 import { Regions } from './region.js';
+import { StackWarnings } from './stack-warnings.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
@@ -57,6 +58,7 @@ export class GpuSide<I> {
   private readonly hosted = new Hosted<I>();
   private readonly unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
+  private readonly stackWarnings = new StackWarnings();
   private readonly regions = new Regions();
   private readonly mirrors = new Mirrors();
   private answers: Answers<I>;
@@ -102,7 +104,13 @@ export class GpuSide<I> {
       }
     });
     const reading = this.reads.follow(mix, () => this.answers);
-    const delayed = (voice: Voice<I, unknown>) => this.timings.stage(device, voice);
+    const delayed = (voice: Voice<I, unknown>) => {
+      const named = voice.named;
+      if (named?.ordered == null || !named.finite || this.list.length !== named.size) return;
+      if (unstageable(mix, voice, codesOf(mix), this.reads.refused) !== null) return;
+      if (this.list.every((subject, i) => named.list[i] === subject))
+        this.timings.stage(device, voice);
+    };
     mix.delayed = delayed;
     // For a motion the GPU alone folds, the CPU has met no subject, so it cannot tell a staggered or
     // owned one has yet to move.
@@ -143,6 +151,7 @@ export class GpuSide<I> {
     this.off = true;
     this.readback.close(destroy);
     this.twins.close(destroy);
+    this.stackWarnings.close(destroy);
     this.buffers.close(destroy);
     this.kernels.clear();
     this.outputs.clear();
@@ -467,5 +476,6 @@ export class GpuSide<I> {
     this.met.mark(met);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
+    this.stackWarnings.after(this.device, k.overflow, out);
   }
 }
