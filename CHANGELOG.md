@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grouping a playground score clip preserves the placement anchors that already refer to it.
+
 - The playground edits vector glide bounds and reopens drafts with invalid bounds for correction.
 
 - An invalid wave phase shows a playground patch error and leaves other voices playable.

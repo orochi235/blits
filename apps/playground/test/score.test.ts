@@ -607,3 +607,35 @@ it('keeps join links to voices with multiline ids', () => {
     join: 'any',
   });
 });
+
+it('keeps a score grouping edit from stranding a sibling anchor', () => {
+  const c = {
+    ...comp(
+      [
+        v({ id: 'moving', owner: 'first' }),
+        v({ id: 'follower', owner: 'first', anchor: { start: { after: 'moving' } } }),
+        v({ id: 'a', owner: 'second', role: 'mixed' }),
+        v({ id: 'b', owner: 'second', role: 'mixed' }),
+      ],
+      [group({ id: 'first' }), group({ id: 'second' })],
+    ),
+    blends: { mixed: { code: '() => 0.5' } },
+  };
+  expect(applyEdit(c, { kind: 'group', clip: 'moving', with: 'a' })).toBe(c);
+});
+
+it('keeps a playable span blend when a score grouping edit adds a motion voice', () => {
+  const c = {
+    ...comp(
+      [
+        v({ id: 'motion', patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } } }),
+        v({ id: 'a', owner: 'span', role: 'mixed' }),
+        v({ id: 'b', owner: 'span', role: 'mixed' }),
+      ],
+      [group({ id: 'span', kind: 'span', span: { order: 'together' } })],
+    ),
+    blends: { mixed: { code: '() => 0.5' } },
+  };
+  expect(compile(c, subjects).errors).toEqual([]);
+  expect(applyEdit(c, { kind: 'group', clip: 'motion', with: 'a' })).toBe(c);
+});

@@ -1,6 +1,6 @@
 import type { Mark, SpanHandle } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { itemQueryFor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
+import { itemQueryFor, losesAnchor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
   clipOf,
@@ -230,7 +230,9 @@ export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Compos
   if (edit.kind === 'group') {
     const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
     const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
-    return introducesBlendFault(c, next, role) || waitsOnSelfIn(c, next) ? c : next;
+    return introducesBlendFault(c, next, role) || losesAnchor(c, next) || waitsOnSelfIn(c, next)
+      ? c
+      : next;
   }
   const cued =
     edit.kind === 'link' && built
