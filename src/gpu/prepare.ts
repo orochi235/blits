@@ -168,6 +168,7 @@ export function prepare<I>(
   const table = voiceTable(mix, voices, slots, weighs);
   return {
     table,
+    weighs,
     place: () => {
       for (const apply of commit) apply();
       const placed = p.regions.frame(entries, p.limit / 4);

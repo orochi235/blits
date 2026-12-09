@@ -4,6 +4,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
+import { Col, ROW } from './columns.js';
 import { codesOf, eligibility, idle, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
@@ -18,7 +19,7 @@ import { Regions } from './region.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { type Sample, Twins } from './twins.js';
+import { contributes, Twins } from './twins.js';
 import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -140,6 +141,7 @@ export class GpuSide<I> {
   private release(destroy: boolean): void {
     this.off = true;
     this.readback.close(destroy);
+    this.twins.close(destroy);
     this.buffers.close(destroy);
     this.kernels.clear();
     this.outputs.clear();
@@ -327,18 +329,11 @@ export class GpuSide<I> {
       | {
           choice: Choice<I>;
           prepared: Extract<ReturnType<typeof prepare<I>>, { table: unknown }>;
-          sample: Sample | null;
         }
       | undefined;
     let tableRefusal: string | null = null;
     for (const choice of selection.choices) {
-      const { voices, gives } = choice;
-      const sample =
-        gives === null
-          ? this.twins.before(mix, this.list, choice.runners, () =>
-              this.answers.preview(voices, () => mix.project(mix.now)),
-            )
-          : null;
+      const { voices } = choice;
       const prepared = prepare({
         mix,
         voices,
@@ -373,7 +368,7 @@ export class GpuSide<I> {
         tableRefusal ??= refused;
         continue;
       }
-      picked = { choice, prepared, sample };
+      picked = { choice, prepared };
       break;
     }
     if (picked === undefined) {
@@ -393,11 +388,31 @@ export class GpuSide<I> {
     }
     const {
       choice: c,
-      prepared: { table, place },
-      sample,
+      prepared: { table, place, weighs },
     } = picked;
     const { voices, gives } = c;
     const k = c.kernel;
+    const sample =
+      gives === null
+        ? this.twins.before(
+            mix,
+            this.list,
+            c.runners,
+            (i, picks) => {
+              const voice = voices[i];
+              const weigh = weighs[i];
+              const runner = c.runners[i];
+              return (
+                voice !== undefined &&
+                weigh !== undefined &&
+                runner !== undefined &&
+                table.rows[i * ROW + Col.SHADER] === c.index.get(runner.key) &&
+                contributes(mix, voice, picks, weigh, this.answers, this.reads.of(voice))
+              );
+            },
+            () => this.answers.preview(voices, () => mix.project(mix.now)),
+          )
+        : null;
     const silent = mix.cued.filter(
       (v) =>
         v.holding === null &&

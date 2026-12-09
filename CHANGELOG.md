@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU twin checks wait for a visible contribution, release staging buffers on close, and let retired runners be collected.
+
 - A GPU fold starts a registered subject’s clock even for a spring with zero weight.
 
 - Seeking back between GPU frames restores the earlier subject meeting or drop.
