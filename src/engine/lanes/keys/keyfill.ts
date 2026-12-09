@@ -136,7 +136,7 @@ function flatten(
  */
 function unplain(ch: Laned, value: unknown, nums: Float64Array, k: number): Kind {
   const turns = ch.turns;
-  if (turns !== null) {
+  if (turns !== null && ch.op !== 'own') {
     shortWays(turns, value, ch.rest, nums, k);
     return Kind.NUMBERS;
   }

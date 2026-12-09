@@ -39,6 +39,61 @@
    "at": "2026-12-07T03:01:14.702Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.471129,
+   "minutes": 2.6130999999999998,
+   "at": "2026-12-08T18:53:42.327Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4867482,
+   "minutes": 3.4913499999999997,
+   "at": "2026-12-08T18:57:15.601Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.49129459999999997,
+   "minutes": 4.814566666666666,
+   "at": "2026-12-08T19:02:06.506Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4814718,
+   "minutes": 3.0235666666666665,
+   "at": "2026-12-08T19:05:09.192Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3803002,
+   "minutes": 2.0832333333333333,
+   "at": "2026-12-08T19:07:16.052Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -104,13 +159,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -246,16 +303,18 @@
    "where": "src/gpu/runners/wave.ts:20 (runnerFor)",
    "severity": "low",
    "scenario": "A sine wave with depth 1, cycles 16777216, and starting phase 0.25 is read halfway through its pass. The CPU takes the fractional part of 8388608.25 and returns 1. The shader's f32 addition rounds to 8388608 before taking the fractional part and returns 0, even though the input pass phase of 0.5 was exact.",
-   "size": "function",
+   "size": "design",
    "cause": "adding the starting offset before reducing the cycle position",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     5
     ]
    }
   },
@@ -299,7 +358,170 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Keyframe eligibility accepts a channel with a custom lerp, but the GPU shader always runs stock interpolation, so the custom lerp is silently ignored",
+   "where": "src/gpu/runners/keys-pack.ts:28 (sameLerp)",
+   "severity": "medium",
+   "scenario": "Customize a stock sum channel's lerp to interpolate with u², then cue keys from 0 to 100 on that channel. At phase 0.5 the CPU reads 25. The packer accepts both inherited lerp and an explicit reference to the mix channel's lerp, even when stockLerp is false, so the GPU reads 50.",
+   "size": "function",
+   "cause": "identity checks precede the stock-lerp check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Square and saw waves with fractional cycle counts can evaluate on the wrong side of a discontinuity on the GPU",
+   "where": "src/gpu/runners/wave.ts:20 (runnerFor)",
+   "severity": "medium",
+   "scenario": "A square wave with cycles 2.8, phase 0.1 and depth 1 reads -1 halfway through a pass on the CPU because its cycle position is 1.5. The GPU rounds cycles down before extracting the fractional part, then adds the packed start and gets a position below 0.5, so it reads +1. The initial-phase check accepts this wave because the start itself stays in the same half-cycle.",
+   "size": "design",
+   "cause": "discontinuity check covers only the start offset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/runners/wave.ts",
+    "src/gpu/eligible.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Rounding knots while packing a piecewise-linear easing can merge distinct knots and move a sharp transition",
+   "where": "src/gpu/runners/keys-pack.ts:84 (keysPack)",
+   "severity": "low",
+   "scenario": "Use ease { linear: [0, [0, 0.5], [1, 0.50000001], 1] } on a 1000 ms keyframe segment or tween from 0 to 100 to author a short ramp. At 500 ms the CPU hits only the first middle knot and reads 0. Both packers round the knot inputs to 0.5, so the shader's exact-match scan picks the last coincident knot and reads 100.",
+   "fix": [
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "function",
+   "cause": "easing knots are narrowed without checking for collisions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The GPU track's angle interpolation can flip the direction of a weighted contribution before the segment reaches a half-turn",
+   "where": "src/gpu/runners/keys.ts:44 (track)",
+   "severity": "medium",
+   "scenario": "Cue a 1,000 ms keys voice on angle() at weight 0.5, traveling from 179.99999° to 180.000007°. At phase 0.55 the CPU interpolates to about 179.99999935°, still on the positive side, and folds about +90°. The start packs to 179.99998474121094° and the unwrapped endpoint packs to 180°. At phase 0.55 the shader's f32 mix can round to 180°, which the fold wraps to -180° before weighting, giving -90°. The CPU crosses at about phase 0.588, so this is larger than a one-step change in sample time.",
+   "fix": [
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "rounding the interpolated angle discards which side of the cut should be weighted",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The motion runner cache keeps a generated entry for every distinct linear easing length it sees and never evicts them",
+   "where": "src/gpu/runners/motion.ts:27 (motionRunner)",
+   "severity": "low",
+   "scenario": "A long-lived GPU mix repeatedly cues tweens on one channel using linear easings sampled from curves with different numbers of points, removing each old tween when finished. Each distinct point count changes last and creates another runner retained in the mix's cachedRunner map. Dropping the patch and evicting its compiled kernel leave the runner and generated WGSL retained until the mix's channel lookup is collected.",
+   "fix": [
+    "src/gpu/runner.ts",
+    "src/gpu/mirror.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded cache keyed by a caller-controlled curve length",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A near-critically damped spring can jump at release even when its packed overdamped roots are distinct",
+   "where": "src/gpu/runners/motion.ts:73 (motionPack)",
+   "severity": "low",
+   "scenario": "A caller deriving damping for a critically damped spring can land a few double-precision steps above critical, the same case exercised by `test/gpu/motion.gpu.ts`. With stiffness 100, mass 1, damping 20.00000000000003, `from: 0`, and `to: 100`, the packed roots are about −9.999999046 and −10.000000954. The equality guard passes, but at release the shader evaluates coefficients that round to −524288032 and 524287936. They sum to −96 and give position 4 after adding the goal. The CPU returns the release position 0.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "function",
+   "cause": "an equality check misses ill-conditioned subtraction of almost equal roots",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 270
+ "lines": 270,
+ "reviewAt": "4584d6f9c4e29f668416540db85c6aba3eed40d5",
+ "fixMoves": [
+  {
+   "run": 113,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "4584d6f9c4e29f668416540db85c6aba3eed40d5",
+   "changed": true
+  }
+ ]
 }

@@ -2,7 +2,7 @@ import { reading } from '../engine/mix/signals/reading.js';
 import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
-import { Anchors } from './anchors.js';
+import { Anchors, SECOND_TIME } from './anchors.js';
 import { Numbering } from './numbering.js';
 import { putRun, rangesOf, runWidth, spliced } from './run-row.js';
 
@@ -250,7 +250,7 @@ export class Mirror<I> {
       this.times = times;
       this.vals = this.packed.slice();
       this.vals[0] = times[0];
-      this.vals[this.packed.length - 1] = times[1];
+      this.vals[SECOND_TIME] = times[1];
     }
   }
 
@@ -262,7 +262,7 @@ export class Mirror<I> {
     return x >= 0 || Number.isNaN(x) ? x : holds ? 0 : Number.NaN;
   }
 
-  /** The voice's numbers this frame, its time counted from each anchor, first and last; a new array when it moved. */
+  /** The voice's numbers this frame, its time counted from each anchor, at offsets 0 and SECOND_TIME; a new array when it moved. */
   values(): Float32Array {
     return this.vals;
   }

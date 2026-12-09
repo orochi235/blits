@@ -41,6 +41,28 @@
    "at": "2026-12-07T02:55:20.959Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3520954,
+   "minutes": 2.69485,
+   "at": "2026-12-09T02:37:30.291Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.391601,
+   "minutes": 2.358766666666667,
+   "at": "2026-12-09T02:39:52.529Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -180,13 +202,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -308,13 +332,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -427,7 +455,49 @@
      3
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "The affine docs promise a scale flip for mirrored starts, but those starts still tween by rotating",
+   "where": "src/values/geometry/affine.ts:68 (affine)",
+   "severity": "low",
+   "scenario": "Spring from `matrix({ scaleX: -1, scaleY: 0.5 })` to the identity. The canonical start has rotation π, scales 1 and −0.5, and no shear. Its non-angle distance to the goal is 1.5 versus 2.5 for the flipped form, so the spring turns roughly half a turn while changing scaleY. The channel documentation promises a scale crossing instead of the half turn for a start mirrored against its target. The documented decision's nearest-form rule does not promise this for all mirrored endpoints.",
+   "size": "line",
+   "cause": "the documentation treats an exception as unconditional",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
   }
  ],
- "lines": 950
+ "lines": 950,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 66,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "4c3cb45392711bed0efc86c7e4d2e3ddce79969c",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "4c3cb45392711bed0efc86c7e4d2e3ddce79969c",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }

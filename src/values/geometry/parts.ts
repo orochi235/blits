@@ -153,7 +153,7 @@ function arrays() {
 /**
  * `closed` for a stretch of a 2D transform, solved on its parts as `affine`'s `lerp` goes between
  * two. A spring or tween starts from the form of its matrix nearer its target (`nearer`), so it
- * follows that lerp but where the start is mirrored against the target; a glide coasts each part
+ * follows that lerp unless the other decomposition is nearer; a glide coasts each part
  * on, and a fling may turn it any number of times.
  */
 export function closedParts(

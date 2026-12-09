@@ -41,6 +41,39 @@
    "at": "2026-12-08T00:57:02.811Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6383746,
+   "minutes": 3.3390500000000003,
+   "at": "2026-12-09T02:58:43.892Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5623374,
+   "minutes": 2.94995,
+   "at": "2026-12-09T03:01:41.548Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7868162000000001,
+   "minutes": 3.989216666666667,
+   "at": "2026-12-09T03:05:41.540Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -239,8 +272,14 @@
    "size": "design",
    "cause": "role scratch normalizes the first stack before it needs interpolation",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "core.lanes.pull.copyout",
     "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
@@ -248,7 +287,8 @@
     "sightings": [
      3
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D9",
@@ -356,11 +396,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
     ]
    }
   },
@@ -413,6 +455,136 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Laned ink copyout can throw when probing writes into a mutable output object",
+   "where": "src/engine/lanes/pull/copyout.ts:29 (filled)",
+   "severity": "low",
+   "scenario": "Cue an ink keys voice over many subjects and probe them across frames so the lane fills. Probe into an output object whose ink property holds a frozen five-number palette entry. The holder is mutable and has the declared output type, for example after calling `Object.freeze(out.ink)` without using its return value. The general path replaces the ink field with a fresh array before folding, but the laned copier attempts to write into the frozen array and throws. This also occurs with a nonfrozen palette entry shared with external code, where the lanes mutate the entry that the general path leaves intact.",
+   "size": "function",
+   "cause": "the laned copier reuses arrays without checking the channel's reuse policy",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A role fills a member's omitted heading axis with the value of the vector's first axis",
+   "where": "src/engine/lanes/pull/gather.ts:153 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Use `vec([mul(), color(), angle()])` for scale, tint, and heading. On a populated lane, a role's keys member holds a single stop of `[1, ...oklab(0xff0000)]`, leaving the trailing heading at its rest under the wide vector's rules. With one contributing member at full weight, lanes fold a heading of 1 degree because the angle gather fills an omitted axis from the first rest component, which is the scale's 1. The general path uses the heading's own rest of 0.",
+   "fix": [
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "line",
+   "cause": "a per-axis fallback uses the first axis's rest",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The lane copier writes into an array the output pose inherits, so it overwrites the array that several output poses share",
+   "where": "src/engine/lanes/pull/copyout.ts:51 (copier)",
+   "severity": "low",
+   "scenario": "Use an array-valued kit and two typed output objects that inherit their initial array from the same prototype, for example two `Object.create(mix.pose())` outputs made from one shared prototype. Probe a different subject into each after the lane is filled. Both the generated copier and its loop reuse the inherited array and skip assigning an own field. The second probe consequently changes the first output and the prototype. Each output should receive its own channel array.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "line",
+   "cause": "array reuse checks other channel names but skips ownership of the output field",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pull history drops a zero-width vector even when it is present",
+   "where": "src/engine/lanes/pull/sample.ts:8 (valueAt)",
+   "severity": "low",
+   "scenario": "Put `vec(0, sum())` in a kit, then pull that channel into a zero-length Float64Array alongside a scalar column. The vector's pose is always `[]`, but Trail.poseIn calls valueAt with zero axes and the array flag set, so the recorded sample omits that key. A later from-current cue writing this vector and the scalar unnecessarily folds other voices again to get the empty vector, which can invoke their callbacks at the retarget time. The pulled vector should be reconstructed as `[]`.",
+   "fix": [
+    "src/engine/lanes/pull/trail.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "the zero-axis return treats an empty array as an absent value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Lanes truncate an ink pose when it is used as a replacement color",
+   "where": "src/engine/lanes/pull/gather.ts:435 (foldInto)",
+   "severity": "medium",
+   "scenario": "Probe an `ink()` mix showing opaque gray and use its five-number tint as the sole key of an `ink(last())` voice. Both channels expose `number[]`, and the source mix produces `[L, 0, 0, 0, 1]`. The general fold keeps the replacement intact. On a filled lane, foldInto copies four axes and copyout returns `[L, 0, 0, 0]`. `toHex` then shows the background because it interprets the fourth number as coverage. Selecting lanes should preserve the replacement value and its visible color.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "design",
+   "cause": "replacement values are stored at a fixed width that cannot preserve both color layouts",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A kept probe callback holds a reference to its subject, so the subject's probe row is never collected",
+   "where": "src/engine/lanes/pull/probes.ts:194 (noterFor), src/engine/lanes/pull/probes.ts:225 (noteLoop)",
+   "severity": "medium",
+   "scenario": "A patch on a `last<() => string>()` channel returns a callback that closes over its object subject, for example `() => subject.id` for a selection handler. After probing successive transient subjects, the host discards their poses and references without calling `drop`. The mix's `other` array still roots each callback, which roots its subject and therefore its chain head through the weak subject store. The head never becomes collectible, so the row's finalizer never releases the callback or recycles the row. Repeating this grows the cache with the number of subjects ever probed.",
+   "size": "design",
+   "cause": "strong storage for values whose release depends on a weakly keyed record",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -454,5 +626,15 @@
   ],
   "after": 0
  },
- "lines": 800
+ "lines": 800,
+ "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "fixMoves": [
+  {
+   "run": 134,
+   "after": 3,
+   "from": "29a125b0401d21305b27b889df4b62ba1519685a",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ]
 }

@@ -42,6 +42,61 @@
    "at": "2026-12-07T03:09:02.227Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5308206000000001,
+   "minutes": 3.0175333333333336,
+   "at": "2026-12-08T23:27:27.939Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5523362,
+   "minutes": 3.19995,
+   "at": "2026-12-08T23:30:43.489Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5294234,
+   "minutes": 3.1767666666666665,
+   "at": "2026-12-08T23:33:54.765Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.602018,
+   "minutes": 3.498383333333333,
+   "at": "2026-12-09T01:04:14.956Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5718194,
+   "minutes": 3.098533333333333,
+   "at": "2026-12-09T01:07:22.951Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -100,7 +155,9 @@
    "scenario": "Cue two equally weighted constant keys voices into one angle role, first 270 degrees and then 90 degrees → GPU interpolation takes a -180 degree delta and lands on 180, while CPU meanTurn detects cancellation and averages -90 and 90 to zero. Both voices pass GPU eligibility with only two role members.",
    "fix": [
     "src/gpu/eligible.ts",
-    "src/gpu/kernel.ts"
+    "src/gpu/kernel.ts",
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/runners/keys.ts"
    ],
    "size": "design",
    "cause": "role interpolation uses the keyframe arc instead of the mean direction's cancellation rule",
@@ -109,13 +166,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
    }
   },
@@ -295,7 +356,7 @@
    "id": "D12",
    "claim": "Step easing can change a frame late at an exact step boundary",
    "where": "src/gpu/wgsl/easing.ts:67 (blits_ease)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Use a 100-step jump-end curve in a 100 ms tween. At exactly 53 ms the CPU computes floor(0.53 × 100) = 53. The packed f32 calculation rounds 53 / 100 down and its product by 100 remains below 53, so the GPU emits step 52.",
    "size": "design",
    "cause": "rounding before a discontinuity",
@@ -303,14 +364,27 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/runners/keys.ts",
+    "src/gpu/wgsl/closed.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/wgsl/easing.ts"
+   ]
   },
   {
    "id": "D13",
@@ -324,12 +398,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
@@ -381,18 +457,20 @@
    "id": "D16",
    "claim": "Hard mix can round a component across its binary threshold",
    "where": "src/gpu/wgsl/over.ts:93 (blits_axis)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Lay a full-opacity hardMix layer whose linear component is the f32 value 0.4999999701976776 over linear 0.5 using the exported shader helper. The CPU hardMix rule's sum of the same inputs is below 1 and returns 0. The f32 sum rounds to 1 and the shader returns 1.",
    "size": "line",
    "cause": "rounding the sum before a discontinuous comparison",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7
     ]
    }
   },
@@ -414,7 +492,300 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "A delayed subject can start on the last key instead of the first",
+   "where": "src/gpu/wgsl/timing.ts:55 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Cue a looping keys patch with duration `1000 / 60` ms and give one of its explicitly listed subjects a stagger of five frame durations. At raw voice time equal to that delay, the row is rebased to pass 5. The shader gets elapsed and start both equal to -83.33333587646484 and a duration of 16.66666603088379. The quotient floors to -6, leaving a remainder just below one duration. It reads phase near 1 and pass -1, while the CPU reads the subject's exact start at phase 0 and pass 0.",
+   "size": "function",
+   "cause": "exact start falls through to rebased f32 remainder calculation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Coast settling derives speed from the rounded position and target",
+   "where": "src/gpu/wgsl/closed.ts:61 (blits_closed_coast)",
+   "severity": "low",
+   "scenario": "Release an unbounded glide on a world coordinate at 100000 with velocity 0.12 units/s, a 100 ms decay, and settle 0.1. The packed goal 100000.012 rounds to 100000.015625, so the shader starts its settle test at an inferred speed of 0.15625. After 25 ms it still evaluates the coast, while the CPU's actual speed is about 0.0935 and it has snapped to the goal. The bounded coast branch makes the same substitution at line 90.",
+   "size": "line",
+   "cause": "recomputing release velocity from a quantized displacement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Ordered color roles skip the layer conversion between members",
+   "where": "src/gpu/wgsl/channels.ts:61 (roleLerpWgsl)",
+   "severity": "medium",
+   "scenario": "Cue three equal-weight constant keys voices in one role on an `ink(overlay())` channel, with saturated red, blue, and green contributions. On the CPU the red-blue OKLCH midpoint becomes one clipped linear-sRGB layer in `stacking().lerp`. The third member interpolates from that clipped layer converted back to OKLab. The GPU retains the out-of-gamut red-blue midpoint as OKLab and interpolates from it directly, giving a different hue and chroma for the final layer.",
+   "size": "design",
+   "cause": "role interpolation carries an unconverted color across ordered blend members",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/runners/keys.ts",
+    "src/gpu/kernel.ts",
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Steps easing can advance a full step early on the GPU",
+   "where": "src/gpu/wgsl/easing.ts:71 (blits_ease)",
+   "severity": "low",
+   "scenario": "Play a 1,000 ms keys segment from 0 to 100 with `ease: { steps: 50 }` and sample 580 ms into it. On the CPU, `floor((580 / 1000) * 50)` is 28. The packed GPU phase times 50 rounds to 29 before the floor. The sampled value is 58 on the GPU and 56 on the CPU.",
+   "fix": [
+    "src/gpu/runners/keys.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/runners/motion.ts",
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "step index selected after narrowing progress",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Ordered blend stacks silently discard layers beyond their capacity on the GPU",
+   "where": "src/gpu/wgsl/channels.ts:310 (blended)",
+   "severity": "low",
+   "scenario": "Play three contributing voices through `color(overlay({ layers: 2 }))`, as in `test/gpu/color.gpu.ts`. Both engines leave the third layer out. The CPU issues the once-per-rule warning promised by the channel docs, while the GPU's capacity guard drops the layer without reporting it, leaving GPU users without the diagnostic that tells them to raise the layer limit.",
+   "fix": [
+    "src/gpu/kernel.ts",
+    "src/gpu/engine.ts",
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "stack overflow discarded without a diagnostic",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A staggered subject can show a frame before its delay expires",
+   "where": "src/gpu/wgsl/timing.ts:129 (blits_take)",
+   "severity": "low",
+   "scenario": "Cue an endless, non-beginless voice with a constant nonzero contribution and a stagger callback returning subject index times 0.1 ms, without a before fill. At elapsed 0.3 ms, subject 3's delay is 0.30000000000000004 ms, so the CPU still hides it. Both times pack to the same f32 and blits_clock receives zero, so the GPU shows the contribution.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "stagger delay and clock round independently before the visibility comparison",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An empty stock vector makes the generated kernel invalid even when it folds other, non-empty channels",
+   "where": "src/gpu/wgsl/channels.ts:179 (ruleOf)",
+   "severity": "low",
+   "scenario": "Add a `vec(0, sum())` channel to a GPU mix alongside an animated scalar. Empty vectors are supported by the vector constructor and exercised as members in the fold tests. The stock rule advertises zero axes as GPU-compatible, so even the empty channel's rest generates `array<f32, 0>`, which WGSL rejects. The scalar's kernel should still compile.",
+   "size": "line",
+   "cause": "empty vector admitted as a WGSL array",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A bounded glide can miss the settle threshold at release on the GPU",
+   "where": "src/gpu/wgsl/closed.ts:90 (blits_closed_bound)",
+   "severity": "low",
+   "scenario": "Release a glide from 10 at velocity 0.1 with `ms: 200` and `settle: 0.1`. Its target is 10.02 and the CPU settles at once because the original speed is at the threshold and the remaining distance is below it. The shader derives speed from the packed target minus the release position, producing about 0.1000023, so it initially shows 10 and continues coasting. The same error occurs on the bounded coast branch when the target is inside the bounds.",
+   "size": "line",
+   "cause": "velocity reconstructed from rounded endpoints despite the row carrying the release velocity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A fully weighted multiplier can turn a small nonzero factor into zero",
+   "where": "src/gpu/wgsl/channels.ts:80 (stock)",
+   "severity": "low",
+   "scenario": "A GPU keys voice at weight 1 writes a scale factor of 1e-8 to a `mul()` channel, as a scale approaches zero. In separate f32 operations the subtraction rounds to -1 and adding 1 gives zero. The CPU takes the factor directly at full weight and preserves the small positive scale.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "line",
+   "cause": "missing full-weight branch for the multiplier",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A staggered subject can still show the previous pass at an exact loop seam",
+   "where": "src/gpu/wgsl/timing.ts:60 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Loop a keys patch whose duration is `1000 / 120` ms and whose first and last stops differ. Give two registered subjects delays of 0 and 8000 ms and sample at 9000 ms. The delayed subject's CPU elapsed is exactly 1000 ms, the start of pass 120. The GPU row is anchored at 9000 ms and computes local elapsed -8000. With the rounded f32 duration, the shader chooses offset -961 and a phase just below 1, displaying the end of pass 119 instead of the start of pass 120.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "pass boundaries for delayed subjects are reconstructed from a rounded period",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A GPU spring can lose its starting value on its release frame",
+   "where": "src/gpu/wgsl/closed.ts:183 (closedWgsl)",
+   "severity": "low",
+   "scenario": "Cue a scalar spring from 1 to 100000000 and read it when it releases, using the same range as the GPU tween case in `test/gpu/motion.gpu.ts`. With an underdamped law and zero elapsed, the CPU gives 1. The GPU rounds the origin-minus-goal subtraction to -100000000 and then adds 100000000, giving 0 even though the packed origin is exactly representable. A release-frame read should preserve the origin while still applying the law's settle check.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "function",
+   "cause": "the stored release position is reconstructed from a rounded displacement at zero elapsed",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 820
+ "lines": 820,
+ "reviewAt": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+ "fixMoves": [
+  {
+   "run": 70,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "changed": false
+  }
+ ]
 }

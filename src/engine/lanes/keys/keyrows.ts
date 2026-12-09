@@ -8,6 +8,7 @@ export interface KeyChannel {
   op: Numeric['op'];
   plain: boolean;
   straight: boolean;
+  linear: boolean;
   rest: number;
   axes: number;
   values: Float64Array;
@@ -86,7 +87,7 @@ export class KeyRows {
       const track = built.tracks[i];
       const ch = chans[i];
       if (track === undefined || ch === undefined || !ch.plain || !ch.straight) return -1;
-      if (ch.scalar && lerps[i] !== lerpNumber) return -1;
+      if (!ch.linear || (ch.scalar && lerps[i] !== lerpNumber)) return -1;
       for (const pt of track.all) if (!flat(pt.value, ch)) return -1;
       len += 2 + track.all.length * (1 + ch.axes);
       stops += track.all.length;

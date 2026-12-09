@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { ink, oklab } from '../../../../src/values/color/color.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -120,4 +121,51 @@ describe('mix.pose', () => {
       }
     }
   });
+});
+
+it.each([false, true])('owns its output arrays with generated copy %s', (generated) => {
+  if (!generated)
+    vi.stubGlobal('Function', function refuse() {
+      throw new EvalError('refused');
+    });
+  try {
+    type Poses = { tint: number[]; spot: [number, number] };
+    const m = mix<Part, Poses>(kit({ tint: ink(), spot: vec(2, sum()) }), { lanes: true });
+    m.cue({ patch: keys(1000, [{ at: 0, delta: { tint: oklab(0x707070), spot: [2, 3] } }]) });
+    const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const s of parts) m.probe(s);
+    }
+    const palette = [0, 0, 0, 0, 0];
+    Object.freeze(palette);
+    const proto = m.pose();
+    const out = Object.create(proto) as Poses;
+    out.tint = palette;
+    m.probe(parts[0] as Part, out);
+    expect(out.tint).not.toBe(palette);
+    expect(out.tint[4]).toBe(1);
+    expect(Object.hasOwn(out, 'spot')).toBe(true);
+    expect(out.spot).toEqual([2, 3]);
+    expect(proto.spot).toEqual([0, 0]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([false, true])('refuses a folded ink pose in ink replacement, lanes %s', (lanes) => {
+  type Poses = { tint: number[] };
+  const m = mix<Part, Poses>(kit({ tint: ink(last()) }), { lanes });
+  const stops = keys<Part, Poses>(100, [
+    { at: 0, delta: { tint: [0, 0, 0, 1] } },
+    { at: 1, delta: { tint: [1, 0, 0, 0, 1] } },
+  ]);
+  m.cue({ patch: stops, freeze: 'after' });
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+  m.sync(0);
+  for (const s of parts) m.probe(s);
+  expect(() => {
+    m.sync(100);
+    m.probe(parts[0] as Part);
+  }).toThrow(/four-number color contributions/);
 });

@@ -1,6 +1,6 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
-import type { Easing } from '../../src/index.js';
+import { type Easing, keys, kit, mix, sum } from '../../src/index.js';
 import {
   agree,
   type C,
@@ -285,3 +285,30 @@ test('a stagger at five hours keeps local motion time', (device) =>
     },
     true,
   ));
+
+test('a fractional-duration stagger starts on the first key at its exact seam', async (device) => {
+  const duration = 1000 / 60;
+  const list = [0, 1];
+  const m = mix<number, { v: number }>(kit({ v: sum() }), { engine: gpu({ device }) });
+  m.sync(0);
+  m.cue({
+    patch: keys(duration, [
+      { at: 0, delta: { v: 10 } },
+      { at: 1, delta: { v: 20 } },
+    ]),
+    subjects: list,
+    stagger: (i) => i * 5 * duration,
+    loop: true,
+  });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  side.channel('v');
+  await side.ready;
+  m.sync(5 * duration);
+  const out = side.channel('v');
+  if (out === null) throw new Error('expected GPU stagger');
+  const values = await readBack(device, out.buffer, out.offset, 8);
+  close(values[1] as number, 10, 'delayed subject exact start');
+  side.close();
+  m.close();
+});

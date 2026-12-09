@@ -14,6 +14,7 @@ interface Pulled<I> {
   data: Float64Array[];
   /** Each subject's position in `list`, made the first time a retarget asks. */
   index: Map<I, number> | null;
+  order: number;
 }
 
 /** Every `pull` made at one mix time. */
@@ -34,18 +35,29 @@ export class Trail<I> {
   private now: Frame<I> = frame();
   private before: Frame<I> = frame();
 
-  private readonly reading: (Set<I> | null)[] = [];
+  private readonly reading: { rows: number; forgotten?: Map<I, number> }[] = [];
 
   begin(): void {
-    this.reading.push(null);
+    this.reading.push({ rows: 0 });
   }
 
   end(): void {
     this.reading.pop();
   }
 
-  record(at: number, list: readonly I[], columns: readonly Column[], n = list.length): void {
-    const forgotten = this.reading[this.reading.length - 1];
+  readThrough(rows: number): void {
+    const call = this.reading.at(-1);
+    if (call !== undefined) call.rows = rows;
+  }
+
+  record(
+    at: number,
+    list: readonly I[],
+    columns: readonly Column[],
+    n = list.length,
+    order = 0,
+  ): void {
+    const forgotten = this.reading.at(-1)?.forgotten;
     if (this.now.at !== at) {
       const spare = this.before;
       this.before = this.now;
@@ -68,13 +80,22 @@ export class Trail<I> {
       for (let j = i + 1; j < f.count; j++) f.pulls[j - 1] = f.pulls[j] as Pulled<I>;
       f.pulls[f.count - 1] = p;
     } else {
-      p = f.pulls[f.count] ?? { list: [], keys: [], axes: [], arrays: [], data: [], index: null };
+      p = f.pulls[f.count] ?? {
+        list: [],
+        keys: [],
+        axes: [],
+        arrays: [],
+        data: [],
+        index: null,
+        order,
+      };
       f.pulls[f.count++] = p;
     }
+    p.order = order;
     p.list.length = n;
     for (let i = 0; i < n; i++) {
       const subject = list[i] as I;
-      p.list[i] = forgotten?.has(subject) ? FORGOTTEN : subject;
+      p.list[i] = i < (forgotten?.get(subject) ?? 0) ? FORGOTTEN : subject;
     }
     p.index = null;
     p.keys.length = columns.length;
@@ -97,21 +118,29 @@ export class Trail<I> {
   }
 
   /** The subject's last two frames here, latest first, each with the channels pulled for it. */
-  frames(subject: I): { at: number; pose: Record<string, unknown> }[] {
-    const out: { at: number; pose: Record<string, unknown> }[] = [];
+  frames(
+    subject: I,
+    ordered = false,
+  ): {
+    at: number;
+    pose: Record<string, unknown>;
+    orders?: ReadonlyMap<string, number>;
+  }[] {
+    const out: ReturnType<Trail<I>['frames']> = [];
     for (const f of [this.now, this.before]) {
       if (Number.isNaN(f.at)) continue;
-      const pose = poseIn(f, subject);
-      if (pose !== undefined) out.push({ at: f.at, pose });
+      const orders = ordered ? new Map<string, number>() : undefined;
+      const pose = poseIn(f, subject, orders);
+      if (pose !== undefined)
+        out.push({ at: f.at, pose, ...(orders === undefined ? {} : { orders }) });
     }
     return out;
   }
 
   forget(subject: I): void {
-    for (let i = 0; i < this.reading.length; i++) {
-      const forgotten = this.reading[i] ?? new Set<I>();
-      forgotten.add(subject);
-      this.reading[i] = forgotten;
+    for (const call of this.reading) {
+      call.forgotten ??= new Map();
+      call.forgotten.set(subject, call.rows);
     }
     for (const f of [this.now, this.before]) {
       for (let k = 0; k < f.count; k++) {
@@ -146,7 +175,11 @@ function samePull<I>(
 }
 
 /** What a frame's pulls wrote for `subject`, the latest pull first; undefined where none read it. */
-function poseIn<I>(f: Frame<I>, subject: I): Record<string, unknown> | undefined {
+function poseIn<I>(
+  f: Frame<I>,
+  subject: I,
+  orders?: Map<string, number>,
+): Record<string, unknown> | undefined {
   let pose: Record<string, unknown> | undefined;
   let seen: Set<string> | undefined;
   for (let k = f.count - 1; k >= 0; k--) {
@@ -166,10 +199,11 @@ function poseIn<I>(f: Frame<I>, subject: I): Record<string, unknown> | undefined
       const key = p.keys[c] as string;
       if (seen.has(key)) continue;
       seen.add(key);
+      orders?.set(key, p.order);
       const axes = p.axes[c] as number;
       const data = p.data[c] as Float64Array;
       const v = valueAt(data, i * axes, axes, p.arrays[c]);
-      if (v !== undefined) pose[key] = v;
+      if (v !== undefined || orders !== undefined) pose[key] = v;
     }
   }
   return pose;

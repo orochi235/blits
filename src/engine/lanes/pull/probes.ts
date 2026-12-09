@@ -10,6 +10,8 @@ export interface Sample {
   at: number;
   pose: Record<string, unknown>;
   whole: boolean;
+  order?: number;
+  orders?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -47,7 +49,7 @@ export class Probes {
       at[i + 1] = (at[i] as number) + axesOf(channels[i] as Channel<unknown>);
     this.layout = at;
     this.width = at[channels.length] as number;
-    this.stride = 3 + 2 * this.width;
+    this.stride = 5 + 2 * this.width;
     this.noter = noterFor(names, at);
   }
 
@@ -56,6 +58,7 @@ export class Probes {
     head: Subject<unknown>,
     pose: Record<string, unknown>,
     clock: { readonly now: number },
+    order = 0,
   ): void {
     // Read here, not passed: a double handed to a call V8 does not inline is boxed, 16 B a probe.
     const now = clock.now;
@@ -67,7 +70,8 @@ export class Probes {
       rows[base + 2] = 1 - (rows[base + 2] as number);
     }
     const half = rows[base + 2] as number;
-    const into = base + 3 + half * this.width;
+    rows[base + 3 + half] = order;
+    const into = base + 5 + half * this.width;
     const others = (head.probeRow * 2 + half) * this.names.length;
     if (this.noter(rows, this.other, into, others, pose, this.odd)) this.odd = true;
   }
@@ -136,15 +140,25 @@ export class Probes {
     const half = this.rows[base + 2] as number;
     const at = this.rows[base] as number;
     const prevAt = this.rows[base + 1] as number;
-    out.push({ at, pose: this.poseOf(head.probeRow, half), whole: true });
+    out.push({
+      at,
+      pose: this.poseOf(head.probeRow, half),
+      whole: true,
+      order: this.rows[base + 3 + half] ?? 0,
+    });
     if (!Number.isNaN(prevAt))
-      out.push({ at: prevAt, pose: this.poseOf(head.probeRow, 1 - half), whole: true });
+      out.push({
+        at: prevAt,
+        pose: this.poseOf(head.probeRow, 1 - half),
+        whole: true,
+        order: this.rows[base + 4 - half] ?? 0,
+      });
   }
 
   /** One half of a row as a pose: a channel with no number and no other value is left out. */
   private poseOf(row: number, half: number): Record<string, unknown> {
     const pose = Object.create(null) as Record<string, unknown>;
-    const from0 = row * this.stride + 3 + half * this.width;
+    const from0 = row * this.stride + 5 + half * this.width;
     const others = (row * 2 + half) * this.names.length;
     for (let i = 0; i < this.names.length; i++) {
       const key = this.names[i] as string;

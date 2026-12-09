@@ -268,7 +268,9 @@ export class Timings {
   length = 0;
 
   /** Lets go of every block; called from `GpuSide.subjects`. */
-  clear(): void {
+  clear(destroy = true): void {
+    if (destroy) for (const s of this.sent.values()) s.buffer.destroy();
+    this.sent.clear();
     this.by.clear();
     this.placed = [];
     this.moved = true;
@@ -277,9 +279,7 @@ export class Timings {
 
   /** Lets go of every block and codes buffer, and stops hearing the mix's clock changes. */
   close(destroy: boolean): void {
-    this.clear();
-    if (destroy) for (const s of this.sent.values()) s.buffer.destroy();
-    this.sent.clear();
+    this.clear(destroy);
     const m = this.hooked;
     if (m !== null && m.reorigined === this.hook) m.reorigined = null;
     this.hooked = null;

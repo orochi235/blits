@@ -1,4 +1,5 @@
 import { exclusiveArray } from '../../fold/blank.js';
+import { reusesHeld } from '../../fold/channels.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { written } from './written.js';
@@ -60,7 +61,9 @@ export function copier(
       .join('');
     const write = ch.scalar
       ? `${key} = v;`
-      : `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h) && !rests.has(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`;
+      : reusesHeld(ch.channel)
+        ? `{ const h = ${key}, a = f(c${c}, s, Object.hasOwn(o, ${name}) && Array.isArray(h) && !Object.isFrozen(h) && !rests.has(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`
+        : `${key} = f(c${c}, s, undefined);`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
@@ -91,7 +94,9 @@ function loop(
       const arr = filled(
         ch,
         slot,
-        exclusiveArray(pose, arrayNames, arrayRests, ch.name, held) ? held : undefined,
+        reusesHeld(ch.channel) && exclusiveArray(pose, arrayNames, arrayRests, ch.name, held)
+          ? held
+          : undefined,
       );
       if (arr !== held) pose[ch.name] = arr;
     }
