@@ -51,7 +51,13 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
-    if (!mix.projecting && (motion.owner === null || motion.owner === mix.owner)) {
+    // A single voice's retained run can still answer an explicit-time read. A shared motion
+    // with retired voices has runs that would lose their route from Mix.drop when we clear these.
+    if (
+      !mix.projecting &&
+      (mix.strayAll.has(motion) || mix.straySubjects.has(motion)) &&
+      (motion.owner === null || motion.owner === mix.owner)
+    ) {
       const kept = releasing(mix);
       for (let s = 0; s < motion.numbers.size; s++) {
         const subject = motion.numbers.subject(s);
