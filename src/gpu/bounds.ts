@@ -1,3 +1,4 @@
+import { production } from '../warn.js';
 import type { Runner } from './runner.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -15,8 +16,13 @@ export function overBinding(
   limit: number,
 ): string | null {
   let axes = 0;
-  for (const c of channels.values()) axes += c.axes;
-  if (axes * n * 4 > limit)
+  let flags = 0;
+  const diagnostics = !production();
+  for (const c of channels.values()) {
+    axes += c.axes;
+    if (diagnostics && c.ordered !== undefined) flags++;
+  }
+  if ((axes * n + flags) * 4 > limit)
     return `its channels would take the output buffer past the largest the device binds${ALL}`;
   const fields = new Set(runners.flatMap((r) => r.fields)).size;
   if (Math.max(1, fields) * n * 4 > limit)

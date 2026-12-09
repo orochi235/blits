@@ -15,6 +15,7 @@ import {
   norm,
   screen,
   sum,
+  vec,
 } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
 
@@ -152,3 +153,20 @@ for (const [name, rule, values, want] of [
     m.close();
   });
 }
+
+test('a full multiplier preserves a small nonzero value beside an empty vector', async (device) => {
+  type Pose = { scale: number; empty: [] };
+  const m = mix<C, Pose>(kit({ scale: mul(), empty: vec(0, sum()) }), { engine: gpu({ device }) });
+  m.sync(0);
+  m.cue({ patch: keys(100, [{ at: 0, delta: { scale: 1e-8 } }]) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  side.channel('scale');
+  await side.ready;
+  const out = side.channel('scale');
+  if (out === null) throw new Error('an empty channel prevented GPU folding');
+  const v = await readBack(device, out.buffer, out.offset, 4);
+  if (v[0] !== Math.fround(1e-8)) throw new Error(`full multiplier gave ${v[0]}`);
+  side.close();
+  m.close();
+});

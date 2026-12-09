@@ -30,6 +30,7 @@ import {
   mix,
   mixer,
   multiply,
+  oklab,
   overlay,
   pinLight,
   saturation,
@@ -411,3 +412,52 @@ for (const [name, make] of [
       [0, 250, 500],
       4,
     ));
+
+test('ordered ink roles clip each intermediate layer before blending the next', (d) =>
+  agreeArrays(
+    d,
+    () => ink(overlay()),
+    keyed(
+      [0xff0000, 0x0000ff, 0x00ff00].map((value) => ({
+        role: 'paint',
+        stops: [{ at: 0, delta: { c: oklab(value) } }],
+      })),
+    ),
+    [100],
+    18,
+  ));
+
+test('an ordered GPU stack warns once when its layer count overflows', async (device) => {
+  const m = mix<C, P>(kit({ c: color(overlay({ layers: 2 })) }), { engine: gpu({ device }) });
+  const side = gpuOf(m);
+  const patch = disc.with({ ...RED, r: 0.4 });
+  m.sync(0);
+  side.subjects(cells, (s) => ({ x: s.x }));
+  m.cue({ patch, subjects: cells, loop: true });
+  m.cue({ patch, subjects: cells, loop: true });
+  side.channel('c');
+  await side.ready;
+  const draw = async (t: number) => {
+    m.sync(t);
+    const channel = side.channel('c');
+    if (channel === null) throw new Error('expected GPU color channel');
+    await readBack(device, channel.buffer, channel.offset, N * channel.stride);
+  };
+  await draw(200);
+  let count = 0;
+  const warn = console.warn;
+  try {
+    console.warn = (message: string) => {
+      if (message.includes('a stack of 2 layers left one off')) count++;
+      else warn(message);
+    };
+    m.cue({ patch, subjects: cells, loop: true });
+    await draw(201);
+    await draw(202);
+    if (count !== 1) throw new Error(`expected one GPU overflow diagnostic; got ${count}`);
+  } finally {
+    console.warn = warn;
+    side.close();
+    m.close();
+  }
+});

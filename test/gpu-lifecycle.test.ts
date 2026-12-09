@@ -4,7 +4,7 @@ import { Buffers } from '../src/gpu/buffers.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Usage } from '../src/gpu/webgpu.js';
-import { kit, mix, patch, sum } from '../src/index.js';
+import { keys, kit, mix, patch, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 const K = kit<{ x: number }>({ x: sum() });
@@ -233,5 +233,30 @@ it('uses a CPU meeting made while a first GPU fold waits for compilation', async
     { x: number }
   >;
   expect(raw.cued[0]?.asked?.reaches(subject)).toBe(true);
+  m.close();
+});
+
+it('stages large named timing codes only for eligible voices and releases them with the list', () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const stagger = (i: number) => i % 4;
+  const m = mix<number, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  const stock = keys<number, { x: number }>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: stock, subjects: list, stagger });
+  expect(fake.made('codes')).toBe(0);
+  side.subjects(list, () => ({}));
+  m.cue({
+    patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: list,
+    stagger,
+  });
+  expect(fake.made('codes')).toBe(0);
+  m.cue({ patch: stock, subjects: list, stagger });
+  expect(fake.made('codes')).toBe(1);
+  side.subjects([], () => ({}));
+  expect(fake.destroyed).toContain('codes');
+  side.close();
   m.close();
 });

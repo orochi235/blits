@@ -57,15 +57,20 @@ function empty(tag: number, layers: number): number[] {
   return out;
 }
 
+/** The diagnostic shared by CPU folding and GPU overflow readback. */
+export function stackOverflow(rule: object, layers: number): void {
+  warnOnce(
+    rule,
+    `a stack of ${layers} layers left one off; give the rule more, as overlay({ layers })`,
+  );
+}
+
 /** Lays one layer on top of `into`, or leaves it off where `into` is full. */
 function push(into: number[], r: number, g: number, b: number, a: number, full: object): void {
   const n = into[1] as number;
   const at = 2 + 4 * n;
   if (at >= into.length) {
-    warnOnce(
-      full,
-      `a stack of ${(into.length - 2) / 4} layers left one off; give the rule more, as overlay({ layers })`,
-    );
+    stackOverflow(full, (into.length - 2) / 4);
     return;
   }
   into[1] = n + 1;
@@ -136,7 +141,7 @@ export function stacking(
 ): Channel<number[]> {
   const tag = STACKED[mode].tag;
   const layers = capacities.get(rule) ?? LAYERS;
-  const full = {};
+  const full: BlendRule = { kind: 'stack', tag, layers, round };
   const lay = (into: number[], v: number[], w: number) => layOn(into, v, w, full);
   const channel: Channel<number[]> = {
     kind: layers === LAYERS ? kind : `${kind.slice(0, -1)}, ${layers})`,
@@ -151,7 +156,7 @@ export function stacking(
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });
   foldsInto(channel);
-  blends.set(channel, { kind: 'stack', tag, layers, round });
+  blends.set(channel, full);
   return channel;
 }
 

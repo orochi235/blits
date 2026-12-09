@@ -29,9 +29,10 @@ function sameLerp(
   source: ChannelCode['source'],
   code: ChannelCode,
 ): boolean {
+  if (!code.stockLerp) return false;
   if (source === undefined || source === code.source) return true;
   const channel = patch.kit?.[track];
-  if (channel === undefined || !code.stockLerp) return false;
+  if (channel === undefined) return false;
   const authored = codeFor(channel);
   return (
     authored !== undefined &&

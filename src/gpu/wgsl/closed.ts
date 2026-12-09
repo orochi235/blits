@@ -8,6 +8,7 @@ import {
   STOP,
   UNDER,
 } from '../../values/motion/laws/closed.js';
+import { SECOND_TIME } from '../anchors.js';
 import { EASING_WGSL } from './easing.js';
 
 /**
@@ -41,24 +42,23 @@ const OVER_WGSL = /* wgsl */ `
 fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let r1 = values[k + 2u];
   let r2 = values[k + 3u];
-  if (r1 == r2) {
-    let e = exp(r1 * t);
-    let b = v0 - r1 * y0;
-    let y = e * (y0 + b * t);
-    return vec2f(y, e * b + r1 * y);
+  let z = (r1 - r2) * t;
+  var phi = 1.0;
+  if (z < 0.001) {
+    phi = 1.0 - z * (0.5 - z / 6.0);
+  } else {
+    phi = (1.0 - exp(-z)) / z;
   }
-  let b = (r1 * y0 - v0) / (r1 - r2);
-  let a = y0 - b;
-  let e1 = exp(r1 * t);
-  let e2 = exp(r2 * t);
-  return vec2f(a * e1 + b * e2, a * r1 * e1 + b * r2 * e2);
+  let c = v0 - r1 * y0;
+  let y = exp(r1 * t) * (y0 + c * t * phi);
+  return vec2f(y, r1 * y + c * exp(r2 * t));
 }`;
 
 const COAST_WGSL = /* wgsl */ `
 fn blits_closed_coast(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let tau = values[k + 2u];
   let e = exp(-t / tau);
-  return vec2f(y0 * e, (-y0 / tau) * e);
+  return vec2f(-v0 * tau * e, v0 * e);
 }`;
 
 const DRIFT_WGSL = /* wgsl */ `
@@ -87,7 +87,7 @@ fn blits_closed_bound(k: u32, branch: u32, x0: f32, goal: f32, v0: f32, t: f32) 
   let y0 = x0 - goal;
   if (branch == ${Branch.COAST}u) {
     let e = exp(-t / tau);
-    return vec2f(y0 * e, (-y0 / tau) * e);
+    return vec2f(-v0 * tau * e, v0 * e);
   }
   let w0 = values[k + 3u];
   if (branch == ${Branch.BACK}u) {
@@ -130,7 +130,7 @@ export const FORMS: ReadonlySet<number> = new Set([
 /**
  * WGSL setting `x`, an `array<f32, n>`, to a stretch of law `form` at voice time `t`, as `closed()`
  * does: the stretch is `persub[r ..]` (release time, flags, ms, then `x0`, `v0` and `to` per axis),
- * the law's numbers sit from `values[k]`, a tween's curve at `values[k + 5u]`.
+ * the law's numbers sit from `values[k]`, a tween's curve after the second-anchor time at `values[k + 6u]`.
  */
 export function closedWgsl(form: number, n: number): { helpers: string[]; body: string } {
   const x0 = (a: string) => `persub[r + 3u + ${a}]`;
@@ -142,7 +142,7 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
       body: [
         'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
         'var share = 0.0;',
-        'if (u < 1.0) { share = 1.0 - blits_ease(k + 5u, u); }',
+        `if (u < 1.0) { share = 1.0 - blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
         `for (var a = 0u; a < ${n}u; a++) {`,
         `  let goal = ${to('a')}; let origin = ${x0('a')};`,
         '  if (share == 0.0) { x[a] = goal; }',
@@ -179,8 +179,10 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
       'var fast = 0.0;',
       `for (var a = 0u; a < ${n}u; a++) {`,
       `let goal = ${to('a')};`,
-      `let yd = ${solve.call};`,
-      'x[a] = goal + yd.x;',
+      `let origin = ${x0('a')};`,
+      `var yd = vec2f(origin - goal, ${v0('a')});`,
+      'x[a] = origin;',
+      `if (dt > 0.0) { yd = ${solve.call}; x[a] = goal + yd.x; }`,
       'far += yd.x * yd.x;',
       'fast += yd.y * yd.y;',
       'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',

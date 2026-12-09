@@ -10,6 +10,9 @@ const FAR = 2 ** 15;
 /** The bit in a row's flags word saying it counts from the second anchor. */
 export const SECOND = 2 ** 20;
 
+/** Offset of the second anchor’s time after the motion law constants. */
+export const SECOND_TIME = 5;
+
 /** Rows moved a frame while two anchors are in use, at least: all of them within 64 frames. */
 let least = 4096;
 

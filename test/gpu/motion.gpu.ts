@@ -501,3 +501,57 @@ test('a dozing spring previews a set on the GPU before the wake sync', async (de
   close(values[0] as number, 9, 'set value');
   m.close();
 });
+
+test('motion: an underdamped spring preserves its small origin on release', (d) =>
+  agree(
+    d,
+    'x',
+    () => spring<C, P>('x', { from: 1, to: 1e8, stiffness: 100, damping: 2 }),
+    [0, 500],
+  ));
+
+test('motion: distinct near-critical overdamped roots stay stable from release', (d) =>
+  agree(
+    d,
+    'x',
+    () =>
+      spring<C, P>('x', {
+        from: 0,
+        to: 100,
+        stiffness: 100,
+        mass: 1,
+        damping: 20.00000000000003,
+      }),
+    [0, 1, 10, 90],
+  ));
+
+for (const [bounded, from, velocity, ms, at] of [
+  [false, 100_000, 0.12, 100, 25],
+  [true, 10, 0.1, 200, 0],
+] as const) {
+  test(`motion: a ${bounded ? 'bounded' : 'large coordinate'} coast settles with release speed`, async (device) => {
+    const g = make(
+      glide<C, P>('x', {
+        from,
+        velocity,
+        ms,
+        settle: 0.1,
+        ...(bounded ? { bounds: [0, 20] as const, stiffness: 4 } : {}),
+      }),
+      gpu({ device }),
+      CELLS,
+    );
+    const side = gpuOf(g);
+    side.subjects(CELLS, () => ({}));
+    side.channel('x');
+    await side.ready;
+    g.sync(at);
+    const ch = side.channel('x');
+    if (ch === null) throw new Error('expected GPU glide');
+    const got = await readBack(device, ch.buffer, ch.offset, 4);
+    const goal = Math.fround(from + (velocity * ms) / 1000);
+    if (got[0] !== goal) throw new Error(`coast gave ${got[0]}, expected packed goal ${goal}`);
+    side.close();
+    g.close();
+  });
+}

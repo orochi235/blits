@@ -60,7 +60,7 @@ function distinct(delays: Float64Array): Levels {
     }
     codes[i] = level;
   }
-  return { values: values.subarray(0, size), codes };
+  return { values: values.slice(0, size), codes };
 }
 
 function each(delays: Float64Array): Levels {

@@ -1,3 +1,4 @@
+import { production } from '../warn.js';
 import { Col, ROW } from './columns.js';
 import type { Runner } from './runner.js';
 import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
@@ -33,11 +34,17 @@ export interface Output {
   readonly offset: number;
 }
 
+export interface Overflow {
+  readonly offset: number;
+  readonly rules: readonly NonNullable<ChannelCode['ordered']>[];
+}
+
 export interface Kernel {
   readonly code: string;
   readonly outputs: readonly Output[];
   /** f32s the output buffer holds. */
   readonly size: number;
+  readonly overflow?: Overflow;
   /** The subject fields, in the order each subject's take them in the subjects buffer. */
   readonly fields: readonly string[];
 }
@@ -70,6 +77,14 @@ export function kernel(
     outputs.push({ name, axes: c.axes, offset: size });
     size += c.axes * subjects;
   }
+  const overflow = production()
+    ? []
+    : outputs.flatMap(({ name }, channel) => {
+        const rule = channels.get(name)?.ordered;
+        return rule === undefined ? [] : [{ rule, channel }];
+      });
+  const flags = new Map(overflow.map(({ channel }, i) => [channel, size + i]));
+  const atomic = overflow.length > 0;
   const lines: string[] = [];
   const add = (...l: string[]) => lines.push(...l);
   add(
@@ -79,7 +94,9 @@ export function kernel(
   add('@group(0) @binding(1) var<storage, read> table: array<f32>;');
   add('@group(0) @binding(2) var<storage, read> values: array<f32>;');
   add('@group(0) @binding(3) var<uniform> frame: vec4u;');
-  add('@group(0) @binding(4) var<storage, read_write> outv: array<f32>;');
+  add(
+    `@group(0) @binding(4) var<storage, read_write> outv: array<${atomic ? 'atomic<u32>' : 'f32'}>;`,
+  );
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
   const scopes = new Map<string, ReturnType<typeof shaderScope>>();
@@ -109,9 +126,13 @@ export function kernel(
   for (const h of new Set(helpers.filter((h) => h !== ''))) add(h);
   outputs.forEach((o, c) => {
     const code = channels.get(o.name) as ChannelCode;
+    const flag = flags.get(c);
     add(
       `fn fold_${c}(into: array<f32, ${o.axes}>, v: array<f32, ${inputOf(code)}>, w: f32) -> array<f32, ${o.axes}> {`,
       '  var acc = into;',
+      flag === undefined || code.ordered === undefined
+        ? ''
+        : `  if (w > 0.0 && v[3] > 0.0 && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}u], 1u); }`,
       `  ${code.fold}`,
       '  return acc;',
       '}',
@@ -211,10 +232,16 @@ export function kernel(
     const b = (channels.get(o.name) as ChannelCode).bounds;
     const v =
       b === undefined ? `acc_${c}[a]` : `clamp(acc_${c}[a], ${literal(b[0])}, ${literal(b[1])})`;
-    add(
-      `  for (var a = 0u; a < ${o.axes}u; a++) { outv[${o.offset}u + i * ${o.axes}u + a] = ${v}; }`,
-    );
+    const at = `${o.offset}u + i * ${o.axes}u + a`;
+    const store = atomic ? `atomicStore(&outv[${at}], bitcast<u32>(${v}));` : `outv[${at}] = ${v};`;
+    add(`  for (var a = 0u; a < ${o.axes}u; a++) { ${store} }`);
   });
   add('}');
-  return { code: lines.join('\n'), outputs, size, fields };
+  return {
+    code: lines.join('\n'),
+    outputs,
+    size: size + overflow.length,
+    fields,
+    ...(atomic ? { overflow: { offset: size, rules: overflow.map(({ rule }) => rule) } } : {}),
+  };
 }
