@@ -142,6 +142,8 @@ export class Crowd<I, O> implements Positions<I, O> {
   readonly scratch: Scratch = [];
   /** The last fill that ran the crowd's rows, and its `now`, which a `Sampled.BARE` row was sampled at. */
   bareFill = -1;
+  activeBareFill = -1;
+  activeBareNow = Number.NaN;
   bareNow = Number.NaN;
 
   /** Where in a row of `hot` its motion's space keeps the stretch's start placed. */
@@ -287,6 +289,7 @@ function runCrowd<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, id: number): void {
   let p = c.cursor;
   for (;;) {
     p = bareRows(lanes, c, p, id);
+    c.cursor = p;
     if (p >= list.length || (hot[p * c.stride + Hot.ID] as number) >= id) break;
     p = rows(lanes, c, p, id);
   }
@@ -328,6 +331,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     const q = slot * Per.SLOT;
     keepProbed(data, o, per, q, fills);
     if (lanes.lately >= 0 && lanes.unread(slot)) continue;
+    const record = c.records[p] as Subject<unknown>;
     const delay = data[o + Row.DELAY] as number;
     const fast = (f & Flag.FAST) !== 0;
     const voice = c.voices[p] as Voice<I, O>;
@@ -358,10 +362,13 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       arg[Arg.ELAPSED] = elapsed;
       arg[Arg.PASS] = passAt(elapsed, voice.duration, voice.passes);
       arg[Arg.FADE] = fade;
-      if (!lanes.signalled(voice, slot, c.records[p] as Subject<unknown>)) {
+      const weighed = lanes.signalled(voice, slot, record);
+      if (list[p] !== slot || c.records[p] !== record || c.voices[p] !== voice) continue;
+      if (!weighed) {
         data[o + Row.WEIGHT] = 0;
         continue;
       }
+      f = hot[h + Hot.FLAGS] as number;
       w = arg[Arg.WEIGHT] as number;
     } else
       w = weighed(
@@ -395,7 +402,10 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       }
       data[o + Row.MET] = 1;
     }
-    if (!(w > 0)) continue;
+    if (!(w > 0)) {
+      move(lanes, c, c.motions[p] as Motions<I>, p, slot, record);
+      continue;
+    }
     const ms = data[o + Row.MSLOT] as number;
     if (
       ms < 0 ||

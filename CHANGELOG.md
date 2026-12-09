@@ -13,6 +13,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested lane reads preserve the outer contribution’s weight and probe stamps. Lane rests account for quaternion sign, and bounded reads keep their reach through subject-table growth.
+- Motion crowds preserve samples across refills, skip invalidated rows, and hear shared motion changes in every mix without retaining the mixes.
+- Motion lanes hold an arc’s first value through its stagger and wait for a positive-weight read before initializing a subject.
+
 - GPU folds preserve small full-weight multipliers, exact stagger starts, and spring release positions. Coast settling uses the release velocity, and near-critical overdamped springs remain stable.
 - Ordered GPU colors convert role intermediates through their stored layers and report layer overflow in development.
 - GPU timing data releases its buffers when the subject list changes and skips uploads for CPU-only voices. Tween curve lengths share generated runners, and custom keyframe interpolation stays on the CPU.

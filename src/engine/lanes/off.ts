@@ -29,7 +29,7 @@ export function markOff<I, O>(lanes: Lanes<I, O>): void {
  */
 export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
   if (v.named === null) {
-    if (v.bound?.reads == null) {
+    if (v.bound?.reads == null || v.out?.rest === true) {
       lanes.offWide = true;
       lanes.offAll = true;
     } else if (!lanes.offBounds.includes(v)) {
@@ -50,11 +50,18 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
  * outside sets back to 0. A read outside does nothing else, so every other subject reads from the
  * lanes alone. Each mark is bit 2 of `Lanes.off`, cleared at the next frame's marking.
  */
-export function markBounds<I, O>(lanes: Lanes<I, O>): void {
+export function markBounds<I, O>(lanes: Lanes<I, O>): boolean {
+  if (lanes.markingBounds) return false;
   const at = lanes.host.clock.frame;
   lanes.boundsAt = Number.NaN;
-  rebuildBounds(lanes);
-  lanes.boundsAt = at;
+  lanes.markingBounds = true;
+  try {
+    rebuildBounds(lanes);
+    lanes.boundsAt = at;
+    return true;
+  } finally {
+    lanes.markingBounds = false;
+  }
 }
 
 function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
@@ -67,16 +74,17 @@ function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
   marked.length = 0;
   lanes.offAll = lanes.offWide;
   if (lanes.offAll) return;
-  const cap = lanes.cap;
   for (const v of lanes.offBounds) {
     const b = v.bound as Bound<I, O>;
     const reads = b.reads;
-    if (reads === null) {
+    if (reads === null || v.out?.rest === true) {
       lanes.offAll = true;
       return;
     }
     const places = b.mix.places as Places<I>;
     const count = findIn(b);
+    const off = lanes.off;
+    const cap = lanes.cap;
     const found = b.found;
     for (let k = 0; k < count; k++) {
       const slot = places.slots[found[k] as number] ?? -1;

@@ -1,3 +1,4 @@
+import type { Motions } from '../../values/motion/motions.js';
 import { lit } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
@@ -76,20 +77,15 @@ export function paid<I, O>(this: Lanes<I, O>, id: number, slot: number, w: numbe
  * A laned voice's patch is about to change subject `s`'s stretch: a crowd copies it again at the
  * next fill, and a lane keeps the sample the old one gave.
  */
-export function stretchChanged<I, O>(this: Lanes<I, O>, id: number, s: number): void {
-  const seat = this.seats.get(id);
-  if (seat !== undefined) {
-    const run = seat.crowd.motionAt(seat.row);
-    if (run !== undefined)
-      for (const { crowd, row } of this.motionSeats.get(run) ?? []) {
-        crowd.fix(row);
-        crowd.restale(row, crowd.hot[row * crowd.stride + Hot.FLAGS] as number);
-      }
-    return;
+export function stretchChanged<I, O>(this: Lanes<I, O>, run: Motions<I>, s: number): void {
+  for (const { crowd, row } of this.motionSeats.get(run) ?? []) {
+    crowd.fix(row);
+    crowd.restale(row, crowd.hot[row * crowd.stride + Hot.FLAGS] as number);
   }
-  const lane = this.byId.get(id);
-  const q = lane === undefined ? -1 : lane.positionOfMotion(s);
-  if (q >= 0) (lane as Lane<I, O>).fix(q);
+  for (const lane of this.motionLanes.get(run) ?? []) {
+    const q = lane.positionOfMotion(s);
+    if (q >= 0) lane.fix(q);
+  }
 }
 
 /**

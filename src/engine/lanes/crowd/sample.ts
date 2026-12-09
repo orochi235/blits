@@ -46,11 +46,14 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
   // A tween in a space is no straight line between its ends: `sampleBare` reads it in its space.
   const ease = run.space !== null ? undefined : run.ease;
   // A tween whose stretches tell the lane before they change keeps no sample: see `unbareLane`.
-  if (run.watcher === null) {
-    run.watcher = lanes;
-    run.watchId = voice.id;
+  let watching = lanes.motionLanes.get(run);
+  if (watching === undefined) {
+    watching = new Set();
+    lanes.motionLanes.set(run, watching);
+    run.watchLanes(lanes);
   }
-  const own = ease !== undefined && !signal && run.watcher === lanes && run.watchId === voice.id;
+  watching.add(lane);
+  const own = ease !== undefined && !signal;
   const folds = n === ch.axes && ch.plain;
   // The weight a voice with a fade and no subject ramps gives every subject at one fade: worked
   // out again for a zero, whose sign a hit by `===` would not keep.
@@ -69,7 +72,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       continue;
     }
     const delay = data[o + Row.DELAY] as number;
-    const elapsed = elapsedNow - delay;
+    const raw = elapsedNow - delay;
+    const elapsed = raw < 0 && voice.freezesBefore ? 0 : raw;
     if (!(elapsed >= 0)) {
       unbareLane(lane, p);
       data[o + Row.WEIGHT] = 0;
@@ -118,6 +122,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       data[o + Row.MET] = 1;
     }
     if (!(w > 0)) {
+      settle(lanes, lane, p, slot, records[p] as Subject<unknown>);
       unbareLane(lane, p);
       continue;
     }
@@ -260,7 +265,6 @@ export function move<I, O>(
       // A probe at weight 0 met the subject without starting the motion: only a read starts it.
       if (
         run.known(subject) === undefined &&
-        !lanes.probedThisFrame(slot) &&
         !(lanes.pulling !== 0 && lanes.readBy[slot] === lanes.pulling)
       ) {
         lanes.late.push(slot);
