@@ -218,8 +218,14 @@ function recordChange<I, O, S>(
     if (to !== m) return changeAhead(to, id, motion, subject, change);
     const v = cuedById(m, id) ?? m.gone.find((g) => g.id === id);
     const again: Change = change.at === undefined ? { ...change, taped: change } : { ...change };
+    again.wokeSeq = wakeFrame(change, m.seq);
     ((v?.motion as typeof motion | undefined) ?? motion).change(subject, again);
   });
+}
+
+/** Translates a recorded wake frame to the replay's numbering. */
+function wakeFrame(change: Change, seq: number): number | undefined {
+  return change.wokeSeq === undefined ? undefined : seq + (change.wokeSeq - (change.seq ?? seq));
 }
 
 /**
@@ -266,7 +272,15 @@ function changeAhead<I, O>(
   if (at === undefined || Number.isNaN(at))
     unplayable('a change to a motion made before its voice met the subject');
   const stamped = at;
-  const c: Change = { at, to: change.to, x: change.x, v: change.v };
+  const c: Change = {
+    at,
+    to: change.to,
+    x: change.x,
+    v: change.v,
+    seq: to.seq,
+    ord: change.ord,
+    wokeSeq: wakeFrame(change, to.seq),
+  };
   const transport = to.transport;
   const fresh = transport.aheadRuns?.get(motion);
   const previous = fresh?.get(subject);

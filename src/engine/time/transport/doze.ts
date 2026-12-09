@@ -64,14 +64,19 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
     voice.dozedAt = Number.NaN;
     if (voice.anchorNow === was) {
       const at = voice.owner === null ? now : ownerReading(voice.owner, now);
-      const log = voice.log;
-      if (log !== null && !mix.projecting)
-        for (let i = log.length - 1; i >= 0; i--) {
-          const e = log[i];
-          if (e === undefined || e.anchorNow !== was) break;
-          if (e.seq >= voice.dozedSeq) e.anchorNow = at;
-        }
       voice.anchorNow = at;
+      const log = voice.log;
+      const seq = mix.transport.seq;
+      if (log !== null && !mix.projecting) {
+        if (seq > voice.dozedSeq) voice.note(now, seq, true);
+        // Tape replay may know the wake time while still playing the original frame.
+        else
+          for (let i = log.length - 1; i >= 0; i--) {
+            const e = log[i];
+            if (e === undefined || e.anchorNow !== was) break;
+            if (e.seq >= voice.dozedSeq) e.anchorNow = at;
+          }
+      }
       reorigin(mix, voice, mix.now);
     }
   }
@@ -92,6 +97,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   mix.dozed = null;
   for (const d of list) {
     d.change.wokeSeq = mix.transport.seq;
+    if (d.change.taped !== undefined) d.change.taped.wokeSeq = d.change.wokeSeq;
     const v = cuedById(mix, d.id);
     const from = d.change.at ?? d.change.firstAt;
     if (v === undefined || from === undefined) {

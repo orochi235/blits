@@ -11,10 +11,18 @@ import { checkSeek, seekTo } from './seek.js';
  * the end of the frame numbered `to.frame`.
  */
 export function seek(transport: Transport, to: number | { readonly frame: number }): void {
+  seekNotice(transport, to)();
+}
+
+/** Validates and applies a seek, returning its listener notification. */
+export function seekNotice(
+  transport: Transport,
+  to: number | { readonly frame: number },
+): () => void {
   if (calling.has(transport)) throw new Error('blits: cannot seek a transport inside Mix.call');
   validateSeek(transport, to);
   flushEach(transport);
-  seekUntold(transport, to)();
+  return seekUntold(transport, to);
 }
 
 /** Refuses a seek that cannot begin, before delivering a pending watched frame. */

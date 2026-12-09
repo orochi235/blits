@@ -190,3 +190,14 @@ it('preserves the held step when a jump reaches a host precision boundary', () =
   expect(s.held).toBe(2 ** -10);
   expect(jumpFrom(s)).toBe(before);
 });
+
+it('replays a jump at its exact sub-millisecond host timestamp', () => {
+  const t = transport({ history: { ms: 1000, tape }, seek: 'jump' }) as Transport;
+  t.sync(0);
+  const frame = t.seq;
+  t.sync(0.0001);
+  t.seek(10);
+  t.seek({ frame });
+  t.sync(0.0002);
+  expect(t.now).toBe(10);
+});

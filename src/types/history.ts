@@ -199,4 +199,6 @@ export interface TapeOptions {
   branching: boolean;
   /** Always `0`, which turns coalescing off. */
   coalesceWindowMs: number;
+  /** Reports an entry the tape permanently discarded, where the tape supports eviction notices. */
+  onEvict?: (entry: { id: number; forwardOps: readonly unknown[] }) => void;
 }

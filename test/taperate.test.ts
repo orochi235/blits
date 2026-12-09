@@ -191,3 +191,60 @@ it('retains the selected branch stamp when its tape predecessor is pruned', () =
   recorded.goto(0);
   expect(nextStamp(t)?.at).toBe(100);
 });
+
+it.each([false, true])(
+  'preserves alternate heads when their predecessor leaves, bounded %s',
+  (bounded) => {
+    const maker: TapeMaker = (adapter, opts) =>
+      tape(adapter, { ...opts, historyLimit: bounded ? 3 : 100 });
+    const m = mix<{ id: string }, Pose>(K, { history: { ms: 2000, tape: maker } }) as Mixer<
+      { id: string },
+      Pose
+    >;
+    const t = m.transport;
+    const recorded = t.tape;
+    if (recorded === undefined) throw new Error('missing tape');
+    m.sync(50);
+    m.call('predecessor', () => {});
+    m.sync(75);
+    const fork = m.seq;
+    m.sync(100);
+    m.call('original head', () => {});
+    m.seek({ frame: fork });
+    m.call('alternate head', () => {});
+    m.sync(125);
+    m.call('filler', () => {});
+    m.sync(150);
+    m.call('last', () => {});
+    if (!bounded) pruneTape(t, recorded, 60);
+    recorded.goto(0);
+    const branch = recorded.branches().find((b) => b.label === 'original head');
+    if (branch === undefined) throw new Error('missing surviving original branch');
+    recorded.switchBranch(branch.id);
+    expect(nextStamp(t)?.u).toBe(100);
+  },
+);
+
+it('releases evicted future stamps while the selected tape floor stays put', () => {
+  // Model a tape with zero retained alternate branches using the published history package.
+  const bounded: TapeMaker = (adapter, opts) =>
+    tape(adapter, { ...opts, historyLimit: 5, branching: false });
+  const m = mix<{ id: string }, Pose>(K, { history: { ms: 2000, tape: bounded } }) as Mixer<
+    { id: string },
+    Pose
+  >;
+  m.sync(0);
+  m.call('root', () => {});
+  const oldest = m.tape?.timestampAt(0);
+  m.sync(1);
+  const fork = m.seq;
+  m.sync(2);
+  for (let i = 2; i <= 70; i++) {
+    m.call(`branch ${i}`, () => {});
+    m.seek({ frame: fork });
+  }
+  const { made } = m.transport.stamps as unknown as { made: Map<unknown, unknown> };
+  expect(m.tape?.timestampAt(0)).toBe(oldest);
+  expect(m.transport.stamps.evictions).toBe(68);
+  expect(made.size).toBe(2);
+});

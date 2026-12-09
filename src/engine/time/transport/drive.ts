@@ -1,9 +1,11 @@
-import { seek } from '../../history/seek/entry.js';
+import { seekNotice } from '../../history/seek/entry.js';
+import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import { nextFrame, waits } from '../../mix/move.js';
 import {
   type Clock,
   clampTime,
+  crossingWith,
   elapsedWith,
   ended,
   rateWith,
@@ -27,6 +29,7 @@ export interface Drive {
  */
 export function driven(transport: Transport, timestamp: number): void {
   const drive = transport.drive as Drive;
+  const from = drive.wall;
   if (!transport.rebasing && !Number.isNaN(transport.last))
     drive.wall += timestamp - transport.last;
   transport.rebasing = false;
@@ -35,18 +38,21 @@ export function driven(transport: Transport, timestamp: number): void {
   const clock = drive.clock;
   let t = clampTime(elapsedWith(clock, drive.wall));
   const floor = driveFloor(transport);
-  // Run back onto it, the drive stops there, as one crossing it does.
-  if (t < floor || (t === floor && rateWith(clock, drive.wall) < 0)) {
+  // A reverse crossing can stop the drive before an upswing returns above the floor.
+  if (t < floor || floorCrossing(clock, from, floor) <= drive.wall) {
     t = floor;
     drive.clock = { anchorNow: drive.wall, anchorElapsed: floor, rate: 0, ramp: null };
   }
   if (t !== transport.now) {
+    let tell: () => void;
     transport.driving = true;
     try {
-      seek(transport, t);
+      tell = seekNotice(transport, t);
     } finally {
       transport.driving = false;
     }
+    tell();
+    if (transport.drive !== drive) return;
   } else {
     // Held where it stands, a call the host made since the last frame begins a new one, numbered
     // so a seek back finds the frame before it as it showed. Ticking every sync would grow the
@@ -88,7 +94,7 @@ export function steer(transport: Transport, rate: number, over: number): void {
     transport.drive = drive;
   }
   retime(drive.clock, drive.wall, rate, over);
-  for (const m of transport.members) m.stir();
+  for (const m of [...transport.members]) if (!m.dropped) m.stir();
   transport.woke();
 }
 
@@ -106,16 +112,25 @@ export function steerable(transport: Transport, rate: number): void {
 export function driveFloor(transport: Transport): number {
   const first =
     transport.pager === null ? (transport.frames.first?.at ?? transport.born) : transport.born;
-  return Math.max(transport.born, transport.floor, first);
+  return Math.max(transport.born, Math.min(transport.floor, preparedFloor(transport)), first);
 }
 
 /** The host timestamp at which a drive's clock reads mix time `time`. */
 export function drivenWhen(transport: Transport, drive: Drive, time: number): number {
   // The drive stops at its floor, so it never reads a time behind it.
-  if (time < driveFloor(transport)) return Number.POSITIVE_INFINITY;
+  const floor = driveFloor(transport);
+  if (time < floor) return Number.POSITIVE_INFINITY;
   const c = { ...drive.clock };
   rebaseWith(c, drive.wall);
   // Behind, the clock is read as its mirror, which runs forward wherever it runs back.
   const at = time < c.anchorElapsed ? timeWith(reversed(c), -time) : timeWith(c, time);
+  if (at > floorCrossing(c, drive.wall, floor)) return Number.POSITIVE_INFINITY;
   return at + transport.last - drive.wall;
+}
+
+/** The first downward arrival at the history floor at or after `from`. */
+export function floorCrossing(clock: Clock, from: number, floor: number): number {
+  const c = { ...clock };
+  rebaseWith(c, from);
+  return c.anchorElapsed < floor ? from : crossingWith(c, floor, -1);
 }

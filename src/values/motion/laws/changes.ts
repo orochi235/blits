@@ -1,7 +1,15 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { type Motions, RunField } from '../motions.js';
-import { type Due, dueBy, insertStretch, land, retimedOf, stretchThen } from './chain.js';
+import {
+  type Due,
+  dueBy,
+  insertStretch,
+  land,
+  retimedOf,
+  stretchThen,
+  wakeOrder,
+} from './chain.js';
 import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
@@ -78,7 +86,15 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   else this.queue(list, c, c.at);
   this.listener?.(s);
   reading.moved++;
-  const made: Change = { at: c.at, firstAt: c.firstAt, to: c.to, x: c.x, v: c.v };
+  const made: Change = {
+    at: c.at,
+    firstAt: c.firstAt,
+    to: c.to,
+    x: c.x,
+    v: c.v,
+    seq: c.seq,
+    ord: c.ord,
+  };
   if (c.at === undefined) c.taped ??= made;
   if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
     c.taped = made;
@@ -96,15 +112,13 @@ export function queue<I>(this: Motions<I>, list: Change[], c: Change, at: number
  * Puts `item` into `list`, which is in `at` order, after every item at `at` or before; one with no
  * time stays after it. Answers where it went.
  */
-export function insertByAt<T extends { readonly at?: number | undefined }>(
-  list: T[],
-  item: T,
-  at: number,
-): number {
+export function insertByAt(list: Change[], item: Change, at: number): number {
   let i = list.length;
   while (i > 0) {
-    const before = (list[i - 1] as T).at;
-    if (before !== undefined && before <= at) break;
+    const last = list[i - 1] as Change;
+    const before = last.at;
+    if (before !== undefined && (before < at || (before === at && wakeOrder(last, item) <= 0)))
+      break;
     i--;
   }
   list.splice(i, 0, item);
@@ -167,7 +181,9 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
   // read has stamped yet wait after every one with a time, as in the queue.
   const all = [...own, ...made];
   return [
-    ...all.filter((c) => c.at !== undefined).sort((a, b) => (a.at as number) - (b.at as number)),
+    ...all
+      .filter((c) => c.at !== undefined)
+      .sort((a, b) => (a.at as number) - (b.at as number) || wakeOrder(a, b)),
     ...all.filter((c) => c.at === undefined),
   ];
 }
