@@ -247,6 +247,55 @@ it('asks for a new stagger after a live drop forks the tape', () => {
   expect(v.subjects.get(a)?.delay).toBe(40);
 });
 
+it('asks for a new stagger before a grouped drop forks the tape', () => {
+  let delay = 0;
+  const m = mix<Part, Pose>(K, kept());
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => delay }));
+  m.sync(40);
+  m.probe(a);
+  const at = m.now;
+  m.sync(100);
+  m.drop(a);
+  delay = 20;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+
+  m.seek(at);
+  delay = 40;
+  m.call('drop and meet', () => {
+    m.drop(a);
+    m.probe(a);
+  });
+  expect(v.subjects.get(a)?.delay).toBe(40);
+});
+
+it('restores answers from a saved stagger branch', () => {
+  let delay = 0;
+  const m = mix<Part, Pose>(K, kept());
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => delay }));
+  m.sync(40);
+  m.probe(a);
+  const at = m.now;
+  m.sync(100);
+  m.drop(a);
+  delay = 20;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+
+  m.seek(at);
+  m.cue({ patch: saw, subjects: [b] });
+  m.seek(at);
+  const branch = m.tape?.branches().find(({ label }) => label === 'drop');
+  if (branch === undefined) throw new Error('missing saved drop branch');
+  m.tape?.switchBranch(branch.id);
+  delay = 40;
+  m.seek(100);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+});
+
 it.each([false, true])('discards an unprobed revival on drop (history=%s)', (history) => {
   const m = mix<Part, Pose>(K, history ? kept() : undefined);
   let delay = 0;

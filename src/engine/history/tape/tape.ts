@@ -92,12 +92,55 @@ export function taping(on: Recorder): boolean {
   return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
-/** Discards stagger answers that belong to the future that a host call will replace. */
+/** Detached journals follow the branch's first stamp, whose lifetime follows tape eviction. */
+const branchStaggers = new WeakMap<Stamp, (() => void)[]>();
+
+function detachStaggers(t: Transport): (() => void)[] {
+  const restore: (() => void)[] = [];
+  for (const mix of t.members)
+    for (const journal of mix.staggerJournals) {
+      const putBack = journal.fork();
+      if (putBack !== undefined) restore.push(putBack);
+    }
+  return restore;
+}
+
+/** A branch change exchanges the detached journals with the outgoing branch's live ones. */
+function selectStaggers(t: Transport, next: Stamp): void {
+  const restore = branchStaggers.get(next);
+  const tape = t.tape;
+  if (restore === undefined || tape === undefined) return;
+  const prev = madeTo(tape);
+  for (const branch of tape.branches()) {
+    if (branch.current) continue;
+    const other = t.stamps.entry(
+      prev,
+      branch.timestamp,
+      tape.idAt === undefined ? undefined : branch.id,
+    )?.s;
+    if (other !== undefined && !branchStaggers.has(other)) {
+      branchStaggers.set(other, detachStaggers(t));
+      break;
+    }
+  }
+  branchStaggers.delete(next);
+  for (const putBack of restore) putBack();
+}
+
+/** Takes stagger answers off the future a host call will replace, keeping them with that branch. */
 export function forkStaggers(on: Recorder): void {
   if (!taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
-  if (muteHeldTape.get(t)?.() || replayingTape(t) || nextStamp(t) === undefined) return;
-  for (const mix of t.members) for (const journal of mix.staggerJournals) journal.fork();
+  if (muteHeldTape.get(t)?.() || replayingTape(t)) return;
+  const next = nextStamp(t);
+  // Calls recorded before the first sync have no independent stamp.
+  if (next === undefined) return;
+  const tape = t.tape as Tape;
+  if (stampEntry(t, tape, tape.undoDepth()) === undefined) {
+    detachStaggers(t);
+    return;
+  }
+  if (!branchStaggers.has(next)) branchStaggers.set(next, detachStaggers(t));
 }
 
 /**
@@ -110,6 +153,7 @@ export function record(
   again: (stage: Stage) => void,
   jump = false,
   sleeping?: readonly Mixer<unknown, unknown>[],
+  groupBefore?: ReadonlySet<Member>,
 ): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
@@ -124,20 +168,28 @@ export function record(
     again = inSleep(m, m.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
-  const before = mixes.filter(beforeRead);
+  const before = mixes.filter(groupBefore === undefined ? beforeRead : (m) => groupBefore.has(m));
   const after = mixes.filter((m) => !before.includes(m));
   const op: TapeOp = {
     label,
     apply() {
       const call = playing;
       if (call === undefined || call.stage === live) {
-        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m)] as const);
-        for (const m of before) replayedBeforeRead.set(m, true);
-        for (const m of after) replayedBeforeRead.set(m, false);
+        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m), m.looked] as const);
+        if (groupBefore === undefined) {
+          for (const m of before) replayedBeforeRead.set(m, true);
+          for (const m of after) replayedBeforeRead.set(m, false);
+        } else {
+          for (const m of mixes) {
+            replayedBeforeRead.delete(m);
+            m.looked = !groupBefore.has(m);
+          }
+        }
         try {
           again(live);
         } finally {
-          for (const [m, phase] of prior) {
+          for (const [m, phase, looked] of prior) {
+            if (groupBefore !== undefined) m.looked ||= looked;
             if (phase === undefined) replayedBeforeRead.delete(m);
             else replayedBeforeRead.set(m, phase);
           }
@@ -294,6 +346,7 @@ export function replay(
   lands = false,
   pausedStop?: () => boolean,
   reads?: ReplayReads,
+  syncing = false,
 ): number {
   const tape = transport.tape;
   // A sync or read a replayed call makes would replay that call again, which the tape still holds.
@@ -311,6 +364,7 @@ export function replay(
       if (k === undefined) return last;
       const s = transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
       if (!due(s)) return last;
+      if (on === live) selectStaggers(transport, s);
       if (pausedStop !== undefined && prev !== undefined) {
         if (s.seq === seq && early && s.early === false) {
           onto.pausedReplaySeq = seq;
@@ -335,7 +389,7 @@ export function replay(
           );
         }
         // Off the recorded run, its host time says nothing of where the clock stands.
-        const off = s.u <= onto.ticked;
+        const off = s.u < onto.ticked;
         const at = off ? onto.ticked + held(onto.ticked) : s.u;
         last = at;
         onto.u = at;
@@ -355,6 +409,11 @@ export function replay(
         }
         // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
         if (stepped) onto.lag += step;
+        if (syncing && s.rebaseGap !== undefined) {
+          const elapsed = Math.min(s.rebaseGap, Math.max(0, u + onto.lag - at));
+          onto.lag -= elapsed;
+          onto.replayRebaseGap = s.rebaseGap - elapsed;
+        }
         begin(onto, at, now, lands && at === u);
         if (reads !== undefined && pausedStop !== undefined && s.early === false && s.lateSlots) {
           for (const m of transport.members) if (s.lateSlots.includes(m.slot)) reads.frame.add(m);

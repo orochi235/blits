@@ -61,6 +61,17 @@ describe('onSeek', () => {
     expect(heard).toBe(1);
   });
 
+  it('keeps the order of a surviving duplicate seek registration', () => {
+    const { m } = played(400);
+    const heard: string[] = [];
+    const first = () => heard.push('first');
+    m.onSeek(first);
+    m.onSeek(() => heard.push('second'));
+    m.onSeek(first)();
+    m.seek(200);
+    expect(heard).toEqual(['first', 'second']);
+  });
+
   it('does not tell a mix that joined in a transport listener of the seek that landed before it', () => {
     const t = transport({ history });
     mix<object, { x: number }>(K, { transport: t, name: 'a' });
@@ -169,6 +180,80 @@ describe('call', () => {
     d.m.sync(5250);
     expect(seen).toEqual([100, 100]);
     expect(d.m.now).toBe(200);
+  });
+
+  it('holds a grouped rebase in the frame where it took effect', () => {
+    const d = driven();
+    d.m.sync(100);
+    d.m.call('resume', () => d.m.rebase());
+    d.m.sync(200);
+    expect(d.m.now).toBe(100);
+    d.m.sync(250);
+    expect(d.m.now).toBe(150);
+    d.m.seek(0);
+    const base = d.m.timestamp;
+    d.m.sync(base + 150);
+    expect(d.m.now).toBe(100);
+    d.m.sync(base + 200);
+    expect(d.m.now).toBe(100);
+    d.m.sync(base + 250);
+    expect(d.m.now).toBe(150);
+  });
+
+  it('refuses to seek its transport and its own mix during a grouped call', () => {
+    const t = transport({ history });
+    const m = mix<object, { x: number }>(K, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    let made = 0;
+    m.call('skip', () => {
+      made++;
+      expect(() => t.seek(t.now + 50)).toThrow(/cannot seek.*inside Mix.call/);
+      expect(() => m.seek(m.now + 50)).toThrow(/cannot seek.*inside Mix.call/);
+    });
+    t.sync(200);
+    t.seek(0);
+    t.seek(200);
+    expect(made).toBe(2);
+  });
+
+  it('replays the read transition inside a grouped call', () => {
+    const m = mix<object, { x: number }>(K, { history });
+    const early = {};
+    const late = {};
+    const constant = patch<object, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+    let frame = 0;
+    m.sync(0);
+    m.sync(100);
+    m.call('change', () => {
+      frame = m.seq;
+      m.cue({ patch: constant, subjects: [early] });
+      expect(m.probe(early).x).toBe(1);
+      m.cue({ patch: constant, subjects: [late] });
+    });
+    m.sync(200);
+    m.seek(0);
+    m.sync(m.timestamp + 100);
+    const view = m.project({ frame });
+    expect(view.probe(early).x).toBe(1);
+    expect(view.probe(late).x).toBe(0);
+  });
+
+  it('replays two frames at the same host time without adding another frame', () => {
+    const d = driven();
+    const frames: number[] = [];
+    d.m.sync(100);
+    d.m.call('first', () => frames.push(d.m.seq));
+    d.m.sync(100);
+    d.m.call('second', () => frames.push(d.m.seq));
+    d.m.sync(150);
+    expect(frames[1]).toBe(Number(frames[0]) + 1);
+    d.m.seek(0);
+    d.m.sync(d.m.timestamp + 100);
+    expect(frames).toHaveLength(4);
+    expect(frames[3]).toBe(Number(frames[2]) + 1);
+    expect(d.m.seq).toBe(frames[3]);
+    expect(d.m.now).toBe(100);
   });
 
   it('refuses to sync its own mix both live and when replayed', () => {

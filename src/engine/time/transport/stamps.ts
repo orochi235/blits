@@ -35,6 +35,8 @@ export interface Stamp {
   jump: boolean;
   /** Made in a frame a rebase held the clock a step for, which a replay holds it for again. */
   held?: number;
+  /** Host time a grouped rebase took out at this frame. */
+  rebaseGap?: number;
   /** False for a call made once every mix it was made on had been read that frame. */
   early?: boolean;
   /** Mix slots that had already been read before an entirely late call. */
@@ -80,11 +82,13 @@ export class Stamps {
   /** The frame a rebase held the clock a step for. */
   private heldSeq = Number.NaN;
   private step = 0;
+  private rebaseGap: number | undefined;
 
   /** Notes that a rebase held the clock a step for frame `seq`. */
-  hold(seq: number, step: number): void {
+  hold(seq: number, step: number, rebaseGap?: number): void {
     this.heldSeq = seq;
     this.step = step;
+    this.rebaseGap = rebaseGap;
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
@@ -100,7 +104,11 @@ export class Stamps {
       k = above(k);
     }
     this.k = k;
-    return { k, prev, s: s.seq === this.heldSeq ? { ...s, held: this.step } : s };
+    return {
+      k,
+      prev,
+      s: s.seq === this.heldSeq ? { ...s, held: this.step, rebaseGap: this.rebaseGap } : s,
+    };
   }
 
   put(m: Made, id?: number): void {

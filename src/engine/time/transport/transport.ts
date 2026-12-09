@@ -111,6 +111,8 @@ export class Transport implements TransportApi {
   floor = Number.NEGATIVE_INFINITY;
   last = Number.NaN;
   rebasing = false;
+  private groupedRebase = false;
+  replayRebaseGap = 0;
   /** The reach the tape was last pruned to. */
   taped = Number.NEGATIVE_INFINITY;
   /** The rate; null while it has never been set, when mix time is host time. */
@@ -236,6 +238,8 @@ export class Transport implements TransportApi {
 
   seek(to: number | { readonly frame: number }): void {
     refuseInAnyRead(this.members, 'seek');
+    if (calling.has(this)) throw new Error('blits: cannot seek a transport inside Mix.call');
+    this.replayRebaseGap = 0;
     seek(this, to);
     // With no mix on it to stir, the transport itself was changed.
     if (this.members.length === 0) this.woke();
@@ -415,13 +419,22 @@ export class Transport implements TransportApi {
     // mix clock holds, as rate 0 would, so the tape tells calls in this frame from the last one's.
     const rebased = this.rebasing && !Number.isNaN(this.last);
     let u = this.hostAt(timestamp);
+    if (this.replayRebaseGap > 0) {
+      const gap = Math.min(this.replayRebaseGap, Math.max(0, u - this.u));
+      this.replayRebaseGap -= gap;
+      this.offset += gap;
+      u -= gap;
+    }
+    const grouped = rebased && this.groupedRebase;
+    this.groupedRebase = false;
     if (rebased) {
+      const host = u;
       u = this.u;
       if (this.tape !== undefined && !this.projecting) {
         const step = held(this.u);
         u = this.u + step;
         this.paced().hold(this.u, u, this.seq + 1);
-        this.stamps.hold(this.seq + 1, step);
+        this.stamps.hold(this.seq + 1, step, grouped ? Math.max(0, host - u) : undefined);
       }
       this.offset = timestamp - u;
     }
@@ -452,6 +465,9 @@ export class Transport implements TransportApi {
         this,
         undefined,
         lands,
+        undefined,
+        undefined,
+        true,
       );
       if (!later && last > u) this.lag = Math.max(this.lag, last - u);
       if (this.lag !== 0) {
@@ -472,6 +488,8 @@ export class Transport implements TransportApi {
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }
+    // The frame carries its held step even if the host made no calls there.
+    if (grouped) record(this, 'rebase', () => {});
     const history = this.history;
     this.kept();
     if (history !== undefined && !this.projecting)
@@ -658,6 +676,8 @@ export class Transport implements TransportApi {
 
   rebase(): void {
     refuseInAnyRead(this.members, 'rebase');
+    if (this.replaying) return;
+    this.groupedRebase ||= calling.has(this);
     this.rebasing = true;
     this.settle();
   }
