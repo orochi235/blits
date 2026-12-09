@@ -9,7 +9,6 @@ it('leaves fade defaults out and refuses to fade a missing selected subject', ()
   expect(fadeOptions({ ...FADE, one: true }, auto, subjects[0])).toEqual({ subject: subjects[0] });
   expect(fadeOptions({ ...FADE, when: 'rest' }, auto, undefined)).toEqual({ at: 'rest' });
   expect(fadeOptions({ ...FADE, when: 'rest' }, new Set(), undefined)).toEqual({
-    over: FADE.over,
     at: 'rest',
     deadline: FADE.deadline,
   });

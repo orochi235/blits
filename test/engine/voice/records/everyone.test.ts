@@ -293,7 +293,7 @@ describe('a voice over every subject', () => {
   it('hands the frame gap as dt on the frame after it takes a record a subject', () => {
     const turns = {
       fade: (h: Handle<Part>, parts: Part[]) => h.fade({ subject: parts[3] as Part, over: 1000 }),
-      rest: (h: Handle<Part>) => h.fade({ at: 'rest', over: 10000 }),
+      rest: (h: Handle<Part>) => h.fade({ at: 'rest' }),
       keep: () => {},
     };
     for (const [how, turn] of Object.entries(turns)) {

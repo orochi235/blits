@@ -78,6 +78,8 @@ export interface MixOptions<H = unknown, I = any> {
   /**
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
    * A string or number subject is its own key; with a store, every other defined subject needs this.
+   * The mix holds paged objects weakly and retains paged symbols, bigints, booleans and null
+   * for its lifetime.
    */
   keyOf?: (subject: I) => string | number;
   /**
@@ -530,7 +532,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Fades every voice out, each as {@link Handle.fade | `fade`} would with `opts`: the ramp is `over`
    * when given, else each voice's own `fade.out`, and `at` and `deadline` mean what they do there.
-   * Under `at: 'rest'` an owner, which never rests, fades at once with the rest of `opts`.
+   * With `at: 'rest'`, `over` sets the ramp for owners, which begin fading immediately. Other
+   * voices leave when they rest or reach the deadline.
    */
   mute(opts?: VoiceFade): void;
   /**
@@ -549,8 +552,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * The subject's index, which a {@link VoiceSpec.within | `within`} finder names it by. It is the one it has, or a new one.
    * It keeps it until `drop`, or, for an object, until the host lets it go; then the index is
-   * handed to the next subject placed. A subject placed with no `plot` has no position until `put`
-   * gives it one.
+   * handed to the next subject placed. A newly allocated index has no position until `put`
+   * gives it one; an index reused in a plot can take the position already in the array.
    */
   place(subject: I): number;
   /**
@@ -571,9 +574,10 @@ export interface Mix<I, O, H = unknown> {
    * Moves one subject to (`x`, `y`, `z`), for a host where few move at once. It writes as many
    * numbers as `plot` gave axes, 2 with no `plot`, an axis left out as 0. It writes into the array
    * `plot` was given, so the host's array holds the move too, or with no `plot`, into the mix's
-   * own, and the grid is built again only once many subjects have left their cells. The same as
-   * writing the array and calling `moved`; the two mix freely. Throws for a subject with no index,
-   * and for one whose index is past the array `plot` was given.
+   * own, and the grid is built again only once many subjects have left their cells. For an
+   * existing position, the host can also write the array and call `moved`. A subject with a
+   * newly allocated index needs one `put` before array writes and `moved` make it visible.
+   * Throws for a subject with no index or an index past the array `plot` was given.
    */
   put(subject: I, x: number, y?: number, z?: number): void;
   /**

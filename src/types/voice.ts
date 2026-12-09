@@ -90,6 +90,10 @@ export interface Finder {
  * @category voice
  */
 export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
+  /**
+   * The patch this voice plays. For a patch that only supports a narrower subject type, give
+   * `subjects` or a `target` limited to the subjects it handles. The type does not check that limit.
+   */
   // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
   patch: Patch<I, O, any, H>;
   /**
@@ -510,7 +514,7 @@ export type VoiceFade =
       subject?: never;
     }
   | {
-      /** The ramp, ms. Defaults to the voice's own `fade.out`. */
+      /** Only `Mix.mute` accepts this with a rest fade, as the owners' ramp in ms. */
       over?: number;
       /** Leave per subject when its contribution first comes to rest. */
       at: 'rest';

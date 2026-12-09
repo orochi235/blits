@@ -120,7 +120,7 @@ export function fadeOptions(
   const over = auto.has('fade.over') ? {} : { over: c.over };
   if (c.one) return subject === undefined ? null : { subject, ...over };
   if (c.when === 'rest')
-    return { ...over, at: 'rest', ...(auto.has('fade.deadline') ? {} : { deadline: c.deadline }) };
+    return { at: 'rest', ...(auto.has('fade.deadline') ? {} : { deadline: c.deadline }) };
   return c.when === 'at' ? { ...over, at: c.at } : over;
 }
 
