@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -101,6 +101,7 @@ describe('dropping a mix', () => {
     let woke = 0;
     a.onWake(() => woke++);
     t.drop(a);
+    expect(a.inert).toBe(true);
     k.set(1);
     expect(woke).toBe(0);
   });
@@ -165,4 +166,38 @@ it('refuses to book on a dropped mix', () => {
       take: () => undefined,
     }),
   ).toThrow(/dropped/);
+});
+
+it('keeps the last timestamp absent when a mix drops before its first sync', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  mix<Part, Pose>(KIT, { transport: t });
+  t.drop(a);
+  t.sync(200);
+  expect(a.timestamp).toBeNaN();
+});
+
+it('projects a dropped mix at its stop time while that frame is kept', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  const p = { id: 'a' };
+  t.sync(0);
+  a.cue({ patch: keys(300, [{ at: 0, delta: { x: 10 } }]) });
+  t.sync(100);
+  t.drop(a);
+  expect(a.project(a.now).probe(p).x).toBe(10);
+});
+
+it('converts a time the mix reached before it reversed and dropped', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rampPaced(-1, 0);
+  t.sync(140);
+  expect(a.now).toBe(60);
+  t.drop(a);
+  expect(a.time(80)).toBe(80);
+  expect(a.when(80)).toBe(80);
+  expect(a.when(150)).toBe(Infinity);
 });

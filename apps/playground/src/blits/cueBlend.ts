@@ -23,10 +23,13 @@ export function cueBlend(
     tags: _tags,
     hits: _hits,
     replaces,
+    as: paging,
     ...shared
   } = first.spec;
   if (replaces !== undefined)
     throw new Error("blits: a blend's members are alternatives, and replace no voice");
+  if (paging !== undefined)
+    throw new Error('blits: a blend does not page and takes no as descriptor');
   return m.blend(
     members.map(({ id, spec }) => ({
       patch: only === null || id === only ? spec.patch : silent(spec.patch),

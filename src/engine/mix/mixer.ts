@@ -68,7 +68,7 @@ import {
 } from '../fold/fold.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
-import { turnOf } from '../fold/vec/axes.js';
+import { axisWeights, turnOf } from '../fold/vec/axes.js';
 import {
   base,
   capped,
@@ -110,15 +110,7 @@ import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import {
-  checkFitted,
-  checkPatch,
-  checkPlaced,
-  cue,
-  ownerOf,
-  roleOf,
-  roleTags,
-} from '../voice/cue.js';
+import { checkCue, checkFitted, checkPlaced, cue, ownerOf, roleTags } from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
@@ -655,12 +647,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   blend(
     members: readonly (Patch<I, O, unknown> | BlendMember<I, O>)[],
     by: Signal<I>,
-    spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within'> = {},
+    spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within' | 'as'> = {},
   ): Handle<I>[] {
     refuseInRead(this, 'blend');
     this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
+    if ('as' in spec) throw new Error('blits: a blend does not page and takes no as descriptor');
     const role = `blend:${this.nextId}`;
     const owns = members.map((member) => {
       const own: VoiceSpec<I, O> = {
@@ -682,9 +675,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     const roled: VoiceSpec<I, O>[] = [];
     for (const [i, own] of owns.entries()) {
       try {
-        this.checkEngine(own.patch);
-        const checked = roleOf(this, own);
-        checkPatch(this, checked);
+        const checked = checkCue(this, own, true);
+        axisWeights(checked.axes, checked.patch.writes, this.slotOf, this.channels);
         checkFitted(this, checked);
         checkPlaced(this, checked, roled);
         roled.push(checked);
@@ -708,7 +700,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const transport = this.transport;
     transport.hushed++;
     try {
-      return owns.map((own, i) => cue(this, own, { blend: { of, i } }));
+      return roled.map((own, i) => cue(this, own, { blend: { of, i } }));
     } finally {
       transport.unhush();
     }
@@ -780,7 +772,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    return projectAll(this.transport, at).of<I, O, unknown>(this);
+    const where =
+      this.dropped && at === this.droppedAt && this.transport.history !== undefined
+        ? { frame: this.droppedSeq }
+        : at;
+    return projectAll(this.transport, where).of<I, O, unknown>(this);
   }
 
   trace(from: number, to: number, opts?: TraceOptions): Trace<I, O> {
@@ -796,7 +792,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   when(time: number): number {
     if (this.dropped) {
       if (time === this.droppedAt) return this.droppedTimestamp;
-      if (time > this.droppedAt || Number.isNaN(this.droppedAt)) return Number.POSITIVE_INFINITY;
+      if (Number.isNaN(this.droppedAt)) return Number.POSITIVE_INFINITY;
+      if (time > this.droppedAt) {
+        const timestamp = this.transport.when(time);
+        return timestamp <= this.droppedTimestamp ? timestamp : Number.POSITIVE_INFINITY;
+      }
     }
     return this.transport.when(time);
   }
@@ -863,7 +863,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   get inert(): boolean {
     if (this.stirred) return false;
     const inert = this.restful();
-    if (inert && !Number.isNaN(this.now)) {
+    if (inert && !this.dropped && !Number.isNaN(this.now)) {
       this.asleep = true;
       this.self ??= new WeakRef(this);
       sleepOn(this, this.self);
@@ -890,21 +890,21 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   close(): void {
     refuseInRead(this, 'close');
-    this.unwait();
     unregister(this as unknown as Mixer<unknown, unknown>);
   }
 
   mute(opts?: VoiceFade): void {
     refuseInRead(this, 'mute');
     this.attached();
-    const owners: VoiceFade | undefined = opts?.at === 'rest' ? { over: opts.over } : opts;
+    const fade = opts === undefined ? undefined : { ...opts };
+    const owners: VoiceFade | undefined = fade?.at === 'rest' ? { over: fade.over } : fade;
     this.transport.hushed++;
     try {
       for (const voice of this.cued) {
         voice.written = true;
-        fadeVoice(this, voice, voice.holding === null ? opts : owners);
+        fadeVoice(this, voice, voice.holding === null ? fade : owners);
       }
-      record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
+      record(this, 'mute', (stage) => stage.mix(this)?.mute(fade));
     } finally {
       this.transport.unhush();
     }
@@ -913,8 +913,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   touch(...subjects: [subject?: I]): void {
     refuseInRead(this, 'touch');
     this.attached();
-    touch(this, subjects);
-    record(this, 'touch', (stage) => stage.mix(this)?.touch(...subjects));
+    this.transport.hushed++;
+    try {
+      touch(this, subjects);
+      record(this, 'touch', (stage) => stage.mix(this)?.touch(...subjects));
+    } finally {
+      this.transport.unhush();
+    }
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {

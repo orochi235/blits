@@ -18,6 +18,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Arc marks track scheduled fades, reached boundaries, and reduced motion. Reversing arcs finish at their start, and arcs accept only their own parts.
 - Mark lookups follow voice turnarounds and nested span fits. Rewinding releases discarded score index entries.
+- A dropped mix keeps its stop frame available to project and can still convert times it reached before reversing. Inspecting it leaves its inputs unsubscribed.
+- Closing a debug listing preserves playback wakeups. The tape records touches before their wake callbacks and preserves the fade options originally passed to `mute`.
+- Blends keep role tags, preflight each member’s axis weights, and refuse paging descriptors.
+- Vector role blends resolve heading averages and replacement members together. Wide vector values require each member’s full stored width.
+- Springs on mixed vector spaces settle straight axes consistently across member orders and include rotations in the combined length.
 
 - The playground shows cyclic groups and their children on the score with ownership errors.
 

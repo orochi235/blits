@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
-import { axisAt, isVec, numericGeometry } from '../channels.js';
+import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
 import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -170,109 +170,67 @@ export function resolve<I, O>(
     }
     return meanTurn(vs, ws, 0, n, turn);
   }
-  if (isWide(channel)) return resolveMembers(k, slot, name, channel);
-  const axes = (channel.rest as number[]).length;
-  let out = k.axisOut[slot];
-  if (out === undefined) {
-    out = new Array<number>(axes).fill(0);
-    k.axisOut[slot] = out;
-  }
-  let taken = k.axisTakenOf[slot];
-  if (taken === undefined) {
-    taken = new Array<number>(axes).fill(0);
-    k.axisTakenOf[slot] = taken;
-  }
-  k.axisTaken[slot] = taken;
-  const turns = turn > 0 ? turnsOf(channel) : null;
-  for (let a = 0; a < axes; a++) {
-    const of = axisAt(channel, a) as Channel<number>;
-    const fill = of.rest as number;
-    const ta = turns === null ? 0 : (turns[a] as number);
-    let acc = fill;
-    let sum = 0;
-    for (let j = 0; j < n; j++) {
-      const m = picks[j] as number;
-      const f = k.mVoices[m]?.axes?.[slot]?.[a];
-      const w = (k.mWeights[m] as number) * (f ?? 1);
-      const v = ((k.mDeltas[m] as Record<string, unknown>)[name] as ArrayLike<number>)[a] ?? fill;
-      if (ta > 0) {
-        vs[j] = v;
-        ws[j] = w;
-        if (w > 0) sum += w;
-        continue;
-      }
-      if (!(w > 0)) continue;
-      const total = sum + w;
-      acc = sum === 0 ? v : of.lerp(acc, v, w / total);
-      sum = total;
-    }
-    out[a] = ta > 0 ? (sum > 0 ? meanTurn(vs, ws, 0, n, ta) : fill) : acc;
-    taken[a] = sum;
-  }
+  const axes = axesOf(channel);
+  k.axisOut[slot] ??= new Array<number>(axes).fill(0);
+  k.axisTakenOf[slot] ??= new Array<number>(axes).fill(0);
+  const out = k.axisOut[slot];
+  const taken = k.axisTakenOf[slot];
+  if (channel.rest !== undefined && channel.scale !== undefined) k.axisTaken[slot] = taken;
+  resolveMembers(k, slot, name, membersOf(channel) ?? [], 0, out, taken);
   return out;
 }
 
-/** The arrays `resolve` keeps a slot's value and the weight each axis took in, made on first ask. */
-function axisArrays<I, O>(k: RoleScratch<I, O>, slot: number, axes: number): [number[], number[]] {
-  let out = k.axisOut[slot];
-  if (out === undefined) {
-    out = new Array<number>(axes).fill(0);
-    k.axisOut[slot] = out;
-  }
-  let taken = k.axisTakenOf[slot];
-  if (taken === undefined) {
-    taken = new Array<number>(axes).fill(0);
-    k.axisTakenOf[slot] = taken;
-  }
-  k.axisTaken[slot] = taken;
-  return [out, taken];
-}
-
-/**
- * `resolve` for a `vec` with a wide member: each member's alternatives lerped in member order by
- * its own `lerp`, each at its weight times its weight on the member's first axis.
- */
+/** Resolves members in their own spaces, including circular means on nested heading axes. */
 function resolveMembers<I, O>(
   k: RoleScratch<I, O>,
   slot: number,
   name: string,
-  channel: Channel<unknown>,
-): number[] {
+  members: readonly Member[],
+  offset: number,
+  out: number[],
+  taken: number[],
+): void {
   const picks = k.picks[slot] as number[];
-  const rest = channel.rest as number[];
-  const [out, taken] = axisArrays(k, slot, rest.length);
-  for (const m of membersOf(channel) as readonly Member[]) {
-    let acc: unknown;
+  for (const m of members) {
+    const at = offset + m.at;
+    const children = membersOf(m.of);
+    if (children !== undefined && memberTurns(m.of) !== undefined) {
+      resolveMembers(k, slot, name, children, at, out, taken);
+      continue;
+    }
+    const rest = m.of.rest;
+    const fill = m.array ? (rest ?? []) : (rest ?? 0);
+    let acc: unknown = fill;
     let sum = 0;
+    let heaviest = 0;
     for (let j = 0; j < picks.length; j++) {
       const p = picks[j] as number;
-      const f = k.mVoices[p]?.axes?.[slot]?.[m.at];
+      const f = k.mVoices[p]?.axes?.[slot]?.[at];
       const w = (k.mWeights[p] as number) * (f ?? 1);
       const v = (k.mDeltas[p] as Record<string, unknown>)[name] as ArrayLike<number>;
       if (m.turn > 0) {
-        k.turnVs[j] = v[m.at] ?? (rest[m.at] as number);
+        k.turnVs[j] = v[at] ?? (fill as number);
         k.turnWs[j] = w;
         if (w > 0) sum += w;
         continue;
       }
       if (!(w > 0)) continue;
-      const part = m.array ? memberValue(m, v) : (v[m.at] ?? rest[m.at]);
+      const part = m.array ? memberValue({ of: m.of, at, axes: m.axes }, v) : (v[at] ?? fill);
       const total = sum + w;
-      acc = sum === 0 ? part : m.of.lerp(acc, part, w / total);
+      if (rest === undefined) {
+        if (w >= heaviest) {
+          heaviest = w;
+          acc = part;
+        }
+      } else acc = sum === 0 ? part : m.of.lerp(acc, part, w / total);
       sum = total;
     }
     if (m.turn > 0 && sum > 0) acc = meanTurn(k.turnVs, k.turnWs, 0, picks.length, m.turn);
     for (let i = 0; i < m.axes; i++) {
-      out[m.at + i] =
-        sum === 0
-          ? (rest[m.at + i] as number)
-          : !m.array
-            ? (acc as number)
-            : ((acc as number[])[i] as number);
-      taken[m.at + i] = sum;
+      out[at + i] = m.array ? ((acc as number[])[i] ?? 0) : (acc as number);
+      taken[at + i] = sum;
     }
   }
-  return out;
 }
 
 /** Folds what `resolve` gave a `vec` into the pose's value, each axis at the weight it took. */

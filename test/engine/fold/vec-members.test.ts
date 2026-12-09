@@ -102,7 +102,10 @@ describe('vec with a quat member', () => {
     const foldAt = foldAtOf(W as Channel<unknown>);
     expect(foldAt).toBeDefined();
     const held = [0.4, 1.5, ...about(1, 0.7), 3];
-    for (const v of [[2, 0.5, ...about(0, 1.1), -3], [7]]) {
+    for (const v of [
+      [2, 0.5, ...about(0, 1.1), -3],
+      [7, 1, ...about(0, 0), 0],
+    ]) {
       const values = new Float64Array(14).fill(9);
       values.set(held, 3);
       foldAt?.(values, 3, v, 0.6);
@@ -116,8 +119,8 @@ describe('vec with a quat member', () => {
     }
   });
 
-  it('reads an array short of its axes as each member rest past the end', () => {
-    close(V.merge([4], [1]), [5, 0, 0, 0, 1, 0]);
+  it('rejects vector operands short of the stored width', () => {
+    expect(() => V.merge([4], [1])).toThrow(/vec needs 6 stored axes/);
   });
 
   it('rests at either sign of the rotation, and a whole turn round on the angle', () => {
@@ -552,12 +555,12 @@ it.each([true, false])('averages mixed and wide role headings circularly (lanes=
 });
 
 it.each([true, false])(
-  'preserves compact ink through vector folding and roles (lanes=%s)',
+  'preserves packed ink through vector folding and roles (lanes=%s)',
   (lanes) => {
     const paint = ink();
     const channel = vec([sum(), paint]) as unknown as Channel<number[]>;
     const red = oklab(0xff0000);
-    const contribution = [2, ...red];
+    const contribution = [2, ...(paint.scale?.(red, 1) ?? [])];
     const expected = [2, ...(paint.fold?.(paint.rest?.slice() ?? [], red, 1) ?? [])];
     expect(channel.fold?.(channel.rest?.slice() ?? [], contribution, 1)).toEqual(expected);
     const flat = new Float64Array(6);
@@ -610,3 +613,85 @@ it.each([false, true])(
     expect(s.read(p, 2000)?.value).toEqual([0, 0, 0, 0, 1, 0]);
   },
 );
+
+it.each([false, true])('resolves a heading with a replacement member (wide=%s)', (wide) => {
+  const heading = angle();
+  const channel = (wide
+    ? vec([heading, quat(), last<number>()])
+    : vec([heading, last<number>()])) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+  for (const [head, last] of [
+    [350, 1],
+    [10, 2],
+  ] as const) {
+    const v = wide ? [head, ...about(0, 0), last] : [head, last];
+    m.cue({ patch: patch(100, () => ({ v }), { writes: ['v'] }), role: 'bearing' });
+  }
+  m.sync(0);
+  const out = m.probe({ id: 0 }).v;
+  expect(shortWay(out[0] as number, 360)).toBeCloseTo(0);
+  expect(out.at(-1)).toBe(2);
+});
+
+it('uses the circular mean on an angle held inside a vector member', () => {
+  const channel = vec([vec(1, angle()), sum()]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+  for (const direction of [120, 240, 0]) {
+    m.cue({ patch: patch(100, () => ({ v: [direction, 0] }), { writes: ['v'] }), role: 'bearing' });
+  }
+  m.sync(0);
+  expect(shortWay(m.probe({ id: 0 }).v[0] as number, 360)).toBeCloseTo(0);
+});
+
+it.each([false, true])(
+  'refuses a compact ink member that would borrow the next axis (lanes=%s)',
+  (lanes) => {
+    const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
+    const v = [...oklab(0xff0000), 2];
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+    m.cue({ patch: patch(100, () => ({ v }), { writes: ['v'] }) });
+    m.sync(0);
+    expect(() => m.probe({ id: 0 })).toThrow(/vec needs 6 stored axes/);
+  },
+);
+
+it('keeps straight axis settling stable around a quaternion', () => {
+  const results = [true, false].map((between) => {
+    const channel = (between
+      ? vec([sum(), quat(), sum()])
+      : vec([sum(), sum(), quat()])) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const q = about(0, 0);
+    const v = (a: number, b: number) => (between ? [a, ...q, b] : [a, b, ...q]);
+    const s = spring<Part, Wide, number[]>('v', { from: v(0.08, 0.2), to: v(0, 0), settle: 0.1 });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    return s.read(p, 0)?.value[0];
+  });
+  expect(results).toEqual([0.08, 0.08]);
+});
+
+it('settles using the joint length of the straight and angular solve coordinates', () => {
+  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const from = [0.08, ...about(0, 0.08)];
+  const to = [0, ...about(0, 0)];
+  const s = spring<Part, Wide, number[]>('v', { from, to, settle: 0.1, settleBy: 'length' });
+  const p = { id: 0 };
+  m.cue({ patch: s, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  expect(s.read(p, 0)?.value[0]).toBeCloseTo(from[0] as number);
+  expect(s.read(p, 0)?.value[1]).toBeCloseTo(from[1] as number);
+  expect(s.read(p, 2000)?.value).toEqual(to);
+});
+
+it('requires a stored width for a tuple replacement member at the type boundary', () => {
+  const check = () => {
+    // @ts-expect-error a tuple typed as a replacement does not carry a stored width
+    vec([last<[number, number]>(), sum()]);
+  };
+  expect(check).toBeTypeOf('function');
+});

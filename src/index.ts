@@ -1,4 +1,10 @@
-export type { LastOptions, NumberOptions, NumberTuple, Vec } from './engine/fold/channels.js';
+export type {
+  LastOptions,
+  NumberOptions,
+  NumberTuple,
+  Replacement,
+  Vec,
+} from './engine/fold/channels.js';
 export { kit, last, max, mul, sum, vec } from './engine/fold/channels.js';
 export type { RoleFold } from './engine/fold/roles/rolefold.js';
 export { role } from './engine/fold/roles/rolefold.js';

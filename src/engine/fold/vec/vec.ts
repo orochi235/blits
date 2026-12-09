@@ -8,6 +8,7 @@ import {
   lerpsInPlace,
   type Numeric,
   numericOf,
+  type Replacement,
   type Vec,
   vouch,
   widen,
@@ -114,6 +115,7 @@ function numericOfAxes(axes: readonly Channel<number>[]): Numeric | undefined {
 /**
  * A `vec`'s value: its members' axes laid end to end, as `VecOf<[Channel<number>, Channel<Vec<4>>]>`
  * is five numbers, or `number[]` where a member's width is not known from its type.
+ * Each member must occupy its full stored width, including every stored component of an ink.
  *
  * @category channel
  */
@@ -150,7 +152,15 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * @category channel
  */
 export function vec<const A extends readonly (Channel<number> | Channel<number[]>)[]>(
-  axes: A,
+  axes: A & {
+    readonly [K in keyof A]: A[K] extends Replacement<infer V>
+      ? V extends readonly number[]
+        ? number extends V['length']
+          ? A[K]
+          : never
+        : A[K]
+      : A[K];
+  },
 ): Channel<VecOf<A>>;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D

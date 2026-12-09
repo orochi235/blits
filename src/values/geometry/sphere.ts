@@ -1,6 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, landsAfter } from '../motion/laws/closed.js';
-import type { Placed } from '../motion/laws/spaces.js';
+import type { Placed, SettleMeasure } from '../motion/laws/spaces.js';
 
 const BASE = new Float64Array(4);
 const R = new Float64Array(4);
@@ -247,6 +247,7 @@ function solveSphere(
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  measure?: SettleMeasure,
 ): boolean {
   const still = closed(
     law,
@@ -263,6 +264,10 @@ function solveSphere(
     t,
     YS,
     WS,
+    undefined,
+    0,
+    true,
+    measure,
   );
   unfold();
   times(R, placed, o, Q);
@@ -298,6 +303,7 @@ export function closedSphere(
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  measure?: SettleMeasure,
 ): boolean {
   // An easing callback may evaluate another motion before this stretch is done with its placement.
   const placed = placing ? new Float64Array(SIZE) : PLACED;
@@ -305,7 +311,7 @@ export function closedSphere(
   placing = true;
   try {
     placeSphere(law, x0, x, v0, v, to, g, placed, 0);
-    return solveSphere(law, ease, at, ms, placed, 0, t, xo, vo);
+    return solveSphere(law, ease, at, ms, placed, 0, t, xo, vo, measure);
   } finally {
     placing = nested;
   }

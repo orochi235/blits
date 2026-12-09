@@ -177,7 +177,7 @@ export interface Mix<I, O, H = unknown> {
    * `BlendMember` carries its own {@link BlendMember.name | `name`}, {@link BlendMember.tags | `tags`}, {@link BlendMember.hits | `hits`},
    * and {@link BlendMember.track | `track`} in place of the spec's. A span owning a blend must
    * use `order: 'together'`. A rejected member's error carries its zero-based `member` index
-   * and original `cause`.
+   * and original `cause`. Blends stay in memory and take no paging descriptor.
    */
   blend(
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
@@ -185,8 +185,8 @@ export interface Mix<I, O, H = unknown> {
     by: Signal<I, H>,
     spec?: Omit<
       VoiceSpec<I, O, H>,
-      'patch' | 'weight' | 'role' | 'locus' | 'within' | 'replaces'
-    > & { replaces?: never },
+      'patch' | 'weight' | 'role' | 'locus' | 'within' | 'replaces' | 'as'
+    > & { replaces?: never; as?: never },
   ): Handle<I>[];
 
   /**

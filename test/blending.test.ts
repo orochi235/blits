@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
@@ -1111,4 +1112,54 @@ it('refuses to schedule blend alternatives into successive span slots', () => {
   const member = patch<Part, Pose>(300, () => ({ crawl: 5 }), { writes: ['crawl'] });
   expect(() => m.blend([member, member], level<Part>(0.5), { owner })).toThrow(/order 'together'/);
   expect(m.voices()).toEqual([owner]);
+});
+
+it('uses the blend role and keeps ordinary role tags on its members', () => {
+  const m = mix<Part, Pose>(PART, { roles: ['lighting'] });
+  m.sync(0);
+  const voices = m.blend(
+    [
+      { patch: holds('crawl', 4), tags: ['lighting'] },
+      { patch: holds('crawl', 12), tags: ['lighting'] },
+    ],
+    level(0.5),
+  );
+  expect(m.voices('lighting')).toEqual(voices);
+  expect(m.probe({ id: 'a' }).crawl).toBe(8);
+});
+
+it('refuses paging options on blends', () => {
+  const m = mix<Part, Pose>(PART);
+  const run = () => {
+    // @ts-expect-error blends do not take paging descriptors
+    m.blend([holds('crawl', 4)], level(0.5), { as: { a: 1 } });
+  };
+  expect(run).toThrow(/blend.*no as descriptor/);
+  expect(m.voices()).toHaveLength(0);
+});
+
+it('preflights the axes of every blend member before cueing the first', () => {
+  const m = mix<Part, Pose>(PART);
+  const xy = patch<Part, Pose>(100, () => ({ position: [2, 4, 6] }), { writes: ['position'] });
+  expect(() =>
+    m.blend([xy, holds('crawl', 4)], level(0.5), { axes: { position: [1, 1, 1] } }),
+  ).toThrow(/blend member 1.*patch does not write/);
+  expect(m.voices()).toHaveLength(0);
+});
+
+it('replays mute using the fade options passed when it was recorded', () => {
+  const m = mix<Part, Pose>(PART, { history: { ms: 1000, tape } });
+  const p = { id: 'a' };
+  m.sync(0);
+  m.cue({ patch: holds('crawl', 10), loop: true });
+  m.sync(100);
+  const options = { over: 400 };
+  m.mute(options);
+  options.over = 100;
+  m.sync(300);
+  const live = m.probe(p).crawl;
+  expect(live).toBeGreaterThan(0);
+  m.seek(50);
+  m.seek(300);
+  expect(m.probe(p).crawl).toBe(live);
 });

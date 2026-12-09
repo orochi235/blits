@@ -269,3 +269,24 @@ it('pages subject-scoped host fields separately from mix-wide fields', async () 
   expect(m.project(0).probe(undefined).x).toBe(2);
   expect(m.project(0).probe('untouched').x).toBe(1);
 });
+
+it('records a touch before the sync its wake listener starts', () => {
+  let x = 1;
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.cue({ patch: patch(0, () => ({ x }), { writes: ['x'] }) });
+  m.sync(10);
+  expect(m.probe(a).x).toBe(1);
+  let heard = 0;
+  const off = m.onWake(() => {
+    heard++;
+    m.sync(20);
+    expect(m.probe(a).x).toBe(2);
+  });
+  x = 2;
+  m.touch(a);
+  expect(heard).toBe(1);
+  off();
+  const current = m.tape?.timestampAt((m.tape?.undoDepth() ?? 0) - 1);
+  expect(current).toBe(10);
+});
