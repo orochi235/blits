@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.pages` (6 files, 125 lines) at the 
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.00). The next defect should cost about $0.68. `skulkr scour report site.src.pages` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.44. `skulkr scour report site.src.pages` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        3 |   3 |        3 |   3 |   0 |          – |      – |        – | $0.13 |    $0.04 |     1.1 |
 |   2 | codex  |        3 |   1 |        4 |   2 |   2 |        4.5 |    0.5 |    11.1% | $0.10 |    $0.06 |     0.9 |
 |   3 | codex  |        3 |   0 |        4 |   1 |   1 |        4.0 |    0.0 |     5.6% | $0.15 |    $0.09 |     1.0 |
+|   4 | codex  |        3 |   1 |        5 |   2 |   0 |        5.8 |    0.8 |    10.0% | $0.35 |    $0.15 |     1.3 |
+|   5 | codex  |        4 |   1 |        6 |   2 |   1 |        6.4 |    0.4 |    10.0% | $0.29 |    $0.17 |     1.8 |
 
 ## Estimates
 
@@ -26,16 +28,18 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        4 |        4.0 |    0.0 |     5.6% |       – |
-| all sources | Chao2     |         3 |        4 |        3.0 |    0.0 |     5.6% |       – |
+| codex       | Chao2     |         2 |        5 |        6.1 |    1.1 |    18.4% |       – |
+| all sources | Chao2     |         5 |        6 |        5.0 |    0.4 |    10.0% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                           | where                                                                             | first | codex | severity |
-|-----|------------------------------------------------------------------|-----------------------------------------------------------------------------------|------:|------:|----------|
-| D1  | The Locus redirect drops section anchors from old bookmarks      | site/src/pages/locus.astro:9 (meta refresh, also the fallback link at line 13)    |     1 |     3 | medium   |
-| D2  | The reference promises exports it omits                          | site/src/pages/reference.astro:8 (Reference page description and lede at line 13) |     1 |     2 | low      |
-| D3  | The playground renders an empty page when JavaScript is disabled | site/src/pages/playground.astro:19 (client-only Playground island)                |     1 |     3 | low      |
-| D4  | Site search can send visitors to the not-found page.             | site/src/pages/404.astro:6 (Page layout invocation)                               |     2 |     1 | low      |
+| id  | defect                                                                                                 | where                                                                             | first | codex | severity |
+|-----|--------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|------:|------:|----------|
+| D1  | The Locus redirect drops section anchors from old bookmarks                                            | site/src/pages/locus.astro:9 (meta refresh, also the fallback link at line 13)    |     1 |     5 | medium   |
+| D2  | The reference promises exports it omits                                                                | site/src/pages/reference.astro:8 (Reference page description and lede at line 13) |     1 |     3 | low      |
+| D3  | The playground renders an empty page when JavaScript is disabled                                       | site/src/pages/playground.astro:19 (client-only Playground island)                |     1 |     4 | low      |
+| D4  | Site search can send visitors to the not-found page.                                                   | site/src/pages/404.astro:6 (Page layout invocation)                               |     2 |     1 | low      |
+| D5  | The Locus redirect drops the query string, so the debug-panel setting (?panel) is lost                 | site/src/pages/locus.astro:10 (inline redirect)                                   |     4 |     2 | low      |
+| D6  | The reference introduction promises live examples and API sections that some concept pages do not have | site/src/pages/reference.astro:13 (reference introduction)                        |     5 |     1 | low      |
