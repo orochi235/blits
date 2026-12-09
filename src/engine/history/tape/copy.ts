@@ -236,7 +236,7 @@ function carry<I, O>(
   const probed = live.probed;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (voice.sharing) h.probed = probed;
-  if (voice.patch.step === undefined && probed > h.stepped) h.stepped = probed;
+  if (voice.patch.step === undefined && probed < c.now && probed > h.stepped) h.stepped = probed;
   if (h.reaches && !(h.since <= mix.now)) {
     const since = h.since;
     originate(c, copy, h);
