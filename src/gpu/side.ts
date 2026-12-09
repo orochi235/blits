@@ -4,7 +4,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';
-import { codesOf, eligibility, within } from './eligible.js';
+import { codesOf, eligibility, idle, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
 import { type Choice, Kernels, runnersOf } from './kernels.js';
@@ -398,6 +398,14 @@ export class GpuSide<I> {
     } = picked;
     const { voices, gives } = c;
     const k = c.kernel;
+    const silent = mix.cued.filter(
+      (v) =>
+        v.holding === null &&
+        v.linked &&
+        idle(v) &&
+        v.slots.some((slot) => (gives ?? channels).has(mix.names[slot] as string)),
+    );
+    for (const v of silent) this.answers.of(v);
     this.buffers.subjects(this.list, this.fieldsOf, k.fields, mix.fieldRevision);
     const placed = place();
     const out = submit(
@@ -434,8 +442,9 @@ export class GpuSide<I> {
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
     const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
     this.reads.commit(folded);
-    for (const voice of folded) this.answers.install(voice);
-    this.met.mark(folded);
+    const met = silent.length === 0 ? folded : [...folded, ...silent];
+    for (const voice of met) this.answers.install(voice);
+    this.met.mark(met);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }

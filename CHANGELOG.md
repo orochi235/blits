@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU fold starts a registered subject’s clock even for a spring with zero weight.
+
 - Seeking back between GPU frames restores the earlier subject meeting or drop.
 
 - GPU target and stagger answers honor CPU reads made before a fold. Dropping or unregistering a subject releases its answer while preserving answers for subjects still registered.

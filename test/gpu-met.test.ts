@@ -151,3 +151,23 @@ it('keeps the earlier drop when seeking back from a second drop', async () => {
   m.seek({ frame: dropped });
   expect(unheld(subject)).toBeUndefined();
 });
+
+it('meets registered subjects in a zero-weight spring when a fold is submitted', async () => {
+  const d = fakeDevice();
+  const cell = { x: 1 };
+  const outside = { x: 2 };
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  m.sync(0);
+  const s = spring<C, P>('y', { to: (c) => c.x });
+  m.cue({ patch: s, subjects: [cell], stagger: () => 10, weight: 0 });
+  const side = gpuOf(m);
+  side.subjects([cell, outside], () => ({}));
+  side.channel('y');
+  await side.ready;
+  m.sync(100);
+  expect(side.channel('y')).not.toBeNull();
+  const raw = mixerOf(m);
+  const voice = raw.cued[0] as Voice<C, unknown>;
+  expect(raw.unheld?.(voice, cell)).toBe(10);
+  expect(raw.unheld?.(voice, outside)).toBeUndefined();
+});
