@@ -13,6 +13,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shows reject nonfinite numeric parameters, identifying the cue and parameter path.
+- A placement query that inherits its voice's score finds host announcements only on its own mix.
+- TypeScript rejects anchors with multiple selectors and arcs with a freeze setting.
+
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 
 - Mark listings report missing archived announcements and return them after preparation. Idle mixes release surplus announcement endpoints as frames age out.

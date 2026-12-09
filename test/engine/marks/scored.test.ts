@@ -5,6 +5,30 @@ import { type Transport, transport } from '../../../src/engine/time/transport/tr
 import { K, type Pose, part, type Row } from '../../arc-fixtures.js';
 
 describe('a score anchor across mixes', () => {
+  it('only hears announcements across mixes when the query explicitly names the score', () => {
+    const t = transport();
+    const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+    t.sync(0);
+    b.announce('ready', { score: 'scene', at: 30 });
+    const local = a.cue({
+      patch: part('a', 100),
+      score: 'scene',
+      anchor: { start: { with: 'ready' } },
+    });
+    const shared = a.cue({
+      patch: part('b', 100),
+      score: 'scene',
+      anchor: { start: { with: { score: 'scene', name: 'ready' } } },
+    });
+    t.sync(40);
+    expect(local.state).toBe('pending');
+    expect(shared.state).toBe('live');
+    a.announce('ready', { score: 'scene', at: 60 });
+    t.sync(70);
+    expect(local.state).toBe('live');
+  });
+
   it('finds a departed voice after another query on its score found nothing', () => {
     const t = transport();
     const a = mix<Row, Pose>(K, { transport: t, name: 'a' });

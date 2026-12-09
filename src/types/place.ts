@@ -49,12 +49,19 @@ export interface Query {
  * @category score
  */
 export type Anchor =
-  | { of: string | Query; mark: MarkName; by?: number }
-  | { after: string | Query; by?: number }
-  | { with: string | Query; by?: number }
-  | { before: string | Query; by?: number }
-  | { all: readonly Anchor[] }
-  | { any: readonly Anchor[] };
+  | AnchorForm<{ of: string | Query; mark: MarkName; by?: number }>
+  | AnchorForm<{ after: string | Query; by?: number }>
+  | AnchorForm<{ with: string | Query; by?: number }>
+  | AnchorForm<{ before: string | Query; by?: number }>
+  | AnchorForm<{ all: readonly Anchor[] }>
+  | AnchorForm<{ any: readonly Anchor[] }>;
+
+type AnchorForm<T> = T & {
+  [K in Exclude<
+    'of' | 'after' | 'with' | 'before' | 'all' | 'any' | 'mark' | 'by',
+    keyof T
+  >]?: never;
+};
 
 /**
  * Where a voice sits on the mix clock. It sets at most one of `start` and `in`, and at most one of
@@ -140,7 +147,7 @@ export interface BookedHit<E = unknown, I = unknown> {
 
 /**
  * What `book` takes. It names an outside clock, how far ahead to book on it, and what to do with
- * each item.
+ * each item. `E` is the caller’s assertion about hit events, unchecked.
  *
  * @category score
  */

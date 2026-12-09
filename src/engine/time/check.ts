@@ -39,8 +39,8 @@ export function checkPlacement<I, O>(
   if (spec.start !== undefined && (anchor.start !== undefined || anchor.in !== undefined))
     throw new Error('blits: a voice takes start or an anchored start, not both');
   const offsets = (side: string, a: Anchor): void => {
-    if ('all' in a) for (const m of a.all) offsets(side, m);
-    else if ('any' in a) for (const m of a.any) offsets(side, m);
+    if (a.all !== undefined) for (const m of a.all) offsets(side, m);
+    else if (a.any !== undefined) for (const m of a.any) offsets(side, m);
     else if (a.by !== undefined && !Number.isFinite(a.by))
       throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${a.by}`);
   };
@@ -132,10 +132,17 @@ export function checkPlacement<I, O>(
   const sideOf = (v: Placed<I, O>, mark: MarkName): Side =>
     mark === 'out' || mark === 'end' || (mark === 'coast' && holds(v)) ? 'out' : 'start';
   const anchorWaits = (asker: Placed<I, O>, a: Anchor): boolean => {
-    if ('all' in a) return a.all.some((m) => anchorWaits(asker, m));
-    if ('any' in a) return a.any.length > 0 && a.any.every((m) => anchorWaits(asker, m));
-    const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
-    const mark = 'of' in a ? a.mark : 'after' in a ? 'end' : 'start';
+    if (a.all !== undefined) return a.all.some((m) => anchorWaits(asker, m));
+    if (a.any !== undefined) return a.any.length > 0 && a.any.every((m) => anchorWaits(asker, m));
+    const given =
+      a.of !== undefined
+        ? a.of
+        : a.after !== undefined
+          ? a.after
+          : a.with !== undefined
+            ? a.with
+            : a.before;
+    const mark = a.of !== undefined ? a.mark : a.after !== undefined ? 'end' : 'start';
     const q = typeof given === 'string' ? { name: given } : given;
     const score = q.score ?? asker.spec.score;
     const anywhere = q.score !== undefined;
