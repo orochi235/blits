@@ -471,3 +471,38 @@ it('ignores a completed subject fade when projecting a replacement cue', () => {
   expect(m.project(96).probe(a).x).toBeCloseTo(played, 9);
   m.close();
 });
+
+it('keeps an unread replacement loan in its life before dropping the subject', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 100, tape } });
+  const a = { id: 'a' };
+  const moving = glide<Part, Pose>('x', { from: 0, velocity: 400 });
+  const next = glide<Part, Pose>('x', { from: 0, velocity: 0 });
+  m.cue({ patch: moving, subjects: [a], tags: ['old'] });
+  frame(m, 0, a);
+  frame(m, 20);
+  m.cue({ patch: next, subjects: [a], replaces: 'old' });
+  frame(m, 40);
+  frame(m, 50);
+  const want = m.project(40).probe(a).x;
+  expect(want).toBeGreaterThan(1);
+  expect(motionOf<Part>(next)?.known(a)).toBeUndefined();
+  m.drop(a);
+  expect(m.project(40).probe(a).x).toBeCloseTo(want, 10);
+  m.seek(40);
+  expect(m.probe(a).x).toBeCloseTo(want, 10);
+});
+
+it('clears released subjects when a retained patch’s voice leaves history', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 100, tape } });
+  const g = glide<Part, Pose>('x', { from: 0, velocity: 400 });
+  const a = { id: 'a' };
+  const h = m.cue({ patch: g });
+  frame(m, 0, a);
+  frame(m, 20);
+  m.drop(a);
+  frame(m, 30);
+  h.fade({ over: 0 });
+  expect(motionOf<Part>(g)?.released).toHaveLength(1);
+  frame(m, 250);
+  expect(motionOf<Part>(g)?.released).toHaveLength(0);
+});

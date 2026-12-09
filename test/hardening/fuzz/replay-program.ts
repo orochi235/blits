@@ -1,6 +1,6 @@
 // Seek-replay fuzz programs: random host calls over a few hundred ms, from a seed.
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import type { Patch, Remap } from '../../../src/types.js';
+import type { OwnerSpec, Patch, Remap } from '../../../src/types.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -160,7 +160,7 @@ export type Op =
       start?: number;
       owner?: number;
       span?: { duration: number; order: 'queue' | 'stagger' | 'together' };
-      remap?: Remap;
+      remap?: OwnerSpec<Part>['remap'];
     }
   | {
       k: 'blend';
@@ -239,7 +239,7 @@ const VOICE_REMAPS: Remap[] = [
   { window: [0, 200], curve: { linear: [0, 1, 0.3] }, length: 160 },
 ];
 /** The remaps an owner is cued with: a slice, a curve, and one that holds partway. */
-const OWNER_REMAPS: Remap[] = [
+const OWNER_REMAPS: NonNullable<OwnerSpec<Part>['remap']>[] = [
   { window: [40, 240], length: 150 },
   { window: [0, 300], curve: 'ease-in', length: 250 },
   { window: [0, 200], curve: { linear: [0, [0.4, 0.3], [0.4, 0.6], 1] }, length: 300 },

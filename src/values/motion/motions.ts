@@ -1,4 +1,4 @@
-import { Filled, Store } from '../../engine/history/seek/store.js';
+import { Filled, Masked, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
@@ -40,6 +40,7 @@ import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws
 import type { Space } from './laws/spaces.js';
 import {
   axes,
+  type BorrowedVelocity,
   type Bounds,
   type Change,
   type MotionOwner,
@@ -289,13 +290,14 @@ export class Motions<I> {
   constructor(readonly shape: Shape<I>) {}
 
   /** The motion history a detached page can extend without writing into the live patch. */
-  copyForHistory(): Motions<I> {
+  copyForHistory(withRuns = true): Motions<I> {
     const copy = new Motions(this.shape);
     copy.channel = this.channel;
     copy.holdsNumber = this.holdsNumber;
     copy.turns = this.turns;
     copy.space = this.space;
-    copy.lent = this.lent;
+    if (!withRuns) return copy;
+    copy.lent = this.lent === null ? null : new Masked(this.lent);
     copy.ownerId = this.ownerId;
     copy.released = this.released.map((run) => ({ ...run }));
     if (this.n >= 0) copy.size(this.n);
@@ -377,7 +379,11 @@ export class Motions<I> {
    * Velocity added, per subject, to the one a stretch met afresh starts with: what the voices a
    * `replaces` cue took out were moving at. Null until a cue lends any.
    */
-  private lent: Store<I, { velocity: number[]; rotations: readonly number[] }> | null = null;
+  private lent: Store<I, BorrowedVelocity> | null = null;
+
+  loanFor(subject: I): BorrowedVelocity | undefined {
+    return this.lent?.get(subject);
+  }
 
   /**
    * Adds `lent`'s velocity for each subject to the one its fresh stretch starts with. At each of

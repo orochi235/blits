@@ -46,10 +46,15 @@ export interface Described {
  * @category mix
  */
 export interface HistoryStore {
-  /** Records leaving memory. One brought back by a seek may be paged again: keep one per key and {@link Paged.seq | `seq`}. */
+  /**
+   * Records leaving memory. One brought back by a seek may be paged again: keep one per key and
+   * {@link Paged.seq | `seq`}. The write takes effect before this returns. A store that writes
+   * asynchronously must serve subsequent loads from its own buffer until the write lands and
+   * handle its own write failures.
+   */
   page(out: readonly Paged[]): void;
   /**
-   * Loads what a restore to mix time `t` needs, for every mix. For each stream, voice, and subject,
+   * Loads what a restore to mix time `t` needs, separately for each mix, stream, voice, and subject:
    * return every record at the latest timestamp at or before `t`, plus every record after `t`.
    * A numbered preparation with no retained time asks for `-Infinity`. Returning
    * everything is fine.
@@ -57,7 +62,9 @@ export interface HistoryStore {
   load(t: number): Promise<readonly Paged[]>;
   /**
    * Forgets every record after frame `seq`, which a seek went back to. Every record whose `seq` is
-   * greater is from a future the tape makes again.
+   * greater is from a future the tape makes again. The cut takes effect before this returns. A
+   * store that cuts asynchronously must reflect it in subsequent loads until the cut lands and
+   * handle its own failures.
    */
   cut(seq: number): void;
 }
@@ -139,7 +146,10 @@ export interface TapeBranch {
   /** Its first entry's id, which `switchBranch` takes. */
   id: number;
   label: string;
-  /** Host time its first call was made at, less what {@link Mix.rebase | `rebase`} took out. */
+  /**
+   * The tape's ordering stamp for the first call. Based on host time after any
+   * {@link Mix.rebase | `rebase`}, it can be nudged forward to distinguish calls or branches.
+   */
   timestamp: number;
   /** How many entries run along it from here. */
   length: number;

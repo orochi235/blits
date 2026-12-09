@@ -1,5 +1,6 @@
 import type { Described, OffLane, VoiceSpec } from '../../../types.js';
-import type { Run } from '../../../values/motion/laws/stretch.js';
+import type { BorrowedVelocity, Run } from '../../../values/motion/laws/stretch.js';
+import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import {
@@ -87,6 +88,8 @@ interface PackedVoice {
   playedSeq: number;
   records: [Key, PackedRecord][];
   runs: [Key, Run, boolean?][];
+  /** Borrowed velocities whose subjects had yet to acquire a numbered run. */
+  loans?: [Key, BorrowedVelocity, boolean?][];
   weakKeys?: Key[];
   /** The fades are absent from a store written before a leaving kept them. */
   left: [
@@ -161,14 +164,14 @@ function pageable<I, O>(voice: Voice<I, O>): boolean {
 }
 
 /** A former voice's runs, saved before a later cue takes ownership of the patch. */
-const archived = new WeakMap<object, PackedVoice['runs']>();
+const archived = new WeakMap<object, Pick<PackedVoice, 'runs' | 'loans'>>();
 
 export function archiveRuns<I, O>(mix: Mixer<I, O>, id: number): void {
   const { keys, owner } = mix;
   if (keys === null || owner === null) return;
   const voice = mix.gone.find((v) => v.id === id) ?? mix.retired.find((v) => v.id === id);
   if (voice === undefined || voice.motion === undefined || !pageable(voice)) return;
-  archived.set(voice, runsOf(voice, keys));
+  archived.set(voice, { runs: runsOf(voice, keys), loans: loansOf(voice, keys) });
   pageVoiceReleases(voice.motion, owner, id);
 }
 
@@ -186,6 +189,20 @@ function runsOf<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice['runs'] {
       if (run !== undefined) runs.push([keys.key(subject), run, isObjectSubject(subject)]);
     }
   return runs;
+}
+
+function loansOf<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice['loans'] {
+  const motion = voice.motion;
+  let loans: NonNullable<PackedVoice['loans']> | undefined;
+  if (motion !== undefined && voice.named !== null)
+    for (const subject of voice.named.list) {
+      const loan = motion.loanFor(subject);
+      if (loan !== undefined && motion.known(subject) === undefined) {
+        loans ??= [];
+        loans.push([keys.key(subject), loan, isObjectSubject(subject)]);
+      }
+    }
+  return loans;
 }
 
 /** Pages out a voice that left before `reach`; false for one that has to stay in memory. */
@@ -232,10 +249,12 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     const held = voice.subjects.get(subjectOf(key));
     if (held?.reaches) records.push([key, packHeld(voice, held)]);
   }
-  const runs = archived.get(voice) ?? runsOf(voice, keys);
+  const saved = archived.get(voice);
+  const { runs, loans } = saved ?? { runs: runsOf(voice, keys), loans: loansOf(voice, keys) };
   const weak = new Set<Key>();
   for (const key of voice.keyed ?? []) if (keys.weak(key)) weak.add(key);
   for (const [key, , object] of runs) if (object) weak.add(key);
+  for (const [key, , object] of loans ?? []) if (object) weak.add(key);
   const keyOf = (subject: unknown) => {
     const key = keys.key(subject);
     if (isObjectSubject(subject)) weak.add(key);
@@ -292,6 +311,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     playedSeq: settled.seq,
     records,
     runs,
+    loans,
     left: (voice.left?.all() ?? []).map((e) => [
       keyOf(e.subject),
       e.at,
@@ -328,7 +348,13 @@ export function reviveVoice<I, O>(
 } {
   const revive = mix.opts.history?.revive;
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
-  const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
+  let spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
+  const supplied = motionOf<I>(spec.patch);
+  const shared =
+    supplied !== undefined &&
+    supplied.owner !== null &&
+    (supplied.owner !== mix.owner || supplied.ownerId !== id);
+  if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);
@@ -393,6 +419,7 @@ export function reviveVoice<I, O>(
     rememberKey(voice, subject, key);
   }
   const runs = entries(d.runs);
+  const loans = entries(d.loans ?? []);
   for (const [key] of runs) rememberKey(voice, subjectOf(key), key);
   voice.left = Leavings.from(
     entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
@@ -436,7 +463,12 @@ export function reviveVoice<I, O>(
         motion.pagedBy = mix.owner;
         motion.ownerId = voice.id;
       }
-      for (const [key, run] of runs) motion?.unpack(subjectOf(key), run);
+      if (shared) archived.set(voice, { runs, loans });
+      if (motion !== undefined) {
+        for (const [key, run] of runs) motion.unpack(subjectOf(key), run);
+        for (const [key, loan] of loans)
+          motion.lend(new Map([[subjectOf(key), loan.velocity]]), loan.rotations);
+      }
       if (voice.staggers !== null && voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
       watchLeavings(mix, voice);
       const h = mix.outs?.take(id) as VoiceHandle<I, O> | undefined;

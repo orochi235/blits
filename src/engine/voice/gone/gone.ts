@@ -2,6 +2,7 @@ import { scoredCut } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Filed } from './filed.js';
+import { forgetVoiceReleases } from './lives.js';
 
 /**
  * A mix's gone voices as `drop` and a freed slot look for them: those over every subject, and the
@@ -82,6 +83,8 @@ export function goneIndex<I, O>(mix: Mixer<I, O>): GoneIndex<I, O> {
 /** Hands voices let go of from `gone` to the departed index, noting the latest that left. */
 function forgot<I, O>(mix: Mixer<I, O>, out: readonly Voice<I, O>[]): void {
   for (const v of out) {
+    if (v.motion !== undefined && mix.owner !== null)
+      forgetVoiceReleases(v.motion, mix.owner, v.id);
     mix.parters.delete(v);
     mix.departed.add(mix, v);
     mix.markIx.drop(mix, v);

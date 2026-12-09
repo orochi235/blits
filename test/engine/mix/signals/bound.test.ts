@@ -546,3 +546,27 @@ it('keeps the first role position when its first member is outside a bound', () 
   m.sync(0);
   expect(m.probe(dot).text).toBe('bx');
 });
+
+it('finds once for multiple probes of one projected frame', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 1, x: 0, y: 0 };
+  const b = { seed: 2, x: 1, y: 1 };
+  m.plot([a, b], Float64Array.of(0, 0, 1, 1));
+  let calls = 0;
+  m.cue({
+    patch: patch<Dot, Pose>(0, () => ({ gain: 2 }), { writes: ['gain'] }),
+    weight: () => 1,
+    within: {
+      find(out) {
+        calls++;
+        out[0] = 0;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  const once = m.project(0);
+  expect(once.probe(a).gain).toBe(2);
+  expect(once.probe(b).gain).toBe(1);
+  expect(calls).toBe(1);
+});
