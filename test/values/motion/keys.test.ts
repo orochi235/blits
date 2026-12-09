@@ -43,17 +43,16 @@ function reference(
             ? 1
             : 0
           : Math.max(0, (phase * duration - delay) / (duration - delay));
-    const points: { at: number; value: unknown; ease?: (u: number) => number }[] = [];
-    if (base?.[channel] !== undefined) points.push({ at: 0, value: base[channel] });
+    const held: { at: number; value: unknown; ease?: (u: number) => number }[] = [];
+    if (base?.[channel] !== undefined) held.push({ at: 0, value: base[channel] });
     for (const stop of stops) {
       const value = stop.delta[channel];
       if (value === undefined) continue;
       if (base?.[channel] !== undefined && stop.at === 0) continue;
-      points.push({ at: stop.at, value, ease: stop.ease as ((u: number) => number) | undefined });
+      held.push({ at: stop.at, value, ease: stop.ease as ((u: number) => number) | undefined });
     }
-    if (points.length === 0) continue;
-    points.sort((x, y) => x.at - y.at);
-    const held = points.filter((pt, i) => pt.at !== points[i + 1]?.at);
+    if (held.length === 0) continue;
+    held.sort((x, y) => x.at - y.at);
     const first = held[0] as (typeof held)[number];
     const last = held[held.length - 1] as (typeof held)[number];
     if (ph <= first.at) out[channel] = first.value;
@@ -516,21 +515,17 @@ it('writes a __proto__ keyframe channel as an own delta property', () => {
   expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
 });
 
-it('uses the last declaration per channel at each keyframe phase', () => {
-  const p = keys<null, { x: number; opacity: number }>(100, [
-    { at: 0, delta: { x: 10, opacity: 1 } },
-    { at: 1, delta: { x: 30 } },
+it('jumps at a phase two stops share: it reads the first there and leaves from the last', () => {
+  const p = keys<null, { x: number }>(100, [
+    { at: 0, delta: { x: 0 } },
     { at: 0.5, delta: { x: 10 } },
-    { at: 0, delta: { x: 20 } },
-    { at: 0.5, delta: { x: 30 } },
-    { at: 1, delta: { x: 50 } },
+    { at: 0.5, delta: { x: 20 } },
+    { at: 1, delta: { x: 30 } },
   ]);
   const sample = (u: number) => p.at(u, null, {} as never);
-  expect(sample(0)).toEqual({ x: 20, opacity: 1 });
-  expect(sample(0.25).x).toBe(25);
-  expect(sample(0.5).x).toBe(30);
-  expect(sample(0.75).x).toBe(40);
-  expect(sample(1).x).toBe(50);
+  expect(sample(0.25).x).toBe(5);
+  expect(sample(0.5).x).toBe(10);
+  expect(sample(0.75).x).toBe(25);
 });
 
 it('isolates standalone keyframe outputs from subsequent playback', () => {
