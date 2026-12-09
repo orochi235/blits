@@ -87,7 +87,7 @@ function queryForMark(
   if (target === undefined) return;
   if (rank === 0) return { ...query, resolver: 'first' };
   const tag = target.tags?.find((tag) =>
-    marks.every((mark) => mark === target || !mark.tags?.includes(tag)),
+    marks.slice(0, rank).every((mark) => !mark.tags?.includes(tag)),
   );
   if (tag !== undefined) return { ...query, tag, resolver: 'first' };
   if (!otherAnswers) {

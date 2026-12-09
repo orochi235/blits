@@ -60,15 +60,21 @@ export const Controls: StoryObj<ControlsArgs> = {
     from: { control: { type: 'range', min: 0, max: 2950, step: 50 }, if: { arg: 'span' } },
     to: { control: { type: 'range', min: 50, max: 3000, step: 50 }, if: { arg: 'span' } },
   },
-  render: ({ series, span, from, to, ...rest }) => {
+  render: ({ series, span, from, to, playhead, ...rest }) => {
     if (span && from >= to) return <p role="status">Set From earlier than To.</p>;
     return (
-      <ChannelPlot
-        times={times}
-        series={SERIES[series]}
-        {...(span ? { range: [from, to] as const } : {})}
-        {...rest}
-      />
+      <>
+        {span && (playhead < from || playhead > to) && (
+          <p role="status">Playhead {playhead} ms is outside the plotted span.</p>
+        )}
+        <ChannelPlot
+          times={times}
+          series={SERIES[series]}
+          playhead={playhead}
+          {...(span ? { range: [from, to] as const } : {})}
+          {...rest}
+        />
+      </>
     );
   },
 };

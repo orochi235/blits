@@ -60,7 +60,7 @@ function previewScopeOf(
     : comp.levels;
   const scope = { ...scopeOf(levels), subjects };
   if (!usesAround(comp, ...extra)) return scope;
-  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays' });
+  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false });
   layer.close();
   layer.plot(subjects, xyOf(subjects));
   return { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) };

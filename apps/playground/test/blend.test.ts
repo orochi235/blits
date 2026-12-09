@@ -494,3 +494,34 @@ it('keeps a blend whose cue order prevents a last-match anchor cycle', () => {
   ]);
   expect(setBlend(c, 'tone', undefined)).toBe(c);
 });
+
+it('checks the reordered blend before rejecting a lost mark', () => {
+  const c = comp([
+    member(0),
+    voice({ id: 'middle', patch: patchOf(1), tags: ['lead'], marks: { peak: 100 } }),
+    member(1, { tags: ['lead'], marks: { peak: 200 } }),
+    voice({
+      id: 'reply',
+      patch: patchOf(1),
+      anchor: { start: { of: { tag: 'lead' }, mark: 'peak' } },
+    }),
+  ]);
+  expect(blendActivationFault(c, 'tone')).toBeNull();
+  expect(setBlend(c, 'tone', { code: BY }).blends?.tone?.code).toBe(BY);
+});
+
+it('reports a self-wait before enabling a blend', () => {
+  const c = comp([member(0, { anchor: { start: { with: 'm1' } } }), member(1)]);
+  expect(blendActivationFault(c, 'tone')).toMatch(/own mark/);
+});
+
+it('preserves a playable together-span blend when a member is edited backward', () => {
+  const c = {
+    ...comp(
+      [member(0, { owner: 's', loop: false }), member(1, { owner: 's', loop: false })],
+      [group({ id: 's', kind: 'span', span: { order: 'together' } })],
+    ),
+    blends: { tone: { code: BY } },
+  };
+  expect(withVoice(c, { ...member(1, { owner: 's', loop: false }), rate: -1 })).toBe(c);
+});

@@ -358,7 +358,7 @@ it.each([
     [
       { name: 'beat', at: 100 },
       { name: 'beat', at: 300, tags: ['accent'] },
-      { name: 'beat', at: 500 },
+      { name: 'beat', at: 500, tags: ['accent'] },
     ],
     300,
   ],

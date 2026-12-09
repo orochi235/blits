@@ -119,11 +119,10 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             .label('rate')
             .describe(docOf('Handle.rate') ?? ''),
           set: f
-            .action(() =>
-              act(id, (h) => {
-                h.rate = held.rate.to;
-              }),
-            )
+            .action(() => {
+              player.liveRate(id, held.rate.to);
+              onActed();
+            })
             .label('set'),
         })
         .as('bar')
@@ -141,7 +140,12 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             .input()
             .step(50)
             .suffix('ms'),
-          go: f.action(() => act(id, (h) => h.ramp(held.ramp.to, held.ramp.over))).label('ramp'),
+          go: f
+            .action(() => {
+              player.liveRate(id, held.ramp.to, held.ramp.over);
+              onActed();
+            })
+            .label('ramp'),
         })
         .as('bar')
         .section('rate', ONE_UP),

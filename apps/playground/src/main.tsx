@@ -5,10 +5,8 @@ const root = createRoot(document.getElementById('root') as HTMLElement);
 const panel = new URLSearchParams(location.search).get('panel');
 // The panel mounts before the playground makes its mixes, so they keep the history it scrubs.
 if (panel !== null && panel !== 'off')
-  void import('../../../packages/panel/src/mount')
-    .then(({ mount }) => {
-      mount();
-      root.render(<Playground />);
-    })
-    .catch(() => root.render(<Playground panelFailed />));
+  void import('../../../packages/panel/src/mount').then(({ mount }) => {
+    mount();
+    root.render(<Playground />);
+  });
 else root.render(<Playground />);

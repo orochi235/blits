@@ -400,3 +400,13 @@ it('unwraps full turns between plotted samples using the intermediate frames', (
   expect(track?.channel).toBe('turn');
   expect(track?.values?.map(Math.round)).toEqual([0, 360, 720, 1080]);
 });
+
+it('keeps the owner weight at the opening of its child’s fade', () => {
+  const c = {
+    ...comp([held('kid', { owner: 'g', fade: { in: 100 } })], [group({ id: 'g', weight: 0.75 })]),
+    mix: { lanes: false },
+  };
+  const weights = finish(weighing(c, subjects, 21)).weights;
+  expect(weights.get('kid')?.[0]).toBe(0);
+  expect(weights.get('g')?.[0]).toBe(0.75);
+});

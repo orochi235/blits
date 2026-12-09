@@ -169,12 +169,16 @@ export class Builder {
     const leaf = leafOf(one);
     const from = this.source(leaf.q, asker, leaf.mark, path, slot);
     const by = one.before !== undefined ? -(one.by ?? 0) : (one.by ?? 0);
+    // Only an implicit-score start can be read on an owner's clock before it opens.
+    const scored = typeof leaf.q !== 'string' && leaf.q.score !== undefined;
+    const opening = leaf.mark === 'start' && !scored ? undefined : asker.owner;
     this.edge({
       from,
       to,
       mark: leaf.mark,
       asker: nodeOf(asker),
       label: said(leaf.text),
+      ...(opening === undefined ? {} : { opening }),
       ...(sets ? { sets } : {}),
       ...(by ? { by } : {}),
     });
