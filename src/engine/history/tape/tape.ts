@@ -163,7 +163,12 @@ export function record(
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
   const siblings = tape.idAt === undefined ? tape.branches() : undefined;
-  const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, early }, siblings);
+  const lateSlots = early ? undefined : after.map((m) => m.slot);
+  const made = t.stamps.mint(
+    prev,
+    { at: t.now, u: t.u, seq: t.seq, jump, early, lateSlots },
+    siblings,
+  );
   tape.recordEntry([op], label);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
@@ -351,6 +356,11 @@ export function replay(
         // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
         if (stepped) onto.lag += step;
         begin(onto, at, now, lands && at === u);
+        if (reads !== undefined && pausedStop !== undefined && s.early === false && s.lateSlots) {
+          for (const m of transport.members) if (s.lateSlots.includes(m.slot)) reads.frame.add(m);
+          onto.pausedReplaySeq = seq;
+          return last;
+        }
       }
       const beforeReplay = transport.replaying;
       const beforePlaying = playing;

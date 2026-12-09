@@ -1203,3 +1203,31 @@ it('leaves a pinned start waiting after replaying a taped pause', () => {
   expect(m.probe(a).x).toBe(0);
   expect(projected).toBe(0);
 });
+
+it('samples rest before a frame’s first taped call when that call was late', () => {
+  const b = { id: 'never rests' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      400,
+      (_phase, subject, st) => ({ x: subject === a && st.elapsed === 100 ? 0 : 10 }),
+      { writes: ['x'] },
+    ),
+  });
+  h.fade({ at: 'rest' });
+  m.sync(20);
+  expect(m.probe(a).x).toBe(10);
+  expect(m.probe(b).x).toBe(10);
+  const before = m.seq;
+  m.sync(100);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(10);
+  h.seek(200, { state: 'keep' });
+  m.sync(150);
+  expect(m.probe(a).x).toBe(0);
+  m.seek({ frame: before });
+  const projected = m.project(150);
+  expect(projected.probe(b).x).toBe(10);
+  expect(projected.probe(a).x).toBe(0);
+});
