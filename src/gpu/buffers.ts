@@ -4,7 +4,7 @@ import {
   type GpuBuffer,
   type GpuComputePipeline,
   type GpuDevice,
-  STORAGE_LIMIT,
+  storageLimit,
   Usage,
 } from './webgpu.js';
 
@@ -33,13 +33,12 @@ export class Buffers {
   sized(name: Name, bytes: number, usage: number): GpuBuffer {
     const have = this.made[name];
     if (have !== undefined && have.size >= bytes) return have;
-    have?.destroy();
-    const limit = this.device.limits?.maxStorageBufferBindingSize ?? STORAGE_LIMIT;
-    const size = Math.max(
-      16,
-      Math.min(2 ** Math.ceil(Math.log2(Math.max(bytes, 1))), Math.max(bytes, limit)),
-    );
+    const limit = storageLimit(this.device);
+    const needed = Math.max(16, Math.ceil(bytes / 4) * 4);
+    if (needed > limit) throw new RangeError(`blits: the ${name} buffer needs ${needed} bytes, over the GPU limit of ${limit}`);
+    const size = Math.min(2 ** Math.ceil(Math.log2(needed)), limit);
     const made = this.device.createBuffer({ size, usage, label: `blits gpu ${name}` });
+    have?.destroy();
     this.made[name] = made;
     this.group = null;
     return made;

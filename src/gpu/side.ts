@@ -19,7 +19,7 @@ import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
 import { type Sample, Twins } from './twins.js';
-import { type GpuBuffer, type GpuDevice, STORAGE_LIMIT } from './webgpu.js';
+import { type GpuBuffer, type GpuDevice, storageLimit } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
 /**
@@ -285,7 +285,11 @@ export class GpuSide<I> {
     if (n === 0) return;
     const e = eligibility(mix, this.answers, this.reads.refused);
     const codes = codesOf(mix);
-    const limit = this.device.limits?.maxStorageBufferBindingSize ?? STORAGE_LIMIT;
+    const limit = storageLimit(this.device);
+    if (limit < 16) {
+      this.why.all([...mix.names], 'the device cannot allocate the GPU fold buffers');
+      return;
+    }
     within(e, (v) => roomOf(v, codes, n, this.answers), limit);
     if (!this.reads.read(mix, e.voices as Voice<I, unknown>[], this.list, this.answers)) {
       this.dispatch();
