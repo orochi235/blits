@@ -310,18 +310,43 @@ it('replays a revival with its own delay before replaying a later drop', () => {
   expect(v.subjects.get(a)?.delay).toBe(40);
 });
 
+it('reuses the delay reserved by a revival that was never probed', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  let delay = 0;
+  m.sync(0);
+  const h = m.cue({ patch: motion, stagger: () => delay });
+  m.sync(40);
+  m.probe(a);
+  h.fade({ subject: a, over: 0 });
+  m.sync(60);
+  const saved = m.seq;
+  m.sync(100);
+  delay = 20;
+  motion.to(a, 30);
+  m.sync(140);
+
+  delay = 40;
+  m.seek({ frame: saved });
+  m.seek(140);
+  m.probe(a);
+  expect(voiceOf(h).subjects.get(a)?.delay).toBe(20);
+});
+
 it('removes every stray subject entry once a shared motion has stopped playing', () => {
   const m = mix<Part, Pose>(K) as unknown as Mixer<Part, Pose>;
   const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
   m.sync(0);
   const first = m.cue({ patch: motion, subjects: [a] });
   const second = m.cue({ patch: motion, subjects: [b] });
+  m.probe(a);
   first.fade({ over: 0 });
   m.sync(40);
   expect(m.strays.get(a)).toEqual([voiceOf(second).motion]);
   second.fade({ over: 0 });
   m.sync(80);
   expect(m.strays.get(a)).toBeUndefined();
+  expect(motion.read(a, 50)).toBeUndefined();
 });
 
 it('removes a broad stray after seeking behind all its shared motion cues', () => {

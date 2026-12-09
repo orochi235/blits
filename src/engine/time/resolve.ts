@@ -8,7 +8,7 @@ import { none, type Voice } from '../voice/voice.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
 import { ownerAnchor, ownerReadingAt } from './origin.js';
-import { ownerReading } from './owner.js';
+import { heading, ownerReading } from './owner.js';
 import { Pick } from './pick.js';
 import { startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
@@ -37,37 +37,63 @@ export function resolve<I, O>(
   before?: number,
   path = 'start',
 ): number | undefined | null {
+  return answer(mix, a, self, before, path).time;
+}
+
+/** A known local time, or a lower bound an unresolved member cannot beat. */
+interface Answer {
+  time: number | undefined | null;
+  floor?: number;
+  lower?: number;
+}
+
+/** Resolves an anchored start, keeping the absolute time a stationary owner would collapse. */
+export function resolveStart<I, O>(
+  mix: Mixer<I, O>,
+  a: NonNullable<Placement['start']>,
+  self: Voice<I, O>,
+): Answer {
+  return answer(mix, a, self, undefined, 'start');
+}
+
+function answer<I, O>(
+  mix: Mixer<I, O>,
+  a: number | Anchor,
+  self: Voice<I, O>,
+  before: number | undefined,
+  path: string,
+): Answer {
   const o = self.owner;
-  if (typeof a === 'number') return o === null ? mixAt(mix, a - self.offset) : a;
-  if (a.all !== undefined) {
-    // Every member is asked, so each one known keeps its answer for once its target has left.
-    let latest = Number.NEGATIVE_INFINITY;
+  if (typeof a === 'number') return { time: o === null ? mixAt(mix, a - self.offset) : a };
+  const join = a.all ?? a.any;
+  if (join !== undefined) {
+    const all = a.all !== undefined;
+    let known: Answer | undefined;
+    let lower = all ? -Infinity : Infinity;
     let unknown = false;
     let gone = false;
-    for (const [i, m] of a.all.entries()) {
-      const t = member(mix, m, self, before, `${path}.${i}`);
+    for (const [i, m] of join.entries()) {
+      const result = member(mix, m, self, before, `${path}.${i}`);
+      const t = result.time;
+      const bound = result.lower ?? t ?? -Infinity;
+      lower = all ? Math.max(lower, bound) : Math.min(lower, bound);
       if (t === undefined) unknown = true;
       else if (t === null) gone = true;
-      else latest = Math.max(latest, t);
+      else if (
+        (all || t !== Infinity) &&
+        (known === undefined ||
+          (all ? t > (known.time as number) : t < (known.time as number)) ||
+          (t === known.time &&
+            (all
+              ? (result.floor ?? -Infinity) > (known.floor ?? -Infinity)
+              : (result.floor ?? -Infinity) < (known.floor ?? -Infinity))))
+      )
+        known = result;
     }
-    return a.all.length === 0 || unknown ? undefined : gone ? null : latest;
-  }
-  if (a.any !== undefined) {
-    // A member still unknown answers no earlier than now plus its lead, so the earliest known one
-    // stands once no unknown member could still come before it.
-    const now = Number.isNaN(mix.now) ? Number.NEGATIVE_INFINITY : localNow(mix, self);
-    let earliest = Number.POSITIVE_INFINITY;
-    let lead = Number.POSITIVE_INFINITY;
-    for (const [i, m] of a.any.entries()) {
-      const t = member(mix, m, self, before, `${path}.${i}`);
-      // Infinity is a host time the mix may never reach, and a member that meets nothing may yet
-      // meet a voice cued later: either may still come earlier.
-      if (t === undefined || t === null || t === Number.POSITIVE_INFINITY)
-        lead = Math.min(lead, leadOf(m));
-      else earliest = Math.min(earliest, t);
-    }
-    if (earliest === Number.POSITIVE_INFINITY) return undefined;
-    return earliest > now + lead ? undefined : earliest;
+    if (all && gone && !unknown) return { time: null, lower };
+    if (known === undefined || (all ? unknown : (known.time as number) > lower))
+      return { time: undefined, lower };
+    return all && known.floor !== undefined ? { ...known, lower } : known;
   }
   let query: string | Query;
   let mark: MarkName;
@@ -88,34 +114,28 @@ export function resolve<I, O>(
   }
   const picked = pickMark(mix, query, mark, self);
   const t = picked.answer();
-  if (t === undefined || t === null) return t;
-  if (o === null) return t + by;
+  if (t === undefined || t === null || t === Infinity) {
+    const now = Number.isNaN(mix.now) ? -Infinity : localNow(mix, self);
+    const lower = o !== null && heading(o, mix.now, true) < 0 ? -Infinity : now + by;
+    return { time: t, lower };
+  }
+  if (o === null) return { time: t + by };
   // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
   let local = !picked.sibling && t < mix.now ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
-    if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined)) return before;
+    if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined))
+      return { time: before };
     local = ownerAnchor(o, t);
   }
-  return Number.isFinite(local) ? local + by : undefined;
-}
-
-/**
- * The least an anchor still unknown can answer past now: a mark not yet known is not yet passed, so
- * it answers its `by` later or more, `before` its `by` earlier; `any` no less than its least member,
- * `all` no less than its greatest.
- */
-function leadOf(a: Anchor): number {
-  if (a.any !== undefined) {
-    let least = Number.POSITIVE_INFINITY;
-    for (const m of a.any) least = Math.min(least, leadOf(m));
-    return least;
-  }
-  if (a.all !== undefined) {
-    let most = Number.NEGATIVE_INFINITY;
-    for (const m of a.all) most = Math.max(most, leadOf(m));
-    return most;
-  }
-  return a.before !== undefined ? -(a.by ?? 0) : (a.by ?? 0);
+  if (!Number.isFinite(local)) return { time: undefined };
+  const floor =
+    !picked.sibling &&
+    Number.isFinite(t) &&
+    heading(o, mix.now, true) === 0 &&
+    local + by === ownerReading(o, mix.now)
+      ? t
+      : undefined;
+  return { time: local + by, ...(floor === undefined ? {} : { floor }) };
 }
 
 /**
@@ -128,16 +148,20 @@ function member<I, O>(
   self: Voice<I, O>,
   before: number | undefined,
   path: string,
-): number | undefined | null {
-  const t = resolve(mix, a, self, before, path);
-  if (t === undefined) return t;
-  if (t === null) return self.answers?.get(path) ?? null;
-  if (!mix.projecting && !Object.is(self.answers?.get(path), t)) {
+): Answer {
+  const result = answer(mix, a, self, before, path);
+  const t = result.time;
+  if (t === undefined) return result;
+  if (t === null) {
+    const previous = self.answers?.get(path);
+    return previous === undefined ? result : { time: previous };
+  }
+  if (!Object.is(self.answers?.get(path), t)) {
     self.answers ??= new Map();
     self.answers.set(path, t);
     noteControls(mix, self);
   }
-  return t;
+  return result;
 }
 
 /**

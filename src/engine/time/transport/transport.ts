@@ -12,6 +12,7 @@ import {
   replayBefore,
   tapeOf,
 } from '../../history/tape/tape.js';
+import type { AheadRuns } from '../../history/then.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
@@ -133,6 +134,7 @@ export class Transport implements TransportApi {
    * `reading.ahead` hands the motion patches while it reads.
    */
   ahead = new Map<object, Map<unknown, unknown[]>>();
+  aheadRuns: AheadRuns | null = null;
   /**
    * While the host runs the mix by a rate below 0, or back toward the live edge from one: mix time
    * as a function of `wall`, the host ms counted since, less what `rebase` took out. Each sync

@@ -143,12 +143,15 @@ export function projectAll(
   const fold = <I, O>(copy: Mixer<I, O>, subject: I, out?: O): O => {
     const outer = reading.mix;
     const spatial = reading.copies;
+    const runs = reading.aheadRuns;
     reading.mix = copy;
+    reading.aheadRuns = copy.transport.aheadRuns;
     reading.copies = byStage.get(copy.transport) ?? copies;
     try {
       return copy.fold(subject, out);
     } finally {
       reading.mix = outer;
+      reading.aheadRuns = runs;
       reading.copies = spatial;
     }
   };

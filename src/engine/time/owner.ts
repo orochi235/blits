@@ -226,7 +226,7 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void
  * not running back, where it would leave as it starts, as one passed between frames never starts.
  */
 export function starts<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
-  return startsOn(voice.owner, voice.start, t, now);
+  return now >= voice.startFloor && startsOn(voice.owner, voice.start, t, now);
 }
 
 export function startsOn<I, O>(
