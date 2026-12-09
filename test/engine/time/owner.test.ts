@@ -1175,3 +1175,19 @@ it('restores an owned ramp’s incoming half immediately after an owner seek', (
   expect(child.rate).toBeCloseTo(0.5);
   expect(m.probe(a).x).toBeCloseTo(37.5);
 });
+
+it('rebuilds a kept owner weight on its default handle seek', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const memory = {};
+  const owner = m.owns({
+    weight: (_subject, s) => ++s.keep(memory, () => ({ count: 0 })).count / 10,
+  });
+  m.cue({ patch: ten, owner, loop: true });
+  m.sync(0);
+  expect(m.probe(a).y).toBe(1);
+  m.sync(10);
+  expect(m.probe(a).y).toBe(2);
+  owner.seek(0);
+  m.sync(20);
+  expect(m.probe(a).y).toBe(1);
+});

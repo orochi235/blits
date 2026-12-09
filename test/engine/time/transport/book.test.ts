@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { BookedHit, BookOptions, Marked, Mix } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
@@ -483,11 +483,16 @@ it('refuses to cancel an upcoming booking in a probe', () => {
   const { m, booker, sync, hits } = booked();
   cue(m);
   m.cue({
-    patch: patch<Part, Pose>(0, () => {
-      booker.cancel();
-      return { x: 0 };
-    }),
+    patch: patch<Part, Pose>(
+      0,
+      () => {
+        booker.cancel();
+        return { x: 0 };
+      },
+      { writes: ['x'] },
+    ),
   });
+  sync(0);
   sync(120);
   expect(hits().some((hit) => hit.event === 'clunk')).toBe(true);
   expect(() => m.probe(a)).toThrow(/cancel a booker/);
@@ -515,4 +520,33 @@ it('wakes for a new booker and stays awake until a future announcement is booked
   m.sync(80);
   expect(take).toEqual(['future']);
   expect(m.inert).toBe(true);
+});
+
+it('releases retired voices when the last booker cancels after a clock error', () => {
+  let bad = false;
+  const { m, booker, sync } = booked({
+    clock: () => {
+      if (bad) throw new Error('outside clock unavailable');
+      return 1000;
+    },
+  });
+  cue(m);
+  sync(0);
+  bad = true;
+  expect(() => sync(500)).toThrow('outside clock unavailable');
+  const raw = m as Mixer<Part, Pose>;
+  expect(raw.unbooked).toHaveLength(1);
+  booker.cancel();
+  expect(raw.unbooked).toHaveLength(0);
+});
+
+it('does not book a child hit beyond its ancestor’s known fade end', () => {
+  const { m, sync, hits } = booked({ ahead: 250 });
+  sync(0);
+  const grandparent = m.owns({});
+  const parent = m.owns({ owner: grandparent });
+  cue(m, { owner: parent, loop: true });
+  grandparent.fade({ over: 100 });
+  sync(10);
+  expect(hits().some((hit) => hit.event === 'clunk')).toBe(false);
 });
