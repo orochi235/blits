@@ -1431,3 +1431,4 @@
 {"area":"core.types.mix","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D28","ruling":"fixed","why":"The landed mix history handling already covers this reproduction.","in":"828fe4f2","date":"2026-12-09T04:32:34.005Z"}
 {"area":"core.types.mix","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D30","ruling":"fixed","why":"The landed paging fix already covers this reproduction and passes its regression test.","in":"cc737ccd","date":"2026-12-09T04:32:35.611Z"}
 {"area":"core.types.mix","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D34","ruling":"fixed","why":"The landed implementation already covers this reproduction.","in":"ae847cec","date":"2026-12-09T04:32:37.476Z"}
+{"area":"core.types.mix","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D35","ruling":"fixed","why":"The landed implementation already covers this reproduction.","in":"419c4f67","date":"2026-12-09T04:32:39.362Z"}
