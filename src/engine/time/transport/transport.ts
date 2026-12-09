@@ -441,7 +441,15 @@ export class Transport implements TransportApi {
     // and so does the sync a rebase resumes on, which leaves both where they were.
     const lands = (later && pace !== null) || rebased;
     if (this.tape !== undefined && (later || this.callsAhead)) {
-      const last = replay(this, (s) => jumpFrom(s) <= u + this.lag, this, undefined, lands);
+      const last = replay(
+        this,
+        // Different mix positions can share one host timestamp after a precise seek. Only replay
+        // calls at the current mix position until host time advances.
+        (s) => (later ? jumpFrom(s) <= u + this.lag : s.at === now && s.u <= u + this.lag),
+        this,
+        undefined,
+        lands,
+      );
       if (!later && last > u) this.lag = Math.max(this.lag, last - u);
       if (this.lag !== 0) {
         u += this.lag;
