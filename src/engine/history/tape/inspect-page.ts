@@ -84,7 +84,7 @@ function historySource(
 ): Member {
   const source = new Mixer(
     live.kit,
-    { ...live.opts, history: undefined, transport: past, lanes: false },
+    { ...live.opts, name: live.name ?? '', history: undefined, transport: past, lanes: false },
     null,
   );
   standIn(live, source);
