@@ -37,6 +37,39 @@
    "at": "2026-12-07T03:14:54.740Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.48072539999999997,
+   "minutes": 2.654533333333333,
+   "at": "2026-12-09T02:50:37.663Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.47435900000000003,
+   "minutes": 2.2008500000000004,
+   "at": "2026-12-09T02:52:50.310Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4709702,
+   "minutes": 2.4798166666666663,
+   "at": "2026-12-09T02:55:20.361Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -93,7 +126,8 @@
    "severity": "medium",
    "scenario": "Sync to 100 without probing an already cued stepping patch, then sync to 200 and probe it for the first time. Let a catch-up step stamped at or before 100 send an event. Seek back to the frame at 100 before draining → the event survives the timestamp filter and is returned by drain, even though its sending frame was discarded. Its emission frame should decide whether it survives.",
    "fix": [
-    "src/engine/mix/mixer.ts"
+    "src/engine/mix/mixer.ts",
+    "src/engine/history/seek/seek.ts"
    ],
    "size": "design",
    "cause": "queue truncation uses event timestamp instead of emission frame",
@@ -101,12 +135,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -238,11 +278,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     6
     ]
    }
   },
@@ -286,7 +328,224 @@
      3
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Repeated rewinds accumulate leap entries for discarded frames",
+   "where": "src/engine/history/seek/leaps.ts:52 (carryLeaps)",
+   "severity": "medium",
+   "scenario": "Use the paused span and waiting child from the owner-leap regression test. Save the rewind frame, sync once to start the child, seek to the saved frame, and use the new rewind frame as the next saved frame. Each iteration appends another leap at the same mix and host time. Frames eventually removes older same-time frames, but leapBack keeps their entries and carryLeaps never prunes them. A long scrub retains an ever-growing list on the span with history bounded in memory.",
+   "size": "function",
+   "cause": "rewind copies bypass leap retention",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A forward seek onto an owner seek loses the pending leap from its landing frame",
+   "where": "src/engine/history/seek/seek.ts:369 (seekTo)",
+   "severity": "medium",
+   "scenario": "Record a paused span seeking across a child's start, like the owner-leap case in test/seek-regressions.test.ts. Seek back before that call and then forward to its exact mix time. Replay records the leap in the replay frame and leaves the child pending. seekTo opens another numbered frame at that time without moving or carrying the leap. Save that frame, sync to start the child, then seek to the saved frame. leapBack finds no leap for that frame and the restored owner clock makes the child live, although it was pending when the saved frame was shown.",
+   "size": "function",
+   "cause": "redundant frame tick after replay",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/history/seek/leaps.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A failed forward seek can permanently settle a handle promise",
+   "where": "src/engine/history/seek/seek.ts:370 (seekTo)",
+   "severity": "medium",
+   "scenario": "Use the two-mix throwing fit setup in test/seek-regressions.test.ts, with a finite non-freezing voice in the first mix whose done promise was obtained before the seek. Seek past its end so moving the first mix retires it, then let the second mix's fit throw. The rollback reopens the voice and a later read of handle.done gets a fresh promise, but the promise already returned to the host stays settled even though the seek failed and the voice is live.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "promise settlement occurs before seek commits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A rewind can skip recorded calls when paused frames have expired",
+   "where": "src/engine/history/seek/seek.ts:435 (endOf)",
+   "severity": "medium",
+   "scenario": "With a 20 ms tape window, save a frame at mix time 0, sync to 10, pause there, and cue a voice in that first frame at 10. Keep syncing while paused until the first frames at 10 are evicted by the held-frame limit. The frame at 0 is still retained. Seeking to it uses the first surviving frame at 10 to determine the end of frame 0, so the tape cursor already includes the cue. The rewind parks the voice because it was cued after frame 0, and playing forward never cues it again.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/frames.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "tape cutoff inferred across a frame gap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed forward seek can discard retained stagger answers",
+   "where": "src/engine/history/seek/seek.ts:369 (seekTo)",
+   "severity": "medium",
+   "scenario": "Use the throwing fit setup in test/seek-regressions.test.ts with a staggered voice in the first mix and a recent subject answer still within history. Seek far enough ahead that the proposed frame's history cutoff passes that answer, and let the second mix's fit throw. tick prunes the stagger journal before the fit runs. After rollback, seek to before the original subject meet and replay it. The journal can no longer supply the original answer, so the stagger callback is asked again.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "history pruning occurs before seek commits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A store-backed paused span keeps leap entries for frames that were never paged",
+   "where": "src/engine/history/seek/leaps.ts:21 (leap)",
+   "severity": "medium",
+   "scenario": "Run the paused-owner loop from test/seek-regressions.test.ts on a mix with a history store. Keep the transport paused and seek the same span forward once per sync. Frames.push evicts old paused frames by host time without handing them to paging, whose cutoff uses mix time. With a pager, leap keeps all the evicted frames' entries and their pending child references for as long as the span remains in memory.",
+   "fix": [
+    "src/engine/history/seek/leaps.ts",
+    "src/engine/history/frames.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "pager bypasses retention for unpaged frames",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An interrupted backward seek leaves the transport on a partial frame",
+   "where": "src/engine/history/seek/seek.ts:393 (seekTo)",
+   "severity": "medium",
+   "scenario": "With the two-mix fit setup from test/seek-regressions.test.ts, seek backward to a time between recorded syncs where moving the second mix past a child's end refits the span. If the fit throws, the tape cursor and pace have already moved back, newer frames have been removed, and the transport's now is already the requested time. The operation exits before ticking a matching frame or updating the host offset, leaving the transport with a frame number no longer in its frame history.",
+   "size": "design",
+   "cause": "backward interpolation mutates state before fallible move",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/mix/move.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A failed forward seek can permanently forget a voice that is still within the original history window",
+   "where": "src/engine/history/seek/seek.ts:370 (seekTo)",
+   "severity": "medium",
+   "scenario": "On a shared transport with 100 ms of history and no store, let a short voice in the first mix finish at 30 ms. At 50 ms, seek forward to 200 ms with a span fit in the second mix that throws once, as in the forward-seek fault regression. The first mix completes its move and forgets the finished voice because 30 is below the provisional history cutoff of 100. The catch restores the transport to 50 ms, but rebuilding from cued and gone voices cannot recover the forgotten one. A seek to a retained frame where the short voice was live now omits it.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/mix/each.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "irreversible history expiration during a provisional move",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
   }
  ],
- "lines": 606
+ "lines": 606,
+ "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "fixMoves": [
+  {
+   "run": 132,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": false
+  }
+ ]
 }
