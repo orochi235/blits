@@ -596,7 +596,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
-    const paused = mix.transport.pager === null ? mix.transport.frames.firstAt(mix.now) : undefined;
+    const paused = mix.transport.frames.firstAt(mix.now);
     if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
     expireLeavings(mix, mix.now - history.ms, paused);
     for (const voice of mix.cued) trimMeetings(mix, voice);

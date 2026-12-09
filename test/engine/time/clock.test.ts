@@ -115,3 +115,7 @@ it('keeps a pending ramp anchored until a rate write supersedes it', () => {
   expect(elapsedWith(c, 50)).toBe(-50);
   expect(rateWith(c, 75)).toBe(2);
 });
+
+it('keeps phase zero for an endless patch running backward', () => {
+  expect(phaseBefore(-16, Infinity)).toBe(0);
+});

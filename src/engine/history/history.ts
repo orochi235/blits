@@ -53,7 +53,7 @@ export function same(a: unknown, b: unknown): boolean {
 }
 
 function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolean {
-  if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true;
+  if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) ? !Array.isArray(b) || a.length !== b.length : Array.isArray(b))
     return false;
@@ -113,14 +113,6 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 
 const copied = <T extends object>(e: T): T => ({ ...e });
 
-const nothing: readonly never[] = Object.freeze([]);
-
-/** Takes off the front of a list kept by time what a read back to `reach` no longer needs. */
-function older<T extends { at: number }>(list: T[], reach: number): readonly T[] {
-  const n = past(list, reach);
-  return n === 0 ? nothing : list.splice(0, n);
-}
-
 /** Lets go of unreadable frames within a pause, keeping the latest value that can seed a read. */
 function prunePaused<T extends { at: number; seq: number }>(
   log: T[],
@@ -131,9 +123,12 @@ function prunePaused<T extends { at: number; seq: number }>(
   const first = frames.firstAt(at);
   if (first === undefined) return;
   const start = lastIndex(log, at, false) + 1;
-  let end = start;
-  while (log[end + 1]?.at === at && (log[end + 1] as T).seq <= first.seq) end++;
-  if (wholeFrame) while (end > start && log[end - 1]?.seq === log[end]?.seq) end--;
+  const end = lastIndex(
+    log,
+    at,
+    (e) => (wholeFrame ? e.seq < first.seq : e.seq <= first.seq),
+    start,
+  );
   if (end > start) log.splice(start, end - start);
 }
 
@@ -345,26 +340,28 @@ export function recordHost<I, O>(mix: Mixer<I, O>, subject: I, now: number): voi
   if (mix.hostTouched) mix.hostTouches.delete(seq);
   let refreshed: Record<string, unknown> | undefined;
   if (mix.hostTouches.size > 0) recordHostTouch(mix, subject, () => (refreshed = hostFields(mix)));
-  if (prev !== undefined && prev.seq === seq && !mix.hostTouched) return;
-  mix.hostTouched = false;
-  const fields = refreshed ?? hostFields(mix);
-  if (prev !== undefined && sameFields(prev.fields, fields)) return;
-  if (prev !== undefined && prev.seq === seq) {
-    prev.fields = fields;
-    return;
+  if (prev?.seq !== seq || mix.hostTouched) {
+    mix.hostTouched = false;
+    const fields = refreshed ?? hostFields(mix);
+    if (prev === undefined || !sameFields(prev.fields, fields)) {
+      if (prev?.seq === seq) prev.fields = fields;
+      else log.push({ at: now, seq, fields });
+    }
   }
-  log.push({ at: now, seq, fields });
   prunePaused(log, mix.transport.frames, now);
-  pageOut(mix, 'host', undefined, undefined, older(log, reach), (e) => e.fields, reach);
+  const drop = past(log, reach);
+  if (drop > 0) {
+    pageOut(mix, 'host', undefined, undefined, log.slice(0, drop), (e) => e.fields, reach);
+    log.splice(0, drop);
+  }
 }
 
 function hostFields<I, O>(mix: Mixer<I, O>): Record<string, unknown> {
   const host = mix.opts.host as Record<string, unknown>;
   const fields: Record<string, unknown> = Object.create(null);
   for (const v of mix.cued)
-    for (const f of v.patch.reads ?? none)
-      if (!Object.hasOwn(fields, f)) fields[f] = clone(host[f]);
-  return fields;
+    for (const f of v.patch.reads ?? none) if (!Object.hasOwn(fields, f)) fields[f] = host[f];
+  return Object.assign(Object.create(null), clone(fields));
 }
 
 /** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */
@@ -381,26 +378,24 @@ export function recordInput<I, O>(
   held.inputs = inputs;
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
-  if (prev?.seq === seq) {
-    prev.value = value;
-    return;
-  }
-  if (prev?.value === value) return;
-  inputs.push({ at: mix.now, seq, value });
+  if (prev?.seq === seq) prev.value = value;
+  else if (prev?.value !== value) inputs.push({ at: mix.now, seq, value });
   prunePaused(inputs, mix.transport.frames, mix.now);
   const reach = mix.now - history.ms;
-  const out = older(inputs, reach);
-  if (out.length > 0)
+  const drop = past(inputs, reach);
+  if (drop > 0) {
     pageOut(
       mix,
       'input',
       voice.id,
       mix.keys?.key(subject),
-      out,
+      inputs.slice(0, drop),
       (e) => e.value,
       reach,
       held.lifeOrder,
     );
+    inputs.splice(0, drop);
+  }
 }
 
 /**
@@ -424,23 +419,23 @@ export function recordBands<I, O>(
   if (prev !== undefined && prev.seq === seq) {
     prev.bands = bands;
     prev.role = kept;
-    return;
-  }
-  log.push({ at: mix.now, seq, bands, role: kept });
+  } else log.push({ at: mix.now, seq, bands, role: kept });
   prunePaused(log, mix.transport.frames, mix.now);
   const reach = mix.now - history.ms;
-  const out = older(log, reach);
-  if (out.length > 0)
+  const drop = past(log, reach);
+  if (drop > 0) {
     pageOut(
       mix,
       'band',
       (held.voice as Voice<I, O>).id,
       mix.keys?.key(subject),
-      out,
+      log.slice(0, drop),
       (e) => [e.bands && Array.from(e.bands), e.role && Array.from(e.role)],
       reach,
       held.lifeOrder,
     );
+    log.splice(0, drop);
+  }
 }
 
 /** The role band state a role's first member last kept, under `history`; undefined for none. */
@@ -515,6 +510,26 @@ export function remember<I, O>(
   // What falls out is the same before the push as after it, since the copy pushed is newer.
   const reach = mix.now - history.ms;
   const n = past(snaps, reach);
+  const first = mix.transport.frames.firstAt(mix.now);
+  // Keep the last snapshot before the oldest retained paused frame as its seed. Snapshots at
+  // earlier mix times can still be read, even after numbered frames at this mix time expire.
+  const start = first === undefined ? n : Math.max(n, lastIndex(snaps, first.at, false) + 1);
+  const end =
+    first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
+  if (end > start) {
+    if (mix.transport.pager !== null)
+      pageOut(
+        mix,
+        'snap',
+        voice.id,
+        mix.keys?.key(subject),
+        snaps.slice(start, end),
+        (e) => packHeld(voice, e.held, true),
+        reach,
+        held.lifeOrder,
+      );
+    snaps.splice(start, end - start);
+  }
   let gone: Snap<unknown> | undefined;
   if (n > 0) {
     if (mix.transport.pager !== null)

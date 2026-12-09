@@ -1264,3 +1264,58 @@ it('reports stepped when declared host inputs change during fixed-step reconstru
   expect(m.project(20).assess(a).x).toBe('exact');
   expect(m.project(40).assess(a).x).toBe('stepped');
 });
+
+it('replays aliases between host fields and records when they split', () => {
+  const selected = { id: 'same' };
+  const host = { current: selected, selected };
+  const m = mix<Part, Pose, typeof host>(K, { host, history: { ms: 100, inputs: true } });
+  m.cue({
+    patch: patch<Part, Pose, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({
+        x: setting.host.current === setting.host.selected ? 1 : 2,
+      }),
+      { writes: ['x'], reads: ['current', 'selected'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  host.selected = { ...selected };
+  m.sync(10);
+  expect(m.probe(a).x).toBe(2);
+  m.sync(20);
+  expect(m.project(0).probe(a).x).toBe(1);
+  expect(m.project(10).probe(a).x).toBe(2);
+});
+
+it('keeps the weight seen before the oldest retained paused frame’s late write', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 40 } }) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.sync(0);
+  m.rate = 0;
+  const seen = new Map<number, number>();
+  for (let stamp = 1; stamp <= 150; ++stamp) {
+    m.sync(stamp);
+    seen.set(m.seq, m.probe(a).x);
+    h.weight = 0.1 + (stamp % 3) * 0.3;
+  }
+  const first = m.transport.frames.firstAt(m.now);
+  expect(first?.seq).toBeGreaterThan(10);
+  const frame = first?.seq as number;
+  expect(m.project({ frame }).probe(a).x).toBe(seen.get(frame));
+});
+
+it('bounds every-frame snapshots while the mix is paused', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 40, every: 0 } }) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: drift() });
+  m.sync(0);
+  m.rate = 0;
+  for (let stamp = 1; stamp <= 500; ++stamp) {
+    m.sync(stamp);
+    h.seek(stamp);
+    m.probe(a);
+  }
+  const snaps = m.cued[0]?.subjects.get(a)?.snaps;
+  expect(snaps?.length).toBeGreaterThan(1);
+  expect(snaps?.length).toBeLessThan(100);
+});

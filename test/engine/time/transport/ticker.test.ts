@@ -333,3 +333,41 @@ describe('ticker', () => {
     expect(a.synced.length).toBe(11);
   });
 });
+
+it('does not pass custom RAF IDs to the native cancellation function', () => {
+  const nativeCancel = vi.fn();
+  vi.stubGlobal('cancelAnimationFrame', nativeCancel);
+  try {
+    let frame: ((t: number) => void) | undefined;
+    const t = ticker({
+      raf(cb) {
+        frame = cb;
+        return 7;
+      },
+    });
+    const a = fake();
+    t.add(a);
+    t.stop();
+    frame?.(16);
+    expect(a.synced).toEqual([]);
+    expect(nativeCancel).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('waits until the next frame for a mix removed and re-added during a sync', () => {
+  const { t, step } = harness();
+  const a = fake();
+  const b = fake();
+  t.add(a);
+  const remove = t.add(b);
+  a.sync = () => {
+    remove();
+    t.add(b);
+  };
+  step(16);
+  expect(b.synced).toEqual([]);
+  step(32);
+  expect(b.synced).toEqual([32]);
+});
