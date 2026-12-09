@@ -200,3 +200,19 @@ it('averages the directions of an angle in a mixed vector in either fold path', 
   expect(mixed(v as Channel<unknown>, members, false)).toEqual([1, 0]);
   expect(mixed(v as Channel<unknown>, members, true)).toEqual([1, 0]);
 });
+
+it('reads every axis before writing overlapping results', () => {
+  const values = Float64Array.of(2, 4, 10, 20);
+  role(vec(2, sum()))(values, Float64Array.of(0.5, 0.5, 0.5, 0.5), 2, values, 2);
+  expect([...values]).toEqual([2, 4, 3, 15]);
+});
+
+it('resolves a role vector with an angle and a rest-less member', () => {
+  expect(
+    mixed(
+      vec([angle(), last<number>()]) as Channel<unknown>,
+      [{ value: [30, 2], weight: 1 }],
+      false,
+    ),
+  ).toEqual([30, 2]);
+});

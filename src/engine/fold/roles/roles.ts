@@ -128,8 +128,21 @@ export function foldRoles<I, O>(
     }
     // Looking up a replacement's base omits a voice and must not change the live role's bands.
     if (except !== undefined) bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
-    else if (!laned) {
-      for (const [name, on] of bands) if (!k.names.includes(name)) on.fill(2);
+    else {
+      for (const [name, on] of bands) {
+        if (k.names.includes(name)) continue;
+        const lanes = laned ? this.lanes : null;
+        const group = lanes?.roles.find((g) => {
+          const first = g.members[0];
+          return first !== undefined && roleKey(first.voice) === name;
+        });
+        if (
+          group === undefined ||
+          group.met[head.slot] !== lanes?.fills ||
+          !((group.sum[head.slot] ?? 0) > 0)
+        )
+          on.fill(2);
+      }
     }
     const logs = except === undefined && this.opts.history !== undefined && !this.projecting;
 

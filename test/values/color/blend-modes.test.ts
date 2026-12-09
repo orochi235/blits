@@ -229,3 +229,12 @@ it.each([color, ink])('retains additive headroom through color interpolation', (
   expect(toHex(channel.scale(same, 0.25))).toBe(0xbcbcbc);
   expect(toHex(channel.scale(between, 0.25))).toBeGreaterThan(0x898989);
 });
+
+it('clips additive headroom in a screen layer before screening it again', () => {
+  const addColor = color(add());
+  const screenColor = color(screen());
+  const white = oklab(0xffffff);
+  const twice = addColor.merge(white, white);
+  const layer = screenColor.scale?.(twice, 1) as number[];
+  expect(toHex(screenColor.merge(layer, layer))).toBe(0xffffff);
+});

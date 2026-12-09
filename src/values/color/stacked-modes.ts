@@ -2,7 +2,7 @@ import { foldsInto, vouch } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { warnOnce } from '../../warn.js';
-import type { BlendRule } from './blend-modes.js';
+import { type BlendRule, asColor as freeColor } from './blend-modes.js';
 import { clippedOf, fromLinear, labOf, linearByte } from './oklab.js';
 import { BY_TAG, type OrderedMode, STACKED, type Stacked } from './stack-blends.js';
 
@@ -95,6 +95,7 @@ function layOn(into: number[], v: ArrayLike<number>, w: number, full: object): n
     }
     return into;
   }
+  v = freeColor(v as number[]);
   const cov = v[3] ?? 0;
   const a = w * Math.min(cov, 1);
   if (!(a > 0)) return into;
@@ -107,8 +108,8 @@ function layOn(into: number[], v: ArrayLike<number>, w: number, full: object): n
  * A value as an OKLab contribution: a stack becomes its layers' average in OKLab, each weighted by
  * its opacity, at the coverage their opacities add up to, capped at 1. One layer is itself.
  */
-function asColor(v: ArrayLike<number>): number[] {
-  if (stackOf(v) === undefined) return v as number[];
+export function stackColor(v: ArrayLike<number>): number[] | undefined {
+  if (stackOf(v) === undefined) return undefined;
   let L = 0;
   let A = 0;
   let B = 0;
@@ -150,7 +151,9 @@ export function stacking(
     scale: (v, w) => lay(empty(tag, layers), v, w),
     fold: lay,
     lerp: (a, b, u) => {
-      const v = u <= 0 ? asColor(a) : u >= 1 ? asColor(b) : lerp(asColor(a), asColor(b), u);
+      const x = freeColor(a);
+      const y = freeColor(b);
+      const v = u <= 0 ? x : u >= 1 ? y : lerp(x, y, u);
       return lay(empty(tag, layers), v, 1);
     },
   };
@@ -200,8 +203,8 @@ export function stackHex(pose: ArrayLike<number>, under: number): number | undef
  * mode. Undefined for any other pose.
  */
 export function stackCss(pose: ArrayLike<number>): string | undefined {
-  if (stackOf(pose) === undefined) return undefined;
-  const c = asColor(pose);
+  const c = stackColor(pose);
+  if (c === undefined) return undefined;
   const w = c[3] as number;
   if (!(w > 0)) return 'oklab(0 0 0 / 0)';
   return `oklab(${(c[0] as number) / w} ${(c[1] as number) / w} ${(c[2] as number) / w} / ${w})`;

@@ -80,11 +80,15 @@ export function linearOf(L: number, A: number, B: number): number[] {
  * A premultiplied OKLab contribution `[c·L, c·a, c·b]` at coverage `cov` > 0 into `RGB` as linear
  * sRGB, each axis clipped to [0, 1].
  */
+/** Above this, OKLab conversion roundoff can make a fully saturated RGB axis miss 1. */
+export const RGB_WHITE = 1 - 1e-6;
+
 export function clippedOf(v: ArrayLike<number>, cov: number): number[] {
   const rgb = linearOf((v[0] ?? 0) / cov, (v[1] ?? 0) / cov, (v[2] ?? 0) / cov);
-  rgb[0] = clip(rgb[0] as number);
-  rgb[1] = clip(rgb[1] as number);
-  rgb[2] = clip(rgb[2] as number);
+  for (let a = 0; a < 3; a++) {
+    const x = rgb[a] as number;
+    rgb[a] = x >= RGB_WHITE ? 1 : clip(x);
+  }
   return rgb;
 }
 

@@ -10,32 +10,35 @@ export class Owed {
   private readonly lists: number[][] = [];
   /** The fill now under way. */
   private now = 0;
+  private count = 0;
 
   /** A fill begins: nobody owes anything. */
   begin(fill: number): void {
     this.now = fill;
     this.lists.length = 0;
+    this.count = 0;
   }
 
   /** Makes room for subject numbers below `cap`. */
   grow(cap: number): void {
-    this.fill = grown(this.fill, cap);
+    this.fill = grown(this.fill, cap, Number.NaN);
     this.at = grownInts(this.at, cap);
   }
 
   /** A reused subject number must not inherit the debt from its previous subject. */
   forget(slot: number): void {
-    this.fill[slot] = 0;
+    if (this.owes(slot)) this.count--;
+    this.fill[slot] = Number.NaN;
   }
 
   /** Whether any subject owes a laned voice this fill. */
   any(): boolean {
-    return this.lists.length > 0;
+    return this.count > 0;
   }
 
   /** Whether the subject at `slot` owes some laned voice this fill. */
   owes(slot: number): boolean {
-    return this.lists.length > 0 && this.fill[slot] === this.now;
+    return this.count > 0 && this.fill[slot] === this.now;
   }
 
   /** Whether the subject at `slot` owes voice `id` this fill. */
@@ -45,6 +48,7 @@ export class Owed {
 
   /** The subject at `slot` owes the first `n` voices of `met`, which the caller may reuse after. */
   owe(slot: number, met: readonly number[], n: number): void {
+    if (!this.owes(slot)) this.count++;
     if (!this.last(met, n)) this.lists.push(met.slice(0, n));
     this.fill[slot] = this.now;
     this.at[slot] = this.lists.length - 1;

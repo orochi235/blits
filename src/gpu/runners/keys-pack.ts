@@ -1,6 +1,7 @@
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { lchPair } from '../../values/color/lch.js';
+import { stackColor } from '../../values/color/stacked-modes.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH, curveData } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
@@ -91,7 +92,12 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       // The first stop's easing shapes no segment, so the GPU never reads it.
       const curve = curveData(k === 0 ? undefined : pt.ease);
       if (curve === undefined) return { why: EASING_FUNCTION };
-      const v = numbersOf(pt.value, width);
+      let value = pt.value;
+      if (code.blend !== undefined && Array.isArray(value)) {
+        if (code.blend === 'free') value = stackColor(value) ?? value;
+        else if (value.length === 4) value = asColor(value);
+      }
+      const v = numbersOf(value, width);
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
       const packed = Math.fround(pt.at);
       if (k > 0 && packed === phase && pt.at !== track.all[k - 1]?.at)

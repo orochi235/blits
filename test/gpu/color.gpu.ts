@@ -383,6 +383,33 @@ test('the exported compositing helpers coexist with a free blend kernel', (d) =>
     4,
   ));
 
+test('screening two additive layers with headroom keeps white', (d) =>
+  agreeArrays(
+    d,
+    () => color(screen()),
+    keyed([1, 2].map(() => ({ stops: [{ at: 0, delta: { c: [2, 2, 2, -3] } }] }))),
+    [0, 400],
+    4,
+  ));
+
+test('difference takes a commuting red layer at an exact stop', (d) =>
+  agreeArrays(
+    d,
+    () => color(difference()),
+    keyed([{ stops: [{ at: 0, delta: { c: [1, 0, 0, -2] } }] }]),
+    [0, 400],
+    18,
+  ));
+
+test('multiply takes an opaque ordered black layer at an exact stop', (d) =>
+  agreeArrays(
+    d,
+    () => color(multiply()),
+    keyed([{ stops: [{ at: 0, delta: { c: color(difference()).scale?.(oklab(0), 1) ?? [] } }] }]),
+    [0, 400],
+    4,
+  ));
+
 test('a multiply pose keeps its represented color when screened', (d) =>
   agreeArrays(
     d,

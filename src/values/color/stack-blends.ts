@@ -82,18 +82,65 @@ function put(base: number[], L: number, A: number, B: number): void {
   const l = clip(L);
   let rgb = linearOf(l, A, B);
   if (!fits(rgb)) {
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 20; i++) {
-      const mid = (lo + hi) / 2;
-      if (fits(linearOf(l, A * mid, B * mid))) lo = mid;
-      else hi = mid;
-    }
-    rgb = linearOf(l, A * lo, B * lo);
+    const at = mostChroma(l, A, B, rgb.slice());
+    rgb = linearOf(l, A * at, B * at);
   }
   base[0] = clip(rgb[0] as number);
   base[1] = clip(rgb[1] as number);
   base[2] = clip(rgb[2] as number);
+}
+
+/**
+ * Each RGB channel is cubic along the chroma ray. Its turning points partition it into monotone
+ * sections. The highest usable chroma is at a section boundary or where a channel meets a limit.
+ */
+function mostChroma(L: number, A: number, B: number, end: number[]): number {
+  const opposite = linearOf(L, -A, -B).slice();
+  const cubic = linearOf(0, A, B).slice();
+  let best = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    const c = cubic[axis] as number;
+    const high = end[axis] as number;
+    const low = opposite[axis] as number;
+    const turns = cubicTurns(3 * c, high + low - 2 * L ** 3, (high - low) / 2 - c);
+    const at = (t: number) => linearOf(L, A * t, B * t)[axis] as number;
+    let start = 0;
+    for (const stop of [...turns, 1]) {
+      if (stop > best) {
+        if (fits(linearOf(L, A * stop, B * stop))) best = stop;
+        else
+          for (const limit of [-EDGE, 1 + EDGE]) {
+            let lo = start;
+            let hi = stop;
+            const rising = at(hi) > at(lo);
+            if (at(lo) < limit === at(hi) < limit) continue;
+            for (let i = 0; i < 24; i++) {
+              const mid = (lo + hi) / 2;
+              if (at(mid) < limit === rising) lo = mid;
+              else hi = mid;
+            }
+            const edge = (limit === -EDGE) === rising ? hi : lo;
+            if (edge > best && fits(linearOf(L, A * edge, B * edge))) best = edge;
+          }
+      }
+      start = stop;
+    }
+  }
+  return best;
+}
+
+/** Chroma fractions where one RGB component turns, in increasing order. */
+function cubicTurns(a: number, b: number, c: number): number[] {
+  const d = b * b - 4 * a * c;
+  if (a === 0) {
+    const x = -c / b;
+    return x > 0 && x < 1 ? [x] : [];
+  }
+  if (d < 0) return [];
+  const k = Math.sqrt(d);
+  const roots = [(-b - k) / (2 * a), (-b + k) / (2 * a)];
+  if (a < 0) roots.reverse();
+  return roots.filter((x) => x > 0 && x < 1);
 }
 
 /** A chroma below this has no hue to give: the color is gray. */
