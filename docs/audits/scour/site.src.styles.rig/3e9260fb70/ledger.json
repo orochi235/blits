@@ -1,0 +1,606 @@
+{
+ "area": "site.src.styles.rig",
+ "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "files": [
+  "site/src/styles/glyph.css",
+  "site/src/styles/guide-debugging.css",
+  "site/src/styles/guide-in-order.css",
+  "site/src/styles/guide-patch-library.css",
+  "site/src/styles/guide-react.css",
+  "site/src/styles/guide-scrubbing.css",
+  "site/src/styles/guide-three.css",
+  "site/src/styles/live.css",
+  "site/src/styles/rig.css",
+  "site/src/styles/timeline.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2560908,
+   "minutes": 2.406766666666667,
+   "at": "2026-12-09T20:02:51.178Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19492839999999997,
+   "minutes": 2.1517166666666667,
+   "at": "2026-12-09T20:05:01.082Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1825232,
+   "minutes": 2.0067666666666666,
+   "at": "2026-12-09T20:07:02.282Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scrubbing dots become narrow ovals on a 320px screen",
+   "where": "site/src/styles/guide-scrubbing.css:16 (.live .scrub-column)",
+   "severity": "low",
+   "scenario": "Open the scrubbing guide at a 320px viewport with the default root font size. Page and demo padding leave 256px for seven 24px columns and six 20px gaps. Flex shrinks each column to about 19px while its height stays 24px, squeezing both the buttons and their ghost rings and reducing the buttons' hit width.",
+   "fix": [
+    "site/src/styles/guide-scrubbing.css"
+   ],
+   "size": "line",
+   "cause": "fixed gaps combined with shrinkable dot columns",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The report badge is exposed to screen readers before the report is live",
+   "where": "site/src/styles/guide-in-order.css:52 (.live .in-order-badge)",
+   "severity": "medium",
+   "scenario": "Start the Effects in order demo and read the report with a screen reader before selecting Data loaded. The badge already contains the word “live” and opacity only hides it visually, so assistive technology reports a status the demo has yet to reach. Seeking back before the load repeats the mismatch.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "opacity alone controls badge visibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Forced colors remove the play and pause glyphs",
+   "where": "site/src/styles/glyph.css:9 ([data-glyph]::before)",
+   "severity": "low",
+   "scenario": "Open a live demo in Windows High Contrast with browser forced colors active. The play triangle's background is forced to the button background color and the pause gradient is suppressed, so neither glyph is visible alongside its text.",
+   "fix": [
+    "site/src/styles/glyph.css"
+   ],
+   "size": "line",
+   "cause": "glyphs drawn only with forced backgrounds",
+   "confidence": "likely",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "Expanded timelines intercept vertical page swipes",
+   "where": "site/src/styles/timeline.css:13 (.timeline)",
+   "severity": "medium",
+   "scenario": "On a phone, start a vertical swipe over the expanded five-track Mix explainer. Its full-width scrub region prevents native vertical panning and the pointer handlers seek and pause the explainer instead. Readers should be able to scroll past it with a vertical gesture while retaining horizontal scrubbing.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "all native touch gestures disabled with immediate pointer-down seeking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Forced colors erase which debug lamp Hop will target",
+   "where": "site/src/styles/guide-debugging.css:22 (.live .debug-lamp[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "Open the debugging guide in Windows High Contrast with forced colors active and select lamp C. The only persistent visual selection cue is a changed border color. Forced colors use the same system border color for the selected and unselected buttons, so after moving focus to Hop a sighted user cannot identify its target from the lamps.",
+   "fix": [
+    "site/src/styles/guide-debugging.css"
+   ],
+   "size": "line",
+   "cause": "pressed state distinguished by border color alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The live badge text has insufficient contrast in the light theme.",
+   "where": "site/src/styles/guide-in-order.css:50 (.live .in-order-badge)",
+   "severity": "low",
+   "scenario": "Press Data loaded in the light theme and let the badge finish its fade. Its small “LIVE” text uses #edeff2 on #2c8a57, about 3.7:1 even at full opacity. Small text needs 4.5:1 for normal reading contrast.",
+   "size": "line",
+   "cause": "small badge text uses a low-contrast palette pair",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The timeline playhead disappears in forced-colors mode.",
+   "where": "site/src/styles/timeline.css:100 (.timeline-head)",
+   "severity": "medium",
+   "scenario": "Open an explainer under Windows High Contrast and scrub the timeline. Forced colors remaps the playhead and track backgrounds to the same canvas color and removes the playhead's shadow. The moving position marker should remain distinct from the track.",
+   "size": "line",
+   "cause": "playhead relies on author colors and a box shadow",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The scrubbing guide buttons lose their visible dots in forced-colors mode.",
+   "where": "site/src/styles/guide-scrubbing.css:29 (.live .scrub-dot)",
+   "severity": "medium",
+   "scenario": "Open the scrubbing guide in a Windows High Contrast theme with matching ButtonFace and Canvas colors. The unlabeled-in-pixels, borderless hop buttons blend into the stage as their backgrounds are forced to ButtonFace, while the bordered dashed ghosts remain visible. The current dots must remain visible so readers can distinguish and operate them.",
+   "size": "line",
+   "cause": "button shape indicated only by a forced background color",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Forced colors erase the patch-library lamp animations.",
+   "where": "site/src/styles/guide-patch-library.css:14 (.glow-lamp)",
+   "severity": "medium",
+   "scenario": "Move the pointer across the patch-library lamp demo under Windows High Contrast → the circles retain their borders but all tint and glow changes disappear, so the demo no longer shows the patches responding. The lamps should retain a visible indication of their changing state.",
+   "size": "line",
+   "cause": "the lamp output is drawn entirely through a forced background color and a suppressed box shadow",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Forced colors hide the moving subjects in the crossfade example.",
+   "where": "site/src/styles/live.css:33 (.live .dot)",
+   "severity": "medium",
+   "scenario": "Run the crossfade example under Windows High Contrast → the empty dot elements have no borders and their fill is replaced by the same system background as the stage. The dots disappear, so switching voices does not show the crossfade.",
+   "size": "line",
+   "cause": "empty subjects depend on authored background color for their full visible shape",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Unwrapped rig readouts lose their values on narrow screens",
+   "where": "site/src/styles/rig.css:98 (.live .rig-read)",
+   "severity": "medium",
+   "scenario": "Open the retheme example on a 320px phone and change the theme. Its monospace Publish readout puts the current and designed lightness on one line wider than the demo. The stage clips the text instead of allowing it to wrap and keeping both values readable. The in-order budget readout uses the same rule.",
+   "size": "line",
+   "cause": "preserved whitespace forbids line wrapping",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Stack-order chips make their A and B identifiers hard to read",
+   "where": "site/src/styles/rig.css:81 (.live .rig-chip)",
+   "severity": "medium",
+   "scenario": "Read the labeled order chips in the Stack order demo. The white 0.8rem A and B glyphs sit on orange and teal backgrounds with roughly 2.5:1 contrast. Those glyphs identify the layers and should remain readable without relying on the fill colors.",
+   "size": "line",
+   "cause": "white glyphs on light chip fills",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The live demo's blur status can overlap the demo.",
+   "where": "site/src/styles/live.css:53 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "A running demo on a narrow window loses focus, so Live adds “Paused — focus to resume” beside Pause and Run again. The flex group wraps the status to a second line, but absolute positioning keeps it out of layout and the stage still reserves only 2.6rem. The status overlays stage content, including the top of canvases that start immediately after the reserved strip. The strip should accommodate the wrapped controls.",
+   "fix": [
+    "site/src/components/Live.tsx",
+    "site/src/styles/rig.css"
+   ],
+   "size": "design",
+   "cause": "wrapping overlay with a fixed-height reservation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Forced colors erase the rig buttons' selected state.",
+   "where": "site/src/styles/rig.css:64 (.rig-row button[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "In Windows forced colors, toggle “Write tint, undeclared” in the patch-library demo or pick a brand in Retheme. The browser maps the pressed and unpressed backgrounds and borders to the same system colors, so sighted users cannot identify which toggles are active. A visible state marker should survive the forced palette.",
+   "size": "line",
+   "cause": "pressed styling depends entirely on author colors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Forced colors hide the Retheme demo's color changes.",
+   "where": "site/src/styles/rig.css:123 (.mock descendants)",
+   "severity": "medium",
+   "scenario": "Open Retheme in a forced-colors browser and switch brand or leave Cycle running. The Publish hex readout changes, but the mock's foregrounds, fills and borders are replaced with system colors, so the mock cannot demonstrate the changing palette. The palette specimen should preserve the colors it is demonstrating.",
+   "size": "function",
+   "cause": "color specimen inherits forced palette substitution",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The debugging guide's columnar readout wraps instead of scrolling.",
+   "where": "site/src/styles/guide-debugging.css:26 (.debug-read)",
+   "severity": "medium",
+   "scenario": "On a narrow phone, the lamps demo emits the padded id, voice, tags, state and weightOf columns into the readout. The inherited pre-wrap and overflow-wrap declarations break the header and rows at different positions, leaving text and values on unrelated lines. The intended horizontal scroll never exposes a complete aligned row.",
+   "size": "line",
+   "cause": "inherited wrapping defeats horizontal overflow",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The debugging lamps lose their pulse in forced colors.",
+   "where": "site/src/styles/guide-debugging.css:17 (.debug-lamp)",
+   "severity": "medium",
+   "scenario": "Open the debugging guide with forced colors enabled and let the idle voices run. Lamps A and C rise and fall, but their glow custom property only changes a background that the browser replaces with ButtonFace. The pulse voice should still produce a distinguishable visual change.",
+   "size": "function",
+   "cause": "glow depends on a forced button background",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The effects-in-order underline disappears in forced colors.",
+   "where": "site/src/styles/guide-in-order.css:26 (.in-order-rule)",
+   "severity": "medium",
+   "scenario": "Watch the report type in with forced colors enabled. The underline grows geometrically, but its background and the report card background are both forced to Canvas. This removes the visible underline step from the sequence.",
+   "size": "line",
+   "cause": "decorative span and card receive the same forced background",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The React guide's card buttons ignore mouse and touch input.",
+   "where": "site/src/styles/guide-react.css:13 (.react-demo .card)",
+   "severity": "high",
+   "scenario": "Click or tap the Channel card, or hover it with a mouse. The button itself owns the lift and hover handlers in react-stage.tsx, but inherits the shared .live .card rule's pointer-events: none. A pointer cursor alone leaves the button out of hit testing, so these interactions never reach the handlers. Keyboard activation still reaches the button.",
+   "size": "line",
+   "cause": "interactive buttons reuse a pointer-transparent class",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The crossfade example clips the end dots when they pulse on a narrow phone.",
+   "where": "site/src/styles/live.css:25 (.live .dots)",
+   "severity": "low",
+   "scenario": "At a 320px viewport with default text sizing, the page leaves 288px for the live stage. Seven 24px dots and six 20px gaps already use all 288px, so switching to Pulse makes the end dots scale beyond the stage, whose overflow clips them. The row should leave room for the 1.5× pulse at the edges.",
+   "size": "line",
+   "cause": "fixed gaps leave no allowance for transforms inside a clipped stage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rig comparison canvases are clipped below the grid's fixed column minimum.",
+   "where": "site/src/styles/rig.css:34 (.rig-pair)",
+   "severity": "low",
+   "scenario": "Zoom the Stack order or White balance example until the demo's content width is below 11rem, for example a 200px CSS viewport with the default 1rem page and rig padding on each side. The single remaining comparison column is still at least 11rem wide inside the 136px content area, so .live-stage clips the right side of the canvas. The final column should shrink to the available width.",
+   "size": "line",
+   "cause": "hard minimum grid width exceeds narrow container",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Lit debugging lamps wash out their labels in dark mode.",
+   "where": "site/src/styles/guide-debugging.css:17 (.live .debug-lamp)",
+   "severity": "medium",
+   "scenario": "Open the Debugging guide in dark mode and wait for lamp A or C to pulse → at peak glow the button mixes almost entirely to #e6b545 while its letter stays #e3e7ed, roughly 1.5:1 contrast. The letter identifying the lamp becomes hard to read at the very moment the guide draws attention to it.",
+   "size": "line",
+   "cause": "fixed theme text color over animated fill",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.styles.explainer",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1031528,
+    "minutes": 0.97015,
+    "at": "2026-12-07T04:57:35.312Z",
+    "findings": 6
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.17706,
+    "minutes": 1.2997666666666667,
+    "at": "2026-12-07T04:58:53.936Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1905396,
+    "minutes": 1.4307833333333333,
+    "at": "2026-12-07T05:00:20.265Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   }
+  ],
+  "after": 3
+ },
+ "lines": 647
+}

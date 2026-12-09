@@ -1,0 +1,194 @@
+{
+ "run": 299,
+ "area": "site.src.styles.rig",
+ "commit": "6efbbcf4f19b8b75a0bb82bdedd985c7901a37ef",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:01:16.516Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6efbbcf4f19b8b75a0bb82bdedd985c7901a37ef",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Live.tsx",
+      "site/src/styles/rig.css"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/rig.css"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/rig.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/rig.css"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-debugging.css"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-debugging.css"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-debugging.css"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-in-order.css"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-react.css"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/live.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour299-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 19,
+     "total": 19
+    },
+    "tip": "73f1e783534e50e6288cb02558270390dd7fb0e0"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.350083333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 299,
+   "area": "site.src.styles.rig"
+  },
+  {
+   "run": 300,
+   "area": "site.src.live.demo"
+  }
+ ],
+ "groupFiles": [
+  "site/src/components/Live.tsx",
+  "site/src/styles/rig.css",
+  "site/src/styles/guide-debugging.css",
+  "site/src/styles/guide-in-order.css",
+  "site/src/styles/guide-react.css",
+  "site/src/styles/live.css",
+  "site/src/live/demo.ts",
+  "site/src/live/loop.ts",
+  "site/src/live/examples/white-balance.ts",
+  "site/src/live/gpu-demo.ts",
+  "site/src/live/gpu-grid.ts",
+  "site/src/live/play.ts"
+ ]
+}
