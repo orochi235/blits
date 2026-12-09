@@ -1145,14 +1145,19 @@ it('settles a fitted child when its reversing span seeks exactly to the child en
 it('keeps a reversing span’s controls when landing a child prunes its log', () => {
   const m = mix<Part, Pose>(K, { history: { ms: 20, tape } }) as Mixer<Part, Pose>;
   m.sync(0);
-  const owner = m.span({ duration: 200 });
-  m.cue({ patch: ramp, owner, loop: false });
+  const owner = m.span({ duration: 160, spill: 'overrun' });
+  const child = m.cue({
+    patch: patch<Part, Pose>(250, () => ({ y: 1 }), { writes: ['y'] }),
+    owner,
+  });
   m.sync(20);
+  child.fade({ at: 90, over: 0 });
   owner.rate = -1;
-  owner.seek(210);
+  owner.seek(700);
   const span = m.cued.find((voice) => voice.id === owner.id);
   if (span === undefined) throw new Error('missing span');
-  m.sync(100);
+  m.sync(400);
+  expect(span.log?.at(-1)?.seq).toBe(m.seq);
   expect(span.log?.at(-1)?.rate).toBe(-1);
 });
 

@@ -155,10 +155,13 @@ it('reads a newly placed subject through a finder while the mix is paused', () =
       },
     },
   });
-  m.rate = 0;
   m.sync(0);
+  m.rate = 0;
+  m.sync(10);
   expect(m.probe(a).gain).toBe(1.5);
+  expect(m.probe(b).gain).toBe(1);
   slots.push(m.place(b));
   m.sync(100);
+  expect(m.now).toBe(0);
   expect(m.probe(b).gain).toBe(1.5);
 });
