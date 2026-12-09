@@ -393,12 +393,6 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[maintainer] Explainers sync their mixes on the kit's fixed frame steps, not the frame's
-  timestamp** (2026-12-07, `site.src.explainers.kit.Explainer` D1, guided fix 11): the frame loop
-  now calls `Playhead.sync(now)` with the full gap since the last frame, but the mix still steps
-  in fixed frames because the kit's replay, `coursesOver`'s tracks, and the `syncing`/`probing`
-  callbacks depend on them. Syncing at the raw timestamp would make playback drift from its own
-  replay. Keep the fixed steps, or rework replay around raw time?
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
   (`~/src/blinken`), then re-vendors bree. The panel lists `logo` as "no history" on every page.
