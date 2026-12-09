@@ -4,7 +4,7 @@ import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { stampRest } from '../../mix/signals/rests.js';
+import { stampRest, stampRested } from '../../mix/signals/rests.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
 import { type Column, columnsOf, overlaps } from './layout.js';
@@ -129,8 +129,7 @@ function pullBatch<I, O>(
     );
   const lanes = nested ? null : mix.lanes;
   const now = mix.now;
-  const whole =
-    lanes !== null && !mix.wantsPose && mix.restStamps === null && !overlaps(columns, size);
+  const whole = lanes !== null && !mix.wantsPose && !overlaps(columns, size);
   // A nested pull must not replace the outer pull's partial pose, head cache or lane queue.
   const was = nested ? [] : mix.pulled;
   const heads = nested ? [] : mix.pulledHeads;
@@ -240,9 +239,11 @@ function readAll<I, O>(
   const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
+  let lanePose: Values | undefined;
   for (let n = 0; n < size; n++) {
     const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
     if (ready) {
+      const from = n;
       n = (lanes as Lanes<I, O>).pulls.pullRun(
         lanes as Lanes<I, O>,
         slots,
@@ -256,6 +257,11 @@ function readAll<I, O>(
         mix.version,
         readSubjects,
       );
+      if (n > from && mix.restStamps !== null) {
+        if (mix.bounded.length > 0) lanePose ??= mix.pose() as Values;
+        for (let i = from; i < n; i++)
+          stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
+      }
       if (n === size) break;
     }
     const subject = list[n] as I;
@@ -304,11 +310,14 @@ function readAll<I, O>(
     if (
       laned &&
       ready &&
-      mix.restStamps === null &&
       (lanes as Lanes<I, O>).alone(slot) &&
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
+      if (mix.restStamps !== null) {
+        if (mix.bounded.length > 0) lanePose ??= mix.pose() as Values;
+        stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
+      }
       continue;
     }
     const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
@@ -321,6 +330,21 @@ function readAll<I, O>(
     stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (!live && !mix.projecting) readEarly(mix, subject);
+  }
+}
+
+/** Records the same rest state as the complete pose, without folding a laned subject again. */
+function stampLaneRest<I, O>(
+  mix: Mixer<I, O>,
+  lanes: Lanes<I, O>,
+  subject: I,
+  slot: number,
+  pose: Values | undefined,
+): void {
+  if (pose === undefined) stampRested(mix, subject, lanes.rests(slot));
+  else {
+    lanes.copy(slot, pose);
+    stampRest(mix, subject, mix.clamp(pose) as O);
   }
 }
 

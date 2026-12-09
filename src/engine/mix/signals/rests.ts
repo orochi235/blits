@@ -62,8 +62,15 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
 
 export function stampRest<I, O>(mix: Mixer<I, O>, subject: I, pose: O): void {
   if (mix.restStamps === null) return;
+  stampRested(mix, subject, mix.rests(pose));
+}
+
+/** Keeps the resting status of a pose delivered from already-folded lane values. */
+export function stampRested<I, O>(mix: Mixer<I, O>, subject: I, rested: boolean): void {
+  const stamps = mix.restStamps;
+  if (stamps === null) return;
   const key = mix.restsKey();
-  mix.restStamps.set(subject, 2 * key + (mix.rests(pose) ? 1 : 0));
+  stamps.set(subject, 2 * key + (rested ? 1 : 0));
   mix.restsStamped = key;
 }
 
