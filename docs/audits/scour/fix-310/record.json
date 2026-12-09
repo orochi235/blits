@@ -1,0 +1,178 @@
+{
+ "run": 310,
+ "area": "core.voice.cue",
+ "commit": "f5fc71d1b38610a42911f840966a9359c1e369a9",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:12:28.079Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f5fc71d1b38610a42911f840966a9359c1e369a9",
+   "defects": [
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/bind.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/bind.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/bind.ts",
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/fade.ts",
+      "src/engine/mix/hosts.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/handle.ts",
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts",
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/due.ts",
+      "src/engine/mix/move.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed bb4fb32372 (guided)",
+     "sha": "bb4fb32372"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour310-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 379,
+     "total": 379
+    },
+    "tip": "bb4fb3237219d606587525a606b338eb70163c09"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.3618,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 310,
+   "area": "core.voice.cue"
+  },
+  {
+   "run": 311,
+   "area": "core.voice.fade"
+  },
+  {
+   "run": 312,
+   "area": "core.voice.gone.filed"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/voice/bind.ts",
+  "src/engine/mix/mixer.ts",
+  "src/engine/voice/fade.ts",
+  "src/engine/mix/hosts.ts",
+  "src/engine/voice/handle.ts",
+  "src/engine/voice/cue.ts",
+  "src/values/motion/motions.ts",
+  "src/engine/voice/due.ts",
+  "src/engine/mix/move.ts",
+  "src/engine/history/then.ts",
+  "src/engine/lanes/keys/moved.ts",
+  "src/engine/voice/gone/filed.ts",
+  "src/engine/voice/gone/gone.ts",
+  "src/engine/time/transport/transport.ts"
+ ]
+}
