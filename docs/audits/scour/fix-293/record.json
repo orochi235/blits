@@ -1,0 +1,148 @@
+{
+ "run": 293,
+ "area": "core.history.seek.places",
+ "commit": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+ "on": "main",
+ "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:55:39.716Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts",
+      "src/engine/mix/move.ts",
+      "src/engine/mix/plot.ts",
+      "src/engine/voice/drop.ts",
+      "src/engine/history/paging.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts",
+      "src/engine/mix/plot.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts",
+      "src/engine/history/seek/store.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts",
+      "src/engine/mix/plot.ts",
+      "src/engine/history/tape/onseek.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/store.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour292-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 382,
+     "total": 382
+    },
+    "tip": "cd67ba857547684f2dad274b5113c2356e9152e3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.48095,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 292,
+   "area": "core.history.paging"
+  },
+  {
+   "run": 293,
+   "area": "core.history.seek.places"
+  }
+ ]
+}

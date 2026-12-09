@@ -1,0 +1,650 @@
+{
+ "area": "core.history.seek.places",
+ "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+ "files": [
+  "src/engine/history/seek/places.ts",
+  "src/engine/history/seek/store.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3246012,
+   "minutes": 3.2897166666666666,
+   "at": "2026-12-09T19:44:20.697Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.270494,
+   "minutes": 2.8395833333333336,
+   "at": "2026-12-09T19:47:11.803Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2909508,
+   "minutes": 2.7918833333333333,
+   "at": "2026-12-09T19:50:00.126Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Historical place lookups lose a dropped NaN subject",
+   "where": "src/engine/history/seek/places.ts:224 (Places.viewWith)",
+   "severity": "low",
+   "scenario": "Place the numeric subject NaN inside an around signal, drop it, and read a frame before the drop. Live storage accepts NaN and finds it as the same key, but the historical overlay's equality check misses the parked index and the weight reads zero.",
+   "size": "line",
+   "cause": "historical overlay uses strict equality for a SameValueZero key",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A projected drop leaves NaN visible to place lookups",
+   "where": "src/engine/history/seek/places.ts:236 (Places.without)",
+   "severity": "low",
+   "scenario": "Place the numeric subject NaN and replay its drop in a projection. Looking up the subject in the projected places still gives its live index because the mask never matches NaN, although the drop should hide the index.",
+   "size": "line",
+   "cause": "drop mask uses strict equality for a SameValueZero key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A drop before the first sync blocks pruning of all later parked indices",
+   "where": "src/engine/history/seek/places.ts:179 (Places.prune)",
+   "severity": "medium",
+   "scenario": "With a tape enabled, place and drop a subject before the first sync, then sync and keep placing and dropping subjects over a running session. The first parked entry has a NaN timestamp. The prune guard always returns at that entry, so even subsequent drops outside the history window keep their indices and subjects indefinitely.",
+   "size": "line",
+   "cause": "an untimed drop enters a time-ordered queue",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Many replayed drops can overflow the stack when a projection reads a surviving subject",
+   "where": "src/engine/history/seek/places.ts:236 (Places.without)",
+   "severity": "medium",
+   "scenario": "Record a bulk removal as thousands of individual drops, seek to before it, and project to after it. Each replayed drop wraps the previous place lookup in another closure. A later lookup for a surviving subject or an unplaced subject recurses through the entire batch and can throw a stack overflow instead of returning its index or absence.",
+   "size": "design",
+   "cause": "one nested lookup closure per projected drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Deleting a key at a later stop fabricates values for unread stops in between",
+   "where": "src/engine/history/seek/store.ts:189 (Along.delete)",
+   "severity": "medium",
+   "scenario": "In a line of four copies, set a key in the first copy, leave the middle copies unread, then delete it in the fourth. A later read of either middle copy returns the first copy's raw value rather than running that stop's `make` to carry the record. The deletion advances the latest stop while retaining the original `since`, even though the intervening stops never took the value.",
+   "size": "design",
+   "cause": "deletion extends the shared value's run across unread stops",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/store.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replotting live objects accumulates finalization registrations",
+   "where": "src/engine/history/seek/places.ts:69 (Places.set)",
+   "severity": "medium",
+   "scenario": "Keep the same objects alive and call `plot` repeatedly as the subject list changes order. Every call discards the old token array without unregistering its tokens and creates another registration for each still-present object. The old registrations retain their held tokens until those objects are collected, so memory grows with the number of replots even if the list size stays constant.",
+   "size": "function",
+   "cause": "replacing the token array leaves its registrations active",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Parked object subjects remain past the seek window when membership stops changing.",
+   "where": "src/engine/history/seek/places.ts:167 (Places.drop)",
+   "severity": "medium",
+   "scenario": "Drop a large batch of plotted object subjects with a finite history tape, discard the host references, and keep syncing beyond the history window without placing or dropping more subjects. The parked entries still strongly retain all the objects because only place and drop call prune. The history window should bound this retention.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "expiration driven only by membership changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Seeking between a subject's drop and later re-placement returns its future index.",
+   "where": "src/engine/history/seek/places.ts:195 (Places.back)",
+   "severity": "medium",
+   "scenario": "Place a subject, drop it, sync to a frame in which it has no index, then place it again and give the new index a position. Seek to the intervening frame. The drop precedes the cut so back leaves the new index installed. The same gap appears in backTo because viewWith falls through to the live index for drops on or before the cut.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "only drop times are recorded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reusing a freed index that lies past the plotted list leaves that subject without a position",
+   "where": "src/engine/history/seek/places.ts:107 (Places.place)",
+   "severity": "medium",
+   "scenario": "Plot one subject with an array containing two coordinate pairs, place a second subject at index 1 without calling put, drop it with history off, and place a replacement. It reuses index 1 and should read the second pair under the documented reuse rule. The old unpositioned flag remains set, so around gives the replacement zero weight even if the pair is at the center of the ball.",
+   "size": "line",
+   "cause": "unpositioned flag survives index reuse",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D16",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "While the clock is paused, drops and leavings keep piling up because pruning keys on mix time even though the tape is shedding the frames that could rewind them",
+   "where": "src/engine/history/seek/places.ts:190 (Places.prune), src/engine/history/seek/leavings.ts:41 (Leavings.expire)",
+   "severity": "medium",
+   "scenario": "Start a taped mix at rate 0 with a finite in-memory history window and no archive. Keep syncing with advancing host timestamps while placing, probing, and dropping fresh subjects under a looping voice. All drops have one mix timestamp, and the transport discards the older numbered frames in this paused run. Both expiry queues only test mix time, so they retain the dropped subjects and records forever while paused, and new placements keep allocating fresh indices. Entries older than the earliest remaining readable frame should age out.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/leave-expiry.ts"
+   ],
+   "size": "design",
+   "cause": "expiry ignores frame retention at a constant mix timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A second projected drop brings the record back with its state from the first drop",
+   "where": "src/engine/history/seek/store.ts:192 (Along.delete)",
+   "severity": "medium",
+   "scenario": "Probe a subject of a stateful patch, record dropping and probing it on two separate frames, then seek back before both and project past them. Ahead replay builds both stages before warming the subject. The first stage reads the pre-drop record while preparing its drop, then marks it gone. The second stage's deletion moves that one gone flag forward, leaving the old value's run covering the first stage. During warm-up, `behind` returns the pre-drop state at the first stage. The first post-drop read should initialize a fresh record.",
+   "size": "design",
+   "cause": "a shared line only records the newest deletion for each key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D22",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Without a tape, a historical projection loses a dropped subject's spatial index",
+   "where": "src/engine/history/seek/places.ts:221 (Places.backTo)",
+   "severity": "medium",
+   "scenario": "Enable history without a tape, plot a subject inside an `around` voice's ball, sync and probe it, then drop it in a later frame. Project the earlier frame. History can recover the voice record, but the spatial lookup returns zero because the index was released immediately and `backTo` finds no parked drop. The same project call with a tape restores the index and reads the earlier contribution. Backward projection requires history and works without a tape.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "index retention is gated on seek replay instead of historical readback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.restored",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D23",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Forward projection can miss a replayed placement when the subject is looked up using the opposite sign of zero.",
+   "where": "src/engine/history/seek/places.ts:142 (withPlace)",
+   "severity": "low",
+   "scenario": "In a mix keyed by numbers, place 0 after sync, then seek back before that call and project ahead across it. Probe -0 through an around weight or a within finder. The projected lookup only recognizes +0, so probing -0 falls through to the pre-placement lookup and misses. Live tape replay stores the index under SameValueZero, so both spellings find it.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/history/seek/store.ts"
+   ],
+   "size": "line",
+   "cause": "projection uses Object.is in place of the store's SameValueZero equality",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replaying a placement after a replacement plot can assign the same index to two subjects.",
+   "where": "src/engine/history/seek/places.ts:124 (replayPlace)",
+   "severity": "medium",
+   "scenario": "With taped history, place A at index 0 after a sync, then replace the plot with [B] at index 0. Seek back before the placement and then seek forward across it. The replacement plot cleared the placement journal and still maps B to 0. Replay inserts A at 0 without checking B, so place now reports 0 for both, put on either writes the same position, and numbering either can overwrite the other's lane entry. A recorded placement must reconcile with the live plot while preserving a distinct index per subject.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "replay claims a recorded index without checking its current owner",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Replaying a placement inside Mix.call loses the index the placement originally returned.",
+   "where": "src/engine/history/seek/places.ts:252 (back)",
+   "severity": "medium",
+   "scenario": "With taped history, register A through m.call('add A', () => { index = m.place(A); }) after a sync, then seek back to the frame before the call and forward across it. Back reserves the original index in unplaced, but Mix.call suppresses the individual place tape entry. The replayed callback uses the ordinary allocator, which skips the reserved index and returns a different one. A within finder that captured the initial index misses A after replay. The callback should recover the same index when replaying the same placement.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "design",
+   "cause": "reserved placements can only be reclaimed by individual tape entries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Looking up a subject after projecting across many placements can overflow the stack.",
+   "where": "src/engine/history/seek/places.ts:142 (withPlace)",
+   "severity": "medium",
+   "scenario": "Place one permanent subject before sync, then record a batch of thousands of additional placements, seek back before the batch, and project past it. A within finder or around weight for the permanent subject must traverse one recursive at.get wrapper per replayed placement before reaching the original store. A sufficiently large ordinary batch overflows the call stack, while a live seek uses a flat store and can still read the subject.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "design",
+   "cause": "one recursive lookup wrapper is added per replayed placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Placement history keeps otherwise unreachable object subjects alive.",
+   "where": "src/engine/history/seek/places.ts:120 (notePlace)",
+   "severity": "medium",
+   "scenario": "Give a mix history without a tape, sync, then place transient objects and let the host discard them without explicit drop. The active index and finalizer are weak, but placed holds each object strongly until the history window passes its placement. While the clock stays paused within that window, even unreachable objects cannot be collected or have their indices reused. Object placements should preserve the weak lifetime promised by place.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "the placement journal stores weak subject keys as strong references",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Updating a newly allocated position through the plot array and calling moved leaves the position invisible.",
+   "where": "src/engine/history/seek/places.ts:359 (positioned)",
+   "severity": "medium",
+   "scenario": "Plot one subject into an array with a spare coordinate pair, call place for a second subject, then write its returned index's coordinates into the array and call moved. The grid rebuild and the direct around signal both skip the new coordinates indefinitely because moved leaves the index in unpositioned. Calling put with the same coordinates makes it visible. The public put contract says the two ways to write coordinates are equivalent.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "only put can clear the unpositioned flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clearing a store view can leave its previous values readable.",
+   "where": "src/engine/history/seek/store.ts:64 (Store.clear)",
+   "severity": "low",
+   "scenario": "Use the declared Store<string, string> interface with an Along instance, set 'a' to 'value', and call clear. A subsequent get('a') still returns 'value' because Along stores it in line and inherits a clear that only resets base-class storage. A Masked instance also keeps exposing keys from its underlying store after clear. The clear operation should have a defined effect on each view's visible contents or be absent from the interface for views that cannot support it.",
+   "fix": [
+    "src/engine/history/seek/store.ts"
+   ],
+   "size": "design",
+   "cause": "inherited clear resets backing fields the view does not use for all values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A reused plotted index can appear in a direct probe but be omitted from the bounded lane fill.",
+   "where": "src/engine/history/seek/places.ts:113 (place)",
+   "severity": "medium",
+   "scenario": "Plot A with a position buffer that has room for a second subject, with both coordinate pairs inside a ball. Place B at the appended index without calling put. Build the grid with a bounded fill while B is still unpositioned, then drop B without history and place C at its freed index. Reuse makes that index positioned and its host coordinates readable immediately, as documented, but does not invalidate the grid that excluded it. A direct around read sees C inside while the grid used by bounded fills keeps omitting C until a rebuild.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "line",
+   "cause": "grid cache survives a change in position eligibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A paged mix retains old placements and drops after the host expires their tape entries.",
+   "where": "src/engine/history/seek/places.ts:223 (prune)",
+   "severity": "medium",
+   "scenario": "Use paged history with a host-bounded tape and repeatedly place and drop short-lived scene objects. After old tape entries expire, the placement and parked-drop entries still strongly hold those objects and the parked indices stay reserved. The periodic prune skips paged mixes and the prune calls from place and drop receive negative infinity, so neither journal shrinks with the retained tape.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/mix/plot.ts",
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "design",
+   "cause": "placement retention has no cutoff tied to a bounded paged tape",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Reading a surviving subject’s pose through Masked.get can overflow the stack after projecting across many drops.",
+   "where": "src/engine/history/seek/store.ts:84 (Masked.get)",
+   "severity": "low",
+   "scenario": "Keep a signal-weighted voice running while recording one subject drop per frame over tens of thousands of frames, with a tape and history window covering the run. Seek back and project past the drops to a new `from: 'current'` voice. The projected stages each wrap the previous pose store on their first drop. Looking up a surviving subject's base pose traverses those wrappers recursively and can exhaust the stack, even when the subject was never dropped.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "projected pose stores recursively delegate to earlier stages",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.seek.restored",
+  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2716572,
+    "minutes": 2.2417666666666665,
+    "at": "2026-12-07T03:00:20.576Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.24241559999999998,
+    "minutes": 2.2171666666666665,
+    "at": "2026-12-07T03:02:34.479Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.21107599999999999,
+    "minutes": 2.065,
+    "at": "2026-12-07T03:04:39.365Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5573322,
+    "minutes": 2.98835,
+    "at": "2026-12-09T02:59:48.483Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6158598,
+    "minutes": 3.824066666666667,
+    "at": "2026-12-09T03:03:38.577Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   }
+  ],
+  "after": 5
+ },
+ "lines": 591
+}
