@@ -272,6 +272,10 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
   for (const row of rowsOf(c)) {
     const x = row.kind === 'voice' ? voices.get(row.id) : groups.get(row.id);
     if (!x) continue;
+    if (row.cycle) {
+      fail(x, 'owner', 'its group ownership forms a cycle');
+      continue;
+    }
     const blend = 'patch' in x ? blendOf(c, x) : undefined;
     if (blend) {
       if (!blended.has(blend.role)) cueMembers(blend);

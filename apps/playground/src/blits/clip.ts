@@ -15,8 +15,11 @@ export const freezeOf = (v: Voice): Hatch => v.freeze ?? null;
 /** The nearest group's freeze that would play without the voice's own freeze. */
 export function groupHatchOf(groups: ReadonlyMap<string, Group>, v: Voice): Hatch {
   if (isMotion(v.patch)) return null;
-  for (let g = groups.get(v.owner ?? ''); g; g = groups.get(g.owner ?? ''))
+  const seen = new Set<string>();
+  for (let g = groups.get(v.owner ?? ''); g && !seen.has(g.id); g = groups.get(g.owner ?? '')) {
     if (g.freeze) return g.freeze;
+    seen.add(g.id);
+  }
   return null;
 }
 

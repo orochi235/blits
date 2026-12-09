@@ -4,6 +4,8 @@ export interface Row {
   kind: 'voice' | 'group';
   id: string;
   depth: number;
+  /** The first row drawn for a component that has no root. */
+  cycle?: true;
 }
 
 const groupsOf = (c: Composition) => new Map((c.groups ?? []).map((g) => [g.id, g]));
@@ -80,6 +82,13 @@ export function rowsOf(c: Composition): Row[] {
       : undefined;
   };
   const rows: Row[] = [];
+  const emitted = new Set<string>();
+  const show = (row: Omit<Row, 'depth'>, depth: number) => {
+    if (emitted.has(row.id)) return;
+    emitted.add(row.id);
+    rows.push({ ...row, depth });
+    if (row.kind === 'group') emit(row.id, depth + 1);
+  };
   const emit = (parent: string | undefined, depth: number) => {
     const empty = (row: Omit<Row, 'depth'>) => Number(row.kind === 'group' && !kids.has(row.id));
     const siblings = [...(kids.get(parent) ?? [])].sort((a, b) => empty(a) - empty(b));
@@ -94,15 +103,24 @@ export function rowsOf(c: Composition): Row[] {
     for (const row of siblings) {
       const role = roleOf(row);
       if (role !== undefined) {
-        for (const member of blends.get(role) ?? []) rows.push({ ...member, depth });
+        for (const member of blends.get(role) ?? []) show(member, depth);
         blends.delete(role);
-      } else {
-        rows.push({ ...row, depth });
-        if (row.kind === 'group') emit(row.id, depth + 1);
-      }
+      } else show(row, depth);
     }
   };
   emit(undefined, 0);
+  for (const group of groups.values()) {
+    if (emitted.has(group.id)) continue;
+    const seen = new Set<string>();
+    let root = group.id;
+    while (!seen.has(root)) {
+      seen.add(root);
+      const owner = groups.get(root)?.owner;
+      if (owner === undefined) break;
+      root = owner;
+    }
+    show({ id: root, kind: 'group', cycle: true }, 0);
+  }
   return rows;
 }
 

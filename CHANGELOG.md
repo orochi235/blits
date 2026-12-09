@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground shows cyclic groups and their children on the score with ownership errors.
+
 - Playground edge edits reject display links that would lose a named mark or join.
 
 - The playground score omits hatch edits on motion clips, which do not freeze.

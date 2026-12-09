@@ -5,6 +5,7 @@ import { type CueContext, cueAll } from '@pg/blits/cueGroups';
 import { scopeOf } from '@pg/blits/expr';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
+import { clipsOf } from '@pg/blits/score';
 import type { Spec } from '@pg/blits/spec';
 import type { Subject } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
@@ -244,4 +245,18 @@ it('reports an invalid wave phase and still cues the other voices', () => {
     expect.objectContaining({ voice: 'bad', field: 'wave.phase' }),
   );
   expect([...built.handles.keys()]).toEqual(['good']);
+});
+
+it('keeps cyclic groups and their child on the score and reports why they cannot cue', () => {
+  const c = comp(
+    [voice({ id: 'child', owner: 'a', patch: blip }), voice({ id: 'free', patch: blip })],
+    [group({ id: 'a', owner: 'b' }), group({ id: 'b', owner: 'a' })],
+  );
+  const built = compile(c, subjects);
+  const score = clipsOf(c, subjects, { built });
+  expect(score.headers.map((h) => h.id)).toEqual(['a', 'b']);
+  expect(score.clips.map((clip) => clip.id)).toEqual(['free', 'child']);
+  expect([...built.handles.keys()]).toEqual(['free']);
+  expect(built.errors.map((e) => e.voice).sort()).toEqual(['a', 'b', 'child']);
+  expect(built.errors.find((e) => e.voice === 'a')?.error).toContain('cycle');
 });
