@@ -123,7 +123,11 @@
    },
    "fix": [
     "site/src/explainers/Mix.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.Time",
+    "id": "D23"
+   }
   },
   {
    "id": "D4",
@@ -147,7 +151,11 @@
    },
    "fix": [
     "site/src/explainers/Mix.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.Time",
+    "id": "D24"
+   }
   },
   {
    "id": "D5",
@@ -244,6 +252,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D14"
    }
   },
   {
@@ -270,7 +282,11 @@
    },
    "fix": [
     "site/src/explainers/Signal.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D15"
+   }
   },
   {
    "id": "D10",
@@ -295,6 +311,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D16"
    }
   },
   {
@@ -321,7 +341,11 @@
    },
    "fix": [
     "site/src/explainers/Signal.tsx"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D17"
+   }
   },
   {
    "id": "D12",
@@ -394,6 +418,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D18"
    }
   },
   {
@@ -487,7 +515,188 @@
      3
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A negative voice seek puts the patch's phase markers outside their plots",
+   "where": "site/src/explainers/Patch.tsx:266 (Patch draw)",
+   "severity": "medium",
+   "scenario": "Seek the looping keys voice to −750 ms through its handle. The engine places it at phase 0.75 of the preceding pass, but the signed remainder puts its marker at −0.25 and the easing marker at −0.5. Both are clipped instead of marking the displayed sample.",
+   "size": "line",
+   "cause": "signed remainder used as a normalized phase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Step easing is drawn as continuous motion across its jumps",
+   "where": "site/src/explainers/Patch.tsx:167 (plot)",
+   "severity": "low",
+   "scenario": "Select steps easing and inspect either plot of that easing. Connecting adjacent samples diagonally draws intermediate values the patch never returns. At narrow widths the artificial ramp spans a larger fraction of the easing plot.",
+   "size": "function",
+   "cause": "continuous line interpolation of discontinuous samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The puck trails show motion even when the voice has never moved",
+   "where": "site/src/explainers/Patch.tsx:275 (Patch draw)",
+   "severity": "low",
+   "scenario": "Open the explainer with reduced motion so it starts paused at phase zero. The ghosts present samples from the end of a previous pass as the puck's recent positions, though the voice has only rendered its first sample. A handle seek likewise fills the trail with invented positions immediately after the jump.",
+   "size": "function",
+   "cause": "synthetic phase offsets stand in for sampled voice history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Patch plot markers retain the solo voices' values after a handle seek.",
+   "where": "site/src/explainers/Patch.tsx:306 (Patch)",
+   "severity": "medium",
+   "scenario": "Use the debug panel to seek the main fn voice from phase 0 to phase 0.5 without moving the mix clock. The plot's horizontal cursor and the rail follow the main voice, but the plot marker still takes its vertical coordinate from the unseeked solo voice. The marker should show the value of the same voice whose phase it marks. The keys plot has the same split at line 313.",
+   "size": "function",
+   "cause": "phase and value come from different voice instances",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The Patch easing marker resets at the midpoint where the sampled segment ends.",
+   "where": "site/src/explainers/Patch.tsx:320 (Patch)",
+   "severity": "low",
+   "scenario": "Seek the keys handle to exactly 1500 ms with the default easing. The keys voice is at the end of the rising segment, where the sampler reads easing progress 1, but the inset selects the next segment at progress 0 and displays its marker at the bottom. It should show the easing progress used to sample the keys value at that instant.",
+   "size": "line",
+   "cause": "mismatched keyframe boundary comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The shared explainer transport advances a separate playhead in JavaScript.",
+   "where": "site/src/explainers/Patch.tsx:252 (Patch)",
+   "severity": "medium",
+   "scenario": "Play the patch demo in boomerang mode. The shared Explainer integrates animation-frame deltas into a React playhead, caps them at 100 ms, reflects its own accumulator at the ends, and asks Player to reach the resulting timeline position. The ordinary play button likewise stops advancing the React clock without changing the mix rate. A slow frame can therefore advance by less than the mix would from its host timestamp. CLAUDE.md requires wall-frame sync and transport playback controls to drive the mix directly. State and Time use the same explainer transport.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "playback state advances an independent frame-loop clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D18",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The jump-start easing chart incorrectly starts at zero.",
+   "where": "site/src/explainers/Patch.tsx:318 (Patch draw)",
+   "severity": "medium",
+   "scenario": "Select Steps, set Steps to 1 and Jump to start → the easing chart starts at zero and ramps up over the first sampled pixel, though the selected easing returns 1 even at input zero. The synthetic keys patch returns its first stop directly at zero, bypassing the easing.",
+   "size": "function",
+   "cause": "a keyframe endpoint substitutes for the easing's endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Patch's displayed solo plots read from unnamed mixes.",
+   "where": "site/src/explainers/Patch.tsx:107 (scene)",
+   "severity": "low",
+   "scenario": "Open Patch with the debug panel and inspect the separate voice plots → the ledger causes Player to create one live-read mix per voice with no name, then remove them from the debug list. The plots still read those mixes every frame. CLAUDE.md requires demo mixes to be named so the panel can inspect them.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "ledger sampling allocates unlisted and unnamed solo mixes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
- "lines": 931
+ "lines": 931,
+ "reviewAt": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+ "fixMoves": [
+  {
+   "run": 63,
+   "after": 3,
+   "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "to": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "changed": true
+  }
+ ]
 }
