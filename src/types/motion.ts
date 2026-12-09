@@ -135,10 +135,13 @@ export interface GlideOptions<I, V extends Value> extends MotionOptions<I, V> {
    * `{ reflect: r }` turns it back off the edge with `r` of the speed it met the edge at, 1 for
    * every bit of it and 0 to stop, coasting on from there under the same friction, off the far edge
    * too if it gets that far. Whatever the edge, a subject let go past one springs back to it unless
-   * it coasts back inside.
+   * it coasts back inside. Only with `bounds`: `glide` refuses it without them.
    */
   edge?: GlideEdge;
-  /** The spring back's, per second squared, with `bounds`. Default 170, as a spring's. */
+  /**
+   * The spring back's, per second squared. Default 170, as a spring's. Only with `bounds`: `glide`
+   * refuses it without them.
+   */
   stiffness?: number;
 }
 

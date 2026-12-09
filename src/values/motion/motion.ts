@@ -415,6 +415,12 @@ export function glide<I, O, V extends Value = number>(
   const settle = opts.settle ?? 1e-4;
   const by = settleLaw('glide', settle, opts.settleBy);
   const bounded = opts.bounds !== undefined;
+  if (!bounded)
+    for (const option of ['edge', 'stiffness'] as const)
+      if (opts[option] !== undefined)
+        throw new Error(
+          `blits: glide ${option} acts only at bounds, and this glide has none; give it bounds or leave ${option} out`,
+        );
   const slow = slowing(opts.settleOn, !bounded, 'its bounds spring it back');
   const length = opts.settleBy === 'length' && { settleBy: 'length' as const };
   const edge = edgeOf(opts.edge);

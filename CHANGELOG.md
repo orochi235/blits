@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Breaking
+
+- `glide` refuses `edge` or `stiffness` given without `bounds`, which it ignored: both act only at
+  an edge of the bounds.
+
 ## 1.9.0
 
 ### Breaking
