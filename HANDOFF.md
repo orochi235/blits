@@ -18,8 +18,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.8.2
-  (in lockstep), blits-rapier 0.7.13, blits-quarks 0.17.13, blits-tone 0.12.14.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.9.0
+  (in lockstep), blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15 (2026-12-08).
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
@@ -172,6 +172,27 @@ A later solo run on keiei (`runs/2026-12-08-v1.8.2-vs-7b765c63.txt`) read `blend
 The `probe` inlining and `blend` boxed-share leads are dead (README, "`blended` grew past" and
 "`probe` grew"). Doubling TurboFan's inlining budgets closes about half of each gap but `blend`'s
 (README, "About half of what is left"): the rest is code size spread over the hot path, not one cause.
+
+**Questions processed (Mike, 2026-12-08 evening: "actually let's process questions first", then on the
+drafted picks "take the obvious ones. we'll go over the names").** Every scour defect waiting on a ruling and
+every drafted `[maintainer]` question is decided: rulings in `docs/audits/scour/rulings.jsonl`, the rest
+rewritten as `[agent]` entries in `docs/TODO.md` (`d8c18477`). `node ~/src/skulkr/bin/skulkr.mjs scour ls`
+shows the areas now queued for fix runs. Still open, in this order:
+- **Names, with Mike** (a discussion, not a pick): the 2026-11-09 audit renames (`timestamp`, `Mix.played`,
+  `Ticker.now()`/`hold()`, `blendMode`), the span field for its own budget's firmness (`core.types.voice`
+  D4; `firm` floated), and the CPU function laying a color over an unrounded one
+  (`site.src.live.examples.blend-modes` D7). TODO entries "Public renames…" and "Scour questions…, waiting
+  on names".
+- **Two `[maintainer]` questions never drafted:** "A staggered subject that finished its passes" and
+  "Explainers sync their mixes on the kit's fixed frame steps". Draft with
+  `scripts/scour-guided/question-brief.md`, then ask Mike.
+- **GPU suite before tagging:** waiting on Mike's go to add `test:gpu` on teitou to `scripts/release.mjs`;
+  the suite runs ~5 s, the onto job ~5 min with setup (measured 2026-12-08).
+- **Fireworks:** Mike listens once (limiter `95024087`), then the TODO entry closes.
+Calls made without Mike: `core.fold.contribution` D28 fixed under `history` only (he said "you decide";
+without history the clock changes kept would be unbounded). Guided fix 209 (`core.types.patch`, landed)
+changed `Setting`'s default state type from `void` to `unknown` (`36d66bee`, in CHANGELOG); revert it and
+annotate the 16 signals instead if he objects.
 
 **Slimming the hot path: stopped (Mike, 2026-12-08, after the first candidate, outlining `atRest`'s fold
 path, moved nothing: "stop and release").** The gaps above stand as the release's. What was tried is in
