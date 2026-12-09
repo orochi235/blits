@@ -33,8 +33,10 @@ export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject
   const setting = voice.setting;
   setting.timestamp = now;
   // With no step to move it, `stepped` follows the call before this frame's.
-  if (voice.patch.step === undefined && held.probed < now) held.stepped = held.probed;
-  setting.dt = this.capped(now - held.stepped);
+  if (voice.patch.step === undefined) {
+    if (held.probed < now) held.stepped = held.probed;
+  } else if (held.probed !== now) held.steppedFrom = held.stepped;
+  setting.dt = this.capped(frameGap(held, now));
   setting.setTimes(elapsed, pass);
   setting.weight = 0;
   setting.state = held.state;
@@ -70,6 +72,11 @@ function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float6
   setting.timestamp = now;
   setting.setTimes(arg[Arg.ELAPSED] as number, arg[Arg.PASS] as number);
   setting.mark = arg[Arg.MARK] as number;
+}
+
+/** The catch-up gap of this frame, also used for a cached delta. */
+export function frameGap(held: Subject<unknown>, now: number): number {
+  return now - (held.probed === now ? (held.steppedFrom ?? held.stepped) : held.stepped);
 }
 
 /** A gap as a `dt`: Infinity under reduced motion, and no more than `maxDt`. */

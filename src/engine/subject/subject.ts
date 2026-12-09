@@ -131,12 +131,16 @@ export interface Subject<S> {
   lifeOrder?: number;
   /** The `now` this subject last caught up to, for this voice. */
   stepped: number;
+  /** Where a stepped patch began catching up on its latest probe. */
+  steppedFrom?: number;
   /** Under `stepMs`, how many intervals have run since `since`; `stepped` is where that lands. */
   ticks: number;
   /** The `now` this subject was last probed at, so twelve probes in a frame step once. */
   probed: number;
   /** The last delta computed this frame, handed back to a repeat probe unchanged. */
   delta: Record<string, unknown> | null;
+  /** Weight supplied to a function patch when it made its cached delta. */
+  deltaWeight?: number;
   /** The phase `delta` was read at, to read it again once its voice's scratch has moved on. */
   phase: number;
   /** The voice's `seeks` when `delta` was read, so a seek later in the frame reads it again. */
