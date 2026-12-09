@@ -1,8 +1,9 @@
-import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
+import type { Bend, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
+import { timeRounding } from './trace-time.js';
 
 /**
  * How far inside a sampled stretch its ends are read, ms, but for the window's own: a stretch ends
@@ -33,7 +34,6 @@ export function traceMix<I, O>(
       `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
     );
   const known = knowable(mix, from);
-  const projections = new Map<number, Projection<I, O>>();
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
 
@@ -45,12 +45,7 @@ export function traceMix<I, O>(
     }
     let pose = mine.get(t);
     if (pose === undefined) {
-      let p = projections.get(t);
-      if (p === undefined) {
-        p = mix.project(t);
-        projections.set(t, p);
-      }
-      pose = p.probe(subject, mix.pose());
+      pose = mix.project(t).probe(subject, mix.pose());
       mine.set(t, pose);
     }
     return pose;
@@ -73,21 +68,21 @@ export function traceMix<I, O>(
       }
 
       let plan = plans.get(subject);
-      if (plan === undefined) {
+      if (known && plan === undefined) {
         plan = planOf(mix, subject, from, to);
         plans.set(subject, plan);
       }
       const op = mix.scalars[slot];
       const shaped =
-        known &&
+        plan !== undefined &&
         !plan.unknown.has(slot) &&
         !mix.bounded.includes(slot) &&
         (op === 'sum' || (op === 'mul' && (plan.writers.get(slot) ?? 0) <= 1));
-      const bent = plan.bent.get(slot);
+      const bent = plan?.bent.get(slot);
       // A bend meeting a stretch only within rounding of its end does not bend it.
       const over = (a: number, b: number): Bent[] => {
         if (bent === undefined) return [];
-        const slack = 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
+        const slack = timeRounding(a, b);
         return bent.filter(([lo, hi]) => lo < b - slack && hi > a + slack);
       };
       const at: number[] = [];
@@ -95,23 +90,35 @@ export function traceMix<I, O>(
       const bends: Bend[] = [];
       let exact = true;
       let priorError = 0;
+      const same = (a: number, b: number, error: number): boolean =>
+        Object.is(a, b) || Math.abs(a - b) <= error;
       const add = (t: number, v: number, error = 0): void => {
         const n = at.length;
         const prior = values[n - 1] as number;
-        if (
-          n > 0 &&
-          at[n - 1] === t &&
-          (Object.is(prior, v) || Math.abs(prior - v) <= priorError + error)
-        )
-          values[n - 1] = v;
+        if (n > 0 && at[n - 1] === t && same(prior, v, priorError + error)) values[n - 1] = v;
         else {
           at.push(t);
           values.push(v);
         }
         priorError = error;
       };
+      const begin = (a: number, right: number, error = 0): void => {
+        const atKnot = value(a);
+        if (same(atKnot, right, error)) {
+          add(a, atKnot, error);
+          return;
+        }
+        if (a !== from) {
+          if (!same(atKnot, values[values.length - 1] as number, priorError)) exact = false;
+          at.push(a);
+          values.push(atKnot);
+        }
+        at.push(a);
+        values.push(right);
+        priorError = error;
+      };
       add(from, value(from));
-      const knots = [from, ...(plan.knots.get(slot) ?? []), to];
+      const knots = [from, ...(plan?.knots.get(slot) ?? []), to];
       for (let i = 0; i + 1 < knots.length; i++) {
         const a = knots[i] as number;
         const b = knots[i + 1] as number;
@@ -121,7 +128,7 @@ export function traceMix<I, O>(
           const t1 = a + (b - a) / 3;
           const t2 = b - (b - a) / 3;
           if (!(a < t1 && t1 < t2 && t2 < b)) {
-            add(a, value(a));
+            begin(a, value(a));
             if (t1 > a && t1 < b) add(t1, value(t1));
             if (t2 > t1 && t2 < b) add(t2, value(t2));
             add(b, value(b));
@@ -130,40 +137,46 @@ export function traceMix<I, O>(
           const v1 = value(t1);
           const v2 = value(t2);
           const slope = (v2 - v1) / (t2 - t1);
-          const error = 32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2));
-          add(a, v1 - slope * (t1 - a), error);
+          const error =
+            32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2)) +
+            Math.abs(slope) * timeRounding(a, b);
+          begin(a, v1 - slope * (t1 - a), error);
           add(b, v1 + slope * (b - t1), error);
           continue;
         }
         // A stretch that could bend but fits a line is a line, bends asked for or not.
         const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
         if (fit !== null && (bending || fit.flat)) {
-          add(a, fit.va, fit.edgeError);
+          begin(a, fit.va, fit.edgeError);
           if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
           add(b, fit.vb, fit.edgeError);
           continue;
         }
         exact = false;
-        const e = Math.min(NUDGE, grid / 2, (b - a) / 4);
-        add(a, value(a === from ? a : a + e));
+        const rounding = timeRounding(a, b);
+        const e = Math.min(Math.max(NUDGE, rounding), Math.max(grid / 2, rounding), (b - a) / 4);
+        const edge = (t: number, into: number): readonly [number, number] => {
+          const near = value(t + into);
+          const farther = value(t + 2 * into);
+          const advance = near - farther;
+          const limit = near + advance;
+          const error =
+            Math.abs(advance) + 32 * Number.EPSILON * Math.max(Math.abs(near), Math.abs(farther));
+          return Number.isFinite(limit) ? [limit, error] : [near, 0];
+        };
+        begin(a, ...(a === from || a + e === a ? ([value(a), 0] as const) : edge(a, e)));
         const slack = Math.min(grid / 2, Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)));
         for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
           const g = from + k * grid;
           if (g >= b - slack) break;
           if (g > a + slack) add(g, value(g));
         }
-        if (b === to && b - e < b && plan.endKnots.has(slot)) {
-          const near = value(b - e);
-          const earlier = value(b - 2 * e);
-          const advance = near - earlier;
-          const edge = near + advance;
-          const error =
-            Math.abs(advance) + 32 * Number.EPSILON * Math.max(Math.abs(near), Math.abs(earlier));
-          if (Number.isFinite(edge)) add(b, edge, error);
-        }
-        add(b, value(b === to ? b : b - e));
+        if (b - e < b && (b !== to || plan?.endKnots.has(slot))) {
+          const [left, error] = edge(b, -e);
+          add(b, left, error);
+        } else add(b, value(b));
       }
-      if (exact) add(to, value(to));
+      add(to, value(to));
       return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
     },
   };

@@ -1,6 +1,7 @@
 import {
   doubles,
   lerpNumber,
+  lerpsInPlace,
   numericOf,
   sum,
   vec,
@@ -85,13 +86,37 @@ const LERP = {};
 
 const PAIR = new Float64Array(8);
 
+/** Straight OKLab travel with transparent coverage at an easing undershoot. */
+function lerpLab(x: number[], y: number[], u: number): [number, number, number, number] {
+  return lerpLabInto([0, 0, 0, 0], x, y, u) as [number, number, number, number];
+}
+
+function lerpLabInto(out: unknown[] | undefined, from: unknown, to: unknown, u: number): unknown[] {
+  const x = from as ArrayLike<number>;
+  const y = to as ArrayLike<number>;
+  const result = out?.length === 4 ? out : [0, 0, 0, 0];
+  const w = lerpNumber(x[3] ?? 0, y[3] ?? 0, u);
+  if (w < 0) return result.fill(0);
+  for (let i = 0; i < 3; i++) result[i] = lerpNumber(x[i] ?? 0, y[i] ?? 0, u);
+  result[3] = w;
+  return result;
+}
+
+const coverageLerps = shared<object, true>('coverage-lerp@1');
+coverageLerps.set(lerpLab, true);
+
+/** Whether the channel's straight color interpolation clamps coverage. */
+export function lerpsCoverage(channel: Channel<unknown>): boolean {
+  return coverageLerps.has(channel.lerp);
+}
+
 /** Two OKLab colors with coverage, interpolated in OKLCH: color by `u`, coverage by `u` alongside. */
 function lerpLch(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return x.slice();
-  if (u === 1) return y.slice();
+  if (u === 0) return (x[3] as number) < 0 ? [0, 0, 0, 0] : x.slice();
+  if (u === 1) return (y[3] as number) < 0 ? [0, 0, 0, 0] : y.slice();
   const p = PAIR;
   lchPair(x, 0, y, 0, p);
-  const w = lerpNumber(p[3] as number, p[7] as number, u);
+  const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
   const C = lerpNumber(p[1] as number, p[5] as number, u);
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
@@ -107,21 +132,25 @@ function inked(v: ArrayLike<number>, k: number, out: number[]): number[] {
   const a = v[1] ?? 0;
   const b = v[2] ?? 0;
   const five = v.length > 4;
+  const coverage = (five ? v[4] : v[3]) ?? 0;
   out[0] = (v[0] ?? 0) * k;
   out[1] = a * k;
   out[2] = b * k;
   out[3] = (five ? (v[3] ?? 0) : Math.sqrt(a * a + b * b)) * k;
-  out[4] = ((five ? v[4] : v[3]) ?? 0) * k;
+  out[4] = coverage * k;
   return out;
 }
 
 /** Two colors, four numbers or five, interpolated round the hue into ink's five. */
 function lerpInk(x: number[], y: number[], u: number): number[] {
-  if (u === 0) return inked(x, 1, doubles(5, 0));
-  if (u === 1) return inked(y, 1, doubles(5, 0));
+  if (u === 0 || u === 1) {
+    const value = u === 0 ? x : y;
+    const out = doubles(5, 0);
+    return (value[value.length > 4 ? 4 : 3] as number) < 0 ? out : inked(value, 1, out);
+  }
   const p = PAIR;
   lchPair(x, 0, y, 0, p, x.length > 4 ? 5 : 4, y.length > 4 ? 5 : 4);
-  const w = lerpNumber(p[3] as number, p[7] as number, u);
+  const w = Math.max(0, lerpNumber(p[3] as number, p[7] as number, u));
   const Cw = lerpNumber(p[1] as number, p[5] as number, u) * w;
   const h = (p[2] as number) + (HUES[1] as number) * u;
   return [
@@ -150,7 +179,13 @@ function averages(of: Channel<unknown> | undefined): boolean {
   if (of === undefined) return true;
   if (modeOf(of) !== undefined) return false;
   const stock = numericOf(of);
-  return stock?.op === 'sum' && stock.turn === undefined && of.bounds === undefined;
+  return (
+    stock?.op === 'sum' &&
+    stock.axes === 1 &&
+    stock.turn === undefined &&
+    typeof of.rest === 'number' &&
+    of.bounds === undefined
+  );
 }
 
 const refuse = (name: string, of: Channel<unknown>) =>
@@ -173,8 +208,10 @@ function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<numbe
  * is under it. `color(last())` replaces, the last voice to pass winning, at the coverage it was
  * authored with. `color(multiply())`, `screen()`, `add()`, `lighten()` and `darken()` lay their
  * voices over what is under them by that blend mode, in linear sRGB, a voice's weight times its
- * coverage its opacity: the pose is the one layer they add up to, which `toHex` lays over `under`
- * and `css` gives with `blendMode` naming the CSS mode. `color(overlay())` and the other ordered
+ * coverage its opacity for multiply, screen, and add. Lighten scales the source toward black
+ * before taking the channel-wise maximum. Darken scales it toward white before taking the minimum.
+ * The pose is the one layer they add up to, which `toHex` lays over `under` and `css` gives with
+ * `blendMode` naming the CSS mode. `color(overlay())` and the other ordered
  * modes (`OrderedMode` lists them) depend on what is under each layer, so the pose keeps every
  * voice's layer in voice order, the first cued at the bottom, and `toHex` lays them over `under`
  * one by one, room for the rule's `layers` held for each subject. It travels between two colors, in a motion
@@ -204,13 +241,18 @@ export function color(
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
     channel.kind = `color(sum${space})`;
-    if (!round) return channel;
+    if (!round) {
+      channel.lerp = lerpLab;
+      lerpsInPlace(channel, lerpLabInto);
+      vouch(channel, { op: 'sum', axes: 4 });
+      return channel;
+    }
     const turning: Channel<number[]> = { ...channel, lerp: lerpLch };
     vouch(turning, { op: 'own', axes: 4, folds: 'sum' });
     return turning;
   }
   const own = of as Channel<unknown>;
-  const travel = round ? lerpLch : vec(4, sum()).lerp;
+  const travel = round ? lerpLch : lerpLab;
   if (own.kind === 'last') return replacing(`color(last${space})`, travel);
   const mode = modeOf(own);
   if (mode !== undefined) return blending(mode, `color(${mode}${space})`, travel, own, round);
@@ -259,6 +301,7 @@ export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> 
     scale: (v, w) => inked(v, w, doubles(5, 0)),
     fold: (into, v, w) => {
       const add = inked(v, w, WIDE);
+      if (into.length < 5) inked(into, 1, into);
       for (let i = 0; i < 5; i++) into[i] = (into[i] ?? 0) + (add[i] as number);
       return into;
     },
@@ -269,8 +312,9 @@ export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> 
 }
 
 /**
- * Converts 0xrrggbb to a `color` or `ink` value. The value is OKLab `[L, a, b]` at full coverage. Convert
- * keyframe stops once when authoring them, and call it outside the hot path in an `fn` patch.
+ * Converts 0xrrggbb to a `color` or `ink` value as `[L, a, b, 1]` in premultiplied OKLab.
+ * For partial coverage, multiply all four components by the desired coverage. Convert keyframe stops
+ * once when authoring them, and call this outside the hot path in an `fn` patch.
  *
  * @category channel
  */

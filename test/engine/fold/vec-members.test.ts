@@ -228,15 +228,16 @@ describe('a motion on a vec with a quat member', () => {
     });
   }
 
-  it('keeps a quat on its sphere beside an ink member, whose numbers move straight', () => {
+  it('keeps both quat and ink in their own motion spaces', () => {
     const W = vec([ink(), quat()]) as unknown as Channel<number[]>;
     expect(spaceOf(W)).toBeDefined();
     const m = mix<Part, Wide>(kit<Wide>({ v: W }));
     const p = { id: 0 };
-    const paint = [0.5, 0.1, 0.1, 0.14, 1];
+    const paint = [0.5, 0.2, 0, 0.2, 1];
+    const opposite = [0.5, -0.2, 0, 0.2, 1];
     const s = spring<Part, Wide, number[]>('v', {
       from: [...paint, 0, 0, 0, 1],
-      to: [...paint, 0, 0, 1, 0],
+      to: [...opposite, 0, 0, 1, 0],
       stiffness: 90,
       damping: 12,
     });
@@ -246,6 +247,7 @@ describe('a motion on a vec with a quat member', () => {
       m.probe(p);
       const got = (s.read(p, t) as { value: number[] }).value;
       expect(norm(got.slice(5, 9))).toBeCloseTo(1, 9);
+      expect(Math.hypot(got[1] as number, got[2] as number)).toBeCloseTo(0.2, 9);
     }
   });
 

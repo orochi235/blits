@@ -31,6 +31,7 @@ export function bowsOver(
   const span = b - a;
   const bows: ((u: number) => number)[] = [];
   const basis: number[][] = [];
+  const opaque = curves.some((c) => c[3]);
   for (const c of curves) {
     const g = c[2];
     if (g === undefined) return null;
@@ -53,7 +54,10 @@ export function bowsOver(
       for (let i = 0; i < left.length; i++) left[i] = (left[i] as number) - dot * (q[i] as number);
     }
     const norm = Math.sqrt(left.reduce((s, v) => s + v * v, 0));
-    if (!(norm > 1e-9)) continue;
+    if (!(norm > 1e-9)) {
+      if (opaque) return null;
+      continue;
+    }
     basis.push(left.map((v) => v / norm));
     bows.push((u) => raw(u) / scale);
   }

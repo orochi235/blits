@@ -1,5 +1,6 @@
 import type { Channel, OffLane } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
+import { lerpsCoverage } from '../../values/color/color.js';
 import { foldAtOf, isVec, laneNumericOf, type Numeric, numericOf } from '../fold/channels.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { byId } from '../history/sorted.js';
@@ -208,7 +209,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       name: host.names[slot] as string,
       op,
       plain: op !== 'last' && op !== 'own' && n.turn === undefined && turns === null,
-      straight: n.folds === undefined && n.widens === undefined,
+      straight: n.folds === undefined && n.widens === undefined && !lerpsCoverage(channel),
       widen: n.widens ?? null,
       turn: n.turn ?? 0,
       turns: turns === null ? null : Float64Array.from(turns),

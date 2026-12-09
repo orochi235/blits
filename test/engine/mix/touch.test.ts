@@ -6,6 +6,7 @@ import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { BookedHit } from '../../../src/types.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
 
 interface Pose {
   x: number;
@@ -144,11 +145,14 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     });
     m.sync(0);
     expect(m.probe(a).x).toBe(1);
+    expect(m.probe(b).x).toBe(1);
     host.x = 2;
     m.touch(a);
     expect(m.probe(a).x).toBe(2);
+    expect(m.probe(b).x).toBe(1);
     m.sync(100);
     expect(m.project(0).probe(a).x).toBe(2);
+    expect(m.project(0).probe(b).x).toBe(1);
     m.close();
   });
 
@@ -217,4 +221,51 @@ it('inherits the shared tape’s history in the lane host', () => {
   const internal = m as unknown as Mixer<Part, Pose>;
   expect(internal.lanes?.host.keeps).toBe(true);
   m.close();
+});
+
+it('does not resolve a new voice target before its first probe', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  const selected = new Set<Part>();
+  m.cue({
+    patch: patch<Part, Pose>(0, () => ({ x: 2 }), { writes: ['x'] }),
+    target: (subject) => selected.has(subject),
+  });
+  m.touch(a);
+  selected.add(a);
+  expect(m.probe(a).x).toBe(3);
+});
+
+it('pages subject-scoped host fields separately from mix-wide fields', async () => {
+  const store = memoryStore();
+  const host = { x: 1 };
+  const m = mix<string | undefined, Pose, typeof host>(K, {
+    name: 'scoped host fields',
+    lanes: false,
+    host,
+    history: { ms: 50, tape, inputs: true, store },
+  });
+  m.cue({
+    patch: patch<string | undefined, Pose, undefined, typeof host>(
+      0,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(undefined).x).toBe(1);
+  expect(m.probe('untouched').x).toBe(1);
+  host.x = 2;
+  m.touch(undefined);
+  expect(m.probe(undefined).x).toBe(2);
+  for (const t of [100, 200, 300]) {
+    host.x++;
+    m.sync(t);
+    m.probe(undefined);
+  }
+  await m.prepare(0);
+  expect(m.project(0).probe(undefined).x).toBe(2);
+  expect(m.project(0).probe('untouched').x).toBe(1);
 });

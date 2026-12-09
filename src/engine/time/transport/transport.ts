@@ -478,8 +478,8 @@ export class Transport implements TransportApi {
         for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
       }
     const reach = this.keepsFrom();
-    // With no mix to move, the transport lands and lets go of its marks itself.
-    if (this.members.length === 0) landAnnounced(this, history === undefined ? this.now : reach);
+    if (history === undefined || this.members.length === 0)
+      landAnnounced(this, this.now, history === undefined ? this.now : reach);
     // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
     // behind reach is never played again: those made before the frame a seek to reach lands in.
     // A store's reach has no end, and it keeps the tape whole.

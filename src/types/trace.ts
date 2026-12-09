@@ -36,20 +36,22 @@ export interface Bend {
 /**
  * One channel of one subject over a trace's window. Interpolate between points with a straight
  * line, then add the matching bend's `off(u)` if one starts at the left point. Here `u` is the
- * fraction of time between the points. Two points at one time are a jump from the first value
- * to the second. The first point is at the window's start and the last at its end.
+ * fraction of time between the points. At an interior jump, two points give the left limit and
+ * the value at and to the right of the jump. Three points give the left limit, the value at the
+ * jump, and the right limit, in that order. At the window edges, the first and last points give
+ * the values at those times.
  *
  * @category mix
  */
 export interface Run {
-  /** Mix times, ascending; a time given twice is a jump. */
+  /** Mix times in ascending order. A jump can have two or three points at its time. */
   readonly at: readonly number[];
   /** The channel's value at each of `at`; NaN where it holds no number. */
   readonly value: readonly number[];
   /**
    * Whether the lines, with any bends, are the mix's own values everywhere in the window, not only
    * at the points. Where they are not, the run samples on the {@link TraceOptions.grid | `grid`} and at
-   * endpoints and other breakpoints. The lines between points approximate the mix.
+   * endpoints and any known breakpoints. The lines between points approximate the mix.
    */
   readonly exact: boolean;
   /**

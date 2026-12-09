@@ -352,6 +352,18 @@ describe('handover at rest', () => {
       expect(m.live).toBe(false);
     });
 
+  it('finishes a fade at rest after its last subject is dropped', async () => {
+    const m = mix<Part, Pose>(PART);
+    m.sync(0);
+    const h = m.cue({ patch: holds('crawl', 10) });
+    expect(m.probe(part).crawl).toBe(10);
+    h.fade({ at: 'rest' });
+    m.drop(part);
+    m.sync(16);
+    expect(m.live).toBe(false);
+    await expect(h.done).resolves.toBeUndefined();
+  });
+
   it('leaves at the deadline for a patch that never rests', async () => {
     const m = mix<Part, Pose>(PART);
     const h = m.cue({ patch: holds('crawl', 10) });

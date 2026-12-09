@@ -187,7 +187,10 @@ export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unk
   voice.subjects.delete(subject);
   voice.early?.delete(held);
   if (voice.early?.size === 0) voice.early = null;
-  if (held.reaches) voice.seen--;
+  if (held.reaches) {
+    voice.seen--;
+    if (voice.seen === 0 && voice.out?.rest) voice.out = { ...voice.out, restEmptied: true };
+  }
   if (isRested(held)) voice.restedCount--;
   voice.restedRecords?.delete(held);
   if (voice.holder === held) voice.holder = null;

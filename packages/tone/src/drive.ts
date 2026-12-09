@@ -224,9 +224,11 @@ export function drive<I, O, E = unknown>(
           const bends = run.bends ?? [];
           let next = 0;
           for (let i = 0; i < run.at.length; i++) {
+            const t = run.at[i] as number;
+            // A value confined to the exact jump time has no duration on the audio clock.
+            if (run.at[i - 1] === t && run.at[i + 1] === t) continue;
             const value = run.value[i] as number;
             if (!Number.isFinite(value)) continue;
-            const t = run.at[i] as number;
             const at = audio(t);
             const t0 = run.at[i - 1] as number;
             const v0 = run.value[i - 1] as number;

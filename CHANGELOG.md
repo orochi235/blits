@@ -17,6 +17,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Reused pose arrays keep replacement colors independent and leave channel rests untouched.
 - A stock channel with customized fold callbacks uses those callbacks. Standalone folds refuse
   channels with a rest and no scale, as mixes do.
+- Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
+- Trace fade fits preserve short easing changes and use the mix's clamped weight.
+- Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets
+  and release projection snapshots after each channel read.
+- Traces sample custom easing bends when the fit cannot distinguish their shapes.
+- Color and ink interpolation clamp negative coverage to transparency on CPU and WebGPU.
+
+- Ink drift settles once at release using the hue-space velocity it will actually use.
+
+- Ink members in packed vectors move around the hue, keeping their chroma between opposite hues.
+
+- Retargeting an ink spring during a coverage overshoot preserves position and velocity.
+
+- An ink spring with two transparent ends keeps the color introduced by a coverage kick.
+
+- Folding directly into a four-component ink value preserves its chroma and coverage.
+
+- Document all four components returned by `oklab()`, including coverage.
+
+- Document how lighten and darken scale the source before comparing it with the backdrop.
+
+- Color factories reject vector sum rules and accept scalar sum rules for color averaging.
 
 - Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
 
@@ -55,6 +77,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Driver checks call the driver’s optional teardown after closing its mix.
 
 - Driver check diagnostics distinguish non-finite numbers from null.
+- Bookers deliver late hits crossed just before a voice ramp reversed.
+
+- Seeking an owner back through a child’s reversing ramp restores the incoming half immediately.
+
+- A fade at rest finishes when its last subject is dropped.
+
+- A forward seek on a reversing span settles children reached at their exact ends and preserves the span’s reverse rate in history.
+
+- History projections keep a subject’s refreshed host fields separate from other subjects’ reads.
+
+- Touching one subject leaves a newly cued voice’s target selection until its first read.
+
+- Placing or moving subjects refreshes spatial finder results and blend weights while the clock is paused or between syncs.
+
+- Paused mixes without history discard announcements when their host-time booking window expires.
+
+- Voices anchored to a mark announced before the clock starts now begin on the first sync.
 
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.
