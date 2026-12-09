@@ -284,3 +284,17 @@ it('retires a backdated fade that already ended before it can rise', () => {
   expect(h.state).toBe('done');
   m.close();
 });
+
+it('immediately restores the frozen state when reversing a manual fade', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: one(), freeze: 'after' });
+  m.sync(1200);
+  expect(h.state).toBe('frozen');
+  h.fade({ over: 100 });
+  expect(h.state).toBe('fading');
+  h.rise({ over: 0 });
+  expect(h.state).toBe('frozen');
+  expect(m.probe(part()).x).toBe(1);
+  m.close();
+});

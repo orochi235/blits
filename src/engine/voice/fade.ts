@@ -414,7 +414,7 @@ export function beginRise<I, O>(
     voice.restedRecords = null;
     voice.restedCount = 0;
   }
-  voice.state = waiting ? 'pending' : 'live';
+  voice.state = waiting ? 'pending' : voice.stateAt(at) === 'frozen' ? 'frozen' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
   if (!out.rest) {
     const gain = riseWeight(voice.back, voice.ease, at);

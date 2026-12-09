@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reversing a manual fade restores a frozen voice immediately.
+
 - A backdated fade whose ramp already ended retires the voice immediately.
 
 - Dropping a subject from retained history leaves a motion now used by another mix alone.
