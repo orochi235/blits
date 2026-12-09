@@ -113,26 +113,12 @@ export function cue<I, O>(
   if (owner?.fitting) checkChild(spec, voice);
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
     voice.pinned = spec.start - mix.offset;
-  // A child held for its owner to place it, as an open arc's exit is, waits for that, not a wake.
-  if (
-    start === Number.POSITIVE_INFINITY &&
-    spec.start === undefined &&
-    owner === null &&
-    !anchored &&
-    Number.isNaN(voice.pinned)
-  ) {
-    voice.waking = true;
-    mix.waking = true;
-  }
   confine(mix, voice);
   motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
   transport.hushed++;
   try {
-    if (setup?.blend !== undefined) {
-      voice.blend = setup.blend;
-      setup.blend.of.members.push(voice);
-    }
+    if (setup?.blend !== undefined) voice.blend = setup.blend;
     enter(mix, voice);
     const h = handle(mix, voice) as VoiceHandle<I, O>;
     voice.handle = h;
@@ -296,10 +282,18 @@ export function motionChannel<I, O, S, H>(
   const ch = kit[channel] as Channel<unknown>;
   const rest = ch.rest;
   const space = spaceOf(ch) ?? null;
+  const turns = turnsOf(ch);
   const scalar = typeof rest === 'number';
-  if (!scalar && !Array.isArray(rest) && !ArrayBuffer.isView(rest) && space === null) return;
+  if (
+    !scalar &&
+    !Array.isArray(rest) &&
+    !ArrayBuffer.isView(rest) &&
+    space === null &&
+    turns === null
+  )
+    return;
   const ownSpace = scalar ? null : space;
-  if (apply) motion.cuedOn(String(channel), scalar, ownSpace, turnsOf(ch));
+  if (apply) motion.cuedOn(String(channel), scalar, ownSpace, turns);
   else motion.checkChannel(String(channel), scalar, ownSpace);
 }
 
@@ -314,7 +308,7 @@ function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number):
     owner.cuedSeq === mix.transport.seq &&
     owner.spec.seek === undefined &&
     (owner.spec.rate ?? 1) < 0 &&
-    owner.seeks === 0
+    owner.seeks === owner.cueSeeks
   );
 }
 
@@ -354,7 +348,6 @@ function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
       own.set(live, of as Blend<unknown, unknown>);
     }
     copy.blend = { of, i: copy.blend.i };
-    of.members.push(copy);
   }
   return copy;
 }
@@ -373,8 +366,22 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   const motion = voice.motion;
   voice.parked = false;
-  if (spec.replaces !== undefined) replace(mix, voice);
+  const finishReplacement = spec.replaces === undefined ? undefined : replace(mix, voice);
   if (owner !== null) adopt(owner, voice);
+  finishReplacement?.();
+  if (voice.blend !== null && !voice.blend.of.members.includes(voice))
+    voice.blend.of.members.push(voice);
+  // A child held for its owner to place it, as an open arc's exit is, waits for that, not a wake.
+  if (
+    voice.start === Number.POSITIVE_INFINITY &&
+    spec.start === undefined &&
+    owner === null &&
+    !anchored &&
+    Number.isNaN(voice.pinned)
+  ) {
+    voice.waking = true;
+    mix.waking = true;
+  }
   if (!Number.isNaN(mix.now)) {
     voice.cuedAt = mix.now;
     voice.cueOwnerTime =
@@ -382,6 +389,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
         ? ownerReading(owner, mix.now)
         : undefined;
     voice.cuedSeq = mix.transport.seq;
+    voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.now;
     if (voice.state !== 'pending') {

@@ -186,3 +186,18 @@ it('lets a voice frozen at its end leave the due queue after its rate ramp', () 
   expect(h.state).toBe('frozen');
   expect(m.due.first()).toBe(Infinity);
 });
+
+it('releases canceled future cues from the heap when they form most of it', () => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const hold = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  const kept = m.cue({ patch: hold, start: 10_000 });
+  const canceled = [20_000, 30_000, 40_000].map((start) => m.cue({ patch: hold, start }));
+  expect(m.due.size).toBe(4);
+  for (const h of canceled) h.fade({ over: 0 });
+  m.sync(16);
+  expect(m.due.size).toBe(1);
+  m.sync(10_000);
+  expect(kept.state).toBe('live');
+  m.close();
+});

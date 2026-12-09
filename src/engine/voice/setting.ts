@@ -2,6 +2,7 @@ import type { Setting } from '../../types.js';
 import { sourceOf } from '../../values/motion/easing/remap.js';
 import { reading } from '../mix/signals/reading.js';
 import { passAt, phaseOf } from '../time/clock.js';
+import { elapsedAt } from '../time/origin.js';
 import type { Voice } from './voice.js';
 
 const PENDING = Symbol();
@@ -25,9 +26,42 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
         throw new Error('blits: setting.keep cannot initialize the same owner recursively');
       return value as K;
     }
+    const size = kept.size;
     const unkept = held?.unkept;
     let made: K;
-    if (unkept === undefined) {
+    if (held !== null && unkept !== undefined) {
+      const spans = held.unkeptSpans;
+      const span = spans?.[0] ?? 0;
+      made = unkept[0] as K;
+      if (span > 0) {
+        // Give the initializer only its own subtree of saved entries.
+        const count = reading.kept;
+        kept.set(owner, PENDING);
+        held.unkept = unkept.slice(1, span + 1);
+        held.unkeptSpans = spans?.slice(1, span + 1);
+        try {
+          init();
+        } catch (err) {
+          let i = 0;
+          for (const key of kept.keys()) {
+            if (i++ < size) continue;
+            kept.delete(key);
+            held.keepSpans?.delete(key);
+          }
+          held.unkept = unkept;
+          held.unkeptSpans = spans;
+          reading.kept = count;
+          throw err;
+        }
+        held.unkept = unkept.length > span + 1 ? unkept.slice(span + 1) : undefined;
+        held.unkeptSpans = spans?.slice(span + 1);
+      } else {
+        unkept.shift();
+        spans?.shift();
+        if (unkept.length === 0) held.unkept = undefined;
+      }
+      if (held.unkept === undefined) held.unkeptSpans = undefined;
+    } else {
       // History restores keeps in call-entry order, including from nested initializers.
       kept.set(owner, PENDING);
       try {
@@ -36,9 +70,11 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
         kept.delete(owner);
         throw err;
       }
-    } else {
-      made = unkept.shift() as K;
-      if (unkept.length === 0 && held !== null) held.unkept = undefined;
+    }
+    const nested = kept.size - size - 1;
+    if (held !== null && nested > 0) {
+      held.keepSpans ??= new Map();
+      held.keepSpans.set(owner, nested);
     }
     kept.set(owner, made);
     reading.kept++;
@@ -116,6 +152,29 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
     this.mark = from.mark;
   }
 
+  /** Saves the current call, including timing that may still be deferred. */
+  save(): () => void {
+    const { timestamp, dt, weight, state, host, mark } = this;
+    const { keepOn } = this.voice;
+    const elapsed = this.#elapsed;
+    const pass = this.#pass;
+    const at = this.#at;
+    const delay = this.#delay;
+    return () => {
+      this.timestamp = timestamp;
+      this.dt = dt;
+      this.weight = weight;
+      this.state = state;
+      this.host = host;
+      this.mark = mark;
+      this.#elapsed = elapsed;
+      this.#pass = pass;
+      this.#at = at;
+      this.#delay = delay;
+      this.voice.keepOn = keepOn;
+    };
+  }
+
   static elapsedOf(s: VoiceSetting<unknown, unknown>): number {
     if (!Number.isNaN(s.#at)) s.settle();
     return s.#elapsed;
@@ -138,7 +197,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
 
   private settle(): void {
     const at = this.#at;
-    this.placeAt(this.voice.shownAt(this.voice.elapsedAt(at) - this.#delay, at));
+    this.placeAt(this.voice.shownAt(elapsedAt(this.voice, at) - this.#delay, at));
   }
 }
 

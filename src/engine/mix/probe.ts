@@ -7,6 +7,7 @@ import { reading } from './signals/reading.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   this.looked = true;
+  const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const outer = reading.mix;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
@@ -33,6 +34,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
     if (this.readDepth === 1 && this.unwoken) this.endRead();
     else this.readDepth--;
+    if (restore !== undefined) for (const setting of restore) setting();
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
@@ -46,6 +48,7 @@ export function pull<I, O>(
   read?: PullRead<I>,
 ): void {
   this.looked = true;
+  const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const outer = reading.mix;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
@@ -53,6 +56,7 @@ export function pull<I, O>(
   try {
     pullAll(this, subjects, into, read);
   } finally {
+    if (restore !== undefined) for (const setting of restore) setting();
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

@@ -37,7 +37,7 @@ export function checkReplaces<I, O>(spec: VoiceSpec<I, O>, starts: boolean): voi
  * channel at the latest frame. A replaced voice left reaching none of its subjects leaves whole. Run
  * as the voice enters the mix, so a seek replaying its cue takes the same voices out again.
  */
-export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): (() => void) | undefined {
   const tag = voice.spec.replaces;
   const named = voice.named;
   const motion = voice.motion;
@@ -57,8 +57,10 @@ export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     if (subjects.some((s) => lends(mix, v, s, tag))) going.push(v);
   }
   if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
-  else motion.lend(lent, rotations);
-  for (const v of going) leave(mix, v, subjects);
+  else motion.lend(subjects, lent, rotations);
+  return () => {
+    for (const v of going) leave(mix, v, subjects);
+  };
 }
 
 /** Takes `subjects` out of `voice` at once: the whole voice where it reaches no other. */
@@ -66,7 +68,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subjects: readonly I[
   const whole =
     voice.named?.list.every((s) => subjects.includes(s) || voice.parted?.has(s) === true) === true;
   if (whole) {
-    if (voice.state === 'fading') retire(mix, voice);
+    if (voice.state === 'fading' || voice.quietAt(nowFor(mix, voice))) retire(mix, voice);
     else beginFade(mix, voice, { over: 0 });
     return;
   }
