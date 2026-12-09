@@ -40,6 +40,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An invalid playground blend member leaves its name available to members that pass validation.
 
 - The playground keeps complete characters when truncating an exported filename.
+- GPU twin checks wait for a visible contribution, release staging buffers on close, and let retired runners be collected.
+
+- A GPU fold starts a registered subject’s clock even for a spring with zero weight.
+
+- Seeking back between GPU frames restores the earlier subject meeting or drop.
+
+- GPU target and stagger answers honor CPU reads made before a fold. Dropping or unregistering a subject releases its answer while preserving answers for subjects still registered.
+
+- GPU weight signals advance their sample times only when a fold is submitted.
+
+- GPU fold callbacks follow the same mix mutation rules as CPU reads.
+
+- A failed GPU readback can be retried on the same output.
+
+- GPU reads resolve to null if folding fails, clearing the subjects releases readiness, and device loss releases buffers and kernels without destroying resources on the lost device.
 
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its
   weight changes. Checking rest keeps the weight the last probe reported.

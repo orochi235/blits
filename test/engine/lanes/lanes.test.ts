@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { SPARSE } from '../../../src/engine/lanes/lane.js';
 import type { Lanes } from '../../../src/engine/lanes/lanes.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Spring, Tween } from '../../../src/types/motion.js';
@@ -2891,3 +2891,69 @@ describe('a color(last()) channel runs on lanes, the last voice past the band wi
     );
   });
 });
+
+it('keeps a keys signal on its lane when a nested mix initializes state', () => {
+  const inner = mix<Part, Pose>(K, { lanes: false });
+  const memory = {};
+  inner.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_phase, _subject, setting) => {
+        return { crawl: setting.keep(memory, () => ({ value: 1 })).value };
+      },
+      { writes: ['crawl'] },
+    ),
+  });
+  inner.sync(0);
+
+  const m = mix<Part, Pose>(K);
+  const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
+  let nested = false;
+  const h = m.cue({
+    patch: keys<Part, Pose>(1000, [{ at: 0, delta: { crawl: 10 } }]),
+    weight: (subject) => (nested ? inner.probe(subject).crawl : 1),
+  });
+  for (const t of [0, 16]) {
+    m.sync(t);
+    for (const subject of parts) m.probe(subject);
+  }
+  const voice = (m as Mixer<Part, Pose>).cued.find((v) => v.id === h.id);
+  expect(voice?.laned).toBe(true);
+  nested = true;
+  m.sync(32);
+  expect(m.probe(parts[0] as Part).crawl).toBe(10);
+  expect(voice?.keeping).toBe(false);
+  expect(h.seek(0)).toBe('exact');
+});
+
+it.each([true, false])(
+  'records a keys signal that first keeps state on its lane, throw %s',
+  (throws) => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 1 } });
+    const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
+    const keeper = parts[0] as Part;
+    const memory = {};
+    let keep = false;
+    const h = m.cue({
+      patch: keys<Part, Pose>(1000, [{ at: 0, delta: { crawl: 10 } }]),
+      weight: (subject, setting) => {
+        if (!keep || subject !== keeper) return 1;
+        const state = setting.keep(memory, () => ({ count: 0 }));
+        if (++state.count === 1 && throws) throw new Error('after keep');
+        return 1;
+      },
+    });
+    for (const t of [0, 16]) {
+      m.sync(t);
+      for (const subject of parts) m.probe(subject);
+    }
+    const voice = (m as Mixer<Part, Pose>).cued.find((v) => v.id === h.id);
+    expect(voice?.laned).toBe(true);
+    keep = true;
+    m.sync(32);
+    if (throws) expect(() => m.probe(keeper)).toThrow('after keep');
+    else expect(m.probe(keeper).crawl).toBe(10);
+    expect(voice?.keeping).toBe(true);
+    expect(voice?.subjects.get(keeper)?.snaps?.[0]?.at).toBe(32);
+  },
+);

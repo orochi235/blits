@@ -2,7 +2,7 @@ import { RunFlag } from '../../../values/motion/laws/stretch.js';
 import type { Loan, Motions } from '../../../values/motion/motions.js';
 
 import { doubles } from '../../fold/channels.js';
-import { sampleThen } from '../../history/then.js';
+import { sampleAheadRun, sampleThen } from '../../history/then.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 
@@ -22,7 +22,10 @@ export function moved<I>(
 ): Record<string, unknown> {
   let scalar: boolean;
   const back = reading.back;
-  if (back !== null || loan !== undefined)
+  const fresh = reading.aheadRuns?.get(run)?.get(subject);
+  if (fresh !== undefined)
+    scalar = (sampleAheadRun(run, subject, setting.elapsed, fresh) & RunFlag.SCALAR) !== 0;
+  else if (back !== null || loan !== undefined)
     scalar =
       (sampleThen(run, subject, setting.elapsed, back ?? { seq: Infinity, strict: false }, loan) &
         RunFlag.SCALAR) !==

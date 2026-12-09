@@ -64,13 +64,16 @@ export function delayAhead<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
-  hold: boolean,
+  hold: boolean | 'trace',
 ): number {
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const kept = voice.staggers;
   const next = kept?.next(subject) ?? reservedDelay(voice, subject);
-  if (next !== undefined) return next;
+  if (next !== undefined) {
+    if (hold === true) kept?.retainReservation(subject);
+    return next;
+  }
   const delay = asked(mix, voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
   if (into !== null)
@@ -81,6 +84,7 @@ export function delayAhead<I, O>(
       delay,
       mix.transport.memoryFrom(),
       mix.transport.frames.first?.seq,
+      hold === 'trace' ? true : undefined,
     );
   else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);

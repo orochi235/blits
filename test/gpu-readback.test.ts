@@ -319,6 +319,19 @@ describe('gpu read', () => {
     m.close();
   });
 
+  it('resolves a read whose fold failed and lets the same frame retry', async () => {
+    const { m, side, cells } = await folding();
+    let unavailable = true;
+    side.subjects(cells, () => {
+      if (unavailable) throw new Error('fields unavailable');
+      return {};
+    });
+    await expect(side.read('y')).resolves.toBeNull();
+    unavailable = false;
+    expect(side.channel('y')).not.toBeNull();
+    m.close();
+  });
+
   it('close() destroys the staging buffers; device loss destroys nothing', async () => {
     const closed = await folding();
     closed.m.sync(16);

@@ -1,0 +1,145 @@
+{
+ "run": 237,
+ "area": "core.mix.signals.bound",
+ "commit": "b3c76ca7a3e4ea5162623d5a1950a87a8da3042c",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:25:30.194Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b3c76ca7a3e4ea5162623d5a1950a87a8da3042c",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": true,
+     "files": [
+      "src/engine/history/tape/copy.ts",
+      "src/engine/voice/voice.ts",
+      "src/engine/history/tape/project.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/project.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/probe.ts",
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/probe.ts",
+      "src/engine/lanes/pull/pull.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/rests.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed ded6bebd93 (guided)",
+     "sha": "ded6bebd93"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed ded6bebd93 (guided)",
+     "sha": "ded6bebd93"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2112efbbfb (guided)",
+     "sha": "2112efbbfb"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 2112efbbfb (guided)",
+     "sha": "2112efbbfb"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed ded6bebd93 (guided)",
+     "sha": "ded6bebd93"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed ded6bebd93 (guided)",
+     "sha": "ded6bebd93"
+    },
+    {
+     "id": "D29",
+     "verdict": "not fixed",
+     "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 61,
+   "branch": "scour236-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 375,
+     "total": 375
+    },
+    "tip": "8c366a606904b93eaee481e6139bc5d63b52f919"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.961516666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 236,
+   "area": "core.mix.hosts"
+  },
+  {
+   "run": 237,
+   "area": "core.mix.signals.bound"
+  }
+ ],
+ "verifyRefused": "2026-12-09T19:35:51.698Z"
+}

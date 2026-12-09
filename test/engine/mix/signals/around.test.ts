@@ -430,3 +430,25 @@ describe.each(['moved', 'put'] as const)('%s between reads in one frame', (edit)
     expect(m.probe(dot).gain).toBe(1.5);
   });
 });
+
+it.each([true, false])(
+  'refreshes a same-frame spatial blend when only its ball moves, lanes %s',
+  (lanes) => {
+    const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+    const dots = Array.from({ length: 16 }, (_, seed) => ({ x: 0, y: 0, seed }));
+    const dot = dots[0] as Dot;
+    const ball = { x: 0, r: 2 };
+    m.plot(dots, new Float64Array(dots.length * 2));
+    m.blend(
+      [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+      m.around(ball),
+      { loop: true },
+    );
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      for (const subject of dots) expect(m.probe(subject).x).toBe(10);
+    }
+    ball.x = 1;
+    expect(m.probe(dot).x).toBe(5);
+  },
+);

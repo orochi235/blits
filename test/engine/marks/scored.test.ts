@@ -127,3 +127,81 @@ it('releases old score indexes after a rewind while departures keep the score', 
   expect(a.scored.by.has('scene')).toBe(false);
   expect(a.scored.goneBy.has('scene')).toBe(false);
 });
+
+it('holds a child of a paused owner until its absolute announcement', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: part('a', 1000), owner, loop: true });
+  m.sync(200);
+  owner.rate = 0;
+  m.announce('beat', { score: 'music', at: 400 });
+  const child = m.cue({
+    patch: part('b', 100),
+    owner,
+    name: 'child',
+    anchor: { start: { with: { score: 'music', name: 'beat' } } },
+  });
+  m.sync(250);
+  expect(child.state).toBe('pending');
+  m.sync(400);
+  expect(child.state).toBe('live');
+  expect(m.marks(0, 1000).find((m) => m.name === 'child' && m.mark === 'start')?.timestamp).toBe(
+    400,
+  );
+});
+
+it('places a child fade on the extended clock before its owner opens', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ start: 1000 });
+  const child = m.cue({
+    patch: part('a', 300),
+    owner,
+    fade: { in: 100 },
+    anchor: { in: 50 },
+  });
+  m.sync(1010);
+  expect(child.state).toBe('live');
+});
+
+it('keeps an unknown anchored start pending until its end can be clamped', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const child = m.cue({
+    patch: part('a', 300),
+    name: 'child',
+    anchor: { start: { with: 'go' }, end: 200 },
+  });
+  m.sync(250);
+  expect(child.state).toBe('pending');
+  m.announce('go', { at: 400 });
+  m.sync(399);
+  expect(
+    m
+      .marks(0, 500)
+      .filter((m) => m.name === 'child')
+      .map((m) => m.timestamp),
+  ).toContain(400);
+  m.sync(400);
+  expect(child.state).toBe('done');
+});
+
+it('uses the known member of an unresolved all branch to bound an any join', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.announce('first', { at: 100 });
+  m.announce('late', { at: 1000 });
+  m.cue({
+    patch: part('a', 100),
+    name: 'child',
+    anchor: {
+      start: {
+        any: [{ with: 'first' }, { all: [{ with: 'late' }, { with: 'unknown' }] }],
+      },
+    },
+  });
+  expect(m.marks(0, 101).find((m) => m.name === 'child' && m.mark === 'start')?.timestamp).toBe(
+    100,
+  );
+});

@@ -65,9 +65,10 @@ export class Bound<I, O> {
     readonly mix: Mixer<I, O>,
     readonly voice: Voice<I, O>,
     readonly area: Ball | Finder,
+    ball = false,
   ) {
-    this.finder = isFinder(area) ? area : null;
-    this.checks = !production();
+    this.finder = !ball && isFinder(area) ? area : null;
+    this.checks = !mix.projecting && !production();
     this.vets = this.checks && this.finder !== null;
   }
 }
@@ -98,8 +99,9 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const own = carried(spec.weight, mix);
   const area = spec.within ?? (own !== undefined && mix.places !== null ? own : undefined);
   if (area === undefined) return;
-  voice.bound = new Bound(mix, voice, area);
-  if (area === own) voice.bound.checks = false;
+  const implied = spec.within === undefined;
+  voice.bound = new Bound(mix, voice, area, implied);
+  if (implied) voice.bound.checks = false;
   // Outside, a read writes weight 0 and nothing else only without these.
   if (
     voice.named === null &&
@@ -110,6 +112,25 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.patch.step === undefined
   )
     voice.bound.reads = new Map();
+}
+
+/** A projection owns its membership cache, optionally carrying the live frame's sampled ball. */
+export function copyBound<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  bound: Bound<I, O>,
+  current: boolean,
+): Bound<I, O> {
+  const copy = new Bound(mix, voice, bound.area, bound.finder === null);
+  if (current && bound.finder === null && bound.frame === bound.mix.frame) {
+    copy.frame = mix.frame;
+    copy.x = bound.x;
+    copy.y = bound.y;
+    copy.z = bound.z;
+    copy.r = bound.r;
+    copy.r2 = bound.r2;
+  }
+  return copy;
 }
 
 /** Leaves in `b.found` the indices within this frame's bound, and returns how many. */
@@ -201,17 +222,8 @@ export function inBound<I, O>(mix: Mixer<I, O>, b: Bound<I, O>, subject: I): boo
   if (b.finder !== null) {
     const i = places.at.get(subject);
     if (i === undefined) return false;
-    if (mix.projecting) {
-      const out = new Int32Array(Math.max(64, places.n));
-      const count = find(b.finder, out);
-      return out.subarray(0, count).includes(i);
-    }
     findIn(b);
     return b.hitAt[i] === b.marks;
-  }
-  if (mix.projecting) {
-    const a = b.area as Ball;
-    return places.inside(subject, a.x, a.y ?? 0, a.z ?? 0, a.r, a.r * a.r);
   }
   snap(b, mix);
   return places.inside(subject, b.x, b.y, b.z, b.r, b.r2);
@@ -266,6 +278,10 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     places.curSubject = signal ? lanes.subjectAt(slot) : undefined;
     try {
       lanes.one(lane, p, slot);
+    } catch (error) {
+      // The next fill still has to clear weights left over from either pass.
+      for (const previouslyLit of old) lit(b, previouslyLit, fills);
+      throw error;
     } finally {
       places.cur = -1;
       places.curSubject = undefined;

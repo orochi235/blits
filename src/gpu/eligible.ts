@@ -52,7 +52,7 @@ export function codesOf<I, O>(mix: Mixer<I, O>): ChannelLookup {
  * role member still places its role, a voice fading to rest is still asked, and a stepping patch,
  * a `from: 'current'` voice, an owner's child and a parting one keep state at weight 0.
  */
-function idle<I, O>(voice: Voice<I, O>): boolean {
+export function idle<I, O>(voice: Voice<I, O>): boolean {
   return (
     typeof voice.spec.weight !== 'function' &&
     voice.weight === 0 &&

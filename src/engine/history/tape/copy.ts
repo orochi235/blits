@@ -1,6 +1,7 @@
 import { recount } from '../../fold/roles/roster.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
+import { copyBound } from '../../mix/signals/bound.js';
 import { standsFor } from '../../mix/signals/signals.js';
 import type { Subject } from '../../subject/subject.js';
 import { copyStart } from '../../time/origin.js';
@@ -30,7 +31,12 @@ export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
  * A mix's copy for a read ahead: its voices as they stand, each subject carried from the live one,
  * or from the copy at the known event before.
  */
-export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, pins = true): void {
+export function copyAhead<I, O>(
+  mix: Mixer<I, O>,
+  c: Mixer<I, O>,
+  pins = true,
+  current = false,
+): void {
   copyVoices(
     mix,
     c,
@@ -56,6 +62,8 @@ export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, pins = true): 
       return copy;
     },
     pins,
+    undefined,
+    current,
   );
   c.waking = mix.waking;
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
@@ -73,10 +81,12 @@ export function copyVoices<I, O>(
   each: (v: Voice<I, O>) => Voice<I, O>,
   pins: boolean,
   seq?: number,
+  current = false,
 ): void {
   mirror(mix, c);
   c.cued = voices.map((v) => {
     const copy = each(v);
+    if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
     copyStart(v, copy);
     const at = pins ? mix.pins?.get(v) : undefined;
     if (at !== undefined) pin(c, copy, at);

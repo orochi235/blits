@@ -21,6 +21,7 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
     if (since >= 0) return since === 1;
   }
   const outer = reading.mix;
+  const kept = reading.kept;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -33,6 +34,7 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
     else this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
+    reading.kept = kept;
     reading.mix = outer;
   }
 }
@@ -52,14 +54,24 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   mix.restScratch = undefined;
   try {
     const pose = mix.foldWith(subject, scratch, head, laned, true) as Record<string, unknown>;
-    const rested = mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
-    const key = mix.restsKey();
-    mix.restStamps.set(subject, 2 * key + (rested ? 1 : 0));
-    mix.restsStamped = key;
-    return rested;
+    return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
   } finally {
     mix.restScratch = scratch;
   }
+}
+
+export function stampRest<I, O>(mix: Mixer<I, O>, subject: I, pose: O): void {
+  if (mix.restStamps === null) return;
+  stampRested(mix, subject, mix.rests(pose));
+}
+
+/** Keeps the resting status of a pose delivered from already-folded lane values. */
+export function stampRested<I, O>(mix: Mixer<I, O>, subject: I, rested: boolean): void {
+  const stamps = mix.restStamps;
+  if (stamps === null) return;
+  const key = mix.restsKey();
+  stamps.set(subject, 2 * key + (rested ? 1 : 0));
+  mix.restsStamped = key;
 }
 
 export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
@@ -76,6 +88,7 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
   // A read: whether a motion landed runs its easing and parameters.
   this.readDepth++;
   try {
+    if (this.bookers?.some((booker) => booker.pending())) return false;
     // Standing still, a voice changes no pose but by its weight signal, or by an anchor or start
     // that host time may yet reach.
     if (this.transport.heldStill || this.pace?.stopped(this.u))

@@ -39,6 +39,39 @@
    "at": "2026-12-07T04:24:53.194Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3975314,
+   "minutes": 2.09485,
+   "at": "2026-12-09T01:58:58.510Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48834500000000003,
+   "minutes": 2.6753833333333334,
+   "at": "2026-12-09T02:01:39.636Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5850902,
+   "minutes": 3.4054166666666665,
+   "at": "2026-12-09T02:05:04.953Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -222,11 +255,15 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5,
+     6
     ]
    }
   },
@@ -287,12 +324,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    }
   },
@@ -305,7 +344,9 @@
    "fix": [
     "src/engine/voice/stagger/delay.ts",
     "src/engine/history/history.ts",
-    "src/engine/time/transport/transport.ts"
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/history/frames.ts"
    ],
    "size": "design",
    "cause": "eviction ignores the retained frame range",
@@ -313,12 +354,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    }
   },
@@ -370,21 +413,183 @@
    "severity": "medium",
    "scenario": "With history, cue a motion with a dynamic stagger, fade a subject out instantly and retarget it before the first sync. The revival reserves a delay at mix.now, which is NaN. Even after the first probe spends that reservation, shed stops at its NaN timestamp on every write. Continued probes and drops accumulate history for the lifetime of the voice.",
    "fix": [
-    "src/engine/voice/stagger/delay.ts"
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/voice/gone/gone.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "an unordered timestamp blocks prefix eviction",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Seeking back discards a revival's reserved stagger delay, so the replayed revival cannot reuse it",
+   "where": "src/engine/voice/stagger/staggers.ts:217 (back)",
+   "severity": "medium",
+   "scenario": "On a taped mix with an unnamed staggered motion voice, fade out a subject and then revive it with an untimed motion retarget after its delay can run out. Do not probe it again before seeking back to before the retarget. The retarget already asked for and reserved the delay, but the seek deletes the reservation by frame number. Replay keeps the taped retarget timestamp and asks stagger again on revival. If the callback now returns a different delay, the next probe uses a different subject clock from the one used to stamp the retarget.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "seek discards a recorded revival answer with no later meeting to recover it from",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A retarget invalidates only one voice when several voices share a motion patch",
+   "where": "src/engine/voice/stagger/strays.ts:141 (unshow)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue the same tween into two overlapping voices, with a sum channel, and probe one subject at a time when both voices contribute. Set that subject's value on the tween and sync again at the same timestamp. The newer voice owns the motion, so only its cached delta is queued for invalidation. The older voice still returns its pre-change delta because its probe timestamp and seek stamp match. Both contributions should see the updated shared motion on the new frame.",
+   "size": "function",
+   "cause": "cache invalidation follows the motion's clock owner rather than all voices reading its state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Stagger history keeps trace-only subjects past the history window instead of pruning them",
+   "where": "src/engine/voice/stagger/staggers.ts:277 (Staggers.prune)",
+   "severity": "medium",
+   "scenario": "Keep a looping staggered keys voice on a mix with finite history. On each frame, trace a fresh object subject without probing it live and discard the trace and subject. Trace planning calls delayAhead with hold enabled, so each subject is retained in the journal's strong reservation map. Sync past the history window and the journal still retains every subject and answer. The number of entries should stop growing with the number of expired trace requests.",
+   "size": "function",
+   "cause": "pruning skips the reservation map",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Projecting across a fade and a later revival reuses the motion run that the fade released",
+   "where": "src/engine/voice/stagger/strays.ts:205 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Let a tween reach 10, retarget it to 50, and probe until it reaches 50. Fade that subject out with a positive duration, sync past the fade, then revive it with an explicitly timed retarget. Seek back to before the fade and project forward through both calls. Live playback releases the old motion run when the fade completes, so the revival starts from the tween's fresh run. The projection removes the copied voice record and queues the retarget on the original motion, whose active run was restored by the seek. The projected retarget therefore takes its starting value from the run that the fade should have released.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "projected revival resets the voice record but keeps the underlying motion run",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Fading a motion that is still waiting to start exposes its clock before the scheduled start",
+   "where": "src/engine/voice/stagger/strays.ts:263 (timeIn)",
+   "severity": "medium",
+   "scenario": "Cue a tween with freeze before its delayed start and a positive starting seek, such as start 200 and seek 150. Probe its frozen subject at mix time 100, then start a whole-voice fade that lasts past 200. At 100 the voice is fading but still unstarted. A clockless motion read or untimed retarget now receives a valid extrapolated time of 50. The same voice before the fade returns no frame, and the voice's own unstarted check still says it has no running frame.",
+   "size": "line",
+   "cause": "pending-state test misses unstarted fading voices",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Replaying the same meeting repeatedly leaves spent journal entries that prune never removes",
+   "where": "src/engine/voice/stagger/staggers.ts:283 (Staggers.prune)",
+   "severity": "medium",
+   "scenario": "In a history-enabled mix, probe subject A on an unnamed staggered stateful voice, then first probe subject B at a later frame. Repeatedly seek to between the two meetings, sync back to the original B frame, and probe B. The rewind cannot restore B's stateful record from before its first probe, so each replay spends its previous entry and appends one at the same mix time with a newer sequence. The journal stays ordered. Pruning stops at A's still-retained entry, so the spent entries build up on every replay even though the set of usable answers stays the same.",
+   "size": "function",
+   "cause": "ordered prune stops before interior spent entries",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "After a shared motion's last voice leaves, its retired subjects can no longer be dropped",
+   "where": "src/engine/voice/stagger/strays.ts:49 (unplay)",
+   "severity": "medium",
+   "scenario": "Without history, play the same tween in two named voices for distinct subjects A and B. Probe A to create its run, retire A's voice and sync, then retire B's voice and sync. The first retirement tracks the tween under A, but the last retirement clears that lookup without releasing A's run. Calling `mix.drop(A)` then has no route to that run, and `tween.read(A, explicitTime)` still returns a value where the motion API promises undefined for a dropped subject.",
+   "size": "design",
+   "cause": "clearing the final motion index leaves orphaned subject state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
  ],
- "lines": 530
+ "lines": 530,
+ "reviewAt": "dbdac66e0931a042308c531d31aabc28def2d1cd",
+ "fixMoves": [
+  {
+   "run": 94,
+   "after": 3,
+   "from": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+   "to": "dbdac66e0931a042308c531d31aabc28def2d1cd",
+   "changed": true
+  }
+ ]
 }

@@ -4,9 +4,10 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
-import { fadeMsFor, same } from './clock.js';
-import { mixTime, ownerReading } from './owner.js';
-import { mixAt, resolve } from './resolve.js';
+import { fadeMsFor, same, timeWith } from './clock.js';
+import { ownerAnchor } from './origin.js';
+import { mixTime } from './owner.js';
+import { mixAt, resolve, resolveStart } from './resolve.js';
 import { refloor } from './spans.js';
 
 const END_LENGTH = Symbol('anchored show cue length');
@@ -20,7 +21,9 @@ export function endLength(anchor: Placement, length: number): Placement {
 
 /** A voice's start as mix time. */
 export function startOf<I, O>(voice: Voice<I, O>, marked = false): number {
-  return voice.owner === null ? voice.start : mixTime(voice.owner, voice.start, marked);
+  return voice.owner === null
+    ? voice.start
+    : Math.max(voice.startFloor, mixTime(voice.owner, voice.start, marked));
 }
 
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {
@@ -84,22 +87,46 @@ function settle<I, O>(mix: Mixer<I, O>): void {
       if (anchor === undefined || voice.state === 'done') continue;
       if (voice.placing && voice.state === 'pending') {
         const by = anchor.start ?? anchor.in;
-        const t = by === undefined ? null : resolve(mix, by, voice);
-        if (t === undefined) {
-          if (startAt(mix, voice, Number.POSITIVE_INFINITY)) moved = true;
-        } else if (t !== null) {
+        const result = by === undefined ? { time: null } : resolveStart(mix, by, voice);
+        const t = result.time;
+        if (t !== null) {
           const o = voice.owner;
-          const fadeIn = fadeMsFor(mix, voice.fade.in ?? 0);
-          const fadeStart = o === null ? t - fadeIn : ownerReading(o, mixTime(o, t) - fadeIn);
-          const enter = voice.arc === null ? 0 : Math.max(0, voice.arc.enter - voice.anchorElapsed);
-          const arcStart = enter === 0 ? t : t - enter / voice.rate;
-          const start = anchor.start !== undefined ? t : Math.min(fadeStart, arcStart);
+          let start = t ?? Infinity;
+          let floor = result.floor ?? -Infinity;
+          if (anchor.start === undefined && t !== undefined && Number.isFinite(t)) {
+            const fade = fadeMsFor(mix, voice.fade.in ?? 0);
+            const enter =
+              voice.arc === null || voice.arc.enter <= voice.anchorElapsed
+                ? 0
+                : timeWith(
+                    {
+                      anchorNow: 0,
+                      anchorElapsed: voice.anchorElapsed,
+                      rate: voice.rate,
+                      ramp: voice.ramp,
+                    },
+                    voice.arc.enter,
+                  );
+            if (Number.isFinite(floor)) floor -= fade;
+            if (o === null) start = t - Math.max(fade, enter);
+            else {
+              const fadeStart = fade === 0 ? t : ownerAnchor(o, mixTime(o, t) - fade);
+              const arcStart = t - enter;
+              start =
+                enter === 0 || mixTime(o, fadeStart) <= mixTime(o, arcStart) ? fadeStart : arcStart;
+            }
+          }
+          const floorChanged = floor !== voice.startFloor;
+          voice.startFloor = floor;
           // Infinity is a host time the mix may never reach: the voice waits for it again.
-          if (
-            (Number.isFinite(start) || start === Number.POSITIVE_INFINITY) &&
-            startAt(mix, voice, start)
-          )
-            moved = true;
+          if (Number.isFinite(start) || start === Infinity) {
+            if (startAt(mix, voice, start)) moved = true;
+            else if (floorChanged) {
+              mix.markIx.clockMoved(mix, voice);
+              noted(mix, voice);
+              moved = true;
+            }
+          }
         }
       }
       if (voice.state !== 'fading' && !voice.outSet) {
@@ -111,7 +138,10 @@ function settle<I, O>(mix: Mixer<I, O>): void {
             : by === undefined
               ? null
               : resolve(mix, by, voice, undefined, 'out');
-        if (t === undefined) {
+        if (
+          t === undefined ||
+          (anchor.end !== undefined && voice.placing && voice.start === Infinity)
+        ) {
           if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
             voice.outAt = Number.POSITIVE_INFINITY;
             voice.outOver = Number.NaN;

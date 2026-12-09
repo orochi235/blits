@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../../src/engine/mix/mixer.js';
-import { kit, level, max, mix, mul, patch } from '../../../../src/index.js';
+import { keys, kit, level, max, mix, mul, patch } from '../../../../src/index.js';
 
 type Dot = { seed: number; x: number; y: number };
 type Pose = { gain: number; dark: number };
@@ -237,4 +237,93 @@ it('drops tracked records of bounded voices that always use the general fold', (
   expect(bound?.reads?.size).toBe(1);
   m.drop(dot);
   expect(bound?.reads?.size).toBe(0);
+});
+
+it('shares a projected finder result across probes without filling the live cache', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const dot = { seed: 0, x: 0, y: 0 };
+  m.place(dot);
+  let calls = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = 0;
+        return ++calls === 1 ? 1 : 0;
+      },
+    },
+  });
+  m.sync(0);
+  const projected = m.project(0);
+  expect(projected.probe(dot).gain).toBe(1.5);
+  expect(projected.probe(dot).gain).toBe(1.5);
+  expect(calls).toBe(1);
+  expect(m.probe(dot).gain).toBe(1);
+  expect(calls).toBe(2);
+});
+
+it('projects current ball membership as it stood on the live frame', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 10, y: 0 };
+  const ball = { x: 0, r: 2 };
+  m.plot([a, b], Float64Array.of(0, 0, 10, 0));
+  m.cue({ patch: glowPatch(), weight: m.around(ball), loop: true });
+  m.sync(0);
+  expect(m.probe(a).gain).toBe(1.5);
+  ball.x = 10;
+  expect(m.probe(b).gain).toBe(1);
+  expect(m.project(0).probe(b).gain).toBe(1);
+  expect(m.project(16).probe(b).gain).toBe(1.5);
+});
+
+it('uses geometry for an implicitly bounded around ball with a find method', () => {
+  const m = mix<Dot, Pose>(K);
+  const dot = { seed: 0, x: 0, y: 0 };
+  const find = vi.fn(() => 0);
+  m.plot([dot], Float64Array.of(0, 0));
+  const ball = { x: 0, r: 2, find };
+  m.cue({ patch: glowPatch(), weight: m.around(ball) });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(1.5);
+  expect(find).not.toHaveBeenCalled();
+});
+
+it('clears old bounded lane weights after a fill throws', () => {
+  const m = mix<Dot, Pose>(K);
+  const dots = Array.from({ length: 8 }, (_, seed) => ({ seed, x: seed < 4 ? 0 : 10, y: 0 }));
+  const left = dots[0] as Dot;
+  const right = dots[4] as Dot;
+  const area = { x: 5, r: 6 };
+  let fail = false;
+  m.plot(dots, Float64Array.from(dots.flatMap(({ x, y }) => [x, y])));
+  const h = m.cue({
+    patch: keys<Dot, Pose>(1000, [{ at: 0, delta: { gain: 1.5 } }]),
+    weight: (s) => {
+      if (fail && s === right) {
+        fail = false;
+        throw new Error('weight failed');
+      }
+      return Math.abs(s.x - area.x) < area.r ? 1 : 0;
+    },
+    within: area,
+  });
+  for (const t of [0, 16]) {
+    m.sync(t);
+    for (const dot of dots) m.probe(dot);
+  }
+  expect((m as Mixer<Dot, Pose>).lanes?.lanes.some((lane) => lane.voice.id === h.id)).toBe(true);
+  area.x = 0;
+  area.r = 2;
+  m.sync(32);
+  expect(m.probe(left).gain).toBe(1.5);
+  expect(h.weightOf(left)).toBe(1);
+  area.x = 10;
+  fail = true;
+  m.sync(48);
+  expect(() => m.probe(right)).toThrow('weight failed');
+  expect(m.probe(right).gain).toBe(1.5);
+  expect(m.probe(left).gain).toBe(1);
+  expect(h.weightOf(left)).toBe(0);
 });

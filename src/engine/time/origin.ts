@@ -422,10 +422,12 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   const t = origin(owner, ownTimeFor(owner, voice.start), false, false);
   // An owner standing still reads the child's start at every mix time since it stopped; the child
   // started no earlier than its cue, so its fade in counts from there.
-  const at =
+  const at = Math.max(
+    voice.startFloor,
     t < voice.cuedAt && (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
       ? voice.cuedAt
-      : t;
+      : t,
+  );
   if (Number.isFinite(at) && at <= now) {
     const rebuilds: number[] = [];
     for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) rebuilds.push(o.rebuilds);
