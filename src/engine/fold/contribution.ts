@@ -48,6 +48,8 @@ function rebuild<I, O>(
   held.state = patch.state ? (patch.state(subject) as unknown) : undefined;
   held.kept = null;
   held.unkept = undefined;
+  held.keepSpans = undefined;
+  held.unkeptSpans = undefined;
   originate(mix, voice, held);
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
