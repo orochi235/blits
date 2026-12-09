@@ -69,7 +69,7 @@ export class Answers<I> {
   private at = new Map<I, number>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
   private candidate = new WeakMap<Voice<I, unknown>, Answer>();
-  private readonly installed = new WeakSet<Asked<I>>();
+  private readonly installed = new WeakMap<Voice<I, unknown>, Asked<I>>();
   /** Per named list, or the list of the group filing it, whether it is `list` in order. */
   private inOrders = new WeakMap<readonly unknown[], boolean>();
   /** Per voice over no named list, each subject answered: its delay where reached, else null. */
@@ -86,7 +86,7 @@ export class Answers<I> {
    */
   register(list: readonly I[]): void {
     this.list = list;
-    // A new map, not a cleared one: each voice's hook keeps reading the index its arrays were made by.
+    // Installed hooks read the current registration and keep no superseded row arrays.
     const at = new Map<I, number>();
     list.forEach((s, i) => {
       if (!at.has(s)) at.set(s, i);
@@ -95,6 +95,11 @@ export class Answers<I> {
     this.made = new WeakMap();
     this.candidate = new WeakMap();
     this.inOrders = new WeakMap();
+    for (const voice of [...this.mix.cued, ...this.mix.gone]) {
+      if (!this.installed.has(voice)) continue;
+      const known = this.known.get(voice);
+      if (!list.some((subject) => known?.has(subject))) this.unhook(voice);
+    }
   }
 
   /**
@@ -112,17 +117,22 @@ export class Answers<I> {
     this.known.get(voice)?.delete(subject);
     this.made.delete(voice);
     this.candidate.delete(voice);
-    this.unhook(voice);
   }
 
   private unhook(voice: Voice<I, unknown>): void {
-    if (voice.asked !== null && this.installed.has(voice.asked)) voice.asked = null;
+    if (voice.asked === this.installed.get(voice)) voice.asked = null;
+    this.installed.delete(voice);
   }
 
   /** Removes the CPU hooks this side owns when its device can no longer fold. */
   detach(): void {
     for (const v of this.mix.cued) this.unhook(v);
     for (const v of this.mix.gone) this.unhook(v);
+  }
+
+  /** An unsubmitted frame never meets a subject, so its candidates must not outlive the fold. */
+  discardCandidates(): void {
+    this.candidate = new WeakMap();
   }
 
   /** Looks up answers without making the voice meet the subjects. */
@@ -169,8 +179,17 @@ export class Answers<I> {
         staggerMet(this.mix, voice, s, staggerOf, delay);
       known.set(s, delay);
     }
-    const hook = askedOf(this.at, answer);
-    this.installed.add(hook);
+    const saved = known;
+    const read = (subject: I) => (this.at.has(subject) ? saved.get(subject) : undefined);
+    const hook: Asked<I> = {
+      delay: (subject) =>
+        voice.spec.stagger === undefined ? undefined : (read(subject) ?? undefined),
+      reaches(subject) {
+        const value = read(subject);
+        return value === undefined ? undefined : value !== null;
+      },
+    };
+    this.installed.set(voice, hook);
     voice.asked = hook;
   }
 

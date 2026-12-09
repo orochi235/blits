@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU target and stagger answers honor CPU reads made before a fold. Dropping or unregistering a subject releases its answer while preserving answers for subjects still registered.
+
 - GPU weight signals advance their sample times only when a fold is submitted.
 
 - GPU fold callbacks follow the same mix mutation rules as CPU reads.

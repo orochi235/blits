@@ -276,6 +276,7 @@ export class GpuSide<I> {
       this.stale = true;
       throw error;
     } finally {
+      this.answers.discardCandidates();
       this.mix.endRead();
     }
     if (this.outputs.size === 0) {

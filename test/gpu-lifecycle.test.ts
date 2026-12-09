@@ -201,10 +201,35 @@ it('counts a GPU signal’s first sample from its start after waiting for a kern
     m.sync(t);
     expect(side.channel('x')).toBeNull();
   }
-  fake.finishCompile();
+  fake.compiled();
   await side.ready;
   m.sync(40);
   expect(side.channel('x')).not.toBeNull();
   expect(dt).toBe(40);
+  m.close();
+});
+
+it('uses a CPU meeting made while a first GPU fold waits for compilation', async () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const m = mix<{ enabled: boolean }, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  const subject = { enabled: false };
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    target: (s) => s.enabled,
+  });
+  side.subjects([subject], () => ({}));
+  expect(side.channel('x')).toBeNull();
+  subject.enabled = true;
+  expect(m.probe(subject).x).toBe(1);
+  fake.compiled();
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  const raw = m as unknown as import('../src/engine/mix/mixer.js').Mixer<
+    typeof subject,
+    { x: number }
+  >;
+  expect(raw.cued[0]?.asked?.reaches(subject)).toBe(true);
   m.close();
 });
