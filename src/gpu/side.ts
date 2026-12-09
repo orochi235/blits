@@ -272,14 +272,13 @@ export class GpuSide<I> {
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
-      this.answers.discardCandidates();
+      this.answers.checkCandidates();
       this.dispatch();
     } catch (error) {
       this.frame = Number.NaN;
       this.stale = true;
       throw error;
     } finally {
-      this.answers.discardCandidates();
       this.mix.endRead();
     }
     if (this.outputs.size === 0) {

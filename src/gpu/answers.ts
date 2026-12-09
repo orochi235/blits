@@ -68,7 +68,8 @@ export class Answers<I> {
   private list: readonly I[] = [];
   private at = new Map<I, number>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
-  private candidate = new WeakMap<Voice<I, unknown>, Answer>();
+  private candidate = new WeakMap<Voice<I, unknown>, { answer: Answer; checked: number }>();
+  private checking = 0;
   private readonly installed = new WeakMap<Voice<I, unknown>, Asked<I>>();
   /** Per named list, or the list of the group filing it, whether it is `list` in order. */
   private inOrders = new WeakMap<readonly unknown[], boolean>();
@@ -130,17 +131,20 @@ export class Answers<I> {
     for (const v of this.mix.gone) this.unhook(v);
   }
 
-  /** An unsubmitted frame never meets a subject, so its candidates must not outlive the fold. */
-  discardCandidates(): void {
-    this.candidate = new WeakMap();
+  /** A CPU probe can have met a subject between fold attempts, even within one frame. */
+  checkCandidates(): void {
+    this.checking++;
   }
 
   /** Looks up answers without making the voice meet the subjects. */
   of(voice: Voice<I, unknown>): Answer {
-    const had = this.made.get(voice) ?? this.candidate.get(voice);
-    if (had !== undefined) return had;
-    const answer = this.answer(voice);
-    this.candidate.set(voice, answer);
+    const made = this.made.get(voice);
+    if (made !== undefined) return made;
+    const candidate = this.candidate.get(voice);
+    if (candidate !== undefined && (candidate.checked === this.checking || !this.mix.looked))
+      return candidate.answer;
+    const answer = this.answer(voice, candidate?.answer);
+    this.candidate.set(voice, { answer, checked: this.checking });
     return answer;
   }
 
@@ -212,7 +216,7 @@ export class Answers<I> {
     return this.at.get(subject);
   }
 
-  private answer(voice: Voice<I, unknown>): Answer {
+  private answer(voice: Voice<I, unknown>, candidate?: Answer): Answer {
     const list = this.list;
     const n = list.length;
     const { named } = voice;
@@ -227,7 +231,15 @@ export class Answers<I> {
       const s = list[i] as I;
       let delay: number | null;
       if (named !== null) delay = named.has(s) ? (named.delayOf(s) ?? 0) : null;
-      else delay = this.unnamed(voice, s, known?.get(s), sought);
+      else {
+        const before =
+          candidate === undefined
+            ? undefined
+            : reached(candidate.reach, i)
+              ? (candidate.delays?.[i] ?? 0)
+              : null;
+        delay = this.unnamed(voice, s, known?.get(s), sought, before);
+      }
       if (delay === null) {
         all = false;
         continue;
@@ -247,12 +259,14 @@ export class Answers<I> {
     s: I,
     had: number | null | undefined,
     sought: boolean,
+    candidate: number | null | undefined,
   ): number | null {
     if (!sought && had !== undefined) return had;
     const parted = voice.parted?.has(s) === true;
     const held = voice.subjects.get(s);
     if (held !== undefined && (held.reaches || !parted)) return held.reaches ? held.delay : null;
     if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) return null;
+    if (candidate !== undefined) return candidate;
     if (
       had === null ||
       (had === undefined &&
