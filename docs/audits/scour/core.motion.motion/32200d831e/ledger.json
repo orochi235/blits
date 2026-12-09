@@ -37,6 +37,50 @@
    "at": "2026-12-07T17:42:17.500Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3295578,
+   "minutes": 2.0620666666666665,
+   "at": "2026-12-09T02:29:49.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36136820000000003,
+   "minutes": 1.5448166666666667,
+   "at": "2026-12-09T02:31:22.927Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.32365540000000004,
+   "minutes": 1.5619166666666666,
+   "at": "2026-12-09T02:32:57.285Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3175286,
+   "minutes": 1.77135,
+   "at": "2026-12-09T02:34:44.246Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -115,18 +159,25 @@
    "id": "D3",
    "claim": "A reflecting glide can calculate its rest and its trajectory against different bounds",
    "where": "src/values/motion/motion.ts:234 (GlideShape.aim)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A bounds callback reads and consumes a pending layout limit, returning [0, 100] once and the current [0, 200] thereafter. An elastic glide from 0 at 150 units/s with a 1000 ms time constant calculates a resting point of 50 using the first call. The same release reads bounds again in edges and coasts toward 150 without bouncing. Stored edges and the goal for one release should use the same limits.",
    "fix": [
     "src/values/motion/motions.ts",
     "src/values/motion/laws/changes.ts",
-    "src/values/motion/laws/stretch.ts"
+    "src/values/motion/laws/stretch.ts",
+    "src/values/motion/laws/closed.ts"
    ],
    "size": "design",
    "cause": "aim and edge capture resolve bounds separately",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "core.motion.patch",
     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
@@ -136,7 +187,8 @@
      2,
      3
     ]
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D4",
@@ -314,6 +366,174 @@
      2
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "A reflecting glide can come to rest on a wall while substantial speed remains",
+   "where": "src/values/motion/motion.ts:245 (GlideShape.aim)",
+   "severity": "low",
+   "scenario": "Use a perfectly reflecting glide within a one-pixel gap `[0, 1]` from `0.5` at `1000` pixels per second with the default 325 ms decay. The coast has 325 pixels of travel, which would put its eventual rest at 0.5 after 325 reflections. The walk used to compute the patch's goal stops at 256 reflections and returns the wall as the goal. The same cap during sampling abruptly stops the subject there while it still has over 200 pixels per second before the cap.",
+   "fix": [
+    "src/values/motion/laws/closed.ts"
+   ],
+   "size": "function",
+   "cause": "hard bounce cap substitutes a wall for the reflected coast's rest",
+   "confidence": "sure",
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D17",
+    "sightings": [
+     4
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D12",
+   "claim": "A tween's reported easing spec can change without its actual motion changing",
+   "where": "src/values/motion/motion.ts:315 (TweenShape constructor), src/values/motion/motion.ts:321 (TweenShape.spec)",
+   "severity": "low",
+   "scenario": "An easing editor keeps a mutable preset `{ steps: 2 }`, passes it to a tween, and edits the preset to four steps. The tween retains its compiled two-step curve, but its public `motion.ease` now describes four steps. Code that displays or saves the motion spec reports a different curve from the one that plays.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "function",
+   "cause": "motion spec retains a mutable easing descriptor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D18",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The glide factory's edge options can be silently ignored",
+   "where": "src/values/motion/motion.ts:390 (glide)",
+   "severity": "low",
+   "scenario": "A caller sets `edge: 'stop'` while conditionally spreading in the scroll bounds only when the viewport is measured. An unmeasured invocation typechecks and constructs a coast that never stops on an edge. The same applies to a supplied edge stiffness. Requiring bounds when specifying an edge or edge stiffness would catch the ineffective configuration at the call site.",
+   "fix": [
+    "src/types/motion.ts"
+   ],
+   "size": "design",
+   "cause": "bounded-only options are accepted by the unbounded variant",
+   "confidence": "sure",
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D19",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D14",
+   "claim": "Spring and glide shapes expose spec metadata that can stop matching the law they actually run",
+   "where": "src/values/motion/motion.ts:195 (SpringShape.spec), src/values/motion/motion.ts:224 (GlideShape.spec)",
+   "severity": "low",
+   "scenario": "An inspector reads a patch's public `motion` data and, after narrowing to a spring, assigns it to a mutable `{ stiffness: number }` for a preview. TypeScript permits the structural assignment without a cast. Updating that preview from 170 to 300 changes what subsequent metadata readers see, while the solver still uses 170. A glide's time constant and nested reflect coefficient can diverge the same way. Reading a patch's metadata should leave its reported constants consistent with its samples.",
+   "size": "function",
+   "cause": "shared mutable metadata returned beside separate solver constants",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A zero-stiffness spring still evaluates its target even though the target is ignored",
+   "where": "src/values/motion/motion.ts:193 (SpringShape constructor)",
+   "severity": "medium",
+   "scenario": "Configure a spring with `from: s => s.position`, `to: s => destinations.get(s.id)!.x`, and `stiffness: 0`. A subject with a current position and no destination should coast from its position. The constructor still registers the destination callback as the initial target, so `Motions.fresh` calls it and the first probe throws before `SpringShape.aim` can discard the target. The documented exception is when `from` is omitted and `to` supplies the starting value.",
+   "size": "function",
+   "cause": "the initial target is resolved before dispatch to the coast or drift law",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The glide factory's docs give the wrong stopping distance for speed settling",
+   "where": "src/values/motion/motion.ts:384 (glide)",
+   "severity": "low",
+   "scenario": "Use an unbounded glide starting at 0 with velocity 100, ms 1000, settle 20, and settleOn: 'speed'. The factory's documented stopping distance predicts 100 units, but the glide stops after 80 units when speed reaches 20. The stated stopping distance applies to the coast's asymptote, and the factory documentation needs to account for the supported speed-settling option.",
+   "size": "line",
+   "cause": "the factory documentation gives only the coast asymptote",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An undamped drift spring advertises speed settling even though it never slows",
+   "where": "src/values/motion/motion.ts:375 (spring)",
+   "severity": "low",
+   "scenario": "Create a spring with `from: 0, to: 0, velocity: 10, stiffness: 0, damping: 0, settleOn: 'speed'` → `motion.settleOn` reports a coast that lands when slow, but `springLaw` installs `DRIFT` and the subject keeps moving at 10 units per second. Data consumers are promised the effective motion constants and should not see a settling policy the law never uses.",
+   "size": "line",
+   "cause": "metadata uses the requested mode without checking the selected law",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -355,5 +575,15 @@
   ],
   "after": 0
  },
- "lines": 441
+ "lines": 441,
+ "reviewAt": "94aa060465ab49571f631c58950d62b3577e952f",
+ "fixMoves": [
+  {
+   "run": 200,
+   "after": 3,
+   "from": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+   "to": "94aa060465ab49571f631c58950d62b3577e952f",
+   "changed": true
+  }
+ ]
 }

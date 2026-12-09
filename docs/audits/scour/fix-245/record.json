@@ -1,0 +1,127 @@
+{
+ "run": 245,
+ "area": "core.motion.motion",
+ "commit": "e958b4048dea90e5ad162518a345f52b5d35b761",
+ "on": "main",
+ "ledgerCommit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:39:43.877Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e958b4048dea90e5ad162518a345f52b5d35b761",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/closed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 877ce600ca (guided)",
+     "sha": "877ce600ca"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 877ce600ca (guided)",
+     "sha": "877ce600ca"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 877ce600ca (guided)",
+     "sha": "877ce600ca"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 877ce600ca (guided)",
+     "sha": "877ce600ca"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 877ce600ca (guided)",
+     "sha": "877ce600ca"
+    }
+   ],
+   "commits": 35,
+   "branch": "scour244-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "8c31b177fa0b171af5e6d59a690459d72f381e0d"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.357983333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 244,
+   "area": "core.motion.laws.changes"
+  },
+  {
+   "run": 245,
+   "area": "core.motion.motion"
+  }
+ ]
+}
