@@ -29,6 +29,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   play while a copy of it would, is a type error.
 - A function patch's `velocity` returns each channel's own shape: a number for a channel holding a
   number, an array for the rest, where either typechecked on any channel.
+- A watched frame's pull records only the part of each column the pull wrote, where it copied the
+  whole array, so a reused buffer's tail from an earlier, longer pull showed as written.
 
 ## 1.9.0
 

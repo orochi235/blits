@@ -302,3 +302,19 @@ it('forgets recently watched subjects from a frame a held seek discards', () => 
   off();
   m.close();
 });
+
+it('records only the part of a reused column a pull wrote', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  const x = new Float64Array(3);
+  m.sync(10);
+  m.pull([a, b, { id: 'c' }], { x });
+  m.sync(20);
+  m.pull([b], { x });
+  m.sync(30);
+  expect(frames[0]?.pulled[0]?.columns.x).toEqual(new Float64Array([10, 10, 10]));
+  expect(frames[1]?.pulled[0]?.columns.x).toEqual(new Float64Array([20]));
+  m.close();
+});
