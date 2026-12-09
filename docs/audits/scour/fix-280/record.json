@@ -1,0 +1,66 @@
+{
+ "run": 280,
+ "area": "core.time.clock",
+ "commit": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:24:25.028Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/clock.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed eed5951074 (guided)",
+     "sha": "eed5951074"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour278-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 76,
+    "testFiles": {
+     "failed": 0,
+     "passed": 389,
+     "total": 389
+    },
+    "tip": "62fdcf2cc049608d643c8c98244dd93e3925e287"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 22.848633333333332,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 278,
+   "area": "core.time.transport.book"
+  },
+  {
+   "run": 279,
+   "area": "core.history.history"
+  },
+  {
+   "run": 280,
+   "area": "core.time.clock"
+  }
+ ]
+}
