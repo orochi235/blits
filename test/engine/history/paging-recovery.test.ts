@@ -185,10 +185,19 @@ it('restores the full interval of a paged rebase hold', async () => {
   m.rebase();
   m.sync(200);
   const time = m.now;
+  m.sync(210);
   m.rate = 2;
   for (const at of [300, 400, 500]) m.sync(at);
-  const pace = [...store.held.values()].filter((r) => r.stream === 'pace' && r.at === time);
-  expect(pace.some((r) => Array.isArray(r.data) && r.data.length === 2)).toBe(true);
+  const pace = [...store.held.values()].filter((r) => r.stream === 'pace');
+  expect(pace).toContainEqual(
+    expect.objectContaining({
+      at: time,
+      data: expect.arrayContaining([
+        expect.objectContaining({ stop: true }),
+        expect.objectContaining({ rate: 1 }),
+      ]),
+    }),
+  );
   await m.prepare(time);
   m.seek(time);
   expect(m.now).toBe(time);
