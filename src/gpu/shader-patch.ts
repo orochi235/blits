@@ -164,7 +164,8 @@ export function shaderPatch<
   const params = Object.keys(spec.params ?? {});
   check('field', fields);
   check('parameter', params);
-  check('channel', spec.writes);
+  const writes = [...new Set(spec.writes)];
+  check('channel', writes);
   const declared = Object.entries<{ width: number; height: number }>(spec.tables ?? {});
   check(
     'table',
@@ -186,7 +187,7 @@ export function shaderPatch<
     fields,
     params,
     tables: declared.map(([name, { width, height }]) => ({ name, width, height })),
-    writes: spec.writes,
+    writes,
   };
   const runner: Runner = {
     key: `shader:${made++}`,
@@ -196,7 +197,7 @@ export function shaderPatch<
       ...params.map((n, k) => `let params_${n} = values[base + ${k}u];`),
       withTables(withoutComments(spec.wgsl), placed),
     ].join(' '),
-    writes: spec.writes,
+    writes,
     fields,
   };
   const make = (
@@ -224,7 +225,7 @@ export function shaderPatch<
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
-      writes: spec.writes,
+      writes,
       at: (phase, subject, setting) =>
         spec.at(phase, subject, setting as Setting<void, unknown>, args),
       with(given) {

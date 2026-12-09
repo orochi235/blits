@@ -51,6 +51,16 @@ describe('shaderPatch', () => {
     expect(gpuDescriptor(a)?.values).toEqual([1]);
   });
 
+  it('writes each declared channel once even when lists overlap', () => {
+    const p = shaderPatch<C, P>(0, {
+      wgsl: 'out.y = 3.0;',
+      at: () => ({ y: 3 }),
+      writes: ['y', 'y'],
+    });
+    expect(p.writes).toEqual(['y']);
+    expect(gpuDescriptor(p)?.runner.writes).toEqual(['y']);
+  });
+
   it('refuses a name that is not a WGSL identifier', () => {
     expect(() =>
       shaderPatch<C, P>(0, {

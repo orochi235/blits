@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader patches fold each output channel once when their declared write lists overlap.
+
 - Transport drops take effect at their replayed host time and keep the dropped mix’s played time
   through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.
 - Transport drops stop input wakes and bookings, a moving bare clock wakes after its last mix
