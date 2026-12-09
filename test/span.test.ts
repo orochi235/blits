@@ -549,3 +549,57 @@ it('cues an ordinary owner when a span’s wake listener calls owns', () => {
     ['ordinary', 'owner'],
   ]);
 });
+
+it('uses the full trip from a negative initial seek to queue the next child', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({});
+  m.cue({ patch: write(200), owner: s, seek: -100 });
+  m.cue({ patch: write(50), owner: s, name: 'next' });
+  expect(startOf(m, 'next')).toEqual([300]);
+});
+
+it('prices a reversing ramp by its earlier forward exit when it reaches both ends', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 200 });
+  const first = m.cue({ patch: write(100), owner: s, priority: 'required' });
+  m.sync(90);
+  first.ramp(-1, 200);
+  m.cue({ patch: write(50), owner: s, name: 'short' });
+  expect(s.result).toMatchObject({ fell: false, skipped: 0 });
+  expect(startOf(m, 'short')[0]).toBeCloseTo(100.557, 3);
+});
+
+it('prices a zero-rate child already at the end as zero remaining time', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 500 });
+  m.cue({ patch: write(100), owner: s, rate: 0, seek: 100 });
+  expect(s.result).toMatchObject({ length: 0, over: 0, skipped: 0, fell: false });
+});
+
+it('reports a budget overrun when a required reversing child cannot be shed', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 1000, order: 'together' });
+  const a = m.cue({ patch: write(900), owner: s, priority: 'required', ballast: true });
+  m.sync(600);
+  a.rate = -1;
+  m.cue({ patch: write(50), owner: s });
+  expect(s.result).toMatchObject({ length: 1200, over: 200, fell: true });
+});
+
+it.each([true, false])(
+  'spills an out-of-budget floor without delaying its successor, ballast %s',
+  (ballast) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 100 });
+    m.cue({ patch: write(50), owner: s, name: 'jump', earliest: 500, ballast });
+    m.cue({ patch: write(50), owner: s, name: 'stay', priority: 'required' });
+    expect(startOf(m, 'jump')).toEqual([0]);
+    expect(startOf(m, 'stay')).toEqual([0]);
+    expect(s.result).toMatchObject({ length: 50, over: 0, skipped: 1 });
+  },
+);

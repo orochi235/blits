@@ -34,6 +34,8 @@ export interface Claim {
   overlap: boolean;
   /** Whether it may jump to its end instead of playing. */
   ballast: boolean;
+  /** Whether a jump can play this child’s last frame. */
+  canSkip?: false;
   priority: Strength;
   /**
    * Span ms from now before which it may not start. From its {@link SpanHints.earliest | `earliest`}; absent for none. Below 0
@@ -113,7 +115,7 @@ export interface Layout {
 
 /** Remaining time at the planned rate. An infinite claim cannot be sped up. */
 export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
-  return plan.skip[i] || kid.natural === 0
+  return (kid.canSkip !== false && plan.skip[i]) || kid.natural === 0
     ? 0
     : kid.natural === Number.POSITIVE_INFINITY
       ? kid.natural
@@ -128,12 +130,18 @@ export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
  *
  * @category score
  */
-export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): Layout {
+export function layout(
+  span: SpanClaim,
+  kids: readonly Claim[],
+  plan: FitPlan,
+  spilled?: readonly boolean[],
+): Layout {
   const base = shareOf(span.order, span.share);
   const at: number[] = [];
   let length = 0;
   let prevAt = 0;
   let prevLen = 0;
+  let placed = false;
   kids.forEach((k, i) => {
     const len = plannedLength(k, plan, i);
     const share = k.overlap ? Math.min(plan.share, base) : base;
@@ -141,11 +149,16 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
     const t =
       k.state === 'playing'
         ? 0
-        : Math.max(i === 0 ? Number.NEGATIVE_INFINITY : after, k.floor ?? 0);
+        : spilled?.[i]
+          ? Math.max(0, (k.floor ?? 0) <= span.left ? (k.floor ?? 0) : 0)
+          : Math.max(placed ? after : Number.NEGATIVE_INFINITY, k.floor ?? 0);
     at.push(t);
     length = Math.max(length, t + len);
-    prevAt = t;
-    prevLen = len;
+    if (!spilled?.[i]) {
+      prevAt = t;
+      prevLen = len;
+      placed = true;
+    }
   });
   return { at, length };
 }
@@ -244,7 +257,7 @@ export function shed(): Fit {
 }
 
 /**
- * Jumps every child left to its end at once, whether or not it fits otherwise.
+ * Jumps each remaining child to its end as early as its floor allows.
  *
  * @category score
  */
@@ -326,7 +339,7 @@ export function settle(
   let plan = fit(span, kids, rescale(span, kids, plain(span, kids)));
   if (fits(span, kids, plan) || rank[span.priority] === 0 || spill === 'overrun')
     return { plan, fell: !fits(span, kids, plan) && rank[span.priority] > 0 };
-  const spilled = kids.map((k, i) => !plan.skip[i] && rank[k.priority] < rank[span.priority]);
+  const spilled = kids.map((k) => k.canSkip !== false && rank[k.priority] < rank[span.priority]);
   plan = { ...plan, skip: kids.map((_, i) => plan.skip[i] === true || spilled[i] === true) };
   return { plan, fell: true, spilled };
 }

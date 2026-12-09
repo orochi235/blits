@@ -282,3 +282,34 @@ it('anchors a sibling to a start mark before their owner opens', () => {
   m.sync(1000);
   expect(m.probe({ id: 'subject' }).x).toBeCloseTo((2 * 500) / 700);
 });
+
+it('settles an earliest-anchor chain within the same sync', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ order: 'together' });
+  m.cue({
+    patch: write(100),
+    owner: s,
+    name: 'third',
+    earliest: { with: { score: 'children', name: 'second' } },
+  });
+  m.cue({
+    patch: write(100),
+    owner: s,
+    name: 'second',
+    score: 'children',
+    earliest: { with: { score: 'children', name: 'first' } },
+  });
+  m.cue({
+    patch: write(100),
+    owner: s,
+    name: 'first',
+    score: 'children',
+    earliest: { any: [{ with: { score: 'children', name: 'go' } }, { with: 'unknown' }] },
+  });
+  m.announce('go', { score: 'children', at: 100 });
+  m.sync(100);
+  expect(at(m, 'first', 'start')).toEqual([100]);
+  expect(at(m, 'second', 'start')).toEqual([100]);
+  expect(at(m, 'third', 'start')).toEqual([100]);
+});

@@ -8,7 +8,7 @@ import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
-import { backWith, elapsedWith, passesOf, retime, spanOf, timeWith } from './clock.js';
+import { crossingWith, elapsedWith, passesOf, retime, spanOf } from './clock.js';
 import {
   type Claim,
   defaultFit,
@@ -132,19 +132,21 @@ function initialElapsed<I, O>(child: Voice<I, O>): number {
 
 /** What a child's own clock reads at its span's `local`, or where it starts while waiting. */
 function elapsedIn<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  return Math.max(0, begun(child, by) ? elapsedWith(child, local) : initialElapsed(child));
+  return begun(child, by) ? elapsedWith(child, local) : initialElapsed(child);
 }
 
 /** How much of a child is left, voice ms at its own clock: what its span still has to fit. */
 function leftOf<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  const length =
-    child.fitting !== null ? child.fitting.end : child.arc !== null ? arcEnd(child) : child.span;
   const elapsed = elapsedIn(child, local, by);
   if (begun(child, by) && goingBack(child)) return Math.max(0, elapsed - child.soonest);
-  // A replayed cue still carries later stagger answers for playback. A fit placing it
-  // afresh has only the named delays established at the cue.
-  const stagger = begun(child, by) ? child.latest : (child.named?.latest ?? 0);
-  return Math.max(0, length + stagger - elapsed);
+  return Math.max(0, forwardEnd(child, begun(child, by)) - elapsed);
+}
+
+function forwardEnd<I, O>(child: Voice<I, O>, playing: boolean): number {
+  const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
+  // A fit placing a replayed voice afresh has only its named delays established at the cue.
+  const stagger = playing ? child.latest : (child.named?.latest ?? 0);
+  return length + stagger;
 }
 
 function goingBack<I, O>(child: Voice<I, O>): boolean {
@@ -154,17 +156,16 @@ function goingBack<I, O>(child: Voice<I, O>): boolean {
 /** A handle's rate or ramp holds fixed in later fits. */
 function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number {
   const left = leftOf(child, local, by);
-  if (!child.rateWritten && !goingBack(child)) return left / (child.spec.rate ?? 1);
   if (left === 0) return 0;
+  if (!child.rateWritten && !goingBack(child)) return left / (child.spec.rate ?? 1);
   const playing = begun(child, by);
   const now = playing ? local : 0;
   const clock = playing
     ? child
-    : { anchorNow: 0, anchorElapsed: child.anchorElapsed, rate: child.rate, ramp: child.ramp };
-  const end = goingBack(child)
-    ? backWith(clock, child.soonest)
-    : timeWith(clock, elapsedIn(child, local, by) + left);
-  return Math.max(0, end - now);
+    : { anchorNow: 0, anchorElapsed: initialElapsed(child), rate: child.rate, ramp: child.ramp };
+  const forward = crossingWith(clock, forwardEnd(child, playing), 1);
+  const back = crossingWith(clock, child.soonest, -1);
+  return Math.min(forward >= now ? forward - now : Infinity, back >= now ? back - now : Infinity);
 }
 
 /**
@@ -197,14 +198,17 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const { kids, floors, waiting } = lineUp(mix, span, local, by);
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
+    const playing = begun(c, by);
+    const canSkip = c.holding === null && !(playing && goingBack(c));
     return {
       floor: floors[i],
       natural: remaining(c, local, by),
-      state: begun(c, by) ? 'playing' : 'pending',
+      state: playing ? 'playing' : 'pending',
       faster: c.rateWritten ? 1 : Math.max(1, s.faster ?? 1),
       slower: c.rateWritten ? 1 : Math.max(1, s.slower ?? 1),
       overlap: s.overlap === true,
-      ballast: s.ballast === true && c.holding === null,
+      ballast: s.ballast === true && canSkip,
+      ...(canSkip ? {} : { canSkip: false as const }),
       priority: s.priority ?? 'weak',
     };
   });
@@ -212,25 +216,16 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const { plan: settled, fell, spilled } = settle(claim, claims, fitting.fit, fitting.spill);
   const plan = {
     ...settled,
-    skip: kids.map(
-      (c, i) => settled.skip[i] === true && c.holding === null && !(begun(c, by) && goingBack(c)),
-    ),
+    skip: claims.map((c, i) => c.canSkip !== false && settled.skip[i] === true),
     rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
   };
-  const { at } = layout(claim, claims, plan);
+  const { at } = layout(claim, claims, plan, spilled);
   let length = 0;
   kids.forEach((c, i) => {
     const playing = begun(c, by);
     const skipped = plan.skip[i] === true;
     const k = claims[i] as Claim;
-    const floor = k.floor ?? 0;
-    // An instant spill bypasses the queue. A floor beyond the budget cannot delay that jump.
-    const time =
-      spilled?.[i] && skipped && !playing
-        ? floor <= claim.left
-          ? Math.max(0, floor)
-          : 0
-        : (at[i] as number);
+    const time = at[i] as number;
     const duration = plannedLength(k, plan, i);
     length = Math.max(length, time + duration);
     if (playing && goingBack(c)) return;

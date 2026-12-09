@@ -961,7 +961,7 @@ phase.result;   <span class="cm">// { budget, length, over, skipped, fell }</spa
     <tr><th>Strategy</th><th>Does</th></tr>
     <tr><td><code>condense()</code></td><td>Starts children allowing it sooner after the one before, toward all at once.</td></tr>
     <tr><td><code>shed()</code></td><td>Jumps children allowing it to their end, latest first.</td></tr>
-    <tr><td><code>conclude()</code></td><td>Jumps every child to its end at one instant.</td></tr>
+    <tr><td><code>conclude()</code></td><td>Jumps each remaining child to its end as early as its floor allows.</td></tr>
     <tr><td><code>overrun({ cap })</code></td><td>Lets the span run up to <code>cap</code> times its budget, or without limit.</td></tr>
     <tr><td><code>pipe(...fits)</code></td><td>Tries each in turn, handing the plan on, until the children fit.</td></tr>
     <tr><td><code>lax({ cap })</code></td><td><code>pipe(condense(), shed(), overrun({ cap }))</code>: every way of giving way, running long only once the rest are spent.</td></tr>
