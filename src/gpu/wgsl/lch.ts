@@ -10,8 +10,14 @@ fn blits_hue(a: f32, b: f32) -> f32 {
 }
 
 fn blits_lerp_lch(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> array<f32, 4> {
-  if (u == 0.0) { return x; }
-  if (u == 1.0) { return y; }
+  if (u == 0.0) {
+    if (x[3] < 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+    return x;
+  }
+  if (u == 1.0) {
+    if (y[3] < 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+    return y;
+  }
   let xw = x[3];
   let yw = y[3];
   var ys = 0.0;
@@ -37,7 +43,7 @@ fn blits_lerp_lch(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> arr
   if (turn > 3.14159265) { turn -= 6.2831853; } else if (turn < -3.14159265) { turn += 6.2831853; }
   // Keys know which side of the antipode the input was on before f32 rounding.
   if (abs(turn) > 1.57079633 && sense * turn < 0.0) { turn -= sign(turn) * 6.2831853; }
-  let w = xw + (yw - xw) * u;
+  let w = max(0.0, xw + (yw - xw) * u);
   let C = xc + (yc - xc) * u;
   let h = h0 + turn * u;
   return array<f32, 4>((xL + (tL - xL) * u) * w, C * cos(h) * w, C * sin(h) * w, w);

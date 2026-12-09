@@ -4,6 +4,9 @@ import { GONE, type Key, lifeData, objectPage } from './page-records.js';
 import { pageOut } from './paging.js';
 import { Store } from './seek/store.js';
 
+/** Distinguishes a scoped host record from a mix-wide one, even for the unit subject. */
+export const SUBJECT_HOST = 0;
+
 export type HostFields = Record<string, unknown>;
 type SubjectFields = { fields?: HostFields; dirty: boolean };
 
@@ -52,7 +55,7 @@ export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
     if (!(frame.at < reach || seq < first) || seq === mix.transport.seq) continue;
     if (frame.pages !== null)
       for (const [key, fields] of frame.pages)
-        pageOut(mix, 'host', undefined, key, [frame], () => fields, reach, 1);
+        pageOut(mix, 'host', SUBJECT_HOST, key, [frame], () => fields, reach, 1);
     mix.hostTouches.delete(seq);
   }
 }

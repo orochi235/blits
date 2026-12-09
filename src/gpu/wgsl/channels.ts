@@ -1,6 +1,7 @@
 import { hasStockLerp, numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
+import { lerpsCoverage } from '../../values/color/color.js';
 import { extremeOf } from '../../values/color/extremes.js';
 import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
@@ -179,7 +180,12 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {
     // A vec of numbers holds an array, color() among them; one axis of it is a number.
-    if (n.axes === 1 ? plain : Array.isArray(channel.rest)) return stock(n.op, n.axes);
+    if (n.axes === 1 ? plain : Array.isArray(channel.rest)) {
+      const rule = stock(n.op, n.axes);
+      return lerpsCoverage(channel)
+        ? { ...rule, helpers: LAB_LERP_WGSL, lerpAll: 'blits_lerp_lab(x, y, u)' }
+        : rule;
+    }
   }
   const blend = blendRuleOf(channel);
   if (blend !== undefined) return blended(blend);
@@ -231,6 +237,12 @@ const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool {
   return tag <= -1.0 && tag >= -5.0 && floor(tag) == tag;
 }`;
 
+const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
+  let w = x[3] + (y[3] - x[3]) * u;
+  if (w < 0.0) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
+  return array<f32, 4>(mix(x[0], y[0], u), mix(x[1], y[1], u), mix(x[2], y[2], u), w);
+}`;
+
 const FREE_LERP_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
   let tag = v[3];
   if (!blits_free_tag(tag)) { return v; }
@@ -241,7 +253,7 @@ const FREE_LERP_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4
 fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
   let a = blits_free_as_color(x);
   let b = blits_free_as_color(y);
-  return array<f32, 4>(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u));
+  return blits_lerp_lab(a, b, u);
 }`;
 
 const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
@@ -289,6 +301,7 @@ function travel(
         LINEAR_WGSL,
         LAB_WGSL,
         FREE_TAG_WGSL,
+        LAB_LERP_WGSL,
         FREE_LERP_WGSL,
         ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),

@@ -27,7 +27,8 @@ export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
     for (let held: Subject<unknown> | null = head ?? null; held !== null; held = held.next)
       held.seeks = -1;
     const slot = head?.slot ?? -1;
-    for (const voice of mix.sharers) mix.share?.restamp(voice, slot);
+    for (const voice of mix.cued)
+      if (voice.sharing || voice.stamps !== null) mix.share?.restamp(voice, slot);
   }
   mix.lanes?.refill();
   mix.stir();

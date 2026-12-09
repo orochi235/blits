@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, last, max, mul, numericOf, sum } from '../../../src/engine/fold/channels.js';
+import { kit, last, max, mul, numericOf, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { color, css, mixHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { color, css, ink, mixHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { angle } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -137,4 +138,52 @@ describe('color(last())', () => {
     expect(color(last()).kind).toBe('color(last)');
     expect(toHex(color(last()).lerp(oklab(RED), oklab(CYAN), 0.5))).toBe(0xd2a993);
   });
+});
+
+it.each([color, ink])('rejects vector sum rules in color factories', (factory) => {
+  expect(() => factory(vec([angle(), sum()]))).toThrow(/takes sum\(\) to average/);
+  expect(() => factory(vec(1, sum()))).toThrow(/takes sum\(\) to average/);
+});
+
+it('widens an ink fold accumulator before adding the next contribution', () => {
+  const channel = ink();
+  const red = oklab(RED);
+  const blue = oklab(BLUE);
+  const expected = channel.merge(red, channel.scale?.(blue, 0.5) as number[]);
+  expect(channel.fold?.(red, blue, 0.5)).toBe(red);
+  expect(red).toEqual(expected);
+  expect(red[4]).toBe(1.5);
+});
+
+it.each([color(), color(last()), ink(), ink(last())])(
+  'keeps extrapolated negative coverage transparent ($kind)',
+  (channel) => {
+    const from = [0, 0, 0, 0];
+    for (const to of [oklab(0), oklab(RED)]) {
+      const pose = channel.lerp(from, to, -1);
+      expect(pose.at(-1)).toBe(0);
+      expect(toHex(pose, 0x456789)).toBe(0x456789);
+      expect(css(pose)).toBe('oklab(0 0 0 / 0)');
+    }
+  },
+);
+
+it.each([false, true])('clamps color coverage undershoot in keys (lanes=%s)', (lanes) => {
+  const k = kit<Pose>({ tint: color() });
+  const m = mix<Part, Pose>(k, { lanes });
+  m.cue({
+    patch: keys(
+      100,
+      [
+        { at: 0, delta: { tint: [0, 0, 0, 0] } },
+        { at: 1, delta: { tint: oklab(RED) }, ease: () => -1 },
+      ],
+      { kit: k },
+    ),
+  });
+  m.sync(0);
+  m.probe(part);
+  m.sync(50);
+  expect(m.probe(part).tint).toEqual([0, 0, 0, 0]);
+  m.close();
 });

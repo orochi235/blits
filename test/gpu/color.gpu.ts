@@ -258,6 +258,31 @@ for (const [name, make] of Object.entries(KEYED)) {
     ));
 }
 
+for (const [name, channel] of [
+  ['color()', () => color()],
+  ['color(add())', () => color(add())],
+  ['ink(add())', () => ink(add())],
+] as const)
+  test(`${name} clamps a key easing’s coverage undershoot`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      keyed([
+        {
+          stops: [
+            { at: 0, delta: { c: [0, 0, 0, 0] } },
+            {
+              at: 1,
+              delta: { c: [0.6, 0.2, 0, 1] },
+              ease: { bezier: [1 / 3, -5 / 3, 2 / 3, -5 / 3] },
+            },
+          ],
+        },
+      ]),
+      [0, 250, 500, 750, 999],
+      4,
+    ));
+
 test('a layered hue key preserves a near-neutral stop at zero easing progress', (d) =>
   agreeArrays(
     d,

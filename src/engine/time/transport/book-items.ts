@@ -27,27 +27,33 @@ export function checkHits(hits: readonly Hit[], duration: number): void {
  * The furthest a voice's clock reads between mix times `from` and `to`: at `to`, or where a ramp
  * of its own or an owner's crosses rate 0 between them and turns it back.
  */
-export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number, prev: number): number {
+export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = voice.elapsedAt(to);
-  const meet = (
-    owner: Voice<I, O> | null,
-    clock: Clock,
-    lo: number,
-    hiAt: number,
-    until: number,
-  ) => {
-    const r = clock.ramp;
-    if (r === null || !(r.from > 0 && r.to < 0)) return;
-    const turn = clock.anchorNow + (r.over * r.from) / (r.from - r.to);
-    if (turn > until) return;
-    const at = owner === null ? turn : mixTime(owner, turn);
-    if (at >= lo && at <= hiAt) hi = Math.max(hi, elapsedAt(voice, at));
-  };
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    meet(c.owner, c, from, to, Infinity);
-    for (const clock of c.clocks ?? []) meet(c.owner, clock, prev, from, clock.until);
+    const at = peak(c.owner, c, Infinity);
+    if (at > from && at < to) hi = Math.max(hi, voice.elapsedAt(at));
   }
   return hi;
+}
+
+/** Reversals crossed since the last sync whose rising ramp has already been replaced. */
+export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
+  let hi = -Infinity;
+  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
+    for (const clock of c.clocks ?? []) {
+      const at = peak(c.owner, clock, clock.until);
+      if (at > from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
+    }
+  }
+  return hi;
+}
+
+function peak<I, O>(owner: Voice<I, O> | null, clock: Clock, until: number): number {
+  const r = clock.ramp;
+  if (r === null || !(r.from > 0 && r.to < 0)) return Infinity;
+  const turn = clock.anchorNow + (r.over * r.from) / (r.from - r.to);
+  if (turn > until) return Infinity;
+  return owner === null ? turn : mixTime(owner, turn);
 }
 
 /** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */

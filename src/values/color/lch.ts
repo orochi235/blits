@@ -1,5 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
-import { COAST, closed, EASED } from '../motion/laws/closed.js';
+import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
+import type { ClosedIn, ReleaseVelocity } from '../motion/laws/spaces.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;
@@ -31,7 +32,8 @@ function chroma(A: number, B: number, v: ArrayLike<number>, k: number, s: number
  * Two premultiplied colors, `n` numbers each read from `x` at `i` and `y` at `j`, into `out` as
  * `[L, C, h, w]` each, `y`'s hue the short way round from `x`'s. Four numbers are OKLab's
  * `[w·L, w·a, w·b, w]`; five are ink's `[w·L, w·a, w·b, w·C, w]`, whose chroma is their own. A
- * color with no coverage has none of its own to keep, so it takes the other end's.
+ * color with no coverage takes the other end's. A motion can start with negative coverage after
+ * an overshoot, where its signed coverage still carries its premultiplied color.
  */
 export function lchPair(
   x: ArrayLike<number>,
@@ -41,23 +43,26 @@ export function lchPair(
   out: Float64Array,
   xn = 4,
   yn = 4,
+  space: 'fold' | 'hue' | 'motion' = 'fold',
 ): void {
   const xw = x[i + xn - 1] ?? 0;
   const yw = y[j + yn - 1] ?? 0;
-  const ys = yw > 0 ? 1 / yw : 0;
+  const ownsX = space === 'motion' ? xw !== 0 : xw > 0;
+  const ownsY = space === 'motion' ? yw !== 0 : yw > 0;
+  const ys = ownsY ? 1 / yw : 0;
   const yL = (y[j] ?? 0) * ys;
   const yA = (y[j + 1] ?? 0) * ys;
   const yB = (y[j + 2] ?? 0) * ys;
-  const xs = xw > 0 ? 1 / xw : 0;
-  const xL = xw > 0 ? (x[i] ?? 0) * xs : yL;
-  const xA = xw > 0 ? (x[i + 1] ?? 0) * xs : yA;
-  const xB = xw > 0 ? (x[i + 2] ?? 0) * xs : yB;
-  const yc = chroma(yA, yB, y, j + 3, ys, yn);
-  const xc = xw > 0 ? chroma(xA, xB, x, i + 3, xs, xn) : yc;
-  const toL = yw > 0 ? yL : xL;
-  const toA = yw > 0 ? yA : xA;
-  const toB = yw > 0 ? yB : xB;
-  const toC = yw > 0 ? yc : xc;
+  const xs = ownsX ? 1 / xw : 0;
+  const xL = ownsX ? (x[i] ?? 0) * xs : yL;
+  const xA = ownsX ? (x[i + 1] ?? 0) * xs : yA;
+  const xB = ownsX ? (x[i + 2] ?? 0) * xs : yB;
+  const yc = chroma(yA, yB, y, j + 3, ys, space === 'fold' ? yn : 4);
+  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, space === 'fold' ? xn : 4) : yc;
+  const toL = ownsY ? yL : xL;
+  const toA = ownsY ? yA : xA;
+  const toB = ownsY ? yB : xB;
+  const toC = ownsY ? yc : xc;
   shortWay(Math.atan2(xB, xA), xc, Math.atan2(toB, toA), toC);
   out[0] = xL;
   out[1] = xc;
@@ -93,9 +98,10 @@ function startRates(
   x: number,
   v0: ArrayLike<number>,
   v: number,
+  width: number,
 ): void {
   const w = pair[3] as number;
-  const dw = v0[v + 3] as number;
+  const dw = v0[v + width - 1] as number;
   rates.fill(0);
   rates[3] = dw;
   if (w === 0 && dw !== 0) {
@@ -105,8 +111,13 @@ function startRates(
     pair[0] = (v0[v] as number) / dw;
     pair[1] = Math.hypot(a, b);
     if (pair[1] > 0) startHue(pair, Math.atan2(b, a));
+    if (pair[7] === 0) {
+      pair[4] = pair[0] as number;
+      pair[5] = pair[1] as number;
+      pair[6] = pair[2] as number;
+    }
   }
-  if (!(w > 0)) return;
+  if (w === 0) return;
   const a = (x0[x + 1] as number) / w;
   const b = (x0[x + 2] as number) / w;
   const da = ((v0[v + 1] as number) - dw * a) / w;
@@ -126,6 +137,38 @@ function startRates(
   }
 }
 
+/** Applies drift settle in hue coordinates, then stores the accepted velocity in OKLab. */
+export const releaseLch: ReleaseVelocity = (law, value, velocity) =>
+  releaseHue(4, law, value, velocity);
+export const releaseInk: ReleaseVelocity = (law, value, velocity) =>
+  releaseHue(5, law, value, velocity);
+
+function releaseHue(
+  width: number,
+  law: readonly number[],
+  value: number[],
+  velocity: number[],
+): number[] {
+  const pair = new Float64Array(8);
+  const rates = new Float64Array(4);
+  lchPair(value, 0, value, 0, pair, width, width, 'motion');
+  startRates(pair, rates, value, 0, velocity, 0, width);
+  const kept = velocityFor(law, Array.from(rates));
+  if (kept.every((rate, i) => rate === rates[i])) return velocity;
+  const [dL, dC, dh, dw] = kept as [number, number, number, number];
+  const [L, C, h, w] = Array.from(pair.subarray(0, 4)) as [number, number, number, number];
+  const a = Math.cos(h);
+  const b = Math.sin(h);
+  const dA = (dC * a - C * dh * b) * w + C * a * dw;
+  const dB = (dC * b + C * dh * a) * w + C * b * dw;
+  const light = dL * w + L * dw;
+  return width === 4 ? [light, dA, dB, dw] : [light, dA, dB, dC * w + C * dw, dw];
+}
+
+/** Hue motion on the compact OKLab and packed ink forms, respectively. */
+export const closedLch: ClosedIn = (...args) => solveLch(4, ...args);
+export const closedInk: ClosedIn = (...args) => solveLch(5, ...args);
+
 /**
  * `closed` for a stretch of a color traveling round the hue, as `ink` does: its ends and velocity,
  * premultiplied OKLab as the patch keeps them, moved into `[L, C, h, w]`, solved there axis by
@@ -135,7 +178,8 @@ function startRates(
  * overshoots its target overshoots in hue too. A glide comes to rest `v·τ` along each of the four,
  * so it coasts round the hue rather than off along a tangent.
  */
-export function closedLch(
+function solveLch(
+  width: number,
   law: Float64Array,
   ease: Curve | undefined,
   at: number,
@@ -161,8 +205,8 @@ export function closedLch(
   };
   const { pair: p, rates, rest, xs, vs } = scratch[level];
   try {
-    lchPair(x0, x, to, g, p);
-    if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v);
+    lchPair(x0, x, to, g, p, width, width, law[0] === EASED ? 'hue' : 'motion');
+    if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v, width);
     let goal: Float64Array = p;
     let o = 4;
     if (law[0] === COAST) {
@@ -171,9 +215,29 @@ export function closedLch(
       goal = rest;
       o = 0;
     }
-    const still = closed(law, ease, 4, at, ms, p, 0, rates, 0, goal, o, t, xs, vs);
+    const drift = law[0] === DRIFT;
+    const landed = closed(
+      law,
+      ease,
+      4,
+      at,
+      ms,
+      p,
+      0,
+      rates,
+      0,
+      goal,
+      o,
+      t,
+      xs,
+      vs,
+      undefined,
+      0,
+      !drift,
+    );
+    const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
     if (still && o === 4) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;
       }
@@ -194,11 +258,15 @@ export function closedLch(
     xo[0] = nL * nw;
     xo[1] = a * nw;
     xo[2] = b * nw;
-    xo[3] = nw;
+    xo[width - 1] = nw;
     vo[0] = rL * nw + nL * rw;
     vo[1] = (rC * cos - nC * rh * sin) * nw + a * rw;
     vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
-    vo[3] = rw;
+    vo[width - 1] = rw;
+    if (width === 5) {
+      xo[3] = nC * nw;
+      vo[3] = rC * nw + nC * rw;
+    }
     return still;
   } finally {
     depth--;

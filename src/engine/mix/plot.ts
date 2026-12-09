@@ -56,7 +56,9 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
   const i = places.place(subject);
-  changed(this);
+  // A paused sync needs to open the next finder frame even when mix time stands still.
+  this.lanes?.refill();
+  this.stir();
   return i;
 }
 

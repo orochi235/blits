@@ -3,7 +3,7 @@ import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { roundsHue } from '../../color/color.js';
-import { closedLch } from '../../color/lch.js';
+import { closedInk, closedLch, releaseInk, releaseLch } from '../../color/lch.js';
 import type { Curve } from '../easing/easing.js';
 
 /**
@@ -27,6 +27,13 @@ export type ClosedIn = (
   vo: Float64Array,
 ) => boolean;
 
+/** Applies drift settle at release, returning the velocity in the channel's stored coordinates. */
+export type ReleaseVelocity = (
+  law: readonly number[],
+  value: number[],
+  velocity: number[],
+) => number[];
+
 /**
  * The space a channel's values lie in, where a straight line through their numbers is not the way
  * the channel goes between them: a motion on it solves its stretches there instead.
@@ -38,6 +45,7 @@ export interface Space {
   readonly values: string;
   readonly axes: number;
   readonly closed: ClosedIn;
+  readonly releaseVelocity?: ReleaseVelocity;
   /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
    *  as its row copies the stretch, and solved from there every frame. */
   readonly placed?: Placed;
@@ -93,6 +101,16 @@ export const HUE: Space = {
   values: 'oklab() values, four numbers each',
   axes: 4,
   closed: closedLch,
+  releaseVelocity: releaseLch,
+};
+
+/** Ink's five-number form inside a packed vector. Standalone motion still takes compact stops. */
+const PACKED_INK: Space = {
+  ...HUE,
+  values: 'five numbers holding premultiplied OKLab, chroma, and coverage',
+  axes: 5,
+  closed: closedInk,
+  releaseVelocity: releaseInk,
 };
 
 const spaces = shared<object, Space>('motion-space@1');
@@ -108,7 +126,10 @@ export function spaceOf(channel: Channel<unknown>): Space | undefined {
   if (own !== undefined) return own;
   const members = membersOf(channel);
   if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
-  const space = spaceOfMembers(members, (m) => spaceOf(m.of));
+  const space = spaceOfMembers(members, (m) => {
+    const own = spaceOf(m.of);
+    return m.axes === 5 && own === HUE ? PACKED_INK : own;
+  });
   if (space !== undefined) spaces.set(channel, space);
   return space;
 }
