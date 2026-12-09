@@ -46,7 +46,10 @@ export class Places<I> extends Grid {
   private unpositioned = new Set<number>();
   /** Indices held for subjects dropped while a seek back may still reach the drop. */
   private parked: Parked<I>[] = [];
+  /** Placements the current history window can rewind. */
   private placed: Parked<I>[] = [];
+  /** Rewound indices reserved for the tape calls that placed them. */
+  private readonly unplaced = new Map<number, Parked<I>>();
   /** Whether `xy` is the mix's own, grown as `place` hands out indices, rather than the array `plot` was given. */
   owned = true;
   /**
@@ -81,6 +84,7 @@ export class Places<I> extends Grid {
     this.unpositioned.clear();
     this.parked = [];
     this.placed = [];
+    this.unplaced.clear();
     this.viewed = null;
     for (let i = 0; i < n; i++) {
       const subject = list[i] as I;
@@ -118,7 +122,10 @@ export class Places<I> extends Grid {
   }
 
   replayPlace(subject: I, i: number): void {
-    if (this.at.get(subject) === i) return;
+    this.unplaced.delete(i);
+    const had = this.at.get(subject);
+    if (had === i) return;
+    if (had !== undefined) this.drop(subject);
     const free = this.free.indexOf(i);
     if (free >= 0) this.free.splice(free, 1);
     this.n = Math.max(this.n, i + 1);
@@ -209,11 +216,7 @@ export class Places<I> extends Grid {
     }
     this.parked.push({ subject, i, seq: when.seq, t: when.t, early: when.early });
     this.viewed = null;
-    this.tokens[i] = undefined;
-    if (this.refs !== null) this.refs[i] = undefined;
-    const slot = this.slots[i] as number;
-    if (slot >= 0) this.placeOf[slot] = -1;
-    this.slots[i] = -1;
+    this.clearIndex(i);
   }
 
   /** Frees the indices held for drops made before mix time `reach`, which no seek back reaches. */
@@ -228,20 +231,15 @@ export class Places<I> extends Grid {
         return false;
       });
     if (this.placed.length > 0) this.placed = this.placed.filter((p) => !past(p));
+    for (const p of this.unplaced.values())
+      if (past(p)) {
+        this.release(p.i);
+        this.unplaced.delete(p.i);
+      }
   }
 
   /** A seek back to the end of frame `seq`: a subject dropped after it has its index again. */
   back(seq: number): void {
-    const parked = this.parked;
-    // Latest first, so a subject dropped twice since ends at the index it had before the first.
-    for (let n = parked.length - 1; n >= 0; n--) {
-      const p = parked[n] as Parked<I>;
-      if (p.seq <= seq) continue;
-      const had = this.at.get(p.subject);
-      if (had !== undefined) this.drop(p.subject);
-      this.at.set(p.subject, p.i);
-      this.hold(p.subject, p.i);
-    }
     for (let i = this.placed.length - 1; i >= 0; i--) {
       const p = this.placed[i] as Parked<I>;
       if (p.seq <= seq) break;
@@ -249,9 +247,20 @@ export class Places<I> extends Grid {
         this.at.delete(p.subject);
         const token = this.tokens[p.i];
         if (token !== undefined) this.registry?.unregister(token);
-        this.release(p.i, false);
+        this.clearIndex(p.i);
       }
+      this.unplaced.set(p.i, p);
       this.placed.pop();
+    }
+    const parked = this.parked;
+    // Latest first, so a subject dropped twice since ends at the index it had before the first.
+    for (let n = parked.length - 1; n >= 0; n--) {
+      const p = parked[n] as Parked<I>;
+      if (p.seq <= seq || this.unplaced.has(p.i)) continue;
+      const had = this.at.get(p.subject);
+      if (had !== undefined) this.drop(p.subject);
+      this.at.set(p.subject, p.i);
+      this.hold(p.subject, p.i);
     }
     this.parked = parked.filter((p) => p.seq <= seq);
     this.viewed = null;
@@ -313,15 +322,19 @@ export class Places<I> extends Grid {
   }
 
   /** Frees index `i`, its subject dropped or collected. */
-  private release(i: number, clear = true): void {
+  private release(i: number): void {
+    this.clearIndex(i);
+    // The host's own array is the host's: a reused index reads whatever it holds there.
+    if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
+    this.free.push(i);
+  }
+
+  private clearIndex(i: number): void {
     this.tokens[i] = undefined;
     if (this.refs !== null) this.refs[i] = undefined;
     const slot = this.slots[i] as number;
     if (slot >= 0) this.placeOf[slot] = -1;
     this.slots[i] = -1;
-    // The host's own array is the host's: a reused index reads whatever it holds there.
-    if (this.owned && clear) this.put(i, Number.NaN, Number.NaN, Number.NaN);
-    this.free.push(i);
   }
 
   /** The subject at index `i`, where it is still held; only outside production. */

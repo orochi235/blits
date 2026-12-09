@@ -168,7 +168,13 @@ export function pageTransport(transport: Transport): void {
   const records: Paged[] = [];
   const frames = transport.frames.outgoing(reach);
   for (const f of frames)
-    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } });
+    records.push({
+      mix: '',
+      stream: 'frame',
+      at: f.at,
+      seq: f.seq,
+      data: { u: f.u, k: f.k, end: f.end },
+    });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
   const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
