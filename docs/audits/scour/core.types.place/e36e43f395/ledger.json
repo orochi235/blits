@@ -72,6 +72,17 @@
    "at": "2026-12-09T01:40:28.332Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.473781,
+   "minutes": 3.1418833333333334,
+   "at": "2026-12-09T20:26:47.109Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -296,7 +307,8 @@
     3,
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
@@ -304,7 +316,8 @@
      3,
      4,
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -398,14 +411,16 @@
     2,
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
      4,
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -541,7 +556,9 @@
    "severity": "medium",
    "scenario": "A typed cue with `anchor: { start: 100, in: 200 }` or `anchor: { out: 400, end: 500 }` compiles, then `checkPlacement` throws. Each edge pair is mutually exclusive and the type should reject both forms.",
    "fix": [
-    "src/engine/time/check.ts"
+    "src/engine/time/check.ts",
+    "src/show.ts",
+    "src/engine/mix/describe.ts"
    ],
    "size": "design",
    "cause": "independently optional edge fields",
@@ -550,13 +567,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -610,7 +629,8 @@
    "severity": "medium",
    "scenario": "A reusable `VoiceSpec` with `anchor: { start: 100 }` can be passed as an arc's `enter` because structural assignment permits the omitted field. The arc copies that anchor, sets its own child start, and cues the owner before the child rejects the competing starts. The type should reject an anchored voice used as a part, and a rejected part should leave no arc owner behind.",
    "fix": [
-    "src/engine/marks/arc-cue.ts"
+    "src/engine/marks/arc-cue.ts",
+    "src/types/show.ts"
    ],
    "size": "design",
    "cause": "omitted fields survive structural assignment and spreading",
@@ -618,12 +638,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      4,
-     6
+     6,
+     7
     ]
    }
   },
@@ -739,13 +761,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     7
     ]
    }
   },
@@ -845,10 +869,105 @@
      6
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "ArcSpec.exit documentation says a fade skips an exit that is already in progress, which the runtime does not do",
+   "where": "src/types/arc.ts:58 (ArcSpec.exit)",
+   "severity": "low",
+   "scenario": "Start a 200 ms exit and call fade 50 ms into it with a 100 ms ramp. The exit continues to supply the fading pose and the out mark stays at the exit boundary. ArcSpec.exit and ArcHandle instead promise that fading skips the exit and moves out to the fade start. A host using that contract to anchor the next cue can place it at the wrong boundary.",
+   "size": "line",
+   "cause": "fade documentation omits the exit-in-progress case",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "ArcHandle.release documentation says the change happens later in the hold than it actually does",
+   "where": "src/types/arc.ts:80 (ArcHandle.release)",
+   "severity": "low",
+   "scenario": "With a 100 ms hold, a nonempty exit, no enter, and a 40 ms blend, call release at 90 ms. Exit has yet to begin, but release computes 90 + 20 ms, rejects the later boundary, and leaves the existing transition in progress. The documented condition says release does nothing once the exit has begun or the arc is fading, so it promises a fresh transition here.",
+   "size": "line",
+   "cause": "release documentation omits the blend lead",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "OutlineVoice.role documentation leaves out the generated role that blend members report",
+   "where": "src/types/outline.ts:51 (OutlineVoice.role)",
+   "severity": "low",
+   "scenario": "Cue a blend with no role or tags and call describe. The mixer gives its members a generated blend role and describe exposes it through spec.role. A graph consumer following the declared sources expects an undefined role for those members and cannot account for their grouping from the documented contract.",
+   "size": "line",
+   "cause": "role documentation predates generated blend roles",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "KindCue.ease documentation promises a phase curve for endless patches, which have none",
+   "where": "src/types/show.ts:77 (KindCue.ease)",
+   "severity": "low",
+   "scenario": "Use the endless patch with ease from test/values/motion/show.test.ts. The declaration promises remapping for any patch except a motion, but eased returns the original patch when it has no finite positive duration and no remap window. The test confirms it stays at phase zero. Piece.ease inherits the same claim.",
+   "size": "line",
+   "cause": "phase documentation omits the no-window exception",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Query documentation leaves announced marks out of the resolver's candidates",
+   "where": "src/types/place.ts:22 (Query)",
+   "severity": "low",
+   "scenario": "On a mix with a voice named reply, announce a mark also named reply later, then cue a top-level voice with after: 'reply'. The default last resolver can pick the announcement, using its one timestamp as the end. The type documents a voice-only search, and neither Query nor Anchor explains that an announcement competes for the same name and answers every mark.",
+   "size": "line",
+   "cause": "resolver documentation covers only voice candidates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "lines": 568,
- "reviewAt": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
+ "reviewAt": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
  "fixMoves": [
   {
    "run": 74,
@@ -856,6 +975,42 @@
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
    "changed": true
+  },
+  {
+   "run": 218,
+   "after": 6,
+   "from": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
+   "to": "9c17b4a63aefd336a011c6823b8d1acb530ea580",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "9c17b4a63aefd336a011c6823b8d1acb530ea580",
+   "to": "40e48c49e9367bab1ebe4ac4ea26fa609d4a1388",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "40e48c49e9367bab1ebe4ac4ea26fa609d4a1388",
+   "to": "40e48c49e9367bab1ebe4ac4ea26fa609d4a1388",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "40e48c49e9367bab1ebe4ac4ea26fa609d4a1388",
+   "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "changed": false
   }
  ]
 }
