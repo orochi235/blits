@@ -93,7 +93,7 @@ const product = (a: number, b: number): number => a * b;
 const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
-const numerics = shared<object, Numeric & StockArithmetic>('numeric@2');
+const numerics = shared<object, StockArithmetic & { numeric: Numeric }>('numeric@2');
 type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
 
 /**
@@ -107,15 +107,15 @@ export function numericOf(channel: Channel<unknown>): Numeric | undefined {
     channel.scale === n.scale &&
     channel.lerp === n.lerp &&
     channel.fold === n.fold
-    ? n
+    ? n.numeric
     : undefined;
 }
 
 /** Geometry remains the channel’s even when its arithmetic callbacks are customized. */
 export function numericGeometry(
   channel: Channel<unknown>,
-): Pick<Numeric, 'turn' | 'turns' | 'signless'> | undefined {
-  return numerics.get(channel);
+): Pick<Numeric, 'turn' | 'turns' | 'signless' | 'op'> | undefined {
+  return numerics.get(channel)?.numeric;
 }
 
 const intoFolds = shared<object, true>('folds-into@1');
@@ -151,7 +151,7 @@ keepsEnds(lerpNumber);
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
 export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
   const { merge, scale, lerp, fold } = channel;
-  numerics.set(channel, { ...numeric, merge, scale, lerp, fold });
+  numerics.set(channel, { numeric, merge, scale, lerp, fold });
   stockLerps.set(channel, channel.lerp);
 }
 

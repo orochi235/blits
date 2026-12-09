@@ -9,7 +9,7 @@ import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 
-import { foldNumber, isVec, numericOf } from './channels.js';
+import { foldNumber, isVec, numericGeometry } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
@@ -36,7 +36,7 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   const rest = channel.rest;
   if (rest === undefined) return value === undefined;
   if (near(value, rest)) return true;
-  const n = numericOf(channel);
+  const n = numericGeometry(channel);
   if (n === undefined) return false;
   if (n.turn !== undefined)
     return typeof value === 'number' && typeof rest === 'number' && nearRest(value, rest, n.turn);

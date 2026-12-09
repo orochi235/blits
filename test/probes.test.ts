@@ -223,6 +223,7 @@ it('keeps the outer lane decision when copying a pose makes a nested probe', () 
   });
   m.sync(0);
   m.probe('warm');
+  m.probe('another warm subject');
   m.sync(10);
   m.probe('warm');
   warms = true;

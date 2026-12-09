@@ -284,11 +284,13 @@ it('detaches two aliased rest-less colors on lanes', () => {
   m.cue({ patch: patch(0, () => ({ a, b }), { writes: ['a', 'b'] }) });
   m.sync(0);
   m.probe(subject);
+  m.probe(other);
   m.sync(10);
   const array = new Array<number>(4).fill(0);
   const out = { a: array, b: array };
   expect(m.probe(subject, out)).toEqual({ a, b });
   expect(out.a).not.toBe(out.b);
+  expect((m as Mixer<object, Pose>).linkedLaned).toBe(true);
   expect((m as Mixer<object, Pose>).lanes?.laned.map((l) => l.name)).toEqual(['a', 'b']);
 });
 
