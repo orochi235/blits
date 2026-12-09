@@ -1,0 +1,105 @@
+{
+ "run": 321,
+ "area": "core.time.transport.book",
+ "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:26:55.867Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78b630050d8fadf2057d8da07aea884da039284e",
+   "defects": [
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/tape/tape.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour320-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "7e1d9ab7efaf30d98c1221a3dc728f100bb86518"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.16155,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 320,
+   "area": "core.time.transport.pace"
+  },
+  {
+   "run": 321,
+   "area": "core.time.transport.book"
+  }
+ ]
+}

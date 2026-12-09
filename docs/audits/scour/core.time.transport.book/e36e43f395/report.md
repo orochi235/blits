@@ -4,7 +4,7 @@ Repeated blind reviews of the area `core.time.transport.book` (3 files, 738 line
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.15. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -28,7 +28,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |       14 |       18.1 |    4.0 |    22.4% |       – |
 | all sources | Chao2     |         5 |       32 |        5.0 |    5.4 |    11.3% |       – |
 
 ## Defects
@@ -72,3 +71,16 @@ Each source's column counts the occasions that found the defect.
 | D33 | A seek can make a tag-filtered booker take hits from a voice its filter excludes                                                          | src/engine/time/transport/book.ts:178 (Book.sought), src/engine/time/transport/book.ts:258 (Book.hits) |     5 |     1 | medium   |
 | D34 | Syncing from inside a take callback throws away the hits left in that batch                                                               | src/engine/time/transport/book.ts:115 (Book.sync)                                                      |     5 |     1 | medium   |
 | D35 | A mix removed during a frame can still be synced after its removal                                                                        | src/engine/time/transport/ticker.ts:166 (ticker.frame)                                                 |     5 |     1 | low      |
+| D36 | The first retained tape call loses its frame after pruning                                                                                | src/engine/time/transport/stamps.ts:58 (Stamps.of)                                                     |     – |     0 | high     |
+| D37 | Calls in consecutive sync frames overwrite each other's stamp at a repeated host time                                                     | src/engine/time/transport/stamps.ts:53 (Stamps.mint)                                                   |     – |     0 | medium   |
+| D38 | Tape pruning can discard a call at the next representable host timestamp                                                                  | src/engine/time/transport/stamps.ts:8 (above)                                                          |     – |     0 | low      |
+| D39 | A fixed held step rounds away at large finite host timestamps.                                                                            | src/engine/time/transport/stamps.ts:5 (HELD)                                                           |     – |     0 | low      |
+| D40 | A late call overwrites the replay phase of earlier calls in the same frame.                                                               | src/engine/time/transport/stamps.ts:89 (Stamps.mint)                                                   |     – |     0 | medium   |
+| D41 | A held jump that crosses a host-time power of two replays from the wrong origin.                                                          | src/engine/time/transport/stamps.ts:12 (held)                                                          |     – |     0 | low      |
+| D42 | A new branch overwrites the first call's frame metadata on a saved branch.                                                                | src/engine/time/transport/stamps.ts:95 (Stamps.put)                                                    |     – |     0 | medium   |
+| D43 | Pruning can give the surviving branch a discarded branch's stamp.                                                                         | src/engine/time/transport/stamps.ts:110 (Stamps.prune)                                                 |     – |     0 | medium   |
+| D44 | Stamp metadata persists after the bounded tape evicts the corresponding entries.                                                          | src/engine/time/transport/stamps.ts:66 (Stamps.made)                                                   |     – |     0 | medium   |
+| D45 | A recorded jump can replay one frame after its source timestamp                                                                           | src/engine/time/transport/stamps.ts:43 (jumpFrom)                                                      |     – |     0 | low      |
+| D46 | Pruning a branch's predecessor erases the stamp of a branch the tape still holds                                                          | src/engine/time/transport/stamps.ts:120 (Stamps.prune)                                                 |     – |     0 | medium   |
+| D47 | Pruning a tape prefix erases the replay timing a surviving alternate branch still needs                                                   | src/engine/time/transport/stamps.ts:119 (Stamps.prune)                                                 |     – |     0 | medium   |
+| D48 | The stamp map can grow without bound even when the tape is bounded                                                                        | src/engine/time/transport/stamps.ts:71 (Stamps)                                                        |     – |     0 | medium   |
