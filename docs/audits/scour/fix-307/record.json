@@ -1,0 +1,140 @@
+{
+ "run": 307,
+ "area": "site.src.snippets.guides.patch-library",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:05:53.371Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/patch-library/app.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/pages/guides/patch-library.mdx",
+      "site/src/snippets/guides/patch-library/glow.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour305-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "c9f1580ac95d082e95de902d03c85de9bd35e07e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.23905,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 305,
+   "area": "core.history.unpage-voice"
+  },
+  {
+   "run": 306,
+   "area": "core.subject"
+  },
+  {
+   "run": 307,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 308,
+   "area": "apps.stress.grid"
+  },
+  {
+   "run": 309,
+   "area": "apps.fireworks"
+  }
+ ]
+}
