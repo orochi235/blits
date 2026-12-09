@@ -238,8 +238,6 @@ export class Transport implements TransportApi {
 
   seek(to: number | { readonly frame: number }): void {
     refuseInAnyRead(this.members, 'seek');
-    if (calling.has(this)) throw new Error('blits: cannot seek a transport inside Mix.call');
-    this.replayRebaseGap = 0;
     seek(this, to);
     // With no mix on it to stir, the transport itself was changed.
     if (this.members.length === 0) this.woke();

@@ -2,6 +2,7 @@ import type { Sought } from '../../../types/mix.js';
 import { cutReads, flushEach } from '../../mix/debug/tap.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { told } from '../tape/onseek.js';
+import { calling } from '../tape/tape.js';
 import { seekable, seekableFrame } from '../unpage.js';
 import { checkSeek, seekTo } from './seek.js';
 
@@ -10,6 +11,7 @@ import { checkSeek, seekTo } from './seek.js';
  * the end of the frame numbered `to.frame`.
  */
 export function seek(transport: Transport, to: number | { readonly frame: number }): void {
+  if (calling.has(transport)) throw new Error('blits: cannot seek a transport inside Mix.call');
   validateSeek(transport, to);
   flushEach(transport);
   seekUntold(transport, to)();
@@ -39,6 +41,7 @@ export function seekUntold(
   try {
     transport.unheld();
     sought = seekTo(transport, to);
+    transport.replayRebaseGap = 0;
     if (sought.back) cutReads(transport, sought.frame);
     n = ++transport.seeks;
   } finally {

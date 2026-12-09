@@ -114,10 +114,10 @@ it('releases old score indexes after a rewind while departures keep the score', 
   const t = transport({ history: { ms: 1000, tape } }) as Transport;
   const a = mix<Row, Pose>(K, { transport: t }) as Mixer<Row, Pose>;
   t.sync(0);
-  a.cue({ patch: part('first', 100), name: 'first', score: 'scene' });
+  a.cue({ patch: part('a', 100), name: 'first', score: 'scene' });
   for (let tm = 100; tm <= 2000; tm += 100) t.sync(tm);
-  a.cue({ patch: part('later', 10), name: 'later', score: 'scene' });
-  a.cue({ patch: part('live', 100), name: 'live', score: 'scene', loop: true });
+  a.cue({ patch: part('a', 10), name: 'later', score: 'scene' });
+  a.cue({ patch: part('a', 100), name: 'live', score: 'scene', loop: true });
   t.sync(2100);
   expect(a.departed.hasScore('scene')).toBe(true);
   expect(scored(a, 'scene').size).toBe(1);
