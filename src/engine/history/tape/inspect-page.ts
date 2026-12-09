@@ -94,7 +94,11 @@ function historySource(
   source.hostTouches = new Map(
     [...live.hostTouches].map(([seq, frame]) => [
       seq,
-      { ...frame, subjects: new Filled((subject) => frame.subjects.get(subject)) },
+      {
+        ...frame,
+        pages: frame.pages === null ? null : new Map(frame.pages),
+        subjects: new Filled((subject) => frame.subjects.get(subject)),
+      },
     ]),
   );
   source.lastPoses = live.lastPoses;

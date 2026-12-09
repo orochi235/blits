@@ -4,7 +4,7 @@ import { Store } from './store.js';
 
 /** An index held for a subject dropped under history, and the frame and mix time of the drop. */
 interface Parked<I> {
-  subject: I;
+  ref: { subject: I } | WeakRef<object>;
   i: number;
   seq: number;
   t: number;
@@ -12,10 +12,38 @@ interface Parked<I> {
   early: boolean;
 }
 
-interface Hidden<I> {
+type Placement = { version: number; index: number | undefined };
+interface Changes<I> {
   base: Places<I>;
-  /** The version at which each subject first disappeared. */
-  since: Map<I, number>;
+  last: number;
+  bySubject: Map<I, Placement[]>;
+}
+
+const collected = Symbol('collected placement');
+
+function reference<I>(subject: I): Parked<I>['ref'] {
+  return typeof subject === 'object' && subject !== null ? new WeakRef(subject) : { subject };
+}
+
+function subjectOf<I>(place: Parked<I>): I | typeof collected {
+  const ref = place.ref;
+  return ref instanceof WeakRef ? ((ref.deref() as I | undefined) ?? collected) : ref.subject;
+}
+
+/** The latest change to one subject at a version, if that stage has seen one. */
+function placementAt(
+  log: readonly Placement[] | undefined,
+  version: number,
+): Placement | undefined {
+  if (log === undefined) return undefined;
+  let lo = 0;
+  let hi = log.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if ((log[mid] as Placement).version <= version) lo = mid + 1;
+    else hi = mid;
+  }
+  return log[lo - 1];
 }
 
 /**
@@ -104,6 +132,15 @@ export class Places<I> extends Grid {
   place(subject: I): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
+    for (const p of this.unplaced.values()) {
+      const reserved = subjectOf(p);
+      if (reserved === collected) {
+        this.unplaced.delete(p.i);
+        this.release(p.i);
+      } else if (reserved === subject || Object.is(reserved, subject)) {
+        return this.replayPlace(subject, p.i);
+      }
+    }
     const reused = this.free.pop();
     const i = reused ?? this.n++;
     this.room(i + 1);
@@ -111,39 +148,40 @@ export class Places<I> extends Grid {
     this.hold(subject, i);
     if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
     else if (reused === undefined) this.unpositioned.add(i);
-    else this.unpositioned.delete(i);
+    else if (this.unpositioned.delete(i)) this.dirty = true;
     return i;
   }
 
   /** Tracks a place made after the frame history started keeping. */
-  notePlace(subject: I, i: number, when: Omit<Parked<I>, 'subject' | 'i'>): void {
-    this.placed.push({ subject, i, ...when });
+  notePlace(subject: I, i: number, when: Omit<Parked<I>, 'ref' | 'i'>): void {
+    this.placed.push({ ref: reference(subject), i, ...when });
     this.viewed = null;
   }
 
-  replayPlace(subject: I, i: number): void {
-    this.unplaced.delete(i);
+  replayPlace(subject: I, i: number): number {
     const had = this.at.get(subject);
-    if (had === i) return;
-    if (had !== undefined) this.drop(subject);
+    if (had !== undefined) return had;
+    const reservation = this.unplaced.get(i);
+    const reserved = reservation === undefined ? collected : subjectOf(reservation);
     const free = this.free.indexOf(i);
-    if (free >= 0) this.free.splice(free, 1);
+    if (reserved !== subject && !Object.is(reserved, subject) && free < 0 && i < this.n)
+      return this.place(subject);
+    if (reservation !== undefined) this.unplaced.delete(i);
+    if (free >= 0) {
+      this.free.splice(free, 1);
+      if (this.unpositioned.delete(i)) this.dirty = true;
+    }
     this.n = Math.max(this.n, i + 1);
     this.room(i + 1);
     this.at.set(subject, i);
     this.hold(subject, i);
     this.viewed = null;
+    return i;
   }
 
   /** A replayed place is private to this projection stage. */
   withPlace(subject: I, i: number): Places<I> {
-    const base = this.at;
-    const at = Object.create(base) as Store<I, number>;
-    at.get = (s: I) => (Object.is(s, subject) ? i : base.get(s));
-    const view = Object.create(this) as Places<I>;
-    view.at = at;
-    view.hidden = undefined;
-    return view;
+    return this.viewChange(subject, i);
   }
 
   private hold(subject: I, i: number): void {
@@ -214,7 +252,7 @@ export class Places<I> extends Grid {
       this.release(i);
       return;
     }
-    this.parked.push({ subject, i, seq: when.seq, t: when.t, early: when.early });
+    this.parked.push({ ref: reference(subject), i, ...when });
     this.viewed = null;
     this.clearIndex(i);
   }
@@ -225,14 +263,14 @@ export class Places<I> extends Grid {
       p.t < reach || (paused !== undefined && p.t === paused.at && p.seq < paused.seq);
     if (this.parked.length > 0)
       this.parked = this.parked.filter((p) => {
-        if (!past(p)) return true;
+        if (!past(p) && subjectOf(p) !== collected) return true;
         this.release(p.i);
         this.viewed = null;
         return false;
       });
     if (this.placed.length > 0) this.placed = this.placed.filter((p) => !past(p));
     for (const p of this.unplaced.values())
-      if (past(p)) {
+      if (past(p) || subjectOf(p) === collected) {
         this.release(p.i);
         this.unplaced.delete(p.i);
       }
@@ -243,24 +281,31 @@ export class Places<I> extends Grid {
     for (let i = this.placed.length - 1; i >= 0; i--) {
       const p = this.placed[i] as Parked<I>;
       if (p.seq <= seq) break;
-      if (this.at.get(p.subject) === p.i) {
-        this.at.delete(p.subject);
+      const subject = subjectOf(p);
+      this.placed.pop();
+      if (subject === collected) continue;
+      if (this.at.get(subject) === p.i) {
+        this.at.delete(subject);
         const token = this.tokens[p.i];
         if (token !== undefined) this.registry?.unregister(token);
         this.clearIndex(p.i);
       }
       this.unplaced.set(p.i, p);
-      this.placed.pop();
     }
     const parked = this.parked;
     // Latest first, so a subject dropped twice since ends at the index it had before the first.
     for (let n = parked.length - 1; n >= 0; n--) {
       const p = parked[n] as Parked<I>;
       if (p.seq <= seq || this.unplaced.has(p.i)) continue;
-      const had = this.at.get(p.subject);
-      if (had !== undefined) this.drop(p.subject);
-      this.at.set(p.subject, p.i);
-      this.hold(p.subject, p.i);
+      const subject = subjectOf(p);
+      if (subject === collected) {
+        this.release(p.i);
+        continue;
+      }
+      const had = this.at.get(subject);
+      if (had !== undefined) this.drop(subject);
+      this.at.set(subject, p.i);
+      this.hold(subject, p.i);
     }
     this.parked = parked.filter((p) => p.seq <= seq);
     this.viewed = null;
@@ -285,39 +330,59 @@ export class Places<I> extends Grid {
 
   private viewWith(after: Parked<I>[], late: Parked<I>[]): Places<I> {
     const base = this.at;
-    const parked = new Map<I, number>();
-    for (const { subject, i } of after) if (!parked.has(subject)) parked.set(subject, i);
+    const parked = new Store<I, number>();
+    for (const p of after) {
+      const subject = subjectOf(p);
+      if (subject !== collected && !parked.has(subject)) parked.set(subject, p.i);
+    }
     const at = Object.create(base) as Store<I, number>;
-    const hidden = new Set(late.map((p) => p.i));
+    const hidden = new Set(late.filter((p) => subjectOf(p) !== collected).map((p) => p.i));
     at.get = (subject: I) => {
       const i = parked.get(subject) ?? base.get(subject);
       return i === undefined || hidden.has(i) ? undefined : i;
     };
     const view = Object.create(this) as Places<I>;
     view.at = at;
+    view.changes = undefined;
     return view;
   }
 
-  private hidden?: { state: Hidden<I>; version: number };
+  private changes?: { state: Changes<I>; version: number };
 
   /** A projected drop masks one key while leaving earlier stages' lookups intact. */
   without(subject: I): Places<I> {
-    const previous = this.hidden;
+    return this.viewChange(subject, undefined);
+  }
+
+  private viewChange(subject: I, index: number | undefined): Places<I> {
+    const previous = this.changes;
     const version = previous?.version ?? 0;
-    let state = previous?.state ?? { base: this, since: new Map<I, number>() };
-    if ((state.since.get(subject) ?? Number.POSITIVE_INFINITY) <= version) return this;
-    // A read branching from an earlier stage inherits only the drops that stage could see.
-    if (state.since.size > version)
-      state = { base: state.base, since: new Map([...state.since].slice(0, version)) };
-    const { base, since } = state;
-    const next = version + 1;
-    since.set(subject, next);
+    let state = previous?.state ?? { base: this, last: 0, bySubject: new Map<I, Placement[]>() };
+    const was = placementAt(state.bySubject.get(subject), version);
+    if (was !== undefined && was.index === index) return this;
+    // An earlier stage can branch without inheriting the later stage's placements or drops.
+    if (state.last > version) {
+      const bySubject = new Map<I, Placement[]>();
+      for (const [s, log] of state.bySubject) {
+        const prefix = log.filter((p) => p.version <= version);
+        if (prefix.length > 0) bySubject.set(s, prefix);
+      }
+      state = { base: state.base, last: version, bySubject };
+    }
+    const { base, bySubject } = state;
+    const next = ++state.last;
+    const change = { version: next, index };
+    const log = bySubject.get(subject);
+    if (log === undefined) bySubject.set(subject, [change]);
+    else log.push(change);
     const at = Object.create(base.at) as Store<I, number>;
-    at.get = (s: I) =>
-      (since.get(s) ?? Number.POSITIVE_INFINITY) <= next ? undefined : base.at.get(s);
+    at.get = (s: I) => {
+      const p = placementAt(bySubject.get(s), next);
+      return p === undefined ? base.at.get(s) : p.index;
+    };
     const view = Object.create(base) as Places<I>;
     view.at = at;
-    view.hidden = { state, version: next };
+    view.changes = { state, version: next };
     return view;
   }
 

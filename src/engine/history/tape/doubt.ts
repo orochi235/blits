@@ -27,8 +27,10 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
     }
     for (const frame of touches) {
       if (frame.at < from) continue;
-      const fields = frame.subjects?.get(subject)?.fields;
-      if (fields !== undefined && reads.some((name) => !sameHostValue(base[name], fields[name])))
+      const snapshots = frame.subjects?.get(subject)?.snapshots;
+      if (
+        snapshots?.some((fields) => reads.some((name) => !sameHostValue(base[name], fields[name])))
+      )
         return true;
     }
     return false;

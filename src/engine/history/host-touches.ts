@@ -1,6 +1,7 @@
 import type { Paged } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { GONE, type Key, lifeData, objectPage } from './page-records.js';
+import { same } from './host-equal.js';
+import { GONE, isObjectSubject, type Key, lifeData, objectPage } from './page-records.js';
 import { pageOut } from './paging.js';
 import { Store } from './seek/store.js';
 
@@ -8,13 +9,14 @@ import { Store } from './seek/store.js';
 export const SUBJECT_HOST = 0;
 
 export type HostFields = Record<string, unknown>;
-type SubjectFields = { fields?: HostFields; dirty: boolean };
+type SubjectFields = { snapshots?: readonly HostFields[]; dirty: boolean };
+type HostPage = { snapshots: readonly HostFields[]; objectSubject: boolean };
 
 export interface HostTouchFrame<I> {
   at: number;
   seq: number;
   subjects: Store<I, SubjectFields>;
-  pages: Map<Key, HostFields> | null;
+  pages: Map<Key, HostPage> | null;
 }
 
 export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
@@ -35,7 +37,7 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
     };
     mix.hostTouches.set(seq, frame);
   }
-  frame.subjects.set(subject, { fields: frame.subjects.get(subject)?.fields, dirty: true });
+  frame.subjects.set(subject, { snapshots: frame.subjects.get(subject)?.snapshots, dirty: true });
 }
 
 export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => HostFields): void {
@@ -43,19 +45,33 @@ export function recordHostTouch<I, O>(mix: Mixer<I, O>, subject: I, read: () => 
   const touched = frame?.subjects.get(subject);
   if (frame === undefined || touched === undefined || !touched.dirty) return;
   const fields = read();
-  touched.fields = fields;
+  const snapshots = [...(touched.snapshots ?? []).filter((was) => !same(was, fields)), fields];
+  touched.snapshots = snapshots;
   touched.dirty = false;
-  if (frame.pages !== null) frame.pages.set(mix.keys?.key(subject), fields);
+  if (frame.pages !== null)
+    frame.pages.set(mix.keys?.key(subject), { snapshots, objectSubject: isObjectSubject(subject) });
 }
 
 export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
   if (mix.hostTouches.size === 0) return;
-  const first = mix.transport.frames.first?.seq ?? 0;
+  const frames = mix.transport.frames;
   for (const [seq, frame] of mix.hostTouches) {
-    if (!(frame.at < reach || seq < first) || seq === mix.transport.seq) continue;
+    if (seq === mix.transport.seq || (!(frame.at < reach) && frames.numbered(seq) !== undefined))
+      continue;
     if (frame.pages !== null)
-      for (const [key, fields] of frame.pages)
-        pageOut(mix, 'host', SUBJECT_HOST, key, [frame], () => fields, reach, 1);
+      for (const [key, { snapshots, objectSubject }] of frame.pages)
+        pageOut(
+          mix,
+          'host',
+          SUBJECT_HOST,
+          key,
+          [frame],
+          () => snapshots,
+          reach,
+          1,
+          undefined,
+          objectSubject,
+        );
     mix.hostTouches.delete(seq);
   }
 }
@@ -68,12 +84,23 @@ export function readHostTouches<I, O>(
 }
 
 export function restoreHostTouch(mix: Mixer<unknown, unknown>, record: Paged): void {
-  const subject = mix.keys?.subject(record.subject, objectPage(record));
+  const objectSubject = objectPage(record);
+  const subject = mix.keys?.subject(record.subject, objectSubject);
   if (subject === GONE) return;
   let frame = mix.hostTouches.get(record.seq);
   if (frame === undefined) {
-    frame = { at: record.at, seq: record.seq, subjects: new Store(), pages: null };
+    frame = {
+      at: record.at,
+      seq: record.seq,
+      subjects: new Store(),
+      pages: mix.keys === null ? null : new Map(),
+    };
     mix.hostTouches.set(record.seq, frame);
   }
-  frame.subjects.set(subject, { fields: lifeData(record).data as HostFields, dirty: false });
+  const live = frame.subjects.get(subject);
+  if (live?.snapshots !== undefined) return;
+  const data = lifeData(record).data as HostFields | HostFields[];
+  const snapshots = Array.isArray(data) ? data : [data];
+  frame.subjects.set(subject, { snapshots, dirty: live?.dirty ?? false });
+  frame.pages?.set(record.subject, { snapshots, objectSubject });
 }

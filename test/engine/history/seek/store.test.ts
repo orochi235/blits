@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Along, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
+import { Along, Masked, type Stand, Store } from '../../../../src/engine/history/seek/store.js';
 
 describe('Store', () => {
   it('holds one id, then many, finding each through the move to a map', () => {
@@ -128,4 +128,25 @@ it('does not extend a held value into unvisited copies when a later copy deletes
   expect(copies[1]?.get('a')).toBe('made at 1');
   expect(copies[2]?.get('a')).toBe('made at 2');
   expect(copies[3]?.get('a')).toBeUndefined();
+});
+
+it('clears a masked view without clearing its backing store', () => {
+  const under = new Store<string, number>();
+  under.set('under', 1);
+  const view = new Masked(under);
+  view.set('own', 2);
+  view.clear();
+  expect(view.get('under')).toBeUndefined();
+  expect(view.get('own')).toBeUndefined();
+  expect(under.get('under')).toBe(1);
+  view.set('under', 3);
+  expect(view.get('under')).toBe(3);
+});
+
+it('refuses to clear a single view of a shared line', () => {
+  const line = new Store<string, Stand<number>>();
+  const view = new Along(line, 0, () => undefined);
+  view.set('a', 1);
+  expect(() => view.clear()).toThrow(/shared store/);
+  expect(view.get('a')).toBe(1);
 });

@@ -239,7 +239,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   if (touched !== undefined && typeof host === 'object' && host !== null) {
     const scoped = new Store<I, object>();
     c.hostFor = (subject) => {
-      const fields = touched.get(subject)?.fields;
+      const fields = touched.get(subject)?.snapshots?.at(-1);
       if (fields === undefined) return then ?? host;
       let view = scoped.get(subject);
       if (view === undefined) {

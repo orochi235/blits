@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { HistoryMiss, Keys } from '../../../src/engine/history/paging.js';
+import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
@@ -410,4 +410,211 @@ it('pages and releases the leavings of expired paused frames', () => {
   }
   expect(m.cued[0]?.left?.all().length).toBeLessThan(100);
   expect([...store.held.values()].some((r) => r.stream === 'left' && r.subject === '1')).toBe(true);
+});
+
+it('ages unread prepared pages by host time while the mix is paused', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  for (const stamp of [0, 50, 100, 150]) m.sync(stamp);
+  m.rate = 0;
+  await m.prepare(0);
+  expect(m.transport.pager?.loaded).not.toBeNull();
+  for (let stamp = 151; stamp <= 190; stamp++) {
+    m.announce('late beat', { at: stamp - 150 });
+    m.sync(stamp);
+  }
+  expect(m.now).toBe(150);
+  expect(m.transport.pager?.loaded).toBeNull();
+  await m.prepare(0);
+  expect(m.transport.pager?.loaded).not.toBeNull();
+});
+
+it('archives an independent copy of stamped announcements', () => {
+  const disk = memoryStore();
+  const raw: Paged[] = [];
+  const store = { ...disk, page: (out: readonly Paged[]) => raw.push(...out) };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.announce('beat', { at: 50, tags: ['pulse'] });
+  for (const stamp of [50, 100, 150]) m.sync(stamp);
+  const archived = raw.find((r) => r.stream === 'mark');
+  const live = m.transport.announced[0];
+  expect(live?.t).toBe(50);
+  expect(archived?.data).toEqual(live);
+  expect(archived?.data).not.toBe(live);
+  expect((archived?.data as { tags: readonly string[] } | undefined)?.tags).not.toBe(live?.tags);
+});
+
+it('keeps compacted gaps from outliving the announcing frames', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  for (const stamp of [0, 100, 200]) m.sync(stamp);
+  for (const at of [10, 20, 30]) m.announce('beat', { at });
+  for (const stamp of [250, 300]) m.sync(stamp);
+  expect(m.transport.pager?.markGap).not.toBeNull();
+  await m.prepare(100);
+  m.seek(100);
+  expect(m.transport.pager?.markGap).toBeNull();
+  expect(m.marks(-Infinity, Infinity).filter((mark) => mark.name === 'beat')).toEqual([]);
+});
+
+it('does not evict marks inside a live booker’s late window', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  m.sync(0);
+  const took: number[] = [];
+  m.book({
+    clock: () => m.timestamp,
+    ahead: 0,
+    late: 500,
+    take(item) {
+      if (!('hit' in item) && item.name === 'beat') took.push(item.timestamp);
+    },
+  });
+  for (const stamp of [10, 20, 30]) {
+    m.sync(stamp);
+    m.announce('beat');
+  }
+  for (const stamp of [180, 220, 310]) expect(() => m.sync(stamp)).not.toThrow();
+  expect(took).toEqual([10, 20, 30]);
+});
+
+it.each([true, false])('bounds scoped host touch frames with probing %s', (probe) => {
+  const host = { x: 0 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 50, inputs: true },
+  }) as Mixer<string, { x: number }>;
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.sync(100);
+  if (probe) m.rate = 0;
+  for (let stamp = 101; stamp <= 400; stamp++) {
+    m.sync(stamp);
+    host.x = stamp;
+    m.touch('a');
+    if (probe) m.probe('a');
+  }
+  expect(m.hostTouches.size).toBeLessThan(90);
+});
+
+it('archives distinct scoped snapshots and remembers the subject kind at the probe', () => {
+  const host = { x: 0 };
+  const store = memoryStore();
+  const subject = { id: 'player' };
+  const m = mix<typeof subject, { x: number }, typeof host>(K, {
+    host,
+    keyOf: (s) => s.id,
+    history: { ms: 30, tape, store, inputs: true },
+  }) as Mixer<typeof subject, { x: number }>;
+  m.cue({
+    patch: patch<typeof subject, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  for (const value of [0, 1, 0]) {
+    host.x = value;
+    m.touch(subject);
+    m.probe(subject);
+  }
+  if (m.keys === null) throw new Error('expected keyed history');
+  // The eviction-time identity index answers as if finalization dropped the key.
+  vi.spyOn(m.keys, 'weak').mockReturnValue(false);
+  for (const stamp of [50, 100]) m.sync(stamp);
+  const row = [...store.held.values()].find((r) => r.stream === 'host' && r.voice === 0);
+  expect(row).toBeDefined();
+  if (row === undefined) return;
+  expect(objectPage(row)).toBe(true);
+  expect(lifeData(row).data).toEqual([{ x: 1 }, { x: 0 }]);
+});
+
+it('restores writable pages and archives new scope seen after a seek', async () => {
+  const host = { x: 1 };
+  const store = memoryStore();
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 30, tape, store, inputs: true },
+  }) as Mixer<string, { x: number }>;
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({ x: setting.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const frame = m.seq;
+  m.touch('player');
+  m.probe('player');
+  m.sync(100);
+  await m.prepare({ frame });
+  m.seek({ frame });
+  expect(m.hostTouches.get(frame)?.pages?.has('player')).toBe(true);
+  const revisited = m.seq;
+  host.x = 2;
+  m.touch('player');
+  expect(m.probe('player').x).toBe(2);
+  for (const stamp of [200, 250]) m.sync(stamp);
+  const row = [...store.held.values()].find(
+    (r) => r.stream === 'host' && r.voice === 0 && r.seq === revisited,
+  );
+  expect(row).toBeDefined();
+  if (row !== undefined) expect(lifeData(row).data).toEqual([{ x: 2 }]);
+});
+
+it('reports stepped after a subject used a different host value earlier in the same frame', () => {
+  const host = { x: 0, stamp: 0 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 1000, every: 200, inputs: true },
+  });
+  m.cue({
+    patch: patch<string, { x: number }, { total: number }, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: st.state.total }),
+      {
+        writes: ['x'],
+        reads: ['x'],
+        state: () => ({ total: 0 }),
+        step: (state, _dt, _subject, st) => {
+          state.total += st.host.x;
+        },
+      },
+    ),
+    stepMs: 10,
+  });
+  const stamp = patch<string, { x: number }, unknown, typeof host>(0, () => ({ x: 0 }), {
+    writes: ['x'],
+    reads: ['stamp'],
+  });
+  m.cue({ patch: stamp, weight: 0, loop: true });
+  for (const t of [0, 10, 20, 30, 40, 50]) {
+    // An independent field forces a mix-wide snapshot before the two scoped touches.
+    host.stamp = t;
+    m.sync(t);
+    m.probe('baseline');
+    if (t === 30) {
+      host.x = 1;
+      m.touch('player');
+      m.probe('player');
+      host.x = 0;
+      m.touch('player');
+    }
+    m.probe('player');
+  }
+  const projected = m.project(40);
+  expect(projected.assess('baseline').x).toBe('exact');
+  expect(projected.assess('player').x).toBe('stepped');
 });

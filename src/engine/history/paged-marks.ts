@@ -27,14 +27,17 @@ export function endMarks(
     if (t < timeOf(e[2])) e[2] = a;
     if (t > timeOf(e[3])) e[3] = a;
   };
-  for (const a of [...marks].sort((a, b) => a.seq - b.seq || a.order - b.order)) {
-    const scope = a.score === undefined ? a.slot : a.score;
+  const takeScope = (scope: readonly (string | number)[], a: Announced) => {
     take(JSON.stringify([scope]), a);
     take(JSON.stringify([scope, a.name, null]), a);
     for (const tag of a.tags) {
       take(JSON.stringify([scope, null, tag]), a);
       take(JSON.stringify([scope, a.name, tag]), a);
     }
+  };
+  for (const a of [...marks].sort((a, b) => a.seq - b.seq || a.order - b.order)) {
+    takeScope([a.score ?? a.slot], a);
+    if (a.score !== undefined) takeScope([a.score, a.slot], a);
   }
   for (const e of ends.values()) keep(e);
   return out;

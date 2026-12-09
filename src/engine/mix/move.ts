@@ -1,6 +1,7 @@
 import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
 import { noted } from '../history/history.js';
+import { pruneHostTouches } from '../history/host-touches.js';
 import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
@@ -600,7 +601,9 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
   if (history && !mix.projecting) {
     const paused = mix.transport.frames.firstAt(mix.now);
     if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
-    expireLeavings(mix, mix.now - history.ms, paused);
+    const reach = mix.now - history.ms;
+    expireLeavings(mix, reach, paused);
+    pruneHostTouches(mix, reach);
     for (const voice of mix.cued) trimMeetings(mix, voice);
     for (const voice of mix.gone) trimMeetings(mix, voice);
   }
