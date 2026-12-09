@@ -218,3 +218,18 @@ it('inherits the shared tape’s history in the lane host', () => {
   expect(internal.lanes?.host.keeps).toBe(true);
   m.close();
 });
+
+it('does not resolve a new voice target before its first probe', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  const selected = new Set<Part>();
+  m.cue({
+    patch: patch<Part, Pose>(0, () => ({ x: 2 }), { writes: ['x'] }),
+    targets: (subject) => selected.has(subject),
+  });
+  m.touch(a);
+  selected.add(a);
+  expect(m.probe(a).x).toBe(3);
+});
