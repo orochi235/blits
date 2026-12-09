@@ -83,11 +83,11 @@ export class Leavings<I> {
     for (const e of own)
       if (!within(cut, e.seq, e.sync))
         return e.held === null ||
-          e.held.metSeq > cut.seq ||
           (!e.held.reaches &&
-            e.held.metSeq < 0 &&
-            e.parted !== null &&
-            !within(cut, e.parted.seq, e.parted.early ?? e.sync))
+            (e.held.metSeq > cut.seq ||
+              (e.held.metSeq < 0 &&
+                e.parted !== null &&
+                !within(cut, e.parted.seq, e.parted.early ?? e.sync))))
           ? undefined
           : e.held;
     return undefined;
@@ -100,7 +100,7 @@ export class Leavings<I> {
     for (const e of this.all())
       if (!within(cut, e.seq, e.sync) && !seen.has(e.subject)) {
         seen.add(e.subject);
-        if (e.held === null || e.held.metSeq <= cut.seq) out.push(e);
+        out.push(e);
       }
     return out;
   }

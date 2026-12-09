@@ -470,7 +470,8 @@ function seekClock(transport: Transport, t: number): Sought {
  */
 function endOf(transport: Transport, frame: Frame): number {
   if (frame.end !== undefined) return frame.end;
-  return frame.seq === transport.seq ? madeTo(transport.tape) : Number.NaN;
+  if (frame.seq === transport.seq) return madeTo(transport.tape);
+  return transport.frames.all().find((f) => f.seq > frame.seq)?.k ?? Number.NaN;
 }
 
 /**

@@ -20,12 +20,13 @@ export function leap<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): void {
 function surviving<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>) {
   const { frames, pager } = mix.transport;
   const reach = mix.transport.keepsFrom();
+  const oldest = frames.first;
   return (
     owner.leaps?.filter(
       (l) =>
         l.at >= reach &&
         (frames.numbered(l.seq) !== undefined ||
-          (pager !== null && l.seq < (frames.first?.seq ?? Infinity))),
+          (pager !== null && oldest !== undefined && l.seq < oldest.seq && l.at < oldest.at)),
     ) ?? []
   );
 }
