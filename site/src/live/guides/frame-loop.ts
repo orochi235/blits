@@ -181,7 +181,7 @@ export default demo((d) => {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || m.inert || m.reduced) stopped();
+    if (hiding !== 0 || m.inert || reduced.matches) stopped();
     else {
       resting = true;
       rest = fadeToRest(() => [m], frameTime());

@@ -63,7 +63,10 @@ it('paints restored retheme controls and color without advancing a paused stage'
   try {
     hold.seek(time);
     expect(mock?.style.getPropertyValue('--bg')).toBe(initial);
-    expect(root.querySelector('button[aria-pressed="true"]')?.textContent).toBe('Cycle');
+    const cycle = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Cycle',
+    );
+    expect(cycle?.ariaPressed).toBe('true');
   } finally {
     hold.free();
   }
@@ -77,7 +80,8 @@ it('uses the authored midpoint hue for Cycle', () => {
   const hold = entry('retheme').hold();
   try {
     hold.seek(4000);
-    const target = toHex([0.5, -0.075, 0, 1], 0x3b5bdb);
+    const [L = 0, a = 0, b = 0] = oklab(0x3b5bdb);
+    const target = toHex([L, -Math.hypot(a, b), 0, 1]);
     const chip = root.querySelector<HTMLElement>('.mock-primary');
     expect(chip?.style.getPropertyValue('--bg')).toBe(`#${target.toString(16).padStart(6, '0')}`);
   } finally {
