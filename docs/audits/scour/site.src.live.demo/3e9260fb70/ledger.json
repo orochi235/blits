@@ -1,0 +1,912 @@
+{
+ "area": "site.src.live.demo",
+ "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "files": [
+  "site/src/live/demo.ts",
+  "site/src/live/failure.ts",
+  "site/src/live/gpu-demo.ts",
+  "site/src/live/gpu-grid.ts",
+  "site/src/live/play.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2687936,
+   "minutes": 2.44375,
+   "at": "2026-12-09T19:58:49.274Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.328052,
+   "minutes": 2.553783333333333,
+   "at": "2026-12-09T20:01:23.379Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3781644,
+   "minutes": 3.3413000000000004,
+   "at": "2026-12-09T20:04:44.585Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The scrubber jumps from its rightmost value to its leftmost value while paused",
+   "where": "site/src/live/play.ts:60 (scrubbed)",
+   "severity": "low",
+   "scenario": "Use End on the threshold-wipe range input to choose its declared maximum of 6000 ms → the handler pauses and seeks to 6000, but the next frame writes 6000 modulo 6000 back to the input, making it jump to 0. While paused at the endpoint the thumb should remain at the selected end.",
+   "size": "function",
+   "cause": "unconditional modulo maps the inclusive slider endpoint to zero",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D11",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A failed demo setup leaves its registered work running",
+   "where": "site/src/live/demo.ts:59 (demo)",
+   "severity": "medium",
+   "scenario": "A setup registers a window listener and starts a loop, then throws while setting up its renderer → the wrapper throws before returning its disposer, so the host has no way to remove the listener or cancel the loop. Already registered work should be unwound when setup fails.",
+   "size": "design",
+   "cause": "setup runs outside the cleanup path",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/demo.ts"
+   ],
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D12",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "One throwing demo disposer prevents the rest from running",
+   "where": "site/src/live/demo.ts:61 (demo)",
+   "severity": "medium",
+   "scenario": "A demo registers its mix and frame loop, then a renderer disposer that throws while freeing a resource → reverse-order teardown stops at the renderer, leaving the RAF active and the mix registered in the panel. The remaining disposers should still run.",
+   "size": "function",
+   "cause": "cleanup aborts on its first exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Play discards the speed the clock had before pause",
+   "where": "site/src/live/play.ts:26 (playPause)",
+   "severity": "low",
+   "scenario": "Set a demo clock to half speed in the debugger, then pause and play using the demo button → the clock resumes at 1 instead of 0.5. Dragging a scrubbed demo's slider also loses the previously selected speed.",
+   "size": "function",
+   "cause": "resume hardcodes the default rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.loop",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D17",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Stopping a demo leaves its startup failure message mounted.",
+   "where": "site/src/live/demo.ts:77 (demo)",
+   "severity": "low",
+   "scenario": "Start a demo whose setup throws, call the returned stop function, and then start a working demo in the same root. The first demo's failure paragraph remains alongside the working demo if it appends its UI. Stopping the failed run should remove its own status element.",
+   "size": "line",
+   "cause": "startup error element has no registered cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D30",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The play button can restore a stale speed after a debug-panel pause.",
+   "where": "site/src/live/play.ts:25 (toggle)",
+   "severity": "medium",
+   "scenario": "Start at rate 1, set the clock to 2 in the debug panel, then pause there and resume from the demo button. The button writes 1 because it only saves a new speed when its own pause handler ran, even though relabel observed the clock playing at 2.",
+   "size": "design",
+   "cause": "the saved speed ignores externally observed rate changes",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D25",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D34",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Composing demo options with a transport can throw on inherited history.",
+   "where": "site/src/live/demo.ts:40 (demo)",
+   "severity": "low",
+   "scenario": "Build standalone options with d.options('preview'), then reuse those options in d.options('preview on transport', { ...standalone, transport: show }). The helper promises that the transport supplies history, but spreads standalone.history into the result, and mix() rejects the resulting transport-plus-history options.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "line",
+   "cause": "options spread restores transport-incompatible history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D36",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A lost WebGPU device stays cached for the life of the page",
+   "where": "site/src/live/gpu-grid.ts:24 (gpuDevice)",
+   "severity": "medium",
+   "scenario": "A browser resets the device after the demos have started. Later mounts on the same page receive the resolved promise for that lost device and try to render with it. They should acquire a usable device or choose their CPU drawing path.",
+   "size": "design",
+   "cause": "device cache never invalidated on device loss",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Destroying a grid leaves its canvas presentation configured",
+   "where": "site/src/live/gpu-grid.ts:211 (gpuGrid.destroy)",
+   "severity": "low",
+   "scenario": "A host stops a GPU grid while retaining its canvas. Destroy releases the storage and uniform buffers but leaves the context configured and its presentation texture alive. Grid teardown should release the canvas presentation resources too.",
+   "size": "function",
+   "cause": "missing context unconfigure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "CPU fallback drops samples returned by probes that produce a fresh pose",
+   "where": "site/src/live/gpu-grid.ts:233 (probed)",
+   "severity": "low",
+   "scenario": "A wrapper supplies probe as (cell) => mix.probe(cell), which satisfies the declared signature. The grid ignores the returned pose and uploads the missing value for every cell when its GPU channel falls back. It should copy the returned channel values.",
+   "size": "line",
+   "cause": "probe result ignored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Stack shader locals can shadow the color variable that should receive the result",
+   "where": "site/src/live/gpu-grid.ts:248 (layStack)",
+   "severity": "low",
+   "scenario": "A grid body declares var t = under and inserts layStack('gel', 't'). The generated let t shadows the color with the stack tag, so the assignment in the loop is invalid and the shader cannot render. The generated code should update the caller's color variable.",
+   "size": "function",
+   "cause": "generated locals capture the caller's output variable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D5",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Generated channel readers can read components from the next cell",
+   "where": "site/src/live/gpu-grid.ts:120 (gpuGrid)",
+   "severity": "low",
+   "scenario": "A shader uses the documented four-component helper on a three-axis channel such as RGB. In the packed CPU fallback, the fourth component of the first cell is the red component of the next cell. The helper should keep reads within the cell or reject a four-component read of that channel.",
+   "size": "function",
+   "cause": "unchecked axis index within a cell",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D6",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Chained GPU blends skip the byte rounding between CPU compositing stages",
+   "where": "site/src/live/gpu-grid.ts:254 (layStack)",
+   "severity": "low",
+   "scenario": "The white-balance demo's corrected canvas passes the unrounded linear output of its multiply stage into the divide stack. Its CPU canvas and gray-card readout pass a rounded 8-bit color into that stack via toHex. For example, multiplying sRGB byte 128 by 0.01 in linear light rounds to byte 7 on the CPU. Dividing that by 0.01 gives byte 127, while dividing the unrounded GPU value restores byte 128. The corrected canvas should use the same stage boundaries as the CPU and readout. The light-board's gel, spot, and master stages have the same discrepancy.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts"
+   ],
+   "size": "function",
+   "cause": "clipping preserves sub-byte values that toHex rounds between stages",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D8",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Grid initialization throws when the canvas cannot provide a WebGPU context",
+   "where": "site/src/live/gpu-grid.ts:101 (gpuGrid)",
+   "severity": "medium",
+   "scenario": "A host has a WebGPU device but hands the grid a canvas that already has a 2D context. getContext returns null and configure throws, leaving the demo without a renderer. The initialization should surface the unavailable context so the host can use its CPU path.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/gpu-demo.ts"
+   ],
+   "size": "design",
+   "cause": "nullable canvas context cast as configured context",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D2",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D15",
+   "claim": "A grid with eight channels exceeds the default WebGPU storage-binding limit",
+   "where": "site/src/live/gpu-grid.ts:147 (gpuGrid)",
+   "severity": "medium",
+   "scenario": "Put the eight number-rules channels in one comparison grid. The grid declares nine fragment-stage storage bindings including the bases, exceeding WebGPU's default limit of eight. The pipeline cannot draw even if the shader uses only some of the declared channels. The grid should fit the device limit or take a supported fallback path.",
+   "size": "design",
+   "cause": "reserves one storage binding per declared channel plus the bases",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.gpu-grid",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D7",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "firstOccasion": 2,
+   "fix": [
+    "site/src/live/gpu-grid.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An active GPU demo cannot recover when its device is lost.",
+   "where": "site/src/live/gpu-grid.ts:178 (gpuGrid.draw)",
+   "severity": "medium",
+   "scenario": "Leave a GPU-backed demo such as hit-flash mounted when the browser resets the GPU device. The mix can return null for its channels, and the grid computes their CPU values, but it still uploads and submits them on the lost device. Clearing the shared device promise only helps newly started demos. The mounted grid needs a replacement device or a CPU renderer to draw again.",
+   "fix": [
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/gpu-grid.ts"
+   ],
+   "size": "design",
+   "cause": "device recovery only applies to future acquisitions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D31",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A failed GPU device request prevents further attempts for the rest of the page.",
+   "where": "site/src/live/gpu-grid.ts:34 (gpuDevice)",
+   "severity": "low",
+   "scenario": "The first request for an adapter or device fails temporarily, then the user moves to another GPU demo after WebGPU is available again → the second demo gets the first request's cached null and never asks for the device.",
+   "size": "function",
+   "cause": "cached negative result has no invalidation path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D38",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A scalar probe writes into the wrong cell when the output reserves multiple axes",
+   "where": "site/src/live/gpu-grid.ts:249 (probed)",
+   "severity": "low",
+   "scenario": "A two-cell fill requests two axes per cell and the probe returns scalar values 7 and 9 → it writes [7, 9, 0, 0], putting both values in the first cell. The cells should get [7, 0, 9, 0] with the default missing value, including when the buffer previously held vector values.",
+   "size": "line",
+   "cause": "scalar branch bypasses the cell stride and missing-axis fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D12",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Repeated teardown of an old grid can unconfigure its successor's canvas.",
+   "where": "site/src/live/gpu-grid.ts:223 (gpuGrid.destroy)",
+   "severity": "low",
+   "scenario": "Destroy a grid, create another grid on the same canvas, then call the first grid's destroy again during outer cleanup → it unconfigures the shared context and the successor's next getCurrentTexture call fails.",
+   "size": "function",
+   "cause": "teardown is unguarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A channel name containing a hyphen creates an invalid shader",
+   "where": "site/src/live/gpu-grid.ts:130 (gpuGrid)",
+   "severity": "low",
+   "scenario": "A grid requests the mix channel named key-light and relies on the documented default alias. The grid emits declarations such as fn c_key-light, so WebGPU rejects the shader and the grid does not draw.",
+   "size": "function",
+   "cause": "arbitrary channel names interpolated into WGSL identifiers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Successful WebGPU recovery leaves the live stage marked failed",
+   "where": "site/src/live/gpu-demo.ts:39 (gpuDemo)",
+   "severity": "medium",
+   "scenario": "A device is acquired but the renderer fails to start, so the inner demo sets data-failed and Live hides its Pause control and drops its spacebar handler. If that device is subsequently lost and the fresh device or CPU renderer starts successfully, gpuDemo removes the failure marker and remounts inside the same Live effect. Its observer only handles setting the marker, so the recovered demo still has no stage Pause control or spacebar handler.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "line",
+   "cause": "the failure observer does not clear React state when recovery removes the marker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "layStack's documented channel name fails for an aliased channel",
+   "where": "site/src/live/gpu-grid.ts:281 (layStack)",
+   "severity": "low",
+   "scenario": "Stack-order's comparison grid has two ordered channels named c, with aliases l and r. Passing c to layStack for either channel, as its channel-name documentation directs, emits c_c calls, while gpuGrid declares only c_l and c_r. The shader then fails to compile. Stack-order currently works by passing the alias.",
+   "size": "design",
+   "cause": "the helper documents the source name but requires the shader alias",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "site/src/live/gpu-grid.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A delayed ready call can start a GPU demo after its stage stops",
+   "where": "site/src/live/gpu-demo.ts:30 (gpuDemo)",
+   "severity": "medium",
+   "scenario": "A setup waits for an asset before calling ready, for example before creating a renderer that needs a decoded image. If the user scrolls the stage out of view or presses Run again before the asset resolves, Live calls stop. When the old setup later calls ready, it creates a new mounted flag and registers its invalidation on the already stopped scope. The continuation starts the old renderer even though the stage has stopped or now belongs to a new run. Its loop, mixes and loss watcher can outlive the old run.",
+   "size": "function",
+   "cause": "mount liveness is initialized inside ready, after the scope may already have stopped",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "site/src/live/gpu-demo.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Reusing mix options can override the new mix's name.",
+   "where": "site/src/live/demo.ts:44 (demo, options)",
+   "severity": "low",
+   "scenario": "A demo follows demo.test.ts's options-reuse pattern to build a pair, passing the options for the left mix to d.options('right', { ...leftOptions, transport: show }). The result retains the left mix's name. The panel lists both under the left name even though the caller supplied a new name for the right mix.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "line",
+   "cause": "inherited name spread after the explicit name",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A first-frame draw failure leaves the demo mounted without a running frame loop.",
+   "where": "site/src/live/demo.ts:54 (demo)",
+   "severity": "medium",
+   "scenario": "With the CPU renderer selected, a browser that cannot allocate a 2D context for a white-balance canvas returns null. White-balance registers its frame successfully and first uses the context in putImageData during that frame. The exception escapes demo's setup catch, the loop never requests its next frame, and the controls and registered mix stay mounted with no error notice. The failed startup should release those resources and report the error.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "function",
+   "cause": "failure handling ends before the initial render",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Deferred renderer startup failure leaves the outer demo scope active.",
+   "where": "site/src/live/gpu-demo.ts:44 (gpuDemo)",
+   "severity": "low",
+   "scenario": "In threshold-wipe on a browser that supplies a device but refuses a WebGPU canvas context, gpuGrid throws while start is running. The inner demo replaces the stage with a failure notice, but the outer scope keeps its map and mode listeners on the detached buttons and retains the detached controls until the user scrolls away, retries, or the device is lost. A failed mount should release both setup scopes while keeping the notice visible.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous setup failure unwinds only the renderer scope",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.loop",
+  "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2698924,
+    "minutes": 2.22545,
+    "at": "2026-12-07T19:47:55.797Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.34382319999999994,
+    "minutes": 2.8003333333333336,
+    "at": "2026-12-07T19:50:44.634Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3062828,
+    "minutes": 2.6455833333333336,
+    "at": "2026-12-07T19:53:24.241Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   }
+  ],
+  "after": 3
+ },
+ "lines": 520
+}

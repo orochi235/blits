@@ -1,0 +1,141 @@
+{
+ "run": 300,
+ "area": "site.src.live.demo",
+ "commit": "6efbbcf4f19b8b75a0bb82bdedd985c7901a37ef",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:01:16.522Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6efbbcf4f19b8b75a0bb82bdedd985c7901a37ef",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/live/demo.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/live/demo.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/live/loop.ts",
+      "site/src/live/examples/white-balance.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "site/src/live/gpu-demo.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Live.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/live/gpu-grid.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/live/play.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 68a2abf24b (guided)",
+     "sha": "68a2abf24b"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour299-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 19,
+     "total": 19
+    },
+    "tip": "73f1e783534e50e6288cb02558270390dd7fb0e0"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.350216666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 299,
+   "area": "site.src.styles.rig"
+  },
+  {
+   "run": 300,
+   "area": "site.src.live.demo"
+  }
+ ]
+}
