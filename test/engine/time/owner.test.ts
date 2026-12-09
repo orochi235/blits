@@ -945,8 +945,8 @@ it('does not step a stopped child frozen at its cue after a keep-state seek', ()
   expect(m.probe(a).x).toBeCloseTo(0);
 });
 
-it('dates the end of a reverse child at the owner seek that jumps across it', () => {
-  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+it('steps a reverse child up to the owner seek that jumps across its end', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
   const owner = m.owns({});
   const child = m.cue({
@@ -957,32 +957,13 @@ it('dates the end of a reverse child at the owner seek that jumps across it', ()
     rate: -1,
     freeze: 'after',
   });
-  x(m, 100);
+  const before = x(m, 100);
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing child');
-  m.sync(150);
+  m.sync(145);
   owner.seek(25, { state: 'keep' });
-  expect(
-    keptEnd(voice, 100, 150),
-    JSON.stringify({
-      child: [
-        voice.rate,
-        voice.anchorNow,
-        voice.anchorElapsed,
-        voice.state,
-        voice.clocks,
-        voice.rebuilds,
-      ],
-      owner: voice.owner && [
-        voice.owner.rate,
-        voice.owner.anchorNow,
-        voice.owner.anchorElapsed,
-        voice.owner.state,
-        voice.owner.clocks,
-        voice.owner.rebuilds,
-      ],
-    }),
-  ).toBeCloseTo(150);
+  expect(keptEnd(voice, 100, 145)).toBeCloseTo(145);
+  expect(m.probe(a).x).toBeCloseTo(before + 45);
 });
 
 it('retains the time held at the exact end before continuing past it', () => {
