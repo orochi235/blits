@@ -163,3 +163,22 @@ it('releases staged stagger codes without destroying them on device loss', async
   m.close();
   expect(fake.destroyed).toEqual([]);
 });
+
+it('refuses mix changes inside GPU weight signals', () => {
+  const fake = fakeDevice({ compile: 'held' });
+  const subject = {};
+  const m = mix<object, { x: number }>(K, { engine: gpu(fake) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch(1000, { wgsl: 'out.x = 1.0;', at: () => ({ x: 1 }), writes: ['x'] }),
+    weight: (s) => {
+      m.touch(s);
+      return 1;
+    },
+  });
+  side.subjects([subject], () => ({}));
+  expect(() => side.channel('x')).toThrow(/cannot touch.*inside/);
+  expect(() => m.touch(subject)).not.toThrow();
+  m.close();
+});

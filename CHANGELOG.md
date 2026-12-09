@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU fold callbacks follow the same mix mutation rules as CPU reads.
+
 - A failed GPU readback can be retried on the same output.
 
 - GPU reads resolve to null if folding fails, clearing the subjects releases readiness, and device loss releases buffers and kernels without destroying resources on the lost device.

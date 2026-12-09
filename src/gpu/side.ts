@@ -266,6 +266,7 @@ export class GpuSide<I> {
     this.stirs = this.mix.stirs;
     this.inputs = reading.inputs;
     this.outputs = new Map();
+    this.mix.readDepth++;
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
@@ -274,6 +275,8 @@ export class GpuSide<I> {
       this.frame = Number.NaN;
       this.stale = true;
       throw error;
+    } finally {
+      this.mix.endRead();
     }
     if (this.outputs.size === 0) {
       this.readback.forget();
