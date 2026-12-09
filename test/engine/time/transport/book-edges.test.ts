@@ -274,3 +274,17 @@ it('books a child hit where two backward clocks make it play forward', () => {
   m.sync(60);
   expect(took).toEqual([90]);
 });
+
+it('books a late hit crossed just before a ramp reversed', () => {
+  const { m, hits, sync } = booked({ ahead: 20, late: 100 });
+  sync(0);
+  const h = m.cue({ patch: still, loop: false, hits: [{ at: 49, event: 'rise' }] });
+  h.ramp(-1, 200);
+  sync(0);
+  expect(hits()).toHaveLength(0);
+  sync(120);
+  expect(hits().map(({ name }) => name)).toEqual(['rise#0']);
+  expect(hits()[0]?.lateBy).toBeCloseTo(20 + Math.sqrt(200));
+  sync(130);
+  expect(hits()).toHaveLength(1);
+});

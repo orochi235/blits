@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bookers deliver late hits crossed just before a voice ramp reversed.
+
 - Seeking an owner back through a child’s reversing ramp restores the incoming half immediately.
 
 - A fade at rest finishes when its last subject is dropped.
