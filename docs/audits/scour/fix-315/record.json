@@ -1,0 +1,66 @@
+{
+ "run": 315,
+ "area": "core.gpu.runner",
+ "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "on": "main",
+ "ledgerCommit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:26:24.407Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78b630050d8fadf2057d8da07aea884da039284e",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour313-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 7,
+    "testFiles": {
+     "failed": 0,
+     "passed": 27,
+     "total": 27
+    },
+    "tip": "6c60a9acbcabfb91f863ef194aed53a31d554dc6"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 4.918566666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 313,
+   "area": "core.gpu.answers"
+  },
+  {
+   "run": 314,
+   "area": "core.gpu.side"
+  },
+  {
+   "run": 315,
+   "area": "core.gpu.runner"
+  }
+ ]
+}
