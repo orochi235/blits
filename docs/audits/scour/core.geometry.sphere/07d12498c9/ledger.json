@@ -37,6 +37,39 @@
    "at": "2026-12-07T02:52:53.744Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2975022,
+   "minutes": 1.69625,
+   "at": "2026-12-08T19:32:04.127Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2914858,
+   "minutes": 1.5516833333333333,
+   "at": "2026-12-08T19:33:38.841Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2717518,
+   "minutes": 1.4333166666666666,
+   "at": "2026-12-08T19:35:07.071Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -133,7 +166,207 @@
      1
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Normalizing the start quaternion can send a half-turn tween down the opposite arc from quat.lerp",
+   "where": "src/values/geometry/sphere.ts:185 (place)",
+   "severity": "medium",
+   "scenario": "Build a 102° X rotation with x = sin(51°) and w = cos(51°), then take [w, 0, 0, -x] as the target 180° farther about X. For x = 0.7771459614569708 and w = 0.6293203910498375, quat.lerp gets an exact zero dot from the cancelling products and chooses the positive relative X axis. A linear tween from the same values normalizes the start before computing its dot, which becomes -5.551115123125783e-17. The tween flips the target and travels in the negative direction, making its midpoint 180° away from the channel lerp's midpoint.",
+   "fix": [
+    "src/values/geometry/rotation.ts"
+   ],
+   "size": "function",
+   "cause": "hemisphere selection uses differently normalized endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A free-spinning quaternion spring can turn about the wrong axis",
+   "where": "src/values/geometry/sphere.ts:229 (placeSphere)",
+   "severity": "medium",
+   "scenario": "Cue a quaternion spring with stiffness and damping both 0, settle 0.1, and the default axis threshold. Start it at q = [0, 0, 0.1, sqrt(0.99)] with the documented quaternion rate for a 1 rad/s body-X spin, [sqrt(0.99)/2, 0.05, 0, 0]. Motions.moving zeroes the second rate component before sphere placement converts it into angular coordinates. The drift then keeps a body-Y component of about -0.0995 rad/s, giving the subject a tilted spin axis. Applying the drift's axis threshold in the same rotation-vector coordinates the sphere solver uses for settling preserves the pure X spin.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "drift thresholds quaternion components before converting to angular coordinates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Replotting a shorter list can leave a newly placed subject out of the grid",
+   "where": "src/values/geometry/grid.ts:48 (Grid.put)",
+   "severity": "medium",
+   "scenario": "Plot two subjects at x=0 and x=1 with cell size 2, and query to build the grid. Replot one subject at x=0 using an array with room for two and query again. Call place for a new subject and put it at x=1. Its stale home entry still says cell 0, so put neither rebuilds nor records a stray. A ball covering both points finds only the first even though inside finds both.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "line",
+   "cause": "stale home entries beyond the last built subject count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The grid and direct probes disagree when the plotted span overflows",
+   "where": "src/values/geometry/grid.ts:88 (Grid.build)",
+   "severity": "low",
+   "scenario": "Plot two one-axis subjects at -1e308 and 1e308 with default cell size. The span and size become Infinity and the column count becomes NaN. A zero-radius ball centered on the first subject finds nothing in query, while inside accepts that exact subject.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "function",
+   "cause": "grid sizing assumes a finite coordinate span",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Ring cell bounds omit a subject accepted by the distance test",
+   "where": "src/values/geometry/grid.ts:215 (Grid.ring)",
+   "severity": "low",
+   "scenario": "Plot one one-axis subject at 1e-17 with cell size 0.5. For a ball at -1 with radius 0.5, the outer radius is 1 and the squared distance rounds to 1, so the ring test should accept the subject. The raw upper bound falls just before the grid origin and c1 is -1, so the bound checker misses it.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "function",
+   "cause": "ring cell bounds omit the edge allowance used by query",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The indexed query can disagree with inside at a rounded ball edge",
+   "where": "src/values/geometry/grid.ts:173 (Grid.query)",
+   "severity": "low",
+   "scenario": "Plot one one-axis subject at 1e-17 with cell size 1e-20. For a ball at -1 with radius 1, the squared distance rounds to 1, so inside accepts the subject. The search's upper coordinate is 0, about 1000 cells before the grid origin. The fixed cell-relative edge allowance cannot recover that subject.",
+   "fix": [
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "function",
+   "cause": "edge allowance scales with the cell instead of the coordinates used in the distance calculation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A query with a large finite radius can admit points outside that radius.",
+   "where": "src/values/geometry/grid.ts:191 (Grid.query)",
+   "severity": "low",
+   "scenario": "Plot one point at x = 1e180, y = 0, using cell size 1e181, and query a ball at the origin with radius 1e170. The point's cell overlaps the query, and both its squared distance and the squared radius overflow to Infinity. The comparison accepts the point even though it is ten billion radii away.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/signals/around.ts",
+    "src/engine/mix/signals/bound.ts"
+   ],
+   "size": "design",
+   "cause": "squared distances and radii saturate before comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An unbounded query can include a subject placed at a nonfinite position by put.",
+   "where": "src/values/geometry/grid.ts:195 (query)",
+   "severity": "low",
+   "scenario": "Build a one-axis grid over positions 0 and 1, then move the second position to Infinity with `put`. It becomes a stray, whose squared distance Infinity passes an infinite-radius query's comparison. Rebuild the same grid and the build leaves that position out, as its documented nonfinite-position policy requires.",
+   "size": "function",
+   "cause": "stray distance tests bypass finite-coordinate filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.geometry.turns",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
- "lines": 447
+ "lines": 447,
+ "reviewAt": "7aa1940b2a794f903d72b687b3219e4c38686353",
+ "fixMoves": [
+  {
+   "run": 177,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "7aa1940b2a794f903d72b687b3219e4c38686353",
+   "changed": true
+  }
+ ]
 }
