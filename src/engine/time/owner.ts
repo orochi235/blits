@@ -247,8 +247,14 @@ export function startsOn<I, O>(
 /**
  * Which way a voice's clock is running at mix time `now`, through every owner above it: above 0
  * forward, below 0 back, 0 standing still. With `children`, read its remapped clock for its children.
+ * For a completion edge, a paused clock keeps its previous direction.
  */
-export function heading<I, O>(voice: Voice<I, O>, now: number, children = false): number {
+export function heading<I, O>(
+  voice: Voice<I, O>,
+  now: number,
+  children = false,
+  pausedWay = false,
+): number {
   let way = 1;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     const t = v.owner === null ? now : ownerReading(v.owner, now);
@@ -258,7 +264,8 @@ export function heading<I, O>(voice: Voice<I, O>, now: number, children = false)
       childSpeed(v.remap, elapsedWith(v, t)) === 0
     )
       return 0;
-    way *= Math.sign(v.rateAt(t));
+    const direction = Math.sign(v.rateAt(t));
+    way *= direction || (pausedWay ? (v.backs ? -1 : 1) : 0);
   }
   return way;
 }

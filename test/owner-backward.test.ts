@@ -203,3 +203,67 @@ it('keeps a quiet child hidden while paused exactly at the start edge', () => {
   m.sync(110);
   expect(m.probe(a).y).toBe(0);
 });
+
+it('reports no end mark for a stationary child when its owner reverses', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({
+    owner,
+    patch: patch<Part, Pose>(400, () => ({ y: 1 }), { writes: ['y'] }),
+    loop: false,
+  });
+  m.sync(100);
+  h.rate = 0;
+  owner.rate = -1;
+  expect(h.elapsed).toBe(100);
+  expect(
+    m
+      .marks(-1, 1000)
+      .filter((mark) => mark.voice === h.id)
+      .map((mark) => mark.mark),
+  ).not.toContain('end');
+});
+
+it('can resume backward after pausing above a finite pass', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: ramp, rate: -1, seek: 200, loop: false });
+  m.sync(50);
+  h.rate = 0;
+  m.sync(75);
+  expect(h.state).toBe('live');
+  expect(m.probe(a).y).toBe(0);
+  h.rate = -1;
+  m.sync(175);
+  expect(m.probe(a).y).toBeCloseTo(5);
+});
+
+it('restores a backward opening freeze that was paused', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: ramp, rate: -1, loop: false, freeze: 'before' });
+  m.sync(100);
+  expect(h.state).toBe('frozen');
+  h.rate = 0;
+  m.sync(120);
+  m.sync(150);
+  m.seek(120);
+  expect(h.state).toBe('frozen');
+});
+
+it('restores a reversing owner as live when it still holds a frozen child', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({ freeze: 'before' });
+  const h = m.cue({ patch: ramp, owner, loop: false });
+  m.sync(40);
+  owner.rate = -1;
+  m.sync(100);
+  expect(h.state).toBe('frozen');
+  expect(owner.state).toBe('live');
+  m.sync(120);
+  m.seek(100);
+  expect(h.state).toBe('frozen');
+  expect(owner.state).toBe('live');
+});

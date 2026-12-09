@@ -55,6 +55,9 @@ export function copyAhead<I, O>(
       link.made = copy.made;
       links.set(copy, link);
       copy.asked = link as Asked<I>;
+      // A live fade can take its record out before a retained projection first reads it.
+      if (!mix.projecting && copy.parts !== null)
+        for (const subject of copy.parts.keys()) store.get(subject);
       if (mix.leapt?.has(v)) {
         c.leapt ??= new Set();
         c.leapt.add(copy);
@@ -243,7 +246,11 @@ function carry<I, O>(
       return undefined;
     live = recordOf(mix, voice, subject);
   }
-  if (live === undefined) return undefined;
+  if (
+    live === undefined ||
+    (!live.reaches && voice.parted?.has(subject) === true && copy.parts?.has(subject) === true)
+  )
+    return undefined;
   const probed = live.probed;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (voice.sharing) h.probed = probed;

@@ -243,9 +243,17 @@ export function silent(
 /** What sets a clock: its rate, and where it was last anchored. */
 export interface Clock {
   anchorNow: number;
+  /** The owner time the clock changed, when distinct from its rate anchor. */
+  clockSince?: number;
+  /** The local clock's last nonzero direction while paused. */
+  lastWay?: number;
   anchorElapsed: number;
   rate: number;
   ramp: { from: number; to: number; over: number } | null;
+}
+
+export function clockBoundary(clock: Clock): number {
+  return clock.clockSince ?? clock.anchorNow;
 }
 
 /**
@@ -452,6 +460,7 @@ export function rebaseWith(c: Clock, now: number): void {
  */
 export function retime(c: Clock, now: number, rate: number, over: number): void {
   const from = rateWith(c, now);
+  c.lastWay = Math.sign((over > 0 ? from : rate) || from || rate) || c.lastWay;
   c.anchorElapsed = elapsedWith(c, now);
   c.anchorNow = now;
   c.ramp = over > 0 && rate !== from ? { from, to: rate, over } : null;

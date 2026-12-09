@@ -524,8 +524,16 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
     else kept.push(voice);
   }
   for (const voice of kept) restoreVoice(mix, voice, t, seq);
+  // Owners hold what is back; a voice that went live again counts its place in its owner anew.
+  for (const voice of kept)
+    if (voice.holding !== null) {
+      voice.holding.children = kept.filter((v) => v.owner === voice);
+      voice.holding.back(seq);
+    }
+
   const cut = { seq, strict: false };
-  for (const voice of kept) {
+  for (let i = kept.length - 1; i >= 0; i--) {
+    const voice = kept[i] as Voice<I, O>;
     voice.state = voice.stateAt(t, cut);
     if (voice.begunSeq > seq) voice.begunSeq = Number.POSITIVE_INFINITY;
   }
@@ -536,13 +544,6 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   scoredJoin(mix);
   mix.retired = [];
   mix.markIx.reset();
-
-  // Owners hold what is back; a voice that went live again counts its place in its owner anew.
-  for (const voice of kept)
-    if (voice.holding !== null) {
-      voice.holding.children = kept.filter((v) => v.owner === voice);
-      voice.holding.back(seq);
-    }
 
   // Rebuilt from the voices that are back: the lanes, the chains and every count the fold reads.
   // Subject numbers carry over, and with them the chains that hold them, each linked afresh.
