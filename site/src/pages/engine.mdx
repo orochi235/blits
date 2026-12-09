@@ -67,7 +67,7 @@ gpuOf(m).subjects(cells, (c) => ({ y: c.y }));
 m.cue({ patch: band.with({ y: 0.25 }), subjects: cells });
 ```
 
-`with` binds a patch's parameters, so one shader serves every band. Both halves give every channel a value for every subject; for a subject a shape misses, that is zero coverage or the rule's rest. A shader can also read per-voice `tables`, a grid of numbers each voice binds through `with`: WGSL reads one as `table_<name>(x, y)` and `at` as `params.<name>(x, y)`, and new contents don't recompile anything. In WGSL, `x` and `y` may be `i32` or `f32`; both sides floor them, and a coordinate outside the table reads 0. In development, the first frame a shader runs reads a sample back and warns where its WGSL and its `at` disagree. `OVER_WGSL` gives a host's shader `toHex`'s arithmetic, laying a color pose over a base.
+`with` binds a patch's parameters, so one shader serves every band. Both halves give every channel a value for every subject; for a subject a shape misses, use zero coverage or the rule's rest outside a role. A rest value still participates in a role's weighted average. To leave a role member out on a subject, use subject reach or give the member zero weight. A shader can also read per-voice `tables`, a grid of numbers each voice binds through `with`: WGSL reads one in the shader body as `table_<name>(x, y)` and `at` as `params.<name>(x, y)`, and new contents don't recompile anything. In WGSL, `x` and `y` may be `i32` or `f32`; both sides floor them, and a coordinate outside the table reads 0. In development, the first frame a shader runs reads a sample back and warns where its WGSL and its `at` disagree. `OVER_WGSL` gives a host's shader `toHex`'s arithmetic, laying a color pose over a base.
 
 What runs where:
 

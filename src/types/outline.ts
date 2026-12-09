@@ -48,7 +48,7 @@ export interface OutlineVoice {
   readonly state: Handle['state'];
   /** The channels its patch writes, in kit order; none for an owner. */
   readonly writes: readonly string[];
-  /** The role it plays, from its `role` or a tag the mix's `roles` names. */
+  /** The role it plays, from its `role`, a tag the mix's `roles` names, or a generated blend role. */
   readonly role: string | undefined;
   /**
    * What sets its weight: a number, its handle's {@link Handle.weight | `weight`} now; `'signal'`

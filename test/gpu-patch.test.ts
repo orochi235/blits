@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { kernel } from '../src/gpu/kernel.js';
-import { gpuDescriptor, shaderPack, shaderPatch } from '../src/gpu/shader-patch.js';
+import {
+  gpuDescriptor,
+  type ShaderSpec,
+  shaderPack,
+  shaderPatch,
+} from '../src/gpu/shader-patch.js';
 import { kit, mix, sum } from '../src/index.js';
 
 interface C {
@@ -209,4 +214,45 @@ describe('shaderPatch', () => {
       expect(wgslOf(t)).toContain('blits_table(blits_table_base + 1u, 2u, 1u, f32(1), f32(0))');
     });
   });
+});
+
+it('refuses body-local parameter and table references inside shader helpers', () => {
+  const spec: ShaderSpec<C, P, { gain: number }, 'grid'> = {
+    wgsl: 'out.y = params.gain * table_grid(0.0, 0.0);',
+    params: { gain: 'f32' },
+    tables: { grid: { width: 1, height: 1 } },
+    at: (_p, _s, _setting, args) => ({ y: args.gain * args.grid(0, 0) }),
+    writes: ['y'],
+  };
+  expect(() =>
+    shaderPatch(0, { ...spec, helpers: 'fn read() -> f32 { return params.gain; }' }),
+  ).toThrow(/params.gain is readable only in the shader body/);
+  expect(() =>
+    shaderPatch(0, { ...spec, helpers: 'fn read() -> f32 { return table_grid(0.0, 0.0); }' }),
+  ).toThrow(/table_grid is readable only in the shader body/);
+  expect(() =>
+    shaderPatch(0, { ...spec, helpers: '// table_grid(0.0, 0.0), params.gain' }),
+  ).not.toThrow();
+});
+
+it('captures the JS callback paired with its shader for each constructed patch', () => {
+  const spec: ShaderSpec<C, P, Record<string, never>> = {
+    wgsl: 'out.y = 1.0;',
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  };
+  const first = shaderPatch(0, spec);
+  spec.wgsl = 'out.y = 2.0;';
+  spec.at = () => ({ y: 2 });
+  const second = shaderPatch(0, spec);
+  const show = (p: typeof first) => {
+    const m = mix<C, P>(kit({ y: sum() }));
+    m.cue({ patch: p });
+    m.sync(0);
+    return m.probe({ x: 0 }).y;
+  };
+  expect(show(first.with({}))).toBe(1);
+  expect(show(second)).toBe(2);
+  expect(wgslOf(first)).toContain('1.0');
+  expect(wgslOf(second)).toContain('2.0');
 });

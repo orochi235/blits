@@ -28,7 +28,10 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
    * ms this subject's time trails the voice's (0 where the voice does not stagger).
    */
   wgsl: string;
-  /** WGSL declarations the body uses, included once however many patches share them. */
+  /**
+   * WGSL declarations the body uses, included once however many patches share them. Read
+   * parameters and tables in the body and pass their values to helpers.
+   */
   helpers?: string;
   /** The subject's numbers the shader reads. The host hands them over in `subjects`. */
   fields?: Record<string, Scalar>;
@@ -118,8 +121,9 @@ function check(kind: string, names: readonly string[]): void {
  * is a plain patch.
  *
  * Both halves give every channel in `writes` a value for every subject: WGSL has no way to give
- * none, so an `at` returning `{}` for some subjects disagrees with its shader. Give the rest
- * instead: zero coverage for a color, the rule's rest for a number.
+ * none, so both paths must supply the same value. Outside a role, a missed subject can take a
+ * color's zero coverage or a numeric rule's rest. Within a role that value still participates in
+ * the weighted average. Use subject reach or zero member weight if the member should be absent.
  *
  * @category gpu
  */
@@ -129,6 +133,7 @@ export function shaderPatch<
   P extends Record<string, number> = Record<string, never>,
   T extends string = never,
 >(duration: number, spec: ShaderSpec<I, O, P, T>): ShaderPatch<I, O, P, T> {
+  const at = spec.at.bind(spec);
   const fields = Object.keys(spec.fields ?? {});
   const params = Object.keys(spec.params ?? {});
   check('field', fields);
@@ -198,8 +203,7 @@ export function shaderPatch<
       form: 'fn',
       duration,
       writes,
-      at: (phase, subject, setting) =>
-        spec.at(phase, subject, setting as Setting<void, unknown>, args),
+      at: (phase, subject, setting) => at(phase, subject, setting as Setting<void, unknown>, args),
       with(given) {
         const next = given as P & Record<string, number | ArrayLike<number> | undefined>;
         const values = params.map((name) => {

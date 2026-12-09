@@ -11,6 +11,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const kept = reading.kept;
   const outer = reading.mix;
+  const copies = reading.copies;
+  if (copies !== null && !this.projecting) reading.copies = null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -40,6 +42,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
+    if (copies !== null) reading.copies = copies;
   }
 }
 
@@ -53,6 +56,8 @@ export function pull<I, O>(
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const kept = reading.kept;
   const outer = reading.mix;
+  const copies = reading.copies;
+  if (copies !== null && !this.projecting) reading.copies = null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -66,5 +71,6 @@ export function pull<I, O>(
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
+    if (copies !== null) reading.copies = copies;
   }
 }

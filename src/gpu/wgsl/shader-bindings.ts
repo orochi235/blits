@@ -36,6 +36,12 @@ export const TABLE_HELPER = `fn blits_table(at: u32, w: u32, h: u32, x: f32, y: 
   return values[at + u32(floor(y)) * w + u32(floor(x))];
 }`;
 
+function outside(name: string): never {
+  throw new Error(
+    `blits: ${name} is readable only in the shader body; pass the value into the helper`,
+  );
+}
+
 /** Binds the runner's values after the author's helper declarations and calls are scoped. */
 export function shaderBindings(
   body: string,
@@ -43,6 +49,12 @@ export function shaderBindings(
   params: readonly string[],
   tables: readonly PlacedTable[],
 ): (scoped: string) => string {
+  const tableReads = /(?<!\p{XID_Continue})table_([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
+  const paramReads = /(?<![\p{XID_Continue}]|\.\s*)params\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/gu;
+  for (const [, name] of helpers.matchAll(tableReads))
+    if (tables.some((table) => table.name === name)) outside(`table_${name}`);
+  for (const [, name] of helpers.matchAll(paramReads))
+    if (name !== undefined && params.includes(name)) outside(`params.${name}`);
   const unused = (stem: string) => {
     while (body.includes(stem) || helpers.includes(stem)) stem += '_';
     return stem;

@@ -55,8 +55,9 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
   /** What plays between the two, over the hold. Its end is the arc's `coast` mark. */
   active?: ArcPart<I, O, H>;
   /**
-   * What plays as it leaves naturally, from the arc's `out` to its `end` mark. Fading the arc
-   * skips the exit and moves `out` to the start of that fade.
+   * What plays as it leaves naturally, from the arc's `out` to its `end` mark. Fading before the exit
+   * skips it and moves `out` to the start of the fade. Once the exit has begun, it supplies the
+   * fading pose and keeps its `out` boundary.
    */
   exit?: ArcPart<I, O, H>;
   /**
@@ -71,14 +72,15 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
 
 /**
  * An arc's handle, which can release its hold. It is an owner's handle, and `release` ends the
- * hold. `fade` takes it out with no exit.
+ * hold. `fade` skips an exit that has yet to begin.
  *
  * @category score
  */
 export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
   /**
-   * Ends the hold now and plays the exit. Its blend starts here; where the enter is still
-   * playing, the exit follows it. Nothing once the exit has begun or the arc is fading.
+   * Shortens the hold so the exit starts after half the blend, or after the enter if that
+   * is later. The transition remains where it is if it would begin no earlier than planned,
+   * or the arc is already fading. With no exit or under reduced motion there is no blend lead.
    */
   release(): void;
 }

@@ -76,3 +76,17 @@ describe('a gate on a clock standing still', () => {
     expect(w(part, frame(100, 0))).toBe(0);
   });
 });
+
+it.each([slew, lag])('%s takes its explicit start on its first finite read', (make) => {
+  const w = make<Part>(level<Part>(1), { from: 0 });
+  expect(w(part, frame(0, 16))).toBe(0);
+  expect(w(part, frame(16, 16))).toBe(1);
+});
+
+it('lands within the lag floor even while the timestamp holds still', () => {
+  const k = level<Part>(0.5);
+  const w = lag(k, { riseMs: 200, floor: 0.05 });
+  expect(w(part, frame(100, 16))).toBe(0.5);
+  k.set(0.52);
+  expect(w(part, frame(100, 0))).toBe(0.52);
+});

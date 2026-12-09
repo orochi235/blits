@@ -7,7 +7,12 @@ import { reading } from './reading.js';
 import { partsOf } from './signals.js';
 
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
-const balls = new WeakMap<object, { ball: Ball; mix: object }>();
+export interface SpatialInput {
+  ball: Ball;
+  mix: { placeRevision: number };
+}
+
+const balls = new WeakMap<object, SpatialInput>();
 
 /** The ball carried by an `around` weight over this mix's positions. */
 export const carried = (weight: unknown, mix: object): Ball | undefined => {
@@ -16,7 +21,7 @@ export const carried = (weight: unknown, mix: object): Ball | undefined => {
 };
 
 /** Calls `fn` for the balls the weight or its dependencies read. */
-export function eachBall(weight: unknown, fn: (ball: Ball) => void): void {
+export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) => void): void {
   const pending = [weight];
   const seen = new Set<object>();
   while (pending.length > 0) {
@@ -24,7 +29,7 @@ export function eachBall(weight: unknown, fn: (ball: Ball) => void): void {
     if (typeof signal !== 'function' || seen.has(signal)) continue;
     seen.add(signal);
     const own = balls.get(signal);
-    if (own !== undefined) fn(own.ball);
+    if (own !== undefined) fn(own.ball, own);
     const parts = partsOf(signal);
     if (parts !== undefined) for (const part of parts) pending.push(part);
   }
@@ -32,18 +37,40 @@ export function eachBall(weight: unknown, fn: (ball: Ball) => void): void {
 
 /** Tracks the same geometry changes in a cached blend selector as a lane fill. */
 export function watchBalls(weight: unknown): (() => boolean) | undefined {
-  const seen: { ball: Ball; x: number; y: number; z: number; r: number }[] = [];
-  eachBall(weight, (ball) =>
-    seen.push({ ball, x: ball.x, y: ball.y ?? 0, z: ball.z ?? 0, r: ball.r }),
-  );
+  const seen: {
+    input: SpatialInput;
+    x: number;
+    y: number;
+    z: number;
+    r: number;
+    revision: number;
+  }[] = [];
+  eachBall(weight, (ball, input) => {
+    const { mix } = input;
+    seen.push({
+      input,
+      x: ball.x,
+      y: ball.y ?? 0,
+      z: ball.z ?? 0,
+      r: ball.r,
+      revision: mix.placeRevision,
+    });
+  });
   if (seen.length === 0) return undefined;
   return () => {
     let moved = false;
     for (const before of seen) {
-      const { ball } = before;
+      const { ball, mix } = before.input;
       const { x, y = 0, z = 0, r } = ball;
-      if (same(before.x, x) && same(before.y, y) && same(before.z, z) && same(before.r, r))
+      if (
+        same(before.x, x) &&
+        same(before.y, y) &&
+        same(before.z, z) &&
+        same(before.r, r) &&
+        before.revision === mix.placeRevision
+      )
         continue;
+      before.revision = mix.placeRevision;
       before.x = x;
       before.y = y;
       before.z = z;
@@ -57,14 +84,15 @@ export function watchBalls(weight: unknown): (() => boolean) | undefined {
 /** Keeps where each ball weighing a laned voice stands at a fill, for `ballsStand`. */
 export function snapBalls<I, O>(lanes: Lanes<I, O>): void {
   const list = lanes.balls;
-  if (lanes.ballsAt.length < 4 * list.length) lanes.ballsAt = new Float64Array(4 * list.length);
+  if (lanes.ballsAt.length < 5 * list.length) lanes.ballsAt = new Float64Array(5 * list.length);
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const b = list[i] as Ball;
-    at[4 * i] = b.x;
-    at[4 * i + 1] = b.y ?? 0;
-    at[4 * i + 2] = b.z ?? 0;
-    at[4 * i + 3] = b.r;
+    const { ball: b, mix } = list[i] as SpatialInput;
+    at[5 * i] = b.x;
+    at[5 * i + 1] = b.y ?? 0;
+    at[5 * i + 2] = b.z ?? 0;
+    at[5 * i + 3] = b.r;
+    at[5 * i + 4] = mix.placeRevision;
   }
 }
 
@@ -76,12 +104,13 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
   const list = lanes.balls;
   const at = lanes.ballsAt;
   for (let i = 0; i < list.length; i++) {
-    const b = list[i] as Ball;
+    const { ball: b, mix } = list[i] as SpatialInput;
     if (
-      !same(at[4 * i] as number, b.x) ||
-      !same(at[4 * i + 1] as number, b.y ?? 0) ||
-      !same(at[4 * i + 2] as number, b.z ?? 0) ||
-      !same(at[4 * i + 3] as number, b.r)
+      !same(at[5 * i] as number, b.x) ||
+      !same(at[5 * i + 1] as number, b.y ?? 0) ||
+      !same(at[5 * i + 2] as number, b.z ?? 0) ||
+      !same(at[5 * i + 3] as number, b.r) ||
+      at[5 * i + 4] !== mix.placeRevision
     )
       return false;
   }
@@ -90,7 +119,7 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
 
 /**
  * `Mix.around`: 1 at the ball's center, falling with distance over the positions `plot` gave to 0
- * at `r` and beyond, along `ease` read from the edge (0) to the center (1).
+ * beyond `r`. The inclusive edge takes `ease(0)`, with easing read from edge to center.
  */
 export function around<I, O>(
   this: Mixer<I, O>,
