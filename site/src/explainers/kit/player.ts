@@ -129,7 +129,7 @@ export class Player<I, O, C> {
       this.main = play(this.voices, opts.name);
       this.clock = shared ?? this.main.mix;
       this.attached = listed
-        ? (scene.attach?.(this.main.mix, config, this.main.handles) ?? null)
+        ? (scene.attach?.(this.main.mix, config, this.main.handles, shared) ?? null)
         : null;
       if (this.attached) this.cleanup.push(() => this.attached?.close());
       const named = new Map<string, number>();

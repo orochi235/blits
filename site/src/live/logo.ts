@@ -8,7 +8,7 @@ import {
   type Subject,
   type Ticker,
 } from 'bree';
-import { CYCLE, followLogo, GREEN, hueAt, steered } from '../explainers/hues';
+import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
 import { loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
 
@@ -95,7 +95,8 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
   };
   // Where the pointer was last over the sign, in dots, kept for a sign made again.
   const pointer = { x: 0, y: 0, r: REACH };
-  let stop = start();
+  let stop: (() => void) | undefined;
+  let clock: Parameters<Parameters<typeof watchLogoClock>[0]>[0];
   const unfollow = followLogo(at);
 
   function start(): () => void {
@@ -117,16 +118,19 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       housing: dark.matches ? 'none' : 'dark',
       program: program(calm.matches),
       ticker,
+      ...(clock === undefined ? {} : { transport: clock.transport }),
     });
     const m = sign.mix;
     const { cols, rows, dots } = sign.board;
-    // A sign made again, on a change of theme, takes up its hues where the last one left them.
+    const shared = clock?.transport;
+    const elapsed = clock?.elapsed() ?? place;
+    // Join the Tint voice's phase once. A standalone sign resumes its own last phase.
     const hue = m.cue({
       name: 'hues',
       patch: hues(cols, rows),
       subjects: dots,
       loop: true,
-      seek: place,
+      seek: Number.isFinite(elapsed) ? elapsed : place,
     });
     turning = hue;
     hue.weight = calm.matches ? 0 : 1;
@@ -190,7 +194,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     let halt: (() => void) | null = null;
     let there = performance.now();
     let drawn = Number.NEGATIVE_INFINITY;
-    let lastSteered: number | null = null;
+    let lastShared: number | undefined;
     const standing = () => {
       const p = sign.pass();
       const now = p?.scenes.find((s) => p.at >= s.start && p.at < s.start + s.ms);
@@ -198,10 +202,9 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
-      const to = steered();
-      // Home can keep changing the hue time without any pointer or keyboard input.
-      if (to !== null && to !== lastSteered) there = performance.now();
-      lastSteered = to;
+      const at = shared?.now;
+      if (at !== undefined && Number.isFinite(at) && at !== lastShared) there = performance.now();
+      lastShared = at;
       if (
         Number.isFinite(drawn) &&
         document.hasFocus() &&
@@ -213,20 +216,23 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
         return;
       }
       drawn = now;
-      if (to !== null) hue.seek(((to % CYCLE) + CYCLE) % CYCLE);
       for (const fn of fns) fn(now);
     };
     const go = () => {
-      halt = loop(m, canvas, frame, { sleep: false });
+      halt =
+        shared === undefined
+          ? loop(m, canvas, frame, { sleep: false })
+          : loop({ rebase() {} }, canvas, frame, { sleep: false, settle: false });
     };
     const awake = () => {
       there = performance.now();
       if (halt !== null) return;
       // The time it rested comes off the clock, so the sign goes on from where it stopped.
-      m.rebase();
+      if (shared === undefined) m.rebase();
       drawn = Number.NEGATIVE_INFINITY;
       go();
     };
+    const unwatch = shared?.onWake(awake);
     for (const type of THERE) window.addEventListener(type, awake, { passive: true });
     go();
     const resize = new MutationObserver(() => {
@@ -235,6 +241,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     resize.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
     return () => {
       resize.disconnect();
+      unwatch?.();
       for (const type of THERE) window.removeEventListener(type, awake);
       place = at();
       turning = undefined;
@@ -247,13 +254,18 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
   }
 
   const rebuild = () => {
-    stop();
+    stop?.();
     stop = start();
   };
+  const unshare = watchLogoClock((next) => {
+    clock = next;
+    rebuild();
+  });
   dark.addEventListener('change', rebuild);
   return () => {
     dark.removeEventListener('change', rebuild);
+    unshare();
     unfollow();
-    stop();
+    stop?.();
   };
 }

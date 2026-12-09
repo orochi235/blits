@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { type Transport, transport } from '@msb235/blits';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { logoAt, steerLogo } from '../explainers/hues';
+import { logoAt, shareLogoClock } from '../explainers/hues';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
@@ -10,6 +11,8 @@ const rig = vi.hoisted(() => ({
     layers: [string, boolean | number][];
     restarts: number;
     draws: number;
+    clock?: Transport;
+    sought?: number;
     voices: { owner: unknown; state: string; fade: unknown; rise: unknown; elapsed: number }[];
   }[],
   near: [] as number[],
@@ -19,11 +22,21 @@ vi.mock('bree', async (load) => {
   const { vi } = await import('vitest');
   return {
     ...(await load<object>()),
-    createMarquee(_canvas: HTMLCanvasElement, opts: { ticker: { add(fn: () => void): void } }) {
-      const sign = { layers: [], restarts: 0, draws: 0, voices: [] } as (typeof rig.signs)[number];
+    createMarquee(
+      _canvas: HTMLCanvasElement,
+      opts: { ticker: { add(fn: () => void): void }; transport?: Transport },
+    ) {
+      const sign = {
+        layers: [],
+        restarts: 0,
+        draws: 0,
+        voices: [],
+        clock: opts.transport,
+      } as (typeof rig.signs)[number];
       rig.signs.push(sign);
       opts.ticker.add(() => sign.draws++);
-      const voice = (spec: { owner?: unknown }) => {
+      const voice = (spec: { owner?: unknown; seek?: number }) => {
+        if (spec.seek !== undefined) sign.sought = spec.seek;
         const h = {
           owner: spec.owner,
           state: 'live',
@@ -254,21 +267,22 @@ it('paints the first frame even if it arrives after the idle cutoff', () => {
   expect(last().draws).toBe(1);
 });
 
-it('keeps drawing while Home steers its hue time and idles when that clock stops', () => {
-  let held: number | undefined;
-  const unsteer = steerLogo(() => held ?? performance.now());
+it('joins Home’s transport and aligns the hue once without seeking on each frame', () => {
+  const clock = transport();
+  clock.sync(0);
+  const disconnect = shareLogoClock(clock, () => 125);
   try {
     start();
-    vi.advanceTimersByTime(31_000);
-    const late = last().draws;
-    vi.advanceTimersByTime(100);
-    expect(last().draws).toBeGreaterThan(late);
-    held = performance.now();
-    vi.advanceTimersByTime(31_000);
-    const idle = last().draws;
-    vi.advanceTimersByTime(100);
-    expect(last().draws).toBe(idle);
+    expect(last().clock).toBe(clock);
+    expect(last().sought).toBe(125);
+    const hue = last().voices[0];
+    clock.sync(80);
+    vi.advanceTimersByTime(80);
+    expect(last().draws).toBeGreaterThan(0);
+    expect(clock.now).toBe(80);
+    expect(hue?.seek).not.toHaveBeenCalled();
   } finally {
-    unsteer();
+    disconnect();
   }
+  expect(last().clock).toBeUndefined();
 });

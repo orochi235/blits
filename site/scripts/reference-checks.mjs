@@ -4,6 +4,15 @@ import assert from 'node:assert/strict';
 export async function referenceChecks(browser, root, viewport) {
   const page = await browser.newPage({ viewport });
   try {
+    await page.goto(new URL('404.html', root).href);
+    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
+    assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
+    for (const query of ['?panel', '?panel=off']) {
+      const target = new URL(`role/${query}#blend`, root);
+      await page.goto(new URL(`locus/${query}#blend`, root).href);
+      await page.waitForURL(target.href);
+    }
+
     let imports = 0;
     await page.route('**/pagefind/pagefind.js*', async (route) => {
       if (++imports === 1) {

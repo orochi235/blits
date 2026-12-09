@@ -10,7 +10,7 @@ import { words } from '../nav';
     <ApiIndex />
     <div class="ref-body">
       <h1>Reference</h1>
-      <p class="lede">This index covers exports from <code>@msb235/blits</code>. Each concept has a page that shows the same entries under a live explainer.</p>
+      <p class="lede">This index covers exports from <code>@msb235/blits</code>. Follow a concept page for its explanations, examples, and any API entries filed there.</p>
       {words.map((w) => <ApiEntries list={entriesFor(w.slug)} heading={w.title} here="reference" />)}
     </div>
   </div>

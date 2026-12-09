@@ -65,7 +65,7 @@ interface Entry {
 /** The pages listed under a page in `start`, each at `/<parent>/<slug>/`. */
 export const under: Record<string, readonly Entry[]> = { guides, examples };
 
-/** Every page in the order prev and next walk: the rail top to bottom, each subpage after its index. */
+/** Prev and next follow the rail through Built on blits, with subpages after their index. */
 export const reading: readonly Entry[] = [
   ...start.flatMap((p): Entry[] => [
     p,

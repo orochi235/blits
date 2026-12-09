@@ -1,4 +1,4 @@
-import type { Handle, Kit, Mix, MixOptions, VoiceSpec } from '@msb235/blits';
+import type { Handle, Kit, Mix, MixOptions, Transport, VoiceSpec } from '@msb235/blits';
 
 /** The sample interval for explainer previews and history. Live playback uses host timestamps. */
 export const FRAME = 1000 / 60;
@@ -55,7 +55,7 @@ export interface Scene<I, O, C> {
    * beside drawing, such as booking sounds. `moving` hears, before each move, whether the player is
    * playing on in time or jumping (a seek, a scrub, a step back); `close` runs as the player closes.
    */
-  attach?(mix: Mix<I, O>, config: C, handles: readonly Handle[]): Attached;
+  attach?(mix: Mix<I, O>, config: C, handles: readonly Handle[], clock?: Transport): Attached;
   /** The subject the ledger itemizes, and the channels it shows. */
   ledger?: { subject(subjects: I[]): I; channels: readonly (keyof O & string)[] };
 }

@@ -13,7 +13,7 @@ export const SPOT_LAYERS = 6;
 
 interface Taken<I> {
   look: number;
-  n: number;
+  start?: number;
   at: number;
   spots: Handle<I>[];
   voices: Handle<I>[];
@@ -36,47 +36,55 @@ export function playLooks<I, O>(
     }
     return { voices: new Set(voices), looks: [...ordered] };
   };
-  let top = -1;
-  // A dark look still marks its place in the recorded show and can anchor the next look.
+  const period = looks.length * HOLD;
+  // An unlit look still has a voice the board can identify when reading or seeking.
   const cueOnly = patch<I, O>(0, () => ({}), { writes: [] });
-  const take = (i: number, n = -1, anchor?: VoiceSpec<I, O>['anchor']) => {
+  const take = (i: number, start?: number) => {
     const look = looks[i] as BoardLook<I, O>;
     const specs: VoiceSpec<I, O>[] = look.spots.map((patch) => ({ patch, loop: true }));
     if (look.gel !== undefined) specs.push({ patch: look.gel, role: 'gel' });
     if (look.blackout) specs.push({ patch: dark });
     if (specs.length === 0) specs.push({ patch: cueOnly });
-    const voices = specs.map((spec, k) =>
+    // Each looking window has the same periodic clock. Incoming looks fade in, and the
+    // previous looks overlap them for FADE. Voices remain cued across the whole show.
+    const phase = (elapsed: number) => elapsed % period;
+    const weight = (_subject: I, { elapsed }: { elapsed: number }) => {
+      if (looks.length === 1) return Math.min(1, elapsed / FADE);
+      const t = phase(elapsed);
+      return Math.max(0, Math.min(1, t / FADE, (HOLD + FADE - t) / FADE));
+    };
+    const voices = specs.map((spec) =>
       mix.cue({
         ...spec,
         subjects,
-        fade: { in: FADE, out: FADE },
-        ...(anchor === undefined ? {} : { anchor }),
-        ...(k === 0 && n >= 0 ? { name: `show ${n}` } : {}),
+        fade: { in: start === undefined ? FADE : 0, out: FADE },
+        ...(start === undefined ? {} : { start, weight, loop: true }),
       }),
     );
-    const taken = { look: i, n, at: mix.now, voices, spots: voices.slice(0, look.spots.length) };
+    const taken = {
+      look: i,
+      start,
+      at: mix.now,
+      voices,
+      spots: voices.slice(0, look.spots.length),
+    };
     for (const voice of voices) of.set(voice, taken);
-    top = Math.max(top, n);
   };
-  const next = (prev?: Taken<I>, from = prev?.look ?? -1) => {
-    const n = (prev?.n ?? top) + 1;
-    take((from + 1) % looks.length, n, {
-      out: { with: `show ${n + 1}` },
-      ...(prev === undefined ? {} : { start: { with: `show ${prev.n}`, by: HOLD } }),
-    });
-  };
+  const phaseOf = (start: number) => (mix.now - start) % period;
   const lit = (show: ReturnType<typeof current>) =>
-    show.looks.findLast((t) =>
-      t.voices.some((v) => show.voices.has(v) && (v.state === 'live' || v.state === 'frozen')),
+    show.looks.findLast(
+      (t) =>
+        (t.start === undefined || (mix.now >= t.start && phaseOf(t.start) < HOLD)) &&
+        t.voices.some((v) => show.voices.has(v) && (v.state === 'live' || v.state === 'frozen')),
     )?.look ?? -1;
-  const running = (show: ReturnType<typeof current>) => (show.looks.at(-1)?.n ?? 0) >= 0;
-  const pending = (show: ReturnType<typeof current>, look: Taken<I>) =>
-    look.voices.some((v) => show.voices.has(v) && v.state === 'pending');
+  const running = (show: ReturnType<typeof current>) => show.looks.at(-1)?.start !== undefined;
   const leave = (show: ReturnType<typeof current>) => {
     for (const voice of show.voices) {
       if (voice.state === 'fading') continue;
-      // A look replaced at its cue time has not had time to fade in.
-      const instant = voice.state === 'pending' || of.get(voice)?.at === mix.now;
+      const look = of.get(voice);
+      // Voices outside the current crossfade reserve no spot layers when switching to manual.
+      const silent = look?.start !== undefined && phaseOf(look.start) >= HOLD + FADE;
+      const instant = voice.state === 'pending' || look?.at === mix.now || silent;
       voice.fade(instant ? { over: 0 } : undefined);
     }
   };
@@ -104,19 +112,15 @@ export function playLooks<I, O>(
     },
     run() {
       const show = current();
-      if (running(show)) return;
+      if (looks.length === 0 || running(show)) return;
       const from = lit(show);
       leave(show);
       room(show, (from + 1) % looks.length);
-      next(undefined, from);
+      for (let offset = 0; offset < looks.length; offset++)
+        take((from + 1 + offset) % looks.length, mix.now + offset * HOLD);
     },
     read() {
-      let show = current();
-      if (looks.length === 0) return { selected: -1, running: false };
-      while (running(show) && show.looks.filter((look) => pending(show, look)).length < 2) {
-        next(show.looks.at(-1));
-        show = current();
-      }
+      const show = current();
       return { selected: lit(show), running: running(show) };
     },
   };

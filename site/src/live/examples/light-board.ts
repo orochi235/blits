@@ -260,6 +260,7 @@ export default gpuDemo((d, ready) => {
       free();
     });
     looks = board;
+    board.run();
     for (const pick of queued.splice(0)) pick(board);
     d.frame(
       show,
