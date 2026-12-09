@@ -194,31 +194,20 @@ Owner tags:
   cued voice with a null handle, no tape entry, and a place in later fits. Refuse before the voice
   exists (a trial fit before adoption) or undo the registrations, as history.unpage D8 and
   gone.filed D4 did for other host throws. Making the handle first fixes the null but not the tape.
-- **[maintainer] Scour questions from the 2026-12-09 delve** (rule each with `skulkr scour rule`):
-  - `core.history.paging` D34: a subject that is a symbol, bigint, boolean or `null` is held strongly
-    by `Keys.primitives` for the life of the mix. Hold symbols weakly (needs ES2023 symbol `WeakRef`;
-    the tsconfig targets ES2022), or add a public way for the host to tell a mix to forget a key?
-  - `core.history.seek.places` D18: when the host writes a newly placed subject's position into its
-    own array and calls `moved()`, does that subject count as placed? Yes means every index past the
-    plotted list counts as written, filled or not; no means the `put` docs ("mix freely") must say
-    such a subject needs one `put` first.
-  - `core.history.seek.places` D21: a paged mix keeps every placement and drop, since the host bounds
-    the tape and the engine never learns where. Should a paged mix learn a horizon from the host (a
-    new call, or the tape's oldest entry) and drop placements before it? That changes the public
-    `Tape`/`HistoryStore` surface.
-  - `core.testing` D55: should `setting<S, H>()` require `state` and `host` when `S`/`H` aren't void,
-    so a test that leaves them out fails to typecheck? Today they become `undefined`; tightening it
-    breaks tests that pass a type but never read state.
-  - `core.types.voice` D39: a patch written for a narrower subject type typechecks when cued on a
-    wider mix, through method-syntax bivariance. Keep it and document that such a patch must be cued
-    with `subjects` or `target` covering only rows it handles, or make subject parameters
-    contravariant and `cue` generic over the narrower type (accepted only with `subjects: J[]` or a
-    type-guard `target`), which breaks compiles of narrow-patch cues using a plain boolean `target`?
-  - `core.voice.fade` D37 with `core.types.voice` D41 (one defect): `fade({ at: 'rest', over })`
-    ignores `over`, and the deadline cuts the voice with no ramp. (a) throw at runtime, types
-    unchanged, as fade D27 and handle D17 were ruled; (b) ramp out over `over` once the deadline
-    passes, which moves marks' `end`; or (c) document it as ignored? `Mix.mute` shares the type and
-    does use `over`, so the type can't just drop it.
+- **[maintainer] What `over` means on a rest fade** (2026-12-09, `core.voice.fade` D37 with
+  `core.types.voice` D41, one defect): `fade({ at: 'rest', over })` ignores `over`, and the deadline
+  cuts the voice with no ramp. (a) throw at runtime, types unchanged, as fade D27 and handle D17 were
+  ruled; (b) ramp out over `over` once the deadline passes, which moves marks' `end`; or (c) document
+  it as ignored? `Mix.mute` shares the type and does use `over`, so the type can't just drop it.
+  Rule both ids with `skulkr scour rule`.
+- **[maintainer] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
+  their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
+  to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
+  once the target reaches ES2023 (`core.history.paging` D34); counting a subject positioned through
+  the host's array plus `moved()` as placed (`core.history.seek.places` D18); a horizon the host
+  gives a paged mix, past which placements and drops are dropped (`core.history.seek.places` D21);
+  `setting<S, H>()` requiring `state` and `host` (`core.testing` D55); contravariant patch subject
+  parameters with `cue` generic over a narrower subject type (`core.types.voice` D39).
 
 ## Speed
 
