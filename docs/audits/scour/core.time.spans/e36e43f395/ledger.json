@@ -37,6 +37,39 @@
    "at": "2026-12-07T04:05:10.835Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4146442,
+   "minutes": 3.0310333333333332,
+   "at": "2026-12-09T02:14:32.409Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.465573,
+   "minutes": 2.46345,
+   "at": "2026-12-09T02:17:01.025Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36310339999999997,
+   "minutes": 2.2718666666666665,
+   "at": "2026-12-09T02:19:18.035Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -53,13 +86,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -76,13 +111,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    },
    "fix": [
@@ -128,13 +165,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -144,22 +183,31 @@
    "where": "src/engine/time/spans.ts:266 (fit)",
    "severity": "medium",
    "scenario": "Queue a 1,000 ms voice with seek: 400 after a 200 ms sibling. The constructor sets its initial elapsed time to 400, then the fit resets it to 0 and reserves a full 1,000 ms. The child should start at 400 ms into its patch and use only the remaining 600 ms.",
-   "size": "function",
+   "size": "design",
    "cause": "pending clocks assumed to start at zero",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
-   }
+   },
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/time/spans.ts",
+    "src/engine/voice/voice.ts"
+   ]
   },
   {
    "id": "D6",
@@ -347,7 +395,242 @@
      3
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "An instant spill can leave a required successor waiting past the budget",
+   "where": "src/engine/time/spans.ts:214 (fit)",
+   "severity": "medium",
+   "scenario": "In a 100 ms queued span, cue a weak 50 ms child with `earliest: 500`, then a required 50 ms child in the same frame. Instant spill jumps the weak child at 0 because its floor is outside the budget, but the queue places the required child at 500 from the discarded floor. The required child should start at 0 and fit.",
+   "fix": [
+    "src/engine/time/fit.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "spill start overridden after successor placement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Shed can count a reversing child as skipped and leave the budget unmet",
+   "where": "src/engine/time/spans.ts:201 (fit)",
+   "severity": "medium",
+   "scenario": "In a 1000 ms together span, start a required 900 ms ballast child, reverse it at 600 ms, then cue a weak 50 ms sibling. The reversing child needs 600 more ms and the span has 400 left. Shed counts the reversing child as skipped, so settle accepts the fit. Playback then restores the reversing child to the plan, leaving the span to overrun with `fell: false` even though no permitted shed resolved the conflict.",
+   "fix": [
+    "src/engine/time/fit.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "skip eligibility applied after fit acceptance",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A negative initial seek makes the queue start its next child too early",
+   "where": "src/engine/time/spans.ts:133 (elapsedIn)",
+   "severity": "medium",
+   "scenario": "In an unbudgeted queue, cue a 200 ms patch at rate 1 with `seek: -100`, then cue a second patch in the same frame. The first clock starts at -100 and reaches 200 after 300 ms, but the fit clamps its elapsed to 0 and places the second patch at 200 ms. The second patch should start when the first reaches its end at 300 ms.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed clamped before computing remaining time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A chain of earliest anchors can take an extra frame per link to start",
+   "where": "src/engine/time/spans.ts:369 (refloor)",
+   "severity": "medium",
+   "scenario": "In a forward-running `together` span, cue B with `earliest: { with: 'a' }` before cueing A. Give A an `any` earliest anchor joining a scored announcement at 100 ms and an unresolved alternative with no offset, so A's floor first settles at the 100 ms sync. The fit resolves B while A is still unplaced, then places A. It leaves B waiting until another sync even though both floors now answer 100. At the next sync the old floor is clamped to now, so B visibly starts late.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "one pass of span floor resolution before committing placements",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Conclude can jump children at different times",
+   "where": "src/engine/time/fit.ts:251 (conclude)",
+   "severity": "medium",
+   "scenario": "Use `fit: conclude()` on a span with ordinary patch children whose numeric earliest floors are 100 and 200 ms. The plan marks both skipped but leaves their scheduled jump times at 100 and 200. The documented strategy promises one instant for the jumps, which can be achieved in this case while honoring both floors by using 200 for both.",
+   "fix": [
+    "src/engine/time/spans.ts",
+    "docs/schema.html",
+    "src/engine/time/fit.ts"
+   ],
+   "size": "design",
+   "cause": "skip flags encode no common jump time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Marking a child as ballast can stop an instant spill from jumping it",
+   "where": "src/engine/time/fit.ts:329 (settle)",
+   "severity": "medium",
+   "scenario": "Cue a weak 50 ms child with `ballast: true, earliest: 500` in a 100 ms span with the default fit and spill. Shed marks it skipped, but its 500 ms floor still exceeds the budget. Instant spill then excludes it because it is already marked skipped, so the child waits until 500 to jump. The same child without ballast correctly jumps at 0 under instant spill.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "line",
+   "cause": "instant spill excludes children already marked skipped",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A fitted nested span can move while its children's indexed marks stay where they were",
+   "where": "src/engine/time/spans.ts:270 (fit)",
+   "severity": "medium",
+   "scenario": "At time 0 cue a nested span in a budgetless queue and a named voice inside it. Read marks to warm the index, then cue a 100 ms sibling with a lower rank in the same frame, moving the nested span from 0 to 100. The nested span is reindexed, but its voice isn't touched and its marks can still answer with the old times rather than moving by 100 ms.",
+   "size": "function",
+   "cause": "fitted owner clock changes do not invalidate descendant marks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A child whose rate is ramping toward reverse is priced as if it ran past the point where it actually exits going forward",
+   "where": "src/engine/time/spans.ts:154 (remaining)",
+   "severity": "medium",
+   "scenario": "In a 200 ms queue, play a required 100 ms voice at rate 1. At 90 ms ramp it to -1 over 200 ms and cue a weak 50 ms sibling. The first voice reaches its forward end at about 101 ms before the ramp turns, so both fit. remaining uses the reverse trip to elapsed 0 at 380 ms and the default spill skips the sibling.",
+   "size": "function",
+   "cause": "the ramp's target direction selects the exit without checking the earlier forward crossing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A zero-rate cue sitting at its end makes the fit length NaN",
+   "where": "src/engine/time/spans.ts:156 (remaining)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms voice with seek: 100 and rate: 0 into a 500 ms span. It has no playback time left, but remaining divides 0 by 0. The layout and FitResult carry NaN instead of reporting zero remaining time, and a strong span takes the spill path despite having room.",
+   "size": "line",
+   "cause": "zero work is checked after the nominal-rate division",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/time/spans.ts"
+   ]
   }
  ],
- "lines": 753
+ "lines": 753,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 101,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "dcd2af881a88a844da89bb0c1e3ca2e4325d8a99",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "dcd2af881a88a844da89bb0c1e3ca2e4325d8a99",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  }
+ ]
 }
