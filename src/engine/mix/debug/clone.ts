@@ -135,7 +135,8 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
 
 function copiedNative(v: unknown, s: Scratch): unknown {
   try {
-    const out = structuredClone(v);
+    const native = structuredClone(v);
+    const out = s.isolate ? isolateShared(native) : native;
     if (typeof v === 'object' && v !== null) meet(s, v, out);
     return out;
   } catch (error) {

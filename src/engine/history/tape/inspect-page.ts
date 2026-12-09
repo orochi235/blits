@@ -1,4 +1,5 @@
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
+import { clone } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -49,15 +50,26 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
   past.announced = live.announced.slice();
   past.frames.set(live.frames.all().map((frame) => ({ ...frame })));
 
+  const motions = new Map<string, Set<number>>();
+  for (const record of loaded.records) {
+    if (record.voice === undefined || (record.stream !== 'released' && record.stream !== 'stretch'))
+      continue;
+    let ids = motions.get(record.mix);
+    if (ids === undefined) {
+      ids = new Set();
+      motions.set(record.mix, ids);
+    }
+    ids.add(record.voice);
+  }
   const originals = new Map<Member, Member>();
   const members = [...live.members, ...live.dropped.map((d) => d.mix)];
   // Callbacks that restore page data and sample the pose may read the live mixes.
   for (const m of members) m.readDepth++;
   try {
-    for (const m of members) originals.set(m, historySource(m, past));
+    for (const m of members) originals.set(m, historySource(m, past, motions.get(m.name ?? '')));
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
-    restore(past, loaded);
+    restore(past, { ...loaded, records: clone(loaded.records) });
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
   } finally {
@@ -65,7 +77,11 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
   }
 }
 
-function historySource(live: Member, past: Transport): Member {
+function historySource(
+  live: Member,
+  past: Transport,
+  motions: ReadonlySet<number> | undefined,
+): Member {
   const source = new Mixer(
     live.kit,
     { ...live.opts, history: undefined, transport: past, lanes: false },
@@ -83,8 +99,8 @@ function historySource(live: Member, past: Transport): Member {
   );
   source.lastPoses = live.lastPoses;
   source.reducedNow = live.reducedNow;
-  source.cued = live.cued.map((v) => historyVoice(live, v));
-  source.gone = live.gone.map((v) => historyVoice(live, v));
+  source.cued = live.cued.map((v) => historyVoice(live, v, motions?.has(v.id) === true));
+  source.gone = live.gone.map((v) => historyVoice(live, v, motions?.has(v.id) === true));
   if (live.owners !== null) {
     const all = [...source.cued, ...source.gone];
     source.owners = all.filter((v) => v.holding !== null);
@@ -93,7 +109,11 @@ function historySource(live: Member, past: Transport): Member {
   return source;
 }
 
-function historyVoice(live: Member, voice: Voice<unknown, unknown>): Voice<unknown, unknown> {
+function historyVoice(
+  live: Member,
+  voice: Voice<unknown, unknown>,
+  isolateMotion: boolean,
+): Voice<unknown, unknown> {
   const copy = voice.copy((subject) => {
     const held = recordOf(live, voice, subject);
     return held === undefined ? undefined : { ...held };
@@ -107,7 +127,7 @@ function historyVoice(live: Member, voice: Voice<unknown, unknown>): Voice<unkno
   );
   noteCue(copy, cuedEarly(voice));
   noteDone(copy, doneEarly(voice));
-  if (voice.motion !== undefined) {
+  if (isolateMotion && voice.motion !== undefined) {
     const motion = voice.motion.copyForHistory();
     Object.assign(copy, { motion, patch: historyPatch(voice.patch, motion) });
   }
