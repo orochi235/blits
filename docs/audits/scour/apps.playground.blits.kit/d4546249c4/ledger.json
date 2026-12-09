@@ -81,6 +81,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D114"
    }
   },
   {
@@ -128,7 +132,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D115"
+   }
   },
   {
    "id": "D3",
@@ -154,6 +162,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D116"
    }
   },
   {
@@ -183,6 +195,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D117"
    }
   },
   {
@@ -213,6 +229,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D118"
    }
   },
   {
@@ -243,6 +263,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D119"
    }
   },
   {
@@ -273,6 +297,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D120"
    }
   },
   {
@@ -299,6 +327,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D121"
    }
   },
   {
@@ -324,6 +356,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D122"
    }
   },
   {
@@ -366,6 +402,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D123"
    }
   },
   {
@@ -405,6 +445,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D124"
    }
   },
   {
@@ -444,6 +488,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D125"
    }
   },
   {
@@ -481,6 +529,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D126"
    }
   },
   {
@@ -513,6 +565,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D127"
    }
   },
   {
@@ -654,6 +710,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D128"
    }
   },
   {
@@ -691,7 +751,11 @@
      2
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D129"
+   }
   },
   {
    "id": "D21",
@@ -715,6 +779,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D130"
    }
   },
   {
@@ -739,6 +807,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D131"
    }
   },
   {
@@ -763,6 +835,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D132"
    }
   },
   {
@@ -783,6 +859,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D133"
    }
   },
   {
@@ -806,6 +886,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D134"
    }
   },
   {
@@ -828,6 +912,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D135"
    }
   },
   {
@@ -885,6 +973,442 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D136"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "When a blend member fails to prepare, it reserves its name even though the blend is never cued",
+   "where": "apps/playground/src/blits/cueGroups.ts:214 (cueMembers)",
+   "severity": "low",
+   "scenario": "Give two members the same name and introduce a patch error in the first. The first never gets past ready, yet the second gets a duplicate-name error. Repairing only the name on the second cannot make it play because the blend is already blocked by the first. Report that its blend has errors until the first member can actually claim the name, consistent with ordinary cue preparation.",
+   "size": "line",
+   "cause": "name reserved before member validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D62",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D137"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "When the mixer rejects one blend member, the other blend members are left out of the cue but carry no error mark.",
+   "where": "apps/playground/src/blits/cueGroups.ts:257 (cueAll)",
+   "severity": "medium",
+   "scenario": "Load a blend whose members A and B share a start anchor naming B. The mixer's preflight rejects B's self-wait with a member index and cues neither member. The catch reports only B, so the timing graph still treats A as an available target for a third voice anchored to A. Report the dropped companions as well, as the earlier validation branch does.",
+   "size": "function",
+   "cause": "indexed rejection reports only the member that triggered it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.blend",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D66",
+    "sightings": [
+     5,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D138"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An around-based stagger preview treats every plotted position as missing.",
+   "where": "apps/playground/src/blits/stamps.ts:61 (delaysOf)",
+   "severity": "medium",
+   "scenario": "On a 3×1 dot stage, a stagger of `s => 100 * around(1)(s)` should show 100 ms in the middle. The preview scope plots one set of subject objects, then delaysOf supplies newly allocated subjects. Mix.around looks up the objects by identity, returns zero for all three, and the flow shows no spread. A target using around similarly excludes the wrong subjects.",
+   "size": "function",
+   "cause": "preview evaluation uses different subject identities from the plot",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A dynamic radius causes the pointer's circle collection to grow without bound.",
+   "where": "apps/playground/src/blits/pointer.ts:37 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "A weight that reads a continuously changing radius, such as `s => around(1 + performance.now() / 1000)(s)`, adds a cache entry and circle on each evaluation. Each pointer move then visits every obsolete circle. An inline easing function recreated on each call has the same effect even at a fixed radius.",
+   "size": "design",
+   "cause": "permanent cache entries keyed by unrestricted radii and easing identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D13",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An invalid easing leaves an unused circle behind on every retry.",
+   "where": "apps/playground/src/blits/pointer.ts:45 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "While editing a weight to `s => around(3, { ease: \"smooth\" })(s)`, the engine rejects the unrecognized easing. The expression wrapper falls back and retries on future probes, but the circle pushed before each throw remains in the pointer's move list.",
+   "size": "line",
+   "cause": "the circle is registered before signal creation succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Escaped around identifiers compile without plotting subjects.",
+   "where": "apps/playground/src/blits/pointer.ts:61 (namesAround)",
+   "severity": "low",
+   "scenario": "A composition whose weight source is `\\u0061round(3)` refers to the injected around function. The raw-text scan misses it, so compile skips plot and the resulting signal returns zero even at the pointer center.",
+   "size": "function",
+   "cause": "raw-text matching ignores JavaScript identifier escapes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D15",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An easing literal in a weight allocates a permanent pointer circle on every read.",
+   "where": "apps/playground/src/blits/pointer.ts:42 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "A weight uses `s => around(3, { ease: { steps: 3 } })(s)` → each subject read creates a new easing object, misses the cache, and retains a signal and circle for the life of the mix. Each pointer move visits every accumulated circle.",
+   "size": "design",
+   "cause": "unbounded cache keyed by easing object identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D5",
+    "sightings": [
+     2,
+     4,
+     6,
+     7,
+     8
+    ],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D19",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Reapplying delay stamps duplicates the spread parameter.",
+   "where": "apps/playground/src/blits/stamps.ts:92 (stampDelays)",
+   "severity": "low",
+   "scenario": "A caller applies `stampDelays` to an already stamped flow to update a stagger from 0–50 ms to 0–100 ms. The grid changes, but the spread parameters now contain both the previous range and the new one.",
+   "size": "line",
+   "cause": "appends a derived parameter without replacing the previous value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D22",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A line break before an around argument list disables pointer weights",
+   "where": "apps/playground/src/blits/pointer.ts:45 (usesAround)",
+   "severity": "medium",
+   "scenario": "Put `around` and `(3)` on successive lines in a weight expression. JavaScript calls the function, but JSON serialization escapes the line break and the regex misses it. Compile skips plotting the stage, so the weight stays zero everywhere, including at the pointer.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "source scanned after JSON escaping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D1",
+      "sightings": [
+       1,
+       2
+      ],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D1",
+       "sightings": [
+        1,
+        3,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A weight that constructs around on each read leaks circles",
+   "where": "apps/playground/src/blits/pointer.ts:36 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "Use the valid weight expression `(s) => around(3)(s)` and let the player run. Each weight read adds another circle to the pointer's permanent array, even after its returned signal is discarded. Memory and pointer-move work keep growing for the lifetime of the build.",
+   "fix": [
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "strong retention of transient signal circles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Aliasing around disables its subject positions.",
+   "where": "apps/playground/src/blits/pointer.ts:45 (usesAround)",
+   "severity": "medium",
+   "scenario": "Enter a weight expression such as `(() => { const near = around; return near(3); })()`. The expression returns a valid around signal, but the scan finds no direct call, so compile skips plot and the signal returns zero for every subject even at the pointer.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "function",
+   "cause": "source regex misses indirect calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D6",
+      "sightings": [
+       1,
+       3
+      ],
+      "from": {
+       "area": "apps.playground.blits.compile",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D12",
+       "sightings": [
+        2,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A NaN voice weight masks valid weights on the same channel",
+   "where": "apps/playground/src/blits/stamps.ts:19 (stampWeights)",
+   "severity": "low",
+   "scenario": "On a subject, one scale voice returns NaN from a weight expression such as s => s.x / s.x at x=0, and a second scale voice has weight 1. The non-finite weight poisons Math.max, so the channel stamp gets NaN instead of showing the strongest valid contribution.",
+   "size": "line",
+   "cause": "non-finite sample passed into maximum",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.stage",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D28",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Restamping a broken stagger preserves the old delay preview.",
+   "where": "apps/playground/src/blits/stamps.ts:93 (stampDelays)",
+   "severity": "low",
+   "scenario": "Stamp a valid stagger, then pass the stamped flow back to stampDelays with the same voice's stagger changed to a syntax error. The function supports refreshing an existing stamp, but the invalid-expression branch returns the old grid and spread. The preview still shows values from the previous expression instead of clearing them.",
+   "size": "function",
+   "cause": "failed preview leaves derived node fields intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D68",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Building a flow preview broadcasts a spurious mix lifecycle to the debug panel",
+   "where": "apps/playground/src/blits/stamps.ts:63 (previewScopeOf)",
+   "severity": "low",
+   "scenario": "Open the flow for a composition that uses around, such as the pointer-glow preset, while a debug registry subscriber is active. Creating and immediately closing each preview mix sends synchronous add and gone notifications for a mix whose positions have yet to be plotted. Rebuilding the preview repeats both notifications even though no playable mix was added or removed.",
+   "size": "line",
+   "cause": "the temporary preview mix is created with debug listing enabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D124",
+    "sightings": [
+     10
+    ]
    }
   }
  ],
@@ -928,5 +1452,15 @@
   ],
   "after": 3
  },
- "lines": 728
+ "lines": 728,
+ "reviewAt": "8462e4f7878485d88dddd51cd92dbac3fbef75e8",
+ "fixMoves": [
+  {
+   "run": 152,
+   "after": 3,
+   "from": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+   "to": "8462e4f7878485d88dddd51cd92dbac3fbef75e8",
+   "changed": true
+  }
+ ]
 }

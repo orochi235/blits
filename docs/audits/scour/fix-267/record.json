@@ -1,0 +1,78 @@
+{
+ "run": 267,
+ "area": "apps.playground.blits.kit",
+ "commit": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+ "on": "main",
+ "ledgerCommit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:10:36.930Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+   "defects": [
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stamps.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour263-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 50,
+     "total": 50
+    },
+    "tip": "56a3d3941718910008936d0ec4b794c5de7f3248"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.1152,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 263,
+   "area": "apps.playground.blits.timing"
+  },
+  {
+   "run": 264,
+   "area": "apps.playground.blits.blend"
+  },
+  {
+   "run": 265,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 266,
+   "area": "apps.playground.blits.player"
+  },
+  {
+   "run": 267,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 268,
+   "area": "apps.playground"
+  }
+ ]
+}
