@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking back between GPU frames restores the earlier subject meeting or drop.
+
 - GPU target and stagger answers honor CPU reads made before a fold. Dropping or unregistering a subject releases its answer while preserving answers for subjects still registered.
 
 - GPU weight signals advance their sample times only when a fold is submitted.
