@@ -1231,3 +1231,34 @@ it('samples rest before a frame’s first taped call when that call was late', (
   expect(projected.probe(b).x).toBe(10);
   expect(projected.probe(a).x).toBe(0);
 });
+
+it('reports stepped when declared host inputs change during fixed-step reconstruction', () => {
+  const host = { amount: 1, unrelated: 1 };
+  const m = mix<Part, Pose, typeof host>(K, {
+    host,
+    history: { ms: 1000, every: 200, inputs: true },
+  });
+  m.cue({
+    patch: patch<Part, Pose, { total: number }, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: st.state.total }),
+      {
+        writes: ['x'],
+        reads: ['amount'],
+        state: () => ({ total: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          state.total += setting.host.amount;
+        },
+      },
+    ),
+    stepMs: 10,
+  });
+  for (const t of [0, 10, 20, 30, 40, 50]) {
+    host.amount = t >= 30 ? 2 : 1;
+    m.sync(t);
+    const x = m.probe(a).x;
+    if (t === 40) expect(x).toBe(6);
+  }
+  expect(m.project(20).assess(a).x).toBe('exact');
+  expect(m.project(40).assess(a).x).toBe('stepped');
+});

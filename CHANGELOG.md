@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projection assessment reports a fixed-step reconstruction as stepped when the history cannot assign changed host fields to its individual steps.
+
 - A read-ahead projection samples a resting fade before the first taped call of a frame when that call followed the live read.
 
 - A taped pause in read-ahead projections leaves voices waiting on future host-time starts.

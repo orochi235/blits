@@ -18,7 +18,7 @@ import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
-import { doubts } from './doubt.js';
+import { assessHostChanges, doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 
@@ -215,6 +215,7 @@ export function projectAll(
 /** A mix's copy for a read back to `t`, cut at `cut`: its voices then, from the controls and copies kept. */
 function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): void {
   c.backward = true;
+  assessHostChanges(mix, c, cut.seq);
   // Copied as the frame's first probe began, so its own frame shows it.
   const was = lastWithin(mix.hostLog, { seq: cut.seq, strict: false });
   const host = mix.opts.host;
