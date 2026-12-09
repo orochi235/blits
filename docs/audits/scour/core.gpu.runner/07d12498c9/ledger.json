@@ -44,6 +44,39 @@
    "at": "2026-12-07T02:58:26.929Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.42454859999999994,
+   "minutes": 2.0877666666666665,
+   "at": "2026-12-09T01:40:46.198Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5289982,
+   "minutes": 3.1448,
+   "at": "2026-12-09T01:43:55.769Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.48028459999999995,
+   "minutes": 2.57145,
+   "at": "2026-12-09T01:46:31.373Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -72,6 +105,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D21"
    }
   },
   {
@@ -95,6 +132,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D22"
    }
   },
   {
@@ -118,6 +159,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D23"
    }
   },
   {
@@ -141,6 +186,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D24"
    }
   },
   {
@@ -156,13 +205,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
@@ -221,6 +272,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D25"
    }
   },
   {
@@ -320,20 +375,22 @@
    "where": "src/gpu/shader-patch.ts:230 (shaderPatch)",
    "severity": "medium",
    "scenario": "Cue a shader patch declaring gain before calling with(), with JS and WGSL each assigning gain to x. The GPU packs 0 for gain, but the JS parameter object has no gain property, so CPU fallback gives undefined.",
-   "size": "function",
+   "size": "design",
    "cause": "scalar defaults are applied only when packing GPU values",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -377,6 +434,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D26"
    }
   },
   {
@@ -403,6 +464,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D27"
    }
   },
   {
@@ -420,12 +485,18 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D28"
    }
   },
   {
@@ -445,6 +516,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D13"
    }
   },
   {
@@ -468,6 +543,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D29"
    }
   },
   {
@@ -487,6 +566,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D30"
    }
   },
   {
@@ -500,12 +583,18 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D31"
    }
   },
   {
@@ -526,7 +615,401 @@
      3
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A table call can bind to an unrelated shader helper",
+   "where": "src/gpu/shader-patch.ts:133 (withTables)",
+   "severity": "medium",
+   "scenario": "Declare a table named grid and a shader helper named blits_table with two arguments. Use table_grid(phase, 0.0) and separately call the helper in the body. The table rewrite emits a five-argument blits_table call, then kernel scoping renames both calls to the user helper. The pipeline fails because the generated call has the wrong argument count.",
+   "fix": [
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "user helper scoping processes generated table calls",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A parameter binding can shadow a shader helper",
+   "where": "src/gpu/kernel.ts:106 (kernel)",
+   "severity": "medium",
+   "scenario": "Declare the scalar parameter gain and a WGSL helper fn params_gain() -> f32. Write out.x = params.gain * params_gain(). The body reaches helper scoping with both a generated local and a helper using params_gain. Scoping renames the local and helper to the same name, so the call resolves to the local scalar and fails to compile.",
+   "fix": [
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "design",
+   "cause": "generated parameter names share the user's identifier namespace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed kernel removes outputs that the compiled stand-in can still fold",
+   "where": "src/gpu/kernels.ts:86 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Start with a compiled kernel, then cue a non-staggered shader patch whose JS at supplies a valid value and whose WGSL compilation fails. The existing kernel can host the patch while compilation is pending. Once the request rejects, choose returns no candidates and all GPU channels disappear, including unrelated channels the same stand-in already folded.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "failed requests bypass the compiled stand-in search",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A wider stand-in can block a narrower stand-in that fits the role limit",
+   "where": "src/gpu/kernels.ts:109 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Keep compiled candidates for x and for x plus y, then cue a new hostable shader while nine visible roles are active. Let only one role write x and the other eight write y. The wider candidate ranks first and prepare accepts it; GpuSide stops searching and then rejects its nine-role table. The x-only candidate could have folded x with one role.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "table constraints are applied after committing to a candidate",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "CPU-only role leaders can change the layer order of a GPU channel",
+   "where": "src/gpu/kernel.ts:187 (kernel)",
+   "severity": "high",
+   "scenario": "Cue a CPU-only function patch writing y in role R, then an independent GPU-compatible layer on x, then a GPU-compatible layer on x in R. The GPU frame drops the CPU-only voice before building the table, so lead selects the last voice and x folds its layers in the opposite order from the CPU. With a one-layer stack, the kept layer changes.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts",
+    "src/gpu/kernels.ts",
+    "src/gpu/stand-in.ts"
+   ],
+   "size": "design",
+   "cause": "role placement is computed from GPU rows without accounting for excluded leaders",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An ordinary struct member access can be rewritten as a runner field",
+   "where": "src/gpu/kernel.ts:54 (prefixed)",
+   "severity": "medium",
+   "scenario": "Declare helpers defining structs Point with a field x and Sample with a field subject of type Point. In the body construct a Sample and read sample.subject.x to assign out.x. The textual rewrite turns that read into sample.subject.s_x although Point declares x, so valid shader code fails to compile.",
+   "fix": [
+    "src/gpu/wgsl/source.ts"
+   ],
+   "size": "function",
+   "cause": "field rewriting does not distinguish a runner input from a nested member",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The table schema can be omitted even when `at` requires a table",
+   "where": "src/gpu/shader-patch.ts:43 (ShaderSpec.tables)",
+   "severity": "medium",
+   "scenario": "Instantiate shaderPatch with T set to 'grid' and an at callback that calls params.grid(0, 0), but omit the optional tables declaration. The signature accepts this and with({ grid: [1] }) also typechecks. The CPU callback receives the array from extras and throws when it calls it. The table schema must be required when T names a table.",
+   "size": "design",
+   "cause": "the type makes required callback data optional in the schema",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Overlapping write lists produce an invalid WGSL output struct",
+   "where": "src/gpu/kernel.ts:130 (kernel)",
+   "severity": "low",
+   "scenario": "Compose a shader patch's declared writes from two lists that both include x. The CPU callback can return a normal x value, but kernel emits two members named o_x in the same output struct, so the whole GPU pipeline fails. The GPU path should normalize the write list or refuse the duplicate at patch creation.",
+   "fix": [
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate channel declarations are copied to WGSL verbatim",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Table lookup rewriting matches inside function names that have a Unicode prefix and corrupts those calls",
+   "where": "src/gpu/shader-patch.ts:123 (withTables)",
+   "severity": "low",
+   "scenario": "Declare a table named `map` and a valid WGSL helper named `étable_map` that takes two coordinates. Calling `étable_map(0.0, 0.0)` in the shader body gets rewritten to a call of `éblits_table`; helper scoping subsequently has no matching helper to rename.",
+   "size": "function",
+   "cause": "ASCII word boundary splits a WGSL identifier",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Generated scalar parameter names can collide with locals declared in a shader body",
+   "where": "src/gpu/shader-patch.ts:196 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Declare the scalar parameter gain and write `let params_gain = 2.0 * params.gain; out.x = params.gain + params_gain;` in the shader body. The generated function injects its own `let params_gain` into the same scope and rewrites the sum to `params_gain + params_gain`, losing the distinction between the bound value and the local.",
+   "fix": [
+    "src/gpu/kernel.ts"
+   ],
+   "size": "function",
+   "cause": "generated parameter identifiers share the user's local namespace",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Cyclic workloads can evict every compiled kernel before its next use, so it recompiles every time",
+   "where": "src/gpu/kernels.ts:81 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Rotate through nine registered list lengths across frames, with the same GPU voices, and let each asynchronous pipeline finish after its entry has been displaced by the next eight requests. The completion handler ignores each evicted entry. Revisiting a length launches its compilation again, so none of the nine ever becomes reusable or eligible as a stand-in while the rotation continues.",
+   "size": "design",
+   "cause": "in-flight entries compete in the same LRU as usable pipelines",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Runner cache is keyed by channel order, so it keeps a separate entry for every ordering of a patch's channels",
+   "where": "src/gpu/runner.ts:50 (cachedRunner)",
+   "severity": "low",
+   "scenario": "In a long-lived animation editor, build waves or keys from the current track order and replace the preview voice after track reorders. A ten-track clip can generate millions of runner keys even without changing the channel set. Retired patches can be collected and old pipelines can be evicted, but every distinct order leaves a Runner and its generated source in the mix's strong Map.",
+   "fix": [
+    "src/gpu/runners/wave.ts",
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "a lifetime cache keys generated source by ordered channel lists",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Two equally weighted opposite angles blend to different poses on CPU and GPU",
+   "where": "src/gpu/kernel.ts:194 (kernel)",
+   "severity": "medium",
+   "scenario": "Cue two GPU shader voices for a 360-degree angle in the same role, at full weight and in the order −90°, +90°. The CPU detects cancellation and averages the angles taken from zero, yielding 0°. The GPU's incremental interpolation wraps the +180° difference to −180°, yielding −180° after the role folds. Eligibility only excludes roles with at least three angle writers, so this two-member role reaches the kernel.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "shortest-path interpolation lacks the circular mean's cancellation rule",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A shader local named `base` shadows the generated table base, so a table lookup reads another voice's data",
+   "where": "src/gpu/shader-patch.ts:133 (withTables)",
+   "severity": "medium",
+   "scenario": "In a shader body use the nested block `{ let base = 0u; out.x = table_grid(f32(base), 0.0); }` to sample column zero. Play two instances with different grids. The generated lookup uses the user local as the voice's buffer offset, so the instance whose values start later still reads from offset zero.",
+   "fix": [
+    "src/gpu/kernel.ts"
+   ],
+   "size": "function",
+   "cause": "generated table lookup captures a shadowed runner argument",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "ShaderSpec types scalar parameters as always present even though the shader can leave them out",
+   "where": "src/gpu/shader-patch.ts:35 (ShaderSpec)",
+   "severity": "low",
+   "scenario": "Call `shaderPatch<I, O, { gain: number }>` and accidentally omit the optional params declaration. The callback can call `p.gain.toFixed(2)` with no type error. Cue the initial patch on the CPU and it throws because only names from the omitted declaration are initialized. A spec promising a required scalar should require its declaration.",
+   "size": "design",
+   "cause": "the scalar declaration map is optional for a required parameter shape",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 992
+ "lines": 992,
+ "reviewAt": "56ac249d25a7e65b82979d355f726462064a9b25",
+ "fixMoves": [
+  {
+   "run": 33,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "56ac249d25a7e65b82979d355f726462064a9b25",
+   "changed": true
+  }
+ ]
 }
