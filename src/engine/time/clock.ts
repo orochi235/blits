@@ -301,6 +301,17 @@ export function clampTime(t: number): number {
   return t > Number.MAX_VALUE ? Number.MAX_VALUE : t < -Number.MAX_VALUE ? -Number.MAX_VALUE : t;
 }
 
+/** A clock reading the negative of `c` at each moment. */
+export function reversed(c: Clock): Clock {
+  const r = c.ramp;
+  return {
+    anchorNow: c.anchorNow,
+    anchorElapsed: -c.anchorElapsed,
+    rate: -c.rate,
+    ramp: r === null ? null : { from: -r.from, to: -r.to, over: r.over },
+  };
+}
+
 /** The time a clock reads `elapsed`, inverting `elapsedWith`; Infinity where it never will. */
 export function timeWith(c: Clock, elapsed: number): number {
   const e0 = c.anchorElapsed;

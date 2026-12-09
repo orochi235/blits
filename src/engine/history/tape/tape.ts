@@ -31,11 +31,17 @@ const live: Stage = { transport: (of) => of, mix: (of) => of };
 interface ReplayCall {
   stage: Stage;
   at: number;
+  before: number;
   reads?: ReplayReads;
   failure?: { error: unknown };
 }
 
 let playing: ReplayCall | undefined;
+
+/** The tape position before the current replayed call. */
+export function replayBefore(transport: Transport): number | undefined {
+  return transport.replaying ? playing?.before : undefined;
+}
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
 export function unplayable(what: string): never {
@@ -348,7 +354,7 @@ export function replay(
       }
       const beforeReplay = transport.replaying;
       const beforePlaying = playing;
-      const call: ReplayCall = { stage: on, at: s.at, reads };
+      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), reads };
       transport.replaying = true;
       playing = call;
       try {

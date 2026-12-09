@@ -13,6 +13,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Transport drops take effect at their replayed host time and keep the dropped mix’s played time
+  through the drop. Seeking to the drop frame restores that mix and makes the drop replayable.
+- Transport drops stop input wakes and bookings, a moving bare clock wakes after its last mix
+  leaves, and one wake listener dropping its mix no longer skips the next listener.
+- Transport clock queries invert a bare reverse clock, and a mix cannot join it while it reverses.
+  A driven clock stays awake across a rebase, and the newest rate wins over a sleeping edit.
+- Transport sync replays calls at repeated host timestamps and releases dropped mixes when paused
+  history expires. Rewinding over a sleeping voice edit leaves the restored clock in place.
+
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 
 - Mark listings report missing archived announcements and return them after preparation. Idle mixes release surplus announcement endpoints as frames age out.

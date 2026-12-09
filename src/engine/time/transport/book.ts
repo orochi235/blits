@@ -374,8 +374,10 @@ function upcoming(b: Booking, now: number): boolean {
 
 /** Cancels a booking's take, its throw put off so the scan or teardown under way goes on. */
 function retract(b: Booking): void {
+  const taken = b.taken;
+  b.taken = undefined;
   try {
-    b.taken?.cancel();
+    taken?.cancel();
   } catch (err) {
     throwLater(err);
   }
