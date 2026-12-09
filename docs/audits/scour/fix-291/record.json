@@ -1,0 +1,105 @@
+{
+ "run": 291,
+ "area": "core.lanes.subjects",
+ "commit": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:49:11.545Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/off.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/records/chain.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/subjects/owed.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 56d4b5dffc (guided)",
+     "sha": "56d4b5dffc"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour289-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "56d4b5dffc0010975abe78cc51da8605e48b8524"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.758766666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 289,
+   "area": "core.color.blend-modes"
+  },
+  {
+   "run": 290,
+   "area": "core.fold.roles"
+  },
+  {
+   "run": 291,
+   "area": "core.lanes.subjects"
+  }
+ ]
+}
