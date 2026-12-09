@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { css, oklab, toHex, watched } from '@msb235/blits';
+import { color, css, hue, kit, mix, oklab, patch, toHex, watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -80,8 +80,14 @@ it('uses the authored midpoint hue for Cycle', () => {
   const hold = entry('retheme').hold();
   try {
     hold.seek(4000);
-    const [L = 0, a = 0, b = 0] = oklab(0x3b5bdb);
-    const target = toHex([L, -Math.hypot(a, b), 0, 1]);
+    const reference = mix<number, { brand: number[] }>(kit({ brand: color(hue()) }));
+    reference.sync(0);
+    reference.cue({
+      patch: patch(0, () => ({ brand: [0.5, -0.075, 0, 1] }), { writes: ['brand'] }),
+      role: 'brand',
+    });
+    const target = toHex(reference.probe(0).brand, 0x3b5bdb);
+    reference.close();
     const chip = root.querySelector<HTMLElement>('.mock-primary');
     expect(chip?.style.getPropertyValue('--bg')).toBe(`#${target.toString(16).padStart(6, '0')}`);
   } finally {
