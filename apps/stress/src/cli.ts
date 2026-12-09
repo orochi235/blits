@@ -3,7 +3,7 @@ import { main } from '@stress/run';
 
 const argv = process.argv.slice(2);
 if (argv[0] === 'digest') {
-  if (argv.length > 2 || argv[1]?.startsWith('-')) {
+  if (argv.length > 2 || argv[1] === '') {
     console.error('usage: stress digest [run directory]');
     process.exitCode = 2;
   } else {
@@ -19,5 +19,11 @@ if (argv[0] === 'digest') {
     }
   }
 } else {
-  process.exitCode = await main(argv);
+  try {
+    process.exitCode = await main(argv);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`stress run: ${message}`);
+    process.exitCode = 1;
+  }
 }

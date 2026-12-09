@@ -1,4 +1,5 @@
 import type { Paged } from '../../types.js';
+import { sentRows } from '../fold/step-sends.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
@@ -68,8 +69,6 @@ export function pageSends<I, O>(
 ): void {
   const log = held == null ? undefined : mix.sends?.get(held);
   if (log === undefined) return;
-  const out: { seq: number; at: number; n: number }[] = [];
-  for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
-    out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.n, reach, held?.lifeOrder, collect);
+  const out = sentRows(log, log[0] === -1 ? 3 : 0, log.length);
+  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.count, reach, held?.lifeOrder, collect);
 }

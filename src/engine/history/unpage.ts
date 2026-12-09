@@ -22,7 +22,8 @@ export function restore(transport: Transport, loaded: NonNullable<Pager['loaded'
   unpage(transport, loaded.records);
   const pager = transport.pager as Pager;
   pager.loaded = null;
-  if (pager.markGap !== null && loaded.t <= pager.markGap.time) pager.markGap = null;
+  // Each announcement has its own archive key, so a full preparation restores the whole gap.
+  pager.markGap = null;
   const first = transport.frames.first?.at ?? loaded.t;
   transport.floor = Math.min(transport.floor, Math.max(first, loaded.t));
 }

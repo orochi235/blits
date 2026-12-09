@@ -100,7 +100,7 @@ export function createLauncher<W>(m: Mix<Shell, Pose>, opts: LaunchOptions<W>): 
       const was = beats.get(key);
       const f = was === undefined ? undefined : flights.get(was);
       // The tape cues it again in the frame that reaches the mix time it was launched at.
-      if (f !== undefined && m.now < f.at) continue;
+      if (f !== undefined && f.voices.bloom.state !== 'done' && m.now < f.at) continue;
       owed.delete(key);
       voices ??= m.voices();
       if (f !== undefined && voices.includes(f.voices.bloom)) continue;

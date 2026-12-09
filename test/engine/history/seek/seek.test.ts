@@ -294,6 +294,7 @@ describe('seek', () => {
     it(`sends again what a record put back steps after the moment, stamped before it (lanes ${lanes})`, () => {
       // Sends at each 50 ms of steps. Run back past the subject's start and turned forward after
       // the moment, its record catches up in one frame from where its start was, before the moment.
+      // A second subject keeps the voice alive while the staggered subject runs past its start.
       const sender = patch<Part, Pose, { n: number }>(200, () => ({}), {
         writes: [],
         state: () => ({ n: 0 }),
@@ -308,7 +309,13 @@ describe('seek', () => {
       const frame = (host: number, t: number) => {
         m.sync(host);
         if (host === t && t === 0)
-          h = m.cue({ patch: sender, subjects: [a], seek: 130, rate: -1, stagger: () => 80 });
+          h = m.cue({
+            patch: sender,
+            subjects: [a, { id: 'unstaggered' }],
+            seek: 130,
+            rate: -1,
+            stagger: (subject) => (subject === a ? 80 : 0),
+          });
         if (host === t && t === 48) h?.ramp(0.5, 100);
         m.probe(a);
         return m.drain().map((e) => `${e.timestamp}:${e.event}`);

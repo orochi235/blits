@@ -20,7 +20,7 @@ export class Named<I> {
   readonly ordered: Float64Array | null = null;
   /** Whether every one of `ordered` is a finite number. */
   readonly finite: boolean = true;
-  /** The longest of `ordered`, 0 at least, and the least, 0 at most: a voice's bounds at cue. */
+  /** The largest and smallest known delays: a voice's bounds at cue. */
   readonly latest: number = 0;
   readonly soonest: number = 0;
 
@@ -62,8 +62,8 @@ export class Named<I> {
       recent?.keep(this);
     if (stagger) {
       const ordered = new Float64Array(this.list.length);
-      let latest = 0;
-      let soonest = 0;
+      let latest = Number.NEGATIVE_INFINITY;
+      let soonest = Number.POSITIVE_INFINITY;
       let finite = true;
       if (reader !== undefined) reader.readDepth++;
       try {
@@ -78,8 +78,9 @@ export class Named<I> {
         if (reader !== undefined) reader.endRead();
       }
       this.ordered = ordered;
-      this.latest = latest;
-      this.soonest = soonest;
+      const known = finite && ordered.length > 0;
+      this.latest = known ? latest : Math.max(0, latest);
+      this.soonest = known ? soonest : Math.min(0, soonest);
       this.finite = finite;
     }
   }

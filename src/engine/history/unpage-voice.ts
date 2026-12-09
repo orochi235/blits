@@ -1,5 +1,6 @@
 import type { Paged } from '../../types.js';
 import type { Run } from '../../values/motion/laws/stretch.js';
+import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
@@ -190,17 +191,37 @@ function unpageVoice(
  * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
  */
 function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
-  const log = mix.sends?.get(held) ?? [];
+  const log: SendLog = mix.sends?.get(held) ?? [];
   const head = log[0] === -1 ? 3 : 0;
   const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
-  const back: number[] = [];
+  const frames = new Map<number, { at: number; reset: boolean; n?: number }>();
+  const reset = (seq: number, at: number) => {
+    const frame = frames.get(seq);
+    if (frame === undefined) frames.set(seq, { at, reset: true });
+    else frame.reset = true;
+  };
   for (const r of records) {
     if (!(r.seq < first)) continue;
-    while (back[back.length - 3] === r.seq) back.length -= 3;
-    const counts = Array.isArray(r.data) ? (r.data as number[]) : [r.data as number];
-    for (const n of counts) back.push(r.seq, r.at, n);
+    const data = r.data as number | number[] | SentCount;
+    if (typeof data === 'object' && !Array.isArray(data)) {
+      const rebuilt = data.rebuilt;
+      if (rebuilt !== undefined && rebuilt.seq < first) reset(rebuilt.seq, rebuilt.at);
+      if (data.n === 0) reset(r.seq, r.at);
+      else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset ?? false, n: data.n });
+    } else {
+      const counts = Array.isArray(data) ? data : [data];
+      const n = counts.at(-1);
+      frames.set(r.seq, { at: r.at, reset: counts.includes(0), n: n === 0 ? undefined : n });
+    }
   }
-  if (back.length === 0) return;
+  if (frames.size === 0) return;
+  const prior = log.priorRebuild;
+  if (prior !== undefined) reset(prior.seq, prior.at);
+  const back: number[] = [];
+  for (const [seq, frame] of [...frames].sort(([a], [b]) => a - b)) {
+    if (frame.reset) back.push(seq, frame.at, 0);
+    if (frame.n !== undefined) back.push(seq, frame.at, frame.n);
+  }
   mix.sends ??= new WeakMap();
   mix.sends.set(held, [...log.slice(0, head), ...back, ...log.slice(head)]);
 }
