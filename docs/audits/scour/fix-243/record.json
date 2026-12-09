@@ -1,0 +1,119 @@
+{
+ "run": 243,
+ "area": "core.gpu.table",
+ "commit": "791f7f90d1d822d80b30e837659518d3c61504a6",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:34:42.925Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "791f7f90d1d822d80b30e837659518d3c61504a6",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/met.ts",
+      "src/gpu/answers.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/engine/voice/records/held.ts",
+      "src/gpu/met.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts",
+      "src/gpu/side.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 5c6e2a48d3 (guided)",
+     "sha": "5c6e2a48d3"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 5c6e2a48d3 (guided)",
+     "sha": "5c6e2a48d3"
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 5c6e2a48d3 (guided)",
+     "sha": "5c6e2a48d3"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour242-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "86735f9000f7768dcf34604768c76a0394d1a89e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.777916666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 242,
+   "area": "core.gpu.mirror"
+  },
+  {
+   "run": 243,
+   "area": "core.gpu.table"
+  }
+ ]
+}

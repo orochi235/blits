@@ -41,6 +41,39 @@
    "at": "2026-12-07T03:07:00.933Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5602102,
+   "minutes": 3.0015833333333335,
+   "at": "2026-12-09T03:22:28.295Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.555149,
+   "minutes": 2.2863333333333333,
+   "at": "2026-12-09T03:24:46.226Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4699673999999999,
+   "minutes": 2.1268833333333332,
+   "at": "2026-12-09T03:26:54.495Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -61,12 +94,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -111,12 +150,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5
     ]
    }
   },
@@ -327,7 +368,268 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.runner",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D33",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A compile-only evaluation advances the weight signal's sample clock",
+   "where": "src/gpu/reads.ts:214 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Cue the first GPU shader on a mix at time 0 with weight `(_, s) => Math.min(1, s.dt / 100)`. Ask for its GPU channel at 20 ms while its first pipeline is compiling and no stand-in exists. The side returns no channel, but the read stamps 20 ms into the voice's sample history. If no CPU probe occurs and the first fold succeeds at 50 ms, its weight is 0.3 from the discarded read. Its first sample should count from the voice's start and weigh 0.5.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "sample timestamps are committed before a kernel is selected and a fold succeeds",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Falling back to CPU drops the weight signal's last GPU sample",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a looping shader with weight `(_, s) => Math.min(1, s.dt / 100)` on the GPU at 40 and 60 ms without probing on the CPU. At 80 ms cue a CPU-only patch that writes the same channel, then probe when the GPU channel becomes unavailable. The CPU starts with a fresh record and gives the signal a dt of 80 ms from the cue, producing weight 0.8. With continuous sampling the gap should be 20 ms and the weight 0.2.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/voice/records/held.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "GPU sample history stays private to Reads when CPU records take over",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A lost device keeps the last uploaded subject list alive",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register a list of scene objects, fold once, then lose the device while keeping the mix and its GPU side alive. The loss handler releases the side's subject list and disables folding, but the buffer cache still holds the uploaded list and bind group. Dropping the host's scene references cannot release the registered objects through this path until the host separately calls close or drops the GPU side.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "device-loss teardown bypasses the buffer cache reset",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Touching a subject does not refresh its uploaded GPU fields, so they stay stale",
+   "where": "src/gpu/buffers.ts:51 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Register objects and a shader patch whose WGSL and JS implementations both read an object's numeric x field. Fold once, change x in place, then call mix.touch(subject) and fold again. The CPU reads the new x and the GPU dispatch runs, but the uploaded fields are reused because the list and field names are unchanged.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/submit.ts"
+   ],
+   "size": "design",
+   "cause": "upload cache ignores subject-data invalidation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clearing the registration leaves the previous subject list retained by the upload cache",
+   "where": "src/gpu/buffers.ts:62 (Buffers.subjects)",
+   "severity": "medium",
+   "scenario": "Fold a large registered list of objects, then replace it with an empty registration and leave the GPU side open. Dispatch exits before calling submit for an empty list, so Buffers.uploaded holds the old objects for the lifetime of the empty registration. Clearing the registration should release them.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "cache retains the registration across empty dispatches",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dropping a subject registered in several rows resets only one of those rows",
+   "where": "src/gpu/reads.ts:170 (Reads.drop)",
+   "severity": "low",
+   "scenario": "Register the same subject twice in a list ordered by draw instances, fold a voice with weight (subject, {dt}) => Math.min(1, dt / 100) at 40 ms, call mix.drop(subject), and fold again at 60 ms. The drop hook looks up one row for the subject and clears only that row's clock. That instance counts from the voice's start as a fresh CPU probe does, while the other instance counts from 40 ms and gets a different weight for the same subject.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts",
+    "src/gpu/answers.ts"
+   ],
+   "size": "function",
+   "cause": "subject-wide drop is applied to a single row",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Frames that never fold a voice still advance its weight signal's sample clock",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike), src/gpu/reads.ts:344 (Reads.readApart)",
+   "severity": "medium",
+   "scenario": "Register subjects, cue a first shader voice with the dt-based gap signal from test/gpu/signals.gpu.ts, and request its channel at 16 ms while the kernel is compiling and there is no stand-in. No channel is returned, but Reads.read has already stored a sample at 16 ms. Once compilation completes, request the channel at 32 ms. The first actual GPU fold supplies dt of 16 ms, though the subject's first usable sample should count 32 ms from its origin. The same early mutation occurs for a staggered voice.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "candidate evaluation commits sample timing before kernel selection and submission",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Subject uploads replace inherited numeric fields with zero instead of reading them",
+   "where": "src/gpu/buffers.ts:57 (Buffers.subjects)",
+   "severity": "low",
+   "scenario": "Register a subject class with a numeric index signature, an own numeric field rawX, and a pure prototype getter x that returns rawX. Use gpuOf(m).subjects(cells, (cell) => cell) and a shader declaring x whose CPU at reads cell.x. At rawX = 12 the CPU reads 12, but the GPU upload writes zero because x is inherited. The documented field lookup should read x by name.",
+   "size": "line",
+   "cause": "own-property check excludes declared prototype accessors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D53"
+   }
   }
  ],
- "lines": 812
+ "lines": 812,
+ "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "fixMoves": [
+  {
+   "run": 128,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": false
+  }
+ ]
 }
