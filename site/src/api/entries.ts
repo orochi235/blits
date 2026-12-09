@@ -37,6 +37,13 @@ export interface Row {
   deprecation: Doc;
 }
 
+interface Overload {
+  signature: Tok[];
+  doc: Doc;
+  deprecated: boolean;
+  deprecation: Doc;
+}
+
 export interface Entry {
   name: string;
   kind: string;
@@ -47,6 +54,7 @@ export interface Entry {
   deprecation: Doc;
   members: Row[];
   params: Row[];
+  overloads?: Overload[];
 }
 
 /** Breaks parts into paragraphs at blank lines, keeping code spans whole. */
@@ -177,6 +185,26 @@ function callable(n: Node, kind: string): Signature[] {
   return [];
 }
 
+function overloadsOf(n: Node, kind: string): Overload[] | undefined {
+  const signatures = n.signatures ?? [];
+  if (kind !== 'function' || signatures.length < 2) return undefined;
+  const comments = signatures.map((sig) => {
+    const comment = sig.comment ?? n.comment;
+    return {
+      doc: paragraphs(comment?.summary ?? []),
+      deprecated: deprecated(comment),
+      deprecation: deprecation(comment),
+    };
+  });
+  const first = JSON.stringify(comments[0]);
+  if (comments.every((c) => JSON.stringify(c) === first)) return undefined;
+  const lead = [tok('kw', 'function'), tok('punct', ' '), tok('name', n.name)];
+  return signatures.map((sig, i) => ({
+    ...(comments[i] as Omit<Overload, 'signature'>),
+    signature: [...lead, ...call(sig, width(lead))],
+  }));
+}
+
 function entry(n: Node): Entry {
   const kind = KIND[n.kind] ?? 'export';
   const sig = n.signatures?.[0];
@@ -185,15 +213,17 @@ function entry(n: Node): Entry {
   if (!word) throw new Error(`site: ${n.name} has no @category, so the reference cannot file it`);
   if (!words.some((w) => w.slug === word))
     throw new Error(`site: ${n.name} is filed under ${word}, which is not a page`);
+  const overloads = overloadsOf(n, kind);
   const hasMembers = kind === 'interface' || kind === 'class';
   return {
     name: n.name,
     kind,
     word,
     signature: signature(n, kind),
-    doc: paragraphs(comment?.summary ?? []),
-    deprecated: deprecated(comment),
-    deprecation: deprecation(comment),
+    doc: overloads === undefined ? paragraphs(comment?.summary ?? []) : [],
+    deprecated: overloads === undefined && deprecated(comment),
+    deprecation: overloads === undefined ? deprecation(comment) : [],
+    ...(overloads === undefined ? {} : { overloads }),
     members: hasMembers
       ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
       : [],

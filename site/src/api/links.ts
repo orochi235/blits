@@ -15,14 +15,34 @@ for (const n of exports) {
 }
 /** Each inherited member, `Glide.push`, mapped to the row of the member it copies, `Moving.push`. */
 const inherited = new Map<string, { entry: Entry; anchor: string }>();
-// TypeDoc may resolve `Glide.push` to the copy Glide inherits, which has no row; link the original.
+// TypeDoc can point to an intermediate copy or list a derived export before its base.
+const sources = new Map<number, number>();
 for (const n of exports)
   for (const c of n.children ?? []) {
     const from = c.inheritedFrom?.target;
-    const hit = from === undefined || byId.has(c.id) ? undefined : byId.get(from);
-    if (!hit) continue;
-    byId.set(c.id, hit);
-    inherited.set(`${n.name}.${c.name}`, hit);
+    if (from !== undefined) sources.set(c.id, from);
+  }
+
+function inheritedRow(id: number): ReturnType<typeof byId.get> {
+  const path = new Set<number>();
+  let at = id;
+  let hit = byId.get(at);
+  while (hit === undefined) {
+    const from = sources.get(at);
+    if (from === undefined || path.has(at)) return undefined;
+    path.add(at);
+    at = from;
+    hit = byId.get(at);
+  }
+  for (const copy of path) byId.set(copy, hit);
+  return hit;
+}
+
+for (const n of exports)
+  for (const c of n.children ?? []) {
+    if (!sources.has(c.id)) continue;
+    const hit = inheritedRow(c.id);
+    if (hit !== undefined) inherited.set(`${n.name}.${c.name}`, hit);
   }
 
 /** Each method name, mapped to the entries that have one by that name. */

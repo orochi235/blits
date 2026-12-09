@@ -17,11 +17,12 @@ export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-function withScratch<T>(v: T, loose: boolean): T {
+function withScratch<T>(v: T, loose: boolean, isolate = false): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
+  s.isolate = isolate;
   try {
     const quick = copied(v, 2, s);
     return quick === slow ? structuredClone(v) : (quick as T);
@@ -55,6 +56,7 @@ interface Scratch {
   index: Map<object, unknown> | null;
   busy: boolean;
   loose: boolean;
+  isolate: boolean;
   readGetter: boolean;
 }
 
@@ -65,6 +67,7 @@ const fresh = (): Scratch => ({
   index: null,
   busy: false,
   loose: false,
+  isolate: false,
   readGetter: false,
 });
 
@@ -99,6 +102,11 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   const had = met(s, v);
   if (had !== none) return had;
   if (ArrayBuffer.isView(v)) return clonedView(v, s);
+  if (s.isolate && isShared(v)) {
+    const out = separateBuffer(v);
+    meet(s, v, out);
+    return out;
+  }
   if (v instanceof Date || isBuffer(v)) return copiedNative(v, s);
   if (depth <= 0 && canRestart) return slow;
 
@@ -127,7 +135,8 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
 
 function copiedNative(v: unknown, s: Scratch): unknown {
   try {
-    const out = structuredClone(v);
+    const native = structuredClone(v);
+    const out = s.isolate ? isolateShared(native) : native;
     if (typeof v === 'object' && v !== null) meet(s, v, out);
     return out;
   } catch (error) {
@@ -181,18 +190,16 @@ export function copy(v: unknown): unknown {
   if (typeof v !== 'object' || v === null) return v;
   // Written out rather than through `arrayCopy`: `pull` calls this per key per subject per frame.
   if (Array.isArray(v))
-    return v.some((item) => typeof item === 'object' && item !== null) ? clone(v) : [...v];
+    return v.some((item) => typeof item === 'object' && item !== null) ? clonePose(v) : [...v];
   if (ArrayBuffer.isView(v)) return viewCopy(v);
-  return plainObject(v) ? clone(v) : v;
+  return plainObject(v) ? clonePose(v) : v;
 }
 
 /** The copy kept at a sample boundary, including mutable collections and callable fields. */
 export function copySample(v: unknown): unknown {
   if (typeof v !== 'object' || v === null) return v;
-  if (Array.isArray(v) && !v.some((item) => typeof item === 'object' && item !== null))
-    return [...v];
   if (ArrayBuffer.isView(v)) return viewCopy(v);
-  return clonePose(v);
+  return withScratch(v, true, true);
 }
 
 /** `v` with an array or a typed array copied, one level deep; anything else as is. */
@@ -229,11 +236,19 @@ const growable =
 
 const typedArrayOffset = getter<number>(typedArray, 'byteOffset');
 
+function isShared(v: object): v is SharedArrayBuffer {
+  return typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer;
+}
+
 function isBuffer(v: object): v is ArrayBufferLike {
-  return (
-    v instanceof ArrayBuffer ||
-    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
-  );
+  return v instanceof ArrayBuffer || isShared(v);
+}
+
+function separateBuffer(v: SharedArrayBuffer): SharedArrayBuffer {
+  const bytes = new Uint8Array(v);
+  const buffer = new SharedArrayBuffer(bytes.length);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
 }
 
 function clonedView(v: ArrayBufferView, s: Scratch): unknown {
@@ -243,7 +258,7 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
   const flexible = flexibleBuffer(buffer);
   const had = met(s, buffer);
   if (flexible && !s.loose && !s.readGetter) return slow;
-  if (flexible && had === none) {
+  if (flexible && had === none && !(s.isolate && isShared(buffer))) {
     // Clone the view natively to preserve whether it tracks the length of its buffer.
     try {
       const [out, clonedBuffer] = structuredClone([v, buffer] as const);
@@ -256,7 +271,7 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
     }
   }
   const outBuffer =
-    had === none ? (copiedNative(buffer, s) as ArrayBufferLike) : (had as ArrayBufferLike);
+    had === none ? (copied(buffer, 0, s) as ArrayBufferLike) : (had as ArrayBufferLike);
   const out =
     name === undefined
       ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
@@ -277,9 +292,7 @@ export function isolateShared(v: unknown, seen = new Map<object, unknown>()): un
   if (typeof v !== 'object' || v === null || typeof SharedArrayBuffer === 'undefined') return v;
   if (seen.has(v)) return seen.get(v);
   if (v instanceof SharedArrayBuffer) {
-    const bytes = new Uint8Array(v);
-    const buffer = new SharedArrayBuffer(bytes.length);
-    new Uint8Array(buffer).set(bytes);
+    const buffer = separateBuffer(v);
     seen.set(v, buffer);
     return buffer;
   }

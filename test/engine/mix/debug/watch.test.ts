@@ -7,6 +7,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { lean } from '../../../../src/lean.js';
 import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
+import { glide } from '../../../../src/values/motion/motion.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
 import { memoryStore } from '../../../store.js';
@@ -873,5 +874,58 @@ it('reads a dropped mix at its stopping point without discovering a live subject
   expect(e.knows?.(a)).toBe(false);
   expect(e.read(a).x).toBe(100);
   expect(e.knows?.(a)).toBe(false);
+  m.close();
+});
+
+it('inspects a prepared page repeatedly without extending live reach or changing the page', async () => {
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 100, tape, store: memoryStore() },
+    name: 'watched page',
+    keyOf: (subject: Part) => subject.id,
+  });
+  const e = entryOf(m);
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  m.sync(20);
+  const expected = m.probe(a).x;
+  m.sync(500);
+  m.sync(1000);
+  const reach = e.reach;
+  await m.prepare(20);
+  expect(e.read(a, 20).x).toBe(expected);
+  expect(e.reach).toBe(reach);
+  expect(e.read(a, 20).x).toBe(expected);
+  const h = e.hold();
+  h.seek(20);
+  expect(h.now).toBe(20);
+  h.free();
+  m.close();
+});
+
+it('reads a paged motion release without restoring it to the live patch', async () => {
+  const store = memoryStore();
+  const m = mix<string, Pose>(K, { history: { ms: 150, every: 50, tape, store } });
+  const p = glide<string, Pose>('x', { from: 0, velocity: 100 });
+  let at40 = 0;
+  for (let t = 0; t < 600; t += 20) {
+    m.sync(t);
+    if (t === 0) m.cue({ patch: p });
+    if (t === 20) p.set('a', 5);
+    if (t === 200) m.drop('a');
+    if (t === 380) m.mute({ over: 0 });
+    if (t === 520) m.drop('b');
+    const pose = m.probe('a');
+    if (t === 40) at40 = pose.x;
+    m.probe('b');
+  }
+  expect([...store.held.values()].some((r) => r.stream === 'released')).toBe(true);
+  const e = entryOf(m);
+  const before = p.read('a', 580);
+  const reach = e.reach;
+  await m.prepare(40);
+  expect(e.read('a', 40).x).toBe(at40);
+  expect(e.reach).toBe(reach);
+  expect(p.read('a', 580)).toEqual(before);
+  expect(e.read('a', 40).x).toBe(at40);
   m.close();
 });

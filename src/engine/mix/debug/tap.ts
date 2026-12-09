@@ -9,6 +9,7 @@ type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
 
 export interface Held {
+  readonly active: boolean;
   sync(ts: number): void;
   free(): void;
 }
@@ -47,12 +48,15 @@ export function fit(t: Transport): void {
       const previous = c.hostTimestamp;
       c.hostTimestamp = ts;
       const held = c.held;
+      const seq = t.seq;
       try {
-        if (held === null) sync.call(t, ts);
+        if (!held?.active) sync.call(t, ts);
         else held.sync(ts);
       } catch (error) {
-        if (previous === undefined) delete c.hostTimestamp;
-        else c.hostTimestamp = previous;
+        if (t.seq === seq) {
+          if (previous === undefined) delete c.hostTimestamp;
+          else c.hostTimestamp = previous;
+        } else ageEach(t);
         throw error;
       }
       ageEach(t);
@@ -253,6 +257,7 @@ function age(mix: Any): void {
 export function untap(mix: Any): void {
   const own = taps.get(mix);
   if (own === undefined) return;
+  own.fns.clear();
   own.untap();
   taps.delete(mix);
   collected.unregister(own);
@@ -294,7 +299,7 @@ function recordFrame(
   }
   write(t.frame as Frame);
   for (const subject of subjects) t.seen.add(subject);
-  if (previous !== null && previous !== t.frame) t.delivery.send(previous, t.fns.values());
+  if (previous !== null && previous !== t.frame) t.delivery.send(previous, t.fns);
 }
 
 function flush(mix: Any): void {
@@ -303,7 +308,7 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   ctlOf(mix.transport).pending.delete(t.ref);
-  t.delivery.send(frame, t.fns.values());
+  t.delivery.send(frame, t.fns);
   if (mix.dropped) retireTap(mix);
 }
 

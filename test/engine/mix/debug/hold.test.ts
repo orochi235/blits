@@ -355,3 +355,78 @@ it('rejects impossible frame numbers synchronously while held', () => {
     hold.free();
   }
 });
+
+it('advertises an already prepared page within the hold’s reach', async () => {
+  const m = mix<object, Pose>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  for (const t of [0, 20, 500, 1000]) m.sync(t);
+  await m.prepare(20);
+  const h = entryOf(m).hold();
+  expect(h.reach).toBe(20);
+  h.seek(20);
+  expect(h.now).toBe(20);
+  h.free();
+  m.close();
+});
+
+it('defers a valid backward clock seek after the only transport member drops', () => {
+  const t = transport();
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(100);
+  const h = entryOf(m).hold();
+  t.drop(m);
+  expect(() => t.seek(50)).not.toThrow();
+  expect(t.now).toBe(100);
+  h.free();
+  expect(t.now).toBe(50);
+  m.close();
+});
+
+it('does not cross a recorded jump beyond the step’s target', () => {
+  const t = transport({ history: { ms: 2000, tape }, seek: 'jump' });
+  const m = mix<object, Pose>(K, { transport: t });
+  for (const at of [0, 50, 100]) t.sync(at);
+  t.seek(1000);
+  const h = entryOf(m).hold();
+  h.seek(50);
+  h.step(100);
+  expect(h.now).toBe(150);
+  expect(t.tape?.timestampAt(t.tape.undoDepth())).toBeDefined();
+  h.free();
+  m.close();
+});
+
+it('does not leave a hold installed when its pending rebase sync throws', () => {
+  const m = mix<object, Pose>(K);
+  m.sync(100);
+  let fail = false;
+  m.book({
+    ahead: 0,
+    late: 0,
+    clock: () => {
+      if (fail) throw new Error('book clock failed');
+      return 100;
+    },
+    take: () => {},
+  });
+  m.rebase();
+  fail = true;
+  const e = entryOf(m);
+  expect(() => e.hold()).toThrow('book clock failed');
+  expect(e.held).toBe(false);
+  fail = false;
+  e.hold().free();
+  m.close();
+});
+
+it('routes a queued seek listener’s sync to the real host clock on release', () => {
+  const { m, e } = setup();
+  const h = e.hold();
+  m.sync(200);
+  m.onSeek(() => m.sync(200));
+  m.seek(50);
+  h.free();
+  const after = m.now;
+  m.sync(216);
+  expect(m.now - after).toBe(16);
+  m.close();
+});

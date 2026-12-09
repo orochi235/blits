@@ -349,3 +349,67 @@ it("types a watched pose as the plain data a clone of it is, without a channel v
   // @ts-expect-error: the clone has no methods.
   expect(() => probed.pose.tint.shifted(1)).toThrow(TypeError);
 });
+
+it('leaves a watched frame intact when a held clock cannot step', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.rate = 0;
+  m.sync(100);
+  const e = entryOf(m);
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  const stop = e.watch((frame) => frames.push(frame));
+  const h = e.hold();
+  m.probe(a);
+  expect(() => h.step(16)).toThrow(/never moves/);
+  expect(frames).toHaveLength(0);
+  m.probe(b);
+  m.sync(120);
+  expect(frames.map((f) => f.probed.map((p) => p.subject))).toEqual([[a, b]]);
+  h.free();
+  stop();
+  m.close();
+});
+
+it('retains the new host timestamp when a booker throws after a sync advanced', () => {
+  const m = mix<Part, Pose>(K);
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  const stop = entryOf(m).watch((frame) => frames.push(frame));
+  m.sync(100);
+  let fail = true;
+  m.book({
+    ahead: 0,
+    late: 0,
+    clock: () => {
+      if (fail) throw new Error('outside clock');
+      return 100;
+    },
+    take: () => {},
+  });
+  expect(() => m.sync(200)).toThrow('outside clock');
+  m.probe(a);
+  fail = false;
+  m.sync(216);
+  expect(frames[0]).toMatchObject({ now: 200, timestamp: 200 });
+  stop();
+  m.close();
+});
+
+it('skips a stopped subscription in a reentrant frame backlog', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  const seen: number[] = [];
+  const stopA = e.watch((f) => {
+    if (f.now !== 0) return;
+    m.sync(16);
+    m.probe(a);
+    m.sync(32);
+    stopB();
+  });
+  const stopB = e.watch((f) => seen.push(f.now));
+  m.sync(0);
+  m.probe(a);
+  m.sync(8);
+  expect(seen).not.toContain(16);
+  stopA();
+  m.close();
+});

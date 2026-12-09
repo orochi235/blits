@@ -16,7 +16,18 @@ const { entry: e, here } = Astro.props;
     <a class="api-anchor" href={`#api-${e.name}`}><Badge kind={e.kind} />{e.name}</a>
     {e.deprecated && <span class="api-flag">deprecated</span>}
   </h3>
-  <pre class="api-sig"><code><Sig toks={e.signature} here={here} /></code></pre>
+  {e.overloads ? e.overloads.map((overload) => (
+    <div class="api-overload">
+      <pre class="api-sig"><code><Sig toks={overload.signature} here={here} /></code></pre>
+      {overload.deprecated && <span class="api-flag">deprecated</span>}
+      <Doc doc={overload.doc} here={here} self={`api-${e.name}`} />
+      {overload.deprecation.length > 0 && (
+        <div class="api-deprecation"><Doc doc={overload.deprecation} here={here} self={`api-${e.name}`} /></div>
+      )}
+    </div>
+  )) : (
+    <pre class="api-sig"><code><Sig toks={e.signature} here={here} /></code></pre>
+  )}
   <Doc doc={e.doc} here={here} self={`api-${e.name}`} />
   {e.deprecation.length > 0 && <div class="api-deprecation"><Doc doc={e.deprecation} here={here} self={`api-${e.name}`} /></div>}
   {e.params.length > 0 && <Rows rows={e.params} here={here} label={`${e.name} parameters`} owner={e.name} />}
