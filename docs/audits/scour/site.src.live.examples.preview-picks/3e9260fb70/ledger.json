@@ -1,0 +1,795 @@
+{
+ "area": "site.src.live.examples.preview-picks",
+ "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "files": [
+  "site/src/live/examples/blend-modes.ts",
+  "site/src/live/examples/number-rules.ts",
+  "site/src/live/examples/preview-picks.ts",
+  "site/src/live/examples/sequence.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2848592,
+   "minutes": 2.4298333333333333,
+   "at": "2026-12-09T19:59:36.481Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.361254,
+   "minutes": 2.6656833333333334,
+   "at": "2026-12-09T20:02:17.164Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3216304,
+   "minutes": 2.9549000000000003,
+   "at": "2026-12-09T20:05:15.589Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing the large blend preview leaves every previous preview running",
+   "where": "site/src/live/examples/blend-modes.ts:330 (choose)",
+   "severity": "high",
+   "scenario": "Click different thumbnails repeatedly → each click adds another 16,128-cell mix with a looping sweep to the running transport. The previous display grid is destroyed, but its mix is still advanced and can still fold on the GPU. Only the current preview should keep running.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "design",
+   "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Subtract is presented as order-independent even where the two crossings differ",
+   "where": "site/src/live/examples/blend-modes.ts:86 (ORDERED)",
+   "severity": "medium",
+   "scenario": "Select subtract and scrub the disc center to x≈0.617 → at thumbnail column 29 and symmetric rows y=0.35 and y=0.65, the orange bands have partial coverage and the disc has full coverage. The orange subtraction clips its red target to zero and the blue subtraction consumes the remainder if it comes last. Putting the orange band last leaves a nonzero red remainder. The preview omits the ordered label even though layer order changes the result.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "function",
+   "cause": "order classification ignores partial coverage combined with clipping",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D3",
+   "claim": "The blend sweep slider jumps to the left when moved to its right endpoint",
+   "where": "site/src/live/examples/blend-modes.ts:352 (frame callback)",
+   "severity": "low",
+   "scenario": "Press End on the sweep slider or drag it to 5000 ms → the disc seeks there, but the next frame writes zero back to the slider because the displayed position is taken modulo 5000. The slider should retain its selected endpoint while paused.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "inclusive slider endpoint with a half-open phase calculation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Changing the large number preview leaves every previous preview running",
+   "where": "site/src/live/examples/number-rules.ts:327 (choose)",
+   "severity": "high",
+   "scenario": "Click different rule thumbnails repeatedly → each selection adds another 16,128-cell mix with a looping sweep to the transport. The previous display grid is destroyed, but its mix is still advanced and can still fold on the GPU. Only the current preview should keep running.",
+   "fix": [
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "The number sweep slider jumps to the left when moved to its right endpoint",
+   "where": "site/src/live/examples/number-rules.ts:349 (frame callback)",
+   "severity": "low",
+   "scenario": "Press End on the sweep slider or drag it to 5000 ms → the disc seeks there, but the next frame writes zero back to the slider because the displayed position is taken modulo 5000. The slider should retain its selected endpoint while paused.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "inclusive slider endpoint with a half-open phase calculation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Seeking to a time before a blend-mode selection clears that mode’s large preview.",
+   "where": "site/src/live/examples/blend-modes.ts:331 (choose)",
+   "severity": "medium",
+   "scenario": "Let the demo run, select multiply, then use the debug panel to seek to before that click → the transport parks the newly cued large mix's voices. The large view still reads that mix and says multiply, so it shows the bare ramp while the multiply thumbnail continues showing the historical layers.",
+   "size": "design",
+   "cause": "the selected view is outside history but its voices are created and rewound on the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Seeking to a time before a number-rule selection clears that rule’s large preview.",
+   "where": "site/src/live/examples/number-rules.ts:328 (choose)",
+   "severity": "medium",
+   "scenario": "Let the demo run, select sum, then use the debug panel to seek to before that click → the large sum preview drops to the rule's rest because its voices are parked, while the sum thumbnail still shows the historical bands and disc.",
+   "size": "design",
+   "cause": "the selected view is outside history but its voices are created and rewound on the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Rapid Double hit presses silently discard flashes",
+   "where": "site/src/live/examples/hit-flash.ts:151 (choose)",
+   "severity": "medium",
+   "scenario": "With Auto off, press Double hit five times within roughly 250 ms using repeated keyboard activation. All ten flashes can overlap on the center creature, but at most eight contribute, so the displayed composite omits hits the demo accepted.",
+   "size": "design",
+   "cause": "fixed stack capacity with unrestricted cue admission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.stack-order",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Double hit can throw before the first animation frame",
+   "where": "site/src/live/examples/hit-flash.ts:192 (hit)",
+   "severity": "low",
+   "scenario": "After the device promise installs the click handlers, activate Double hit before the transport's first frame, for example while the browser delays animation frames. The first cue is added and the delayed cue throws because the transport timestamp is still NaN.",
+   "size": "function",
+   "cause": "delayed cue uses an uninitialized host timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.stack-order",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Changing hit-flash modes leaves every old mix running on the transport",
+   "where": "site/src/live/examples/hit-flash.ts:147 (choose)",
+   "severity": "medium",
+   "scenario": "Leave Auto on and click blend-mode buttons repeatedly. Each click closes the old mix and replaces its grid, but close only unlists the mix and releases its GPU side. The shared transport retains and syncs each abandoned mix, including its looping Auto voice, so retained state and per-sync work grow for as long as the demo runs.",
+   "size": "design",
+   "cause": "close used without transport drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.stack-order",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Auto can start partway through its first cycle.",
+   "where": "site/src/live/examples/hit-flash.ts:229 (start)",
+   "severity": "medium",
+   "scenario": "Open the example well after navigation, such as by mounting it after client hydration or waiting on the GPU device → choose cues Auto before the first sync, so its start is host time zero and the first sync can skip the initial flash or start on another creature. The first cycle should start at setup.",
+   "size": "line",
+   "cause": "initial cue precedes first sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.stack-order",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Sequence maintains a separate frame-time origin",
+   "where": "site/src/live/examples/sequence.ts:86 (demo frame callback)",
+   "severity": "low",
+   "scenario": "On initialization or a history reset, the demo saves a browser timestamp and subtracts it from subsequent frames before syncing the mix. CLAUDE.md requires passing the frame's timestamp directly to the mix and using the mix as the only clock.",
+   "size": "function",
+   "cause": "local frame-time origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D1",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The sequence slider can seek before retained history and throw",
+   "where": "site/src/live/examples/sequence.ts:77 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "While the panel holds the sequence near the end, drag its own slider to 0. The panel queues that seek until it releases the hold. Let the panel clock run past 4200 ms before release. The restart closes the mix and releases the hold, which runs the queued seek after 0 has expired and surfaces an error.",
+   "size": "design",
+   "cause": "slider bounds ignore the history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D2",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The sequence slider moves without updating the bars while the stage is paused.",
+   "where": "site/src/live/examples/sequence.ts:75 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "Click the gallery's Pause control, then drag the sequence slider. The input handler seeks the mix, but only the stopped frame loop copies the pose to the bars. The artwork stays at its old position until playback resumes even though the slider shows the new position.",
+   "size": "function",
+   "cause": "explicit seeks have no draw path with the frame loop held",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Keyboard scrubbing skips the sequence endpoint.",
+   "where": "site/src/live/examples/sequence.ts:103 (demo frame)",
+   "severity": "medium",
+   "scenario": "Focus the range input and press End while the demo is playing. The input seeks to 3200 ms and the change event releases the hold before the next draw. That draw immediately wraps the mix back to zero, resets the thumb and shows all three bars at the start. The endpoint should be drawn when explicitly selected.",
+   "size": "function",
+   "cause": "automatic wrap treats a committed scrub as elapsed playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D22",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The sequence keeps playing while the scrubber thumb is held.",
+   "where": "site/src/live/examples/sequence.ts:89 (sequence input handlers)",
+   "severity": "medium",
+   "scenario": "Grab the range thumb and hold it still before dragging. The browser emits no `input` event until the value changes, so the mix continues syncing and moves the bars and thumb while the pointer is holding it. The scrubbable sequence promises to hold the mix while the slider is held.",
+   "size": "function",
+   "cause": "scrub hold begins on value change instead of pointer engagement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D25",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The sequence advances once when initialized on an already paused stage.",
+   "where": "site/src/live/examples/sequence.ts:102 (sequence frame registration)",
+   "severity": "low",
+   "scenario": "Pause the demo, scroll it out of view so it is torn down, then scroll it into view still paused. The sequence syncs when it builds the new mix, then again in the initial held draw. The frame wrapper omits the mix timestamp, so the loop supplies the later animation-frame time and the scrubber advances despite the stage hold. The initial held draw should use the timestamp already recorded by the mix.",
+   "size": "line",
+   "cause": "frame clock wrapper omits timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D27",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The sequence comment misstates the relationship between the last two bars.",
+   "where": "site/src/live/examples/sequence.ts:48 (demo setup)",
+   "severity": "low",
+   "scenario": "Read the displayed example's comment and scrub to when the second bar first moves. The third bar is still at the start because its anchor uses by: 250. The comment says the third starts with the second.",
+   "size": "line",
+   "cause": "comment omits anchor offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D31",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Sequence leaves its lanes and slider mounted after teardown.",
+   "where": "site/src/live/examples/sequence.ts:77 (demo setup)",
+   "severity": "medium",
+   "scenario": "Mount sequence into a root, call its returned stop function, then mount it again into the same root. The original lanes and slider remain there, with the old slider inert, alongside the new controls.",
+   "size": "line",
+   "cause": "appended DOM has no registered cleanup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A discarded future pick shadows the preview that actually played.",
+   "where": "site/src/live/examples/preview-picks.ts:18 (follow), site/src/live/examples/preview-picks.ts:28 (keep)",
+   "severity": "medium",
+   "scenario": "Pick B while A is playing, rewind with the debug panel to before B, and use the sweep slider there. Its voice seek forks the tape, so B no longer plays. Resume past B's former time, pick C, then rewind to between the old B time and C. The higher sequence for C left B in the list. Follow finds B, whose voices are parked, and leaves C selected instead of restoring A. The stale B entry can also cause horizon pruning to discard A while A's frames are still reachable.",
+   "size": "design",
+   "cause": "pick history is pruned by increasing clock sequence and time without tracking tape branches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rewinding to an older pick restores a preview that the panel no longer lists.",
+   "where": "site/src/live/examples/blend-modes.ts:344 (start), site/src/live/examples/number-rules.ts:340 (start)",
+   "severity": "medium",
+   "scenario": "Pick a different thumbnail, then rewind with the panel to when the previous thumbnail was active. Both demos closed that earlier mix when switching away. Its voices can be restored by the transport and drawn again, but the picker only swaps the draw source and never restores the mix's debug registration. The visible large preview consequently disappears from the panel as soon as a historical pick is restored.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/preview-picks.ts"
+   ],
+   "size": "design",
+   "cause": "preview replacement closes the debug registration of a rewindable mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Color dodge can show different crossings without the ordered label.",
+   "where": "site/src/live/examples/blend-modes.ts:89 (ORDERED)",
+   "severity": "low",
+   "scenario": "Choose colorDodge and let the disc cross the partly covered inner edges of the orange bands on the brighter half of the ramp. Where orange's red dodge clips to 1, dodging with blue before compositing that orange edge gives a different red from dodging afterward. The caption omits the ordered label even though the two crossings differ.",
+   "size": "line",
+   "cause": "the caption's order table omits clipping before partial coverage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Changing previews while paused retains obsolete mixes indefinitely.",
+   "where": "site/src/live/examples/preview-picks.ts:17 (follow)",
+   "severity": "medium",
+   "scenario": "Pause either picker, then keep switching thumbnails over a long session. Each selection retains a mix and its voices in `kept`. The transport retires old paused frames by host time, but since all picks have the same mix time and the horizon cannot advance beyond the paused time, this loop never discards them. Only choices reachable from retained history should remain.",
+   "fix": [
+    "src/types/transport.ts",
+    "src/engine/time/transport/transport.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "preview retention ignores the transport's paused frame retention",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Picking a thumbnail while paused leaves the selected large preview undrawn.",
+   "where": "site/src/live/examples/blend-modes.ts:351 (choose); site/src/live/examples/number-rules.ts:347 (choose)",
+   "severity": "medium",
+   "scenario": "Use the stage's Pause button below either demo, then click a different thumbnail. The caption and pressed state change immediately, but the CPU canvas keeps the old image and the GPU canvas is destroyed and reconfigured without drawing the new image. The stage hold has stopped the frame callback, which is the only place that calls `draw()`. The next preview should appear while the stage stays paused.",
+   "size": "function",
+   "cause": "selection redraw depends on the suspended frame loop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Lighter Color is labeled order-independent even though its partially covered crossings can differ.",
+   "where": "site/src/live/examples/blend-modes.ts:89 (ORDERED)",
+   "severity": "low",
+   "scenario": "Pause the blue disc in the middle, where it fully covers cells at the inner antialiased edges of the orange bands. Over the mid-ramp both colors are lighter than the base, and orange is lighter than blue. Laying blue first then partly covered orange leaves some orange, while at sufficiently low orange coverage laying orange first keeps the intermediate color below blue and the fully covered blue replaces it. The two crossings can differ despite the page's promise that unmarked modes look alike.",
+   "size": "line",
+   "cause": "the ordering classification ignores partial coverage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A later pick at the same paused timestamp masks an earlier pick during replay.",
+   "where": "site/src/live/examples/preview-picks.ts:18 (follow)",
+   "severity": "medium",
+   "scenario": "In either picker, pause with its own Play/Pause control, select two different thumbnails several animation frames apart, and rewind in the panel to before both choices. Play the recorded frames forward. When the first choice replays, the transport's new sequence number is already greater than both original choice sequence numbers and mix time is the same for both. The lookup takes the second choice, whose voices are still parked, and returns without displaying the first. The old thumbnail stays selected until the second choice replays. Clicking another thumbnail in that interval also tries to drop the already dropped old mix.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility is checked only after selecting by original frame number",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Playback advances faster than keyboard scrubbing can move the sequence backward.",
+   "where": "site/src/live/examples/sequence.ts:112 (slider input and change handlers)",
+   "severity": "low",
+   "scenario": "Focus the slider partway through normal playback and press Left Arrow repeatedly. The native range step is 1 ms, and each keyboard change immediately releases the hold because there is no pointer. Even at ordinary keyboard repeat rates the mix advances more than 1 ms between changes, so the thumb moves forward overall while the user is trying to scrub backward.",
+   "size": "function",
+   "cause": "keyboard scrubbing uses the default one-millisecond step while playback resumes between edits",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Dragging the sweep slider while paused leaves the disc at its old position.",
+   "where": "site/src/live/examples/blend-modes.ts:266 (start); site/src/live/examples/number-rules.ts:265 (start)",
+   "severity": "medium",
+   "scenario": "Use the stage's Pause button, then drag the sweep slider to a visibly different part of the sweep. The slider's input handler seeks the sweep voices, but the stopped frame loop never draws the new pose. The slider and the visible disc disagree until the stage resumes.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "voice scrubs have no redraw path while the stage frame loop is held",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Selecting a thumbnail while the debugger is held at a rewound time can make replay throw.",
+   "where": "site/src/live/examples/blend-modes.ts:353 (choose), site/src/live/examples/number-rules.ts:349 (choose)",
+   "severity": "medium",
+   "scenario": "Select B after A, use the debug panel to hold and rewind to A, select C on the page while the panel still holds the rewind, then play through the old selection → choose drops A immediately, but recording is muted while the hold is behind the tape's end. B's original recorded drop of A is still ahead and tries to drop A a second time, throwing that the mix is not on this transport. A thumbnail selection during the hold should leave a replayable transport.",
+   "size": "design",
+   "cause": "immediate membership mutation while history recording is muted",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.examples.blend-modes",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.22454440000000003,
+    "minutes": 1.6934666666666667,
+    "at": "2026-12-07T04:48:22.179Z",
+    "findings": 8
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2725052,
+    "minutes": 2.1426,
+    "at": "2026-12-07T04:50:31.719Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2876096,
+    "minutes": 1.9369666666666667,
+    "at": "2026-12-07T04:52:28.607Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   }
+  ],
+  "after": 3
+ },
+ "lines": 958
+}

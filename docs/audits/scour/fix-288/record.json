@@ -1,0 +1,127 @@
+{
+ "run": 288,
+ "area": "site.src.live.examples.preview-picks",
+ "commit": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:48:54.240Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "defects": [
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/blend-modes.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/sequence.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/sequence.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/live/play.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 7cbec0ccf1 (guided)",
+     "sha": "7cbec0ccf1"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour287-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 22,
+     "total": 22
+    },
+    "tip": "7cbec0ccf173fb4c64ec65922962d14d6b700db7"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 6.068483333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 287,
+   "area": "site.src.live.guides.three"
+  },
+  {
+   "run": 288,
+   "area": "site.src.live.examples.preview-picks"
+  }
+ ]
+}
