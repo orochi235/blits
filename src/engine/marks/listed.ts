@@ -1,3 +1,5 @@
+import { HistoryMiss } from '../history/paging.js';
+import type { Announced } from '../time/transport/announce.js';
 import type { MarkName } from '../../types.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Listed } from '../time/transport/book-items.js';
@@ -41,7 +43,7 @@ function announcedMarks(
   const lo = from - transport.offset;
   const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of transport.announced)
+  for (const a of announcements(transport, lo, hi))
     if (a.at >= lo && a.at <= hi)
       out.push({
         score: a.score,

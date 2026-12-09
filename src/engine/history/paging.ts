@@ -44,6 +44,7 @@ export class Pager {
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
+  markGap: { from: number; to: number; time: number } | null = null;
 
   constructor(readonly store: HistoryStore) {}
 }
@@ -259,7 +260,8 @@ export function pageTransport(transport: Transport): void {
   const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
-  if (transport.announced.some((a) => !isPaged(a) && timeOf(a) < reach)) {
+  let gap = pager.markGap;
+  if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
     kept = [];
@@ -284,6 +286,10 @@ export function pageTransport(transport: Transport): void {
       if (ends.has(a)) {
         marked.push(saved);
         kept.push(saved);
+      } else {
+        gap = gap === null
+          ? { from: a.at, to: a.at, time: t }
+          : { from: Math.min(gap.from, a.at), to: Math.max(gap.to, a.at), time: Math.min(gap.time, t) };
       }
     }
   }
@@ -303,6 +309,7 @@ export function pageTransport(transport: Transport): void {
   if (frames.length > 0) transport.frames.shed(reach);
   if (paces.length > 0) pace?.shed(reach, paces.length);
   if (kept !== undefined) {
+    pager.markGap = gap;
     transport.announced = kept;
     for (const a of marked) pager.marks.add(a);
   }

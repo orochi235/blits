@@ -27,7 +27,9 @@ export function cover(transport: Transport, t: number, seq?: number): boolean {
 
 function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
   unpage(transport, loaded.records);
-  (transport.pager as Pager).loaded = null;
+  const pager = transport.pager as Pager;
+  pager.loaded = null;
+  if (pager.markGap !== null && loaded.t <= pager.markGap.time) pager.markGap = null;
   transport.floor = Math.min(transport.floor, loaded.t);
 }
 
