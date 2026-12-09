@@ -390,7 +390,7 @@ describe('a show', () => {
     expect(at(m, 20)[0]).toBe(0.25);
   });
 
-  it('names only the first of the voices a kind layers', () => {
+  it('names the layered cue once and returns the individual layers', () => {
     const m = make();
     const h = play(
       m,
@@ -405,6 +405,57 @@ describe('a show', () => {
     expect(h.cues[0]).toHaveLength(2);
     expect(at(m, 50)).toEqual([1, 0.5, 0]);
     expect(m.marks(0, 1000).filter((k) => k.name === 'two' && k.mark === 'start')).toHaveLength(1);
+  });
+
+  it('anchors after the longest layer of a named kind cue', () => {
+    const m = make();
+    play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layered' },
+          { kind: 'fc', start: { after: 'intro' } },
+        ],
+      },
+      {
+        ...KINDS,
+        layered: () => [
+          { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
+          { patch: patch<Row, Pose>(500, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+    );
+    expect(at(m, 150)).toEqual([0, 1, 0]);
+    expect(ahead(m, 490)).toEqual([0, 1, 0]);
+    expect(marksOf(m, 'intro').end).toBe(500);
+    expect(at(m, 510)).toEqual([0, 0, 1]);
+  });
+
+  it('follows a layer whose end moves after its cue was placed', () => {
+    const m = make({ history: { ms: 100, tape } });
+    const show = play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layered' },
+          { kind: 'fc', start: { after: 'intro' } },
+        ],
+      },
+      {
+        ...KINDS,
+        layered: () => [
+          { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) },
+          { patch: patch<Row, Pose>(Infinity, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+    );
+    expect(at(m, 150)).toEqual([0, 1, 0]);
+    expect(at(m, 300)).toEqual([0, 1, 0]);
+    expect(marksOf(m, 'intro').end).toBeUndefined();
+    show.cues[0]?.[1]?.fade({ over: 50 });
+    expect(marksOf(m, 'intro').end).toBe(350);
+    expect(ahead(m, 360)).toEqual([0, 0, 1]);
+    expect(at(m, 360)).toEqual([0, 0, 1]);
   });
 
   it('fades the whole show out over its longest fade.out', () => {

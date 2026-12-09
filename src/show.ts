@@ -1,3 +1,4 @@
+import { type CueLayer, cueLayer } from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
@@ -17,10 +18,12 @@ import type {
   Patch,
   Piece,
   Placement,
+  Query,
   Show,
   ShowHandle,
   VoiceSpec,
 } from './types.js';
+import { patch } from './values/motion/patch.js';
 
 export type {
   ArcCue,
@@ -199,14 +202,21 @@ function playKind<I, O, H>(
     if (typeof start === 'number') anchor.end = start + length;
     else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
-  return voices.map((v, i) => {
+  const layers: Anchor[] = [];
+  const namedLayers = cue.name !== undefined && voices.length > 1;
+  const handles = voices.map((v, i) => {
     const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
     const placement =
       cue.end === undefined && (freeze === 'after' || freeze === 'both') ? { start } : anchor;
-    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor: placement };
-    if (cue.name !== undefined) {
-      if (i === 0) spec.name = cue.name;
-      else if (spec.name === cue.name) delete spec.name;
+    const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
+    if (namedLayers) {
+      const token = Symbol();
+      const query: Query & CueLayer = { [cueLayer]: token };
+      layers.push({ after: query });
+      Object.assign(spec, { [cueLayer]: token });
+      if (i === 0 || spec.name === cue.name) delete spec.name;
+    } else if (cue.name !== undefined) {
+      spec.name = cue.name;
     }
     if (cue.fade !== undefined) spec.fade = cue.fade;
     if (cue.freeze !== undefined) spec.freeze = cue.freeze;
@@ -215,6 +225,18 @@ function playKind<I, O, H>(
     if (cue.muted) handle.weight = 0;
     return handle;
   });
+  if (namedLayers) {
+    // The named boundary follows the real layers, which keep their own placement and clocks.
+    mix.cue({
+      name: cue.name,
+      owner,
+      patch: patch<I, O, void, H>(Infinity, () => ({}), { writes: [] }),
+      anchor: { start, end: { all: layers } },
+      freeze: 'before',
+      subjects: [],
+    });
+  }
+  return handles;
 }
 
 function playArc<I, O, H>(

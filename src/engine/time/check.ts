@@ -2,6 +2,7 @@ import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.
 import type { Mixer } from '../mix/mixer.js';
 import { departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import { matchesCueLayer } from './cue-layer.js';
 import { hears } from './resolve.js';
 
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
@@ -149,6 +150,7 @@ export function checkPlacement<I, O>(
     const met = voices.filter(
       (v) =>
         v !== asker &&
+        matchesCueLayer(q, v.spec) &&
         v.spec.score === score &&
         (anywhere || (v.owner === asker.owner && v.slot === asker.slot)) &&
         (q.name === undefined || v.spec.name === q.name) &&

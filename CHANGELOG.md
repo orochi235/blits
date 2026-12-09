@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Anchors to the end of a named, layered show cue follow its last layer to finish.
+
 - Shows reject nonfinite numeric parameters, identifying the cue and parameter path.
 - A placement query that inherits its voice's score finds host announcements only on its own mix.
 - TypeScript rejects anchors with multiple selectors and arcs with a freeze setting.

@@ -5,6 +5,7 @@ import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scor
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
 import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { ownerReading } from './owner.js';
@@ -187,6 +188,7 @@ function pickMark<I, O>(
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&
+    matchesCueLayer(q, v.spec) &&
     v.spec.score === score &&
     (anywhere || v.owner === self.owner) &&
     (q.name === undefined || v.spec.name === q.name) &&
@@ -287,6 +289,7 @@ export function hears(
 ): boolean {
   return (
     q.writes === undefined &&
+    matchesCueLayer(q) &&
     (anywhere || unowned) &&
     a.score === score &&
     (anywhere || a.slot === slot) &&

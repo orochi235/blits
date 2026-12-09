@@ -1,6 +1,7 @@
 import type { Mark, MarkName, Query } from '../../../types.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
 import { nowSoFar } from '../../time/now.js';
 import { ownerReading } from '../../time/origin.js';
 import { mixTime } from '../../time/owner.js';
@@ -11,7 +12,7 @@ import { none, type Voice } from '../voice.js';
  * what a query matches it by and the times of its marks, so an anchor that no voice the mix still
  * knows answers can find it. Read a mark through `departedMark`.
  */
-export interface Departed {
+export interface Departed extends CueLayer {
   readonly id: number;
   readonly cuedSeq: number;
   readonly doneSeq: number;
@@ -36,7 +37,7 @@ export interface Departed {
  * every departed child because their clocks can seek or pause. Every query's
  * matches are a union of whole buckets.
  */
-interface Bucket {
+interface Bucket extends CueLayer {
   readonly name: string | undefined;
   readonly tags: readonly string[];
   readonly writes: readonly unknown[];
@@ -121,6 +122,7 @@ export class DepartedIndex {
         owner: owner?.id ?? -1,
         name: voice.spec.name,
         tags: voice.spec.tags ?? none,
+        [cueLayer]: (voice.spec as CueLayer)[cueLayer],
         writes: voice.patch.writes,
         marks,
         clock: clock as Voice<unknown, unknown> | null,
@@ -180,11 +182,13 @@ export class DepartedIndex {
       scope.set(key, buckets);
     }
     let b: Bucket | undefined;
-    for (const c of buckets) if (sameWrites(c.writes, d.writes)) b = c;
+    for (const c of buckets)
+      if (c[cueLayer] === d[cueLayer] && sameWrites(c.writes, d.writes)) b = c;
     if (b === undefined) {
       b = {
         name: d.name,
         tags: d.tags,
+        [cueLayer]: d[cueLayer],
         writes: d.writes,
         lo: d,
         hi: d,
@@ -325,6 +329,7 @@ export function departedMatches(
 ): boolean {
   return (
     d.score === score &&
+    matchesCueLayer(q, d) &&
     (anywhere || d.owner === owner) &&
     (q.name === undefined || d.name === q.name) &&
     (q.tag === undefined || d.tags.includes(q.tag)) &&
