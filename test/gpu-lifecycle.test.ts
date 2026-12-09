@@ -224,6 +224,7 @@ it('uses a CPU meeting made while a first GPU fold waits for compilation', async
   expect(side.channel('x')).toBeNull();
   subject.enabled = true;
   expect(m.probe(subject).x).toBe(1);
+  m.sync(16);
   fake.compiled();
   await side.ready;
   expect(side.channel('x')).not.toBeNull();

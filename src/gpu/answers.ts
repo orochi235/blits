@@ -141,8 +141,7 @@ export class Answers<I> {
     const made = this.made.get(voice);
     if (made !== undefined) return made;
     const candidate = this.candidate.get(voice);
-    if (candidate !== undefined && (candidate.checked === this.checking || !this.mix.looked))
-      return candidate.answer;
+    if (candidate !== undefined && candidate.checked === this.checking) return candidate.answer;
     const answer = this.answer(voice, candidate?.answer);
     this.candidate.set(voice, { answer, checked: this.checking });
     return answer;
@@ -163,6 +162,7 @@ export class Answers<I> {
     if (this.made.has(voice)) return;
     const answer = this.of(voice);
     this.made.set(voice, answer);
+    this.candidate.delete(voice);
     if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
     let known = this.known.get(voice);
     if (known === undefined) {
