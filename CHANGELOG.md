@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground score omits the pass body of a voice whose target excludes every subject.
+
 - Grouping a playground score clip preserves the placement anchors that already refer to it.
 
 - The playground edits vector glide bounds and reopens drafts with invalid bounds for correction.

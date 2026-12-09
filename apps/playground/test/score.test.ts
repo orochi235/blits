@@ -639,3 +639,14 @@ it('keeps a playable span blend when a score grouping edit adds a motion voice',
   expect(compile(c, subjects).errors).toEqual([]);
   expect(applyEdit(c, { kind: 'group', clip: 'motion', with: 'a' })).toBe(c);
 });
+
+it.each([undefined, { code: '() => 0' }])(
+  'draws no pass when the target reaches nobody (stagger %j)',
+  (stagger) => {
+    const composition = comp([
+      v({ id: 'a', loop: false, target: { code: '(s) => s.row === 1' }, stagger }),
+    ]);
+    const score = clipsOf(composition, subjects);
+    expect(score.clips[0]).toMatchObject({ empty: true, passes: 0 });
+  },
+);
