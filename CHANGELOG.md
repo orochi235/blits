@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## 1.9.1
+
+### Fixed
+
+- Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
+  the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
+
 ## 1.9.0
 
 ### Breaking

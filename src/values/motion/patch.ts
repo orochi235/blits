@@ -144,20 +144,19 @@ function build<O>(
     const name = String(channel) as `${Exclude<keyof O, symbol>}`;
     const own = opts.easeBy?.(name);
     const trackEase = own === undefined ? fallback : curve(own);
-    const points: Point[] = [];
+    const all: Point[] = [];
     for (const stop of stops) {
       if (!Object.hasOwn(stop.delta as object, channel)) continue;
       const value = stop.delta[channel];
       if (value === undefined) continue;
-      points.push({
+      all.push({
         at: stop.at,
         // A copy, so every reader sees the stop as it was built: a lane may hold its numbers.
         value: arrayCopy(value),
         ease: stop.ease === undefined ? trackEase : curve(stop.ease),
       });
     }
-    points.sort((x, y) => x.at - y.at);
-    const all = points.filter((pt, i) => pt.at !== points[i + 1]?.at);
+    all.sort((x, y) => x.at - y.at);
     const tail = all.filter((pt) => pt.at !== 0);
     const lerp = opts.lerpBy?.(name);
     const plain =
