@@ -23,10 +23,11 @@ const firstSight = (
     : { value: from, seen: setting.timestamp };
 
 /** Notes a read that left a follower at `value`, heading for `target`. */
-function note(f: Followed | undefined, value: number, target: number, timestamp: number): void {
-  if (f === undefined || !reading.live) return;
-  f.readAt = timestamp;
-  if (!Object.is(value, target)) f.movedAt = timestamp;
+function note(f: Followed | undefined, value: number, target: number): void {
+  if (f === undefined || !reading.live || reading.mix === null) return;
+  const frame = reading.mix.frame;
+  f.readAt = frame;
+  if (!Object.is(value, target)) f.movedAt = frame;
 }
 
 /** Ms since a follower last moved on, less any its mix slept through. */
@@ -110,11 +111,18 @@ export function slew<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
+    let first = false;
+    const held = setting.keep<Slewed>(read, () => {
+      first = true;
+      return firstSight(target, from, setting);
+    });
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (!at && setting.timestamp === held.seen) {
+    if (
+      (first && from !== undefined && Number.isFinite(setting.dt)) ||
+      (!at && setting.timestamp === held.seen)
+    ) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
-      note(f, held.value, target, setting.timestamp);
+      note(f, held.value, target);
       return held.value;
     }
     // No longer than `dt`, which `maxDt` caps, as every step is.
@@ -124,7 +132,7 @@ export function slew<I, H = unknown>(
         : slewStep(held.value, target, gapOf(f, held.seen, setting), { riseMs, fallMs });
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target, setting.timestamp);
+    note(f, next, target);
     return next;
   };
   return following(read, of);
@@ -166,11 +174,14 @@ export function lag<I, H = unknown>(
   const read = (subject: I, setting: Setting<unknown, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
+    let first = false;
+    const held = setting.keep<Slewed>(read, () => {
+      first = true;
+      return firstSight(target, from, setting);
+    });
     const at = snaps(held, target, riseMs, fallMs, setting);
-    if (!at && setting.timestamp === held.seen) {
-      // A subject seen first at `from` this frame counts as moving if `from` is off its input.
-      note(f, held.value, target, setting.timestamp);
+    if (first && from !== undefined && Number.isFinite(setting.dt)) {
+      note(f, held.value, target);
       return held.value;
     }
     let next = target;
@@ -178,12 +189,12 @@ export function lag<I, H = unknown>(
       const ms = target > held.value ? riseMs : fallMs;
       const gap = gapOf(f, held.seen, setting);
       // From the target, so a tail too small to add back to the start still shows.
-      next = target - (target - held.value) * Math.exp(-gap / ms);
+      next = gap === 0 ? held.value : target - (target - held.value) * Math.exp(-gap / ms);
       if (Math.abs(target - next) <= floor) next = target;
     }
     held.value = next;
     held.seen = setting.timestamp;
-    note(f, next, target, setting.timestamp);
+    note(f, next, target);
     return next;
   };
   return following(read, of);
@@ -212,7 +223,7 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
     // changes nothing, and a paused clock repeats its time across frames.
     const held = setting.keep<Gated>(read, () => ({ on: input >= on }));
     held.on = input >= on ? true : input <= off ? false : held.on;
-    note(f, 0, 0, setting.timestamp);
+    note(f, 0, 0);
     return held.on ? 1 : 0;
   };
   return following(read, of);

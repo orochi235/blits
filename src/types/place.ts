@@ -18,13 +18,15 @@ export type Mark = 'start' | 'in' | 'coast' | 'out' | 'end';
 export type MarkName = Mark | (string & {});
 
 /**
- * Selects voices by what the plan knows of them, never by a channel's value. Without `score`,
+ * Selects voices and announced marks by their plan information. Without `score`,
  * it looks on the asker's score among siblings in the same mix and with the same owner, if any.
  * Naming a score looks across owners and mixes on the transport, even when the named score is
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
  * `earliest` or `latest` by the mark's time. For departed voices, `next` includes marks within
- * history's reach. Without history it only includes marks the mix has yet to pass.
+ * history's reach. Without history it only includes marks the mix has yet to pass. An announcement
+ * can match on name or tag for a top-level cue, or when the query names its score. Announcements
+ * have no writes and answer every requested mark with their one timestamp.
  *
  * @category score
  */
@@ -39,10 +41,10 @@ export interface Query {
 }
 
 /**
- * A time given by another voice. It is `mark` of the voice `of` selects, moved by `by` ms, where
+ * A time given by a query. It is `mark` of the voice `of` selects, moved by `by` ms, where
  * `mark` is one of its five or one it places inside itself with {@link VoiceSpec.marks | `marks`}. `after` is
  * sugar for that voice's `end`, `with` for its `start`, and `before` for its start less `by`. A
- * string selects by name. `all` is the latest of its anchors, known once every one is; `any` the
+ * string selects by name. A selected announcement supplies the same time for any mark. `all` is the latest of its anchors, known once every one is; `any` the
  * earliest, known once no member still unknown could answer earlier. A sibling’s start can fall
  * before their owner opens and still anchor another sibling on the owner’s clock.
  *

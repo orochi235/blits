@@ -47,11 +47,12 @@ it.each([false, true])('releases a retired ball shared with a laned column, name
   });
   m.sync(10);
   m.pull(parts, { x });
-  expect(m.lanes?.balls).toContain(ball);
+  expect(m.lanes?.balls.map((input) => input.ball)).toEqual([ball]);
+  expect(m.lanes?.balls[0]?.mix).toBe(m);
   h.fade({ over: 0 });
   m.sync(20);
   m.pull(parts, { x });
-  expect(m.lanes?.balls).not.toContain(ball);
+  expect(m.lanes?.balls).toEqual([]);
   expect(m.lanes?.bySlot[0]?.name).toBe('x');
 });
 

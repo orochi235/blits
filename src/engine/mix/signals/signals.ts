@@ -19,9 +19,9 @@ const pure = new WeakSet<object>();
 
 /** What a follower (`slew`, `lag`, `gate`) notes of its reads in one mix, for `steadyAt`. */
 export interface Followed {
-  /** Mix time of the last frame that read it. */
+  /** Number of the last frame that read it. */
   readAt: number;
-  /** Mix time of the last frame a read found it short of its input. */
+  /** Number of the last frame a read found it short of its input. */
   movedAt: number;
   /** Mix time a sleeping mix weighted by it woke, before which it stood still. */
   wokeAt: number;
@@ -66,19 +66,19 @@ export function following<I, H>(
 }
 
 /**
- * Whether `signal` reads the same in `mix` from mix time `now` until an input reports a change. No
+ * Whether `signal` reads the same in `mix` from `frame` until an input reports a change. No
  * input under it may have reported one since `reading.inputs` stood at `since`, and a follower has
  * to have been read by that mix in that frame and found on its input.
  */
-export function steadyAt(signal: object, now: number, mix: object, since: number): boolean {
+export function steadyAt(signal: object, frame: number, mix: object, since: number): boolean {
   if (reports.has(signal)) return !changedSince(signal, since);
   const of = parts.get(signal);
   if (of === undefined) return false;
   if (follows.has(signal)) {
     const f = follows.get(signal)?.get(mix);
-    if (f === undefined || f.readAt !== now || f.movedAt === now) return false;
+    if (f === undefined || f.readAt !== frame || f.movedAt === frame) return false;
   } else if (!pure.has(signal)) return false;
-  return of.every((s) => steadyAt(s, now, mix, since));
+  return of.every((s) => steadyAt(s, frame, mix, since));
 }
 
 /** Whether a follower lies anywhere under `signal`, itself included. */

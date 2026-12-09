@@ -6,7 +6,8 @@ import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { watchBalls } from './around.js';
 import { reading } from './reading.js';
-import { shareOf } from './signals.js';
+import { reporters, shareOf } from './signals.js';
+import { changedSince } from './sleepers.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
 export interface Blend<I, O> {
@@ -16,6 +17,10 @@ export interface Blend<I, O> {
   readonly moved: (() => boolean) | undefined;
   reported: number;
   revision: number;
+  localReported: number;
+  localRevision: number;
+  selectorKeeps: WeakSet<object>;
+  restoring: boolean;
   members: Voice<I, O>[];
   /** The general path's last read: its frame, selector revision then, its subject, and the value. */
   frame: number;
@@ -53,6 +58,10 @@ export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Bl
     moved: watchBalls(by),
     reported: reading.inputs,
     revision: 0,
+    localReported: reading.inputs,
+    localRevision: 0,
+    selectorKeeps: new WeakSet(),
+    restoring: false,
     members: [],
     frame: 0,
     heard: 0,
@@ -98,6 +107,7 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
     if (of === undefined || seen.has(of)) continue;
     seen.add(of);
     of.frame = 0;
+    of.restoring = true;
     of.subject = undefined;
     of.reads = new Store();
     of.frames = new Float64Array(0);
@@ -154,13 +164,28 @@ class SelectorSetting implements Setting {
   }
 }
 
-function revision<I, O>(of: Blend<I, O>): number {
-  const moved = of.moved?.() === true;
-  if (moved || of.reported !== reading.inputs) {
-    of.reported = reading.inputs;
+function revision<I, O>(of: Blend<I, O>, lane: boolean): number {
+  if (of.moved?.() === true) {
     of.revision++;
+    of.localRevision++;
   }
-  return of.revision;
+  if (lane) {
+    if (of.reported !== reading.inputs) {
+      of.reported = reading.inputs;
+      of.revision++;
+    }
+    return of.revision;
+  }
+  const before = of.localReported;
+  if (before !== reading.inputs) {
+    of.localReported = reading.inputs;
+    for (const signal of reporters(of.by))
+      if (changedSince(signal, before)) {
+        of.localRevision++;
+        break;
+      }
+  }
+  return of.localRevision;
 }
 
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
@@ -173,7 +198,7 @@ export function blended<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const frame = this.frame;
-  const heard = revision(of);
+  const heard = revision(of, slot >= 0);
   if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
     return shareOf(of.value, i, of.stops);
   const cell = of.reads.get(subject);
@@ -204,8 +229,15 @@ export function blended<I, O>(
   try {
     k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
   } finally {
-    if (reading.kept !== kept && !this.projecting)
-      this.shareKept(of, voice, subject, held, reading.kept - kept);
+    if (!this.projecting && (reading.kept !== kept || (of.restoring && cell === undefined)))
+      this.shareKept(
+        of,
+        voice,
+        subject,
+        held,
+        reading.kept - kept,
+        of.restoring && cell === undefined,
+      );
   }
   if (slot < 0) {
     of.frame = frame;
@@ -238,7 +270,7 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   return slot < of.frames.length &&
     of.frames[slot] === this.frame &&
-    of.inputs[slot] === revision(of)
+    of.inputs[slot] === revision(of, true)
     ? shareOf(of.values[slot] as number, i, of.stops)
     : UNREAD;
 }
@@ -255,15 +287,23 @@ export function shareKept<I, O>(
   subject: I,
   held: Subject<unknown>,
   added: number,
+  restored = false,
 ): void {
-  const entries = held.kept === null ? [] : [...held.kept].slice(-added);
+  const kept = held.kept === null ? [] : [...held.kept];
+  const fresh = added === 0 ? [] : kept.slice(-added);
+  for (const [owner] of fresh) of.selectorKeeps.add(owner);
+  const entries = restored ? kept.filter(([owner]) => of.selectorKeeps.has(owner)) : fresh;
+  if (entries.length === 0) return;
   for (const m of of.members) {
     const h = m === voice ? undefined : (m.subjects.get(subject) as Subject<unknown> | undefined);
     if (h?.reaches) {
       h.kept ??= new Map();
       for (let i = 0; i < entries.length; i++) {
         const [owner, state] = entries[i] as [object, unknown];
-        if (h.kept.has(owner)) continue;
+        if (h.kept.has(owner)) {
+          if (restored) h.kept.set(owner, state);
+          continue;
+        }
         h.kept.set(owner, state);
         const span = held.keepSpans?.get(owner) ?? 0;
         let copied = 0;

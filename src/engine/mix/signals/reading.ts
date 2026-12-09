@@ -14,7 +14,7 @@ export const reading = {
   /** Each live mix's stand-in while a projection reads its own spatial inputs. */
   copies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
-  mix: null as object | null,
+  mix: null as { frame: number } | null,
   /**
    * The earliest voice time a read may still ask for; a patch keeping a history may drop what is
    * older. Infinity where the mix keeps none, so only what plays now is kept. Set before a motion

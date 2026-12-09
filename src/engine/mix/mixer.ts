@@ -395,6 +395,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   version = 0;
   /** The positions `plot` gave, which a voice's `within` reads: see `bound.ts`. */
   places: Places<I> | null = null;
+  placeRevision = 0;
   /** What `prime` reads its clock, voice time and pass from: see `Primed`. */
   readonly primed = new Float64Array(Primed.SIZE);
   readonly steps = new Steps<Voice<I, O>, I>();

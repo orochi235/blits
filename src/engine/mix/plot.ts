@@ -58,6 +58,7 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   const existing = places.at.get(subject);
   if (existing !== undefined) return existing;
   const i = places.place(subject);
+  this.placeRevision++;
   if (this.opts.history !== undefined && !Number.isNaN(this.now)) {
     places.notePlace(subject, i, { seq: this.seq, t: this.now, early: beforeRead(this) });
     record(this, 'place', (stage) => {
@@ -70,6 +71,7 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
         const index = to.replayPlace(subject, i);
         to.notePlace(subject, index, { seq: target.seq, t: target.now, early: beforeRead(target) });
       }
+      target.placeRevision++;
       target.lanes?.refill();
       target.stir();
     });
@@ -121,6 +123,7 @@ export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0
 }
 
 function changed<I, O>(mix: Mixer<I, O>): void {
+  mix.placeRevision++;
   mix.frame = nextFrame();
   mix.lanes?.refill();
   mix.stir();

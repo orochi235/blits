@@ -84,3 +84,17 @@ describe('a follower meeting a new subject', () => {
       expect(m.inert).toBe(false);
     });
 });
+
+it('lets a paused follower sleep when a later frame lands back on its input', () => {
+  const k = level<Part>(0);
+  const { m, frame } = rig('paused', slew<Part>(k, { riseMs: 100 }));
+  frame(0);
+  m.rate = 0;
+  k.set(1);
+  expect(frame(16)).toBe(0);
+  expect(m.inert).toBe(false);
+  k.set(0);
+  expect(frame(32)).toBe(0);
+  expect(frame(48)).toBe(0);
+  expect(m.inert).toBe(true);
+});

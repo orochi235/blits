@@ -531,10 +531,10 @@ function placeAll<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
  * snaps where it stands.
  */
 function holdBall<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
-  eachBall(v.blend?.of.by ?? v.spec.weight, (ball) => {
-    if (lanes.balls.includes(ball)) return;
-    const i = lanes.balls.push(ball) - 1;
-    if (4 * i < lanes.ballsAt.length) lanes.ballsAt[4 * i] = Number.NaN;
+  eachBall(v.blend?.of.by ?? v.spec.weight, (_ball, input) => {
+    if (lanes.balls.some((held) => held.ball === input.ball && held.mix === input.mix)) return;
+    const i = lanes.balls.push(input) - 1;
+    if (5 * i < lanes.ballsAt.length) lanes.ballsAt[5 * i] = Number.NaN;
   });
 }
 

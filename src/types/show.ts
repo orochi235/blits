@@ -74,8 +74,8 @@ export interface KindCue extends CueBase {
   /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. Takes neither `length` nor a `freeze` of after or both. */
   end?: number | Anchor;
   /**
-   * The curve its phase runs through: its voices' {@link VoiceSpec.remap | `remap`} curve. Any patch
-   * but a motion, which takes no remap.
+   * The curve its phase runs through, as the voices' {@link VoiceSpec.remap | `remap`} curve.
+   * The patch must support remapping and have a positive finite duration or an explicit window.
    */
   ease?: Ease;
   /**
@@ -95,7 +95,7 @@ export interface Piece {
   params?: { readonly [key: string]: Json };
   /** How long it holds its part, as an arc voice's {@link ArcVoice.duration | `duration`}. */
   length?: number;
-  /** The curve its phase runs through, as a kind cue's `ease`. */
+  /** The curve its phase runs through, with the same remap requirements as a kind cue's `ease`. */
   ease?: Ease;
 }
 

@@ -1,10 +1,9 @@
-import type { Ball } from '../../types.js';
 import type { Watcher } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { isVec, numericOf } from '../fold/channels.js';
 import { axesRest, nearRest } from '../fold/fold.js';
 import { restsIn } from '../fold/vec/members.js';
-import { ballsStand } from '../mix/signals/around.js';
+import { ballsStand, type SpatialInput } from '../mix/signals/around.js';
 import { reading } from '../mix/signals/reading.js';
 import { type absent, Numbers } from '../subject/numbers.js';
 import { renumber } from '../subject/renumber.js';
@@ -207,7 +206,7 @@ export class Lanes<I, O> implements Watcher<I> {
   moved = 0;
   inputs = 0;
   /** The `around` balls weighing laned voices, and each one's x, y, z and r at the last fill. */
-  balls: Ball[] = [];
+  balls: SpatialInput[] = [];
   ballsAt = new Float64Array(0);
   /** The `now` of the latest probe, and the probe count before its first, to tell a probe this frame. */
   frameAt = Number.NaN;

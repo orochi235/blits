@@ -191,3 +191,46 @@ it('takes both retired members back when playing through the blend cue', () => {
   expect(of.members).toHaveLength(2);
   m.close();
 });
+
+it('keeps a stateful selector cached when an unrelated input changes', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const other = level<Part>(0);
+  const a = { id: 'a' };
+  const by = (_s: Part, setting: Parameters<Signal<Part>>[1]) => {
+    const counter = setting.keep(by, () => ({ n: 0 }));
+    return ++counter.n / 10;
+  };
+  m.sync(0);
+  m.blend([holds(0), holds(10)], by);
+  m.sync(16);
+  const was = m.probe(a).crawl;
+  expect(was).toBeCloseTo(1);
+  other.set(1);
+  expect(m.probe(a).crawl).toBe(was);
+});
+
+it('shares the restored selector state through a member taking over after a seek', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, every: 1, tape } });
+  const a = { id: 'a' };
+  const by = (_s: Part, setting: Parameters<Signal<Part>>[1]) => {
+    const counter = setting.keep(by, () => ({ n: 0 }));
+    return ++counter.n / 10;
+  };
+  m.sync(0);
+  const [first, second] = m.blend([holds(0), holds(10)], by);
+  m.probe(a);
+  m.sync(16);
+  m.probe(a);
+  m.sync(32);
+  m.probe(a);
+  m.seek(16);
+  m.probe(a);
+  expect(second?.weightOf(a)).toBeCloseTo(0.3);
+  m.sync(48);
+  m.probe(a);
+  expect(second?.weightOf(a)).toBeCloseTo(0.4);
+  first?.fade({ over: 0 });
+  m.sync(64);
+  m.probe(a);
+  expect(second?.weightOf(a)).toBeCloseTo(0.5);
+});

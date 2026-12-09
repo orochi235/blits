@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { eachBall } from '../../../../src/engine/mix/signals/around.js';
 import {
@@ -452,3 +453,47 @@ it.each([true, false])(
     expect(m.probe(dot).x).toBe(5);
   },
 );
+
+it('rechecks a laned around signal when its source moves without syncing the receiver', () => {
+  type XY = { x: number };
+  const chan = kit<XY>({ x: sum() });
+  const source = plain<Dot, XY>(chan);
+  const receiver = plain<Dot, XY>(chan);
+  const dot = { seed: 0, x: 0, y: 0 };
+  source.plot([dot], Float64Array.of(0, 0));
+  receiver.cue({
+    patch: keys<Dot, XY>(200, [{ at: 0, delta: { x: 1 } }]),
+    weight: source.around({ x: 0, r: 2 }),
+    loop: true,
+  });
+  for (let frame = 0; frame < 5; frame++) {
+    receiver.sync(frame * 16);
+    expect(receiver.probe(dot).x).toBe(1);
+  }
+  source.put(dot, 10);
+  expect(receiver.probe(dot).x).toBe(0);
+});
+
+it('keeps a nested live probe out of a historical spatial view', () => {
+  type XY = { x: number };
+  const m = plain<Dot, XY>(kit({ x: sum() }), { lanes: false, history: { ms: 100, tape } });
+  const dot = { seed: 0, x: 0, y: 0 };
+  const observer = { seed: 1, x: 0, y: 0 };
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({
+    patch: patch<Dot, XY>(0, () => ({ x: 1 }), { writes: ['x'] }),
+    weight: peak(m.around({ x: 0, r: 2 })),
+    subjects: [dot],
+  });
+  m.cue({
+    patch: patch<Dot, XY>(0, () => ({ x: m.probe(dot).x }), { writes: ['x'] }),
+    subjects: [observer],
+  });
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(1);
+  m.sync(16);
+  m.drop(dot);
+  m.sync(32);
+  expect(m.probe(dot).x).toBe(0);
+  expect(m.project(0).probe(observer).x).toBe(0);
+});

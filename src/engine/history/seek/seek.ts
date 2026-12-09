@@ -571,6 +571,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
     voice.unreachedBits = null;
   }
   rejoin(kept, gone);
+  if (mix.places !== null) mix.placeRevision++;
 
   // A motion patch is asked for its time by the latest voice playing it.
   mix.playing.clear();
