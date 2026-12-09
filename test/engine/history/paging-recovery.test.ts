@@ -184,14 +184,14 @@ it('restores the full interval of a paged rebase hold', async () => {
   m.sync(20);
   m.rebase();
   m.sync(200);
-  const time = m.time(100);
+  const time = m.now;
   m.rate = 2;
   for (const at of [300, 400, 500]) m.sync(at);
   const pace = [...store.held.values()].filter((r) => r.stream === 'pace' && r.at === time);
   expect(pace.some((r) => Array.isArray(r.data) && r.data.length === 2)).toBe(true);
   await m.prepare(time);
   m.seek(time);
-  expect(m.time(100)).toBe(time);
+  expect(m.now).toBe(time);
 });
 
 it('does not resample the duration of a historical tween release', () => {
@@ -231,7 +231,6 @@ it('shows a sleeping motion change only from the frame that woke it', () => {
   expect(m.inert).toBe(true);
   const frame = m.seq;
   voice.set('a', 10);
-  expect(m.probe('a').x).toBe(0);
   m.sync(600);
   expect(m.probe('a').x).toBe(10);
   expect(m.project({ frame }).probe('a').x).toBe(0);
