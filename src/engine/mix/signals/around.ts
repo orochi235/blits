@@ -30,6 +30,30 @@ export function eachBall(weight: unknown, fn: (ball: Ball) => void): void {
   }
 }
 
+/** Tracks the same geometry changes in a cached blend selector as a lane fill. */
+export function watchBalls(weight: unknown): (() => boolean) | undefined {
+  const seen: { ball: Ball; x: number; y: number; z: number; r: number }[] = [];
+  eachBall(weight, (ball) =>
+    seen.push({ ball, x: ball.x, y: ball.y ?? 0, z: ball.z ?? 0, r: ball.r }),
+  );
+  if (seen.length === 0) return undefined;
+  return () => {
+    let moved = false;
+    for (const before of seen) {
+      const { ball } = before;
+      const { x, y = 0, z = 0, r } = ball;
+      if (same(before.x, x) && same(before.y, y) && same(before.z, z) && same(before.r, r))
+        continue;
+      before.x = x;
+      before.y = y;
+      before.z = z;
+      before.r = r;
+      moved = true;
+    }
+    return moved;
+  };
+}
+
 /** Keeps where each ball weighing a laned voice stands at a fill, for `ballsStand`. */
 export function snapBalls<I, O>(lanes: Lanes<I, O>): void {
   const list = lanes.balls;

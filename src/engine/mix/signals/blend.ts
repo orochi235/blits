@@ -4,6 +4,7 @@ import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
 import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
+import { watchBalls } from './around.js';
 import { reading } from './reading.js';
 import { shareOf } from './signals.js';
 
@@ -12,15 +13,18 @@ export interface Blend<I, O> {
   readonly role: symbol;
   by: Signal<I>;
   stops: number;
+  readonly moved: (() => boolean) | undefined;
+  reported: number;
+  revision: number;
   members: Voice<I, O>[];
-  /** The general path's last read: its frame, `reading.inputs` then, its subject, and the value. */
+  /** The general path's last read: its frame, selector revision then, its subject, and the value. */
   frame: number;
   heard: number;
   subject: I | undefined;
   value: number;
   /** Each subject's last selector read and its sampling gap, across both fold paths. */
   reads: Store<I, Read>;
-  /** Lanes' reads by subject number: the frame each is from, `reading.inputs` then, and the value. */
+  /** Lanes' reads by subject number: the frame each is from, selector revision then, and the value. */
   frames: Float64Array;
   inputs: Float64Array;
   values: Float64Array;
@@ -46,6 +50,9 @@ export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Bl
     role,
     by,
     stops,
+    moved: watchBalls(by),
+    reported: reading.inputs,
+    revision: 0,
     members: [],
     frame: 0,
     heard: 0,
@@ -147,6 +154,15 @@ class SelectorSetting implements Setting {
   }
 }
 
+function revision<I, O>(of: Blend<I, O>): number {
+  const moved = of.moved?.() === true;
+  if (moved || of.reported !== reading.inputs) {
+    of.reported = reading.inputs;
+    of.revision++;
+  }
+  return of.revision;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -157,8 +173,7 @@ export function blended<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const frame = this.frame;
-  // A read stands for its frame until an input reports a change, as a lane fill's does.
-  const heard = reading.inputs;
+  const heard = revision(of);
   if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
     return shareOf(of.value, i, of.stops);
   const cell = of.reads.get(subject);
@@ -185,9 +200,13 @@ export function blended<I, O>(
     capping = cell.frame === frame ? cell.capping : true;
     gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
   }
-  const k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
-  if (reading.kept !== kept && !this.projecting)
-    this.shareKept(of, voice, subject, held, reading.kept - kept);
+  let k: number;
+  try {
+    k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
+  } finally {
+    if (reading.kept !== kept && !this.projecting)
+      this.shareKept(of, voice, subject, held, reading.kept - kept);
+  }
   if (slot < 0) {
     of.frame = frame;
     of.heard = heard;
@@ -217,10 +236,9 @@ export const UNREAD = -1;
 /** A blend member's share of the read lanes made of its signal for subject `slot` this frame; `UNREAD` for none. */
 export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: number): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
-  // An input reported since the read refills the lanes, which take it afresh.
   return slot < of.frames.length &&
     of.frames[slot] === this.frame &&
-    of.inputs[slot] === reading.inputs
+    of.inputs[slot] === revision(of)
     ? shareOf(of.values[slot] as number, i, of.stops)
     : UNREAD;
 }

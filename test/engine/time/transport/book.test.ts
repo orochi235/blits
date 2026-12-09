@@ -478,3 +478,41 @@ describe('an owner’s hits', () => {
     expect(() => m.owns({ hits: [{ at: Number.POSITIVE_INFINITY, event: 'x' }] })).toThrow(/hit/);
   });
 });
+
+it('refuses to cancel an upcoming booking in a probe', () => {
+  const { m, booker, sync, hits } = booked();
+  cue(m);
+  m.cue({
+    patch: patch<Part, Pose>(0, () => {
+      booker.cancel();
+      return { x: 0 };
+    }),
+  });
+  sync(120);
+  expect(hits().some((hit) => hit.event === 'clunk')).toBe(true);
+  expect(() => m.probe(a)).toThrow(/cancel a booker/);
+  expect(hits().every((hit) => !hit.canceled)).toBe(true);
+});
+
+it('wakes for a new booker and stays awake until a future announcement is booked', () => {
+  const m = mix<Part, Pose>(K);
+  m.announce('future', { at: 100 });
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  const take = [] as string[];
+  m.book({
+    clock: () => 1000,
+    ahead: 20,
+    late: 0,
+    take(item) {
+      if ('mark' in item) take.push(item.name ?? '');
+    },
+  });
+  expect(m.inert).toBe(false);
+  m.sync(16);
+  expect(m.inert).toBe(false);
+  expect(take).toEqual([]);
+  m.sync(80);
+  expect(take).toEqual(['future']);
+  expect(m.inert).toBe(true);
+});

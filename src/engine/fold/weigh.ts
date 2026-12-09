@@ -143,6 +143,14 @@ const ownerInputs = new WeakMap<Subject<unknown>, number>();
 export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: I): number {
   const now = this.now;
   const held = this.held(owner, subject, -1);
+  if (held.rebuilt !== owner.rebuilds) {
+    held.rebuilt = owner.rebuilds;
+    held.kept = null;
+    held.unkept = undefined;
+    held.keepSpans = undefined;
+    held.unkeptSpans = undefined;
+    held.probed = Number.NaN;
+  }
   const signal = owner.spec.weight;
   const reports = typeof signal === 'function' && heard(signal);
   const inputs = reading.inputs;
@@ -156,8 +164,13 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   primed[Primed.ELAPSED] = owner.elapsedAt(now);
   primed[Primed.PASS] = 0;
   this.prime(owner, held);
-  const base = this.base(owner, subject, now, held);
-  reading.kept = kept;
+  let base: number;
+  try {
+    base = this.base(owner, subject, now, held);
+  } finally {
+    if (reading.kept !== kept) owner.keeping = true;
+    reading.kept = kept;
+  }
   held.stepped = now;
   held.probed = this.frame;
   held.phase = base;
