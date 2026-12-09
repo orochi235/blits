@@ -92,6 +92,6 @@ The voices a blend cues share a [role](../role/): the mix treats them as alterna
 hop.fade({ at: 'rest', deadline: 2500 });
 ```
 
-A patch that never comes to rest would keep its voice forever, so [`deadline`](VoiceFade.deadline) says how many milliseconds to wait before the voice leaves regardless. In the demo the last dot never lands, and it drops when the deadline arrives. Rest here means exactly the channel's rest, so a patch meant to hand over this way should hold its rest value for a stretch rather than pass through it between two frames.
+A patch that never comes to rest would keep its voice forever, so [`deadline`](VoiceFade) says how many milliseconds to wait before the voice leaves regardless. In the demo the last dot never lands, and it drops when the deadline arrives. Rest here means exactly the channel's rest, so a patch meant to hand over this way should hold its rest value for a stretch rather than pass through it between two frames.
 
 <ApiEntries word="blending" />
