@@ -187,7 +187,7 @@ shows the areas now queued for fix runs. Still open, in this order:
   "Explainers sync their mixes on the kit's fixed frame steps". Draft with
   `scripts/scour-guided/question-brief.md`, then ask Mike.
 - **GPU suite before tagging:** waiting on Mike's go to add `test:gpu` on teitou to `scripts/release.mjs`;
-  the suite runs ~5 s, the onto job ~5 min with setup (measured 2026-12-08).
+  the suite runs ~5 s; a whole onto job took 11 s warm, 54 s cold with a wait for room (2026-12-08).
 - **Fireworks:** Mike listens once (limiter `95024087`), then the TODO entry closes.
 Calls made without Mike: `core.fold.contribution` D28 fixed under `history` only (he said "you decide";
 without history the clock changes kept would be unbounded). Guided fix 209 (`core.types.patch`, landed)

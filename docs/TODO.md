@@ -410,8 +410,9 @@ built and what is deliberately not offered.
   README's stale "v1.4.0" status.
 - **[maintainer] CI never runs `test:gpu`.** It needs real WebGPU, which GitHub's hosted runners
   don't have; it would take a self-hosted runner with a GPU. The other smoke tests run in
-  `smoke.yml`. The suite takes ~5 s on teitou, ~5 min per onto job with setup; waiting on the
-  maintainer's go to add it to `release.mjs`.
+  `smoke.yml`. The suite takes ~5 s on teitou; a whole onto job on a warm tree took 11 s, a cold one 54 s
+  including a wait for room (measured 2026-12-08). Waiting on the maintainer's go to add it to
+  `release.mjs`.
 - **[agent] Shape channel nodes by their fold rule** (decided 2026-12-08, unparked): one
   `registerOutline` per fold rule (`blits:sum`, `mul`, `max`, `min`, `last`, `angle`), each with a
   `path` and `detail` ported from `spikes/fold-shapes/shapes.mjs`, registered in the playground's
