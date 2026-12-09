@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -189,16 +189,16 @@ it('projects a dropped mix at its stop time while that frame is kept', () => {
 });
 
 it('converts a time the mix reached before it reversed and dropped', () => {
-  const t = transport({ history: { ms: 1000, tape } });
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
   const a = mix<Part, Pose>(KIT, { transport: t });
   t.sync(0);
   t.sync(100);
-  t.rate = -1;
+  t.rampPaced(-1, 0);
   t.sync(140);
   expect(a.now).toBe(60);
   t.drop(a);
-  expect(a.when(80)).toBe(t.when(80));
-  expect(a.when(80)).toBeLessThanOrEqual(140);
+  expect(a.time(80)).toBe(80);
+  expect(a.when(80)).toBe(80);
   expect(a.when(150)).toBe(Infinity);
 });
 
