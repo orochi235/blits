@@ -404,7 +404,18 @@ export class Motions<I> {
     if (loan !== undefined) return this.fresh(subject, loan);
     const had = this.firstRun(subject);
     if (had !== undefined) return had;
+    const trace = cache ? null : reading.traceRuns;
+    let sampled = trace?.get(this);
+    const prior = sampled?.get(subject);
+    if (prior !== undefined) return prior;
     const run = this.fresh(subject);
+    if (trace !== null) {
+      if (sampled === undefined) {
+        sampled = new Store();
+        trace.set(this, sampled);
+      }
+      sampled.set(subject, run);
+    }
     if (cache) {
       this.firsts ??= new Store();
       this.firsts.set(subject, run);
