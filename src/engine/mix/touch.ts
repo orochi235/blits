@@ -1,3 +1,4 @@
+import { touchHost } from '../history/host-touches.js';
 import type { Subject } from '../subject/subject.js';
 import { headOf } from '../voice/records/chain.js';
 import type { Mixer } from './mixer.js';
@@ -10,7 +11,7 @@ import { reading } from './signals/reading.js';
  */
 export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
   mix.frame = nextFrame();
-  mix.hostTouched = true;
+  touchHost(mix, subjects);
   mix.fieldRevision++;
   if (subjects.length === 0) {
     // A motion patch reads nothing from outside the mix, and an owner has no delta.
@@ -22,8 +23,7 @@ export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
   } else {
     // No voice's `seeks` is below 0, so no record stamped with it reads as current.
     const subject = subjects[0] as I;
-    const was = headOf(mix, subject);
-    const head = was !== undefined && was.version !== mix.version ? mix.chain(subject) : was;
+    const head = headOf(mix, subject);
     for (let held: Subject<unknown> | null = head ?? null; held !== null; held = held.next)
       held.seeks = -1;
     const slot = head?.slot ?? -1;

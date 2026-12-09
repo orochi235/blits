@@ -389,3 +389,44 @@ it('visits a shared signal dependency only once', () => {
   expect(found).toContain(left);
   expect(found).toContain(right);
 });
+
+describe.each(['moved', 'put'] as const)('%s between reads in one frame', (edit) => {
+  it('refills the blend at the new position', () => {
+    const m = plain<Dot, { x: number }>(kit({ x: sum() }));
+    const dots = Array.from({ length: 16 }, (_, seed) => ({ x: 0, y: 0, seed }));
+    const dot = dots[0] as Dot;
+    const xy = new Float64Array(dots.length * 2);
+    m.plot(dots, xy);
+    m.blend(
+      [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+      m.around({ x: 0, y: 0, r: 2 }),
+      { loop: true },
+    );
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      for (const subject of dots) expect(m.probe(subject).x).toBe(10);
+    }
+    if (edit === 'moved') {
+      xy[0] = 1;
+      m.moved();
+    } else m.put(dot, 1, 0);
+    expect(m.probe(dot).x).toBe(5);
+  });
+
+  it('refreshes the bounds as the subject and circle center move together', () => {
+    const m = plain<Dot, Pose>(K);
+    const dot = { x: 0, y: 0, seed: 0 };
+    const xy = Float64Array.of(0, 0);
+    const area = { x: 0, y: 0, r: 2 };
+    m.plot([dot], xy);
+    m.cue({ patch: glowPatch(), weight: m.around(area), loop: true });
+    m.sync(0);
+    expect(m.probe(dot).gain).toBe(1.5);
+    area.x = 10;
+    if (edit === 'moved') {
+      xy[0] = 10;
+      m.moved();
+    } else m.put(dot, 10, 0);
+    expect(m.probe(dot).gain).toBe(1.5);
+  });
+});

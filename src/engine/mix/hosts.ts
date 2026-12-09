@@ -22,6 +22,7 @@ import {
   starts,
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
+import { unfit as restoreFitClock } from '../time/span-clock.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
@@ -281,6 +282,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       let doubt = seekDoubt(mix, voice, rebuild);
       if (voice.holding !== null)
         descendants(voice, (v) => {
+          if (v.earlier !== null || v.later !== null) restoreFitClock(mix, v, mix.now);
           v.seeks++;
           if (rebuild) v.rebuilds++;
           const d = seekDoubt(mix, v, rebuild);

@@ -12,7 +12,7 @@ import { descendants, type Holding, heading, ownerReading, plays, starts } from 
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
-import { bookedFrom, landAnnounced } from '../time/transport/announce.js';
+import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -21,7 +21,7 @@ import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
 import { begin, reorigin } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
-import type { Controls, Voice } from '../voice/voice.js';
+import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
@@ -55,7 +55,10 @@ export function move<I, O>(mix: Mixer<I, O>, now: number): void {
 }
 
 function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
-  if (Number.isNaN(mix.now)) early(mix, now);
+  if (Number.isNaN(mix.now)) {
+    early(mix, now);
+    stampAnnounced(mix.transport);
+  }
   mix.now = now;
   mix.looked = false;
   if (mix.unshared) {
@@ -67,17 +70,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   if (mix.waking) wake(mix, now);
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
-  // Kept while still ahead, while history reaches it, or while a booker may still take it late;
-  // anchors waiting on one were placed above, in every mix on the transport.
-  landAnnounced(
-    mix.transport,
-    !placesLast(mix)
-      ? null
-      : Math.min(
-          mix.opts.history === undefined ? now : mix.transport.keepsFrom(),
-          bookedFrom(mix.transport, now),
-        ),
-  );
+  if (mix.transport.history !== undefined && placesLast(mix))
+    landAnnounced(mix.transport, now, mix.transport.keepsFrom());
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const queued = !mix.projecting && !mix.walkAll;
   const visit = queued ? popDue(mix, now) : mix.cued;
@@ -182,22 +176,22 @@ function ahead<I, O>(
       clock: { anchorNow, anchorElapsed, rate, ramp },
       start,
       earlier: o.earlier,
-      logged: o.log?.length ?? 0,
+      logged: o.log?.at(-1),
     };
   });
   try {
     // Anchors are placed on those clocks too, and a plain child placed behind them starts there:
     // on a clock standing still, an owner's time maps to the seek's moment and back to where it
     // was sought, so a later frame would place it again past it.
-    if (mix.anchored > 0) {
-      place(mix);
-      for (const o of back)
-        descendants(o, (v) => {
-          if (v.state === 'pending' && v.spec.anchor !== undefined && v.owner?.fitting === null)
-            visitOne(mix, v, now);
-        });
-    }
-    settle(mix, held, now);
+    if (mix.anchored > 0) place(mix);
+    const waiting = new Set(held ?? []);
+    for (const o of back)
+      descendants(o, (v) => {
+        if (v.owner?.fitting !== null && v.owner !== null) {
+          if (!waiting.has(v) && meets(mix, v, now)) waiting.add(v);
+        } else if (v.state === 'pending' && v.spec.anchor !== undefined) visitOne(mix, v, now);
+      });
+    settle(mix, waiting.size === 0 ? null : [...waiting], now);
   } finally {
     back.forEach((o, i) => {
       const { clock, start, earlier, logged } = kept[i] as (typeof kept)[number];
@@ -208,9 +202,11 @@ function ahead<I, O>(
       o.earlier = earlier;
       const log = o.log;
       if (log !== null)
-        for (let k = logged; k < log.length; k++) {
-          const c = log[k] as Controls;
+        for (let k = log.length - 1; k >= 0; k--) {
+          const c = log[k];
+          if (c === undefined || c === logged) break;
           c.start = start;
+          c.earlier = earlier;
           Object.assign(c, clock);
         }
     });
@@ -322,11 +318,11 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     mix.lanes?.refill();
   }
   if (voice.state === 'fading' && voice.out) {
-    const { at, over, rest, deadline } = voice.out;
+    const { at, over, rest, deadline, restEmptied } = voice.out;
     const spent = now - at;
     if (rest) {
       const out = deadline !== undefined && spent >= deadline;
-      const settled = voice.seen > 0 && voice.restedCount >= voice.seen;
+      const settled = (voice.seen > 0 || restEmptied) && voice.restedCount >= voice.seen;
       if (out) retire(mix, voice, at + (deadline as number));
       else if (settled) retire(mix, voice);
     } else if (spent >= over) {

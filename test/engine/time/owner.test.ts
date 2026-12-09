@@ -1129,3 +1129,49 @@ it('redates a waiting leaf fade when an inner owner takes its faster clock again
   expect(m.probe(a).y).toBeCloseTo(1);
   expect(m.probe(b).y).toBeCloseTo(1);
 });
+
+it('settles a fitted child when its reversing span seeks exactly to the child end', async () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 200 });
+  const child = m.cue({ patch: ramp, owner, loop: false });
+  m.sync(40);
+  owner.rate = -1;
+  owner.seek(100);
+  m.sync(40);
+  expect(child.state).toBe('done');
+  await expect(child.played).resolves.toBe(true);
+});
+
+it('keeps a reversing span’s controls when landing a child prunes its log', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 20, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.span({ duration: 160, spill: 'overrun' });
+  const child = m.cue({
+    patch: patch<Part, Pose>(250, () => ({ y: 1 }), { writes: ['y'] }),
+    owner,
+  });
+  m.sync(20);
+  child.fade({ at: 90, over: 0 });
+  owner.rate = -1;
+  owner.seek(700);
+  const span = m.cued.find((voice) => voice.id === owner.id);
+  if (span === undefined) throw new Error('missing span');
+  m.sync(400);
+  expect(span.log?.at(-1)?.seq).toBe(m.seq);
+  expect(span.log?.at(-1)?.rate).toBe(-1);
+});
+
+it('restores an owned ramp’s incoming half immediately after an owner seek', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock });
+  child.ramp(-1, 200);
+  m.sync(125);
+  expect(child.elapsed).toBeCloseTo(46.875);
+  owner.seek(50);
+  expect(child.elapsed).toBeCloseTo(37.5);
+  expect(child.rate).toBeCloseTo(0.5);
+  expect(m.probe(a).x).toBeCloseTo(37.5);
+});
