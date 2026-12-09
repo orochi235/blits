@@ -1,6 +1,16 @@
 import type { SpringOptions } from '../../../types/motion.js';
-import { COAST, closed, coastRest, DRIFT, landsAfter, SPEED, velocityFor } from './closed.js';
+import {
+  COAST,
+  closed,
+  coastRest,
+  DRIFT,
+  landsAfter,
+  SPEED,
+  UNDER,
+  velocityFor,
+} from './closed.js';
 import { coastCutoff, coastDistance } from './coast.js';
+import { stillPhase } from './landing-bound.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -89,7 +99,12 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
     closed(solved, undefined, n, 0, 0, y0, 0, v0, 0, home, 0, t, y, v);
   let lands = Number.NaN;
   const landsAt = (): number => {
-    if (Number.isNaN(lands)) lands = landing(still, n, y, v, solved);
+    if (Number.isNaN(lands)) {
+      if (law[0] === UNDER && law[2] === 0 && by > 0) {
+        const w = law[3] as number;
+        lands = still(0) ? 0 : (stillPhase(w, by, n, y0, v0) / w) * 1000;
+      } else lands = landing(still, n, y, v, solved);
+    }
     return lands;
   };
   return {

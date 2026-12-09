@@ -110,7 +110,8 @@ export function wave<I, O>(duration: number, opts: WaveOptions<O>): Patch<I, O, 
     duration,
     // A copy of the patch carries this `at` with a `wave` of its own, which it is read by.
     function at(this: Patch<I, O, void>, phase) {
-      const plan = this.wave === opts ? own : planOf(this.wave as WaveOptions<O>);
+      const plan =
+        this?.wave == null || this.wave === opts ? own : planOf(this.wave as WaveOptions<O>);
       const unit = waveAt(plan.shape, phase * plan.cycles + plan.start);
       const out: Record<string, number> = {};
       for (let i = 0; i < plan.writes.length; i++)

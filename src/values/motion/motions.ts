@@ -31,6 +31,7 @@ import {
   dueTo,
   insert,
   peek,
+  peekStretch,
   queue,
   retime,
   rewind,
@@ -292,6 +293,9 @@ export class Motions<I> {
     const known = this.known(subject);
     if (known !== undefined) return known;
     const made = this.firstRun(subject) ?? this.fresh(subject);
+    // Shape callbacks may have numbered this subject while initializing it.
+    const inside = this.known(subject);
+    if (inside !== undefined) return inside;
     const s = this.take(subject);
     this.runs[this.base(s) + RunField.FLAGS] = made.flags;
     this.write(s, made.stretches[0] as Segment);
@@ -360,8 +364,15 @@ export class Motions<I> {
       const velocity = lent.get(subject);
       if (velocity === undefined) this.lent?.delete(subject);
       else this.lent?.set(subject, { velocity, rotations });
-      this.firsts?.delete(subject);
+      this.forgetFirst(subject);
     }
+  }
+
+  /** Invalidates an unnumbered run, including any row already prepared from it. */
+  forgetFirst(subject: I): void {
+    if (this.firsts?.has(subject) !== true) return;
+    this.firsts.delete(subject);
+    this.firstForgotten?.(subject);
   }
 
   /** A replacement's velocity belongs to the subject's first life. */
@@ -549,10 +560,6 @@ export class Motions<I> {
       this.advance(s, t);
       const runs = this.runs;
       const b = this.base(s);
-      if (this.dozingAt(s)) {
-        this.peek(s, t, xo, vo, false);
-        return;
-      }
       const at = runs[b + RunField.AT] as number;
       if (t < at && (runs[b + RunField.FLAGS] as number) & OLDER)
         this.evaluateSegment(this.playing(s, t), t, xo, vo);
@@ -564,11 +571,6 @@ export class Motions<I> {
       return;
     }
     this.peek(s, t, xo, vo);
-  }
-
-  /** Whether subject `s` has a change made in a sleep waiting for its time. */
-  dozingAt(s: number): boolean {
-    return this.pending?.[s]?.[0]?.dozing === true;
   }
 
   /**
@@ -699,9 +701,18 @@ export class Motions<I> {
     const was = sloped(true);
     readDepth++;
     try {
-      if ((flags & PENDING) === 0 && this.dueTo(s) === undefined && !(flags & OLDER && when < at0))
+      if (
+        (flags & PENDING) === 0 &&
+        this.dueTo(s) === undefined &&
+        !(flags & OLDER && when < at0)
+      ) {
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
-      else this.peek(s, when, x, v, false);
+        if (when < at0) v.fill(0);
+      } else {
+        const segment = peekStretch(this, s, when, false);
+        this.evaluateSegment(segment, when, x, v);
+        if (when < segment.at) v.fill(0);
+      }
       return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
       readDepth--;
@@ -852,7 +863,7 @@ export class Motions<I> {
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
-    if (s === undefined) return this.freshRun(subject).stretches[0];
+    if (s === undefined) return this.freshRun(subject, false).stretches[0];
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
@@ -863,8 +874,9 @@ export class Motions<I> {
     for (const change of this.dueTo(s) ?? []) {
       // Unlike `peek`, read for every time from `t` on, so one no read has stamped counts from when
       // it was made, as a read that frame would stamp it.
+      if (change.dozing === true) return undefined;
       const a = change.at ?? change.firstAt;
-      if (a === undefined || Number.isNaN(a)) break;
+      if (a === undefined || Number.isNaN(a)) continue;
       // One landing before the stretch it plays reshapes the run, which takes `peek` to read.
       if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
@@ -968,6 +980,7 @@ const methods = {
   change,
   queue,
   peek,
+  peekStretch,
   dueTo,
   rewind,
   retime,

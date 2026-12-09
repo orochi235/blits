@@ -64,6 +64,49 @@ function logHypot(a: number, b: number): number {
   return Number.isFinite(high) ? high + Math.log1p(Math.exp(-2 * Math.abs(a - b))) / 2 : high;
 }
 
+type Interval = readonly [number, number];
+
+/** First phase in a half-period where every independent axis is within both thresholds. */
+export function stillPhase(
+  w: number,
+  settle: number,
+  n: number,
+  y: ArrayLike<number>,
+  v: ArrayLike<number>,
+): number {
+  let common: Interval[] = [[0, Math.PI]];
+  const speed = settle / w;
+  for (let i = 0; i < n; i++) {
+    const position = y[i] as number;
+    const direction = (v[i] as number) / w;
+    const a = Math.hypot(position, direction);
+    if (a <= Math.min(settle, speed)) continue;
+    const lo = Math.acos(Math.min(1, settle / a));
+    const hi = Math.asin(Math.min(1, speed / a));
+    if (!(lo <= hi)) return Infinity;
+    const phase = Math.atan2(direction, position);
+    const allowed: Interval[] = [];
+    for (const start of [lo, Math.PI - hi]) {
+      const begin = (phase + start + Math.PI) % Math.PI;
+      const end = begin + (hi - lo);
+      allowed.push([begin, Math.min(end, Math.PI)]);
+      if (end >= Math.PI) allowed.push([0, end - Math.PI]);
+    }
+    const next: Interval[] = [];
+    for (const [a0, a1] of common)
+      for (const [b0, b1] of allowed) {
+        const first = Math.max(a0, b0);
+        const last = Math.min(a1, b1);
+        if (first <= last) next.push([first, last]);
+      }
+    if (next.length === 0) return Infinity;
+    common = next;
+  }
+  let first = Infinity;
+  for (const [start] of common) first = Math.min(first, start);
+  return first;
+}
+
 /**
  * Whether an undamped spring of ω₀² `w2`, `y` from its goal moving at `v`, is ever within `settle`:
  * each axis keeps its energy, and with `length` the squared distance swings between C − R and C + R.
@@ -78,14 +121,7 @@ function everStill(
 ): boolean {
   const s2 = settle * settle;
   const slack = 1 + 1e-12;
-  if (!length) {
-    for (let i = 0; i < n; i++) {
-      const yi = y[i] as number;
-      const vi = v[i] as number;
-      if (!(w2 * yi * yi + vi * vi <= (1 + w2) * s2 * slack)) return false;
-    }
-    return true;
-  }
+  if (!length) return Number.isFinite(stillPhase(Math.sqrt(w2), settle, n, y, v));
   let energy = 0;
   let c = 0;
   let cos = 0;

@@ -162,7 +162,7 @@ function build<O>(
       all.push({
         at: stop.at,
         // A copy, so every reader sees the stop as it was built: a lane may hold its numbers.
-        value: arrayCopy(value),
+        value: keyCopy(value),
         ease: stop.ease === undefined ? trackEase : curve(stop.ease),
       });
     }
@@ -301,6 +301,10 @@ export function segment(track: Track, phase: number, base: unknown): number {
     lo = firstPast(track.tailAts, -1, 1, 1, n - 1, phase);
   }
   const b = pts[lo - o] as Point;
+  if (phase === b.at) {
+    seg.a = b.value;
+    return AT;
+  }
   const aAt = lo - 1 < o ? 0 : (pts[lo - 1 - o] as Point).at;
   const u = fraction(phase, aAt, b.at);
   // Before any of `seg` is written, so an easing that reads stops itself cannot overwrite it.
@@ -332,6 +336,7 @@ function readNumber(t: NonNullable<Track['numbers']>, phase: number): number {
     if ((ats[mid] as number) >= phase) hi = mid;
     else lo = mid + 1;
   }
+  if (phase === ats[lo]) return values[lo] as number;
   const a = ats[lo - 1] as number;
   const u = (phase - a) / ((ats[lo] as number) - a);
   const ease = t.eases[lo];
@@ -480,7 +485,7 @@ export function builtOf<I, O, S>(p: Patch<I, O, S>): Built {
 
 function sampleKeys<O>(built: Built, phase: number, base?: Partial<O>): Partial<O> {
   const out = readKeys(built, phase, {}, base as Record<string, unknown> | undefined);
-  for (const channel of Object.keys(out)) out[channel] = arrayCopy(out[channel]);
+  for (const channel of Object.keys(out)) out[channel] = keyCopy(out[channel]);
   return out as Partial<O>;
 }
 
@@ -494,6 +499,20 @@ export function evalKeys<O>(
   base?: Partial<O>,
 ): Partial<O> {
   return sampleKeys(build(stops, writes, duration, opts), phase, base);
+}
+
+/** Copies array geometry, including nested rows in an authored matrix. */
+function keyCopy(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
+  if (!Array.isArray(value)) return arrayCopy(value);
+  const prior = seen?.get(value);
+  if (prior !== undefined) return prior;
+  const copy = new Array<unknown>(value.length);
+  const copies = seen ?? new WeakMap<object, unknown[]>();
+  copies.set(value, copy);
+  value.forEach((item, i) => {
+    copy[i] = keyCopy(item, copies);
+  });
+  return copy;
 }
 
 /**
@@ -517,7 +536,7 @@ export function keys<I, O>(
     delta: Object.fromEntries(
       Object.entries(delta as Record<string, unknown>).map(([name, value]) => [
         name,
-        arrayCopy(value),
+        keyCopy(value),
       ]),
     ) as Partial<O>,
     ease: copySample(ease) as Easing | undefined,
@@ -533,7 +552,7 @@ export function keys<I, O>(
     ...given(opts),
     // A copy of the patch carries this `at` with fields of its own, which it is read by.
     at(phase) {
-      return sampleKeys(this === p ? made : builtOf(this), phase);
+      return sampleKeys(this === p || this?.form !== 'keys' ? made : builtOf(this), phase);
     },
   };
   cache.set(p, made);

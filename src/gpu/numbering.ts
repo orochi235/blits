@@ -97,8 +97,9 @@ export class Numbering<I> {
   unmetAt(row: number): Unmet | undefined {
     if (!reaches(this.reach, row)) return undefined;
     let u = this.unmet[row];
-    if (u === undefined) {
-      const run = this.motions.freshRun(this.list[row] as I);
+    const subject = this.list[row] as I;
+    if (u === undefined || u.run !== this.motions.firsts?.get(subject)) {
+      const run = this.motions.freshRun(subject);
       u = { run };
       this.unmet[row] = u;
     }

@@ -13,6 +13,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sleeping motion changes take effect at the waking sync. Traces skip unstamped writes, exclude uncertain wake times from exact plans, and leave unseen subjects out of live caches.
+- GPU motion relisting releases old first runs, and replacement velocity updates prepared runs. Direct reads before release report zero velocity, and reentrant motion initialization keeps one run per subject.
+- Exact damped springs converge at infinite time. Undamped springs find a shared settling window within one period.
+- Interior keyframes return their authored values at exact stops. Keyframes snapshot nested arrays, and detached keyframe and wave callbacks can sample their original patch.
+
 - Tape replay preserves grouped read phases, rebase holds, separate frames at the same timestamp, and saved stagger branches. Grouped calls refuse seeks.
 - Unsubscribing duplicate listeners preserves the order of the surviving registrations.
 

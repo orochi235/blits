@@ -1,5 +1,4 @@
 import { reading } from '../engine/mix/signals/reading.js';
-import { peekStretch } from '../values/motion/laws/changes.js';
 import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
@@ -279,11 +278,8 @@ export class Mirror<I> {
     const b = m.base(s);
     const runs = m.runs;
     const flags = runs[b + 1] as number;
-    // A sleeping write with a known time can show before wake commits it.
-    if (!Number.isNaN(t) && m.dozingAt(s)) this.put(row, flags, peekStretch(m, s, t, false));
     // An earlier stretch plays at `t`, as after a seek back with history kept.
-    else if ((flags & OLDER) !== 0 && t < (runs[b] as number))
-      this.put(row, flags, m.playing(s, t));
+    if ((flags & OLDER) !== 0 && t < (runs[b] as number)) this.put(row, flags, m.playing(s, t));
     else this.put(row, flags, m.latest(s));
   }
 

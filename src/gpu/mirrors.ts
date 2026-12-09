@@ -1,3 +1,4 @@
+import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
 import { type Laid, lay, moved } from './lay.js';
 import { Mirror, SHARED } from './mirror.js';
@@ -41,6 +42,8 @@ export function writeRanges(
 export class Mirrors {
   private readonly by = new Map<object, Mirror<unknown>>();
   private list: readonly unknown[] = [];
+  private readonly known = new WeakSet<Motions<unknown>>();
+  private readonly motions = new Set<WeakRef<Motions<unknown>>>();
   /** This frame's mirrors in voice order, and where each starts in `persub`, in f32s. */
   private placed: Laid<Mirror<unknown>>[] = [];
   /** Set where `placed` moved since the last upload, so all of it is written next. */
@@ -80,6 +83,10 @@ export class Mirrors {
     ) {
       // Only a successful construction takes the watch from the previous mirror.
       m = new Mirror(p.motions, list, packed, delays, reach);
+      if (!this.known.has(p.motions)) {
+        this.known.add(p.motions);
+        this.motions.add(new WeakRef(p.motions));
+      }
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
           if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED);
@@ -124,6 +131,18 @@ export class Mirrors {
       writeRanges(device, buffer, offset * 4, mirror.rows, ranges);
     }
     this.moved = false;
+  }
+
+  /** Leaves first stretches cached only for subjects still registered. */
+  relist(was: readonly unknown[], list: readonly unknown[]): void {
+    const kept = new Set(list);
+    const gone = was.filter((subject) => !kept.has(subject));
+    for (const ref of this.motions) {
+      const motion = ref.deref();
+      if (motion === undefined) this.motions.delete(ref);
+      else for (const subject of gone) motion.forgetFirst(subject);
+    }
+    this.clear();
   }
 
   /** Lets go of every mirror. */

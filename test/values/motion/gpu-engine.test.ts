@@ -415,3 +415,23 @@ it('leaves no watch on a motion whose first row fails to initialize', async () =
   expect(() => side.channel('y')).toThrow('bad initial value');
   expect(motionOf<C>(s)?.listener).toBeNull();
 });
+
+it('forgets prepared primitive IDs removed from a GPU registration', async () => {
+  const m = mix<string, P>(kit({ y: sum() }), { engine: gpu(fakeDevice()) });
+  const p = spring<string, P>('y', { from: 0, to: 1 });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({ patch: p });
+  side.subjects(['a', 'b'], () => ({}));
+  side.channel('y');
+  await side.ready;
+  side.channel('y');
+  const motion = motionOf<string>(p);
+  expect(motion?.firsts?.has('a')).toBe(true);
+  expect(motion?.firsts?.has('b')).toBe(true);
+  side.subjects(['b', 'c'], () => ({}));
+  expect(motion?.firsts?.has('a')).toBe(false);
+  expect(motion?.firsts?.has('b')).toBe(true);
+  side.close();
+  expect(motion?.firsts?.has('b')).toBe(false);
+});

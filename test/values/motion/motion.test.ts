@@ -1116,3 +1116,51 @@ it('projects sleeping sets in call order when waking gives them the same time', 
   m.sync(2000);
   expect(m.probe(a).x).toBe(20);
 });
+
+it('keeps a sleeping set out of live probes and direct reads until the wake sync', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(a);
+  m.sync(1000);
+  expect(m.inert).toBe(true);
+  p.set(a, 50);
+  expect(p.read(a)?.value).toBe(0);
+  expect(m.probe(a).x).toBe(0);
+  expect(p.read(a)?.value).toBe(0);
+  m.sync(2000);
+  expect(m.probe(a).x).toBe(50);
+});
+
+it('keeps a subject’s first run when its duration callback retargets it', () => {
+  const a = { id: 'a' };
+  let nested = false;
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 0,
+    ease: 'linear',
+    ms: () => {
+      if (!nested) {
+        nested = true;
+        p.to(a, 20, 80);
+      }
+      return 100;
+    },
+  });
+  p.to(a, 30, 200);
+  expect(p.read(a, 100)?.value).toBeCloseTo(4);
+});
+
+it('reads a held pre-start value with zero velocity', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(a);
+  expect(p.read(a, -20)).toEqual({ value: 0, velocity: 0 });
+  expect(p.read(a, -10)).toEqual({ value: 0, velocity: 0 });
+  expect(p.read(a, 10)).toEqual({ value: 1, velocity: 100 });
+});
