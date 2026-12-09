@@ -39,6 +39,39 @@
    "at": "2026-12-07T04:11:50.320Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.499325,
+   "minutes": 2.80645,
+   "at": "2026-12-09T02:00:34.544Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4907726,
+   "minutes": 2.6441333333333334,
+   "at": "2026-12-09T02:03:14.224Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5761850000000001,
+   "minutes": 2.251916666666667,
+   "at": "2026-12-09T02:05:30.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -115,18 +148,28 @@
    "severity": "medium",
    "scenario": "A custom Channel<number> with rest 0, additive merge and a lerp, but no scale, type-checks and can be cued. At weight 0.5 a delta of 10 contributes all 10 because the mixer treats it as a rest-less, band-switched channel. The type should require scale when rest is supplied so the invalid channel is caught before use.",
    "fix": [
-    "src/engine/voice/cue.ts"
+    "src/engine/voice/cue.ts",
+    "src/engine/fold/channels.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/types/channel.ts"
    ],
    "size": "design",
    "cause": "rest and scale are independently optional",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -138,7 +181,9 @@
    "scenario": "With a vector channel in `{ xy: [number, number] }`, `mix.pose().xy[0]` type-checks and throws, since the pose constructor initializes nonnumeric rests to undefined. The empty pose's type should expose the uninitialized value while still allowing the object to serve as a probe destination.",
    "fix": [
     "src/engine/fold/blank.ts",
-    "src/engine/mix/mixer.ts"
+    "src/engine/mix/mixer.ts",
+    "src/types/channel.ts",
+    "src/types/mix.ts"
    ],
    "size": "design",
    "cause": "scratch pose shares the completed pose type",
@@ -146,12 +191,16 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     5
     ]
    }
   },
@@ -164,7 +213,8 @@
    "fix": [
     "src/types/channel.ts",
     "src/engine/mix/mixer.ts",
-    "src/engine/history/tape/project.ts"
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/probe.ts"
    ],
    "size": "design",
    "cause": "pose output ignores whether each channel has a rest",
@@ -172,12 +222,16 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     6
     ]
    }
   },
@@ -394,12 +448,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -531,7 +591,358 @@
      3
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "MixOptions accepts a history setting that the chosen transport forbids, so the conflict passes type checking",
+   "where": "src/types/mix.ts:108 (MixOptions)",
+   "severity": "medium",
+   "scenario": "Reuse options containing history and spread in a shared transport, for example `mix(k, { ...opts, transport: t })`. The call typechecks, then the mixer constructor throws because only the transport can own history. The options should reject that combination at compile time.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/types/transport.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "independently optional history and transport",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A typed host can be left out of MixOptions even when a weight signal needs it",
+   "where": "src/types/mix.ts:32 (MixOptions.host)",
+   "severity": "medium",
+   "scenario": "Declare a mix with host type `{ gain: number }` and omit the options. Cue a voice weighted by `input<I, { gain: number }>((_, setting) => setting.host.gain)`. Cueing accepts the signal and a probe throws because the setting received undefined. Require the host when the mix type promises one.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "host optional regardless of H",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Run's interpolation instructions leave out bends, so a reader interpolates traces wrongly",
+   "where": "src/types/trace.ts:37 (Run)",
+   "severity": "low",
+   "scenario": "Ask for a trace with bends over the ease-in from 10 to 0 in the trace tests. The run reports exact and gives only the stretch endpoints and its bend. Following the Run description and drawing a straight line between those points gives the wrong midpoint. The interpolation instructions should include the bend offset.",
+   "size": "line",
+   "cause": "straight-line contract predates bends",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Transport.onSeek documentation promises a notification for a mix seek call that actually throws",
+   "where": "src/types/transport.ts:114 (Transport.onSeek)",
+   "severity": "low",
+   "scenario": "Subscribe to a transport's onSeek and follow the declared “seek of … any mix on it” by calling seek on a member with shared tape history. The member throws before moving the clock or notifying the listener. Its public contract should direct callers to seek on the transport.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "listener description contradicts shared clock ownership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A channel copy method loses its receiver when called to create a pose",
+   "where": "src/types/channel.ts:43 (Channel.copy)",
+   "severity": "medium",
+   "scenario": "Define a custom channel with copy(v) that reads this.rest, for example to preserve its configured vector width. Calling mix.pose() extracts the method and invokes it through the array of copiers, so this.rest is undefined. The fold reset path calls the same method with the channel as its receiver.",
+   "fix": [
+    "src/engine/fold/blank.ts"
+   ],
+   "size": "line",
+   "cause": "pose construction stores unbound copy methods",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Skipping the write when the mix is at rest can leave the last animated pose on screen",
+   "where": "src/types/mix.ts:405 (Mix.atRest)",
+   "severity": "medium",
+   "scenario": "A render loop follows the advice to skip writing when atRest becomes true. It writes a nonzero offset in the last frame of a voice, then skips the write when that voice ends and the mix returns to zero. The target stays displaced. The API documentation should require writing the transition to rest before skipping further rest frames.",
+   "fix": [
+    "src/types/mix.ts",
+    "site/src/pages/mix.mdx",
+    "site/src/pages/guides/debugging.mdx"
+   ],
+   "size": "line",
+   "cause": "current rest is presented as sufficient to skip output",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Trace reports keyframes under a remapped clock as exact straight lines",
+   "where": "src/types/mix.ts:324 (Mix.trace)",
+   "severity": "medium",
+   "scenario": "Cue two linear numeric stops on an unbounded sum channel and remap their voice clock with curve: 'ease-in'. Trace a window wholly inside the first pass after syncing. Projection reads the curved remapped phase, but the trace planner sees linear stops, ignores the remap, and extrapolates from two interior points with exact: true. The run should represent the remapped shape or use sampled output.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "line",
+   "cause": "exact shape planning ignores voice clock remapping",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A sampled trace draws a slope into a known jump at the window end",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Cue a looping 100 ms square wave with depth 1 on a sum channel bounded to [-1, 1], and trace from 10 ms through its falling edge at 50 ms with the default grid. Bounds force sampling. The trace keeps +1 at 45 ms and only -1 at 50 ms, so it draws a ramp across the final five milliseconds. It should keep the left limit and the endpoint value as two points at 50 ms.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "sampled endpoint uses only the post-jump value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Preparing history for a later time evicts an earlier prepared time",
+   "where": "src/types/transport.ts:64 (Transport.prepare)",
+   "severity": "medium",
+   "scenario": "With a history store and both times outside memory, await prepare(100) and then prepare(200) before projecting at 100. No seek, read, or time advance has occurred, but the second load overwrites the first, so project(100) throws HistoryMiss. The retention contract should describe replacement, or the earlier preparation should stay usable.",
+   "fix": [
+    "src/types/transport.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "one prepared-history slot for the transport",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Trace documentation rules out exact runs for waves, which the implementation can represent exactly",
+   "where": "src/types/mix.ts:324 (Mix.trace)",
+   "severity": "low",
+   "scenario": "Trace an already-playing triangle wave on an unbounded sum channel with numeric weight. The public contract says exact runs require keys or a tween, so a caller expects grid samples. The planner recognizes wave patches and returns exact straight segments at quarter-cycle breakpoints. The contract should describe when waves produce exact runs.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "exact trace documentation omits the wave planner",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A mix dropped from its transport still reports the transport's later frame timestamps",
+   "where": "src/types/transport.ts:117 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "Sync two mixes on one transport at host time 100, drop one, and sync the remaining mix at 200. The dropped mix's now stays frozen but its timestamp reads 200 and its seq has advanced, even though its last sync was at 100. A dropped mix should report the frame and host timestamp it stood at on removal.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "only mix time is snapshotted on drop",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Mix.prepare documentation leaves out that it is restricted on a shared transport",
+   "where": "src/types/mix.ts:373 (Mix.prepare)",
+   "severity": "low",
+   "scenario": "Follow the seek documentation's instruction to prepare an older time for a mix on a shared transport with a history store. Calling mix.prepare(time) throws synchronously even though the API declares a Promise. The preparation must go through transport.prepare(time), and the shared-clock restriction in MixOptions does not list prepare.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "shared-clock operation missing from the documented restrictions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A mix dropped from its transport still accepts position mutations",
+   "where": "src/types/transport.ts:117 (Transport.drop)",
+   "severity": "medium",
+   "scenario": "Plot subjects, drop their mix from the transport, then let a position update already queued by the host call mix.put(subject, x, y). It succeeds, writes the plot array, and invalidates the mix's lanes. The dropped mix is documented as frozen and closed to calls. Plot, place, and moved likewise bypass the dropped check.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "position writes bypass the attachment guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A trace covering a single timestamp marks an exact sample as approximate",
+   "where": "src/types/trace.ts:53 (Run.exact)",
+   "severity": "low",
+   "scenario": "Cue a function patch on a sum channel, sync, and inspect trace(now, now).of(subject, 'x'). The run contains the actual projected value at its sole timestamp, but exact is false because the planner cannot certify the function's shape. There is no interval to approximate, so the run agrees with the mix everywhere in the window.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "single-point exactness inherits interval shape eligibility",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Fixed-interval steps capped by maxDt can give different results at different frame rates",
+   "where": "src/types/mix.ts:52 (MixOptions.stepMs)",
+   "severity": "low",
+   "scenario": "Use a step that increments a counter with stepMs 10 and maxDt 20. Starting from the same frame, probe at 10, 20 and 30 ms in one run, and only at 30 ms in another. The first run increments three times and the second twice because the cap discards the oldest due step. The documentation promises frame-rate independence and mentions a per-sample cap, but never says capped intervals are dropped rather than carried.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "frame-rate guarantee omits permanent skipping under the cap",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 907
+ "lines": 907,
+ "reviewAt": "51dfb75dc393061f4b07430e44fed97000374e93",
+ "fixMoves": [
+  {
+   "run": 57,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "51dfb75dc393061f4b07430e44fed97000374e93",
+   "changed": true
+  }
+ ]
 }
