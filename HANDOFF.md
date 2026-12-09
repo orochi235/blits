@@ -173,20 +173,11 @@ The `probe` inlining and `blend` boxed-share leads are dead (README, "`blended` 
 "`probe` grew"). Doubling TurboFan's inlining budgets closes about half of each gap but `blend`'s
 (README, "About half of what is left"): the rest is code size spread over the hot path, not one cause.
 
-**Slimming the hot path (Mike, 2026-12-08 ~19:30, asked whether to restructure the hot path or stop and
-release: "yeah give it a shot").** Goal: keep the defect machinery off the common path so the frame's call
-tree fits TurboFan's budget again, moving each row's ms a frame toward v1.8.2. The number: the solo
-lineage command above, read with `node bench/lineage.mjs <file> kB`; the ceiling is what
-`AB_NODE_FLAGS_B` with doubled budgets gives (README). Candidates, not yet tried: `atRest` calls
-`restsNow` out of line (3.4% of `rest`); `probe` and `atRest` each save and restore `reading.mix`,
-`sending.voice` and `sending.subject` in a try/finally, which a nested read alone needs; `Steps.patch`
-walks the chain for each removal step; `Lanes.filled` (2.6% of `rest`). Trace with
-`bench/inlines.sh` (`INLINES_REV` for v1.8.2) and judge each change by an A/B (`bench/ab.sh`, `AB_EACH=1`,
-`--max-cores 2 --quiet`, output written outside the tree), not one function's size: shrinking `probe`
-alone freed nothing. Rules learned this session: `onto do` needs `--task`; `--max-cores 1` kills
-`variants.sh` and `allocab.sh` (tar), use 2; `--ref <sha>` must name a commit holding every revision
-the job names; never redirect a job's output into the tree it syncs. A Codex session may land on
-`main` at the same time: work in a worktree.
+**Slimming the hot path: stopped (Mike, 2026-12-08, after the first candidate, outlining `atRest`'s fold
+path, moved nothing: "stop and release").** The gaps above stand as the release's. What was tried is in
+bench/README.md under "About half of what is left". Rules learned: `onto do` needs `--task`; `--max-cores 1`
+kills `variants.sh` and `allocab.sh` (tar), use 2; `--ref <sha>` must name a commit holding every revision the
+job names; never redirect a job's output into the tree it syncs.
 
 **Stricter input instead of fuzzer fixes (Mike, 2026-12-08: "could we avoid a lot of the fuzzer finds by just being
 more strict about what we accept as input as a matter of course?", then "do the channel-name rule first").** Asked
