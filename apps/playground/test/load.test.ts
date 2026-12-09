@@ -13,7 +13,7 @@ import {
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { DEFAULT } from '@pg/blits/presets';
 import { describe, expect, it } from 'vitest';
-import { subjects } from './helpers';
+import { comp, voice as draftVoice, subjects } from './helpers';
 
 const copy = (): Composition => JSON.parse(JSON.stringify(DEFAULT));
 const voice = () => copy().voices[0] as unknown as Record<string, unknown>;
@@ -104,9 +104,8 @@ describe('load', () => {
       [100, 100],
     ]);
     for (const bounds of [literal, parsed('boundsFor(s)', 'bounds'), parsed('42', 'bounds')]) {
-      const c = comp([
-        voice({ id: 'gliding', patch: { ...p, opts: { ...p.opts, bounds: bounds! } } }),
-      ]);
+      if (bounds === undefined) throw new Error('missing draft bounds');
+      const c = comp([draftVoice({ id: 'gliding', patch: { ...p, opts: { ...p.opts, bounds } } })]);
       expect(load(JSON.parse(JSON.stringify(c)))).toEqual(c);
     }
   });

@@ -1,6 +1,5 @@
 import { type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
 import {
-  type Expr,
   isMotion,
   type Motion,
   type MotionOption,
