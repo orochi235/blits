@@ -223,9 +223,11 @@ export function copyHeld<I, O>(
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
     stepped: h.stepped,
+    steppedFrom: h.steppedFrom,
     ticks: h.ticks,
     probed: h.probed,
     delta: h.delta,
+    deltaWeight: h.deltaWeight,
     phase: h.phase,
     seeks: h.seeks,
     rebuilt: h.rebuilt,
@@ -320,7 +322,9 @@ export function copyHeldInto<I, O>(
  */
 export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
+  h.steppedFrom = undefined;
   h.delta = null;
+  h.deltaWeight = undefined;
   h.phase = 0;
   h.seeks = 0;
   h.snaps = undefined;
