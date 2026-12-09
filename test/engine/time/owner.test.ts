@@ -1155,3 +1155,17 @@ it('keeps a reversing span’s controls when landing a child prunes its log', ()
   m.sync(100);
   expect(span.log?.at(-1)?.rate).toBe(-1);
 });
+
+it('restores an owned ramp’s incoming half immediately after an owner seek', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock });
+  child.ramp(-1, 200);
+  m.sync(125);
+  expect(child.elapsed).toBeCloseTo(46.875);
+  owner.seek(50);
+  expect(child.elapsed).toBeCloseTo(37.5);
+  expect(child.rate).toBeCloseTo(0.5);
+  expect(m.probe(a).x).toBeCloseTo(37.5);
+});
