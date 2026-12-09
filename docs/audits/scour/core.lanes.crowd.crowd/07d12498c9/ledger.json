@@ -39,6 +39,39 @@
    "at": "2026-12-07T05:18:20.236Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6476658000000001,
+   "minutes": 3.8365,
+   "at": "2026-12-09T01:14:35.271Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.8000146,
+   "minutes": 4.235483333333334,
+   "at": "2026-12-09T01:18:50.739Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6229058,
+   "minutes": 3.7724333333333333,
+   "at": "2026-12-09T01:22:38.575Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -124,18 +157,21 @@
    "severity": "medium",
    "scenario": "On a new frame, an earlier stateless patch queues a retarget due at the current voice time for a later, already cached single-subject tween. The crowd's stale pass has already run. The later row retains Flag.BARE even though the retarget marks it stale, so it folds the old stretch and never takes the current fill's pending-motion path. In voice order on the general path, the later tween would commit the change on its first read. The fill also records the updated motion version, so another probe in that frame can reuse the stale fold.",
    "fix": [
-    "src/engine/lanes/crowd/crowd.ts"
+    "src/engine/lanes/crowd/crowd.ts",
+    "src/engine/lanes/crowd/bare.ts"
    ],
    "size": "function",
    "cause": "invalidated stretch remains eligible for cached sampling",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
     ]
    }
   },
@@ -222,7 +258,135 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A crowd motion ignores a due change that its own weight signal queues while it is being probed",
+   "where": "src/engine/lanes/crowd/crowd.ts:402 (rows)",
+   "severity": "medium",
+   "scenario": "Warm up a one-subject linear tween from 10 to 40 over 100 ms with a weight signal returning 1. On the first probe at 30 ms, have the signal call `tween.set(subject, 90, 30)` once. The row reads its flags before calling the signal. The set marks the row stale and queues the change, but the row still uses its earlier flags and runs the copied stretch, contributing 19 instead of 90. The general path calls the weight signal before sampling the motion and sees the queued change.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "stretch flags read before a mutating callback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Changing a stretch during a fill drops the bare sample that fill published",
+   "where": "src/engine/lanes/crowd/bare.ts:142 (unbare)",
+   "severity": "medium",
+   "scenario": "Probe a settled set of crowd rows regularly, with a linear tween from 10 to 40 over 100 ms ordered before a stateless patch. At 30 ms, let that later patch queue a one-time `tween.set(subject, 90, 30)`. The tween already folded 19 into the current fill. The stretch watcher calls `unbare` before the fill ends, so it reconstructs the previous frame's value and stamps the previous fill number. The first probe reads 19. Change another voice's weight and probe the same subject again at 30 ms. The refill cannot settle 19 onto the tween's record because its sample stamp differs from the probe's lane fill. It can read 90 on the general fallback, whereas an all-general first probe sampled and saved 19 before the later patch ran.",
+   "fix": [
+    "src/engine/lanes/crowd/bare.ts",
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "design",
+   "cause": "crowd sample timestamp updated only after all rows finish",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Rebuilding a bare sample can change the value an earlier probe already read",
+   "where": "src/engine/lanes/crowd/bare.ts:143 (unbare)",
+   "severity": "medium",
+   "scenario": "Use a tween with a custom ease `u => u ** exponent`, initially with exponent 1, and a second crowd tween with a different easing after it so the first ease is no longer memoized. Probe the first subject at halfway and get 50 from a 0-to-100 tween. Change exponent to 2 and change another voice's weight to force a refill at the same time. The first row was probed in this frame, so the refill materializes its old sample and settles it onto the subject record. Calling the easing again supplies 25 as the supposedly saved sample. The general path keeps the 50 it already sampled for that time and seek.",
+   "fix": [
+    "src/engine/lanes/crowd/bare.ts",
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "design",
+   "cause": "deferred reconstruction calls user easing again",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Removing a crowd motion's subject from its weight signal throws",
+   "where": "src/engine/lanes/crowd/crowd.ts:392 (rows)",
+   "severity": "medium",
+   "scenario": "After a one-subject tween has been probed across several frames, let its weight signal call `mix.drop(subject)` once and return 1. Dropping releases the slot and unplaces the row, clearing its record and resetting `Row.MET` to zero. The running row resumes after the signal and reads `.probed` from the now-undefined record. The fill should skip the removed row.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "row placement assumed to survive the weight callback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A zero-weight refill loses a crowd motion sample that was already read in the same frame",
+   "where": "src/engine/lanes/crowd/crowd.ts:398 (rows)",
+   "severity": "medium",
+   "scenario": "Let a single-subject tween crowd become warm. Probe the subject at voice time 100 at weight 1, set the voice weight to 0, and probe again without syncing. Retarget the tween at voice time 50, restore weight 1 and probe again in the same frame. The zero-weight refill skips `move` and its `settle`, so the second probe advances the subject's lane-fill stamp without transferring the first sample to its record. The third probe can read the retroactive change; the general path preserves its already-read delta across the zero-weight read and reuses it until the next frame.",
+   "size": "function",
+   "cause": "weight check bypasses same-frame sample preservation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 847
+ "lines": 847,
+ "reviewAt": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+ "fixMoves": [
+  {
+   "run": 178,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+   "changed": true
+  }
+ ]
 }
