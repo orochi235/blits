@@ -23,9 +23,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   checks `e.bezier !== undefined`.
 - Under `stepMs`, a patch's `step` is called on the patch, so a `step` method reading `this` works
   there as it does without a fixed interval, where it threw.
-- A `Patch`, and `patch`'s options, require `state` where the state type excludes undefined, where
-  leaving it out typechecked and the first frame read a state never made. `Patch` is now
-  `PatchCore & PatchState`.
+- `patch` requires `state` where the state type excludes undefined (`PatchState`), where leaving it
+  out typechecked and the first frame read a state never made.
 - A `Keyframe`'s fields are read-only, so editing a built `keys` patch's stops, which it would not
   play while a copy of it would, is a type error.
 - A function patch's `velocity` returns each channel's own shape: a number for a channel holding a

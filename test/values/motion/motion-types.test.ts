@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { Motion } from '../../../src/types/motion.js';
-import type { Easing, Patch } from '../../../src/types/patch.js';
+import type { Easing } from '../../../src/types/patch.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -58,14 +58,6 @@ describe("a patch's state", () => {
     patch<Part, Pose, { n: number }>(100, at, { writes: ['x'] });
     patch<Part, Pose, { n: number } | undefined>(100, () => ({ x: 0 }), { writes: ['x'] });
     patch<Part, Pose>(100, () => ({ x: 0 }), { writes: ['x'] });
-    // @ts-expect-error: nor may a patch written out by hand leave it out.
-    const bare: Patch<Part, Pose, { n: number }> = {
-      form: 'fn',
-      duration: 100,
-      writes: ['x'],
-      at: () => ({ x: 0 }),
-    };
-    expectTypeOf(bare.state).toEqualTypeOf<(subject: Part) => { n: number }>();
   });
 });
 

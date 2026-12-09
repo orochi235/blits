@@ -71,7 +71,7 @@ export function patch<I, O, S = void, H = unknown>(
     clone: opts.clone,
     pack: opts.pack,
     unpack: opts.unpack,
-  } as Patch<I, O, S, H>;
+  };
 }
 
 /** Refuses a pass length that is NaN or below 0; 0 holds the phase at 0 and Infinity never ends. */

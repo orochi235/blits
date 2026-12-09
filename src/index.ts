@@ -88,7 +88,6 @@ export type {
   Paged,
   PagedStream,
   Patch,
-  PatchCore,
   PatchState,
   Placement,
   PlotOptions,
