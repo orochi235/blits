@@ -279,8 +279,8 @@ export class Mirror<I> {
     const b = m.base(s);
     const runs = m.runs;
     const flags = runs[b + 1] as number;
-    // A change made in a sleep can show before wake time stamps and commits it.
-    if (!Number.isNaN(t) && m.dozingAt(s)) this.put(row, flags, peekStretch(m, s, t));
+    // A sleeping write with a known time can show before wake commits it.
+    if (!Number.isNaN(t) && m.dozingAt(s)) this.put(row, flags, peekStretch(m, s, t, false));
     // An earlier stretch plays at `t`, as after a seek back with history kept.
     else if ((flags & OLDER) !== 0 && t < (runs[b] as number))
       this.put(row, flags, m.playing(s, t));

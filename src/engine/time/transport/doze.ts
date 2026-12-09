@@ -102,10 +102,11 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   for (const d of list) {
     d.change.wokeSeq = mix.transport.seq;
     const v = cuedById(mix, d.id);
-    if (v === undefined || d.change.at === undefined) {
+    const from = d.change.at ?? d.change.firstAt;
+    if (v === undefined || from === undefined) {
       d.change.dozing = false;
       continue;
     }
-    d.motion.retime(d.subject, d.change, d.change.at + v.elapsedAt(mix.now) - d.elapsed);
+    d.motion.retime(d.subject, d.change, from + v.elapsedAt(mix.now) - d.elapsed);
   }
 }

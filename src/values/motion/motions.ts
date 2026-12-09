@@ -8,6 +8,7 @@ import {
   pack,
   pausedStretch,
   prune,
+  pruneVersions,
   type Released,
   reclaim,
   release,
@@ -549,7 +550,7 @@ export class Motions<I> {
       const runs = this.runs;
       const b = this.base(s);
       if (this.dozingAt(s)) {
-        this.peek(s, t, xo, vo);
+        this.peek(s, t, xo, vo, false);
         return;
       }
       const at = runs[b + RunField.AT] as number;
@@ -578,6 +579,12 @@ export class Motions<I> {
     const i = this.base(s) + RunField.FLAGS;
     if ((this.runs[i] as number) & PENDING) this.commit(s, t);
     if ((this.runs[i] as number) & OLDER) this.prune(s);
+    const versions = this.prior?.[s];
+    if (versions !== undefined) {
+      const reach = (this.owner ?? this.pagedBy)?.versionsFrom() ?? Number.POSITIVE_INFINITY;
+      if (reach > Number.NEGATIVE_INFINITY)
+        (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(versions, reach);
+    }
   }
 
   /**
@@ -694,7 +701,7 @@ export class Motions<I> {
     try {
       if ((flags & PENDING) === 0 && this.dueTo(s) === undefined && !(flags & OLDER && when < at0))
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
-      else this.peek(s, when, x, v);
+      else this.peek(s, when, x, v, false);
       return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
       readDepth--;
@@ -869,8 +876,8 @@ export class Motions<I> {
   playing(s: number, t: number): Segment {
     const list = this.older?.[s];
     if (list === undefined || t >= (this.runs[this.base(s)] as number)) return this.latest(s);
-    if ((list[0] as Segment).at > t) return list[0] as Segment;
-    return list[lastIndex(list, t, true)] as Segment;
+    const from = list[0]?.change === undefined ? 1 : 0;
+    return (list[lastIndex(list, t, true, from)] ?? list[0]) as Segment;
   }
 
   evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
@@ -957,6 +964,7 @@ const methods = {
   made,
   outlived,
   prune,
+  pruneVersions,
   change,
   queue,
   peek,

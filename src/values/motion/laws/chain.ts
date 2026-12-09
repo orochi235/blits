@@ -10,15 +10,11 @@ export function insertStretch<I>(
   segment: Segment,
   remember = false,
 ): void {
+  // The initial pose stands outside the editable timeline and supplies its first predecessor.
+  const first = chain[0]?.change === undefined ? 1 : 0;
   let i = chain.length;
-  while (i > 0 && (chain[i - 1] as Segment).at > segment.at) i--;
+  while (i > first && (chain[i - 1] as Segment).at > segment.at) i--;
   const by = remember ? segment.change : undefined;
-  const first = chain[0];
-  // The original pose is a starting condition, not a change that plays again at time zero.
-  if (i === 0 && first !== undefined && first.change === undefined) {
-    chain.shift();
-    if (by !== undefined) segment = { ...segment, prior: { by, segment: first } };
-  }
   chain.splice(i, 0, segment);
   for (let j = i + 1; j < chain.length; j++) {
     const was = chain[j] as Segment;
@@ -57,17 +53,24 @@ export function dueBy(
   list: readonly Change[],
   t: number,
   retimed: ReadonlyMap<object, number> | null,
+  unstamped = true,
 ): Due[] {
   const due: Due[] = [];
   for (const change of list) {
-    const a = retimed?.get(change) ?? change.at ?? change.firstAt;
+    const a = retimed?.get(change) ?? change.at ?? (unstamped ? change.firstAt : undefined);
     if (a !== undefined && a <= t) due.push({ a, change });
   }
   // Waking requeues each sleeping change after the changes already booked for that time.
   return due.sort((p, q) => {
     const heldP = retimed?.has(p.change) === true;
     const heldQ = retimed?.has(q.change) === true;
-    return p.a - q.a || Number(heldP) - Number(heldQ);
+    return (
+      p.a - q.a ||
+      Number(heldP) - Number(heldQ) ||
+      (heldP && heldQ
+        ? (p.change.seq ?? 0) - (q.change.seq ?? 0) || (p.change.ord ?? 0) - (q.change.ord ?? 0)
+        : 0)
+    );
   });
 }
 

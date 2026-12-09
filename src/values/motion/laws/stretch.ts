@@ -107,6 +107,8 @@ export interface MotionOwner {
   now(): number;
   /** The earliest mix time a read may still ask for: Infinity where the mix keeps no history. */
   since(): number;
+  /** Earliest frame still able to select older versions of a rebuilt stretch. */
+  versionsFrom(): number;
   /** The first retained frame at this mix time, if memory still holds it. */
   firstFrame(at: number): number | undefined;
   /** The number of the frame the mix is playing. */
