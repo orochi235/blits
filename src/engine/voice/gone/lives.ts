@@ -52,10 +52,13 @@ function ahead(segs: readonly PagedStretch[], list: Segment[]): Segment[] {
   const first = (list[0] as Segment).at;
   const older: Segment[] = [];
   const paused: Segment[] = [];
-  for (const seg of [...segs].sort((x, y) => x.at - y.at)) {
+  for (const seg of [...segs].sort(
+    (x, y) => Number(x.change !== undefined) - Number(y.change !== undefined) || x.at - y.at,
+  )) {
     if (list.some((o) => same(o, seg))) continue;
     if (seg.paused) paused.push(seg);
-    else if (seg.at <= first && !older.some((o) => same(o, seg))) older.push(seg);
+    else if ((seg.change === undefined || seg.at <= first) && !older.some((o) => same(o, seg)))
+      older.push(seg);
   }
   if (older.length === 0 && paused.length === 0) return list;
   const out = [...older, ...list];
@@ -395,6 +398,21 @@ function byFrame<I>(
   return { ...b, ord: end?.ord };
 }
 
+/** Removes versions made obsolete by changes older than the last readable frame. */
+export function pruneVersions(prior: Segment['prior'], reach: number): Segment['prior'] {
+  for (let link = prior; link !== undefined; link = link.segment.prior) {
+    const obsolete = link.by.made ?? Number.NEGATIVE_INFINITY;
+    if (!(obsolete < reach)) continue;
+    if (link === prior) return undefined;
+    // Only versions older than this boundary are shared, and none can be read back.
+    let last = prior as NonNullable<Segment['prior']>;
+    while (last.segment.prior !== link) last = last.segment.prior as NonNullable<Segment['prior']>;
+    delete last.segment.prior;
+    break;
+  }
+  return prior;
+}
+
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
 export function prune<I>(this: Motions<I>, s: number): void {
   const list = this.older?.[s];
@@ -425,6 +443,13 @@ export function prune<I>(this: Motions<I>, s: number): void {
         )
       )
         paused.push(i);
+    }
+  const versionsFrom = owner?.versionsFrom() ?? Number.POSITIVE_INFINITY;
+  if (versionsFrom > Number.NEGATIVE_INFINITY)
+    for (let i = n; i < list.length; i++) {
+      const stretch = list[i] as Segment;
+      const kept = pruneVersions(stretch.prior, versionsFrom);
+      if (kept === undefined) delete stretch.prior;
     }
   if (n === 0 && paused.length === 0) return;
   const removed = new Set(paused);

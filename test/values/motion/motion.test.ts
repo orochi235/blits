@@ -1007,3 +1007,57 @@ it('does not land a tween that crosses its goal and overshoots before the end', 
   expect(m.probe(a).x).toBe(100);
   expect(h.landed).toBe(true);
 });
+
+it.each(['set first', 'retarget first'] as const)(
+  'releases backdated edits before the first change from the initial pose, %s',
+  (order) => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    const a = { id: 'a' };
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    m.cue({ patch: p });
+    m.sync(0);
+    m.probe(a);
+    if (order === 'set first') p.set(a, 20, -50);
+    else p.to(a, 100, -50);
+    m.sync(10);
+    m.probe(a);
+    if (order === 'set first') p.to(a, 100, -100);
+    else p.set(a, 20, -100);
+    const expected = order === 'set first' ? 25 : 15;
+    expect(p.read(a, -75)?.value).toBeCloseTo(expected);
+    m.sync(20);
+    m.probe(a);
+    expect(p.read(a, -75)?.value).toBeCloseTo(expected);
+  },
+);
+
+it('leaves a first-read retarget waiting during explicit reads', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  m.cue({ patch: p });
+  m.sync(0);
+  m.sync(20);
+  p.to(a, 100);
+  expect(p.read(a, 40)?.value).toBe(0);
+  m.sync(50);
+  expect(m.probe(a).x).toBe(0);
+  expect(p.read(a, 40)?.value).toBe(0);
+});
+
+it('reflects through more than 256 crossings without stopping early', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = glide<Part, Pose>('x', {
+    from: 0.5,
+    velocity: 1000,
+    bounds: [0, 1],
+    edge: { reflect: 1 },
+  });
+  m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  const sample = p.read(a, 600);
+  expect(Math.abs(sample?.velocity as number)).toBeCloseTo(1000 * Math.exp(-600 / 325));
+  expect(p.read(a, 10000)?.value).toBeCloseTo(0.5);
+});

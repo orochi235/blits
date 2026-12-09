@@ -70,9 +70,6 @@ export function velocityFor(law: ArrayLike<number>, v: number[]): number[] {
   return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
 }
 
-/** The most edges a reflecting coast meets; at the last it stops, as its rest does. */
-const BOUNCES = 256;
-
 const solved = { y: 0, dy: 0 };
 
 /**
@@ -283,28 +280,51 @@ export function reflected(
   v0: number,
   t: number,
 ): void {
-  let x = x0;
-  let v = v0;
-  let s = t;
-  for (let i = 0; ; i++) {
-    if (v === 0) break;
-    if (i === BOUNCES) {
-      v = 0;
-      break;
-    }
-    const wall = v > 0 ? hi : lo;
-    // e^(−t/τ) where the coast meets the wall: the fraction of its speed it still has there.
-    const left = 1 - (wall - x) / (v * tau);
-    if (!(left > 0)) break;
-    const cross = -tau * Math.log(left);
-    if (s < cross) break;
-    s -= cross;
-    x = wall;
-    v = -r * v * left;
+  const wall = v0 > 0 ? hi : lo;
+  const left = 1 - (wall - x0) / (v0 * tau);
+  const cross = left > 0 ? -tau * Math.log(left) : Infinity;
+  if (v0 === 0 || !Number.isFinite(cross) || t < cross) {
+    walked.x = v0 === 0 ? x0 : x0 - v0 * tau * Math.expm1(-t / tau);
+    walked.v = v0 * Math.exp(-t / tau);
+    return;
   }
-  const e = s === Number.POSITIVE_INFINITY ? 0 : Math.exp(-s / tau);
-  walked.x = x + v * tau * (1 - e);
-  walked.v = v * e;
+  const width = hi - lo;
+  if (width === 0) {
+    walked.x = wall;
+    walked.v = 0;
+    return;
+  }
+  const v = -r * v0 * left;
+  const dt = t - cross;
+  const travel = -Math.expm1(-dt / tau);
+  const speed = Math.abs(v);
+  const distance = speed * tau * travel;
+  if (distance < width) {
+    walked.x = wall + Math.sign(v) * distance;
+    walked.v = v * Math.exp(-dt / tau);
+    return;
+  }
+  if (r === 1) {
+    // Perfect reflections fold the unbounded coast into one triangular period.
+    const phase = distance % (2 * width);
+    const back = phase >= width;
+    walked.x = wall + Math.sign(v) * (back ? 2 * width - phase : phase);
+    walked.v = (back ? -v : v) * Math.exp(-dt / tau);
+    return;
+  }
+  // A crossing costs width/τ in speed before reflection. At the kth wall the speed is
+  // r^k * (speed + cost) - cost, which gives the number of crossings made by dt.
+  const cost = (r * (width / tau)) / (1 - r);
+  const decay = -Math.log(r);
+  const k = Math.floor(Math.log1p((speed * travel) / cost) / decay);
+  const factor = Math.exp(-k * decay);
+  const after = Math.max(
+    0,
+    Math.min(width, tau * (factor * speed * travel + cost * Math.expm1(-k * decay))),
+  );
+  const back = k % 2 === 1;
+  walked.x = (back ? (v > 0 ? hi : lo) : wall) + (back ? -1 : 1) * Math.sign(v) * after;
+  walked.v = (back ? -v : v) * factor * Math.exp(-dt / tau);
 }
 
 /** Whether a reflecting coast let go at `x0`, past an edge, springs back rather than coasting in. */

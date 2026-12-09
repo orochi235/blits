@@ -97,6 +97,12 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const ms = m?.opts.history?.ms;
       return m === undefined || ms === undefined ? Number.POSITIVE_INFINITY : m.now - ms;
     },
+    versionsFrom() {
+      const m = mix.deref();
+      return m !== undefined && m.transport.pager !== null
+        ? Number.NEGATIVE_INFINITY
+        : (m?.transport.keepsFrom() ?? Number.POSITIVE_INFINITY);
+    },
     firstFrame(at) {
       return mix.deref()?.transport.frames.firstAt(at)?.seq;
     },
@@ -127,6 +133,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       if (m === undefined) return;
       if (taping(m)) recordChange(m, id, motion, subject, change);
       unshow(m, motion, subject as unknown as I);
+      m.stir();
     },
     archive(id) {
       const m = mix.deref();
@@ -147,7 +154,6 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     revive(id, subject) {
       const m = mix.deref();
       if (m === undefined) return Number.NaN;
-      m.stir();
       const v = cuedById(m, id);
       if (v === undefined) return Number.NaN;
       if (v.motion !== undefined && v.named !== null && !v.named.has(subject as I))

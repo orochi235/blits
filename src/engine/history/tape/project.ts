@@ -124,7 +124,7 @@ export function projectAll(
     for (const mix of transport.members)
       for (const d of mix.dozed ?? []) {
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
-        const from = d.change.at ?? d.change.made;
+        const from = d.change.at ?? d.change.firstAt;
         if (v === undefined || from === undefined) continue;
         retimed ??= new Map();
         retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);

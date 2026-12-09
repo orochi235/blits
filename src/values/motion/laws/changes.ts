@@ -69,7 +69,6 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
       if (first !== undefined && !Number.isNaN(first)) c.firstAt = first;
     }
   }
-  const untimed = timeless && c.at !== undefined;
   const list = this.pending?.[s];
   if (list === undefined) {
     if (this.pending === null) this.pending = [undefined];
@@ -81,7 +80,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   reading.moved++;
   const made: Change = { at: c.at, firstAt: c.firstAt, to: c.to, x: c.x, v: c.v };
   if (c.at === undefined) c.taped ??= made;
-  if (untimed && this.owner?.doze(this.ownerId, this, subject, c)) {
+  if (timeless && this.owner?.doze(this.ownerId, this, subject, c)) {
     c.taped = made;
     c.dozing = true;
   }
@@ -119,13 +118,14 @@ export function peek<I>(
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  unstamped = true,
 ): void {
   const retimed = reading.retimed;
   let seg = retimedOf(this.playing(s, t), retimed);
   const list = this.dueTo(s);
   if (list !== undefined) {
     const subject = this.numbers.subject(s);
-    const due = dueBy(list, t, retimed);
+    const due = dueBy(list, t, retimed, unstamped);
     let k = 0;
     for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
       const { a, change } = due[k] as Due;
@@ -135,7 +135,9 @@ export function peek<I>(
     if (k < due.length) {
       const older = this.older?.[s] ?? [];
       const chain = [...older, this.latest(s)].map((st) => retimedOf(st, retimed));
-      chain.sort((p, q) => p.at - q.at);
+      chain.sort((p, q) =>
+        p.change === undefined ? -1 : q.change === undefined ? 1 : p.at - q.at,
+      );
       seg = land(this, subject, chain, due, k, t);
     }
   }
@@ -205,44 +207,26 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
   const by = (c: Change | undefined): boolean =>
     c === undefined || c.seq === undefined || !(c.seq > seq);
   const stretches = currentChain.map((seg) => stretchThen(seg, by));
-  const first = stretches.findIndex((seg) => by(seg.change));
-  let seed = first;
-  for (let i = first; i >= 0 && i < stretches.length; i++) {
-    const change = (stretches[i] as Segment).change;
-    if (!by(change)) break;
-    if (change?.pausedBase) seed = i;
-  }
-  const kept: Change[] = [];
-  let cut = first !== 0 || stretches.some((seg, i) => seg !== currentChain[i]);
-  for (const c of [...stretches.slice(seed + 1).map((seg) => seg.change), ...(pending ?? [])])
-    if (by(c)) {
-      if (c !== undefined) kept.push(c);
-    } else cut = true;
-  if (!cut) return;
-  const subject = this.numbers.subject(s);
-  const base =
-    stretches[seed] ?? (subject === absent ? current : this.freshRun(subject, false).stretches[0]);
-  if (older !== undefined) {
-    const earlier = seed > first ? stretches.slice(first, seed) : undefined;
-    (this.older as (Segment[] | undefined)[])[s] = earlier;
-    this.flag(s, OLDER, earlier !== undefined);
-  }
-  this.write(s, base as Segment);
-  // Applied again in the order they take effect; one never stamped waits for the next read.
-  const timed = kept
-    .filter((c) => c.at !== undefined)
-    .sort((a, b) => (a.at as number) - (b.at as number));
-  const list = [...timed, ...kept.filter((c) => c.at === undefined)];
-  if (list.length === 0) {
-    if (pending !== undefined) {
-      (this.pending as (Change[] | undefined)[])[s] = undefined;
-      this.flag(s, PENDING, false);
+  const kept = stretches.filter((seg) => by(seg.change));
+  const previous = pending?.filter(by);
+  const edited =
+    kept.length !== currentChain.length || stretches.some((seg, i) => seg !== currentChain[i]);
+  if (edited) {
+    const subject = this.numbers.subject(s);
+    const latest =
+      kept.pop() ??
+      (subject === absent ? current : (this.freshRun(subject, false).stretches[0] as Segment));
+    if (older !== undefined || kept.length > 0) {
+      this.older ??= [];
+      this.older[s] = kept.length > 0 ? kept : undefined;
+      this.flag(s, OLDER, kept.length > 0);
     }
-    return;
+    this.write(s, latest);
   }
-  if (this.pending === null) this.pending = [undefined];
-  this.pending[s] = list;
-  this.flag(s, PENDING, true);
+  if (pending !== undefined && previous?.length !== pending.length) {
+    (this.pending as (Change[] | undefined)[])[s] = previous?.length ? previous : undefined;
+    this.flag(s, PENDING, !!previous?.length);
+  }
 }
 
 /** The stretch `change` releases from `seg` at `at`, for `subject` or one no longer numbered. */
@@ -329,7 +313,12 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   if ((list[list.length - 1] as Change).at === undefined) {
     let i = list.length;
     while (i > 0 && (list[i - 1] as Change).at === undefined) i--;
-    for (const c of list.splice(i)) {
+    const waiting = list.splice(i);
+    for (const c of waiting) {
+      if (c.dozing === true) {
+        list.push(c);
+        continue;
+      }
       c.at = t;
       if (c.taped !== undefined) c.taped.at = t;
       this.queue(list, c, t);
@@ -338,8 +327,8 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   const subject = this.numbers.subject(s);
   while (list.length > 0) {
     const change = list[0] as Change;
-    const a = change.at as number;
-    if (a > t || change.dozing === true) break;
+    const a = change.at;
+    if (a === undefined || a > t || change.dozing === true) break;
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
     // Released before it leaves the queue, so a callback that throws leaves it waiting.
