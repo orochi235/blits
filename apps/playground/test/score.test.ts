@@ -489,6 +489,15 @@ describe('applyEdit', () => {
     expect(applyEdit(d, link('end', 'b'))).toBe(d);
     expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
   });
+  it('rejects a display link to a named mark as an edge edit', () => {
+    const d = comp([v({ id: 'a' }), v({ id: 'b', anchor: { start: { of: 'a', mark: 'coast' } } })]);
+    const link = clipsOf(d, subjects).links.find((link) => link.from.clip === 'b');
+    expect(link?.to.mark).toBe('coast');
+    if (link === undefined) throw new Error('missing coast link');
+    // @ts-expect-error A display link can name marks that the edge editor cannot apply.
+    expect(applyEdit(d, { clip: 'b', kind: 'link', link })).toBe(d);
+  });
+
   it('does not offer or save a hatch on a motion clip', () => {
     expect(clipsOf(c, subjects).clips.find((clip) => clip.id === 'c')).toMatchObject({
       canHatch: false,
@@ -561,8 +570,15 @@ function sameEdits(clip: Clip, all: ReturnType<typeof clipsOf>): ClipEdit[] {
   // A joined link, or one meeting a mark, is drawn, not dragged: a drag meets an edge, and
   // replaces the anchor with one waiting on that edge.
   for (const link of all.links)
-    if (link.from.clip === clip.id && !link.join && !link.to.mark)
-      edits.push({ clip: clip.id, kind: 'link', link });
+    if (link.from.clip === clip.id && !link.join && !link.from.mark && !link.to.mark)
+      edits.push({
+        clip: clip.id,
+        kind: 'link',
+        link: {
+          from: { clip: link.from.clip, edge: link.from.edge },
+          to: { clip: link.to.clip, edge: link.to.edge },
+        },
+      });
   return edits;
 }
 

@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Playground edge edits reject display links that would lose a named mark or join.
+
 - The playground score omits hatch edits on motion clips, which do not freeze.
 
 - A playground span’s skipped count no longer labels a child already sought to its end as skipped.

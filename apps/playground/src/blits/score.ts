@@ -172,6 +172,12 @@ function edited(
       if (isMotion(v.patch) || edit.hatch === freezeOf(v)) return v;
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
+      if (
+        edit.link.from.mark !== undefined ||
+        edit.link.to.mark !== undefined ||
+        edit.link.join !== undefined
+      )
+        return v;
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
       if (!to) return v;
       if (cued && !cued(v.id)) return v;
