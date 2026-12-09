@@ -68,6 +68,15 @@ export function unhold<I, O>(mix: Mixer<I, O>, score: string): void {
 
 /** A mix joining its transport, with whatever voices it already has. */
 export function scoredJoin<I, O>(mix: Mixer<I, O>): void {
+  const ix = mix.scored;
+  if (ix.cued !== mix.cued) {
+    ix.cued = null;
+    ix.by.clear();
+  }
+  if (ix.gone !== mix.gone) {
+    ix.gone = null;
+    ix.goneBy.clear();
+  }
   for (const v of mix.cued) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const v of mix.gone) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const d of mix.departed.all) if (d.score !== undefined) hold(mix, d.score);

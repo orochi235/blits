@@ -4,9 +4,8 @@ import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
 import { mixAt } from '../time/resolve.js';
-import { checkCue, checkPlaced, ownerOf } from '../voice/cue.js';
+import { checkCue, checkPlaced, cue, ownerOf } from '../voice/cue.js';
 import { checkReplaces } from '../voice/replaces.js';
-import type { Voice } from '../voice/voice.js';
 import { Arc } from './arcs.js';
 
 /** An arc's parts in the order they play: its enter, its active and its exit. */
@@ -121,8 +120,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       mix.arcing = null;
     }
     for (const [child, p] of children) {
-      mix.cue({ ...child, owner: handle });
-      (mix.cued[mix.cued.length - 1] as Voice<I, O>).part = p;
+      cue(mix, { ...child, owner: handle }, { part: p });
     }
     return handle as ArcHandle<I>;
   } finally {

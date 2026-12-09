@@ -1,7 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { elapsedWith, fadeMsFor } from '../time/clock.js';
-import { originOf } from '../time/origin.js';
+import { crossing, originOf } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass } from '../time/transport/book-items.js';
@@ -65,7 +65,7 @@ export function markOf<I, O>(
   // A fade set for after a voice runs out never begins if the voice leaves at that edge.
   const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
   if (out !== null) outAt = out.at;
-  else if (set) outAt = voice.outAt;
+  else if (set && (voice.state !== 'done' || voice.outAt <= voice.doneAt)) outAt = voice.outAt;
   else if (voice.fitting !== null) {
     const t = voice.timeAt(voice.fitting.end);
     if (Number.isFinite(t)) outAt = Math.max(start, t);
@@ -81,7 +81,8 @@ export function markOf<I, O>(
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
   if (mark === 'out') {
-    if (outAt !== undefined && outAt <= partEnd(mix, voice)) return outAt;
+    const done = voice.state === 'done' ? voice.doneAt : Infinity;
+    if (outAt !== undefined && outAt <= Math.min(done, partEnd(mix, voice))) return outAt;
     return voice.state === 'done' ? voice.doneAt : undefined;
   }
   if (voice.state === 'done') return voice.doneAt;
@@ -154,7 +155,11 @@ function insideOf<I, O>(
   const at = marks[name] as number;
   const local = voice.owner === null ? start : ownerReading(voice.owner, start);
   const first = voice.clocks?.find((clock) => local <= clock.until) ?? voice;
-  const from = elapsedWith(first, local);
+  const turnedForward =
+    (first.ramp?.from ?? first.rate) < 0 &&
+    !voice.backs &&
+    (voice.owner === null || !turnedBack(voice));
+  const from = turnedForward ? voice.anchorElapsed : elapsedWith(first, local);
   const d = voice.duration;
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
@@ -163,7 +168,11 @@ function insideOf<I, O>(
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
   const elapsed = pass === 0 ? at : pass * d + at;
-  const t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
+  let t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
+  if (turnedForward) {
+    const reached = crossing(voice, elapsed, -Infinity, mix.now, 1, true);
+    t = Number.isFinite(reached) ? reached : voice.timeAt(elapsed);
+  }
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;

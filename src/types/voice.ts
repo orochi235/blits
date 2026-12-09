@@ -293,7 +293,7 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * owner's, so the owner's rate, ramp and seeks move it, and its weight is multiplied by the
    * owner's weight and fade. Without a `freeze` of its own it takes the owner's.
    */
-  owner?: OwnerHandle<I>;
+  owner?: OwnerHandle<I> & { release?: never };
 }
 
 /**
@@ -404,7 +404,7 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   /** Named marks at times on its own clock, as a voice's `marks`. */
   marks?: Readonly<Record<string, number>>;
   /** The owner it plays under, so owners nest. */
-  owner?: OwnerHandle<I>;
+  owner?: OwnerHandle<I> & { release?: never };
 }
 
 /**

@@ -322,6 +322,7 @@ describe('spans', () => {
     const outer = m.span({ name: 'outer', duration: 500, fit: pipe() });
     const inner = m.span({ owner: outer, order: 'together', faster: 2, name: 'inner' });
     m.cue({ patch: write(600), loop: false, owner: inner, name: 'a' });
+    expect(ends(m, 'a')).toHaveLength(1);
     m.cue({ patch: write(400), loop: false, owner: outer, name: 'b', faster: 2 });
     expect(ends(m, 'b')[0]).toBeCloseTo(500);
     expect(ends(m, 'a')[0]).toBeCloseTo(300);
