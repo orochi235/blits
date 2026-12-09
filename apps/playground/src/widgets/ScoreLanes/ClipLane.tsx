@@ -32,7 +32,7 @@ const HATCHES: [Hatch, string][] = [
 
 function menuItems(c: Clip, clips: readonly Clip[]): MenuButtonItem[] {
   const now = hatchOf(c);
-  const items: MenuButtonItem[] = HATCHES.map(([h, text]) => ({
+  const items: MenuButtonItem[] = (c.canHatch === false ? [] : HATCHES).map(([h, text]) => ({
     value: `hatch:${h ?? 'none'}`,
     label:
       h === null && c.groupHatch
@@ -54,7 +54,7 @@ function menuItems(c: Clip, clips: readonly Clip[]): MenuButtonItem[] {
 function menuEdit(c: Clip, value: string): ClipEdit | null {
   if (value === 'leave') return { clip: c.id, kind: 'group', with: null };
   if (value.startsWith('group:')) return { clip: c.id, kind: 'group', with: value.slice(6) };
-  if (value.startsWith('hatch:')) {
+  if (c.canHatch !== false && value.startsWith('hatch:')) {
     const h = value.slice(6);
     return { clip: c.id, kind: 'hatch', hatch: h === 'none' ? null : (h as Hatch) };
   }

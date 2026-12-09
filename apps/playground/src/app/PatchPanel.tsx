@@ -1,6 +1,5 @@
 import { type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
 import {
-  type Expr,
   isMotion,
   type Motion,
   type MotionOption,
@@ -35,7 +34,7 @@ const MOTIONS: readonly Motion['kind'][] = ['spring', 'glide', 'tween'];
 /** Every option each motion takes, required ones first; an empty field leaves blits' default. */
 const OPTIONS: Record<Motion['kind'], readonly string[]> = {
   spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
-  glide: ['from', 'velocity', 'ms', 'settle'],
+  glide: ['from', 'velocity', 'ms', 'settle', 'bounds'],
   tween: ['from', 'to', 'ms'],
 };
 
@@ -48,6 +47,7 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
   return mine.filter(
     (e) =>
       WHOLE.has(e.field) ||
+      e.field.startsWith('wave.') ||
       (e.field.startsWith('opts.') && !shown.includes(e.field.slice('opts.'.length))),
   );
 }
@@ -131,13 +131,16 @@ const textOf = (v: MotionOption | undefined) =>
  * A finite number or a list of them stays a literal; anything else is an expression, so one JSON
  * cannot hold, `1e999` among them, is never kept as a literal that saves as `null`.
  */
-export function parsed(text: string): number | number[] | Expr | undefined {
+export function parsed(text: string, option?: string): MotionOption | undefined {
   const t = text.trim();
   if (t === '') return undefined;
   try {
     const v: unknown = JSON.parse(t);
-    if (Number.isFinite(v) || (Array.isArray(v) && v.every((x) => Number.isFinite(x))))
-      return v as number | number[];
+    const numbers = (x: unknown): x is number[] =>
+      Array.isArray(x) && x.every((n) => Number.isFinite(n));
+    if (Number.isFinite(v) || numbers(v)) return v as number | number[];
+    if (option === 'bounds' && Array.isArray(v) && v.length === 2 && numbers(v[0]) && numbers(v[1]))
+      return [v[0], v[1]];
   } catch {}
   return { code: t };
 }
@@ -403,11 +406,13 @@ export function PatchPanel({
             placeholder={
               k === 'to' || k === 'from' || k === 'velocity'
                 ? `${JSON.stringify(kit[p.channel].rest ?? 0)} or (s) => …`
-                : 'default'
+                : k === 'bounds'
+                  ? '[min, max]'
+                  : 'default'
             }
             value={textOf(p.opts[k])}
             error={err(`opts.${k}`)?.error ?? null}
-            onCommit={(text) => set({ ...p, opts: withKey(p.opts, k, parsed(text)) })}
+            onCommit={(text) => set({ ...p, opts: withKey(p.opts, k, parsed(text, k)) })}
           />
         </Row>
       );

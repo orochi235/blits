@@ -15,6 +15,8 @@ export interface Clip {
   freezeAfter: boolean;
   hatch?: Hatch;
   inheritedHatch?: boolean;
+  /** Motion clips cannot freeze outside their passes. */
+  canHatch?: false;
   /** The hatch a member would inherit after clearing its own. */
   groupHatch?: Hatch;
   pending?: boolean;
@@ -78,6 +80,12 @@ export interface Link {
   /** One of several the `from` edge waits on: every one of them (`all`), or one (`any`). */
   join?: 'all' | 'any';
 }
+/** A score drag joins two edges. Named marks and joins belong to display links. */
+export interface EdgeLink {
+  from: { clip: string; edge: Edge; mark?: never };
+  to: { clip: string; edge: Edge; mark?: never };
+  join?: never;
+}
 export type Hatch = 'before' | 'after' | 'both' | null;
 /** A lane's run sampled evenly from 0 to the score's duration, drawn over the lane. */
 export interface Track {
@@ -93,7 +101,7 @@ export type ClipEdit =
   | { clip: string; kind: 'move'; start: number }
   | { clip: string; kind: 'fadeIn' | 'fadeOut'; ms: number }
   | { clip: string; kind: 'passes'; passes: number }
-  | { clip: string; kind: 'link'; link: Link }
+  | { clip: string; kind: 'link'; link: EdgeLink }
   | { clip: string; kind: 'hatch'; hatch: Hatch }
   | { clip: string; kind: 'group'; with: string | null }; // null leaves its group
 export interface ScoreLanesProps {

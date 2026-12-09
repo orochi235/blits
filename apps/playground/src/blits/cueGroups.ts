@@ -223,7 +223,6 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         fail(v, 'name', `another voice is named "${v.name}"`);
         return undefined;
       }
-      names.add(v.name);
       // The blend's signal stands in for a member's weight, so a weight it throws away is not compiled.
       const r = ready({ ...v, weight: 1 });
       if (!r || !('patch' in r.spec)) return undefined;
@@ -232,6 +231,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         fail(v, fault.field, fault.error);
         return undefined;
       }
+      names.add(v.name);
       return { ...r, id: v.id, spec: r.spec };
     });
     const members = made.filter((r) => r !== undefined);
@@ -262,14 +262,20 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     } catch (err) {
       const index = err instanceof Error && 'member' in err ? err.member : undefined;
       const member = typeof index === 'number' ? members[index] : undefined;
-      if (member !== undefined) fail(member.x, 'cue', messageOf(err));
-      else for (const r of members) fail(r.x, 'cue', messageOf(err));
+      for (const r of members) {
+        if (member === undefined || r === member) fail(r.x, 'cue', messageOf(err));
+        else fail(r.x, 'role', 'its blend has errors');
+      }
     }
   };
 
   for (const row of rowsOf(c)) {
     const x = row.kind === 'voice' ? voices.get(row.id) : groups.get(row.id);
     if (!x) continue;
+    if (row.cycle) {
+      fail(x, 'owner', 'its group ownership forms a cycle');
+      continue;
+    }
     const blend = 'patch' in x ? blendOf(c, x) : undefined;
     if (blend) {
       if (!blended.has(blend.role)) cueMembers(blend);

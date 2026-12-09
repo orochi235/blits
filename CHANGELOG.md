@@ -13,6 +13,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground shows cyclic groups and their children on the score with ownership errors.
+
+- Playground edge edits reject display links that would lose a named mark or join.
+
+- The playground score omits hatch edits on motion clips, which do not freeze.
+
+- A playground span’s skipped count no longer labels a child already sought to its end as skipped.
+
+- The playground score omits the pass body of a voice whose target excludes every subject.
+
+- Grouping a playground score clip preserves the placement anchors that already refer to it.
+
+- The playground edits vector glide bounds and reopens drafts with invalid bounds for correction.
+
+- An invalid wave phase shows a playground patch error and leaves other voices playable.
+
+- When the mixer rejects a playground blend member, every omitted member shows an error.
+
+- An invalid playground blend member leaves its name available to members that pass validation.
+
+- The playground keeps complete characters when truncating an exported filename.
+
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its
   weight changes. Checking rest keeps the weight the last probe reported.
 - Fixed steps resume after the last reduced-motion advance. Paused seek rebuilds retain only

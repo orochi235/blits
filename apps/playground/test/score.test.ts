@@ -354,6 +354,36 @@ describe('groups on the score', () => {
     expect(clip('c')).toMatchObject({ start: 500, pass: 200, skipped: true });
     expect(clip('b')).not.toHaveProperty('skipped');
   });
+  it('does not mark an already-finished child as shed when another child was skipped', () => {
+    const fitted = comp(
+      [
+        once('kept', {
+          owner: 's',
+          patch: { kind: 'keys', period: 500, stops: [{ at: 0, delta: { glow: 1 } }] },
+          fade: {},
+        }),
+        once('spent', {
+          owner: 's',
+          patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
+          seek: 100,
+          fade: {},
+        }),
+        once('ballast', {
+          owner: 's',
+          patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+          hints: { ballast: true },
+          fade: {},
+        }),
+      ],
+      [group({ id: 's', kind: 'span', span: { duration: 500, fit: [{ kind: 'shed' }] } })],
+    );
+    const score = clipsOf(fitted, subjects, { built: compile(fitted, subjects) });
+    expect(score.clips.find((clip) => clip.id === 'ballast')).toMatchObject({ skipped: true });
+    const spent = score.clips.find((clip) => clip.id === 'spent');
+    expect(spent).toMatchObject({ passes: 0 });
+    expect(spent).not.toHaveProperty('skipped');
+  });
+
   it('gives a span’s header its extent, budget and fit', () => {
     const [o, s] = laid.headers;
     expect(s).toMatchObject({ label: 's · span', start: 200, end: 550, budget: 550, fell: false });
@@ -463,6 +493,24 @@ describe('applyEdit', () => {
     expect(applyEdit(d, link('end', 'b'))).toBe(d);
     expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
   });
+  it('rejects a display link to a named mark as an edge edit', () => {
+    const d = comp([v({ id: 'a' }), v({ id: 'b', anchor: { start: { of: 'a', mark: 'coast' } } })]);
+    const link = clipsOf(d, subjects).links.find((link) => link.from.clip === 'b');
+    expect(link?.to.mark).toBe('coast');
+    if (link === undefined) throw new Error('missing coast link');
+    // @ts-expect-error A display link can name marks that the edge editor cannot apply.
+    expect(applyEdit(d, { clip: 'b', kind: 'link', link })).toBe(d);
+  });
+
+  it('does not offer or save a hatch on a motion clip', () => {
+    expect(clipsOf(c, subjects).clips.find((clip) => clip.id === 'c')).toMatchObject({
+      canHatch: false,
+      freezeBefore: false,
+      freezeAfter: false,
+    });
+    expect(applyEdit(c, { clip: 'c', kind: 'hatch', hatch: 'both' })).toBe(c);
+  });
+
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(
@@ -526,8 +574,15 @@ function sameEdits(clip: Clip, all: ReturnType<typeof clipsOf>): ClipEdit[] {
   // A joined link, or one meeting a mark, is drawn, not dragged: a drag meets an edge, and
   // replaces the anchor with one waiting on that edge.
   for (const link of all.links)
-    if (link.from.clip === clip.id && !link.join && !link.to.mark)
-      edits.push({ clip: clip.id, kind: 'link', link });
+    if (link.from.clip === clip.id && !link.join && !link.from.mark && !link.to.mark)
+      edits.push({
+        clip: clip.id,
+        kind: 'link',
+        link: {
+          from: { clip: link.from.clip, edge: link.from.edge },
+          to: { clip: link.to.clip, edge: link.to.edge },
+        },
+      });
   return edits;
 }
 
@@ -607,3 +662,46 @@ it('keeps join links to voices with multiline ids', () => {
     join: 'any',
   });
 });
+
+it('keeps a score grouping edit from stranding a sibling anchor', () => {
+  const c = {
+    ...comp(
+      [
+        v({ id: 'moving', owner: 'first' }),
+        v({ id: 'follower', owner: 'first', anchor: { start: { after: 'moving' } } }),
+        v({ id: 'a', owner: 'second', role: 'mixed' }),
+        v({ id: 'b', owner: 'second', role: 'mixed' }),
+      ],
+      [group({ id: 'first' }), group({ id: 'second' })],
+    ),
+    blends: { mixed: { code: '() => 0.5' } },
+  };
+  expect(applyEdit(c, { kind: 'group', clip: 'moving', with: 'a' })).toBe(c);
+});
+
+it('keeps a playable span blend when a score grouping edit adds a motion voice', () => {
+  const c = {
+    ...comp(
+      [
+        v({ id: 'motion', patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } } }),
+        v({ id: 'a', owner: 'span', role: 'mixed' }),
+        v({ id: 'b', owner: 'span', role: 'mixed' }),
+      ],
+      [group({ id: 'span', kind: 'span', span: { order: 'together' } })],
+    ),
+    blends: { mixed: { code: '() => 0.5' } },
+  };
+  expect(compile(c, subjects).errors).toEqual([]);
+  expect(applyEdit(c, { kind: 'group', clip: 'motion', with: 'a' })).toBe(c);
+});
+
+it.each([undefined, { code: '() => 0' }])(
+  'draws no pass when the target reaches nobody (stagger %j)',
+  (stagger) => {
+    const composition = comp([
+      v({ id: 'a', loop: false, target: { code: '(s) => s.row === 1' }, stagger }),
+    ]);
+    const score = clipsOf(composition, subjects);
+    expect(score.clips[0]).toMatchObject({ empty: true, passes: 0 });
+  },
+);
