@@ -21,7 +21,7 @@ import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.
 import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
 
-import { numericOf } from './channels.js';
+import { numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import { Primed } from './weigh.js';
@@ -618,14 +618,14 @@ export function slopeFor<I, O>(
     const a = earlier.pose[key];
     const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {
-      const turn = numericOf(this.kit[key] as Channel<unknown>)?.turn;
+      const turn = numericGeometry(this.kit[key] as Channel<unknown>)?.turn;
       const d = turn === undefined ? b - a : shortWay(b - a, turn);
       if (still(a, a + d)) continue;
       slope[key] = d / dt;
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       const ch = this.kit[key] as Channel<unknown>;
-      const turns = numericOf(ch)?.turns ?? memberTurns(ch);
+      const turns = numericGeometry(ch)?.turns ?? memberTurns(ch);
       const signs = signsFor(ch, a, b);
       let moved = false;
       const axes = b.map((v, i) => {

@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
-import { axisAt, isVec, numericOf } from '../channels.js';
+import { axisAt, isVec, numericGeometry } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
 import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -63,7 +63,7 @@ export function turnOf(channel: Channel<unknown>): number {
  * holds none: one entry for an angle, one an axis for a `vec`.
  */
 export function turnsOf(channel: Channel<unknown>): readonly number[] | null {
-  const n = numericOf(channel);
+  const n = numericGeometry(channel);
   if (n?.turn !== undefined) return [n.turn];
   if (n?.turns?.some((t) => t > 0)) return n.turns;
   return memberTurns(channel) ?? null;

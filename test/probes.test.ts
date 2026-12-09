@@ -205,7 +205,7 @@ it('keeps the outer lane decision when copying a pose makes a nested probe', () 
       if (warms && !nested) {
         nested = true;
         try {
-          expect(m.probe('warm').x).toBe(4);
+          expect(m.probe('warm').x).toBe(14);
           expect(m.linkedLaned).toBe(true);
         } finally {
           nested = false;
@@ -215,11 +215,16 @@ it('keeps the outer lane decision when copying a pose makes a nested probe', () 
     },
   };
   m = mix<string, Pose>(kit({ x: sum(), extra }), { lanes: true }) as Mixer<string, Pose>;
-  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 4 } }]) });
+  m.cue({
+    patch: keys(100, [
+      { at: 0, delta: { x: 4 } },
+      { at: 1, delta: { x: 104 } },
+    ]),
+  });
   m.sync(0);
   m.probe('warm');
   m.sync(10);
   m.probe('warm');
   warms = true;
-  expect(m.folded('cold').x).toBe(4);
+  expect(m.folded('cold').x).toBe(14);
 });

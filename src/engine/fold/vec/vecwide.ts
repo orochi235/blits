@@ -8,7 +8,7 @@ import {
   type LerpInto,
   lerpInto,
   lerpsInPlace,
-  numericOf,
+  numericGeometry,
   scalarOp,
   vouch,
   widen,
@@ -68,7 +68,7 @@ export function vecWide(
       out: doubles(axes, 0),
       into: array ? lerpInto(of) : undefined,
       op: array ? undefined : scalarOp(of),
-      turn: array ? 0 : (numericOf(of)?.turn ?? 0),
+      turn: array ? 0 : (numericGeometry(of)?.turn ?? 0),
     });
     n += axes;
   }

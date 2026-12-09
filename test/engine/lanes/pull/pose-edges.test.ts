@@ -281,7 +281,7 @@ it('detaches two aliased rest-less colors on lanes', () => {
   const m = mix<object, Pose>(kit({ a: color(last()), b: color(last()) }), { lanes: true });
   const a = oklab(0xff0000);
   const b = oklab(0x0000ff);
-  m.cue({ patch: keys(100, [{ at: 0, delta: { a, b } }]), subjects: [subject] });
+  m.cue({ patch: patch(0, () => ({ a, b }), { writes: ['a', 'b'] }) });
   m.sync(0);
   m.probe(subject);
   m.sync(10);

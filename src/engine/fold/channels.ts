@@ -111,6 +111,13 @@ export function numericOf(channel: Channel<unknown>): Numeric | undefined {
     : undefined;
 }
 
+/** Geometry remains the channel’s even when its arithmetic callbacks are customized. */
+export function numericGeometry(
+  channel: Channel<unknown>,
+): Pick<Numeric, 'turn' | 'turns' | 'signless'> | undefined {
+  return numerics.get(channel);
+}
+
 const intoFolds = shared<object, true>('folds-into@1');
 
 /**
