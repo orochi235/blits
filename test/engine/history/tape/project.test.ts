@@ -1188,3 +1188,18 @@ it('reads the result a kept-state sampler emitted in the saved frame', () => {
   expect(m.probe(a).x).toBe(2);
   expect(m.project({ frame: first }).probe(a).x).toBe(seen);
 });
+
+it('leaves a pinned start waiting after replaying a taped pause', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const before = m.seq;
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), start: 200 });
+  m.sync(100);
+  m.rate = 0;
+  m.sync(150);
+  m.seek({ frame: before });
+  const projected = m.project(300).probe(a).x;
+  m.seek(300);
+  expect(m.probe(a).x).toBe(0);
+  expect(projected).toBe(0);
+});

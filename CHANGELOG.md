@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A taped pause in read-ahead projections leaves voices waiting on future host-time starts.
+
 - Reading a saved frame reuses the sample already produced by a patch that kept state in that frame.
 
 - Read-ahead projections sample kept state at known marks, preserve the previous sample time, and ignore marks from dropped mixes.

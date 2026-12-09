@@ -20,7 +20,7 @@ import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
 import { doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
-import { hostAhead, hostAt } from './tape.js';
+import { hostAt } from './tape.js';
 
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
 export function projectStopped<I, O>(mix: Mixer<I, O>, at: number): Projection<I, O> {
@@ -59,9 +59,7 @@ export function projectAll(
   const pace = transport.pace;
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
   let cut: Cut = { seq: transport.seq, strict: false };
-  let u = ahead ? hostAhead(transport, t) : hostAt(transport, t);
-  // Ahead of a clock that never gets there, the copies start where it stands and jump on from there.
-  if (ahead && !Number.isFinite(u)) u = transport.u;
+  let u = ahead ? transport.u : hostAt(transport, t);
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
