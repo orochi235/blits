@@ -1,7 +1,11 @@
 import type { Handle, Mix, VoiceSpec } from '../../types.js';
 import { type Reader, refuseInRead } from '../mix/refuse.js';
 
-/** A bound cue supplies the subject itself. @category mix */
+/**
+ * A bound cue supplies the subject itself.
+ *
+ * @category mix
+ */
 export type BoundSpec<I, O, H = unknown> = Omit<VoiceSpec<I, O, H>, 'subjects' | 'target'>;
 
 /**

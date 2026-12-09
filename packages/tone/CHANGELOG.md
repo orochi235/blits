@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Bound cues use `BoundSpec` and reject target predicates because the subject is already fixed.
+
 - Automation keeps the two sides of a jump without scheduling values that occur only at the
   instant of the jump.
 
