@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An invalid wave phase shows a playground patch error and leaves other voices playable.
+
 - When the mixer rejects a playground blend member, every omitted member shows an error.
 
 - An invalid playground blend member leaves its name available to members that pass validation.

@@ -223,3 +223,25 @@ it('reports all omitted members when the mixer rejects one indexed member', () =
     line: null,
   });
 });
+
+it('reports an invalid wave phase and still cues the other voices', () => {
+  const c = comp([
+    voice({
+      id: 'bad',
+      patch: {
+        kind: 'wave',
+        period: 1000,
+        shape: 'sine',
+        cycles: 1,
+        phase: 1.05,
+        depth: { glow: 1 },
+      },
+    }),
+    voice({ id: 'good', patch: blip }),
+  ]);
+  const built = compile(c, subjects);
+  expect(built.errors).toContainEqual(
+    expect.objectContaining({ voice: 'bad', field: 'wave.phase' }),
+  );
+  expect([...built.handles.keys()]).toEqual(['good']);
+});

@@ -48,6 +48,7 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
   return mine.filter(
     (e) =>
       WHOLE.has(e.field) ||
+      e.field.startsWith('wave.') ||
       (e.field.startsWith('opts.') && !shown.includes(e.field.slice('opts.'.length))),
   );
 }

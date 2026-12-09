@@ -276,11 +276,20 @@ function patchOf(
   }
   if (p.kind === 'wave') {
     const { period, shape, cycles, phase, depth } = p;
-    return wave<Subject, Mixed>(period, { shape, cycles, phase, depth, kit }) as Patch<
-      Subject,
-      Mixed,
-      unknown
-    >;
+    if (!(phase >= 0 && phase <= 1)) {
+      fail('wave.phase', 'takes a number from 0 to 1');
+      return undefined;
+    }
+    try {
+      return wave<Subject, Mixed>(period, { shape, cycles, phase, depth, kit }) as Patch<
+        Subject,
+        Mixed,
+        unknown
+      >;
+    } catch (err) {
+      fail('patch', messageOf(err));
+      return undefined;
+    }
   }
   let ok = true;
   const bad = (field: string, error: string) => {
