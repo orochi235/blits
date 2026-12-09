@@ -32,7 +32,7 @@ import {
   walked,
 } from './laws/closed.js';
 import { settleLaw, slowing, springLaw } from './laws/laws.js';
-import { axes, type Bounds, type Shape } from './laws/stretch.js';
+import { axes, type Bounds, type Segment, type Shape } from './laws/stretch.js';
 import { Motions } from './motions.js';
 
 export type {
@@ -51,8 +51,6 @@ export type {
   Value,
   Widen,
 } from '../../types/motion.js';
-
-import type { Segment } from './laws/stretch.js';
 
 export { axes } from './laws/stretch.js';
 
