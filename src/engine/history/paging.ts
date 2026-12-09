@@ -51,6 +51,7 @@ export class Pager {
 interface OrderedPage {
   order: number;
   value: unknown;
+  objectSubject?: true;
 }
 
 function isOrdered(data: unknown): data is OrderedPage {
@@ -65,6 +66,10 @@ export function lifeData(r: Paged): Paged {
   return isOrdered(r.data) ? { ...r, data: r.data.value } : r;
 }
 
+export function objectPage(record: Paged): boolean {
+  return isOrdered(record.data) && record.data.objectSubject === true;
+}
+
 /** A subject's key in history records; undefined for the unit subject. */
 export type Key = string | number | undefined;
 
@@ -77,13 +82,10 @@ export const GONE = Symbol('collected history subject');
  */
 export class Keys {
   private readonly refs = new Map<string | number, WeakRef<object>>();
-  private readonly collected = new Set<string | number>();
+  private readonly primitives = new Map<string | number, unknown>();
   private readonly gone = new FinalizationRegistry<string | number>((key) => {
     const ref = this.refs.get(key);
-    if (ref !== undefined && ref.deref() === undefined) {
-      this.refs.delete(key);
-      this.collected.add(key);
-    }
+    if (ref !== undefined && ref.deref() === undefined) this.refs.delete(key);
   });
 
   constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
@@ -93,13 +95,14 @@ export class Keys {
     if (subject === undefined || typeof subject === 'string' || typeof subject === 'number')
       return subject;
     const of = this.of;
-    if (of === undefined || typeof subject !== 'object' || subject === null)
+    if (of === undefined)
       throw new Error(
         'blits: a mix whose history has a store pages its subjects by key; give it keyOf for subjects that are not strings or numbers',
       );
     const key = of(subject as never);
-    if (this.refs.get(key)?.deref() !== subject) {
-      this.collected.delete(key);
+    if (!isObjectSubject(subject)) {
+      this.primitives.set(key, subject);
+    } else if (this.refs.get(key)?.deref() !== subject) {
       this.refs.set(key, new WeakRef(subject));
       this.gone.register(subject, key);
     }
@@ -107,11 +110,20 @@ export class Keys {
   }
 
   /** The subject a key stands for: an object the mix met under it, else the key itself. */
-  subject(key: Key): unknown {
+  subject(key: Key, objectSubject = false): unknown {
     if (key === undefined) return undefined;
     const ref = this.refs.get(key);
-    return ref === undefined ? (this.collected.has(key) ? GONE : key) : (ref.deref() ?? GONE);
+    if (ref !== undefined) return ref.deref() ?? GONE;
+    return objectSubject ? GONE : this.primitives.has(key) ? this.primitives.get(key) : key;
   }
+
+  weak(key: Key): boolean {
+    return key !== undefined && this.refs.has(key);
+  }
+}
+
+export function isObjectSubject(subject: unknown): subject is object {
+  return (typeof subject === 'object' && subject !== null) || typeof subject === 'function';
 }
 
 /**
@@ -139,12 +151,17 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     while (end < out.length && (out[end] as E).seq === seq) end++;
     const e = out[end - 1] as E;
     const payload = pageValue(stream, out, from, end, data);
+    const objectSubject = mix.keys?.weak(subject) === true;
     const r: Paged = {
       mix: name,
       stream,
       at: e.at,
       seq,
-      data: order === undefined ? payload : { order, value: payload },
+      data: objectSubject
+        ? { order: order ?? 0, value: payload, objectSubject: true }
+        : order === undefined
+          ? payload
+          : { order, value: payload },
     };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;

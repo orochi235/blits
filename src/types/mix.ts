@@ -72,7 +72,7 @@ export interface MixOptions<H = unknown, I = any> {
   history?: HistoryOptions;
   /**
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
-   * A string or number subject is its own key; with a store, an object subject needs this.
+   * A string or number subject is its own key; with a store, every other defined subject needs this.
    */
   keyOf?: (subject: I) => string | number;
   /**

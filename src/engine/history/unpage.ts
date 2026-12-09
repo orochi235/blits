@@ -10,7 +10,7 @@ import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
-import { GONE, HistoryMiss, type Keys, lifeData, type Pager, pagedLives, pageOrder } from './paging.js';
+import { GONE, HistoryMiss, type Keys, lifeData, objectPage, type Pager, pagedLives, pageOrder } from './paging.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -237,7 +237,10 @@ function unpageVoice(
   keys: Keys,
 ): void {
   const of = (stream: Paged['stream']) =>
-    records.filter((r) => r.stream === stream && keys.subject(r.subject) !== GONE);
+    records
+      .filter((r) => r.stream === stream)
+      .flatMap((r) => (stream === 'left' || stream === 'sent' ? pagedLives(r) : [r]))
+      .filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
   if (voice.log !== null)
     voice.log = before(
       of('controls').flatMap((r) =>
@@ -246,7 +249,7 @@ function unpageVoice(
       voice.log,
       (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
     );
-  const paged = of('left').flatMap(pagedLives);
+  const paged = of('left');
   if (paged.length > 0) {
     const left = [...(voice.left?.all() ?? [])];
     for (const r of paged) {
@@ -316,7 +319,7 @@ function unpageVoice(
         held.bandLog ?? [],
       );
   }
-  for (const [key, list] of bySubject(of('sent').flatMap(pagedLives))) {
+  for (const [key, list] of bySubject(of('sent'))) {
     const subject = keys.subject(key);
     for (const [held, sent] of lives(voice, subject, list)) unlog(mix, held, sent);
   }
@@ -333,8 +336,8 @@ function unpageVoice(
   const motion = voice.motion;
   if (motion === undefined) return;
   for (const r of of('released'))
-    motion.reclaim(keys.subject(r.subject), r.at, r.seq, r.data as Run, mix.owner, voice.id);
-  for (const [key, list] of bySubject(of('stretch'))) motion.restretch(keys.subject(key), list);
+    motion.reclaim(keys.subject(r.subject), r.at, r.seq, lifeData(r).data as Run, mix.owner, voice.id);
+  for (const [key, list] of bySubject(of('stretch'))) motion.restretch(keys.subject(key), list.map(lifeData));
 }
 
 /**

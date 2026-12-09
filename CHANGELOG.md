@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Stored history accepts boolean and other keyed subjects, and releases the keys of collected object subjects.
+
 - Paged clock history preserves both edges of a rebase hold.
 
 - History stores preserve multiple departures and their step records when a subject leaves the same voice more than once in a frame.
