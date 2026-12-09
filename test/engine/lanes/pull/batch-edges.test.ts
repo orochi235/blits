@@ -146,3 +146,14 @@ it('writes overlapping ordinary views in row order after warming the lane copy p
   m.pull(subjects, { x: shared.subarray(0, n), y: shared.subarray(1) });
   expect([...shared]).toEqual([...new Array(n).fill(1), 10]);
 });
+
+it('sees directly owned hidden columns and checks their capacity', () => {
+  const m = mix<object, { x: number }>(counter);
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 7 } }]) });
+  m.sync(0);
+  const x = new Float64Array(1);
+  const columns = Object.defineProperty({}, 'x', { value: x });
+  m.pull([a], columns);
+  expect(x[0]).toBe(7);
+  expect(() => m.pull([a, b], columns)).toThrow(/has room for 1 subjects/);
+});

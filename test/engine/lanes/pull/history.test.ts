@@ -267,3 +267,46 @@ it('recycles collected probe rows only within their own epoch', () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('uses the latest same-time pull for each sampled retarget channel', () => {
+  const m = mix<Part, { x: number; y: number }>(kit({ x: sum(), y: sum() }), { lanes: false });
+  let w = 0.2;
+  const a = parts[0] as Part;
+  const h = m.cue({
+    patch: keys(100, [{ at: 0, delta: { x: 10, y: 20 } }]),
+    weight: () => w,
+  });
+  m.sync(0);
+  expect(m.probe(a)).toMatchObject({ x: 2, y: 4 });
+  w = 0.7;
+  const x = new Float64Array(1);
+  m.pull([a], { x });
+  expect(x[0]).toBe(7);
+  h.weight = 0;
+  m.cue({ from: 'current', patch: keys(100, [{ at: 1, delta: { x: 100, y: 100 } }]) });
+  m.sync(0);
+  expect(m.probe(a)).toMatchObject({ x: 7, y: 4 });
+});
+
+it('keeps a repeated subject read after its earlier rows were forgotten', () => {
+  const trail = new Trail<Part>();
+  const [a, b] = parts as [Part, Part, Part];
+  trail.begin();
+  trail.readThrough(1);
+  trail.forget(a);
+  trail.readThrough(3);
+  trail.record(0, [a, b, a], [column('x', [1, 2, 3])]);
+  trail.end();
+  expect(trail.frames(a)[0]?.pose.x).toBe(3);
+});
+
+it('retains a zero-width pulled vector alongside scalar channels', () => {
+  const m = mix<Part, { p: []; x: number }>(kit({ p: vec(0, sum()), x: sum() })) as Mixer<
+    Part,
+    { p: []; x: number }
+  >;
+  const a = parts[0] as Part;
+  m.sync(0);
+  m.pull([a], { p: new Float64Array(0), x: new Float64Array(1) });
+  expect(m.pullTrail?.frames(a)[0]?.pose).toMatchObject({ p: [], x: 0 });
+});

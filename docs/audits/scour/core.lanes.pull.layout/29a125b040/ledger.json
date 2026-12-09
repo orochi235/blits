@@ -40,6 +40,28 @@
    "at": "2026-12-08T00:11:18.097Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.46003299999999997,
+   "minutes": 2.6922333333333333,
+   "at": "2026-12-09T02:29:01.112Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5061578,
+   "minutes": 3.1580666666666666,
+   "at": "2026-12-09T02:32:11.444Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -55,13 +77,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "carried": {
@@ -222,13 +248,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "carried": {
@@ -292,13 +322,20 @@
    "severity": "medium",
    "scenario": "With position: vec(1, sum()), pull a nonzero position such as [12] and then cue from current. The trail returns 12 as the prior position. The vector interpolator looks up index 0 on that scalar and uses its fallback, so the new segment can start at zero instead of 12.",
    "fix": [
-    "src/engine/lanes/pull/pull.ts"
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/lanes/pull/trail.ts"
    ],
    "size": "design",
    "cause": "column width is used to infer scalar versus vector shape",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "core.lanes.pull.pull",
     "commit": "ae10090855db827c024e1890fd51911fc5cced91",
@@ -308,7 +345,8 @@
      2,
      3
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D11",
@@ -432,12 +470,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4
     ]
    },
    "carried": {
@@ -637,6 +677,139 @@
      3
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "Overlapping output columns corrupt the poses recorded in the trail for retargeting",
+   "where": "src/engine/lanes/pull/trail.ts:92 (Trail.record)",
+   "severity": "medium",
+   "scenario": "Pull one subject whose x is 2 and y is 7 with the same Float64Array supplied for both columns. The row-major path writes x then y, leaving 7 in the shared cell. The trail copies that cell for both channels and a first from-current retarget of x starts at 7 instead of the folded x of 2.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "pose history reconstructed from aliased destinations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A non-enumerable output column defined on the destination object itself is skipped by pull",
+   "where": "src/engine/lanes/pull/layout.ts:40 (columnsOf)",
+   "severity": "low",
+   "scenario": "Put a public Float64Array field on a typed column holder and make the initialized field non-enumerable using Object.defineProperty, as with a hidden backing buffer. Passing the holder to pull leaves that column untouched and skips its capacity check. Defining the same property on the class prototype works because the prototype pass checks ownership regardless of enumerability.",
+   "size": "line",
+   "cause": "own and inherited columns use different property discovery",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "At-rest status can disagree with the pose the same pull just returned",
+   "where": "src/engine/lanes/pull/pull.ts:310 (readAll)",
+   "severity": "medium",
+   "scenario": "Adapt the host-weight case in test/rest.test.ts by replacing its probe at time 50 with pull([part], { crawl }). Initialize atRest at time 0, set the host weight to 1 for the pull at time 50, then set the host field to 0 without another sync. The column holds the active pose, but atRest refolds and answers for the zero-weight pose. In the probe case it answers false for the pose just read.",
+   "fix": [
+    "src/engine/lanes/pull/columns.ts"
+   ],
+   "size": "design",
+   "cause": "bulk reads omit the rest stamp that probe writes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "At the same mix time, an older probe sample wins over a newer pull for retargeting",
+   "where": "src/engine/lanes/pull/pull.ts:175 (pullBatch)",
+   "severity": "medium",
+   "scenario": "At one mix time, probe A without out while a host-weighted voice gives x=2. Change the host weight and pull A again, obtaining x=7. Stop the old voice and cue a first from-current voice. The pull saved 7 only in the trail, while samplesOf in contribution.ts takes the probe sample first and drops all other samples at its timestamp. The retarget starts at 2 although 7 was read last.",
+   "fix": [
+    "src/engine/lanes/pull/trail.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "same-time sample precedence ignores read order",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Dropping a subject mid-pull also erases a read of that subject recorded later in the same pull",
+   "where": "src/engine/lanes/pull/trail.ts:77 (Trail.record)",
+   "severity": "medium",
+   "scenario": "Combine the duplicate-subject and mid-pull drop cases from test/engine/lanes/pull/batch-edges.test.ts. Pull [a, b, a] and have b's patch call mix.drop(a). The final row reads a again with fresh state, but the trail's batch-wide forgotten set suppresses both rows for a. A first retarget from 'current' therefore misses a's last read and falls back to folding again.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "a drop is tracked per subject for the entire batch instead of by read order",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Pull commits a motion for a row that a patch replaces before the row is read",
+   "where": "src/engine/lanes/pull/pull.ts:208 (markRead)",
+   "severity": "low",
+   "scenario": "Warm a no-history pull of [a, b]. Give b an active crowd motion with an already timed change due on the next frame, and have a's off-lane patch replace list[1] with c when that frame is pulled. Before running a's patch, the lane fill sees b marked as certain and can commit its due change. The row loop then reads c and never reads b. The same kind of synchronous host-list edit is exercised by test/engine/mix/debug/tap.test.ts. The fill optimization is restricted to subjects the pull actually reads.",
+   "size": "design",
+   "cause": "certainty marks come from a mutable list still read live after user callbacks",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -678,5 +851,35 @@
   ],
   "after": 3
  },
- "lines": 799
+ "lines": 799,
+ "reviewAt": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+ "fixMoves": [
+  {
+   "run": 148,
+   "after": 3,
+   "from": "29a125b0401d21305b27b889df4b62ba1519685a",
+   "to": "14de7e482d021f5842e558db26de57fcdea80669",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "14de7e482d021f5842e558db26de57fcdea80669",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
+   "changed": true
+  }
+ ]
 }

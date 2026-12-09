@@ -39,6 +39,39 @@
    "at": "2026-12-07T03:22:13.232Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6503554,
+   "minutes": 3.074466666666667,
+   "at": "2026-12-09T03:02:03.145Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.633379,
+   "minutes": 2.8440166666666666,
+   "at": "2026-12-09T03:04:54.400Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.771463,
+   "minutes": 4.2333,
+   "at": "2026-12-09T03:09:09.086Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -254,7 +287,112 @@
      2
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "A fill that throws partway clears the last probed weight of subjects it never reached",
+   "where": "src/engine/lanes/keys/fill.ts:59 (fillAll)",
+   "severity": "medium",
+   "scenario": "Keep a lane busy with several subjects and probe all of them at a nonzero weight. On the next frame, let a weight signal throw once on the first subject, before the fill visits the later subjects. Catch the exception and retry the probe successfully, then call weightOf for a later subject without probing it. The failed fill advanced the fill counter, so keepProbed on retry no longer recognizes that subject's last successful lane probe as the preceding fill and leaves Row.PROBED stale. weightOf should still report that subject's last probed weight.",
+   "fix": [
+    "src/engine/lanes/lane.ts",
+    "src/engine/lanes/lanevoices.ts"
+   ],
+   "size": "design",
+   "cause": "failed fills advance the generation used to preserve last-probed weights",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Crowd vector keys ignore the channel's configured interpolation",
+   "where": "src/engine/lanes/keys/keyrows.ts:89 (KeyRows.add)",
+   "severity": "medium",
+   "scenario": "Customize the lerp of a sum() channel to use u * u before wrapping it in vec(2, axis). Cue keys from [0, 0] to [8, 8] on individual named subjects and keep their crowd busy. At half phase, ordinary keyed reads use the vector channel's lerp and return [2, 2]. The packed crowd returns [4, 4] because it checks interpolation compatibility only for scalar channels. Rejecting the packed row alone also leaves the same straight interpolation in foldKeys.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "design",
+   "cause": "straight fold arithmetic is treated as proof of straight interpolation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Constant-weight keys skip the fold for vectors that mix angle and non-additive axes",
+   "where": "src/engine/lanes/keys/keyfill.ts:139 (unplain)",
+   "severity": "medium",
+   "scenario": "Use `vec([angle(), mul()])` with a keys voice that reaches two subjects and contributes `[40, 2]` at weight 0.5. After both subjects are on a busy lane, the fill writes `[40, 2]` because the presence of an angle sends the entire vector through numeric folding with op `own`, whose numeric fallback returns the input. The channel's own fold gives `[20, 1.5]` from rest and composes with contributions already in the pose.",
+   "size": "line",
+   "cause": "angle metadata is treated as proof that all axes add",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A weight signal advances twice on the probe that takes its keys voice off lanes",
+   "where": "src/engine/lanes/keys/fill.ts:218 (signalled)",
+   "severity": "medium",
+   "scenario": "Probe all subjects of a busy keys lane each frame. Give it a weight signal that returns 1 before 100 ms, then calls `setting.keep` to increment a per-subject counter and returns the counter divided by 10. At 100 ms, probe the first subject in lane order. The fill runs its signal and advances the counter to 1, invalidating qualification. The very probe that triggered the fill then reads the voice on the general path, which runs the signal again and returns 0.2 instead of 0.1. The documented exception for one subject skipped on the current frame does not cover this subject, which is probed on the current frame.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "the transition to the general path does not carry over the signal read",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 965
+ "lines": 965,
+ "reviewAt": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+ "fixMoves": [
+  {
+   "run": 164,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+   "changed": true
+  }
+ ]
 }

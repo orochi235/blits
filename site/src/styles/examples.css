@@ -28,6 +28,7 @@
 
 .live .card-hit {
   cursor: default;
+  touch-action: pan-y pinch-zoom;
 }
 
 .live .card {

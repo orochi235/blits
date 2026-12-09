@@ -10,8 +10,16 @@
   gap: 0.6rem;
 }
 
-.live .react-demo .card {
+.live .react-card-hit {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
   cursor: pointer;
+}
+
+.live .react-card-hit .card {
+  display: block;
 }
 
 .live .react-card-state {

@@ -1,3 +1,4 @@
+import { checkInkReplacement } from '../../../values/color/color.js';
 import {
   foldTurn,
   foldTurns,
@@ -9,7 +10,6 @@ import {
   turnsInto,
   turnToward,
 } from '../../../values/geometry/turns.js';
-
 import { foldAxes, foldNumber, lerpNumber } from '../../fold/channels.js';
 import { inside, leave, meetBound } from '../../mix/signals/bound.js';
 import type { Subject } from '../../subject/subject.js';
@@ -418,6 +418,7 @@ export function foldInto<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value
       this.gate(ch, slot);
     return;
   }
+  if (ch.channel.kind === 'ink(last)') checkInkReplacement(value);
   if (this.into !== null) {
     gatherInto(this, this.into, ch, slot, value);
     return;

@@ -195,7 +195,18 @@ export class Mixer<I, O> implements Mix<I, O> {
   fieldRevision = 0;
   hostThen: { fields: Record<string, unknown> } | undefined;
   /** Each subject's last two poses and when they were probed, for `from: 'current'`. */
-  lastPoses = new Store<I, { pose: O; at: number; prev: O | undefined; prevAt: number }>();
+  sampleOrder = 0;
+  lastPoses = new Store<
+    I,
+    {
+      pose: O;
+      at: number;
+      order?: number;
+      prev: O | undefined;
+      prevAt: number;
+      prevOrder?: number;
+    }
+  >();
   /** The clock this mix plays on, which also holds its tape and the marks announced on it. */
   readonly transport: Transport;
   /** Its place among the mixes on its transport, in the order they joined. */

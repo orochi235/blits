@@ -1,5 +1,6 @@
 import { color, css, ink, keys, kit, mix, oklab, patch } from '@msb235/blits';
 import { demo } from '../demo';
+import { frameTime } from '../loop';
 
 interface Swatch {
   name: string;
@@ -35,6 +36,7 @@ export default demo((d) => {
   const grid = document.createElement('div');
   grid.className = 'inks';
   root.append(grid);
+  d.stops(() => grid.remove());
   for (const text of ['', 'red ⇄ blue', 'red + blue']) {
     const head = document.createElement('span');
     head.textContent = text;
@@ -57,18 +59,23 @@ export default demo((d) => {
 
   const m = mix<Swatch, SwatchPose>(KIT, d.options('inks'));
   d.closes(m);
+  m.sync(frameTime());
   const [moving, mixed] = swatches as [Swatch, Swatch];
   m.cue({ patch: travel, subjects: [moving], loop: true });
   m.cue({ patch: red, subjects: [mixed] });
   m.cue({ patch: blue, subjects: [mixed], loop: true });
 
   const pose: SwatchPose = { color: [0, 0, 0, 0], ink: [0, 0, 0, 0, 0] };
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     swatches.forEach((s, i) => {
       m.probe(s, pose);
       (colored[i] as HTMLElement).style.background = css(pose.color);
       (inked[i] as HTMLElement).style.background = css(pose.ink);
     });
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });

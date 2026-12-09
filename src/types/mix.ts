@@ -306,7 +306,9 @@ export interface Mix<I, O, H = unknown> {
    * Fastest while every voice runs on a lane, and when `subjects` is an array read again in the
    * same order: the mix remembers the last array's subjects by position, holding them until the
    * next `pull`, and skips looking up any still in its place. Throws when an array is too short for
-   * the subjects.
+   * the subjects. Editing the subjects array while a pull is running is unsupported.
+   * A first retarget with `from: 'current'` uses the last two frames in which any pull ran for its speed.
+   * A subject missing from either pull frame has no velocity from pull.
    */
   pull(subjects: Iterable<I>, into: Columns<O>): void;
   /**
@@ -426,8 +428,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Whether every channel is at rest for this subject this frame. Apply the rest pose on the
    * first rest frame after motion, then skip writing while it stays at rest.
-   * Once this mix has been asked `atRest`, a subsequent probe of the subject this frame lets
-   * it answer for the pose that probe gave, without folding again.
+   * Once this mix has been asked `atRest`, a subsequent probe or pull of the subject this frame lets
+   * it answer for the pose delivered to the host, without folding again.
    */
   atRest(subject: I): boolean;
 
