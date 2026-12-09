@@ -1,0 +1,206 @@
+{
+ "run": 236,
+ "area": "core.mix.hosts",
+ "commit": "b3c76ca7a3e4ea5162623d5a1950a87a8da3042c",
+ "on": "main",
+ "ledgerCommit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:25:30.193Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "b3c76ca7a3e4ea5162623d5a1950a87a8da3042c",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/blend.ts",
+      "src/engine/mix/signals/around.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/engine/mix/signals/blend.ts",
+      "src/engine/voice/setting.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts",
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/weigh.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2112efbbfb (guided)",
+     "sha": "2112efbbfb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d2200881d2 (guided)",
+     "sha": "d2200881d2"
+    }
+   ],
+   "commits": 61,
+   "branch": "scour236-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 375,
+     "total": 375
+    },
+    "tip": "8c366a606904b93eaee481e6139bc5d63b52f919"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.961,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 236,
+   "area": "core.mix.hosts"
+  },
+  {
+   "run": 237,
+   "area": "core.mix.signals.bound"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/signals/blend.ts",
+  "src/engine/mix/signals/around.ts",
+  "src/engine/fold/contribution.ts",
+  "src/engine/voice/setting.ts",
+  "src/engine/lanes/keys/fill.ts",
+  "src/engine/mix/hosts.ts",
+  "src/engine/marks/marks.ts",
+  "src/engine/mix/mixer.ts",
+  "src/engine/time/transport/transport.ts",
+  "src/engine/time/transport/book.ts",
+  "src/engine/fold/weigh.ts",
+  "src/engine/history/tape/copy.ts",
+  "src/engine/voice/voice.ts",
+  "src/engine/history/tape/project.ts",
+  "src/engine/mix/probe.ts",
+  "src/engine/lanes/pull/pull.ts",
+  "src/engine/mix/signals/bound.ts",
+  "src/engine/mix/signals/rests.ts"
+ ],
+ "verifyRefused": "2026-12-09T19:35:51.698Z",
+ "relanded": "2026-12-09T19:40:28.528Z"
+}
