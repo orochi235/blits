@@ -291,7 +291,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
   const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   playable(mix, spec);
-  motionChannel(mix, spec.patch, true);
+  motionChannel(mix.kit, spec.patch, true);
   checkWithin(mix, spec);
   const voice = new Voice<I, O>(
     id,

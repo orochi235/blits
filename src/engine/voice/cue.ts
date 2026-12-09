@@ -117,7 +117,7 @@ export function cue<I, O>(
     mix.waking = true;
   }
   confine(mix, voice);
-  motionChannel(mix, patch, true);
+  motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
   transport.hushed++;
   try {
@@ -258,7 +258,7 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     throw new RangeError(`blits: catchUp takes 'exact' or 'fresh', not ${String(spec.catchUp)}`);
   if (typeof spec.weight === 'number') plainWeight(spec.weight);
   fitsKit(patch, mix.kit);
-  motionChannel(mix, patch, false);
+  motionChannel(mix.kit, patch, false);
   if (patch.reads) {
     const host = mix.opts.host;
     for (const field of patch.reads)
@@ -277,15 +277,15 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     throw new Error('blits: a voice cued with as needs history.revive to rebuild it from');
 }
 
-export function motionChannel<I, O>(
-  mix: Mixer<I, O>,
-  patch: Patch<I, O, unknown>,
+export function motionChannel<I, O, S, H>(
+  kit: Kit<O>,
+  patch: Patch<I, O, S, H>,
   apply: boolean,
 ): void {
   const motion = motionOf<I>(patch);
   if (motion === undefined) return;
   const channel = patch.writes[0] as keyof O;
-  const ch = mix.kit[channel] as Channel<unknown>;
+  const ch = kit[channel] as Channel<unknown>;
   const rest = ch.rest;
   const space = spaceOf(ch) ?? null;
   const scalar = typeof rest === 'number';

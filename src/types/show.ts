@@ -141,7 +141,10 @@ export interface Show {
  *
  * @category show
  */
-export type KindVoice<I, O, H = unknown> = Omit<ArcVoice<I, O, H>, 'duration' | 'score' | 'replaces'> & {
+export type KindVoice<I, O, H = unknown> = Omit<
+  ArcVoice<I, O, H>,
+  'duration' | 'score' | 'replaces'
+> & {
   score?: never;
   replaces?: never;
 };

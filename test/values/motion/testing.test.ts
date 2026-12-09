@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, max, mul, sum } from '../../../src/engine/fold/channels.js';
 import { checkPatch, setting } from '../../../src/testing.js';
-import { spring } from '../../../src/values/motion/motion.js';
+import { quat } from '../../../src/values/geometry/rotation.js';
+import { glide, spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -246,4 +247,70 @@ describe('checkPatch on what a mix allows', () => {
     });
     expect(checkPatch(p, { subject })).toEqual([]);
   });
+});
+
+it('only samples an endless patch at a finite phase-zero timestamp', () => {
+  const seen: number[] = [];
+  const p = patch<Part, Pose>(
+    Infinity,
+    (phase, _subject, st) => {
+      expect(Number.isFinite(st.timestamp)).toBe(true);
+      seen.push(phase);
+      return { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject })).toEqual([]);
+  expect(seen).toEqual([0, 0]);
+});
+
+it('retains stray writes from both sides of a thrown phase', () => {
+  const p = patch<Part, Pose>(
+    100,
+    (phase) => {
+      if (phase === 0.5) throw new Error('bad phase');
+      return phase < 0.5 ? { x: 1, early: 1 } : { x: 1, late: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject })).toEqual([
+    'at() threw: bad phase',
+    'at() writes early, which is not in writes',
+    'at() writes late, which is not in writes',
+  ]);
+});
+
+it('reports data the default state clone cannot copy', () => {
+  const p = patch<Part, Pose, { helper(): number }>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => ({ helper: () => 1 }),
+  });
+  expect(checkPatch(p, { subject })).toEqual([expect.stringMatching(/^default clone\(\) threw:/)]);
+});
+
+it('refuses recursive keep initialization and can retry after it fails', () => {
+  const current = setting();
+  const owner = {};
+  expect(() => current.keep(owner, () => current.keep(owner, () => 1))).toThrow(/recursively/);
+  expect(current.keep(owner, () => 2)).toBe(2);
+});
+
+it('leaves a fresh spring without any live subject slots', () => {
+  const p = spring<Part, Pose>('x', { from: 0, to: 1 });
+  expect(checkPatch(p, { subject, kit: K })).toEqual([]);
+  expect(p.read(subject, 0)).toBeUndefined();
+});
+
+it('reports motion bounds a quaternion channel does not support', () => {
+  type Rotation = { q: [number, number, number, number] };
+  const p = glide<Part, Rotation, Rotation['q']>('q', {
+    from: [0, 0, 0, 1],
+    bounds: [
+      [0, 0, 0, 0],
+      [1, 1, 1, 1],
+    ],
+  });
+  expect(checkPatch(p, { subject, kit: kit<Rotation>({ q: quat() }) })).toContainEqual(
+    expect.stringMatching(/glide it without bounds/),
+  );
 });

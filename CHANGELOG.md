@@ -13,6 +13,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` reads endless patches at phase zero and keeps checking after a thrown sample.
+  It detects subject descriptor and shared buffer changes, checks clone data and motion kit
+  compatibility, and leaves a fresh motion available for a replacement cue. Its standalone
+  `setting.keep` reports recursive initialization.
+
 - Shows leave endless cues at phase zero with a bare ease, retain cues that inherit freeze after,
   and give only the first matching layered voice the cue's name. Kind voices may leave their
   score undefined, and show playback refuses replacements before cueing them.

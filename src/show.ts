@@ -93,7 +93,9 @@ function voicesOf<I, O, H>(
         `blits: ${where}'s kind "${cue.kind}" supplied a score; use tags to route show voices`,
       );
     if (voice.replaces !== undefined)
-      throw new Error(`blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`);
+      throw new Error(
+        `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,
+      );
     return eased(voice, cue.ease);
   });
 }
@@ -177,14 +179,16 @@ function playKind<I, O, H>(
   const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where);
   let anchor: Placement = { start };
-  const freeze = cue.freeze ?? inheritedFreeze;
   if (cue.end !== undefined) anchor.end = cue.end;
-  else if (length !== undefined && freeze !== 'after' && freeze !== 'both') {
+  else if (length !== undefined) {
     if (typeof start === 'number') anchor.end = start + length;
     else anchor = endLength({ start, end: shifted(start, length) }, length);
   }
   return voices.map((v, i) => {
-    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor };
+    const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
+    const placement =
+      cue.end === undefined && (freeze === 'after' || freeze === 'both') ? { start } : anchor;
+    const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor: placement };
     if (cue.name !== undefined) {
       if (i === 0) spec.name = cue.name;
       else if (spec.name === cue.name) delete spec.name;
@@ -263,12 +267,15 @@ export function play<I, O, H = unknown>(
       ...(out > 0 && { fade: { ...spec.fade, out } }),
     });
     try {
-      const cues = show.cues.map((cue, i) =>
-        isKindCue(cue)
-          ? playKind(mix, owner, cue, show, kinds, label(cue, i), spec.freeze)
-          : [playArc(mix, owner, cue, kinds, label(cue, i))],
-      );
+      const cues: (Handle<I>[] | [ArcHandle<I>])[] = [];
       const played = Object.assign(owner, { cues });
+      show.cues.forEach((cue, i) => {
+        cues.push(
+          isKindCue(cue)
+            ? playKind(mix, owner, cue, show, kinds, label(cue, i), spec.freeze)
+            : [playArc(mix, owner, cue, kinds, label(cue, i))],
+        );
+      });
       if (cues.length === 0) owner.fade({ over: 0 });
       return played;
     } catch (e) {
