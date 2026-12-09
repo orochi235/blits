@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { scored, scoredGone } from '../../../src/engine/marks/scored.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../src/engine/time/transport/transport.js';
 import { K, type Pose, part, type Row } from '../../arc-fixtures.js';
 
@@ -107,6 +108,24 @@ it('releases score membership when rewind parks the last voice, and restores it 
   expect(t.holders.get('kept')).toEqual([a]);
   t.seek(300);
   expect(t.holders.get('later')).toEqual([a]);
+});
+
+it('releases old score indexes after a rewind while departures keep the score', () => {
+  const t = transport({ history: { ms: 1000, tape } }) as Transport;
+  const a = mix<Row, Pose>(K, { transport: t }) as Mixer<Row, Pose>;
+  t.sync(0);
+  a.cue({ patch: part('a', 100), name: 'first', score: 'scene' });
+  for (let tm = 100; tm <= 2000; tm += 100) t.sync(tm);
+  a.cue({ patch: part('a', 10), name: 'later', score: 'scene' });
+  a.cue({ patch: part('a', 100), name: 'live', score: 'scene', loop: true });
+  t.sync(2100);
+  expect(a.departed.hasScore('scene')).toBe(true);
+  expect(scored(a, 'scene').size).toBe(1);
+  expect(scoredGone(a, 'scene')).toHaveLength(1);
+  t.seek(1950);
+  expect(t.holders.get('scene')).toEqual([a]);
+  expect(a.scored.by.has('scene')).toBe(false);
+  expect(a.scored.goneBy.has('scene')).toBe(false);
 });
 
 it('holds a child of a paused owner until its absolute announcement', () => {

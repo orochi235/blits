@@ -37,6 +37,7 @@ export interface BookHost<I, O> {
   marks(from: number, to: number): Listed[];
   /** The booker canceled: forget it. */
   unhook(booker: Book<I, O>): void;
+  refuseCancel(): void;
 }
 
 interface Booking {
@@ -147,7 +148,42 @@ export class Book<I, O> implements Booker {
       for (const [k, b] of t.booked) if (b.time <= now) t.booked.delete(k);
   }
 
+  /** Whether the ticker still needs to reach a bookable item outside the filled window. */
+  pending(): boolean {
+    const host = this.host;
+    const now = host.timestamp;
+    if (
+      host
+        .marks(now, Infinity)
+        .some(
+          (m) =>
+            m.timestamp - host.offset > this.floor &&
+            this.fits(m.score, m.tags) &&
+            !this.marked.has(keyOf(m)),
+        )
+    )
+      return true;
+    for (const voice of host.voices) {
+      const hits = voice.spec.hits;
+      if (hits === undefined || !this.fits(voice.spec.score, voice.spec.tags ?? none)) continue;
+      const track = this.tracks.get(voice);
+      const seen = track?.jumps === voice.jumps ? track.seenTo : Number.NEGATIVE_INFINITY;
+      const end = host.endOf(voice);
+      const d = voice.duration;
+      for (let i = 0; i < hits.length; i++) {
+        const hit = hits[i] as Hit;
+        const pass =
+          d > 0 && Number.isFinite(d) ? Math.max(0, Math.floor((seen - hit.at) / d) + 1) : 0;
+        if (!(passStart(pass, d) + hit.at > seen)) continue;
+        const time = this.timeOfHit(voice, hits, pass, i, end);
+        if (time !== undefined && Number.isFinite(time) && time >= now) return true;
+      }
+    }
+    return false;
+  }
+
   cancel(): void {
+    this.host.refuseCancel();
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;

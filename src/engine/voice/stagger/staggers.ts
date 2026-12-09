@@ -227,12 +227,24 @@ export class Staggers<I> {
     else queue.push(e);
   }
 
-  /** Discards answers from the future that the host call replaces. */
-  fork(seq = this.sought): void {
+  /** Takes the replaced future off the journal and returns how to put it back. */
+  fork(): (() => void) | undefined {
+    const future: Entry<I>[] = [];
     for (let i = this.head; i < this.list.length; i++) {
       const e = this.list[i];
-      if (e?.state === AHEAD && e.seq > seq) this.remove(i, e);
+      if (e?.state !== AHEAD || e.seq <= this.sought) continue;
+      future.push(e);
+      this.remove(i, e);
     }
+    if (future.length === 0) return undefined;
+    return () => {
+      for (const e of future) {
+        const seq = Math.max(e.seq, this.sought + 1);
+        this.enqueue(
+          this.push(e.subject, e.at, seq, e.delay, AHEAD, -Infinity, -Infinity, e.leaves),
+        );
+      }
+    };
   }
 
   /** A seek back to the end of frame `seq`: every entry made after it is ahead, before those already. */

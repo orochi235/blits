@@ -40,6 +40,7 @@ export class Met<I> {
   private readonly joined = new Map<I, number>();
   private folds = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
+  private readonly sample: NonNullable<Mixer<I, unknown>['gpuSample']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
   private readonly unfollow: () => void;
   private readonly forgot: NonNullable<Mixer<I, unknown>['forgot']>;
@@ -48,6 +49,10 @@ export class Met<I> {
     private readonly mix: Mixer<I, unknown>,
     answers: () => Answers<I>,
     dropped?: (row: number) => void,
+    sample?: (
+      voice: Voice<I, unknown>,
+      row: number,
+    ) => { stepped: number; probed: number } | undefined,
   ) {
     this.hook = (voice, subject) => {
       const mark = this.marks.get(voice);
@@ -65,19 +70,25 @@ export class Met<I> {
       const { delays, reach } = a.of(voice);
       return reaches(reach, i) ? (delays?.[i] ?? 0) : undefined;
     };
-    this.drop = (subject) => {
+    this.sample = (voice, subject) => {
+      if (sample === undefined || this.hook(voice, subject) === undefined) return undefined;
       const row = answers().index(subject);
-      if (row === undefined) return;
+      return row === undefined ? undefined : sample(voice, row);
+    };
+    this.drop = (subject) => {
+      const rows = answers().rowsOf(subject);
+      if (rows.length === 0) return;
       let takes = this.dropped.get(subject);
       if (takes === undefined) {
         takes = [];
         this.dropped.set(subject, takes);
       }
       keep(takes, { fold: this.folds, seq: mix.seq }, this.first());
-      dropped?.(row);
+      if (dropped !== undefined) for (const row of rows) dropped(row);
     };
     this.forgot = (voice, subject) => answers().forget(voice, subject);
     mix.unheld = this.hook;
+    mix.gpuSample = this.sample;
     mix.unmet = this.drop;
     mix.forgot = this.forgot;
     this.unfollow = mix.onSeek(({ back, frame }) => {
@@ -130,6 +141,7 @@ export class Met<I> {
   close(): void {
     this.unfollow();
     if (this.mix.unheld === this.hook) this.mix.unheld = null;
+    if (this.mix.gpuSample === this.sample) this.mix.gpuSample = null;
     if (this.mix.unmet === this.drop) this.mix.unmet = null;
     if (this.mix.forgot === this.forgot) this.mix.forgot = null;
     this.dropped.clear();

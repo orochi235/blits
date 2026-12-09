@@ -4,17 +4,15 @@ import { refuseInRead } from '../../mix/refuse.js';
 import { dozing } from '../../time/transport/doze.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { calling, deferHeldCall, record } from './tape.js';
+import { beforeRead } from '../seek/cut.js';
+import { calling, deferHeldCall, forkStaggers, record } from './tape.js';
 
 /** Adds `fn` to `fns`, answering the function that takes it off again. */
-export function listen<F>(fns: F[], fn: F): () => void {
-  fns.push(fn);
-  let on = true;
+export function listen<F extends (...args: never[]) => unknown>(fns: F[], fn: F): () => void {
+  const registration = ((...args: Parameters<F>) => fn(...args)) as F;
+  fns.push(registration);
   return () => {
-    // Called again, it would take off another registration of the same function.
-    if (!on) return;
-    on = false;
-    const i = fns.indexOf(fn);
+    const i = fns.indexOf(registration);
     if (i >= 0) fns.splice(i, 1);
   };
 }
@@ -61,6 +59,10 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   if (deferHeldCall.get(transport)?.(() => (call<I, O>).call(this, label, fn))) return;
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
   const was = calling.has(transport);
+  if (!was) forkStaggers(this);
+  const before = new Set(
+    transport.tape === undefined || was ? [] : transport.members.filter(beforeRead),
+  );
   const from = transport.nextId;
   const sleeping = transport.tape === undefined || was ? [] : transport.members.filter(dozing);
   // Hushed, so an onWake listener runs once the call is taped, and what it does is taped apart.
@@ -72,7 +74,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
     } finally {
       if (!was) calling.delete(transport);
       // What `fn` made before it threw is kept, so it is made again too.
-      recordCall(this, label, fn, from, transport.nextId, sleeping);
+      recordCall(this, label, fn, from, transport.nextId, sleeping, before);
     }
   } finally {
     transport.unhush();
@@ -86,6 +88,7 @@ function recordCall<I, O>(
   from: number,
   to: number,
   sleeping: readonly Mixer<unknown, unknown>[],
+  before: ReadonlySet<Mixer<unknown, unknown>>,
 ): void {
   const transport = mix.transport;
   record(
@@ -115,5 +118,6 @@ function recordCall<I, O>(
     },
     false,
     sleeping,
+    before,
   );
 }

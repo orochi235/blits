@@ -54,12 +54,14 @@ import { type Controls, Voice } from './voice.js';
 export function cue<I, O>(
   mix: Mixer<I, O>,
   given: VoiceSpec<I, O>,
-  setup?: { fitting?: Fitting; blend?: NonNullable<Voice<I, O>['blend']> },
+  setup?: { fitting?: Fitting; blend?: NonNullable<Voice<I, O>['blend']>; part?: number },
 ): VoiceHandle<I, O> {
   const spec = checkCue(mix, { ...given });
   const patch = spec.patch;
   const anchor = spec.anchor;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
+  if (owner?.arc && setup?.part === undefined)
+    throw new Error('blits: an arc can own only the parts given to mix.arc');
   if (anchor) checkPlacement(mix, spec, anchor, owner);
 
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
@@ -106,6 +108,7 @@ export function cue<I, O>(
   voice.offset = mix.offset;
   if (voice.named?.ordered != null) mix.delayed?.(voice);
   if (setup?.fitting !== undefined) voice.fitting = setup.fitting;
+  if (setup?.part !== undefined) voice.part = setup.part;
   if (patch === ownerPatch && mix.arcing !== null) {
     voice.arc = mix.arcing;
     voice.hold = mix.arcing.hold;
@@ -439,7 +442,10 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 
 /** Refuses, before its voice is made, a patch's voice its owner's span could not fit, as `cue` would. */
 export function checkFitted<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
-  if (spec.owner !== undefined && ownerOf(mix, spec.owner).fitting) checkPatchChild(spec);
+  if (spec.owner === undefined) return;
+  const owner = ownerOf(mix, spec.owner);
+  if (owner.arc) throw new Error('blits: an arc can own only the parts given to mix.arc');
+  if (owner.fitting) checkPatchChild(spec);
 }
 
 /** Refuses, before its voice is made, a placement `cue` would, `pending` cued just before it. */

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.gpu.mirror` (5 files, 607 lines) at the
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.gpu.mirror` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D10 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report core.gpu.mirror` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        5 |   5 |        5 |   5 |   0 |          – |      – |        – | $0.21 |    $0.04 |     1.7 |
 |   2 | codex  |        5 |   1 |        6 |   2 |   4 |        6.3 |    0.3 |     4.0% | $0.30 |    $0.08 |     2.0 |
 |   3 | codex  |        6 |   3 |        9 |   5 |   1 |       12.3 |    3.3 |    26.0% | $0.25 |    $0.08 |     1.9 |
+|   4 | codex  |        3 |   3 |       12 |   8 |   1 |       22.5 |   10.5 |    38.9% | $0.50 |    $0.10 |     2.7 |
+|   5 | codex  |        5 |   3 |       15 |   9 |   3 |       25.8 |   10.8 |    32.1% | $0.57 |    $0.12 |     3.1 |
+|   6 | codex  |        3 |   1 |       16 |   9 |   3 |       27.3 |   11.3 |    29.4% | $0.47 |    $0.14 |     2.5 |
+|   7 | codex  |        5 |   2 |       18 |  11 |   1 |       41.6 |   23.6 |    33.4% | $0.48 |    $0.15 |     2.3 |
+|   8 | codex  |        4 |   0 |       18 |  10 |   2 |       39.9 |   21.9 |    26.3% | $0.55 |    $0.18 |     3.2 |
 
 ## Estimates
 
@@ -26,21 +31,30 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        9 |       12.3 |    3.3 |    26.0% |       – |
-| all sources | Chao2     |         3 |        9 |        3.0 |    3.3 |    26.0% |       – |
+| codex       | Chao2     |         5 |        9 |       13.0 |    4.0 |    22.7% |       – |
+| all sources | Chao2     |         8 |       18 |        8.0 |   21.9 |    26.3% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                         | where                                 | first | codex | severity |
-|-----|------------------------------------------------------------------------------------------------|---------------------------------------|------:|------:|----------|
-| D1  | Dropping a registered subject with no motion number leaves its old first stretch in the mirror | src/gpu/numbering.ts:70 (unmetAt)     |     1 |     3 | medium   |
-| D2  | Repeated GPU subjects keep stale motion rows after a retarget                                  | src/gpu/numbering.ts:31 (constructor) |     1 |     3 | medium   |
-| D3  | A failed mirror construction leaves its watch attached                                         | src/gpu/mirror.ts:58 (constructor)    |     1 |     3 | medium   |
-| D4  | The mirror calls motion initializers for subjects the voice cannot reach                       | src/gpu/numbering.ts:34 (constructor) |     1 |     1 | medium   |
-| D5  | Long stagger delays defeat the precision of the mirror's release times                         | src/gpu/mirror.ts:163 (prepare)       |     1 |     2 | low      |
-| D6  | Closed GPU sides retain the last frame's value-region owners and backing array.                | src/gpu/region.ts:25 (Regions)        |     2 |     1 | low      |
-| D7  | A failed row advance drops pending work for the other rows.                                    | src/gpu/mirror.ts:173 (prepare)       |     3 |     1 | medium   |
-| D8  | A retarget during mirror setup can leave an already visited subject permanently unmet.         | src/gpu/mirror.ts:78 (number)         |     3 |     1 | low      |
-| D9  | Rebasing a long stagger against the undelayed clock loses motion time.                         | src/gpu/run-row.ts:38 (putRun)        |     3 |     1 | low      |
+| id  | defect                                                                                                             | where                                           | first | codex | severity |
+|-----|--------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|------:|------:|----------|
+| D1  | Dropping a registered subject with no motion number leaves its old first stretch in the mirror                     | src/gpu/numbering.ts:70 (unmetAt)               |     1 |     3 | medium   |
+| D2  | Repeated GPU subjects keep stale motion rows after a retarget                                                      | src/gpu/numbering.ts:31 (constructor)           |     1 |     3 | medium   |
+| D3  | A failed mirror construction leaves its watch attached                                                             | src/gpu/mirror.ts:58 (constructor)              |     1 |     3 | medium   |
+| D4  | The mirror calls motion initializers for subjects the voice cannot reach                                           | src/gpu/numbering.ts:34 (constructor)           |     1 |     1 | medium   |
+| D5  | Long stagger delays defeat the precision of the mirror's release times                                             | src/gpu/mirror.ts:163 (prepare)                 |     1 |     2 | low      |
+| D6  | Closed GPU sides retain the last frame's value-region owners and backing array.                                    | src/gpu/region.ts:25 (Regions)                  |     2 |     1 | low      |
+| D7  | A failed row advance drops pending work for the other rows.                                                        | src/gpu/mirror.ts:173 (prepare)                 |     3 |     1 | medium   |
+| D8  | A retarget during mirror setup can leave an already visited subject permanently unmet.                             | src/gpu/mirror.ts:78 (number)                   |     3 |     1 | low      |
+| D9  | Rebasing a long stagger against the undelayed clock loses motion time.                                             | src/gpu/run-row.ts:38 (putRun)                  |     3 |     1 | low      |
+| D10 | Retargets queued from another subject's release callback during the GPU fold are not picked up by the current fold | src/gpu/mirror.ts:203 (Mirror.prepare)          |     4 |     5 | medium   |
+| D11 | Dropping a still-pending subject from another subject's release callback can crash the GPU fold                    | src/gpu/mirror.ts:188 (Mirror.prepare)          |     4 |     1 | medium   |
+| D12 | The first GPU mirror keeps an initial stretch that a later motion initializer drops during numbering construction  | src/gpu/numbering.ts:39 (Numbering.constructor) |     4 |     4 | low      |
+| D13 | Dropping a subject from another subject's release callback leaves its old GPU row mapped indefinitely              | src/gpu/mirror.ts:203 (Mirror.prepare)          |     5 |     4 | medium   |
+| D14 | An uninitialized motion voice that reaches no registered subjects can overflow the fold stack                      | src/gpu/mirror.ts:81 (Mirror.number)            |     5 |     2 | high     |
+| D15 | The dirty-row diagnostic leaves out rows that the next prepare will rewrite                                        | src/gpu/mirror.ts:135 (Mirror.dirtyRows)        |     5 |     1 | low      |
+| D16 | A retarget issued by a replacement motion initializer is not picked up by the fold that runs that initializer      | src/gpu/mirror.ts:215 (Mirror.prepare)          |     6 |     1 | medium   |
+| D17 | Calling dirtyRows has a side effect that can leave a re-numbered subject stuck on its initial stretch              | src/gpu/mirror.ts:141 (dirtyRows)               |     7 |     1 | low      |
+| D18 | A sleeping motion's preview within the same frame gives a different value on the GPU than on the CPU               | src/gpu/mirror.ts:247 (write)                   |     7 |     1 | medium   |
