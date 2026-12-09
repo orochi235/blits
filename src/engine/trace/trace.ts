@@ -1,4 +1,4 @@
-import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
+import type { Bend, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
@@ -37,7 +37,7 @@ export function traceMix<I, O>(
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
 
-  const poseAt = (subject: I, t: number, projections: Map<number, Projection<I, O>>): O => {
+  const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
     if (mine === undefined) {
       mine = new Map();
@@ -45,12 +45,7 @@ export function traceMix<I, O>(
     }
     let pose = mine.get(t);
     if (pose === undefined) {
-      let p = projections.get(t);
-      if (p === undefined) {
-        p = mix.project(t);
-        projections.set(t, p);
-      }
-      pose = p.probe(subject, mix.pose());
+      pose = mix.project(t).probe(subject, mix.pose());
       mine.set(t, pose);
     }
     return pose;
@@ -63,9 +58,8 @@ export function traceMix<I, O>(
       const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
-      const projections = new Map<number, Projection<I, O>>();
       const value = (t: number): number => {
-        const v = (poseAt(subject, t, projections) as Record<string, unknown>)[name];
+        const v = (poseAt(subject, t) as Record<string, unknown>)[name];
         return typeof v === 'number' ? v : Number.NaN;
       };
       if (from === to) {
@@ -143,7 +137,9 @@ export function traceMix<I, O>(
           const v1 = value(t1);
           const v2 = value(t2);
           const slope = (v2 - v1) / (t2 - t1);
-          const error = 32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2));
+          const error =
+            32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2)) +
+            Math.abs(slope) * timeRounding(a, b);
           begin(a, v1 - slope * (t1 - a), error);
           add(b, v1 + slope * (b - t1), error);
           continue;
@@ -157,7 +153,8 @@ export function traceMix<I, O>(
           continue;
         }
         exact = false;
-        const e = Math.min(Math.max(NUDGE, timeRounding(a, b)), grid / 2, (b - a) / 4);
+        const rounding = timeRounding(a, b);
+        const e = Math.min(Math.max(NUDGE, rounding), Math.max(grid / 2, rounding), (b - a) / 4);
         const edge = (t: number, into: number): readonly [number, number] => {
           const near = value(t + into);
           const farther = value(t + 2 * into);

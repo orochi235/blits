@@ -51,7 +51,7 @@ export interface Run {
   /**
    * Whether the lines, with any bends, are the mix's own values everywhere in the window, not only
    * at the points. Where they are not, the run samples on the {@link TraceOptions.grid | `grid`} and at
-   * endpoints and other breakpoints. The lines between points approximate the mix.
+   * endpoints and any known breakpoints. The lines between points approximate the mix.
    */
   readonly exact: boolean;
   /**

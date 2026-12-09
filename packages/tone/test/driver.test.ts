@@ -1,4 +1,4 @@
-import { keys, kit, last, mix, patch, sum } from '@msb235/blits';
+import { keys, kit, last, mix, patch, sum, wave } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { mixGrid } from '../src/clock-window.js';
@@ -141,6 +141,20 @@ describe('attach and write', () => {
 });
 
 describe('exact curves', () => {
+  it('does not schedule a trace value isolated to one instant', () => {
+    const m = mix<string, Level>(kit({ x: sum() }));
+    for (const cycles of [1, -1]) {
+      m.cue({ patch: wave(100, { shape: 'square', cycles, depth: { x: 1 } }) });
+    }
+    const d = drive(m, { clock: () => 0, ahead: 75 });
+    const a = recorder();
+    d.attach('a', { x: a.target });
+    m.sync(25);
+    d.write();
+    expect(a.calls.length).toBeGreaterThan(0);
+    expect(a.calls.some((call) => call.includes(' -2 '))).toBe(false);
+  });
+
   it("writes a keys voice's own breakpoints, and a jump as a set", () => {
     const m = mix<string, Level>(kit({ x: sum() }));
     const saw = keys<string, Level>(100, [

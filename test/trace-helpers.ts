@@ -13,7 +13,7 @@ export interface Part {
   id: string;
 }
 
-/** The run's value at `t`, along its lines and bends; at a jump, the value after it. */
+/** The run’s value at `t`, along its lines and bends or at a jump’s own instant. */
 export function along(run: Run, t: number): number {
   const { at, value } = run;
   if (t === at[0]) return value[0] as number;
