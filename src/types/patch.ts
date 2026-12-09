@@ -51,15 +51,16 @@ export type LinearPoint =
   | readonly [output: number, from: number, to: number];
 
 /**
- * One stop of a `keys` patch.
+ * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
+ * edited through its `keys` would play differently from a copy of it.
  *
  * @category patch
  */
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
-  at: number;
-  delta: Partial<O>;
-  ease?: Easing;
+  readonly at: number;
+  readonly delta: Readonly<Partial<O>>;
+  readonly ease?: Easing;
 }
 
 /**

@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `Patch`, and `patch`'s options, require `state` where the state type excludes undefined, where
   leaving it out typechecked and the first frame read a state never made. `Patch` is now
   `PatchCore & PatchState`.
+- A `Keyframe`'s fields are read-only, so editing a built `keys` patch's stops, which it would not
+  play while a copy of it would, is a type error.
 
 ## 1.9.0
 
