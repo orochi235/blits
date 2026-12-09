@@ -1,0 +1,203 @@
+{
+ "run": 246,
+ "area": "core.mix.mixer",
+ "commit": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:43:41.217Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
+   "defects": [
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/types/mix.ts",
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": true,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": true,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/project.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/time/transport/pace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 43718a2c4c (guided)",
+     "sha": "43718a2c4c"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour246-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 377,
+     "total": 377
+    },
+    "tip": "6ad5cbc3433d25a744d92698c2d86e9af0ccffae"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.581366666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 246,
+   "area": "core.mix.mixer"
+  },
+  {
+   "run": 247,
+   "area": "core.fold.vec"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/mix/mixer.ts",
+  "src/types/mix.ts",
+  "src/engine/voice/cue.ts",
+  "src/engine/fold/vec/axes.ts",
+  "src/engine/history/tape/project.ts",
+  "src/engine/time/transport/transport.ts",
+  "src/engine/time/transport/pace.ts",
+  "src/engine/fold/roles/role.ts",
+  "src/engine/fold/roles/roles.ts",
+  "src/engine/fold/roles/rolefold.ts",
+  "src/engine/fold/vec/vec.ts",
+  "src/engine/fold/channels.ts",
+  "src/engine/fold/vec/member-value.ts",
+  "src/engine/fold/vec/vecwide.ts",
+  "src/engine/fold/vec/memberspace.ts",
+  "src/values/motion/laws/spaces.ts",
+  "src/values/geometry/sphere.ts",
+  "src/values/geometry/affine.ts",
+  "src/values/color/lch.ts"
+ ]
+}
