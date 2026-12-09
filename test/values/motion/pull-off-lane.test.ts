@@ -145,6 +145,8 @@ describe('atRest while a voice plays off lanes', () => {
     t += 16;
     m.sync(t);
     read(m, parts);
+    // Enable rest stamps before the measured pulls, so atRest can reuse each delivered pose.
+    m.atRest(parts[7] as Part);
     const fold = vi.spyOn(m as unknown as Mixer<Part, Pose>, 'foldWith');
     for (let f = 0; f < 2; f++) {
       t += 16;
@@ -152,7 +154,7 @@ describe('atRest while a voice plays off lanes', () => {
       read(m, parts);
       for (const p of parts) m.atRest(p);
     }
-    expect(fold.mock.calls.map((c) => (c[0] as Part).id)).toEqual([7, 7, 7, 7]);
+    expect(fold.mock.calls.map((c) => (c[0] as Part).id)).toEqual([7, 7]);
   });
 });
 

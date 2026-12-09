@@ -4,6 +4,7 @@ import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import { readEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';
+import { stampRest } from './signals/rests.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   this.looked = true;
@@ -24,11 +25,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     this.keep(subject, pose, out, head);
     if (head === null && Number.isNaN(this.now) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
-    if (this.restStamps !== null) {
-      const key = this.restsKey();
-      this.restStamps.set(subject, 2 * key + (this.rests(pose) ? 1 : 0));
-      this.restsStamped = key;
-    }
+    stampRest(this, subject, pose);
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
@@ -38,8 +35,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     else this.readDepth--;
     if (restore !== undefined) {
       for (const setting of restore) setting();
-      reading.kept = kept;
     }
+    reading.kept = kept;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
@@ -64,8 +61,8 @@ export function pull<I, O>(
   } finally {
     if (restore !== undefined) {
       for (const setting of restore) setting();
-      reading.kept = kept;
     }
+    reading.kept = kept;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

@@ -67,15 +67,33 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     },
     hostOf: (t) => hostOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
-    endOf: (voice) => markOf(mix, voice, 'end'),
+    endOf: (voice) => {
+      let end = markOf(mix, voice, 'end');
+      for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+        if (
+          owner.state !== 'done' &&
+          owner.out === null &&
+          !Number.isFinite(owner.outAt) &&
+          owner.fitting === null &&
+          owner.arc === null
+        )
+          continue;
+        const cutoff = markOf(mix, owner, 'end');
+        if (cutoff !== undefined && (end === undefined || cutoff < end)) end = cutoff;
+      }
+      return end;
+    },
+    refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
     marks: (from, to) => listed(mix, from, to),
     unhook: (b) => {
       const left = (mix.bookers ?? []).filter((x) => x !== b);
       mix.bookers = left.length === 0 ? null : left;
+      if (left.length === 0) mix.unbooked.length = 0;
     },
   };
   const b = new Book(host, opts);
   mix.bookers = [...(mix.bookers ?? []), b];
+  mix.stir();
   return b;
 }
 
@@ -140,9 +158,14 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       }
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
-      const base = mix.base(voice, subject, mix.now, held, slot);
-      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice, subject);
-      arg[Arg.WEIGHT] = base * voice.weight;
+      try {
+        arg[Arg.WEIGHT] = mix.base(voice, subject, mix.now, held, slot) * voice.weight;
+      } finally {
+        if (reading.kept !== kept) {
+          if (!voice.keeping) stateful(mix, voice, subject);
+          remember(mix, voice, subject, held);
+        }
+      }
     },
     horizon: (voice, delay) => {
       if (voice.motion !== undefined) reading.horizon = mix.horizonFor(voice, delay, mix.now);
