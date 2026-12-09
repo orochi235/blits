@@ -272,8 +272,32 @@ export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
 }
 
 function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
+  const slept = new WeakMap<
+    Voice<I, O>,
+    { frame: number; wake: number; anchor: number; moved: number }
+  >();
+  const restoreClock = (voice: Voice<I, O>): void => {
+    if (voice.owner !== null && (voice.earlier !== null || voice.later !== null))
+      restoreFitClock(mix, voice, mix.now);
+  };
   return {
     mixNow: () => mix.now,
+    restoreClock,
+    prepareClock: (voice) => {
+      const sleep = slept.get(voice);
+      slept.delete(voice);
+      if (
+        sleep !== undefined &&
+        mix.now === sleep.frame &&
+        mix.wokeTo === sleep.wake &&
+        voice.anchorNow === sleep.moved
+      ) {
+        // Another write in this sleep reads the clock before the wake moved its anchor.
+        voice.anchorNow = sleep.anchor;
+        voice.dozedAt = sleep.anchor;
+      }
+      restoreClock(voice);
+    },
     nowFor: (voice) => {
       if (Number.isNaN(mix.now)) return voice.start;
       const local = localNow(mix, voice);
@@ -285,7 +309,12 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       voice.dozedSeq = mix.transport.seq;
     },
     settled: (voice) => {
-      if (!Number.isNaN(voice.dozedAt)) doze(mix, voice);
+      const anchor = voice.dozedAt;
+      if (Number.isNaN(anchor)) return;
+      const anchored = voice.anchorNow === anchor;
+      doze(mix, voice);
+      if (anchored && !Number.isNaN(mix.wokeTo) && voice.anchorNow !== anchor)
+        slept.set(voice, { frame: mix.now, wake: mix.wokeTo, anchor, moved: voice.anchorNow });
     },
     changed: (voice) => {
       mix.frame = nextFrame();
@@ -366,9 +395,18 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     read: (voice, subject, at) => {
       mix.readDepth++;
       try {
-        return voice.motion !== undefined && !mix.aims(voice, subject)
-          ? undefined
-          : readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
+        if (voice.motion !== undefined) {
+          if (!mix.aims(voice, subject)) return undefined;
+          if (
+            voice.state === 'done' &&
+            !mix.cued.some(
+              (other) =>
+                other.motion === voice.motion && other.state !== 'done' && mix.aims(other, subject),
+            )
+          )
+            return undefined;
+        }
+        return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
       } finally {
         mix.endRead();
       }

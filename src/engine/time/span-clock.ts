@@ -4,7 +4,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
-import { elapsedWith } from './clock.js';
+import { clockBoundary, elapsedWith } from './clock.js';
 import { clockAt, MOST } from './origin.js';
 import { descendants, ownerReading } from './owner.js';
 
@@ -16,13 +16,13 @@ import { descendants, ownerReading } from './owner.js';
 export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
   const t = ownerReading(child.owner as Voice<I, O>, now);
   let moved = false;
-  for (let e = child.earlier; e !== null && t < child.anchorNow; e = child.earlier) {
+  for (let e = child.earlier; e !== null && t < clockBoundary(child); e = child.earlier) {
     child.later = { ...standing(child), prev: child.later };
     take(child, e);
     child.earlier = e.prev;
     moved = true;
   }
-  for (let e = child.later; e !== null && t >= e.anchorNow; e = child.later) {
+  for (let e = child.later; e !== null && t >= clockBoundary(e); e = child.later) {
     child.earlier = { ...standing(child), prev: child.earlier };
     take(child, e);
     child.later = e.prev;
@@ -58,13 +58,39 @@ export function replacing<I, O>(c: Voice<I, O>, skipped = c.skipped): void {
 
 /** A child's clock as it stands, and whether a fit skipped it. */
 function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
-  const { anchorNow, anchorElapsed, rate, ramp, skipped, rateWritten } = c;
-  return { anchorNow, anchorElapsed, rate, ramp, skipped, rateWritten };
+  const {
+    anchorNow,
+    clockSince,
+    lastWay,
+    anchorElapsed,
+    rate,
+    ramp,
+    skipped,
+    rateWritten,
+    pendingSeek,
+    pendingKeep,
+  } = c;
+  return {
+    anchorNow,
+    clockSince,
+    lastWay,
+    anchorElapsed,
+    rate,
+    ramp,
+    skipped,
+    rateWritten,
+    pendingSeek,
+    pendingKeep,
+  };
 }
 
 /** Puts a child on a clock it had, which jumps where a fit skipped it on one and not the other. */
 function take<I, O>(c: Voice<I, O>, e: Earlier): void {
   c.anchorNow = e.anchorNow;
+  c.clockSince = e.clockSince;
+  c.lastWay = e.lastWay ?? (Math.sign(e.rate) || 1);
+  c.pendingSeek = e.pendingSeek ?? false;
+  c.pendingKeep = e.pendingKeep ?? false;
   c.anchorElapsed = e.anchorElapsed;
   c.rate = e.rate;
   c.ramp = e.ramp;

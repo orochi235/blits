@@ -284,3 +284,17 @@ it('reads a sleeping set after an explicit set at the wake time', () => {
   expect(m.project(2000).probe(part).x).toBe(10);
   expect(at(2000)).toBe(10);
 });
+
+it('replays a sleeping seek and pause together before moving their clock to the wake', () => {
+  const { m, at } = rig(true);
+  const h = m.cue({ patch: climb(), subjects: [part], freeze: 'after' });
+  at(500);
+  at(1000);
+  expect(m.inert).toBe(true);
+  h.seek(20);
+  h.rate = 0;
+  expect(at(60_000)).toBeCloseTo(2);
+  m.seek(500);
+  m.seek(60_000);
+  expect(m.probe(part).x).toBeCloseTo(2);
+});

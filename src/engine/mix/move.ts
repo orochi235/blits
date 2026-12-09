@@ -283,7 +283,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     const owned = voice.owner === null ? 1 : heading(voice.owner, now, true);
     const heads = Math.sign(voice.rateAt(t)) * owned;
     const at = t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
-    const back = heads < 0;
+    const back = heads < 0 || (heads === 0 && voice.directionAt(now) < 0);
     const atStart = !voice.beginless && at <= voice.soonest;
     // An owner run back to its start stays for what it holds, and leaves with its last child.
     const holds = voice.holding !== null && plays(voice, now);
@@ -484,12 +484,14 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   if (voice.owner !== null) {
     const later = voice.later;
     replacing(voice);
+    voice.clockSince = at;
     voice.later = later;
   }
   leaveClock(voice, at);
   voice.anchorElapsed = elapsedWith(voice, at);
   voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
   voice.anchorNow = at;
+  voice.lastWay = Math.sign(r.to);
   noted(mix, voice);
 }
 

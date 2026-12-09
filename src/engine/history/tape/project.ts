@@ -254,6 +254,8 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
     ),
   );
+  // A child that played after the cut no longer counts toward its copied owner's completion.
+  const unplayed = new Set<number>();
   // Not pinned again: the controls kept give each start where the mix's rate had moved it.
   copyVoices(
     mix,
@@ -265,10 +267,9 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         (subject) => recall(mix, v, subject, t, cut, c, copy),
         controlsAt(log, cut),
       );
+      if (copy.reopen(cut.seq - (cut.strict ? 1 : 0))) unplayed.add(copy.id);
       if (then !== undefined) copy.setting.host = then;
       // Its own, which a fade the copy plays out writes to, as they stood at the cut.
-      if (v.parts !== null) copy.parts = new Map(v.parts);
-      if (v.parted !== null) copy.parted = new Map(v.parted);
       fadesThen(copy, v.left?.after(cut) ?? [], cut);
       if (copy.parted !== null)
         for (const [subject, p] of copy.parted) {
@@ -282,6 +283,8 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
     false,
     cut.seq,
   );
+  for (const voice of c.cued)
+    if (unplayed.has(voice.id) && voice.owner?.holding) voice.owner.holding.played--;
   stateAt(c, t, cut);
   recount(c);
 }
@@ -299,7 +302,11 @@ function ownFields(fields: Record<string, unknown>): PropertyDescriptorMap {
  * up to which history says which had started.
  */
 export function stateAt<I, O>(c: Mixer<I, O>, t: number, cut?: Cut): void {
-  for (const copy of c.cued) copy.state = copy.stateAt(t, cut);
+  // A reversed owner's freeze decision reads the states of the children it holds.
+  for (let i = c.cued.length - 1; i >= 0; i--) {
+    const copy = c.cued[i] as Voice<I, O>;
+    copy.state = copy.stateAt(t, cut);
+  }
 }
 
 /**

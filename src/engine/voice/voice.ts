@@ -71,6 +71,7 @@ export interface Controls extends Clock {
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
+  pendingKeep?: boolean;
   at: number;
   /** The frame it was made in. */
   seq: number;
@@ -112,6 +113,8 @@ export interface Controls extends Clock {
 export interface Earlier extends Clock {
   readonly rateWritten?: boolean;
   readonly skipped: boolean;
+  readonly pendingSeek?: boolean;
+  readonly pendingKeep?: boolean;
   readonly prev: Earlier | null;
 }
 
@@ -268,6 +271,9 @@ export class Voice<I, O> {
   rebuilds = 0;
   /** A handle seek while waiting also sets the frame held before starting. */
   pendingSeek = false;
+  pendingKeep = false;
+  clockSince: number | undefined;
+  lastWay = 1;
   /** Whether its span's last fit jumped it to its end, which leaves it no time in that fit. */
   skipped = false;
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
@@ -539,12 +545,12 @@ export class Voice<I, O> {
    * time `at`: `played` resolves.
    */
   play(played: boolean, at: number, seq: number, effects: SeekEffects | null = null): void {
-    if (this.quiet || this.playedAs !== undefined) return;
+    if (this.playedAs !== undefined) return;
     this.playedAs = played;
     this.playedAt = at;
     this.playedSeq = seq;
-    if (effects === null) this.playedSettle?.(played);
-    else {
+    if (!this.quiet && effects === null) this.playedSettle?.(played);
+    else if (!this.quiet && effects !== null) {
       this.playedPending = true;
       const clear = () => {
         this.playedPending = false;
@@ -600,8 +606,11 @@ export class Voice<I, O> {
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
     forgetStart(this);
     this.anchorNow = c.anchorNow;
+    this.clockSince = c.clockSince;
+    this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
     this.anchorElapsed = c.anchorElapsed;
     this.pendingSeek = c.pendingSeek ?? false;
+    this.pendingKeep = c.pendingKeep ?? false;
     this.rate = c.rate;
     this.rateWritten = c.rateWritten ?? false;
     const skipped = c.skipped ?? false;
@@ -643,6 +652,7 @@ export class Voice<I, O> {
     this.log = null;
     this.state = 'pending';
     this.subjects = new Store();
+    this.keyed = null;
     this.scratch = [];
     this.holder = null;
     this.laned = false;
@@ -746,12 +756,14 @@ export class Voice<I, O> {
     this.freezesAfter = inherits ? owner.freezesAfter : freezes === 'after' || freezes === 'both';
     this.setting = new VoiceSetting(host, send, this);
     this.rate = spec.rate ?? 1;
+    this.lastWay = Math.sign(this.rate) || 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
     const endless = !Number.isFinite(this.span);
     this.beginless = this.rate < 0 && endless && this.motion === undefined;
     this.anchorNow = start;
     // Where it starts: a voice cued backward at its end, where it has one.
     this.anchorElapsed = spec.seek ?? (this.rate < 0 && !endless ? this.span : 0);
+    this.pendingSeek = spec.seek !== undefined;
     if (now >= start) this.state = 'live';
   }
 
@@ -768,7 +780,7 @@ export class Voice<I, O> {
 
   /** Whether its clock runs back by its controls: see `backsWith`. */
   get backs(): boolean {
-    return backsWith(this);
+    return this.ramp === null && this.rate === 0 ? this.lastWay < 0 : backsWith(this);
   }
 
   /** Whether its ramp takes its rate through 0, which turns its clock around partway. */
@@ -793,6 +805,7 @@ export class Voice<I, O> {
       if (!Number.isFinite(this.span)) return Number.POSITIVE_INFINITY;
       to = this.span + this.latest;
     }
+    if (this.rate === 0 && this.ramp === null && this.anchorElapsed !== to) return Infinity;
     return this.reaches(to);
   }
 
@@ -817,8 +830,14 @@ export class Voice<I, O> {
     )
       return 'pending';
     const elapsed = this.elapsedAt(t);
-    if (heading(this, t) < 0) {
-      if (this.freezesBefore && !this.beginless && elapsed <= this.soonest) return 'frozen';
+    if (this.directionAt(t) < 0) {
+      if (
+        this.freezesBefore &&
+        !this.beginless &&
+        elapsed <= this.soonest &&
+        (this.holding === null || !plays(this, t))
+      )
+        return 'frozen';
     } else if (this.freezesAfter && elapsed >= this.span + this.latest) return 'frozen';
     return 'live';
   }
@@ -909,12 +928,15 @@ export class Voice<I, O> {
     return !this.freezesAfter && this.backs !== (this.owner !== null && turnedBack(this));
   }
 
+  /** The direction of travel, retaining the clock's direction while it is held. */
+  directionAt(now: number): number {
+    return heading(this, now, false, true);
+  }
+
   /** The actual direction of a ramp at this frame decides whether the last pass is still ahead. */
   hidesPastAt(now: number): boolean {
     if (this.freezesAfter) return false;
-    if (this.owner === null && this.ramp === null) return this.rate < 0;
-    const way = heading(this, now);
-    return way < 0 || (way === 0 && this.hidesPast);
+    return this.directionAt(now) < 0;
   }
 
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
@@ -938,11 +960,14 @@ export class Voice<I, O> {
       seq,
       sync,
       anchorNow: this.anchorNow,
+      clockSince: this.clockSince,
+      lastWay: this.lastWay,
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,
       rateWritten: this.rateWritten,
       skipped: this.skipped,
       pendingSeek: this.pendingSeek,
+      pendingKeep: this.pendingKeep,
       ramp: this.ramp,
       weight: this.weight,
       out: this.out,
@@ -986,6 +1011,11 @@ export class Voice<I, O> {
     v.dueEntries = 0;
     v.ownKept = null;
     v.scratch = [];
+    if (v.parts !== null) {
+      v.parts = new Map(v.parts);
+      for (const [subject, ramp] of v.parts) if (ramp.waking) v.parts.set(subject, { ...ramp });
+    }
+    if (v.parted !== null) v.parted = new Map(v.parted);
     v.holder = null;
     v.laned = false;
     v.seat = null;

@@ -147,12 +147,6 @@ function playTo(
   const due = (s: Stamp) => s.at <= to;
   const next = walk ? nextStamp(transport) : undefined;
   if (next !== undefined && due(next)) {
-    // A call may write what a copy shares with the voice it was copied from.
-    for (const copy of c.members)
-      for (const v of copy.cued) {
-        if (v.parts !== null) v.parts = new Map(v.parts);
-        if (v.parted !== null) v.parted = new Map(v.parted);
-      }
     const stage = {
       transport: () => c,
       mix: <I, O>(of: Mixer<I, O>) =>
