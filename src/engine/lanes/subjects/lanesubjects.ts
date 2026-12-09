@@ -3,6 +3,7 @@ import { unplace } from '../crowd/rows.js';
 import type { Seat } from '../crowd/seat.js';
 import { Per } from '../lane.js';
 import type { Lanes } from '../lanes.js';
+import { markSubject } from '../off.js';
 import { grown } from './grow.js';
 
 // How the lanes number subjects and let them go, installed on `Lanes` as methods: see the foot of
@@ -20,7 +21,7 @@ export function number<I, O>(this: Lanes<I, O>, subject: I): number {
   this.per[slot * Per.SLOT + Per.GENERAL_PROBE] = 0;
   this.per[slot * Per.SLOT + Per.LANE_FILL] = 0;
   if (this.filling) this.late.push(slot);
-  this.off[slot] = this.whole ? 0 : 1;
+  markSubject(this, slot, subject);
   return slot;
 }
 
@@ -42,11 +43,11 @@ export function sought<I, O>(this: Lanes<I, O>, slot: number): boolean {
  * A chain is being linked for the subject at `slot`: one a seek carried over is from now on as
  * `number` leaves a subject it numbers. Says whether it was one.
  */
-export function renew<I, O>(this: Lanes<I, O>, slot: number): boolean {
+export function renew<I, O>(this: Lanes<I, O>, slot: number, subject: I): boolean {
   if (!this.sought(slot)) return false;
   this.per[slot * Per.SLOT + Per.FILLED] = this.fills;
   if (this.filling) this.late.push(slot);
-  this.off[slot] = this.whole ? 0 : 1;
+  markSubject(this, slot, subject);
   return true;
 }
 

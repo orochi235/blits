@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { Row } from '../../../src/engine/lanes/lane.js';
+import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
@@ -869,4 +870,40 @@ it('checks crowd stretch flags again after computing the row weight', () => {
   m.sync(30);
   expect(m.probe(first).x).toBe(90);
   expect(armed).toBe(false);
+});
+
+it('forgets a slot’s debt without forgetting others sharing its list', () => {
+  const owed = new Owed();
+  owed.grow(3);
+  owed.begin(1);
+  owed.owe(0, [42], 1);
+  owed.owe(1, [42], 1);
+  owed.owe(1, [42], 1);
+  owed.forget(0);
+  expect(owed.any()).toBe(true);
+  expect(owed.owesVoice(1, 42)).toBe(true);
+  owed.forget(1);
+  expect(owed.any()).toBe(false);
+});
+
+it('initializes new slots by their own named off-lane reach', () => {
+  type Pair = { x: number; y: number };
+  const m = mix<Part, Pair>(kit({ x: sum(), y: { ...sum() } }), { lanes: true }) as Mixer<
+    Part,
+    Pair
+  >;
+  const a = { id: 0 };
+  const b = { id: 1 };
+  m.cue({ patch: keys<Part, Pair>(100, [{ at: 0, delta: { x: 1 } }]) });
+  m.cue({
+    patch: patch<Part, Pair>(0, () => ({ y: 2 }), { writes: ['y'] }),
+    subjects: [a],
+  });
+  m.sync(0);
+  m.probe(a);
+  m.probe(b);
+  const lanes = m.lanes;
+  expect(lanes?.whole).toBe(false);
+  expect(lanes?.alone(m.chain(a).slot)).toBe(false);
+  expect(lanes?.alone(m.chain(b).slot)).toBe(true);
 });

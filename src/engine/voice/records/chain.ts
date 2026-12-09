@@ -63,7 +63,7 @@ export function relink<I, O>(
   } finally {
     linking.delete(was);
   }
-  if (sought) lanes?.renew(slot);
+  if (sought) lanes?.renew(slot, subject);
   const head = first ?? (was.voice === null ? was : stub());
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   const bands = was?.roles;

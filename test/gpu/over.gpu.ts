@@ -149,7 +149,7 @@ for (const name of ORDERED)
   shown = blits_clip(shown);`,
     ));
 
-test('hard mix keeps the binary threshold and renders white over black', async (device) => {
+test('hard mix keeps its binary threshold and luminosity preserves the blue gamut reentry', async (device) => {
   const code = `${OVER_WGSL}
 @group(0) @binding(0) var<storage, read_write> out: array<f32>;
 @compute @workgroup_size(1) fn main() {
@@ -161,8 +161,13 @@ test('hard mix keeps the binary threshold and renders white over black', async (
   let layer = blits_clip(blits_linear(white.x, white.y, white.z));
   let mixed = blits_lay(-19.0, vec3f(0.0), vec4f(layer, 1.0));
   out[3] = min(mixed.x, min(mixed.y, mixed.z));
+  let gray = blits_decode(vec3f(80.0 / 255.0));
+  let blue = blits_encode(blits_lay(-23.0, vec3f(0.0, 0.0, 1.0), vec4f(gray, 1.0)));
+  out[4] = round(blue.x * 255.0);
+  out[5] = round(blue.y * 255.0);
+  out[6] = round(blue.z * 255.0);
 }`;
-  const buffer = device.createBuffer({ size: 16, usage: 0x80 | 0x04 });
+  const buffer = device.createBuffer({ size: 28, usage: 0x80 | 0x04 });
   const pipeline = await device.createComputePipelineAsync({
     layout: 'auto',
     compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
@@ -178,7 +183,8 @@ test('hard mix keeps the binary threshold and renders white over black', async (
   pass.dispatchWorkgroups(1);
   pass.end();
   device.queue.submit([encoder.finish()]);
-  const got = await readBack(device, buffer, 0, 16);
-  for (const [i, want] of [0, 0, 1, 1].entries()) close(got[i] as number, want, `case ${i}`);
+  const got = await readBack(device, buffer, 0, 28);
+  for (const [i, want] of [0, 0, 1, 1, 0, 0, 240].entries())
+    close(got[i] as number, want, `case ${i}`);
   buffer.destroy();
 });

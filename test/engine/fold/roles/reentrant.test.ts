@@ -113,3 +113,54 @@ it('prunes retired role bands on relink and retains the active role’s band', (
   m.probe(a);
   expect([...(m.chain(a).roles?.keys() ?? [])]).toEqual(['active']);
 });
+
+it('refuses fading a later sharer during role gathering', () => {
+  type Pose = { x: number };
+  const m = mix<Part, Pose>(kit({ x: { ...sum() } }), { lanes: true });
+  m.cue({
+    role: 'r',
+    patch: patch<Part, Pose>(
+      0,
+      () => {
+        later.fade({ subject: b, over: 100 });
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  const later = m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 4 }), { writes: ['x'] }) });
+  m.sync(0);
+  expect(() => m.probe(a)).toThrow('blits: cannot fade inside a patch, easing or signal');
+});
+
+it('places a role after an ordinary writer while the earlier member is staggered', () => {
+  type Pose = { tag: string };
+  const m = mix<Part, Pose>(kit({ tag: last() }), { lanes: false });
+  const text = (value: string) => patch<Part, Pose>(0, () => ({ tag: value }), { writes: ['tag'] });
+  m.cue({ patch: text('early'), role: 'r', stagger: () => 100 });
+  m.cue({ patch: text('plain') });
+  m.cue({ patch: text('later'), role: 'r' });
+  m.sync(0);
+  expect(m.probe(a).tag).toBe('later');
+});
+
+it('clears a role band for a subject’s gap in a mixed lane and general fold', () => {
+  type Pose = { x: number; y: number; tag: string };
+  const m = mix<Part, Pose>(kit({ x: sum(), y: { ...sum() }, tag: last() }), {
+    lanes: true,
+    band: { off: 0.4, on: 0.6 },
+  });
+  const text = (value: string) => patch<Part, Pose>(0, () => ({ tag: value }), { writes: ['tag'] });
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]), loop: true });
+  m.cue({ patch: patch<Part, Pose>(0, () => ({ y: 1 }), { writes: ['y'] }) });
+  const first = m.cue({ patch: text('first'), role: 'r', subjects: [a] });
+  m.cue({ patch: text('other'), role: 'r', subjects: [b] });
+  m.sync(0);
+  expect(m.probe(a).tag).toBe('first');
+  first.fade({ over: 0 });
+  m.sync(16);
+  expect(m.probe(a).tag).toBeUndefined();
+  m.cue({ patch: text('next'), role: 'r', subjects: [a], weight: 0.5 });
+  m.sync(32);
+  expect(m.probe(a).tag).toBeUndefined();
+});

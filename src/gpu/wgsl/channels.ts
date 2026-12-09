@@ -3,6 +3,7 @@ import type { Channel } from '../../types.js';
 import { type BlendRule, blendRuleOf } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { extremeOf } from '../../values/color/extremes.js';
+import { RGB_WHITE } from '../../values/color/oklab.js';
 import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
 import { literal } from './literal.js';
@@ -35,6 +36,7 @@ export interface ChannelCode {
   /** A keys segment carries its hue direction in addition to the stop value. */
   readonly keyHue?: 'free' | 'held';
   readonly addTravel?: boolean;
+  readonly blend?: 'free' | 'stack';
   /** The full turn deciding each angle segment's direction before its stops are packed. */
   readonly keyTurn?: number;
   /** Whether the constructor vouched for this interpolation function. */
@@ -292,8 +294,8 @@ export function freeTravel(
 }
 
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
-const LAYER =
-  'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
+const LAYER = `let clipped = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));
+let c = select(clipped, vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));`;
 
 /** A role's next member sees a stack lerp's single layer converted back to OKLab. */
 const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {
@@ -350,6 +352,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
   if (rule.kind === 'free') {
     const path = travel(rule);
     const x = rule.invert ? 'vec3f(1.0) - c' : 'c';
+    const folded = rule.op === 'sum' ? 'vec3f(v[0], v[1], v[2])' : 'axes';
     const op =
       rule.op === 'screen'
         ? 'acc[a] = acc[a] + x[a] - acc[a] * x[a];'
@@ -358,15 +361,17 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
           : 'acc[a] = max(acc[a], x[a]);';
     return {
       axes: 4,
+      blend: 'free',
       rest: [0, 0, 0, 0],
       ...path,
       helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL],
       fold: [
         'let cov = v[3]; let folded = blits_free_tag(cov);',
         'if (w > 0.0 && (cov > 0.0 || folded)) {',
-        '  var x = w * vec3f(v[0], v[1], v[2]);',
+        '  let axes = clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(1.0));',
+        `  var x = w * ${folded};`,
         `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
-        `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(1.0))); }`,
+        `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - axes); }`,
         `  for (var a = 0u; a < 3u; a++) { ${op} }`,
         '}',
         `acc[3] = ${literal(rule.tag)};`,
@@ -378,10 +383,21 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
   return {
     axes,
     input: 4,
+    blend: 'stack',
     rest: [rule.tag, 0, ...Array.from({ length: 4 * rule.layers }, () => 0)],
     ...path,
     ordered: rule,
-    helpers: [...helpersOf(path.helpers), LAB_WGSL, STORE_LAYER_WGSL],
-    fold: `let cov = v[3]; let alpha = w * min(cov, 1.0); let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = alpha; }`,
+    helpers: [...helpersOf(path.helpers), LAB_WGSL, FREE_TAG_WGSL, STORE_LAYER_WGSL],
+    fold: `let cov = v[3]; let folded = blits_free_tag(cov);
+      let alpha = w * select(min(cov, 1.0), 1.0, folded);
+      let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) {
+        var rgb: vec3f;
+        if (folded) {
+          let p = vec3f(v[0], v[1], v[2]);
+          rgb = clamp(select(p, vec3f(1.0) - p, cov == -1.0 || cov == -5.0), vec3f(0.0), vec3f(1.0));
+        } else { ${LAYER} rgb = c; }
+        let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = rgb.x; acc[at + 1u] = rgb.y;
+        acc[at + 2u] = rgb.z; acc[at + 3u] = alpha;
+      }`,
   };
 }

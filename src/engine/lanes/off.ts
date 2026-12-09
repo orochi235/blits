@@ -44,6 +44,21 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
   }
 }
 
+/** Marks a newly linked subject from its own named off-lane reach. */
+export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
+  lanes.off[slot] =
+    !lanes.whole &&
+    lanes.host.voices.some(
+      (v) =>
+        v.state !== 'done' &&
+        v.holding === null &&
+        v.offLane !== undefined &&
+        v.named?.has(subject) === true,
+    )
+      ? 1
+      : 0;
+}
+
 /**
  * Marks, for this frame, the subjects a bounded voice off lanes naming none may change on the
  * general path: those within its bound, and those a read gave a weight other than 0, which a read

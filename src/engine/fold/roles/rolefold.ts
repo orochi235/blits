@@ -62,6 +62,8 @@ export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
       ? () => channel.rest as number
       : (a: number) => (channel.rest as number[] | undefined)?.[a] ?? 0;
   const rests = Float64Array.from({ length: axes }, (_, a) => restOf(a));
+  const results = new Float64Array(axes);
+  const totals = new Float64Array(axes);
   const fold = (
     values: ArrayLike<number>,
     weights: ArrayLike<number>,
@@ -93,14 +95,18 @@ export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
           total = next;
         }
       }
-      if (taken !== undefined) taken[takenAt + a] = total;
+      totals[a] = total;
       const rest = rests[a] as number;
       if (!(total > 0)) {
-        out[at + a] = rest;
+        results[a] = rest;
         continue;
       }
       const held = total > 1 ? 1 : total;
-      out[at + a] = turn > 0 ? rest + shortWay(v, turn) * held : foldNumber(op, rest, v, held);
+      results[a] = turn > 0 ? rest + shortWay(v, turn) * held : foldNumber(op, rest, v, held);
+    }
+    for (let a = 0; a < axes; a++) {
+      if (taken !== undefined) taken[takenAt + a] = totals[a] as number;
+      out[at + a] = results[a] as number;
     }
   };
   return Object.assign(fold, { axes }) as RoleFold;

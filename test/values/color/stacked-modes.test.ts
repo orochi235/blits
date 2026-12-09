@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
-import { blendMode } from '../../../src/values/color/blend-modes.js';
+import { blendMode, multiply, screen } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
@@ -412,4 +412,23 @@ it('uses the documented per-channel exceptions and pin light thresholds', () => 
   expect(STACKED.colorBurn.axis?.(0.3, 0)).toBe(0);
   expect(STACKED.pinLight.axis?.(0.3, 0.75)).toBe(0.5);
   expect(STACKED.pinLight.axis?.(0.7, 0.25)).toBe(0.5);
+});
+
+it('converts layers between ordered and commuting modes', () => {
+  const ordered = color(difference());
+  const scr = color(screen());
+  const red = oklab(0xff0000);
+  const black = oklab(0x000000);
+  const scale = (ch: Channel<number[]>, v: number[]) => ch.scale?.(v, 1) as number[];
+  expect(toHex(scale(ordered, scale(scr, red)))).toBe(0xff0000);
+  expect(toHex(scale(scr, scale(ordered, red)))).toBe(0xff0000);
+  expect(toHex(scale(color(multiply()), scale(ordered, black)), 0xffffff)).toBe(0);
+});
+
+it('hard mixes a fully saturated blue axis over black', () => {
+  expect(toHex(pose(color(hardMix()), [[0x0000ff, 1]]), 0x000000)).toBe(0x0000ff);
+});
+
+it('retains the highest in-gamut chroma of a blue luminosity blend', () => {
+  expect(toHex(pose(color(luminosity()), [[0x505050, 1]]), 0x0000ff)).toBe(0x0000f0);
 });

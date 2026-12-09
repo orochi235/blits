@@ -15,6 +15,7 @@ import {
   blends,
   type OrderedMode,
   ordered,
+  stackColor,
   stackCss,
   stackHex,
   stacking,
@@ -145,10 +146,15 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
   const source = tagged(v);
   if (source !== undefined) {
     const flip = source.invert !== m.invert;
-    x0 = (flip ? 1 - clip(v[0] as number) : (v[0] as number)) * w;
-    x1 = (flip ? 1 - clip(v[1] as number) : (v[1] as number)) * w;
-    x2 = (flip ? 1 - clip(v[2] as number) : (v[2] as number)) * w;
+    const axis = (a: number): number => {
+      const x = v[a] as number;
+      return w * (flip ? 1 - clip(x) : m.op === 'sum' ? x : clip(x));
+    };
+    x0 = axis(0);
+    x1 = axis(1);
+    x2 = axis(2);
   } else {
+    v = stackColor(v) ?? v;
     const cov = v[3] ?? 0;
     if (!(cov > 0 && w > 0)) {
       into[3] = m.tag;
@@ -186,7 +192,7 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
 export function asColor(v: number[]): number[] {
   const m = tagged(v);
-  if (m === undefined) return v;
+  if (m === undefined) return stackColor(v) ?? v;
   const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number));
   const lab = labOf(layer(0), layer(1), layer(2));
   return [lab[0] as number, lab[1] as number, lab[2] as number, 1];

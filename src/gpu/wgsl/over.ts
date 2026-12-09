@@ -86,18 +86,66 @@ fn blits_axis(t: f32, b: f32, s: f32) -> f32 {
     default: { return s; }
   }
 }
-fn blits_fits(c: vec3f) -> bool { return all(c >= vec3f(-1e-9)) && all(c <= vec3f(1.0 + 1e-9)); }
+// The f32 conversions can move a corner a few ulps outside an exact channel limit.
+const BLITS_GAMUT_EDGE: f32 = 1e-6;
+fn blits_fits(c: vec3f) -> bool {
+  return all(c >= vec3f(-BLITS_GAMUT_EDGE)) && all(c <= vec3f(1.0 + BLITS_GAMUT_EDGE));
+}
+// Partition each cubic RGB channel into monotone sections and test both gamut limits.
+fn blits_chroma(L: f32, A: f32, B: f32, end: vec3f) -> f32 {
+  let opposite = blits_linear(L, -A, -B);
+  let cubic = blits_linear(0.0, A, B);
+  var best = 0.0;
+  for (var axis = 0u; axis < 3u; axis++) {
+    let a = 3.0 * cubic[axis];
+    let b = end[axis] + opposite[axis] - 2.0 * L * L * L;
+    let c = (end[axis] - opposite[axis]) / 2.0 - cubic[axis];
+    let d = b * b - 4.0 * a * c;
+    var turns = vec2f(1.0);
+    if (a == 0.0) {
+      if (b != 0.0) { turns.x = clamp(-c / b, 0.0, 1.0); }
+    } else if (d >= 0.0) {
+      let root = sqrt(d);
+      let x = (-b - root) / (2.0 * a);
+      let y = (-b + root) / (2.0 * a);
+      turns = clamp(vec2f(min(x, y), max(x, y)), vec2f(0.0), vec2f(1.0));
+    }
+    let stops = vec3f(turns, 1.0);
+    var start = 0.0;
+    for (var section = 0u; section < 3u; section++) {
+      let stop = stops[section];
+      if (stop > best) {
+        let upper = blits_linear(L, A * stop, B * stop);
+        if (blits_fits(upper)) { best = stop; }
+        else {
+          let lower = blits_linear(L, A * start, B * start);
+          let rising = upper[axis] > lower[axis];
+          for (var edge = 0u; edge < 2u; edge++) {
+            let limit = select(-BLITS_GAMUT_EDGE, 1.0 + BLITS_GAMUT_EDGE, edge == 1u);
+            if ((lower[axis] < limit) == (upper[axis] < limit)) { continue; }
+            var lo = start;
+            var hi = stop;
+            for (var i = 0; i < 24; i++) {
+              let mid = (lo + hi) / 2.0;
+              let v = blits_linear(L, A * mid, B * mid);
+              if ((v[axis] < limit) == rising) { lo = mid; } else { hi = mid; }
+            }
+            let fit = select(lo, hi, (edge == 0u) == rising);
+            if (fit > best && blits_fits(blits_linear(L, A * fit, B * fit))) { best = fit; }
+          }
+        }
+      }
+      start = stop;
+    }
+  }
+  return best;
+}
 fn blits_put(L0: f32, A: f32, B: f32) -> vec3f {
   let l = clamp(L0, 0.0, 1.0);
   var rgb = blits_linear(l, A, B);
   if (!blits_fits(rgb)) {
-    var lo = 0.0;
-    var hi = 1.0;
-    for (var i = 0; i < 20; i++) {
-      let mid = (lo + hi) / 2.0;
-      if (blits_fits(blits_linear(l, A * mid, B * mid))) { lo = mid; } else { hi = mid; }
-    }
-    rgb = blits_linear(l, A * lo, B * lo);
+    let at = blits_chroma(l, A, B, rgb);
+    rgb = blits_linear(l, A * at, B * at);
   }
   return blits_clip(rgb);
 }
