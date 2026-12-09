@@ -171,3 +171,33 @@ it('compares the packed private fields of a cloned class instance', () => {
     'clone() gives a state with different packed data',
   );
 });
+
+it('reports a class prototype lost by the default clone', () => {
+  class Counter {
+    get value(): number {
+      return 1;
+    }
+  }
+  const p = patch<object, Pose, Counter>(0, (_p, _s, at) => ({ x: at.state.value }), {
+    writes: ['x'],
+    state: () => new Counter(),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'default clone() gives an unequal state; provide patch.clone to preserve it',
+  ]);
+});
+
+it('reports changing the subject even when a later sample undoes the change', () => {
+  const subject = { list: [2, 1] };
+  const p = patch<typeof subject, Pose>(
+    100,
+    (phase, s) => {
+      if (phase === 0) s.list.sort((a, b) => a - b);
+      if (phase === 1) s.list.reverse();
+      return { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject })).toEqual([changed]);
+  expect(subject.list).toEqual([2, 1]);
+});

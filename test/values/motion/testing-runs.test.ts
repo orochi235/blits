@@ -154,6 +154,7 @@ describe('checkPatch on state', () => {
       writes: ['x'],
       state: () => {
         runs++;
+        shared.n = 0;
         return { inner: shared };
       },
       step: (s) => {
@@ -165,3 +166,53 @@ describe('checkPatch on state', () => {
     );
   });
 });
+
+it('uses distinct sampled frame times for stepMs zero', () => {
+  const times: number[] = [];
+  const p = patch<Part, Pose, { last: number }>(
+    0,
+    (_phase, _subject, at) => {
+      expect(at.timestamp).toBe(at.state.last);
+      return { x: 1 };
+    },
+    {
+      writes: ['x'],
+      state: () => ({ last: 0 }),
+      step: (state, dt, _subject, at) => {
+        expect(dt).toBe(1000 / 60);
+        expect(at.timestamp).toBeGreaterThan(state.last);
+        state.last = at.timestamp;
+        times.push(at.timestamp);
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' }, stepMs: 0, steps: 2 })).toEqual([]);
+  expect(times.slice(0, 2)).toEqual([1000 / 60, 2000 / 60]);
+});
+
+it('compares per-owner kept step values', () => {
+  let counter = 0;
+  const owner = {};
+  const p = patch<Part, Pose>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    step: (_state, _dt, _subject, at) => {
+      at.keep(owner, () => ++counter);
+    },
+  });
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+    'step() lands somewhere else from the same start and steps',
+  ]);
+});
+
+it.each([false, true])(
+  'does not compare different starts as a step result, with step %s',
+  (steps) => {
+    let id = 0;
+    const p = patch<Part, Pose, { id: number }>(0, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({ id: id++ }),
+      ...(steps ? { step: () => {} } : {}),
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+  },
+);

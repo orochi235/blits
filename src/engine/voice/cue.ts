@@ -224,9 +224,7 @@ export function roleTags(opts: MixOptions): readonly string[] | undefined {
  */
 export function checkPatch<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   const patch = spec.patch;
-  for (const channel of wavePlanOf(patch)?.writes ?? [])
-    if (!patch.writes.some((key) => String(key) === channel))
-      throw new Error(`blits: the wave has depth for ${channel}; set the patch's writes to match`);
+  waveWrites(patch);
   playable(mix, spec);
   if (spec.from === 'current' && patch.form !== 'keys')
     throw new Error("blits: from: 'current' needs a keys patch");
@@ -238,6 +236,13 @@ export function checkPatch<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void 
   if (spec.remap !== undefined && owner) remapFor(spec.remap, 0, true);
   if (spec.hits !== undefined) checkHits(spec.hits, pass);
   if (spec.marks !== undefined) checkMarks(spec.marks, pass);
+}
+
+/** Refuses a wave that does not declare every channel its plan writes. */
+export function waveWrites<I, O, S, H>(patch: Patch<I, O, S, H>): void {
+  for (const channel of wavePlanOf(patch)?.writes ?? [])
+    if (!patch.writes.some((key) => String(key) === channel))
+      throw new Error(`blits: the wave has depth for ${channel}; set the patch's writes to match`);
 }
 
 /** Refuses a spec whose patch the mix cannot play, or whose state its history cannot keep. */
