@@ -192,7 +192,7 @@ describe('checkDriver', () => {
         return {
           mix,
           frame() {},
-          output: () => (members?.[0] ?? mix).name,
+          output: () => members?.[0]?.name ?? opts.name,
         };
       },
     });
