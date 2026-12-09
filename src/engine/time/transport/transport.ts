@@ -394,6 +394,10 @@ export class Transport implements TransportApi {
   private dozedRamp: { rate: number; over: number } | null = null;
 
   /** Takes a pending host rate out of the mix clock. */
+  restoreDozedRamp(ramp: { rate: number; over: number } | null): void {
+    this.dozedRamp ??= ramp;
+  }
+
   takeDozedRamp(): { rate: number; over: number } | null {
     const ramp = this.dozedRamp;
     this.dozedRamp = null;

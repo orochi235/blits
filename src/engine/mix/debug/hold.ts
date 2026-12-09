@@ -17,7 +17,15 @@ export function reachOf(t: Transport, seeking: boolean): number {
   const h = t.history;
   if (h === undefined || (seeking && t.tape === undefined)) return t.now;
   const kept = t.pager !== null ? Number.NEGATIVE_INFINITY : t.now - h.ms;
-  return Math.max(t.born, t.floor, kept);
+  const memory = Math.max(t.born, t.floor, kept);
+  const prepared = seeking ? t.pager?.loaded?.t : undefined;
+  if (prepared !== undefined && prepared < memory) {
+    try {
+      seekable(t, prepared);
+      return prepared;
+    } catch {}
+  }
+  return memory;
 }
 
 export function hold(t: Transport): Hold {
@@ -94,11 +102,8 @@ export function hold(t: Transport): Hold {
    */
   const pin = (to: number | { readonly frame: number }) => {
     // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
-    checkSeek(t, to);
-    if (typeof to === 'number') {
-      seekable(t, to);
-      return () => timeKept(to);
-    }
+    validateSeek(t, to);
+    if (typeof to === 'number') return checkSeek(t, to) ? () => to : () => timeKept(to);
     // Its number read now: the host may reuse the object it gave before the hold is freed.
     const frame = { frame: to.frame };
     const at = seekableFrame(t, frame.frame);
@@ -156,7 +161,11 @@ export function hold(t: Transport): Hold {
       const next = nextStamp(t);
       const boundary = next === undefined ? Number.POSITIVE_INFINITY : jumpFrom(next);
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
-      if (next !== undefined && boundary <= u && next.at <= target && t.drive === null) {
+      if (next !== undefined && boundary <= u && t.drive === null) {
+        if (next.at > target) {
+          seekHeld(target);
+          break;
+        }
         const depth = tape?.undoDepth();
         line = Math.max(above(line), Math.max(boundary, above(t.u)) + t.offset);
         at();
@@ -181,6 +190,9 @@ export function hold(t: Transport): Hold {
   };
 
   c.held = {
+    get active() {
+      return !freed;
+    },
     sync(ts) {
       // Before the arithmetic, which a bad time would leave at NaN or skip.
       checkHostTime(ts);
@@ -239,6 +251,8 @@ export function hold(t: Transport): Hold {
       if (ms === 0) return;
       if (Number.isNaN(line))
         throw new Error('blits: a mix that has never synced has nothing to step');
+      if (t.tape === undefined && !Number.isFinite(hostAhead(t, t.now + ms)))
+        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
       flushEach(t);
       if (freed) return;
       try {
@@ -250,6 +264,8 @@ export function hold(t: Transport): Hold {
     free() {
       if (freed) return;
       freed = true;
+      const still = t.heldStill;
+      t.heldStill = false;
       try {
         rebase.call(t);
         // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
@@ -265,8 +281,6 @@ export function hold(t: Transport): Hold {
         queue.length = 0;
         for (const put of puts.reverse()) put();
         c.held = null;
-        const still = t.heldStill;
-        t.heldStill = false;
         fit(t);
         t.woke();
         if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
@@ -278,7 +292,20 @@ export function hold(t: Transport): Hold {
   if (t.rebasing && !Number.isNaN(t.last)) {
     flushEach(t);
     if (freed) return handle;
-    at();
+    try {
+      at();
+    } catch (error) {
+      if (!freed) {
+        freed = true;
+        queue.length = 0;
+        for (const put of puts.reverse()) put();
+        c.held = null;
+        t.heldStill = false;
+        t.restoreDozedRamp(pending);
+        fit(t);
+      }
+      throw error;
+    }
   }
   if (freed) return handle;
   fit(t);
