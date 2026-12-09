@@ -40,6 +40,61 @@
    "at": "2026-12-07T02:50:55.265Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.501565,
+   "minutes": 2.745633333333333,
+   "at": "2026-12-08T23:29:52.623Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5676478,
+   "minutes": 3.1449499999999997,
+   "at": "2026-12-08T23:33:02.054Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.47441979999999995,
+   "minutes": 2.461883333333333,
+   "at": "2026-12-08T23:35:32.397Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4757806,
+   "minutes": 2.3202166666666666,
+   "at": "2026-12-08T23:37:52.464Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5514778,
+   "minutes": 3.1744166666666667,
+   "at": "2026-12-08T23:41:04.990Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -260,7 +315,232 @@
      3
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Retargets queued from another subject's release callback during the GPU fold are not picked up by the current fold",
+   "where": "src/gpu/mirror.ts:203 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Register tween subjects A then B. Let B's previous tween finish so it has no pending or older stretch. When A's per-subject ms callback runs for a retarget at 100 ms, have it queue B's retarget at 100 ms. Fold at 150 ms. B enters the mirror's write set after the advance loop, so it uploads B's old stretch and shows the old target for that frame. CPU probes of A then B commit both changes and show B 50 ms into its new tween.",
+   "fix": [
+    "src/gpu/numbering.ts"
+   ],
+   "size": "function",
+   "cause": "notifications raised during advancement are used only for row writes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Dropping a still-pending subject from another subject's release callback can crash the GPU fold",
+   "where": "src/gpu/mirror.ts:188 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Queue timed retargets for tween subjects A then B, and let an ms callback during A's release call mix.drop(B). The drop frees B's slot and clears its pending list, leaving the pending bit in the old run storage. The mirror already captured both slots and rechecked them before A ran. When it reaches B it uses the cached rows to advance the freed slot, and commit throws looking up the length of B's cleared pending list. B's row should be handled as unnumbered.",
+   "fix": [
+    "src/gpu/numbering.ts"
+   ],
+   "size": "function",
+   "cause": "slot ownership is checked only before user callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The first GPU mirror keeps an initial stretch that a later motion initializer drops during numbering construction",
+   "where": "src/gpu/numbering.ts:39 (Numbering.constructor)",
+   "severity": "low",
+   "scenario": "Register A before B and use a spring initializer that reads each subject's starting position. In B's initializer, change A's starting position from 0 to 9 and call the mix's drop on A, following the initializer-retarget pattern in test/values/motion/gpu-mirror.test.ts. Numbering already cached A's stretch at 0. The motion patch invalidates its own first stretch on drop, but the new mirror has yet to attach its watch. A remains unnumbered, so the second pass leaves A's stale row cache in place, and the GPU still draws A at 0 instead of 9.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "design",
+   "cause": "a per-row first-stretch cache is populated before drop notifications are attached",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Dropping a subject from another subject's release callback leaves its old GPU row mapped indefinitely",
+   "where": "src/gpu/mirror.ts:203 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Fold two numbered subjects A and B in a named tween. B is playing a single stretch with no pending changes. Change the data read by B's initializer. When A's next timed retarget releases, have its per-subject duration callback drop B once while B stays in the GPU registration list. The release notifies the mirror, but the notification is cleared after the only recheck pass. The mirror reads B's released slot and continues drawing its old stretch on later folds. A fresh read of B should start it with the new initializer value.",
+   "size": "function",
+   "cause": "release notifications raised during advance bypass slot revalidation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/numbering.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "An uninitialized motion voice that reaches no registered subjects can overflow the fold stack",
+   "where": "src/gpu/mirror.ts:81 (Mirror.number)",
+   "severity": "high",
+   "scenario": "On a mix with scalar channel x, cue a fresh spring on x naming subject A. Register only another subject B on the GPU side and request x after the cue starts. No row reaches the spring, so Numbering initializes no run and the patch's axis count stays at -1. The mirror uses stride 0 while the scalar runner expects stride 6. GPU preparation invalidates the packed runner and dispatch retries, but the same patch packs and the mismatch recurs until the stack overflows. B should receive the channel's rest value.",
+   "fix": [
+    "src/gpu/prepare.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "mirror stride depends on an initializer that reach filtering can skip",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The dirty-row diagnostic leaves out rows that the next prepare will rewrite",
+   "where": "src/gpu/mirror.ts:135 (Mirror.dirtyRows)",
+   "severity": "low",
+   "scenario": "Queue a retarget on one row for voice time 600, prepare at 599, and take the upload ranges. With no further host change or anchor move, call `dirtyRows()` just before preparing at 616. It returns an empty array even though that prepare commits the due retarget and uploads the row. The method documents its result as the rows that will be written next.",
+   "size": "line",
+   "cause": "the diagnostic includes touched slots and omits due slots",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A retarget issued by a replacement motion initializer is not picked up by the fold that runs that initializer",
+   "where": "src/gpu/mirror.ts:215 (Mirror.prepare)",
+   "severity": "medium",
+   "scenario": "Cue a spring over all subjects without stagger and register B before A. After the first fold, drop B and have its next `from` call queue `spring.to(A, 12, 0)`, as the constructor-time initializer test does with another subject. The incremental fold runs B's initializer only while writing dirty rows, after collecting and advancing work. A still renders its old run on that fold. A live fold that samples B and then A applies the already-due retarget to A on the same fold.",
+   "fix": [
+    "src/gpu/numbering.ts"
+   ],
+   "size": "function",
+   "cause": "replacement initializers run after due work is collected",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Calling dirtyRows has a side effect that can leave a re-numbered subject stuck on its initial stretch",
+   "where": "src/gpu/mirror.ts:141 (dirtyRows)",
+   "severity": "low",
+   "scenario": "Start with registered A and B numbered, drop A, retarget registered C so it takes A's freed number, and retarget A so it gets a new number. Call `dirtyRows()` before `prepare()`, as the mirror tests do after retargets. The inspection caches A's new number in `rowsFor` while the old number still claims A's row. During preparation, rechecking the old number clears A's row to -1. The new number already has a cached row list, so it never repairs the row's slot. A's GPU row uses the initial stretch even after its retarget commits. Inspection should leave the subsequent fold unchanged.",
+   "fix": [
+    "src/gpu/numbering.ts"
+   ],
+   "size": "function",
+   "cause": "dirty-row inspection mutates numbering before stale slots are rechecked",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A sleeping motion's preview within the same frame gives a different value on the GPU than on the CPU",
+   "where": "src/gpu/mirror.ts:247 (write)",
+   "severity": "medium",
+   "scenario": "Meet a spring subject, let it settle, read the mix as inert, then call the spring's untimed `set` to move the subject before the next sync. Read the GPU channel at the current frame. The change is marked as dozing, so `advance` correctly leaves it queued, but the mirror uploads the old stretch. A live CPU sample at the same time uses `peek` to show the set immediately without committing it. The GPU should show that same preview while leaving wake-time stamping intact.",
+   "size": "design",
+   "cause": "mirror represents committed stretches only when the CPU previews a dozing change",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 607
+ "lines": 607,
+ "reviewAt": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+ "fixMoves": [
+  {
+   "run": 162,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "changed": true
+  }
+ ]
 }
