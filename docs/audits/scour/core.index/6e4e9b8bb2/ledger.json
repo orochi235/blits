@@ -45,6 +45,28 @@
    "at": "2026-12-07T13:58:07.307Z",
    "matcher": "gpt-6.2-sol",
    "findings": 22
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.602595,
+   "minutes": 3.47175,
+   "at": "2026-12-09T01:44:00.500Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4921654,
+   "minutes": 2.7852,
+   "at": "2026-12-09T01:46:48.598Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -349,20 +371,24 @@
    "where": "src/testing/deep.ts:61 (equal)",
    "severity": "medium",
    "scenario": "State has a and b pointing to one counter object, and clone copies that counter independently into a and b → equality accepts each pair and ownership finds no source references, but stepping the cloned state through a no longer changes the counter read through b.",
-   "size": "function",
+   "size": "design",
    "cause": "equality remembers compared pairs without preserving alias topology",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -1150,6 +1176,382 @@
      3
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "checkPatch misses changes to SharedArrayBuffer contents",
+   "where": "src/testing/deep.ts:28 (shellOf)",
+   "severity": "low",
+   "scenario": "A patch changes a byte of a subject's SharedArrayBuffer via a Uint8Array. The original and snapshot compare equal because the snapshot holds only a prototype shell and equal never compares SharedArrayBuffer bytes. The mutation should be reported.",
+   "size": "function",
+   "cause": "buffer handling recognizes only ArrayBuffer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "checkPatch misses private state changes in class instances",
+   "where": "src/testing/deep.ts:114 (equal)",
+   "severity": "medium",
+   "scenario": "A patch state is an instance of a Counter with a private #count, an increment method and a public count getter. A custom clone returns a fresh Counter at zero after step increments the original. checkPatch accepts it because the prototypes and own keys match even though the clone reads a different count.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "design",
+   "cause": "reflective equality cannot observe private fields and silently treats the comparison as conclusive",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "checkPatch misses changes to a subject's property descriptors",
+   "where": "src/testing/deep.ts:119 (equal)",
+   "severity": "medium",
+   "scenario": "A patch's at freezes a plain subject such as { id: 'a' }. The subject's fields become non-writable and non-configurable, but checkPatch still accepts it because equal ignores descriptor flags and extensibility. The checker should report that the patch changed its subject.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "function",
+   "cause": "mutation verification uses value equality instead of comparing captured object metadata",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The standalone keep helper recurses where a mix would stop at the second call",
+   "where": "src/testing.ts:34 (setting)",
+   "severity": "low",
+   "scenario": "Two patch helpers each initialize a kept value by calling the other helper. In a live mix the second entry for the same owner throws the explicit recursive-initialization error and unwinds. With the documented standalone setting helper, neither owner enters the map until its initializer finishes, so it recurses until the stack overflows.",
+   "fix": [
+    "src/engine/voice/setting.ts"
+   ],
+   "size": "function",
+   "cause": "standalone keep omits the in-progress marker and error cleanup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Cue ease makes endless patches fail to play",
+   "where": "src/show.ts:65 (eased)",
+   "severity": "medium",
+   "scenario": "A show adds ease to a cue whose kind returns an Infinity-duration patch, the endless form used in test/engine/voice/handle.test.ts. Its phase always reads 0. play nevertheless supplies a curve-only remap, and remapFor rejects the implicit [0, Infinity] window. A phase-less patch should play unchanged when given ease without a window.",
+   "size": "line",
+   "cause": "phase detection treats an infinite duration as a finite pass",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A layered show cue can retain several voices bearing the cue's name",
+   "where": "src/show.ts:183 (playKind)",
+   "severity": "medium",
+   "scenario": "The named cue \"glow\" layers two factory voices that already carry the name \"glow\", for example when layering copies of a base spec. play overwrites the first name and leaves the second intact. marks then sees two named starts and anchors can select a helper voice's timing. The show documentation promises only the first voice carries the cue's name.",
+   "size": "line",
+   "cause": "applying the cue name to the first voice leaves matching names on later voices",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A kind voice can declare replaces though play always gives it a forbidden anchor",
+   "where": "src/show.ts:182 (playKind)",
+   "severity": "medium",
+   "scenario": "A factory returns a fresh spring with explicit subjects and replaces: 'drag', which KindVoice accepts. Even a cue at time 0 gets an anchor, so the stock mix always throws that replaces needs to start at its cue without an anchor. The factory type should exclude this option if show playback cannot honor it.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "kind cue factory inherits options that require immediate unanchored placement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "play rejects an explicitly undefined score from a typed kind factory",
+   "where": "src/show.ts:87 (voicesOf)",
+   "severity": "low",
+   "scenario": "A factory uses a shared voice-building helper, spreads its result and clears score with score: undefined to leave routing to the show. This typechecks as KindVoice under the repository's TypeScript configuration. play still throws that the kind supplied a score, even though the value gives it no score override.",
+   "size": "line",
+   "cause": "presence check conflates an undefined option with an override",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "checkPatch samples impossible phases and timestamps for endless patches",
+   "where": "src/testing.ts:138 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A library checks an Infinity-duration hold patch like the one in test/engine/voice/handle.test.ts. A time-dependent patch can handle phase 0 at finite timestamps and throw at Infinity when converting a timestamp to an ISO date. The mix supplies phase 0 indefinitely, but checkPatch samples phases 0.25 through 1 with an infinite timestamp and reports a spurious callback failure.",
+   "size": "line",
+   "cause": "phase sampling treats Infinity as a bounded pass",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "checkPatch accepts a kit that rejects the patch's motion",
+   "where": "src/testing.ts:102 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A library tests a bounded glide against a quat channel of the same name. fitsKit only checks the channel declarations, so checkPatch can report no problem, but cue rejects the bound when motionChannel checks the quaternion's space. The kit check should report that the documented combination cannot be cued.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "testing checks structural kit compatibility without motion channel validation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "checkPatch can throw when subject data comes from another browser realm",
+   "where": "src/testing/deep.ts:13 (typedBaseOf)",
+   "severity": "low",
+   "scenario": "A host checks a patch with a subject that carries a Uint8Array created by a same-origin iframe. ArrayBuffer.isView accepts it, but its prototype chain never visits this realm's typed-array prototype. The walk reaches null and Object.getPrototypeOf throws before the checker calls the patch.",
+   "size": "function",
+   "cause": "typed array recognition mixes a cross-realm predicate with a realm-specific prototype sentinel",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Checking a fresh spring can make its subsequent replaces cue fail",
+   "where": "src/testing.ts:146 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch author checks a fresh spring against the same subject they then cue with replaces: 'drag'. The check's call to spring.at creates a motion slot for the subject. checkReplaces then refuses the cue because the spring has already met that subject. A checker on the spring should leave it eligible for the same cue it could take before the check.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "function",
+   "cause": "the checker samples the original motion through its state-allocating live entry point",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A throw at one phase erases stray-write findings from the other phases",
+   "where": "src/testing.ts:142 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch whose writes is ['x'] returns { x: 1, y: 1 } at phase 0 and throws at phase 0.5. Both runs discard their entire sample arrays at the throw. checkPatch reports only the exception and never reports the stray y it already sampled, or examines phases after the throw.",
+   "size": "function",
+   "cause": "exception handling wraps the whole phase sweep instead of each read",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "checkPatch does not exercise the default state clone",
+   "where": "src/testing.ts:171 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A state factory returns a new object containing a helper function each time, and the patch supplies no clone callback. checkPatch can report no problem because the state and output are repeatable. The documented default structuredClone refuses the helper function when the engine needs a copy for a read at another time.",
+   "size": "function",
+   "cause": "clone validation skips patches that rely on the default clone path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The show handle offers fade options that its owner cannot accept",
+   "where": "src/show.ts:236 (play)",
+   "severity": "low",
+   "scenario": "A host uses the returned handle to fade only one subject with handle.fade({ subject: row, over: 100 }). This typechecks because ShowHandle extends Handle. The runtime handle is an owner, whose fade contract excludes subject and deadline. The show return type should expose the owner contract.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "line",
+   "cause": "ShowHandle inherits the ordinary voice handle",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "play throws after it has already scheduled a show when the engine's handles are non-extensible",
+   "where": "src/show.ts:269 (play)",
+   "severity": "medium",
+   "scenario": "A custom Engine delegates to the stock mix and returns a non-extensible owner handle, for example a frozen façade whose methods delegate to the underlying owner. Such a handle supports the entire OwnerHandle contract. play cues the show successfully, then Object.assign throws while attaching cues outside the cleanup block, leaving the show running without returning its handle.",
+   "size": "function",
+   "cause": "play adds a property to an engine-owned handle after the cleanup boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Preflight lets typed show cues set timing fields that exclude each other",
+   "where": "src/show.ts:137 (check)",
+   "severity": "low",
+   "scenario": "A typed editor keeps a cue's length while switching to an end marker, or sets freeze to after while retaining an end marker. Both cue objects typecheck as KindCue, then play refuses the entire show. The declared cue variants can express the same timing exclusivity that play checks.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "incompatible timing fields are independently optional",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A show-wide freeze-after leaves the generated cue ends unchanged",
+   "where": "src/show.ts:172 (playKind)",
+   "severity": "medium",
+   "scenario": "A host places a 100 ms kind cue in a show and calls play with the documented OwnerSpec option freeze: 'after', leaving the cue's own freeze unset so it inherits. play still adds an end at 100 ms because it checks only cue.freeze. The scheduled out removes the voice where the same freeze written directly on the cue would keep its last frame until the show stops.",
+   "size": "function",
+   "cause": "generated cue placement ignores inherited freeze",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -1191,13 +1593,31 @@
   ]
  },
  "lines": 876,
- "reviewAt": "a6019b101eac871ffe255211c1ae3feaafc36002",
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
  "fixMoves": [
   {
    "run": 13,
    "after": 3,
    "from": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
    "to": "a6019b101eac871ffe255211c1ae3feaafc36002",
+   "changed": true
+  },
+  {
+   "run": 198,
+   "after": 3,
+   "from": "a6019b101eac871ffe255211c1ae3feaafc36002",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
   }
  ]
