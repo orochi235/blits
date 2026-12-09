@@ -104,7 +104,7 @@ export function projectAll(
     standIn(mix, copy);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
-    if (ahead) copyAhead(mix, copy, stopped === undefined);
+    if (ahead) copyAhead(mix, copy, stopped === undefined, t === transport.now);
     else if (kept) copyBack(mix, copy, t, cut);
     else copyStanding(mix, copy, t, cut);
   }
@@ -142,6 +142,7 @@ export function projectAll(
       }
   const fold = <I, O>(copy: Mixer<I, O>, subject: I, out?: O): O => {
     const outer = reading.mix;
+    const kept = reading.kept;
     const spatial = reading.copies;
     reading.mix = copy;
     reading.copies = byStage.get(copy.transport) ?? copies;
@@ -149,6 +150,7 @@ export function projectAll(
       return copy.fold(subject, out);
     } finally {
       reading.mix = outer;
+      reading.kept = kept;
       reading.copies = spatial;
     }
   };

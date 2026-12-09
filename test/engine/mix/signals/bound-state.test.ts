@@ -238,3 +238,53 @@ it('drops tracked records of bounded voices that always use the general fold', (
   m.drop(dot);
   expect(bound?.reads?.size).toBe(0);
 });
+
+it('shares a projected finder result across probes without filling the live cache', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const dot = { seed: 0, x: 0, y: 0 };
+  m.place(dot);
+  let calls = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = 0;
+        return ++calls === 1 ? 1 : 0;
+      },
+    },
+  });
+  m.sync(0);
+  const projected = m.project(0);
+  expect(projected.probe(dot).gain).toBe(1.5);
+  expect(projected.probe(dot).gain).toBe(1.5);
+  expect(calls).toBe(1);
+  expect(m.probe(dot).gain).toBe(1);
+  expect(calls).toBe(2);
+});
+
+it('projects current ball membership as it stood on the live frame', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 10, y: 0 };
+  const ball = { x: 0, r: 2 };
+  m.plot([a, b], Float64Array.of(0, 0, 10, 0));
+  m.cue({ patch: glowPatch(), weight: m.around(ball), loop: true });
+  m.sync(0);
+  expect(m.probe(a).gain).toBe(1.5);
+  ball.x = 10;
+  expect(m.probe(b).gain).toBe(1);
+  expect(m.project(0).probe(b).gain).toBe(1);
+  expect(m.project(16).probe(b).gain).toBe(1.5);
+});
+
+it('uses geometry for an implicitly bounded around ball with a find method', () => {
+  const m = mix<Dot, Pose>(K);
+  const dot = { seed: 0, x: 0, y: 0 };
+  const find = vi.fn(() => 0);
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({ patch: glowPatch(), weight: m.around({ x: 0, r: 2, find }) });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(1.5);
+  expect(find).not.toHaveBeenCalled();
+});
