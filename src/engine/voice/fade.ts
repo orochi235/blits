@@ -301,10 +301,11 @@ export function beginFade<I, O>(
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
   if (voice.out.waking) doze(mix, voice);
-  if (over === 0 && opts.at !== 'rest') {
-    if (opts.stays) stay(mix, voice, voice.out.at);
-    else if (voice.arc !== null) retireArc(mix, voice, voice.out.at);
-    else retire(mix, voice, voice.out.at);
+  const end = from + over;
+  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.now >= end))) {
+    if (opts.stays) stay(mix, voice, end);
+    else if (voice.arc !== null) retireArc(mix, voice, end);
+    else retire(mix, voice, end);
   }
 }
 

@@ -272,3 +272,15 @@ it('keeps a motion run now owned by another mix when dropping from retained hist
   old.close();
   next.close();
 });
+
+it('retires a backdated fade that already ended before it can rise', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(500);
+  h.fade({ at: 300, over: 100 });
+  expect(h.state).toBe('done');
+  h.rise({ over: 100 });
+  expect(h.state).toBe('done');
+  m.close();
+});

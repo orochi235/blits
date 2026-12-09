@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A backdated fade whose ramp already ended retires the voice immediately.
+
 - Dropping a subject from retained history leaves a motion now used by another mix alone.
 
 - A drop clears the old subject record before a wake listener can probe it again.
