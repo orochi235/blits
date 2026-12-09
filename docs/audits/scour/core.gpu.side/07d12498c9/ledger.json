@@ -40,6 +40,61 @@
    "at": "2026-12-07T02:58:01.043Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.49153800000000003,
+   "minutes": 2.7973666666666666,
+   "at": "2026-12-08T22:36:03.767Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.49855459999999996,
+   "minutes": 2.77635,
+   "at": "2026-12-08T22:38:52.450Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5328446,
+   "minutes": 2.8669333333333333,
+   "at": "2026-12-08T23:45:29.595Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.42722380000000004,
+   "minutes": 1.8890666666666667,
+   "at": "2026-12-08T23:47:24.740Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3844206,
+   "minutes": 1.9941833333333334,
+   "at": "2026-12-08T23:49:25.159Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -102,20 +157,25 @@
    "severity": "medium",
    "scenario": "Read a channel just after registering subjects, then change a watched per-subject input and read again before the next sync → the side refolds, but readback accepts the first copy solely because its frame matches. The second read should use the last fold in that frame when answering from the current frame.",
    "fix": [
-    "src/gpu/readback.ts"
+    "src/gpu/readback.ts",
+    "src/gpu/side.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "cached copy keyed by frame without fold identity",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4,
+    8
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4,
+     8
     ]
    }
   },
@@ -135,13 +195,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -217,13 +279,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -267,13 +331,23 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -475,13 +549,24 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5,
+     6,
+     7,
+     8
     ]
-   }
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
   },
   {
    "id": "D20",
@@ -504,10 +589,356 @@
      3
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "A fold failure makes read throw synchronously instead of returning a rejected promise",
+   "where": "src/gpu/side.ts:216 (GpuSide.read)",
+   "severity": "medium",
+   "scenario": "Use the fields-unavailable callback from the failed-fold test in test/gpu-readback.test.ts, and call read('y') as the first GPU request instead of channel('y'). The exception from the callback escapes refresh synchronously, so a caller using side.read('y').then(...) never receives the promised null result.",
+   "size": "function",
+   "cause": "unguarded synchronous fold inside read",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Twin checks leave their staging buffers alive after close",
+   "where": "src/gpu/twins.ts:78 (compare)",
+   "severity": "medium",
+   "scenario": "In development, close a mix immediately after its first GPU fold while the twin map is pending, as can happen when unmounting a view while its shared GPU is busy. The comparison buffer is outside the Readback ring and has no close path, so it stays allocated until the map settles and the comparison can still warn after teardown.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/twins.ts"
+   ],
+   "size": "design",
+   "cause": "pending twin copies have no teardown hook",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The twin check keeps a key for every shader it has ever checked, so its memory grows without bound",
+   "where": "src/gpu/twins.ts:128 (Twins.after)",
+   "severity": "low",
+   "scenario": "A long-lived mix in a development shader editor creates a new shaderPatch for each edited shader, folds it, and replaces it on the next edit. Every construction assigns a new runner key, and every completed check adds that key to checked forever. Kernel eviction and releasing the patch do not reclaim these entries.",
+   "size": "design",
+   "cause": "strong history of checked runner keys",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Device loss destroys staged stagger codes, which breaks the loss contract",
+   "where": "src/gpu/side.ts:150 (GpuSide.release)",
+   "severity": "low",
+   "scenario": "Cue a named stagger large enough to stage a codes buffer, as in bench/runs/2026-11-12-gpu-codes-copy.txt, then lose the device. The loss handler calls release(), which calls Timings.close() and destroys the staged codes buffer. The documented loss path releases its references without destroying buffers.",
+   "fix": [
+    "src/gpu/timings.ts"
+   ],
+   "size": "function",
+   "cause": "timing teardown shares the explicit-close destruction path",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Registry listeners are told about a GPU mix before its side and close handler exist",
+   "where": "src/gpu/engine.ts:40 (gpu.create)",
+   "severity": "medium",
+   "scenario": "Use the synchronous close-on-add listener from test/engine/mix/debug/registry.test.ts with a GPU mix. made() emits add before gpu.create installs its close wrapper. The listener closes the stock mix, then gpu.create attaches a live GPU side and installs its hooks on that closed mix. A listener that calls gpuOf(change.entry.mix) during add also gets an exception.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "registration publishes the mix before GPU initialization",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Clearing the subjects leaves ready waiting on a kernel that is no longer needed",
+   "where": "src/gpu/side.ts:278 (GpuSide.dispatch)",
+   "severity": "low",
+   "scenario": "Start a fold while the first kernel compilation is pending, then call subjects([], fieldsOf) and channel('y'). The channel correctly becomes unavailable, but ready still returns the pending promise for the previous subject list. A host awaiting readiness after clearing its view still waits for work the current fold cannot use.",
+   "fix": [
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "empty dispatch leaves the previous kernel request selected",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "After device loss the closed GPU side keeps its working buffers and compiled kernels",
+   "where": "src/gpu/side.ts:123 (GpuSide.lost)",
+   "severity": "medium",
+   "scenario": "A host keeps a mix running on the CPU after its GPU device is lost. The mix still owns the GPU side through gpuOf, and the side still holds its working buffers, the bind group, the uploaded subject list and compiled kernels until the host closes the mix. The loss path can drop those references as part of teardown without issuing destroy calls on the lost device.",
+   "fix": [
+    "src/gpu/buffers.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete loss teardown",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Frames that never dispatch still advance per-subject signal time",
+   "where": "src/gpu/side.ts:283 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Use the per-subject dt signal pattern from test/gpu/signals.gpu.ts and call channel on several frames while the initial kernel compiles, without probing on the CPU. Once the kernel is ready, the first fold receives dt from the last unsuccessful attempt. The first actual sample should count from the voice's start, like a CPU sample of a subject that has not been probed.",
+   "fix": [
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "signal read timing committed before fold selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Closing a GPU mix makes gpuOf throw for a mix the GPU engine made",
+   "where": "src/gpu/engine.ts:45 (gpu)",
+   "severity": "low",
+   "scenario": "A renderer uses the documented gpuOf(m).channel(name) each frame and makes a last call after m.close(). Close deletes the GPU side lookup, so gpuOf throws as if the mix came from a different engine. A renderer that obtained the side before close gets null for the same call. The documented lookup for GPU-made mixes should expose the side's closed behavior consistently.",
+   "size": "function",
+   "cause": "engine identity stored in the deleted side entry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The documented device request dereferences an adapter that can be null",
+   "where": "src/gpu/engine.ts:21 (GpuOptions)",
+   "severity": "low",
+   "scenario": "Copy the documented device expression into a strict TypeScript WebGPU app. requestAdapter can return null, so the chained requestDevice access fails type checking. On a system that exposes WebGPU but cannot supply an adapter, the JavaScript expression also throws before it can construct the engine.",
+   "size": "line",
+   "cause": "device example omits the adapter availability check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A close that is refused while a read is in progress still tears down the GPU side",
+   "where": "src/gpu/engine.ts:43 (gpu)",
+   "severity": "medium",
+   "scenario": "In a GPU mix's CPU patch callback, call the documented mix.close() method and catch the error → the wrapper has already removed the side from gpuOf and destroyed its buffers before Mixer.close refuses the call. The mix remains registered, but later GPU reads cannot use its side. A refused close should leave both halves usable.",
+   "size": "line",
+   "cause": "GPU teardown runs before the stock close guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A failed first read stays cached, so later reads keep failing after the staging slot recovers",
+   "where": "src/gpu/readback.ts:193 (Readback.read)",
+   "severity": "medium",
+   "scenario": "Adapt the read-out failure in test/gpu-readback-ring.test.ts to a first read of a folded channel. After getMappedRange or the copy-out throws once, retry on the same fold, and again on the next frame → the failed held shot still satisfies the cache lookup, and the copied flag prevents the next turn from copying that fold while it is available. The retries resolve null even though the staging slot is free and the output is valid.",
+   "size": "function",
+   "cause": "unsuccessful shots are marked copied and eligible for reuse",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "GPU weight callbacks run during a fold can change the mix while the fold is in progress",
+   "where": "src/gpu/side.ts:283 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Use a per-subject weight callback like the one in test/gpu-reads-dt.test.ts and have it call mix.touch(subject) to invalidate a field. GPU dispatch invokes the signal outside a mix read guard, so the touch advances the frame after refresh captured its cache keys and while dispatch is using its selected voices. The CPU read refuses the same call before it changes anything, as required by the callback rule.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/hosted.ts",
+    "src/gpu/weight.ts"
+   ],
+   "size": "function",
+   "cause": "GPU fold callbacks run outside the mix read guard",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A runner's twin check can run and pass before the runner has contributed any values, so it is never really checked",
+   "where": "src/gpu/twins.ts:126 (Twins.after)",
+   "severity": "low",
+   "scenario": "Cue a shader patch whose two implementations disagree and give it a level signal initially set to zero. The function-valued weight keeps the runner eligible, but the first fold compares only matching channel rest values. Once level.set(1) exposes the disagreement, checked suppresses every later comparison of that runner.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "successful mapping marks runners checked without evidence they contributed",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "lines": 984,
- "reviewAt": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+ "reviewAt": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
  "fixMoves": [
   {
    "run": 35,
@@ -515,6 +946,33 @@
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
    "changed": true
+  },
+  {
+   "run": 197,
+   "after": 3,
+   "from": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "8e477397f6551ba6324b6fc5af8dd14fa76eeaf1",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "8e477397f6551ba6324b6fc5af8dd14fa76eeaf1",
+   "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "changed": false
   }
  ]
 }
