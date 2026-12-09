@@ -4,7 +4,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
 import { mixAt } from '../time/resolve.js';
-import { checkCue, ownerOf } from '../voice/cue.js';
+import { checkCue, checkPlaced, ownerOf } from '../voice/cue.js';
 import { checkReplaces } from '../voice/replaces.js';
 import type { Voice } from '../voice/voice.js';
 import { Arc } from './arcs.js';
@@ -105,6 +105,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
       checkReplaces(checkCue(mix, child), immediate && (starts[p] as number) <= elapsed);
+      checkPlaced(mix, child, []);
       children.push([child, p]);
     }
   });

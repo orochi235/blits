@@ -153,7 +153,7 @@ export class Builder {
     const join = a.all !== undefined ? 'all' : a.any !== undefined ? 'any' : null;
     if (join) {
       const id = this.node({ id: `join:${path}`, kind: 'join', label: join });
-      const list = (a as Record<string, readonly Anchor[]>)[join] ?? [];
+      const list = a[join] ?? [];
       for (const [i, x] of list.entries())
         this.anchor(x, asker, id, `${path}.${i}`, undefined, slot);
       this.edge({
