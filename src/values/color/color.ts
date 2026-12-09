@@ -193,6 +193,17 @@ const refuse = (name: string, of: Channel<unknown>) =>
     `${name} takes sum() to average, last() to replace, or a blend mode such as multiply(), screen() or overlay() (BlendMode lists them all), not ${of.kind ?? 'a channel of its own'}`,
   );
 
+/** Replacing ink uses the four-number contribution format, not a folded five-number pose. */
+export function checkInkReplacement(value: unknown): void {
+  if (
+    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
+    (value as ArrayLike<number>).length === 5
+  )
+    throw new TypeError(
+      'blits: ink(last()) takes four-number color contributions, not five-number ink poses',
+    );
+}
+
 /** A `last` color channel, which replaces and travels by `lerp`. */
 function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<number[]> {
   const channel: Channel<number[]> = { kind, merge: (_a, b) => b, lerp };
@@ -284,7 +295,12 @@ const WIDE = doubles(5, 0);
 export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
   if (!averages(of as Channel<unknown> | undefined)) {
     const own = of as Channel<unknown>;
-    if (own.kind === 'last') return replacing('ink(last)', lerpLch);
+    if (own.kind === 'last')
+      return replacing('ink(last)', (a, b, u) => {
+        checkInkReplacement(a);
+        checkInkReplacement(b);
+        return lerpLch(a, b, u);
+      });
     const mode = modeOf(own);
     if (mode !== undefined) return blending(mode, `ink(${mode})`, lerpLch, own, true);
     throw refuse('ink', own);

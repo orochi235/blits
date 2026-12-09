@@ -498,7 +498,9 @@ export function baseFor<I, O>(
         ? fold()?.[key]
         : latest.whole
           ? latest.pose[key]
-          : (latest.pose[key] ?? fold()?.[key]);
+          : Object.hasOwn(latest.pose, key)
+            ? latest.pose[key]
+            : fold()?.[key];
     const fallback = channel.rest;
     if (value !== undefined) base[key] = copySample(value);
     else if (fallback !== undefined) base[key] = copySample(fallback);
@@ -515,15 +517,51 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
   const all: Sample[] = [];
   const rec = mix.lastPoses.get(subject);
   if (rec !== undefined) {
-    all.push({ at: rec.at, pose: rec.pose as Record<string, unknown>, whole: true });
+    all.push({
+      at: rec.at,
+      pose: rec.pose as Record<string, unknown>,
+      whole: true,
+      order: rec.order ?? 0,
+    });
     if (rec.prev !== undefined)
-      all.push({ at: rec.prevAt, pose: rec.prev as Record<string, unknown>, whole: true });
+      all.push({
+        at: rec.prevAt,
+        pose: rec.prev as Record<string, unknown>,
+        whole: true,
+        order: rec.prevOrder ?? 0,
+      });
   }
   host.probes?.samples(host.chains.get(subject), all);
   if (host.pullTrail !== null)
-    for (const f of host.pullTrail.frames(subject)) all.push({ ...f, whole: false });
+    for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
+  const frames = new Map<number, Sample[]>();
+  for (const sample of all) {
+    if (!Number.isFinite(sample.at)) continue;
+    const same = frames.get(sample.at);
+    if (same === undefined) frames.set(sample.at, [sample]);
+    else same.push(sample);
+  }
   const one: Sample[] = [];
-  for (const s of all) if (Number.isFinite(s.at) && !one.some((o) => o.at === s.at)) one.push(s);
+  for (const [at, samples] of frames) {
+    if (samples.length === 1) {
+      one.push(samples[0] as Sample);
+      continue;
+    }
+    const pose = Object.create(null) as Record<string, unknown>;
+    let whole = false;
+    for (const key of mix.names) {
+      let order = -Infinity;
+      for (const sample of samples) {
+        if (!sample.whole && !Object.hasOwn(sample.pose, key)) continue;
+        whole ||= sample.whole;
+        const read = sample.orders?.get(key) ?? sample.order ?? 0;
+        if (read <= order) continue;
+        order = read;
+        pose[key] = sample.pose[key];
+      }
+    }
+    one.push({ at, pose, whole });
+  }
   return one.sort((a, b) => b.at - a.at);
 }
 

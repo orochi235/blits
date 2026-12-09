@@ -56,7 +56,13 @@ export function exclusiveArray(
   key: string,
   value: unknown,
 ): value is unknown[] {
-  if (!Array.isArray(value) || arrayRests.has(value)) return false;
+  if (
+    !Array.isArray(value) ||
+    !Object.hasOwn(pose, key) ||
+    Object.isFrozen(value) ||
+    arrayRests.has(value)
+  )
+    return false;
   for (const name of arrayNames) if (name !== key && pose[name] === value) return false;
   return true;
 }
@@ -84,7 +90,7 @@ export function createExclusive(
     .join('\n');
   const make = written<(rests: ReadonlySet<unknown>) => Exclusive>(
     ['rests'],
-    `return function exclusive(o, k, h) {\nif (!Array.isArray(h) || rests.has(h)) return false;\n${reads}\nreturn true;\n};`,
+    `return function exclusive(o, k, h) {\nif (!Array.isArray(h) || !Object.hasOwn(o, k) || Object.isFrozen(h) || rests.has(h)) return false;\n${reads}\nreturn true;\n};`,
   );
   return make === undefined
     ? (pose, key, value): value is unknown[] =>

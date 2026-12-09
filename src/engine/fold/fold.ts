@@ -1,4 +1,5 @@
 import type { Channel } from '../../types.js';
+import { checkInkReplacement } from '../../values/color/color.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
@@ -152,6 +153,7 @@ export function apply<I, O>(
       continue;
     }
     const channel = this.channels[slot] as Channel<unknown>;
+    if (channel.kind === 'ink(last)') checkInkReplacement(value);
     if (channel.rest !== undefined && channel.scale) {
       const axes = voice.axes?.[slot];
       // pose[key] is the copy of rest this fold made, so it is ours to write into.

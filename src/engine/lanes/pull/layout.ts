@@ -37,7 +37,7 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
   const columns: Column[] = [];
   mix.pullColumns ??= new Map();
   const known = mix.pullColumns;
-  const keys = Object.keys(into);
+  const keys = Object.getOwnPropertyNames(into);
   for (
     let proto = Object.getPrototypeOf(into);
     proto !== null && proto !== Object.prototype;
