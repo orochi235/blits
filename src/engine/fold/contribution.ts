@@ -424,8 +424,13 @@ export function tick<I, O>(
   const due = dueBy(held, tick, to);
   const most = Math.floor((this.opts.maxDt ?? Number.POSITIVE_INFINITY) / tick);
   const frames = this.transport.frames;
+  // A read of the sought frame reconstructs its recorded steps. Once play moves on, the next
+  // probe is a new frame and takes only the steps its own cap allows.
   const restore =
-    due - held.ticks > most && Number.isNaN(held.probed) && this.resent?.has(held) === true;
+    now === this.sentTo &&
+    due - held.ticks > most &&
+    Number.isNaN(held.probed) &&
+    this.resent?.has(held) === true;
   let uncappedTo = held.ticks;
   let ends: number[] | undefined;
   if (restore) {
