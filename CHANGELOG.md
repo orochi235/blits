@@ -13,6 +13,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reentrant probes preserve each subject's own lane selection and contribution record.
+- Reused pose arrays keep replacement colors independent and leave channel rests untouched.
+- A stock channel with customized fold callbacks uses those callbacks. Standalone folds refuse
+  channels with a rest and no scale, as mixes do.
+
 - Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
 
 - Shader table lookup rewriting preserves helper names with Unicode prefixes.

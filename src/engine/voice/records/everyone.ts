@@ -158,6 +158,33 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
     : ((voice.deltas as Subject<unknown>['delta'][])[slot] ?? null);
 }
 
+const borrowed = new WeakSet<Subject<unknown>>();
+
+/** A reentrant read opens its own record, which it can keep without touching the outer read. */
+export function borrow<I, O>(
+  voice: Voice<I, O>,
+  template: Subject<unknown>,
+  slot: number,
+): Subject<unknown> {
+  const held = borrowed.has(template) ? { ...template, delta: null, kept: null } : template;
+  borrowed.add(held);
+  if (held !== template) {
+    delete held.keepSpans;
+    voice.everyone = held;
+  }
+  open(voice, held, slot);
+  return held;
+}
+
+export function giveBack<I, O>(
+  voice: Voice<I, O>,
+  template: Subject<unknown>,
+  held: Subject<unknown>,
+): void {
+  borrowed.delete(held);
+  if (held !== template && voice.everyone === held) voice.everyone = template;
+}
+
 /** Takes back what a read left on a sharing voice's record for the subject numbered `slot`. */
 export function shut<I, O>(
   voice: Voice<I, O>,
@@ -279,6 +306,8 @@ export const share = {
   weightAt,
   weighAt,
   open,
+  borrow,
+  giveBack,
   shut,
   restamp,
   unsight,

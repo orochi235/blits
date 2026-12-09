@@ -17,7 +17,7 @@ import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import { fadeInAt, passAt, phaseAt, same, silent, weighed } from '../../time/clock.js';
-import { open as openRecord, shut as shutRecord } from '../../voice/records/everyone.js';
+import { borrow, giveBack, shut as shutRecord } from '../../voice/records/everyone.js';
 import { checkWrites, type Voice } from '../../voice/voice.js';
 import { crowdsUpTo, freshen, reline } from '../crowd/crowd.js';
 import { move, runMotion } from '../crowd/sample.js';
@@ -29,7 +29,6 @@ import { foldRole, gatherRole, runRole } from '../pull/gather.js';
 import { runKeys } from './keyfill.js';
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.
-const open = openRecord;
 const shut = shutRecord;
 
 /** The last `Arg.MARK` handed out, by every mix's lanes, so no two placings share one. */
@@ -329,11 +328,17 @@ export function runEveryone<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
   const cap = this.cap;
   for (let p = 0; p < list.length; p++) {
     const slot = list[p] as number;
-    open(voice, rec, slot);
-    this.one(lane, p, slot);
-    // Its patch just made kept state, and the record is now that subject's own.
-    if (voice.keeping) return;
-    shut(voice, rec, slot, cap);
+    const held = borrow(voice, rec, slot);
+    if (held !== rec) lane.records[p] = held;
+    try {
+      this.one(lane, p, slot);
+      // A patch can keep the record for its subject, ending the shared fill.
+      if (!voice.sharing) return;
+      shut(voice, held, slot, cap);
+    } finally {
+      if (held !== rec && lane.records[p] === held && voice.sharing) lane.records[p] = rec;
+      giveBack(voice, rec, held);
+    }
   }
 }
 

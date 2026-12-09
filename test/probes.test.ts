@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import type { Channel } from '../src/types.js';
 import { angle } from '../src/values/geometry/rotation.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -161,4 +162,64 @@ it('uses the authored angle slope after a whole-turn change', () => {
   const start = m.probe('s').x;
   m.sync(11);
   expect(m.probe('s').x - start).toBeCloseTo(0.9);
+});
+
+it('does not give a nested keeper the outer subject’s borrowed record', () => {
+  type Pose = { x: number };
+  const channel: Channel<number> = { ...sum() };
+  const m = mix<string, Pose>(kit({ x: channel }), { lanes: true });
+  const owner = {};
+  let nested = 0;
+  m.cue({
+    patch: patch(
+      0,
+      (_phase, subject, setting) => {
+        if (subject === 'a') {
+          expect(m.probe('b').x).toBe(2);
+          return { x: 1 };
+        }
+        nested++;
+        setting.keep(owner, () => 1);
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe('a').x).toBe(1);
+  expect(m.probe('b').x).toBe(2);
+  expect(nested).toBe(1);
+});
+
+it('keeps the outer lane decision when copying a pose makes a nested probe', () => {
+  type Pose = { x: number; extra: { id: number } };
+  let m: Mixer<string, Pose>;
+  let warms = false;
+  let nested = false;
+  const extra: Channel<Pose['extra']> = {
+    rest: { id: 0 },
+    merge: (_a, b) => b,
+    scale: (a) => a,
+    lerp: (a) => a,
+    copy(value) {
+      if (warms && !nested) {
+        nested = true;
+        try {
+          expect(m.probe('warm').x).toBe(4);
+          expect(m.linkedLaned).toBe(true);
+        } finally {
+          nested = false;
+        }
+      }
+      return { ...value };
+    },
+  };
+  m = mix<string, Pose>(kit({ x: sum(), extra }), { lanes: true }) as Mixer<string, Pose>;
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 4 } }]) });
+  m.sync(0);
+  m.probe('warm');
+  m.sync(10);
+  m.probe('warm');
+  warms = true;
+  expect(m.folded('cold').x).toBe(4);
 });

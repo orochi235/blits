@@ -16,7 +16,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   this.readDepth++;
   try {
     const head = this.linked(subject);
-    const folded = this.foldWith(subject, out ?? this.pose(), head, this.linkedLaned, false);
+    const laned = this.linkedLaned;
+    const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
     const pose = (
       this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
     ) as O;
