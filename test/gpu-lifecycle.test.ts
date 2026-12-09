@@ -151,8 +151,9 @@ it('releases staged stagger codes without destroying them on device loss', async
   const subjects = Array.from({ length: 33_000 }, (_, index) => ({ index }));
   const m = mix<{ index: number }, { x: number }>(K, { engine: gpu(fake) });
   m.sync(0);
+  gpuOf(m).subjects(subjects, () => ({}));
   m.cue({
-    patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    patch: keys(1000, [{ at: 0, delta: { x: 1 } }]),
     subjects,
     stagger: (s) => s.index % 4,
   });
