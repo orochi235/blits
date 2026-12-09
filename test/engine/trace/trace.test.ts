@@ -51,7 +51,7 @@ describe('trace', () => {
 
   it('keeps both sides of a sampled jump at the window end', () => {
     const a = { id: 'a' };
-    const m = mix<Part, Pose>(kit({ x: sum({ bounds: [-1, 1] }), gain: sum() }));
+    const m = mix<Part, Pose>(kit<Pose>({ ...K, x: sum({ bounds: [-1, 1] }) }));
     m.sync(0);
     m.cue({ patch: wave<Part, Pose>(100, { shape: 'square', depth: { x: 1 } }), loop: true });
     const run = m.trace(10, 50).of(a, 'x');
