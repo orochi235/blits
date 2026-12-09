@@ -185,6 +185,10 @@ export function fadesAt<I>(
 /** Deletes a voice's record of a subject, and takes it out of the voice's counts of records. */
 export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void {
   voice.subjects.delete(subject);
+  if (voice.keepOn === held) {
+    voice.keepOn = null;
+    voice.setting.state = undefined;
+  }
   voice.early?.delete(held);
   if (voice.early?.size === 0) voice.early = null;
   if (held.reaches) {

@@ -139,3 +139,25 @@ describe('fades', () => {
     expect(earlier.lastPoses.get(b)?.pose.x).toBe(1);
   });
 });
+
+it.each(['drop', 'fade'] as const)('releases the last patch record on subject %s', (action) => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = part();
+  const h = m.cue({
+    patch: patch<Part, Pose, { x: number }>(1000, (_p, _s, setting) => ({ x: setting.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 1 }),
+    }),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  const v = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+  expect(v?.keepOn).toBeDefined();
+  expect(v?.setting.state).toEqual({ x: 1 });
+  if (action === 'drop') m.drop(a);
+  else h.fade({ subject: a, over: 0 });
+  expect(v?.subjects.has(a)).toBe(false);
+  expect(v?.keepOn).toBeNull();
+  expect(v?.setting.state).toBeUndefined();
+  m.close();
+});

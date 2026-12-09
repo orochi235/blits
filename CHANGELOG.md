@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping or fading a subject releases the patch state left by its last probe.
+
 - Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
 - Trace fade fits preserve short easing changes and use the mix's clamped weight.
 - Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets
