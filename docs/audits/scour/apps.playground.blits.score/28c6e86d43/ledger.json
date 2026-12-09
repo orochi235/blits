@@ -96,6 +96,17 @@
    "at": "2026-12-08T18:18:05.457Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6974462,
+   "minutes": 3.9950833333333335,
+   "at": "2026-12-08T18:47:45.568Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -939,6 +950,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D88"
    }
   },
   {
@@ -961,6 +976,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D89"
    }
   },
   {
@@ -1373,6 +1392,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D90"
    }
   },
   {
@@ -1385,11 +1408,13 @@
    "cause": "equal end times keep the first header regardless of fade length",
    "confidence": "sure",
    "sightings": [
-    8
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     8
+     8,
+     9
     ]
    },
    "carried": {
@@ -1403,8 +1428,14 @@
    },
    "firstOccasion": 8,
    "fix": [
-    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
-   ]
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D91"
+   }
   },
   {
    "id": "D46",
@@ -1429,6 +1460,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D92"
    }
   },
   {
@@ -1449,6 +1484,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D93"
    }
   },
   {
@@ -1956,7 +1995,11 @@
    },
    "fix": [
     "apps/playground/src/blits/clip.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D94"
+   }
   },
   {
    "id": "D66",
@@ -1975,6 +2018,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D95"
    }
   },
   {
@@ -1996,6 +2043,10 @@
      4,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D96"
    }
   },
   {
@@ -2019,6 +2070,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D97"
    }
   },
   {
@@ -2040,6 +2095,10 @@
      4,
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D98"
    }
   },
   {
@@ -2060,15 +2119,21 @@
     4,
     5,
     6,
-    7
+    7,
+    9
    ],
    "sources": {
     "codex": [
      4,
      5,
      6,
-     7
+     7,
+     9
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D99"
    }
   },
   {
@@ -2090,6 +2155,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D100"
    }
   },
   {
@@ -2103,13 +2172,22 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     9
     ]
-   }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D101"
+   },
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ]
   },
   {
    "id": "D73",
@@ -2182,6 +2260,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D102"
    }
   },
   {
@@ -2254,6 +2336,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D103"
    }
   },
   {
@@ -2273,6 +2359,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D104"
    }
   },
   {
@@ -2297,6 +2387,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D105"
    }
   },
   {
@@ -2306,18 +2400,21 @@
    "severity": "low",
    "scenario": "Give a 500 ms span a regular 500 ms child, a 100 ms child already sought to its end with no fade, and a 1,000 ms ballast child. Use the shed fit so only the ballast is skipped. The already-finished child also has coincident start and end marks, so the span-wide skipped count makes placeFrom label it skipped and draw a nominal pass for it.",
    "fix": [
-    "apps/playground/src/blits/clip.ts"
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/blits/score.ts"
    ],
    "size": "design",
    "cause": "aggregate skip count used as per-child status",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    9
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     9
     ]
    }
   },
@@ -2341,6 +2438,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D106"
    }
   },
   {
@@ -2360,6 +2461,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D107"
    }
   },
   {
@@ -2382,6 +2487,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D108"
    }
   },
   {
@@ -2404,6 +2513,315 @@
    "sources": {
     "codex": [
      8
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D109"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A fitted clip that cues partway through its pass is still drawn with the full pass length",
+   "where": "apps/playground/src/blits/score.ts:81 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Put a 1000 ms one-pass keys voice with seek 250 under a forward span → the engine starts the child at 250 ms and fits its remaining 750 ms, but the score drops seek before building the clip. Its pass phase and loop stops represent a cue from zero, even if the engine's end mark clips the displayed bar. A pass edit also treats the drawn pass count as the authored loop count under a span.",
+   "size": "function",
+   "cause": "fitted children treated as if fitting clears their authored seek",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/test/score-placed.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D58",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Grouping a motion voice into a blend owned by a span can silence the whole blend",
+   "where": "apps/playground/src/blits/score.ts:234 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Use “Group with” on a top-level motion clip, targeting a member of a valid keys blend under a span → syncBlend copies the target's owner onto the motion voice. The edit passes the blend and cycle guards, but cueAll refuses the motion member under the span and then drops the existing blend members as well. The edit should preserve the playable blend when the new member cannot be cued there.",
+   "size": "function",
+   "cause": "regrouping validates shared fields without validating destination span membership",
+   "confidence": "sure",
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D59",
+    "sightings": [
+     4,
+     6
+    ]
+   },
+   "firstOccasion": 9,
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/blits/blend.ts"
+   ]
+  },
+  {
+   "id": "D88",
+   "claim": "A cyclic ownership error is dropped from the score and the cue list instead of being shown",
+   "where": "apps/playground/src/blits/groups.ts:59 (rowsOf)",
+   "severity": "low",
+   "scenario": "Pass the typed two-group cycle of the kind used by the groups tests, with a voice owned by one group. Each group is recorded under the other, so traversal from the top silently drops both groups and the voice. The score loses all three lanes and cueAll never calls its error reporting for any of them.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "root traversal cannot reach cyclic components",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D62",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A negative seek restarts the clip's fade-in in the score when the body appears",
+   "where": "apps/playground/src/blits/score.ts:82 (clipsOf)",
+   "severity": "low",
+   "scenario": "Cue a forward voice at 1000 ms with seek -300 ms and a 100 ms fade in. Blits finishes the fade at 1100 ms, before the first subject appears at 1300 ms. The score supplies the full 100 ms fade to clipPolygon, which starts the fade at the lead-shifted body start and draws it from 1300 to 1400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "fade and visible pass forced to share a start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D64",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Dropping a score lane into a blend can leave existing anchors pointing at the moved lane stranded",
+   "where": "apps/playground/src/blits/score.ts:234 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Put voice A and its follower in an owner, and put a blend in another owner. Drag A's score label onto a blend member. The blend sync copies that member's owner onto A. The follower's unchanged sibling-only anchor can no longer find A and stays pending. The group move in groupEdits.ts checks losesAnchor for this same consequence, while the score drop accepts it.",
+   "size": "line",
+   "cause": "missing anchor-loss check after blend synchronization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timing",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D65",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A stationary voice's score clip hides a pass that a staggered subject is still holding",
+   "where": "apps/playground/src/blits/clip.ts:157 (clipOf)",
+   "severity": "medium",
+   "scenario": "Pause a 400 ms key voice at seek 500 with a constant 200 ms stagger. Its subjects hold the frame at local 300, but the clip reports zero passes because playOf tests the undelayed 500 against 400. Conversely, at seek 100 with the same stagger it reports an infinite held pass even though no subject has reached its first frame.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "stationary pass visibility ignores subject delays",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D110"
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A backward staggered clip still shows a pass when every subject misses it",
+   "where": "apps/playground/src/blits/clip.ts:169 (clipOf)",
+   "severity": "medium",
+   "scenario": "Set a finite 400 ms key voice to rate −1, seek 100, and stagger every subject by 200 ms. All subjects start below local zero and keep moving away from the pass. The empty stagger window leaves the unstaggered 100 ms pass on the score and supplies a loop stop for that same nonexistent interval.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "empty subject window treated as absent stagger",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D111"
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A staggered forward clip can show zero passes while its subjects are playing",
+   "where": "apps/playground/src/blits/clip.ts:157 (clipOf)",
+   "severity": "medium",
+   "scenario": "Start a single 400 ms key pass at seek 500 with a 200 ms stagger for every subject. Each subject is 300 ms into its pass at the cue, with 100 ms left, but the score reports zero remaining passes. Its spread also reports zero, so the stagger contributes no visible interval.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "forward play extent uses the unstaggered clock",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D112"
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Hit notches disappear for a finite backward voice under a backward owner",
+   "where": "apps/playground/src/blits/clip.ts:359 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Give a group rate −1 and seek 1000, and cue a child at owner time 100 with rate −1, one 400 ms pass, and a hit at 50. The child's clock runs forward from 0 at score time 500, so the hit belongs at 550. The tick origin uses a default seek of 0 at the 900 ms cue, putting the notch at 950 and outside the clip. The pass window already uses the correct default seek of 400.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "line",
+   "cause": "hit origin omits the backward default seek",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D113"
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A child of a stationary owner is placed from its seek instead of the reading the owner holds",
+   "where": "apps/playground/src/blits/clip.ts:247 (entryOf)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate 0 and seek 600. Give it a child at owner time 100 with rate 1, no seek, and one 400 ms pass. The owner holds the child at local 500, past the pass. The child's placed cue resolves to the owner's start, so entryOf exits without adjusting the initial clip, which shows the pass held indefinitely at local zero.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "zero effective rate discards the owner's initial clock offset",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D114"
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A voice clip's fade-in keeps rising after its anchored fade-out has begun",
+   "where": "apps/playground/src/blits/clip.ts:370 (placeFrom)",
+   "severity": "low",
+   "scenario": "Give a long voice a linear 1000 ms fade-in, a 400 ms fade-out, and an out anchor at 400. The engine reverses the fade at weight 0.4 at time 400. The clip sends both unadjusted slopes to the polygon, which peaks at about 0.57 at time 571. A group with the same settings already draws the turn at 400.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "voice clip does not carry the placed fade peak",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.composition",
+    "id": "D115"
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A target that excludes every subject empties the clip only when a stagger is present; without one the clip still draws",
+   "where": "apps/playground/src/blits/stagger.ts:15 (delaysIn)",
+   "severity": "medium",
+   "scenario": "Give a finite voice the target `s => s.row === 1` on a one-row dots stage. The voice reaches no subjects, yet its score still draws all its passes. Adding the equivalent zero delay `() => 0` makes the clip empty because the target is evaluated only on the stagger path.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "subject inclusion is conditional on having a stagger expression",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D118",
+    "sightings": [
+     9
     ]
    }
   }
@@ -2449,13 +2867,40 @@
   "after": 3
  },
  "lines": 728,
- "reviewAt": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+ "reviewAt": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
  "fixMoves": [
   {
    "run": 79,
    "after": 3,
    "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
    "to": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+   "changed": true
+  },
+  {
+   "run": 204,
+   "after": 8,
+   "from": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+   "to": "f77e1e4dc43f796dc5fc79aecee212b9c2d60f24",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D64",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "f77e1e4dc43f796dc5fc79aecee212b9c2d60f24",
+   "to": "3918dab7a67ba921308d79d5a6d22fb8eb13e33e",
+   "changed": false
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "3918dab7a67ba921308d79d5a6d22fb8eb13e33e",
+   "to": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "changed": true
   }
  ]
