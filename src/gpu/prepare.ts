@@ -61,7 +61,7 @@ export function roomOf<I>(
 export function prepare<I>(
   p: Preparing<I>,
 ):
-  | { table: Table; place: () => Placement }
+  | { table: Table; weighs: readonly Weighs[]; place: () => Placement }
   | { refused: Voice<I, unknown>[] }
   | 'unfit'
   | 'unhosted' {
