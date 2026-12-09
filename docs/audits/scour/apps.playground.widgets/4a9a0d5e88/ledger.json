@@ -60,6 +60,39 @@
    "at": "2026-12-07T02:02:24.048Z",
    "matcher": "gpt-6.2-sol",
    "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3315958,
+   "minutes": 1.9079333333333333,
+   "at": "2026-12-08T19:26:46.075Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.20169460000000003,
+   "minutes": 0.7352833333333334,
+   "at": "2026-12-08T19:27:31.350Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.33662420000000004,
+   "minutes": 2.48175,
+   "at": "2026-12-08T19:30:02.798Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -139,7 +172,116 @@
      2
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "After a start anchor is rejected and the voice leaves its span, the anchor cannot be committed again",
+   "where": "apps/playground/src/widgets/draft.ts:17 (useDraft)",
+   "severity": "medium",
+   "scenario": "Give a voice inside a span with no saved anchor a valid start placement such as `{\"start\":{\"after\":\"intro\"}}`, referring to an existing voice outside the span, and press Enter. AnchorRow rejects start placements under spans. Change the voice's owner to none while keeping that voice selected, then return to the anchor field and press Enter. The stored anchor is still empty and the field still displays the attempted placement, but the hook suppresses it as already sent even though it is now valid.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "submission deduplication ignores changes in validation context",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The voice-fold story scrubs a standalone playhead over a hand-computed mix instead of running on the mix's own clock and seek",
+   "where": "apps/playground/src/widgets/ChannelPlot.stories.tsx:63 (Controls.render)",
+   "severity": "low",
+   "scenario": "Open the default “two voices and the fold” story and drag Playhead. Forge changes the marker through a number prop, while the voice and fold data come from module-level trigonometry and addition. The story has no named mix or transport for the debug panel to seek. The repository demo rules require voice motion and folding through blits, with scrubbing through seek.",
+   "fix": [
+    "apps/playground/src/widgets/ChannelPlot.stories.tsx"
+   ],
+   "size": "design",
+   "cause": "synthetic voice samples and independent playhead state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The playhead control can display a time that the plot draws at a different position",
+   "where": "apps/playground/src/widgets/ChannelPlot.stories.tsx:56 (Controls)",
+   "severity": "low",
+   "scenario": "Enable Span and set From to 2000 and To to 2500. The default playhead remains at 1500, and moving it anywhere from 0 through 2000 leaves the same red line at the left edge because ChannelPlot clamps the marker to the visible range. The story gives no indication that the selected time is off the plot. The control should stay within the displayed span or make the off-screen state clear.",
+   "fix": [
+    "apps/playground/src/widgets/ChannelPlot.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "playhead control bounds are independent of the displayed span",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Committing right after setting or reverting a draft reads the stale previous text",
+   "where": "apps/playground/src/widgets/draft.ts:16 (useDraft)",
+   "severity": "low",
+   "scenario": "A caller with committed value `old` implements a single “replace and apply” action by calling `setDraft('new'); commit();` in its event handler. The field shows `new` after React renders, but the commit reads `old` and sends nothing. If an unsent draft is already visible, `revert(); commit();` in a single handler can send the discarded draft instead. Commit should use the latest text written through the hook’s editing actions.",
+   "fix": [
+    "apps/playground/src/widgets/draft.ts"
+   ],
+   "size": "function",
+   "cause": "editing queues state while commit reads the previous render’s snapshot",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 116
+ "lines": 116,
+ "reviewAt": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+ "fixMoves": [
+  {
+   "run": 195,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "095d17d9cb38c0a6783c8842e6046bb14d25cddb",
+   "changed": false
+  }
+ ]
 }
