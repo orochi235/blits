@@ -777,6 +777,7 @@ it('leaves unseen string subjects out of the live first-run store after a trace'
   for (const s of ['a', 'b']) {
     expect(m.trace(0, 100).of(s, 'x').exact).toBe(true);
     expect(motionOf<string>(p)?.firsts?.has(s) ?? false).toBe(false);
+    expect(motionOf<string>(p)?.known(s)).toBeUndefined();
   }
 });
 

@@ -52,6 +52,8 @@ export type {
   Widen,
 } from '../../types/motion.js';
 
+import type { Segment } from './laws/stretch.js';
+
 export { axes } from './laws/stretch.js';
 
 /** Zero on every axis `x` has: a motion's velocity where its options give none. */
@@ -107,6 +109,11 @@ class MotionPatch<I, O, V extends Value> {
     if (back !== null) {
       const flags = sampleThen(state, subject, setting.elapsed, back);
       return { [this.writes[0] as keyof O]: state.valueOf(flags, state.xs) } as Partial<O>;
+    }
+    if (!reading.live && state.known(subject) === undefined) {
+      const run = state.freshRun(subject, false);
+      state.evaluateSegment(run.stretches[0] as Segment, setting.elapsed, state.xs, state.vs);
+      return { [this.writes[0] as keyof O]: state.valueOf(run.flags, state.xs) } as Partial<O>;
     }
     const s = state.slot(subject);
     state.sample(s, setting.elapsed, state.xs, state.vs);
