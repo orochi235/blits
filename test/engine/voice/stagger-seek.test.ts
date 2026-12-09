@@ -346,6 +346,7 @@ it('projects a revived motion from its fresh run', () => {
   const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 40 });
   m.sync(0);
   const h = m.cue({ patch: motion });
+  m.cue({ patch: patch<Part, Pose>(0, () => ({ gain: 1 }), { writes: ['gain'] }) });
   m.sync(50);
   m.probe(a);
   motion.to(a, 50, 50);
@@ -356,10 +357,10 @@ it('projects a revived motion from its fresh run', () => {
   h.fade({ subject: a, over: 20 });
   m.sync(150);
   motion.to(a, 100, 150);
-  m.sync(170);
+  m.sync(180);
   const after = m.probe(a).x;
   m.seek({ frame: saved });
-  expect(m.project(170).probe(a).x).toBeCloseTo(after);
+  expect(m.project(180).probe(a).x).toBeCloseTo(after);
   expect(motion.read(a, 100)?.value).toBe(50);
 });
 
