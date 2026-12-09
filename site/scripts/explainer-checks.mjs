@@ -41,6 +41,16 @@ export async function explainerChecks(browser, base) {
     await visit('');
     const ledger = page.getByRole('region', { name: 'Voice ledger' }).first();
     await ledger.getByRole('checkbox', { name: 'Tint', exact: true }).check();
+    await page.waitForFunction(() => {
+      const entries = globalThis[Symbol.for('@msb235/blits/watch/1')]?.entries() ?? [];
+      const logo = entries.find((entry) => entry.name === 'logo')?.mix;
+      const home = entries.find(
+        ({ mix }) =>
+          mix.voices().some(({ name }) => name === 'Tint') &&
+          mix.voices().some(({ name }) => name === 'Wave'),
+      )?.mix;
+      return !!logo && !!home && logo.transport === home.transport && Number.isFinite(home.now);
+    });
     const pulse = ledger.getByRole('checkbox', { name: 'Pulse', exact: true });
     await pulse.uncheck();
     await pulse.focus();

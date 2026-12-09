@@ -13,7 +13,14 @@ const rig = vi.hoisted(() => ({
     draws: number;
     clock?: Transport;
     sought?: number;
-    voices: { owner: unknown; state: string; fade: unknown; rise: unknown; elapsed: number }[];
+    voices: {
+      owner: unknown;
+      state: string;
+      fade: unknown;
+      rise: unknown;
+      elapsed: number;
+      seek: unknown;
+    }[];
   }[],
   near: [] as number[],
 }));
