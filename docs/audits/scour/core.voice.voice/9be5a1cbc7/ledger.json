@@ -37,6 +37,83 @@
    "at": "2026-12-07T05:35:16.113Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7015978,
+   "minutes": 3.4626666666666663,
+   "at": "2026-12-08T23:37:37.421Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5975222,
+   "minutes": 3.0848166666666668,
+   "at": "2026-12-08T23:40:43.721Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5462130000000001,
+   "minutes": 2.80965,
+   "at": "2026-12-08T23:43:34.274Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5128748000000001,
+   "minutes": 2.8763166666666664,
+   "at": "2026-12-09T01:03:31.696Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5950642,
+   "minutes": 3.0759166666666666,
+   "at": "2026-12-09T02:50:24.092Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6640898,
+   "minutes": 3.2898500000000004,
+   "at": "2026-12-09T02:53:42.242Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5712413999999999,
+   "minutes": 3.0416166666666666,
+   "at": "2026-12-09T02:56:45.590Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -47,7 +124,12 @@
    "severity": "medium",
    "scenario": "A patch calls `keep(A, () => { keep(B, makeB); return makeA(); })` on a new subject. The map inserts B before A, so a stored record contains B's value first. On loading that record for the same patch, the first call for A consumes B's value and skips its initializer. A can receive a value of the wrong type even though the patch runs the same code.",
    "fix": [
-    "src/engine/history/pack.ts"
+    "src/engine/history/pack.ts",
+    "src/engine/history/history.ts",
+    "src/engine/subject/subject.ts",
+    "src/engine/voice/setting.ts",
+    "src/engine/fold/contribution.ts",
+    "src/engine/mix/probe.ts"
    ],
    "size": "design",
    "cause": "persistence assumes insertion order matches call entry order",
@@ -55,13 +137,31 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D20"
    }
   },
   {
@@ -70,20 +170,34 @@
    "where": "src/engine/voice/voice.ts:728 (Voice.stateAt)",
    "severity": "medium",
    "scenario": "Cue a finite voice at rate -1 with `freeze: 'before'` and advance past the start of its first pass. Live playback enters `frozen`. Seek back to the exact recorded frame during that freeze. The restored state is `live` because stateAt only recognizes the freeze at the end of the passes. The handle reports a different state for the same frame.",
-   "size": "function",
+   "size": "design",
    "cause": "state reconstruction omits the reverse freeze",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    7,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     7,
+     9,
+     10
     ]
-   }
+   },
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/voice.ts"
+   ]
   },
   {
    "id": "D3",
@@ -168,11 +282,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    9
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     9
     ]
    }
   },
@@ -219,6 +335,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D21"
    }
   },
   {
@@ -285,7 +405,336 @@
      3
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "A forward projection loses a subject's fade when the live mix finishes that fade",
+   "where": "src/engine/voice/voice.ts:918 (Voice.copy)",
+   "severity": "medium",
+   "scenario": "Start a 100 ms subject fade, make a projection 50 ms into it, and sync the live mix past the fade's end before probing the projection. With no replayed calls to trigger the map copy in playTo, the projection shares the parts map. Live completion deletes the ramp from that map, so the projection reads without the halfway fade it should show.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "projection shares mutable subject fade maps",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A paused child gets a false end mark when its owner reverses",
+   "where": "src/engine/voice/voice.ts:730 (Voice.endsAt)",
+   "severity": "medium",
+   "scenario": "Start an owner and its 400 ms child, pause the child at 100 ms, then reverse the owner. The child's elapsed time stays at 100 ms, but endsAt treats it as backward because only the owner reports backs. The inverse of the child's zero-rate clock returns the pause anchor for elapsed 0, so marks reports a finite out and end for a child that never reaches its first frame.",
+   "size": "function",
+   "cause": "direction parity treats a stopped clock as forward",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Projecting across an owner's completion can lose the owner's coast mark",
+   "where": "src/engine/voice/voice.ts:507 (Voice.play)",
+   "severity": "medium",
+   "scenario": "Give a scored standalone voice and a scored owner the same tag. The standalone voice coasts at 100 ms and the owner has one finite child that coasts at 200 ms. At 250 ms, cue a follower anchored to the latest `coast` on that score and tag, plus 300 ms. Seek back before either finishes, then project to 450 ms. The projection never records the child's `played = true`, so retirement marks it cut short and the departed owner cannot supply its coast. The replayed follower is placed at 400 ms using the standalone voice's coast and is already visible at 450 ms. Live playback places it at 500 ms.",
+   "size": "function",
+   "cause": "projection suppresses completion bookkeeping along with promise settlement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A cue's initial seek is ignored while a pending voice is set to freeze before its start",
+   "where": "src/engine/voice/voice.ts:841 (readsHeldClock)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms tween with a future start, freeze: 'before', and seek: 50. While it waits, shownTime returns the opening frame at 0 because pendingSeek defaults to false. Seeking to 50 on the pending handle instead shows the halfway pose, as the schema promises for both forms.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "cue sets elapsed without marking the held frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Seeking back to a paused opening frame restores the voice without its frozen state",
+   "where": "src/engine/voice/voice.ts:761 (stateAt)",
+   "severity": "medium",
+   "scenario": "In a mix with history, cue a finite voice backward with freeze: 'before', sync until it freezes at its opening frame, then set its rate to 0 and record another frame. Live playback preserves the frozen state when the clock stops there. Advance and seek back by frame number to that paused frame. stateAt sees a heading of 0 and takes the forward branch, so the handle reports live; the mix's still check also loses its frozen fast path.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "recorded controls do not distinguish a paused freeze from a live hold",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fixed-step elapsed and pass are computed from a clock that may not have been active",
+   "where": "src/engine/voice/setting.ts:141 (VoiceSetting.settle)",
+   "severity": "medium",
+   "scenario": "Cue a stateful looping patch with 50 ms passes and 25 ms fixed steps. Probe at 0, sync to 50 without probing, set the handle rate to 2, then sync and probe at 75. The catch-up step stamped 25 should see elapsed 25 and pass 0, as it does when probed on time. Settling extrapolates the current clock anchored at 50 backward to the tick at 25, instead of using the rate-1 clock that ran then.",
+   "fix": [
+    "src/engine/time/origin.ts",
+    "src/engine/voice/setting.ts"
+   ],
+   "size": "design",
+   "cause": "deferred tick times use current controls for historical samples",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "History freezes a reversing owner while it still holds a child",
+   "where": "src/engine/voice/voice.ts:777 (Voice.stateAt)",
+   "severity": "medium",
+   "scenario": "With history, create an owner with `freeze: 'before'` and cue a child at the owner's start so it inherits the freeze. Play forward, reverse the owner, and sync past its start. The child freezes while remaining held, so the live move's `holds` check keeps the owner live. Seek back to that recorded frame and the owner is restored as frozen, because the reconstruction checks the reverse edge without accounting for the child it still holds.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "historical state omits the live owner hold check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Restoring a kept value skips the initialization of other owners nested inside it",
+   "where": "src/engine/voice/setting.ts:40 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls keep(A, initA), and initA calls keep(B, initB) before returning A's state. The patch also reads B in later samples. History packing records A followed by B. After revival, the first keep(A) returns the saved A without invoking initA or consuming B. If a third owner C first calls keep before B is next read, C receives B's saved state instead of its own initializer result, and B loses its saved state.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "flat positional serialization omits nested initializer boundaries",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The Setting elapsed contract documents a different fixed-step clock from the one settle uses",
+   "where": "src/engine/voice/setting.ts:139 (VoiceSetting.settle)",
+   "severity": "low",
+   "scenario": "Catch up from 0 to 125 ms with stepMs: 25 and read elapsed inside step. Setting's API comment says each interval receives the sample's elapsed time, which would be 125 for every call. The implementation and the catch-up test give the elapsed time at each individual interval end, starting at 25.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "line",
+   "cause": "stale API comment after per-interval sampling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Parking a voice clears its records but leaves their paging keys behind",
+   "where": "src/engine/voice/voice.ts:603 (Voice.park)",
+   "severity": "medium",
+   "scenario": "In a mix with a history store and a tape, cue a long-lived voice and probe subjects with distinct string keys. Seek to before the cue and let the tape cue the voice again. The voice starts with an empty subject store but its keyed set still contains every key from the abandoned play. Repeating with fresh subjects accumulates keys across discarded plays and makes later paging walk keys for records the voice no longer holds.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "line",
+   "cause": "park resets the record store without clearing its key index",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pausing a backward voice above its last pass can mark it finished before it starts playing",
+   "where": "src/engine/voice/voice.ts:741 (Voice.endsAt)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at rate -1 with seek: 200 and no freeze, then pause it at elapsed 150 by setting its handle rate to 0. While moving backward the voice is hidden and its completion edge is 0. At rate 0, backs becomes false, endsAt uses the forward edge of 100, and timeWith reports that edge reached at the pause anchor. The move path treats zero heading as forward too, settles played true, and retires or fades the voice. Resuming at -1 can no longer play the pass that was still ahead when paused.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "stationary clock loses its backward completion direction",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A probe nested inside a patch's keep initializer switches the outer patch's keep to a different subject",
+   "where": "src/engine/voice/setting.ts:15 (keeping)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, one patch reaches subjects A and B. Its A branch calls mix.probe(B) and then calls setting.keep(owner, () => ({ count: 0 })) to increment A's count. The B branch uses the same owner and increments its own count. The nested probe primes the shared VoiceSetting and leaves voice.keepOn pointing to B, so A increments B's record and returns 2 on its first probe instead of 1. After the same nested read, setting.state, elapsed, pass, weight and dt can also refer to B.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the setting and its record binding are reused without restoring the outer call",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D38"
+   }
   }
  ],
- "lines": 981
+ "lines": 981,
+ "reviewAt": "c74263e7d1882bf2763ee45ea3c3fa1f18f05d64",
+ "fixMoves": [
+  {
+   "run": 136,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "c6daec04f6cfbd1b22189f7dc1bd24b4ffb76922",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "c6daec04f6cfbd1b22189f7dc1bd24b4ffb76922",
+   "to": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "7ea4fa36ea1f27f7b5d4524bad11dc270a1c142e",
+   "to": "c74263e7d1882bf2763ee45ea3c3fa1f18f05d64",
+   "changed": false
+  }
+ ]
 }
