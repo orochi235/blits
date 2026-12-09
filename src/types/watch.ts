@@ -15,9 +15,10 @@ export interface Registry {
   /** Hears each mix made and each mix closed or collected. Returns an unsubscribe. */
   on(fn: (change: RegistryChange) => void): () => void;
   /**
-   * The history new mixes keep when they name none. It applies to a mix made from now on whose
-   * options name no history and that is on no transport, so a debugger present before the page's
-   * mixes can scrub them. Undefined by default.
+   * The history new mixes keep when they name none, so a debugger present before the page's mixes
+   * can scrub them. It applies to a mix made from now on whose options name no history and no
+   * transport, and to a transport made from now on whose options name no history; a mix on a
+   * transport keeps whatever history that transport was made with. Undefined by default.
    */
   history: HistoryOptions | undefined;
 }
