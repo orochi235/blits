@@ -363,6 +363,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D1"
    }
   },
   {
@@ -428,6 +432,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D2"
    }
   },
   {
@@ -456,6 +464,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D3"
    }
   },
   {
@@ -515,6 +527,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D4"
    }
   },
   {
@@ -744,6 +760,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D5"
    }
   },
   {
@@ -831,7 +851,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D6"
+   }
   },
   {
    "id": "D26",
@@ -1140,6 +1164,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D7"
    }
   },
   {
@@ -1268,6 +1296,206 @@
      3
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "Fake clock leaves the document timeline overridden after undo",
+   "where": "site/src/live/test-clock.ts:18 (fakeClock)",
+   "severity": "medium",
+   "scenario": "A test installs the clock and calls its undo, then a later test reads document.timeline → it still sees the helper's synthetic object rather than the original property, even though performance and the focus spy have been restored.",
+   "size": "function",
+   "cause": "manually defined property is outside Vitest mock restoration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Handoff copies the first subject's effective weight to every subject",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "An outgoing scene has a subject-dependent weight of 0 for the first subject and 1 for the second → the helper discards it completely and starts the incoming scene at full weight, so the second subject jumps instead of fading. With the weights reversed, the outgoing scene also appears on the previously unaffected subject.",
+   "size": "design",
+   "cause": "a single subject's contribution stands in for the entire subject list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Handoff resets the outgoing voice's playback rate",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing loop is frozen with handle.rate = 0 or plays at half speed when a handoff starts → its replacement takes the current elapsed position but advances from it at the default rate during the fade. The outgoing motion should continue with its current playback behavior.",
+   "size": "function",
+   "cause": "recreation snapshots position without playback rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An invalid handoff duration can silence the outgoing scene before throwing",
+   "where": "site/src/live/handoff.ts:22 (handoff)",
+   "severity": "low",
+   "scenario": "Pass a negative duration while an outgoing scene is visible → the helper first silences and fades the original voice out at zero duration, then cues a replacement and throws when it tries to fade that replacement with the negative duration. The mix has already changed and can retain the replacement indefinitely instead of rejecting the transition before mutation.",
+   "size": "line",
+   "cause": "duration validation occurs after mutating the mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Re-cuing an outgoing scene moves it above intervening layers",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Cue a scene into an ordered color stack, then cue an independent overlay on the same subjects. Hand off the first scene while leaving the overlay alone → its outgoing copy is appended after the overlay and immediately composites on top of it, even at the start of the fade when the incoming scene has zero weight.",
+   "size": "design",
+   "cause": "outgoing contributions are recreated at the end of the cue order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D16",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An outgoing stateful patch loses its accumulated state at handoff",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing patch accumulates pointer-driven state in its subject record and a switch starts while that state is visible → the helper retires or silences the old voice and cues a new voice at the same elapsed time. The new record cannot recover the accumulated input-dependent state from time alone, so the visible outgoing result can jump when its fade starts.",
+   "size": "design",
+   "cause": "recreating the voice discards its subject records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D17",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Handoff applies the first subject's membership to every subject.",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "Hand off subjects A and B from a voice that has faded out only A. The first subject reads zero and the helper drops the voice at once for B, which was still fully covered. Reversing the subject order makes the replacement voice contribute to A again.",
+   "size": "design",
+   "cause": "one subject's effective weight is reused for the full list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D19",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Rapid handoffs accumulate outgoing voices.",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Press the crossfade switch repeatedly with a frame between presses and each press less than 1200 ms apart. Every still-positive outgoing voice is cloned and given another full fade, and each new choice adds another voice. Even the first scene can still be folded after many fade durations, with growing probe and cue work until the clicks stop or the old weights reach numerical zero.",
+   "size": "design",
+   "cause": "every handoff renews every positive contribution's lifetime",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D20",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Fake clock teardown removes fixtures it did not create.",
+   "where": "site/src/live/test-clock.ts:29 (fakeClock)",
+   "severity": "low",
+   "scenario": "A test creates a shared container before installing fakeClock, then undoes the clock after the demo stops. Undo deletes the container and every other node in the body, including fixtures owned by the caller.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts",
+    "site/src/live/logo.test.ts",
+    "site/src/live/examples/threshold-wipe.test.ts",
+    "site/src/live/examples/reveal.test.ts",
+    "site/src/live/guides/in-order.test.ts",
+    "site/src/live/examples/burst.test.ts",
+    "site/src/live/examples/glow.test.ts",
+    "site/src/live/examples/sequence.test.ts",
+    "site/src/live/examples/handoffs.test.ts",
+    "site/src/live/guides/frame-loop.test.ts",
+    "site/src/live/guides/scrubbing.test.ts"
+   ],
+   "size": "function",
+   "cause": "clock undo clears the entire document body",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.gpu-grid",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D21",
+    "sightings": [
+     2,
+     3
+    ]
+   }
   }
  ],
  "carried": {
@@ -1310,5 +1538,15 @@
   ],
   "after": 0
  },
- "lines": 919
+ "lines": 919,
+ "reviewAt": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+ "fixMoves": [
+  {
+   "run": 77,
+   "after": 3,
+   "from": "51dfb75dc393061f4b07430e44fed97000374e93",
+   "to": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+   "changed": true
+  }
+ ]
 }

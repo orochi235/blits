@@ -1,0 +1,66 @@
+{
+ "run": 259,
+ "area": "site.src.live.loop",
+ "commit": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+ "on": "main",
+ "ledgerCommit": "51dfb75dc393061f4b07430e44fed97000374e93",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T19:59:58.183Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a2d49b966bf48b21740dfd4841cc44debcf79611",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed fcb20d4516 (guided)",
+     "sha": "fcb20d4516"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour257-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 10,
+     "total": 10
+    },
+    "tip": "cbbb072b1892fd8199cdedc8739f85b3b1c06c59"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.090566666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 257,
+   "area": "site.src.live.examples.retheme"
+  },
+  {
+   "run": 258,
+   "area": "site.src.live.guides.react-stage"
+  },
+  {
+   "run": 259,
+   "area": "site.src.live.loop"
+  }
+ ]
+}

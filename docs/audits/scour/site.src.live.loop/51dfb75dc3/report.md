@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.live.loop` (10 files, 919 lines) at
 `51dfb75dc3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (16.3%). The next defect should cost about $0.13. `skulkr scour report site.src.live.loop` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report site.src.live.loop` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,54 +26,62 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       29 |       46.6 |   17.6 |    16.3% |       – |
 | all sources | Chao2     |         6 |       29 |        3.0 |   17.6 |    16.3% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                               | where                                   | first | codex | severity |
-|-----|------------------------------------------------------------------------------------------------------|-----------------------------------------|------:|------:|----------|
-| D1  | Resuming an interrupted blur fade can freeze a demo on its next cue                                  | site/src/live/loop.ts:170 (change)      |     – |     0 | medium   |
-| D2  | Focusing before the initial stopped frame queues two callbacks                                       | site/src/live/loop.ts:146 (loop)        |     – |     0 | medium   |
-| D3  | The logo's rainbow turns off while its link still has focus                                          | site/src/live/logo.ts:163 (start)       |     – |     0 | medium   |
-| D4  | Keyboard focus activates the pointer halo at stale coordinates                                       | site/src/live/logo.ts:159 (start)       |     – |     0 | low      |
-| D5  | The logo can stop before painting its first frame                                                    | site/src/live/logo.ts:181 (frame)       |     – |     0 | medium   |
-| D6  | Enabling reduced motion leaves the old animated logo program running                                 | site/src/live/logo.ts:129 (recolor)     |     – |     0 | medium   |
-| D7  | Rebuilding the logo for a theme change loses active hover and focus                                  | site/src/live/logo.ts:216 (rebuild)     |     – |     0 | low      |
-| D8  | The logo mix has no history for panel scrubbing                                                      | site/src/live/logo.ts:109 (start)       |     1 |     3 | medium   |
-| D9  | A long frame gap during blur settling permanently retires the demo's voices                          | site/src/live/loop.ts:120 (tick)        |     1 |     2 | medium   |
-| D10 | The scrubber jumps from its rightmost value to its leftmost value while paused                       | site/src/live/play.ts:60 (scrubbed)     |     – |     0 | low      |
-| D11 | Example dot buttons submit their enclosing form                                                      | site/src/live/start/row.ts:13 (row)     |     – |     0 | low      |
-| D12 | A failed demo setup leaves its registered work running                                               | site/src/live/demo.ts:59 (demo)         |     – |     0 | medium   |
-| D13 | One throwing demo disposer prevents the rest from running                                            | site/src/live/demo.ts:61 (demo)         |     – |     0 | medium   |
-| D14 | Blurring the logo bypasses the site's settle and rise behavior                                       | site/src/live/logo.ts:192 (playLogo)    |     – |     0 | medium   |
-| D15 | Play discards the speed the clock had before pause                                                   | site/src/live/play.ts:26 (playPause)    |     – |     0 | low      |
-| D16 | The canvas demo can skip the start of its radial ripple                                              | site/src/live/start-canvas.ts:35 (run)  |     – |     0 | low      |
-| D17 | Pausing from inside a frame callback leaves the loop running                                         | site/src/live/loop.ts:142 (loop)        |     – |     0 | low      |
-| D18 | The canvas demo resets its backing bitmap on every frame.                                            | site/src/live/start/field.ts:51 (field) |     – |     0 | low      |
-| D19 | The logo stops updating while another mix is steering its hue                                        | site/src/live/logo.ts:181 (frame)       |     2 |     2 | medium   |
-| D20 | The coupled logo and homepage explainer advance on separate clocks                                   | site/src/live/logo.ts:187 (frame)       |     1 |     2 | medium   |
-| D21 | The wordmark cannot react to reduced-motion changes while idle.                                      | site/src/live/logo.ts:134 (playLogo)    |     1 |     3 | medium   |
-| D22 | Stopping a demo leaves its startup failure message mounted.                                          | site/src/live/demo.ts:77 (demo)         |     – |     0 | low      |
-| D23 | Resuming before the next settle frame can count an entire background gap.                            | site/src/live/loop.ts:138 (loop)        |     – |     0 | medium   |
-| D24 | Stopping a loop midway through a blur fade leaves its mix fading.                                    | site/src/live/loop.ts:159 (loop)        |     1 |     1 | medium   |
-| D25 | The play button can restore a stale speed after a debug-panel pause.                                 | site/src/live/play.ts:25 (toggle)       |     1 |     3 | medium   |
-| D26 | Stopping the canvas starter leaves its pointer listeners and callback active.                        | site/src/live/start-canvas.ts:55 (run)  |     1 |     1 | low      |
-| D27 | Stopping the DOM starter leaves a row of inert buttons.                                              | site/src/live/start-dom.ts:68 (run)     |     1 |     1 | low      |
-| D28 | Stopping the canvas starter leaves the stage it created in the root.                                 | site/src/live/start-canvas.ts:56 (run)  |     – |     0 | low      |
-| D29 | Resuming during a frame starts two animation chains, leaving a callback scheduled after teardown.    | site/src/live/loop.ts:120 (loop)        |     1 |     2 | low      |
-| D30 | Focusing the logo starts a moving rainbow even when reduced motion is enabled.                       | site/src/live/logo.ts:171 (playLogo)    |     1 |     3 | medium   |
-| D31 | The canvas starter keeps running an invisible demo when 2D context creation fails.                   | site/src/live/start/field.ts:17 (field) |     1 |     2 | medium   |
-| D32 | Blurring before the first sync can throw during settling                                             | site/src/live/settle.ts:66 (fadeToRest) |     1 |     2 | medium   |
-| D33 | The logo can discard a focus fade when it goes idle                                                  | site/src/live/logo.ts:198 (playLogo)    |     1 |     3 | medium   |
-| D34 | The logo can revive a rainbow that was switched off during blur                                      | site/src/live/logo.ts:168 (playLogo)    |     1 |     2 | medium   |
-| D35 | The idle logo can go blank when the pixel ratio changes.                                             | site/src/live/logo.ts:198 (playLogo)    |     2 |     1 | medium   |
-| D36 | Composing demo options with a transport can throw on inherited history.                              | site/src/live/demo.ts:40 (demo)         |     2 |     1 | low      |
-| D37 | An accelerating clock can retire voices before the loop finishes settling.                           | site/src/live/settle.ts:52 (fadeToRest) |     2 |     1 | medium   |
-| D38 | With reduced motion enabled, blur can retire voices that should remain available when focus returns. | site/src/live/settle.ts:41 (fadeToRest) |     3 |     1 | medium   |
-| D39 | Pointer swell clips the outermost canvas dots at ordinary viewport widths.                           | site/src/live/start-canvas.ts:50 (run)  |     3 |     1 | low      |
-| D40 | A stopped logo still supplies a stale hue phase.                                                     | site/src/live/logo.ts:96 (playLogo)     |     3 |     1 | low      |
-| D41 | The logo exceeds its frame cap on a 70 Hz display.                                                   | site/src/live/logo.ts:197 (playLogo)    |     3 |     1 | low      |
-| D42 | The held loop can advance a freshly mounted demo.                                                    | site/src/live/loop.ts:123 (loop)        |     3 |     1 | low      |
+| id  | defect                                                                                               | where                                      | first | codex | severity |
+|-----|------------------------------------------------------------------------------------------------------|--------------------------------------------|------:|------:|----------|
+| D1  | Resuming an interrupted blur fade can freeze a demo on its next cue                                  | site/src/live/loop.ts:170 (change)         |     – |     0 | medium   |
+| D2  | Focusing before the initial stopped frame queues two callbacks                                       | site/src/live/loop.ts:146 (loop)           |     – |     0 | medium   |
+| D3  | The logo's rainbow turns off while its link still has focus                                          | site/src/live/logo.ts:163 (start)          |     – |     0 | medium   |
+| D4  | Keyboard focus activates the pointer halo at stale coordinates                                       | site/src/live/logo.ts:159 (start)          |     – |     0 | low      |
+| D5  | The logo can stop before painting its first frame                                                    | site/src/live/logo.ts:181 (frame)          |     – |     0 | medium   |
+| D6  | Enabling reduced motion leaves the old animated logo program running                                 | site/src/live/logo.ts:129 (recolor)        |     – |     0 | medium   |
+| D7  | Rebuilding the logo for a theme change loses active hover and focus                                  | site/src/live/logo.ts:216 (rebuild)        |     – |     0 | low      |
+| D8  | The logo mix has no history for panel scrubbing                                                      | site/src/live/logo.ts:109 (start)          |     1 |     3 | medium   |
+| D9  | A long frame gap during blur settling permanently retires the demo's voices                          | site/src/live/loop.ts:120 (tick)           |     1 |     2 | medium   |
+| D10 | The scrubber jumps from its rightmost value to its leftmost value while paused                       | site/src/live/play.ts:60 (scrubbed)        |     – |     0 | low      |
+| D11 | Example dot buttons submit their enclosing form                                                      | site/src/live/start/row.ts:13 (row)        |     – |     0 | low      |
+| D12 | A failed demo setup leaves its registered work running                                               | site/src/live/demo.ts:59 (demo)            |     – |     0 | medium   |
+| D13 | One throwing demo disposer prevents the rest from running                                            | site/src/live/demo.ts:61 (demo)            |     – |     0 | medium   |
+| D14 | Blurring the logo bypasses the site's settle and rise behavior                                       | site/src/live/logo.ts:192 (playLogo)       |     – |     0 | medium   |
+| D15 | Play discards the speed the clock had before pause                                                   | site/src/live/play.ts:26 (playPause)       |     – |     0 | low      |
+| D16 | The canvas demo can skip the start of its radial ripple                                              | site/src/live/start-canvas.ts:35 (run)     |     – |     0 | low      |
+| D17 | Pausing from inside a frame callback leaves the loop running                                         | site/src/live/loop.ts:142 (loop)           |     – |     0 | low      |
+| D18 | The canvas demo resets its backing bitmap on every frame.                                            | site/src/live/start/field.ts:51 (field)    |     – |     0 | low      |
+| D19 | The logo stops updating while another mix is steering its hue                                        | site/src/live/logo.ts:181 (frame)          |     2 |     2 | medium   |
+| D20 | The coupled logo and homepage explainer advance on separate clocks                                   | site/src/live/logo.ts:187 (frame)          |     1 |     2 | medium   |
+| D21 | The wordmark cannot react to reduced-motion changes while idle.                                      | site/src/live/logo.ts:134 (playLogo)       |     1 |     3 | medium   |
+| D22 | Stopping a demo leaves its startup failure message mounted.                                          | site/src/live/demo.ts:77 (demo)            |     – |     0 | low      |
+| D23 | Resuming before the next settle frame can count an entire background gap.                            | site/src/live/loop.ts:138 (loop)           |     – |     0 | medium   |
+| D24 | Stopping a loop midway through a blur fade leaves its mix fading.                                    | site/src/live/loop.ts:159 (loop)           |     1 |     1 | medium   |
+| D25 | The play button can restore a stale speed after a debug-panel pause.                                 | site/src/live/play.ts:25 (toggle)          |     1 |     3 | medium   |
+| D26 | Stopping the canvas starter leaves its pointer listeners and callback active.                        | site/src/live/start-canvas.ts:55 (run)     |     1 |     1 | low      |
+| D27 | Stopping the DOM starter leaves a row of inert buttons.                                              | site/src/live/start-dom.ts:68 (run)        |     1 |     1 | low      |
+| D28 | Stopping the canvas starter leaves the stage it created in the root.                                 | site/src/live/start-canvas.ts:56 (run)     |     – |     0 | low      |
+| D29 | Resuming during a frame starts two animation chains, leaving a callback scheduled after teardown.    | site/src/live/loop.ts:120 (loop)           |     1 |     2 | low      |
+| D30 | Focusing the logo starts a moving rainbow even when reduced motion is enabled.                       | site/src/live/logo.ts:171 (playLogo)       |     1 |     3 | medium   |
+| D31 | The canvas starter keeps running an invisible demo when 2D context creation fails.                   | site/src/live/start/field.ts:17 (field)    |     1 |     2 | medium   |
+| D32 | Blurring before the first sync can throw during settling                                             | site/src/live/settle.ts:66 (fadeToRest)    |     1 |     2 | medium   |
+| D33 | The logo can discard a focus fade when it goes idle                                                  | site/src/live/logo.ts:198 (playLogo)       |     1 |     3 | medium   |
+| D34 | The logo can revive a rainbow that was switched off during blur                                      | site/src/live/logo.ts:168 (playLogo)       |     1 |     2 | medium   |
+| D35 | The idle logo can go blank when the pixel ratio changes.                                             | site/src/live/logo.ts:198 (playLogo)       |     2 |     1 | medium   |
+| D36 | Composing demo options with a transport can throw on inherited history.                              | site/src/live/demo.ts:40 (demo)            |     2 |     1 | low      |
+| D37 | An accelerating clock can retire voices before the loop finishes settling.                           | site/src/live/settle.ts:52 (fadeToRest)    |     2 |     1 | medium   |
+| D38 | With reduced motion enabled, blur can retire voices that should remain available when focus returns. | site/src/live/settle.ts:41 (fadeToRest)    |     3 |     1 | medium   |
+| D39 | Pointer swell clips the outermost canvas dots at ordinary viewport widths.                           | site/src/live/start-canvas.ts:50 (run)     |     3 |     1 | low      |
+| D40 | A stopped logo still supplies a stale hue phase.                                                     | site/src/live/logo.ts:96 (playLogo)        |     3 |     1 | low      |
+| D41 | The logo exceeds its frame cap on a 70 Hz display.                                                   | site/src/live/logo.ts:197 (playLogo)       |     3 |     1 | low      |
+| D42 | The held loop can advance a freshly mounted demo.                                                    | site/src/live/loop.ts:123 (loop)           |     3 |     1 | low      |
+| D43 | Fake clock leaves the document timeline overridden after undo                                        | site/src/live/test-clock.ts:18 (fakeClock) |     – |     0 | medium   |
+| D44 | Handoff copies the first subject's effective weight to every subject                                 | site/src/live/handoff.ts:15 (handoff)      |     – |     0 | medium   |
+| D45 | Handoff resets the outgoing voice's playback rate                                                    | site/src/live/handoff.ts:28 (handoff)      |     – |     0 | low      |
+| D46 | An invalid handoff duration can silence the outgoing scene before throwing                           | site/src/live/handoff.ts:22 (handoff)      |     – |     0 | low      |
+| D47 | Re-cuing an outgoing scene moves it above intervening layers                                         | site/src/live/handoff.ts:27 (handoff)      |     – |     0 | medium   |
+| D48 | An outgoing stateful patch loses its accumulated state at handoff                                    | site/src/live/handoff.ts:28 (handoff)      |     – |     0 | low      |
+| D49 | Handoff applies the first subject's membership to every subject.                                     | site/src/live/handoff.ts:15 (handoff)      |     – |     0 | medium   |
+| D50 | Rapid handoffs accumulate outgoing voices.                                                           | site/src/live/handoff.ts:27 (handoff)      |     – |     0 | medium   |
+| D51 | Fake clock teardown removes fixtures it did not create.                                              | site/src/live/test-clock.ts:29 (fakeClock) |     – |     0 | low      |
