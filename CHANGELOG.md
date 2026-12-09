@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History projections keep a subject’s refreshed host fields separate from other subjects’ reads.
+
 - Touching one subject leaves a newly cued voice’s target selection until its first read.
 
 - Placing or moving subjects refreshes spatial finder results and blend weights while the clock is paused or between syncs.

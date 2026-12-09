@@ -564,6 +564,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
 
   // What history kept after `t` is let go; the tape holds the calls that made it.
   mix.hostLog = mix.hostLog.filter((e) => e.seq <= seq);
+  for (const frame of mix.hostTouches.keys()) if (frame > seq) mix.hostTouches.delete(frame);
   mix.sent = mix.sent.filter((e) => e.timestamp <= t);
   mix.sentTo = t;
   mix.heldTo = t;

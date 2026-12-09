@@ -80,6 +80,7 @@ import {
   weigh,
   weighOwned,
 } from '../fold/weigh.js';
+import type { HostTouchFrame } from '../history/host-touches.js';
 import { Keys } from '../history/paging.js';
 import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
@@ -194,6 +195,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    */
   hostLog: { at: number; seq: number; fields: Record<string, unknown> }[] = [];
   hostTouched = false;
+  hostTouches = new Map<number, HostTouchFrame<I>>();
+  hostFor: ((subject: I) => unknown) | null = null;
   /** Changes to host fields the GPU buffers use, which may outlast one mix frame. */
   fieldRevision = 0;
   hostThen: { fields: Record<string, unknown> } | undefined;

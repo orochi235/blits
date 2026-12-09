@@ -144,11 +144,14 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     });
     m.sync(0);
     expect(m.probe(a).x).toBe(1);
+    expect(m.probe(b).x).toBe(1);
     host.x = 2;
     m.touch(a);
     expect(m.probe(a).x).toBe(2);
+    expect(m.probe(b).x).toBe(1);
     m.sync(100);
     expect(m.project(0).probe(a).x).toBe(2);
+    expect(m.project(0).probe(b).x).toBe(1);
     m.close();
   });
 
@@ -227,7 +230,7 @@ it('does not resolve a new voice target before its first probe', () => {
   const selected = new Set<Part>();
   m.cue({
     patch: patch<Part, Pose>(0, () => ({ x: 2 }), { writes: ['x'] }),
-    targets: (subject) => selected.has(subject),
+    target: (subject) => selected.has(subject),
   });
   m.touch(a);
   selected.add(a);
