@@ -36,14 +36,15 @@ export function fadeVoice<I, O>(
   opts: FadeOptions<I> | undefined,
 ): void {
   const at = opts !== undefined && 'at' in opts ? opts.at : undefined;
+  const deadline = opts !== undefined && 'deadline' in opts ? opts.deadline : undefined;
   const bySubject =
     opts !== undefined &&
     'subject' in opts &&
     (opts.subject !== undefined ||
       (voice.holding === null && at === undefined && !('deadline' in opts)));
-  if (bySubject && (at !== undefined || opts?.deadline !== undefined))
+  if (bySubject && (at !== undefined || deadline !== undefined))
     throw new Error('blits: a subject fade takes neither at nor deadline');
-  if (opts?.deadline !== undefined && at !== 'rest')
+  if (deadline !== undefined && at !== 'rest')
     throw new Error("blits: a fade deadline requires at: 'rest'");
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
