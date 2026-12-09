@@ -346,7 +346,11 @@ export class Motions<I> {
    * Adds `lent`'s velocity for each subject to the one its fresh stretch starts with. At each of
    * `rotations` it holds an angular velocity, turned into a quaternion's rate where the stretch starts.
    */
-  lend(subjects: readonly I[], lent: Map<I, number[]>, rotations: readonly number[]): void {
+  lend(
+    lent: Map<I, number[]>,
+    rotations: readonly number[] = [],
+    subjects: Iterable<I> = lent.keys(),
+  ): void {
     if (lent.size !== 0) this.lent ??= new Store();
     for (const subject of subjects) {
       const velocity = lent.get(subject);

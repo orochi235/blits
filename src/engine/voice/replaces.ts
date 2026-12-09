@@ -57,7 +57,7 @@ export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): (() => void
     if (subjects.some((s) => lends(mix, v, s, tag))) going.push(v);
   }
   if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
-  else motion.lend(subjects, lent, rotations);
+  else motion.lend(lent, rotations, subjects);
   return () => {
     for (const v of going) leave(mix, v, subjects);
   };
