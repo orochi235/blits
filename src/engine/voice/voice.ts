@@ -250,6 +250,8 @@ export class Voice<I, O> {
    * after it.
    */
   seeks = 0;
+  /** The lifetime seek count when this voice most recently entered at its cue. */
+  cueSeeks = 0;
   /** Whether the host has written to its handle, so it no longer plays as it was cued. */
   written = false;
   /** How many of `seeks` were the mix's `touch`, which moves no clock. */
@@ -313,6 +315,8 @@ export class Voice<I, O> {
   unchecked = true;
   /** Which of its entries in the mix's due queue is current; older ones are skipped when popped. */
   dueToken = 0;
+  /** Heap entries still referencing this voice, including entries superseded by schedule. */
+  dueEntries = 0;
   /** Which of its entries in the mix's mark index are current; older ones are skipped. */
   markToken = 0;
   /** How many entries it has at `markToken`. */
@@ -944,6 +948,7 @@ export class Voice<I, O> {
     setting.copyFrom(this.setting);
     w.setting = setting;
     v.keepOn = null;
+    v.dueEntries = 0;
     v.ownKept = null;
     v.scratch = [];
     v.holder = null;

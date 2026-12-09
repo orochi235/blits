@@ -30,10 +30,12 @@ export function leave<I, O>(
   soughtAt?: number,
 ): void {
   const past = voice.clocks;
-  // A voice with neither stagger nor children is only ever asked when its clock read 0, and where
-  // one running back last reached it.
+  // Fixed steps may read the clock at any interval end, even between rate changes.
   const reach =
-    voice.holding !== null || voice.spec.stagger !== undefined || voice.spec.marks !== undefined
+    voice.holding !== null ||
+    voice.spec.stagger !== undefined ||
+    voice.spec.marks !== undefined ||
+    voice.patch.step !== undefined
       ? Number.POSITIVE_INFINITY
       : 0;
   // A seek that keeps state leaves the clock a frozen record's end is found on: see `keptEnd`.
@@ -357,7 +359,8 @@ export function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
     : Number.NEGATIVE_INFINITY;
 }
 
-function elapsedAt<I, O>(voice: Voice<I, O>, now: number): number {
+/** What the voice clock read at an earlier mix time. */
+export function elapsedAt<I, O>(voice: Voice<I, O>, now: number): number {
   const t = voice.owner === null ? now : ownerReadingAt(voice.owner, now);
   return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(clockAt(voice, t), t);
 }

@@ -234,6 +234,8 @@ export function copyHeld<I, O>(
     keyDerivatives: undefined,
     kept,
     unkept: h.unkept?.map(clone),
+    keepSpans: h.keepSpans === undefined ? undefined : new Map(h.keepSpans),
+    unkeptSpans: h.unkeptSpans?.slice(),
     snaps: h.snaps,
     bandLog: h.bandLog,
     from: h.from,
@@ -293,6 +295,8 @@ export function copyHeldInto<I, O>(
   into.keyDerivatives = undefined;
   into.kept = keptOf(h);
   into.unkept = h.unkept?.map(clone);
+  into.keepSpans = h.keepSpans === undefined ? undefined : new Map(h.keepSpans);
+  into.unkeptSpans = h.unkeptSpans?.slice();
   into.bandLog = h.bandLog;
   into.from = h.from;
   into.unknown = h.unknown;

@@ -23,6 +23,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Shows reject nonfinite numeric parameters, identifying the cue and parameter path.
 - A placement query that inherits its voice's score finds host announcements only on its own mix.
 - TypeScript rejects anchors with multiple selectors and arcs with a freeze setting.
+- Angle motion takes the short route in vectors containing channels without a rest value.
+
+- Tape replay starts zero-start children of backward owners, wakes sleeping cues, and restores blend membership.
+
+- Sync releases canceled future cues when they occupy most of the due queue.
+
+- Motion replacements preserve loans for staggered subjects, inherit velocity from unprobed donors, and skip subjects whose fades have ended.
+
+- A replacement keeps its owner live across a handoff and removes quiet children carrying the replaced tag.
+
+- Nested reads preserve the outer subject’s patch setting, and history restores state kept in nested initializers.
+
+- Fixed steps report elapsed time and pass using the clock at each step’s timestamp.
 
 - Historical motion reads respect the frame when a sleeping change woke and reuse the recorded duration of a retargeted tween.
 

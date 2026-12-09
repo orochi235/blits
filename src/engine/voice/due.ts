@@ -10,6 +10,7 @@ import type { Voice } from './voice.js';
  */
 export class DueQueue<I, O> {
   size = 0;
+  private retiredEntries = 0;
   /**
    * The entries due every frame, -Infinity, kept out of the heap in the order they came: an owned
    * voice is filed so each frame, and sifting each to the top and off again cost more than its visit.
@@ -47,6 +48,7 @@ export class DueQueue<I, O> {
     ats[i] = at;
     this.tokens[i] = token;
     this.voices[i] = voice;
+    voice.dueEntries++;
   }
 
   /** The earliest entry's time, Infinity while empty. */
@@ -103,11 +105,26 @@ export class DueQueue<I, O> {
         this.voices[last] as Voice<I, O>,
       );
     this.voices[last] = undefined;
-    return token === voice.dueToken && voice.state !== 'done' ? voice : undefined;
+    voice.dueEntries--;
+    if (voice.state === 'done') {
+      this.retiredEntries--;
+      return undefined;
+    }
+    return token === voice.dueToken ? voice : undefined;
+  }
+
+  retired(voice: Voice<I, O>): void {
+    this.retiredEntries += voice.dueEntries;
+  }
+
+  pruneRetired(): void {
+    if (this.retiredEntries > this.size / 2) this.prune();
   }
 
   clear(): void {
+    for (let i = 0; i < this.size; i++) (this.voices[i] as Voice<I, O>).dueEntries = 0;
     this.size = 0;
+    this.retiredEntries = 0;
     this.every.length = 0;
     this.everyTokens.length = 0;
     this.spare.length = 0;
@@ -175,12 +192,16 @@ export class DueQueue<I, O> {
     let n = 0;
     for (let k = 0; k < this.size; k++) {
       const voice = this.voices[k] as Voice<I, O>;
-      if (this.tokens[k] !== voice.dueToken || voice.state === 'done') continue;
+      if (this.tokens[k] !== voice.dueToken || voice.state === 'done') {
+        voice.dueEntries--;
+        continue;
+      }
       if (n !== k) this.move(k, n);
       n++;
     }
     for (let k = n; k < this.size; k++) this.voices[k] = undefined;
     this.size = n;
+    this.retiredEntries = 0;
     for (let k = (n >> 1) - 1; k >= 0; k--)
       this.sink(k, this.at[k] as number, this.tokens[k] as number, this.voices[k] as Voice<I, O>);
     this.limit = Math.max(64, 2 * n);

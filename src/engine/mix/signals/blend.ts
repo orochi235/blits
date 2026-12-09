@@ -243,7 +243,21 @@ export function shareKept<I, O>(
     const h = m === voice ? undefined : (m.subjects.get(subject) as Subject<unknown> | undefined);
     if (h?.reaches) {
       h.kept ??= new Map();
-      for (const [owner, state] of entries) if (!h.kept.has(owner)) h.kept.set(owner, state);
+      for (let i = 0; i < entries.length; i++) {
+        const [owner, state] = entries[i] as [object, unknown];
+        if (h.kept.has(owner)) continue;
+        h.kept.set(owner, state);
+        const span = held.keepSpans?.get(owner) ?? 0;
+        let copied = 0;
+        for (let j = i + 1; j <= i + span && j < entries.length; j++) {
+          const next = entries[j] as [object, unknown];
+          if (!h.kept.has(next[0])) copied++;
+        }
+        if (copied > 0) {
+          h.keepSpans ??= new Map();
+          h.keepSpans.set(owner, copied);
+        }
+      }
     }
     stateful(this, m, subject);
   }

@@ -382,3 +382,92 @@ it('replaces only the explicit subject and keeps the undefined subject named by 
   expect(m.probe(undefined).x).toBeGreaterThan(0);
   expect(prior.weightOf('a')).toBe(0);
 });
+
+it('keeps the loans of two staggered replacements sharing a spring', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  m.sync(0);
+  m.cue({ patch: flung(100), subjects: [a, b], tags: ['moving'] });
+  const shared = flung(0);
+  const first = m.cue({
+    patch: shared,
+    subjects: [a],
+    replaces: 'moving',
+    stagger: () => 50,
+  });
+  const second = m.cue({
+    patch: shared,
+    subjects: [b],
+    replaces: 'moving',
+    stagger: () => 50,
+  });
+  frame(m, 60, a, b);
+  expect(speed(first, a, 0)).toBeCloseTo(100);
+  expect(speed(second, b, 0)).toBeCloseTo(100);
+  m.close();
+});
+
+it('borrows from an unframed donor that uses the same spring', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  m.sync(0);
+  const shared = flung(100);
+  m.cue({ patch: shared, subjects: [a], tags: ['moving'] });
+  const next = m.cue({ patch: shared, subjects: [a], replaces: 'moving' });
+  frame(m, 16, a);
+  expect(speed(next, a, 0)).toBeCloseTo(200);
+  m.close();
+});
+
+it('keeps the owner live while the replacement takes over its last child', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  m.sync(0);
+  const owner = m.owns({});
+  const old = m.cue({ owner, patch: flung(100), subjects: [a], tags: ['moving'] });
+  frame(m, 16, a);
+  const next = m.cue({ owner, patch: flung(0), subjects: [a], replaces: 'moving' });
+  expect(old.state).toBe('done');
+  expect(owner.state).toBe('live');
+  expect(next.state).toBe('live');
+  m.close();
+});
+
+it('retires a quiet tagged child while its sibling keeps the owner live', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const a = { id: 'a' };
+  m.sync(0);
+  const owner = m.owns({});
+  const old = m.cue({
+    owner,
+    patch: keys<Part, Pose>(40, [{ at: 0, delta: { x: 1 } }]),
+    subjects: [a],
+    tags: ['moving'],
+  });
+  m.cue({ owner, patch: flung(0), subjects: [{ id: 'b' }], loop: true });
+  frame(m, 16, a);
+  frame(m, 60, a);
+  expect(old.state).toBe('live');
+  m.cue({ owner, patch: flung(0), subjects: [a], replaces: 'moving' });
+  expect(old.state).toBe('done');
+  m.close();
+});
+
+it('ignores a completed subject fade when projecting a replacement cue', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  m.sync(0);
+  const old = m.cue({ patch: flung(100), subjects: [a, b], tags: ['moving'] });
+  frame(m, 16, a, b);
+  old.fade({ subject: a, over: 50 });
+  frame(m, 32, a, b);
+  frame(m, 80, a, b);
+  m.cue({ patch: spring<Part, Pose>('x', { from: 0, to: 0 }), subjects: [a], replaces: 'moving' });
+  frame(m, 96, a, b);
+  const played = m.probe(a).x;
+  m.seek(32);
+  expect(m.project(96).probe(a).x).toBeCloseTo(played, 9);
+  m.close();
+});
