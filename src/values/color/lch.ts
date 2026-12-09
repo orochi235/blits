@@ -1,5 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, EASED } from '../motion/laws/closed.js';
+import type { ClosedIn } from '../motion/laws/spaces.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;
@@ -42,12 +43,12 @@ export function lchPair(
   out: Float64Array,
   xn = 4,
   yn = 4,
-  motion = false,
+  space: 'fold' | 'hue' | 'motion' = 'fold',
 ): void {
   const xw = x[i + xn - 1] ?? 0;
   const yw = y[j + yn - 1] ?? 0;
-  const ownsX = motion ? xw !== 0 : xw > 0;
-  const ownsY = motion ? yw !== 0 : yw > 0;
+  const ownsX = space === 'motion' ? xw !== 0 : xw > 0;
+  const ownsY = space === 'motion' ? yw !== 0 : yw > 0;
   const ys = ownsY ? 1 / yw : 0;
   const yL = (y[j] ?? 0) * ys;
   const yA = (y[j + 1] ?? 0) * ys;
@@ -56,8 +57,8 @@ export function lchPair(
   const xL = ownsX ? (x[i] ?? 0) * xs : yL;
   const xA = ownsX ? (x[i + 1] ?? 0) * xs : yA;
   const xB = ownsX ? (x[i + 2] ?? 0) * xs : yB;
-  const yc = chroma(yA, yB, y, j + 3, ys, yn);
-  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, xn) : yc;
+  const yc = chroma(yA, yB, y, j + 3, ys, space === 'fold' ? yn : 4);
+  const xc = ownsX ? chroma(xA, xB, x, i + 3, xs, space === 'fold' ? xn : 4) : yc;
   const toL = ownsY ? yL : xL;
   const toA = ownsY ? yA : xA;
   const toB = ownsY ? yB : xB;
@@ -97,9 +98,10 @@ function startRates(
   x: number,
   v0: ArrayLike<number>,
   v: number,
+  width: number,
 ): void {
   const w = pair[3] as number;
-  const dw = v0[v + 3] as number;
+  const dw = v0[v + width - 1] as number;
   rates.fill(0);
   rates[3] = dw;
   if (w === 0 && dw !== 0) {
@@ -135,6 +137,10 @@ function startRates(
   }
 }
 
+/** Hue motion on the compact OKLab and packed ink forms, respectively. */
+export const closedLch: ClosedIn = (...args) => solveLch(4, ...args);
+export const closedInk: ClosedIn = (...args) => solveLch(5, ...args);
+
 /**
  * `closed` for a stretch of a color traveling round the hue, as `ink` does: its ends and velocity,
  * premultiplied OKLab as the patch keeps them, moved into `[L, C, h, w]`, solved there axis by
@@ -144,7 +150,8 @@ function startRates(
  * overshoots its target overshoots in hue too. A glide comes to rest `v·τ` along each of the four,
  * so it coasts round the hue rather than off along a tangent.
  */
-export function closedLch(
+function solveLch(
+  width: number,
   law: Float64Array,
   ease: Curve | undefined,
   at: number,
@@ -170,8 +177,8 @@ export function closedLch(
   };
   const { pair: p, rates, rest, xs, vs } = scratch[level];
   try {
-    lchPair(x0, x, to, g, p, 4, 4, law[0] !== EASED);
-    if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v);
+    lchPair(x0, x, to, g, p, width, width, law[0] === EASED ? 'hue' : 'motion');
+    if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v, width);
     let goal: Float64Array = p;
     let o = 4;
     if (law[0] === COAST) {
@@ -182,7 +189,7 @@ export function closedLch(
     }
     const still = closed(law, ease, 4, at, ms, p, 0, rates, 0, goal, o, t, xs, vs);
     if (still && o === 4) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;
       }
@@ -203,11 +210,15 @@ export function closedLch(
     xo[0] = nL * nw;
     xo[1] = a * nw;
     xo[2] = b * nw;
-    xo[3] = nw;
+    xo[width - 1] = nw;
     vo[0] = rL * nw + nL * rw;
     vo[1] = (rC * cos - nC * rh * sin) * nw + a * rw;
     vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
-    vo[3] = rw;
+    vo[width - 1] = rw;
+    if (width === 5) {
+      xo[3] = nC * nw;
+      vo[3] = rC * nw + nC * rw;
+    }
     return still;
   } finally {
     depth--;

@@ -33,7 +33,7 @@ export function spaceOfMembers(
   };
   for (const m of members) {
     const own = spaceOf(m);
-    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
+    // A member whose stored width has no corresponding space moves straight.
     const space = own?.axes === m.axes ? own : null;
     const nested = space === null ? undefined : stretches.get(space);
     if (nested === undefined) append(m.at, m.axes, space);

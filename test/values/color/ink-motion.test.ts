@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, last } from '../../../src/engine/fold/channels.js';
+import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { multiply } from '../../../src/values/color/blend-modes.js';
@@ -411,4 +411,20 @@ describe('a motion on an ink channel', () => {
     m.sync(0);
     expect(() => m.probe({ id: 'a' })).toThrow(/four numbers/);
   });
+});
+
+it('moves around the hue of a packed ink member beside a scalar', () => {
+  const m = made(vec([sum(), ink()]), false);
+  const a = { id: 'a' };
+  const from = [0, ...wide([0.5, 0.2, 0, 1])];
+  const to = [2, ...wide([0.5, -0.2, 0, 1])];
+  const motion = tween<Part, Pose, number[]>('tint', { from, to, ms: 100, ease: 'linear' });
+  m.cue({ patch: motion });
+  m.sync(0);
+  m.probe(a);
+  const mid = motion.read(a, 50)?.value as number[];
+  expect(mid[0]).toBeCloseTo(1);
+  expect(lch(mid.slice(1)).C).toBeCloseTo(0.2);
+  expect(mid[4]).toBeCloseTo(0.2);
+  m.close();
 });
