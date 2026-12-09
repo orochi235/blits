@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.voice.gone.filed` (2 files, 470 lines) 
 `881008916e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.6%). The next defect should cost about $0.19. `skulkr scour report core.voice.gone.filed` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (19.6%). The next defect should cost about $0.23. `skulkr scour report core.voice.gone.filed` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,9 +15,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        8 |   8 |        8 |   8 |   0 |          – |      – |        – | $0.20 |    $0.02 |     2.0 |
+|   1 | codex  |        8 |   7 |        8 |   8 |   0 |          – |      – |        – | $0.20 |    $0.02 |     2.0 |
 |   2 | codex  |        5 |   2 |       10 |   7 |   3 |       14.1 |    4.1 |    29.0% | $0.26 |    $0.05 |     2.2 |
-|   3 | codex  |        7 |   1 |       11 |   5 |   3 |       13.8 |    2.8 |    15.6% | $0.20 |    $0.06 |     1.6 |
+|   3 | codex  |        7 |   0 |       11 |   5 |   3 |       13.8 |    2.8 |    15.6% | $0.20 |    $0.06 |     1.6 |
+|   4 | codex  |        4 |   2 |       14 |   8 |   3 |       22.0 |    8.0 |    26.7% | $0.37 |    $0.07 |     1.8 |
+|   5 | codex  |        2 |   1 |       15 |   8 |   4 |       21.4 |    6.4 |    24.6% | $0.37 |    $0.09 |     1.6 |
+|   6 | codex  |        3 |   0 |       15 |   7 |   4 |       20.1 |    5.1 |    19.6% | $0.37 |    $0.12 |     1.9 |
 
 ## Estimates
 
@@ -26,8 +29,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       11 |       13.8 |    2.8 |    15.6% |       – |
-| all sources | Chao2     |         3 |       11 |        3.0 |    2.8 |    15.6% |       – |
+| codex       | Chao2     |         3 |        8 |       15.0 |    7.0 |    68.1% |       – |
+| all sources | Chao2     |         6 |       15 |        6.0 |    5.1 |    19.6% |       – |
 
 ## Defects
 
@@ -35,16 +38,16 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                                     | where                                                          | first | codex | severity |
 |-----|------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|------:|------:|----------|
-| D1  | Queries for unrelated primitive subjects grow the long-group cache without bound                           | src/engine/voice/gone/filed.ts:215 (Filed.ask)                 |     – |     0 | medium   |
+| D1  | Queries for unrelated primitive subjects grow the long-group cache without bound                           | src/engine/voice/gone/filed.ts:215 (Filed.ask)                 |     4 |     1 | medium   |
 | D2  | Short named lists return gone voices in completion order                                                   | src/engine/voice/gone/filed.ts:236 (Filed.under)               |     – |     0 | low      |
 | D3  | Rebuilding the gone index leaves voices attached to obsolete groups                                        | src/engine/voice/gone/gone.ts:57 (goneIndex)                   |     1 |     1 | medium   |
 | D4  | A failed store write can duplicate a voice and lose another from the gone list                             | src/engine/voice/gone/gone.ts:136 (expireGone)                 |     3 |     1 | medium   |
-| D5  | Retiring a sparsely queried wide group retains its entire subject list across idle syncs                   | src/engine/voice/gone/filed.ts:154 (Filed.unfile)              |     1 |     2 | medium   |
+| D5  | Retiring a sparsely queried wide group retains its entire subject list across idle syncs                   | src/engine/voice/gone/filed.ts:154 (Filed.unfile)              |     1 |     3 | medium   |
 | D6  | A NaN subject prevents equivalent wide lists from sharing an index group                                   | src/engine/voice/gone/filed.ts:303 (equal)                     |     1 |     3 | low      |
 | D7  | Rounding the scan cutoff can skip a voice already outside the history window                               | src/engine/voice/gone/gone.ts:128 (expireGone)                 |     1 |     3 | low      |
-| D8  | Expiry keeps scanning for out-of-order voices after the disorder is gone                                   | src/engine/voice/gone/gone.ts:128 (expireGone)                 |     1 |     3 | medium   |
-| D9  | Paging a general voice walks and copies every permanently retained general voice                           | src/engine/voice/gone/gone.ts:47 (remove)                      |     1 |     1 | medium   |
-| D10 | Expiring a single named voice shifts the entire retained history                                           | src/engine/voice/gone/gone.ts:157 (expireGone)                 |     1 |     1 | medium   |
+| D8  | Expiry keeps scanning for out-of-order voices after the disorder is gone                                   | src/engine/voice/gone/gone.ts:128 (expireGone)                 |     1 |     5 | medium   |
+| D9  | Paging a general voice walks and copies every permanently retained general voice                           | src/engine/voice/gone/gone.ts:47 (remove)                      |     1 |     2 | medium   |
+| D10 | Expiring a single named voice shifts the entire retained history                                           | src/engine/voice/gone/gone.ts:157 (expireGone)                 |     1 |     2 | medium   |
 | D11 | Repeated voices on the fifth wide subject list each create a separate group                                | src/engine/voice/gone/filed.ts:239 (Filed.match)               |     1 |     2 | medium   |
 | D12 | Sweeping a group can leave its subject's gone voices out of ID order                                       | src/engine/voice/gone/filed.ts:259 (Filed.under)               |     2 |     1 | medium   |
 | D13 | Seeking to an empty gone list can pin the discarded voices indefinitely                                    | src/engine/voice/gone/gone.ts:55 (goneIndex)                   |     2 |     2 | medium   |
@@ -66,3 +69,6 @@ Each source's column counts the occasions that found the defect.
 | D29 | A forgotten voice returns an inherited function for an absent custom mark named constructor.               | src/engine/voice/gone/departed.ts:68 (departedMark)            |     – |     0 | low      |
 | D30 | Departure pruning drops the next mark for a pending voice placed in the past.                              | src/engine/voice/gone/departed.ts:205 (DepartedIndex.pass)     |     – |     0 | medium   |
 | D31 | A source mix prunes a departed mark before a later mix on the same transport can use it as a start anchor. | src/engine/voice/gone/departed.ts:205 (DepartedIndex.pass)     |     – |     0 | medium   |
+| D32 | Retired voices are never expired and keep accumulating while the transport stays paused                    | src/engine/voice/gone/gone.ts:158 (expireGone)                 |     4 |     1 | medium   |
+| D33 | Sweeping dead groups that overlap can stall a sync                                                         | src/engine/voice/gone/filed.ts:183 (Filed.sweep)               |     4 |     1 | medium   |
+| D34 | A history store can reenter expiry while the same gone list is mid-compaction, corrupting it               | src/engine/voice/gone/gone.ts:172 (expireGone)                 |     5 |     1 | medium   |

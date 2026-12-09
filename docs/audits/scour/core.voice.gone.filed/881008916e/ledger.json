@@ -38,6 +38,39 @@
    "at": "2026-12-07T17:17:10.589Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3672162,
+   "minutes": 1.8023333333333333,
+   "at": "2026-12-09T02:07:55.384Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3689494,
+   "minutes": 1.6429166666666666,
+   "at": "2026-12-09T02:09:34.678Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37205540000000004,
+   "minutes": 1.85335,
+   "at": "2026-12-09T02:11:26.425Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -47,14 +80,20 @@
    "where": "src/engine/voice/gone/filed.ts:215 (Filed.ask)",
    "severity": "medium",
    "scenario": "Keep one voice naming 5,000 string IDs alive and repeatedly drop distinct unrelated IDs. Each miss stores the ID in the strong side of `seen`, and `off` never visits unrelated IDs. The IDs remain reachable even after the drops, for as long as at least one long group stays live.",
-   "size": "function",
+   "size": "design",
    "cause": "cached primitive misses have no removal path",
    "confidence": "sure",
    "fix": [
     "src/engine/voice/drop.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "core.voice.gone",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -70,7 +109,8 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D2",
@@ -187,14 +227,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     6
     ]
-   }
+   },
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ]
   },
   {
    "id": "D6",
@@ -255,13 +300,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     6
     ]
    }
   },
@@ -276,11 +325,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    }
   },
@@ -295,13 +346,21 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/marks/scored.ts"
+   ]
   },
   {
    "id": "D11",
@@ -958,6 +1017,70 @@
      3
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Retired voices are never expired and keep accumulating while the transport stays paused",
+   "where": "src/engine/voice/gone/gone.ts:158 (expireGone)",
+   "severity": "medium",
+   "scenario": "Pause a mix with finite history at rate 0, keep syncing, and repeatedly cue and cut short-lived voices while the clock is held. Each retirement is decided at the same mix time. Its reachedTo never becomes less than the time-based reach, so the voice and its index entries stay in memory even after the frames that can find it playing have aged out by host time. With a store, described voices do not page out either.",
+   "fix": [
+    "src/engine/voice/gone/gone.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "retirement expiry ignores the retained frame sequence",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Sweeping dead groups that overlap can stall a sync",
+   "where": "src/engine/voice/gone/filed.ts:183 (Filed.sweep)",
+   "severity": "medium",
+   "scenario": "Cue hundreds of layers that name the same 1,023 subjects and one distinct subject each, then retire the layers together. Each layer has its own group and every common subject has an array containing all the groups. Removing each group shifts almost the whole array for each common subject. The sweep charges one unit per subject entry regardless of array length, so even a floor-sized sweep does millions of moves as overlap grows.",
+   "size": "design",
+   "cause": "sweep budgets entries while removal cost grows with overlap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A history store can reenter expiry while the same gone list is mid-compaction, corrupting it",
+   "where": "src/engine/voice/gone/gone.ts:172 (expireGone)",
+   "severity": "medium",
+   "scenario": "Put two described voices in a transport's gone list and let both age out in the same sync. Have the store's synchronous page adapter write its first voice record, then notify a listener that calls transport.sync at a later host timestamp once. The nested sync can page both voices from the same list, since the outer expiry has yet to remove either. The outer expiry resumes with its original end index and reads the now-empty list, throwing on the missing voice and extending the list with an undefined entry in finally. A nested clock advance should be rejected before it changes history or deferred until the outer advance finishes.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous store callback can mutate the list being compacted",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -966,5 +1089,26 @@
   "occasions": [],
   "after": 0
  },
- "lines": 470
+ "lines": 470,
+ "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "fixMoves": [
+  {
+   "run": 119,
+   "after": 3,
+   "from": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+   "to": "dbb0ca997072e8e568a391404b9af1661df83275",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "dbb0ca997072e8e568a391404b9af1661df83275",
+   "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": false
+  }
+ ]
 }
