@@ -487,19 +487,45 @@ describe('a show', () => {
     expect(at(m, 100)).toEqual([0, 0, 1]);
   });
 
-  it('plays an endless patch with ease and leaves an undefined factory score alone', () => {
+  it('plays an endless patch with ease at phase zero', () => {
     const m = make();
     play(
       m,
       { cues: [{ kind: 'endless', ease: 'ease-in' }] },
       {
-        endless: () => ({
-          patch: patch<Row, Pose>(Infinity, (u) => ({ a: 1 + u }), { writes: ['a'] }),
+        endless: () => patch<Row, Pose>(Infinity, (u) => ({ a: 1 + u }), { writes: ['a'] }),
+      },
+    );
+    expect(at(m, 500)).toEqual([1, 0, 0]);
+  });
+
+  it('allows a kind to leave its score explicitly undefined', () => {
+    const m = make();
+    play(
+      m,
+      { cues: [{ kind: 'ambient' }] },
+      {
+        ambient: () => ({
+          patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
           score: undefined,
         }),
       },
     );
-    expect(at(m, 500)).toEqual([1, 0, 0]);
+    expect(at(m, 50)).toEqual([1, 0, 0]);
+  });
+
+  it('refuses a replacement from a kind before sending its voice to the engine', () => {
+    const m = make();
+    const motion = tween<Row, Pose>('a', { from: 0, to: 1, ms: 100 });
+    expect(() =>
+      play(
+        m,
+        { cues: [{ kind: 'move' }] },
+        {
+          move: () => ({ patch: motion, replaces: 'drag' }) as never,
+        },
+      ),
+    ).toThrow(/kind "move" supplied replaces/);
   });
 
   it('lets a kind cue keep its last frame under the show freeze', () => {
