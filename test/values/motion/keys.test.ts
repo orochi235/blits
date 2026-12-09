@@ -628,3 +628,17 @@ it('continues the incoming velocity when the keyframe channel lerp is nonlinear'
   m.sync(1100);
   expect(m.probe('dot').x).toBe(100);
 });
+
+it("refuses an edit to a built patch's stops, which its copies would play and it would not", () => {
+  const p = keys<string, Pose>(1000, [
+    { at: 0, delta: { a: 0 } },
+    { at: 1, delta: { a: 100 } },
+  ]);
+  const stop = p.keys?.[1];
+  if (stop === undefined) throw new Error('no stop');
+  // @ts-expect-error: a stop's delta is read-only.
+  stop.delta.a = 200;
+  // @ts-expect-error: and so is its phase.
+  stop.at = 0.5;
+  expectTypeOf(stop.ease).toEqualTypeOf<Easing | undefined>();
+});

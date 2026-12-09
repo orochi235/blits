@@ -1,7 +1,16 @@
 import { type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
 import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
 import { refuse } from '../../refuse.js';
-import type { Channel, Easing, Keyframe, Kit, Patch, Setting, Velocities } from '../../types.js';
+import type {
+  Channel,
+  Easing,
+  Keyframe,
+  Kit,
+  Patch,
+  PatchState,
+  Setting,
+  Velocities,
+} from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
 import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
 
@@ -17,6 +26,7 @@ export interface PatchOptions<I, O, S, H = unknown> {
   kit?: Partial<Kit<O>>;
   /** The fields of `setting.host` this patch reads, which `cue` checks the mix's host for. */
   reads?: readonly string[];
+  /** Per-subject state. Required where `S` excludes undefined, as {@link PatchState} says. */
   state?(subject: I): S;
   step?(state: S, dt: number, subject: I, setting: Setting<S, H>): void;
   /**
@@ -42,7 +52,7 @@ export interface PatchOptions<I, O, S, H = unknown> {
 export function patch<I, O, S = void, H = unknown>(
   duration: number,
   at: (phase: number, subject: I, setting: Setting<S, H>) => Partial<O>,
-  opts: PatchOptions<I, O, S, H>,
+  opts: PatchOptions<I, O, S, H> & PatchState<I, S>,
 ): Patch<I, O, S, H> {
   checkDuration('patch', duration);
   const writes = opts.writes ?? (opts.kit ? (Object.keys(opts.kit) as (keyof O)[]) : undefined);

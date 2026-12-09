@@ -53,6 +53,7 @@ export type {
   BookOptions,
   Channel,
   Circle,
+  Cloned,
   Columns,
   Described,
   Doubt,
@@ -88,6 +89,7 @@ export type {
   Paged,
   PagedStream,
   Patch,
+  PatchState,
   Placement,
   PlotOptions,
   Probed,
@@ -174,6 +176,7 @@ export { wave, waveAt } from './values/motion/easing/wave.js';
 export type { SolveSpringOptions, SpringRun } from './values/motion/laws/solve.js';
 export { solveSpring } from './values/motion/laws/solve.js';
 export type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,
@@ -186,6 +189,7 @@ export type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from './values/motion/motion.js';
 export { glide, spring, tween } from './values/motion/motion.js';
 export type { KeysOptions, PatchOptions } from './values/motion/patch.js';

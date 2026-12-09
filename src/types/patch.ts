@@ -7,7 +7,7 @@ import type { Value } from './motion.js';
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
  * (`easeInQuad` … `easeInOutBounce`, carried as a Bézier or as `linear()` points), a cubic Bézier
  * as in CSS's `cubic-bezier()`, `steps` as CSS's `steps()`, points joined by straight lines as
- * CSS's `linear()`, or a function of your own.
+ * CSS's `linear()`, or a function of your own. An object easing is one of these forms, never two.
  *
  * @category patch
  */
@@ -19,9 +19,24 @@ export type Easing =
   | 'ease-out'
   | 'ease-in-out'
   | PennerName
-  | { readonly bezier: readonly [x1: number, y1: number, x2: number, y2: number] }
-  | { readonly steps: number; readonly jump?: 'start' | 'end' | 'none' | 'both' }
-  | { readonly linear: readonly LinearPoint[] };
+  | {
+      readonly bezier: readonly [x1: number, y1: number, x2: number, y2: number];
+      readonly steps?: never;
+      readonly jump?: never;
+      readonly linear?: never;
+    }
+  | {
+      readonly steps: number;
+      readonly jump?: 'start' | 'end' | 'none' | 'both';
+      readonly bezier?: never;
+      readonly linear?: never;
+    }
+  | {
+      readonly linear: readonly LinearPoint[];
+      readonly bezier?: never;
+      readonly steps?: never;
+      readonly jump?: never;
+    };
 
 /**
  * One point of a `linear` easing, as CSS's `linear()` takes it: an output alone, placed evenly
@@ -36,15 +51,16 @@ export type LinearPoint =
   | readonly [output: number, from: number, to: number];
 
 /**
- * One stop of a `keys` patch.
+ * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
+ * edited through its `keys` would play differently from a copy of it.
  *
  * @category patch
  */
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
-  at: number;
-  delta: Partial<O>;
-  ease?: Easing;
+  readonly at: number;
+  readonly delta: Readonly<Partial<O>>;
+  readonly ease?: Easing;
 }
 
 /**
@@ -54,7 +70,7 @@ export interface Keyframe<O> {
  *
  * @category state
  */
-export interface Setting<S = void, H = unknown> {
+export interface Setting<S = unknown, H = unknown> {
   /**
    * Mix time at this frame, not a host timestamp: the host's timestamp less any time {@link Mix.rebase | `rebase`} took
    * out, run at the mix's {@link Mix.rate | `rate`}. Identical for every probe in the frame.
@@ -230,11 +246,16 @@ export interface Patch<I, O, S = void, H = unknown> {
    * setting of its own, like `at` at a read.
    */
   velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
-  /** Per-subject state, created on the first frame this patch sees a subject. */
+  /**
+   * Per-subject state, created on the first frame this patch sees a subject. `patch` requires it
+   * where `S` excludes undefined, as {@link PatchState} says.
+   */
   state?(subject: I): S;
   /**
    * Advances a subject's state once per whole interval when its effective `stepMs` is positive.
-   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With no interval,
+   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With
+   * {@link MixOptions.maxDt | `maxDt`} set, one sample runs no more intervals than fit whole in
+   * `maxDt`, the latest ones: older intervals past that count are skipped for good. With no interval,
    * with a zero interval, or under reduced motion, state advances once per sampled frame by the
    * gap since it last advanced, as {@link Setting.dt | `dt`} describes.
    */
@@ -278,12 +299,28 @@ export interface Patch<I, O, S = void, H = unknown> {
 }
 
 /**
- * How fast each of some channels is changing, in units per second: a number for a scalar channel,
- * one per axis for the rest.
+ * A patch's `state` as `patch` takes it: required where `S` excludes undefined, since `at` and
+ * `step` would otherwise read a state never made.
  *
  * @category patch
  */
-export type Velocities<O> = { readonly [K in keyof O]?: Value };
+export type PatchState<I, S> = undefined extends S
+  ? { state?(subject: I): S }
+  : { state(subject: I): S };
+
+/**
+ * How fast each of some channels is changing, in units per second: a number for a channel holding
+ * a number, one per axis for the rest. A channel typed `unknown` takes either.
+ *
+ * @category patch
+ */
+export type Velocities<O> = {
+  readonly [K in keyof O]?: unknown extends O[K]
+    ? Value
+    : Exclude<O[K], undefined> extends number
+      ? number
+      : readonly number[];
+};
 
 /**
  * A number from 0 to 1 worked out for each subject each frame, most often to use as a voice's
@@ -294,7 +331,8 @@ export type Velocities<O> = { readonly [K in keyof O]?: Value };
  * @category signal
  */
 export interface Signal<I, H = unknown> {
-  (subject: I, setting: Setting<void, H>): number;
+  /** `setting` is its voice's, so its `state` is whatever the voice's patch keeps, if anything. */
+  (subject: I, setting: Setting<unknown, H>): number;
   readonly input?: boolean;
 }
 

@@ -302,3 +302,50 @@ it('forgets recently watched subjects from a frame a held seek discards', () => 
   off();
   m.close();
 });
+
+it('records only the part of a reused column a pull wrote', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  const x = new Float64Array(3);
+  m.sync(10);
+  m.pull([a, b, { id: 'c' }], { x });
+  m.sync(20);
+  m.pull([b], { x });
+  m.sync(30);
+  expect(frames[0]?.pulled[0]?.columns.x).toEqual(new Float64Array([10, 10, 10]));
+  expect(frames[1]?.pulled[0]?.columns.x).toEqual(new Float64Array([20]));
+  m.close();
+});
+
+it('leaves out a column the host pulled no array for, and types it as possibly absent', () => {
+  const m = mix<Part, { x: number; y: number }>(kit({ x: sum(), y: sum() }));
+  const frames: WatchedFrame<Part, { x: number; y: number }>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(0);
+  m.pull([a], { x: new Float64Array(1) });
+  m.sync(10);
+  const columns = frames[0]?.pulled[0]?.columns ?? {};
+  // @ts-expect-error: y may be absent.
+  const y: Float64Array = columns.y;
+  expect(y).toBeUndefined();
+  m.close();
+});
+
+it("types a watched pose as the plain data a clone of it is, without a channel value's methods", () => {
+  class Tint {
+    constructor(readonly hue: number) {}
+    shifted(by: number) {
+      return new Tint(this.hue + by);
+    }
+  }
+  type Painted = { tint: Tint };
+  const probed: WatchedFrame<Part, Painted>['probed'][number] = {
+    subject: a,
+    pose: structuredClone({ tint: new Tint(10) }),
+  };
+  expect(probed.pose.tint.hue).toBe(10);
+  // @ts-expect-error: the clone has no methods.
+  expect(() => probed.pose.tint.shifted(1)).toThrow(TypeError);
+});

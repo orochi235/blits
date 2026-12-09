@@ -4,6 +4,41 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Breaking
+
+- `glide` refuses `edge` or `stiffness` given without `bounds`, which it ignored: both act only at
+  an edge of the bounds.
+
+### Fixed
+
+- A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
+  `V`, where it promised the literal types `V` was given, which a value mid-flight is not.
+- `spring`, `glide`, and `tween` accept only a channel whose type holds what they move
+  (`ChannelFor`): a number channel for a number, an array channel for one per axis. A scalar spring
+  left on a channel since made a vector is a type error, where `cue` refused it at run time.
+- An object `Easing` is one form: `{ ...preset, steps: 4 }` over a preset with `linear` points is a
+  type error, where the steps were ignored. Code that told the forms apart with `'bezier' in e` now
+  checks `e.bezier !== undefined`.
+- Under `stepMs`, a patch's `step` is called on the patch, so a `step` method reading `this` works
+  there as it does without a fixed interval, where it threw.
+- `patch` requires `state` where the state type excludes undefined (`PatchState`), where leaving it
+  out typechecked and the first frame read a state never made.
+- A `Keyframe`'s fields are read-only, so editing a built `keys` patch's stops, which it would not
+  play while a copy of it would, is a type error.
+- A function patch's `velocity` returns each channel's own shape: a number for a channel holding a
+  number, an array for the rest, where either typechecked on any channel.
+- A watched frame's pull records only the part of each column the pull wrote, where it copied the
+  whole array, so a reused buffer's tail from an earlier, longer pull showed as written.
+- `Pulled.columns` and `Pulled.axes` type a channel's entry as possibly undefined, since a pull
+  that named no array for a channel records none, whatever the consumer's compiler options.
+- A watched frame's `Probed.pose` is typed `Cloned<O>`, the plain data a structured clone holds,
+  where it promised the methods of a channel value that is a class instance, which the copy lacks.
+- A weight `Signal` is handed a `Setting<unknown, H>`, since its setting is its voice's and holds
+  the patch's state, where it promised `Setting<void, H>`. `Setting`'s state type defaults to
+  `unknown` to match, so a signal written with a bare `Setting` parameter still typechecks.
+
 ## 1.9.0
 
 ### Breaking

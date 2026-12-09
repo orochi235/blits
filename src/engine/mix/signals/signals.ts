@@ -57,7 +57,7 @@ export function notesOf(signal: object): Followed | undefined {
 
 /** Marks `read` a follower of `of`. */
 export function following<I, H>(
-  read: (subject: I, setting: Setting<void, H>) => number,
+  read: (subject: I, setting: Setting<unknown, H>) => number,
   of: Signal<I, H>,
 ): Signal<I, H> {
   const signal = marked<I, H>(read, [of]);
@@ -123,7 +123,7 @@ const parts = new WeakMap<object, readonly object[]>();
 export const partsOf = (signal: object): readonly object[] | undefined => parts.get(signal);
 
 export const marked = <I, H>(
-  read: (subject: I, setting: Setting<void, H>) => number,
+  read: (subject: I, setting: Setting<unknown, H>) => number,
   of: readonly Signal<I, H>[],
 ): Signal<I, H> => {
   parts.set(read, of);
@@ -197,7 +197,7 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
  * @category signal
  */
 export function input<I, H = unknown>(
-  read: (subject: I, setting: Setting<void, H>) => number,
+  read: (subject: I, setting: Setting<unknown, H>) => number,
   of?: readonly Signal<I, H>[],
 ): Input<I, H> {
   if (of !== undefined) {

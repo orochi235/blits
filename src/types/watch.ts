@@ -15,9 +15,10 @@ export interface Registry {
   /** Hears each mix made and each mix closed or collected. Returns an unsubscribe. */
   on(fn: (change: RegistryChange) => void): () => void;
   /**
-   * The history new mixes keep when they name none. It applies to a mix made from now on whose
-   * options name no history and that is on no transport, so a debugger present before the page's
-   * mixes can scrub them. Undefined by default.
+   * The history new mixes keep when they name none, so a debugger present before the page's mixes
+   * can scrub them. It applies to a mix made from now on whose options name no history and no
+   * transport, and to a transport made from now on whose options name no history; a mix on a
+   * transport keeps whatever history that transport was made with. Undefined by default.
    */
   history: HistoryOptions | undefined;
 }
@@ -150,9 +151,34 @@ export interface WatchedFrame<I, O> {
  */
 export interface Probed<I, O> {
   subject: I;
-  /** A copy of the pose the probe returned. */
-  pose: O;
+  /**
+   * A copy of the pose the probe returned, made as `structuredClone` makes one: plain data, so a
+   * channel value that is a class instance comes back without its methods.
+   */
+  pose: Cloned<O>;
 }
+
+/**
+ * What `structuredClone` makes of a `T`: its data, without methods or a prototype of its own.
+ * Arrays, typed arrays, dates, maps, and sets keep their kind.
+ *
+ * @category mix
+ */
+export type Cloned<T> = T extends (...args: never[]) => unknown
+  ? never
+  : T extends
+        | ArrayBufferView
+        | ArrayBuffer
+        | Date
+        | RegExp
+        | ReadonlyMap<unknown, unknown>
+        | ReadonlySet<unknown>
+    ? T
+    : T extends readonly unknown[]
+      ? { [K in keyof T]: Cloned<T[K]> }
+      : T extends object
+        ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Cloned<T[K]> }
+        : T;
 
 /**
  * One pull a watched frame recorded.
@@ -161,10 +187,10 @@ export interface Probed<I, O> {
  */
 export interface Pulled<I> {
   subjects: I[];
-  /** Copies of the columns it wrote, by channel. */
-  columns: Record<string, Float64Array>;
+  /** Copies of the columns it wrote, by channel. A channel the host pulled no array for is absent. */
+  columns: { [channel: string]: Float64Array | undefined };
   /** Numbers per subject in each column. Older copies of blits may omit this. */
-  axes?: Record<string, number>;
+  axes?: { [channel: string]: number | undefined };
 }
 
 /**

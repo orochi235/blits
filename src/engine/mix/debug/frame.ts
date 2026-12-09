@@ -11,7 +11,7 @@ export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
       subjects: subjects.slice(),
       ...(axes === undefined ? {} : { axes: { ...axes } }),
       columns: Object.fromEntries(
-        Object.entries(columns).map(([key, column]) => [key, column.slice()]),
+        Object.entries(columns).map(([key, column]) => [key, column?.slice()]),
       ),
     })),
     sent: frame.sent.map((entry) => ({ ...entry, tags: entry.tags.slice() })),

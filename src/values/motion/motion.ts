@@ -3,6 +3,7 @@ import { reading } from '../../engine/mix/signals/reading.js';
 import { refuse } from '../../refuse.js';
 import { release } from '../../shared.js';
 import type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,
@@ -13,6 +14,7 @@ import type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from '../../types/motion.js';
 import type { Easing, MotionSpec, Setting } from '../../types.js';
 import { type Curve, curve } from './easing/easing.js';
@@ -34,6 +36,7 @@ import { axes, type Bounds, type Shape } from './laws/stretch.js';
 import { Motions } from './motions.js';
 
 export type {
+  ChannelFor,
   Glide,
   GlideEdge,
   GlideOptions,
@@ -46,6 +49,7 @@ export type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from '../../types/motion.js';
 
 export { axes } from './laws/stretch.js';
@@ -107,8 +111,8 @@ class MotionPatch<I, O, V extends Value> {
     this.motions.writable('set');
     this.motions.change(subject, { at, x: axes(value) });
   }
-  read(subject: I, at?: number): Motion<V> | undefined {
-    return this.motions.read(subject, at) as Motion<V> | undefined;
+  read(subject: I, at?: number): Motion<Widen<V>> | undefined {
+    return this.motions.read(subject, at) as Motion<Widen<V>> | undefined;
   }
 }
 
@@ -316,9 +320,9 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
 /** The easing data a tween uses for both its curve and public metadata. */
 function easingSnapshot(easing: Easing): Easing {
   if (typeof easing !== 'object' || easing === null) return easing;
-  if ('bezier' in easing)
+  if (easing.bezier !== undefined)
     return Object.freeze({ bezier: Object.freeze([...easing.bezier] as const) });
-  if ('linear' in easing)
+  if (easing.linear !== undefined)
     return Object.freeze({
       linear: Object.freeze(
         easing.linear.map((p) => (typeof p === 'number' ? p : Object.freeze([...p] as const))),
@@ -365,7 +369,7 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
  * @category patch
  */
 export function spring<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: SpringOptions<I, V>,
 ): Spring<I, O, V> {
   const k = opts.stiffness ?? 170;
@@ -383,7 +387,7 @@ export function spring<I, O, V extends Value = number>(
     ...(slow && { settleOn: 'speed' }),
   };
   return new SpringPatch<I, O, V>(
-    writes,
+    writes as keyof O,
     new Motions(new SpringShape(law, motion, opts)),
   ) as unknown as Spring<I, O, V>;
 }
@@ -404,7 +408,7 @@ export function spring<I, O, V extends Value = number>(
  * @category patch
  */
 export function glide<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: GlideOptions<I, V>,
 ): Glide<I, O, V> {
   const ms = opts.ms ?? 325;
@@ -415,6 +419,12 @@ export function glide<I, O, V extends Value = number>(
   const settle = opts.settle ?? 1e-4;
   const by = settleLaw('glide', settle, opts.settleBy);
   const bounded = opts.bounds !== undefined;
+  if (!bounded)
+    for (const option of ['edge', 'stiffness'] as const)
+      if (opts[option] !== undefined)
+        throw new Error(
+          `blits: glide ${option} acts only at bounds, and this glide has none; give it bounds or leave ${option} out`,
+        );
   const slow = slowing(opts.settleOn, !bounded, 'its bounds spring it back');
   const length = opts.settleBy === 'length' && { settleBy: 'length' as const };
   const edge = edgeOf(opts.edge);
@@ -439,11 +449,11 @@ export function glide<I, O, V extends Value = number>(
     opts,
     tau,
   );
-  return new GlidePatch<I, O, V>(writes, new Motions(shape), opts.bounds) as unknown as Glide<
-    I,
-    O,
-    V
-  >;
+  return new GlidePatch<I, O, V>(
+    writes as keyof O,
+    new Motions(shape),
+    opts.bounds,
+  ) as unknown as Glide<I, O, V>;
 }
 
 /**
@@ -456,10 +466,14 @@ export function glide<I, O, V extends Value = number>(
  * @category patch
  */
 export function tween<I, O, V extends Value = number>(
-  writes: keyof O,
+  writes: ChannelFor<O, V>,
   opts: TweenOptions<I, V>,
 ): Tween<I, O, V> {
   const shape = new TweenShape(opts);
   if (typeof opts.ms === 'number') shape.ms(undefined as I);
-  return new TweenPatch<I, O, V>(writes, new Motions(shape)) as unknown as Tween<I, O, V>;
+  return new TweenPatch<I, O, V>(writes as keyof O, new Motions(shape)) as unknown as Tween<
+    I,
+    O,
+    V
+  >;
 }

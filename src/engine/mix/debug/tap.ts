@@ -154,7 +154,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
         pull.call(mix, subjects, into, (read, resolved) => {
           const columns = Object.fromEntries(
-            resolved.map(({ key, out }) => [key, new Float64Array(out)]),
+            resolved.map(({ key, out, axes }) => [key, written(out, read.length * axes)]),
           );
           const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
           recordFrame(
@@ -305,4 +305,11 @@ function flush(mix: Any): void {
   ctlOf(mix.transport).pending.delete(t.ref);
   t.delivery.send(frame, t.fns.values());
   if (mix.dropped) retireTap(mix);
+}
+
+/** A copy of the first `n` numbers of `out`, the part a pull wrote, without consulting its species. */
+function written(out: Float64Array, n: number): Float64Array {
+  const copy = new Float64Array(Math.min(n, out.length));
+  copy.set(new Float64Array(out.buffer, out.byteOffset, copy.length));
+  return copy;
 }

@@ -283,3 +283,14 @@ it('coasts to a bound when released on its inside', () => {
   });
   expect(play(g, [0, 1000])[1]).toBeCloseTo(Math.exp(-1), 12);
 });
+
+it('refuses an edge or a stiffness given without bounds, which only bounds use', () => {
+  expect(() => glide<Part, Pose>('x', { from: 0, velocity: 100, edge: 'stop' })).toThrow(
+    /edge.*bounds/,
+  );
+  expect(() => glide<Part, Pose>('x', { from: 0, edge: { reflect: 0.5 } })).toThrow(/edge.*bounds/);
+  expect(() => glide<Part, Pose>('x', { from: 0, stiffness: 300 })).toThrow(/stiffness.*bounds/);
+  expect(() =>
+    glide<Part, Pose>('x', { from: 0, bounds: [0, 1], edge: 'stop', stiffness: 300 }),
+  ).not.toThrow();
+});

@@ -249,14 +249,17 @@ function makePatch(r: Rng, allowOdd: boolean, allowLast: boolean): PatchDesc {
     const stops = ats.map((at) => {
       const delta: Record<string, Val> = {};
       for (const w of writes) if (r.p(0.8)) delta[w] = value(w, r);
-      const stop: Keyframe<Pose> = { at, delta: delta as Partial<Pose> };
-      if (r.p(0.4)) stop.ease = r.pick(EASES);
+      const stop: Keyframe<Pose> = {
+        at,
+        delta: delta as Partial<Pose>,
+        ...(r.p(0.4) && { ease: r.pick(EASES) }),
+      };
       return stop;
     });
     const first = stops[0] as Keyframe<Pose>;
     const w0 = writes[0] as Ch;
     if (Object.keys(first.delta).length === 0)
-      first.delta = { [w0]: value(w0, r) } as Partial<Pose>;
+      stops[0] = { ...first, delta: { [w0]: value(w0, r) } as Partial<Pose> };
     const ease = r.p(0.5) ? r.pick(EASES) : undefined;
     const delay = r.p(0.3) ? r.pick([0, 50, 120]) : 0;
     return { kind, dur: dur || 300, stops, ease, delay };

@@ -7,6 +7,26 @@ import type { Easing, Patch } from './patch.js';
  */
 export type Value = number | readonly number[];
 /**
+ * `V` with each number widened from a literal type to `number`, on as many axes: what a motion
+ * reads back mid-flight, which can be any number.
+ *
+ * @category patch
+ */
+export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
+/**
+ * The channels of `O` a motion moving a `V` can write: one holding a number for a number, one
+ * holding an array for one number per axis. A channel typed `unknown` takes either.
+ *
+ * @category patch
+ */
+export type ChannelFor<O, V extends Value> = {
+  [K in keyof O]-?: unknown extends O[K]
+    ? K
+    : Exclude<O[K], undefined> extends (V extends number ? number : readonly number[])
+      ? K
+      : never;
+}[keyof O];
+/**
  * One value for every subject, or one per subject.
  *
  * @category patch
@@ -40,7 +60,7 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
    * is gone. At any time, undefined for a subject the patch has never met or changed, or that the
    * mix dropped.
    */
-  read(subject: I, at?: number): Motion<V> | undefined;
+  read(subject: I, at?: number): Motion<Widen<V>> | undefined;
   /**
    * Sets `subject` moving at `velocity`, units per second, from voice time `at`. `at` defaults to
    * the mix's latest frame, or its next sync where the host read {@link Mix.inert | `inert`} as true since; for a subject no frame of its voice has met yet, or still inside its
@@ -51,7 +71,8 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
   /**
    * Puts `subject` at `value` from voice time `at`, which defaults as {@link Moving.push | `push`}'s
    * does. A spring keeps its velocity and heads for its target. A glide keeps its velocity and
-   * coasts on. A tween starts a new full stretch to its target, taking its velocity from that
+   * coasts on; set past an edge of its bounds, it is released from them on that axis and coasts as
+   * an unbounded glide, with no spring back, until the next {@link Moving.push | `push`}. A tween starts a new full stretch to its target, taking its velocity from that
    * stretch's easing curve.
    */
   set(subject: I, value: V, at?: number): void;
@@ -95,7 +116,7 @@ export interface MotionOptions<I, V extends Value> {
  */
 export interface SpringOptions<I, V extends Value> extends MotionOptions<I, V> {
   to: PerSubject<I, V>;
-  /** Where each subject starts. Default: `to`, at rest. */
+  /** Where each subject starts. Default `to`, moving at `velocity`, so at rest only without one. */
   from?: PerSubject<I, V>;
   /**
    * How hard the spring pulls toward its target, per second squared. Default 170. At 0 nothing
@@ -134,10 +155,13 @@ export interface GlideOptions<I, V extends Value> extends MotionOptions<I, V> {
    * `{ reflect: r }` turns it back off the edge with `r` of the speed it met the edge at, 1 for
    * every bit of it and 0 to stop, coasting on from there under the same friction, off the far edge
    * too if it gets that far. Whatever the edge, a subject let go past one springs back to it unless
-   * it coasts back inside.
+   * it coasts back inside. Only with `bounds`: `glide` refuses it without them.
    */
   edge?: GlideEdge;
-  /** The spring back's, per second squared, with `bounds`. Default 170, as a spring's. */
+  /**
+   * The spring back's, per second squared. Default 170, as a spring's. Only with `bounds`: `glide`
+   * refuses it without them.
+   */
   stiffness?: number;
 }
 
