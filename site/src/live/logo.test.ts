@@ -242,3 +242,14 @@ it('steps through a 70 Hz display without exceeding 30 frames a second', () => {
   expect(last().draws).toBeGreaterThan(0);
   expect(last().draws).toBeLessThanOrEqual(30);
 });
+
+it('paints the first frame even if it arrives after the idle cutoff', () => {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+  start();
+  vi.spyOn(performance, 'now').mockReturnValue(31_000);
+  frames.shift()?.(31_000);
+  expect(last().draws).toBe(1);
+  frames.shift()?.(31_050);
+  expect(last().draws).toBe(1);
+});

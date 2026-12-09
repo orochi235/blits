@@ -197,7 +197,12 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
-      if (document.hasFocus() && performance.now() - there > IDLE && standing()) {
+      if (
+        Number.isFinite(drawn) &&
+        document.hasFocus() &&
+        performance.now() - there > IDLE &&
+        standing()
+      ) {
         halt?.();
         halt = null;
         return;
