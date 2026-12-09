@@ -13,7 +13,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
-import { memberValue } from './member-value.js';
+import { checkWidth, memberValue } from './member-value.js';
 import { arrayMember, boundsOf, remember } from './members.js';
 
 /** A member's part of a value: read past its end as the member's rest. */
@@ -87,6 +87,8 @@ export function vecWide(
   const scratch = (buffer: number[], axes: number) =>
     depth === 1 ? buffer : new Array<number>(axes);
   const lerpTo = (out: number[] | undefined, x: number[], y: number[], u: number): number[] => {
+    checkWidth(x, n);
+    checkWidth(y, n);
     depth++;
     try {
       const o = out?.length === n ? out : new Array<number>(n);
@@ -116,6 +118,8 @@ export function vecWide(
     bounds: b,
     rest,
     merge: (x, y) => {
+      checkWidth(x, n);
+      checkWidth(y, n);
       depth++;
       try {
         const out = new Array<number>(n);
@@ -139,6 +143,7 @@ export function vecWide(
     scale: !scaled
       ? undefined
       : (v, w) => {
+          checkWidth(v, n);
           depth++;
           try {
             const out = new Array<number>(n);
@@ -154,6 +159,7 @@ export function vecWide(
     fold: !scaled
       ? undefined
       : (into, v, w) => {
+          checkWidth(v, n);
           depth++;
           try {
             for (const p of parts) {
@@ -185,6 +191,7 @@ export function vecWide(
       depth++;
       try {
         const v = value as ArrayLike<number>;
+        checkWidth(v, n);
         for (const p of parts) {
           const at = base + p.at;
           if (!p.array) {

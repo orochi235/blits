@@ -2,7 +2,6 @@ import { same } from '../../../engine/time/clock.js';
 import type { Curve } from '../easing/easing.js';
 import { eased, progress } from '../easing/tweened.js';
 import { coastCutoff, coastDistance, coastShare, peakOf, scaledLength } from './coast.js';
-
 import {
   BOUND,
   COAST,
@@ -15,6 +14,7 @@ import {
   STOP,
   UNDER,
 } from './forms.js';
+import type { SettleMeasure } from './spaces.js';
 
 export {
   BOUND,
@@ -364,6 +364,7 @@ export function closed(
   edges?: ArrayLike<number>,
   e = 0,
   snap = true,
+  measure?: SettleMeasure,
 ): boolean {
   if (law[0] === EASED)
     return eased(ease as Curve, n, progress(t, at, ms), ms, x0, x, to, g, xo, vo);
@@ -406,7 +407,11 @@ export function closed(
     } else if (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle) still = false;
   }
   if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
-  if (snap && still)
+  if (measure !== undefined) {
+    measure.distance = Math.hypot(measure.distance, lengthOf(ys, 0, n));
+    measure.speed = Math.hypot(measure.speed, lengthOf(dys, 0, n));
+  }
+  if (snap && still && measure === undefined)
     for (let i = 0; i < n; i++) {
       xo[i] = to[g + i] as number;
       vo[i] = 0;

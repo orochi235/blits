@@ -6,6 +6,12 @@ import { roundsHue } from '../../color/color.js';
 import { closedInk, closedLch, releaseInk, releaseLch } from '../../color/lch.js';
 import type { Curve } from '../easing/easing.js';
 
+/** Residual lengths in a space's solve coordinates, accumulated without snapping. */
+export interface SettleMeasure {
+  distance: number;
+  speed: number;
+}
+
 /**
  * `closed` for a channel whose values are not points on a line: the stretch read from `x0`, `v0`
  * and `to` at `x`, `v` and `g`, solved in coordinates where it is one, and the position and
@@ -25,6 +31,7 @@ export type ClosedIn = (
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  measure?: SettleMeasure,
 ) => boolean;
 
 /** Applies drift settle at release, returning the velocity in the channel's stored coordinates. */

@@ -1,9 +1,17 @@
 import type { Curve } from '../../../values/motion/easing/easing.js';
-import { closed, landsAfter, lengthOf, velocityFor } from '../../../values/motion/laws/closed.js';
+import {
+  COAST,
+  closed,
+  EASED,
+  landsAfter,
+  SPEED,
+  velocityFor,
+} from '../../../values/motion/laws/closed.js';
 import type {
   ClosedIn,
   LandsAfterIn,
   ReleaseVelocity,
+  SettleMeasure,
   Space,
 } from '../../../values/motion/laws/spaces.js';
 import type { Member } from './members.js';
@@ -69,51 +77,79 @@ export function spaceOfMembers(
     vo: Float64Array,
   ): boolean => {
     const settle = -(law[1] as number);
-    const joint = settle > 0 && width > 0;
-    let still = true;
-    let axis = 0;
+    const speedCoast = law[0] === COAST && law[3] === SPEED;
+    const measure: SettleMeasure | undefined =
+      settle > 0 && !speedCoast ? { distance: 0, speed: 0 } : undefined;
+    let straightStill = true;
+    let innerStill = true;
     for (const p of parts) {
       const o = p.at;
-      const landed =
-        p.space === null
-          ? closed(
-              law,
-              ease,
-              p.axes,
-              at,
-              ms,
-              x0,
-              x + o,
-              v0,
-              v + o,
-              to,
-              g + o,
-              t,
-              xs,
-              vs,
-              undefined,
-              0,
-              !joint,
-            )
-          : p.space.closed(law, ease, at, ms, x0, x + o, v0, v + o, to, g + o, t, xs, vs);
-      if (!joint || p.space !== null) still &&= landed;
+      if (p.space === null) {
+        const landed = closed(
+          law,
+          ease,
+          p.axes,
+          at,
+          ms,
+          x0,
+          x + o,
+          v0,
+          v + o,
+          to,
+          g + o,
+          t,
+          xs,
+          vs,
+          undefined,
+          0,
+          false,
+          measure,
+        );
+        straightStill &&= landed;
+      } else {
+        const landed = p.space.closed(
+          law,
+          ease,
+          at,
+          ms,
+          x0,
+          x + o,
+          v0,
+          v + o,
+          to,
+          g + o,
+          t,
+          xs,
+          vs,
+          measure,
+        );
+        innerStill &&= landed;
+      }
       for (let i = 0; i < p.axes; i++) {
         xo[o + i] = xs[i] as number;
         vo[o + i] = vs[i] as number;
-        if (joint && p.space === null) {
-          distances[axis] = (xs[i] as number) - (to[g + o + i] as number);
-          speeds[axis++] = vs[i] as number;
-        }
       }
     }
-    if (!joint || !still) return still;
-    if (lengthOf(distances, 0, width) > settle || lengthOf(speeds, 0, width) > settle) return false;
-    for (const p of straight)
-      for (let i = p.at; i < p.at + p.axes; i++) {
-        xo[i] = to[g + i] as number;
-        vo[i] = 0;
-      }
-    return true;
+    if (measure !== undefined) {
+      if (!straightStill || !innerStill || measure.distance > settle || measure.speed > settle)
+        return false;
+      for (const p of parts)
+        if (p.space !== null) {
+          const o = p.at;
+          p.space.closed(law, ease, at, ms, x0, x + o, v0, v + o, to, g + o, t, xs, vs);
+          for (let i = 0; i < p.axes; i++) {
+            xo[o + i] = xs[i] as number;
+            vo[o + i] = vs[i] as number;
+          }
+        }
+    }
+    if (straightStill && law[0] !== EASED)
+      for (const p of straight)
+        for (let i = p.at; i < p.at + p.axes; i++) {
+          xo[i] = to[g + i] as number;
+          vo[i] = 0;
+        }
+    return straightStill && innerStill;
   };
   // A stretch lands once every part has, so it can land no sooner than its slowest part.
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {

@@ -1,5 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT } from '../motion/laws/closed.js';
+import type { SettleMeasure } from '../motion/laws/spaces.js';
 import { shortWay } from './turns.js';
 
 type Out = { [i: number]: number };
@@ -169,6 +170,7 @@ export function closedParts(
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  measure?: SettleMeasure,
 ): boolean {
   const slot = depth++;
   scratch[slot] ??= arrays();
@@ -188,8 +190,27 @@ export function closedParts(
       parts(goal, to, g);
       nearer(start, velocity, goal);
     }
-    const still = closed(law, ease, 6, at, ms, start, 0, velocity, 0, goal, 0, t, pose, rate);
-    if (still && form !== COAST && form !== DRIFT) {
+    const still = closed(
+      law,
+      ease,
+      6,
+      at,
+      ms,
+      start,
+      0,
+      velocity,
+      0,
+      goal,
+      0,
+      t,
+      pose,
+      rate,
+      undefined,
+      0,
+      true,
+      measure,
+    );
+    if (measure === undefined && still && form !== COAST && form !== DRIFT) {
       for (let i = 0; i < 6; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;

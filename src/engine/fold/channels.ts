@@ -338,6 +338,10 @@ export interface LastOptions<V> {
  *
  * @category channel
  */
+declare const replacement: unique symbol;
+export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+
+export function last<V>(opts?: LastOptions<V>): Replacement<V>;
 export function last<V>(opts?: LastOptions<V>): Channel<V> {
   if (opts?.lerp !== undefined) return { kind: undefined, merge: (_a, b) => b, lerp: opts.lerp };
   const lerp = (a: V, b: V, u: number) => (u < 0.5 ? a : b);

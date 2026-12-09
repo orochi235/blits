@@ -1,6 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
-import type { ClosedIn, ReleaseVelocity } from '../motion/laws/spaces.js';
+import type { ClosedIn, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;
@@ -193,6 +193,7 @@ function solveLch(
   t: number,
   xo: Float64Array,
   vo: Float64Array,
+  measure?: SettleMeasure,
 ): boolean {
   // An easing can probe another hue-space motion before this stretch has read its ends.
   const level = depth++;
@@ -234,9 +235,10 @@ function solveLch(
       undefined,
       0,
       !drift,
+      measure,
     );
     const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
-    if (still && o === 4) {
+    if (measure === undefined && still && o === 4) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;

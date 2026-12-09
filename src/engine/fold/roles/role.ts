@@ -4,10 +4,9 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
-
 import { markAxial, resolve, together } from '../vec/axes.js';
-import { memberValue } from '../vec/member-value.js';
-import { isWide } from '../vec/members.js';
+import { checkWidth, memberValue } from '../vec/member-value.js';
+import { isWide, membersOf } from '../vec/members.js';
 
 /**
  * What a fold with a role in play gathers, kept from one fold to the next: the contributions in
@@ -142,6 +141,8 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const value = delta[key];
       if (value === undefined) continue;
       const channel = this.channels[slot] as Channel<unknown>;
+      const last = membersOf(channel)?.at(-1);
+      if (last !== undefined) checkWidth(value as ArrayLike<number>, last.at + last.axes);
       if (together(k, slot, this.turns[slot] as number)) {
         if (k.met[slot] === 0) {
           k.met[slot] = 1;
