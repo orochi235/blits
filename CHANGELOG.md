@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Document how lighten and darken scale the source before comparing it with the backdrop.
+
 - Color factories reject vector sum rules and accept scalar sum rules for color averaging.
 
 - Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
