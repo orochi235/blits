@@ -159,6 +159,26 @@ if (run('git', ['rev-list', '--count', 'main..origin/main']) !== '0')
 
 // The engine.
 const engineTag = `v${version}`;
+// CI has no GPU, so the WebGPU suite runs on teitou before the engine is tagged.
+if (!tagExists(engineTag)) {
+  sh('onto', [
+    'do',
+    '--kind',
+    'test',
+    '--node',
+    'teitou',
+    '--task',
+    `release-gpu-${version}`,
+    '--expect',
+    '2m',
+    '--about',
+    `WebGPU suite before tagging ${ENGINE} ${version}`,
+    '--',
+    'npm',
+    'run',
+    'test:gpu',
+  ]);
+}
 // A run that failed after the release commit has the version in place already; it only needs tagging.
 if (!tagExists(engineTag) && readJson('package.json').version !== version) {
   if (!unreleased('CHANGELOG.md')?.trim())

@@ -22,7 +22,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
   (in lockstep), blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15 (2026-12-08).
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
-  first missing tag. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
+  first missing tag. Before tagging the engine it runs `test:gpu` on teitou through onto (CI has no GPU), so teitou must be
+  enrolled and up. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
   skips it; a publish by hand still checks.
 - `npm run check` is lint, typecheck of `src` and `test`, then the suite. It does not typecheck the
   site; `.github/workflows/site.yml` does, on every push to `main`, then deploys to
@@ -186,8 +187,6 @@ shows the areas now queued for fix runs. Still open, in this order:
 - **Two `[maintainer]` questions never drafted:** "A staggered subject that finished its passes" and
   "Explainers sync their mixes on the kit's fixed frame steps". Draft with
   `scripts/scour-guided/question-brief.md`, then ask Mike.
-- **GPU suite before tagging:** waiting on Mike's go to add `test:gpu` on teitou to `scripts/release.mjs`;
-  the suite runs ~5 s; a whole onto job took 11 s warm, 54 s cold with a wait for room (2026-12-08).
 - **Fireworks:** Mike listens once (limiter `95024087`), then the TODO entry closes.
 Calls made without Mike: `core.fold.contribution` D28 fixed under `history` only (he said "you decide";
 without history the clock changes kept would be unbounded). Guided fix 209 (`core.types.patch`, landed)
