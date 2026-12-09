@@ -1,0 +1,154 @@
+{
+ "run": 263,
+ "area": "apps.playground.blits.timing",
+ "commit": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+ "on": "main",
+ "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:10:36.899Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bb39b0b83da5fb0b83b0264300546fc3191c6468",
+   "defects": [
+    {
+     "id": "D61",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D66",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D60",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D67",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts",
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D63",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingBuilder.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D61",
+     "verdict": "fixed",
+     "line": "[D61] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D66",
+     "verdict": "fixed",
+     "line": "[D66] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D60",
+     "verdict": "fixed",
+     "line": "[D60] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D67",
+     "verdict": "fixed",
+     "line": "[D67] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    },
+    {
+     "id": "D63",
+     "verdict": "fixed",
+     "line": "[D63] (scour): fixed 6dbe83aba3 (guided)",
+     "sha": "6dbe83aba3"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour263-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 26,
+    "testFiles": {
+     "failed": 0,
+     "passed": 50,
+     "total": 50
+    },
+    "tip": "56a3d3941718910008936d0ec4b794c5de7f3248"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.11485,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 263,
+   "area": "apps.playground.blits.timing"
+  },
+  {
+   "run": 264,
+   "area": "apps.playground.blits.blend"
+  },
+  {
+   "run": 265,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 266,
+   "area": "apps.playground.blits.player"
+  },
+  {
+   "run": 267,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 268,
+   "area": "apps.playground"
+  }
+ ],
+ "groupFiles": [
+  "apps/playground/src/blits/timingLive.ts",
+  "apps/playground/src/blits/timing.ts",
+  "apps/playground/src/blits/timingBuilder.ts",
+  "apps/playground/src/blits/blend.ts",
+  "apps/playground/src/blits/wire.ts",
+  "apps/playground/src/widgets/ChannelPlot.stories.tsx",
+  "apps/playground/src/widgets/draft.ts",
+  "apps/playground/src/app/AnchorRow.tsx",
+  "apps/playground/src/blits/course.ts",
+  "apps/playground/src/blits/stamps.ts",
+  "packages/panel/package.json",
+  "apps/playground/vite.config.ts",
+  "site/astro.config.mjs",
+  "apps/playground/src/app/Inspector.tsx",
+  "apps/playground/src/app/ReadBack.tsx",
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
+  "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+  "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+  "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+  "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+  "apps/playground/src/widgets/FlowDiagram/style.ts"
+ ]
+}

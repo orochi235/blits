@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.timing` (6 files, 909 
 `889a98c2a1`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.24. `skulkr scour report apps.playground.blits.timing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (14.1%). The next defect should cost about $0.27. `skulkr scour report apps.playground.blits.timing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.34 |    $0.03 |     2.6 |
 |   2 | codex  |       12 |   4 |       15 |   8 |   7 |       17.3 |    2.3 |    13.2% | $0.33 |    $0.04 |     3.0 |
 |   3 | codex  |       13 |   4 |       19 |   9 |   4 |       25.8 |    6.8 |    17.8% | $0.38 |    $0.06 |     3.0 |
+|   4 | codex  |        6 |   6 |       25 |  15 |   4 |       46.1 |   21.1 |    31.1% | $0.54 |    $0.06 |     2.6 |
+|   5 | codex  |        7 |   3 |       28 |  14 |   8 |       37.8 |    9.8 |    22.7% | $0.61 |    $0.08 |     2.6 |
+|   6 | codex  |        8 |   3 |       31 |  15 |   7 |       44.4 |   13.4 |    22.6% | $0.67 |    $0.09 |     3.1 |
 
 ## Estimates
 
@@ -26,7 +29,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         8 |       41 |        3.0 |   10.7 |    11.2% |       – |
+| codex       | Chao2     |         3 |       12 |       16.0 |    4.0 |    19.0% |       – |
+| all sources | Chao2     |        11 |       53 |        6.0 |   16.5 |    14.1% |       – |
 
 ## Defects
 
@@ -82,12 +86,22 @@ Each source's column counts the occasions that found the defect.
 | D46 | Dragging a voice into a blend can copy a self-dependent anchor onto it.                                        | apps/playground/src/blits/score.ts:264 (applyEdit)                                                                                                                   |     2 |     2 | medium   |
 | D47 | A function inherited from Object can be mistaken for a declared timing mark.                                   | apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)                                                                                                      |     3 |     1 | low      |
 | D48 | A large accepted timing graph can overflow the argument stack.                                                 | apps/playground/src/blits/timing.ts:163 (timingOf)                                                                                                                   |     3 |     1 | low      |
-| D49 | A plain name query hides a live host mark that takes over from a voice.                                        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     – |     0 | medium   |
+| D49 | A plain name query hides a live host mark that takes over from a voice.                                        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     4 |     3 | medium   |
 | D50 | A custom span fit can overlap children while the diagram shows them waiting.                                   | apps/playground/src/blits/timing.ts:143 (timingOf)                                                                                                                   |     – |     0 | low      |
 | D51 | The timing graph draws a plain name anchor from the first match while playback resolves it to the last.        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     – |     0 | medium   |
 | D52 | Latest queries count inherited object properties as marks.                                                     | apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)                                                                                                      |     – |     0 | low      |
-| D53 | A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.            | apps/playground/src/blits/timing.ts:150 (timingOf)                                                                                                                   |     – |     0 | medium   |
+| D53 | A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.            | apps/playground/src/blits/timing.ts:150 (timingOf)                                                                                                                   |     4 |     2 | medium   |
 | D54 | Distinct custom mark anchors can collapse into one join edge                                                   | apps/playground/src/blits/timingBuilder.ts:58 (Builder.edge)                                                                                                         |     – |     0 | low      |
 | D55 | A large valid query graph can throw while computing its lead                                                   | apps/playground/src/blits/timing.ts:163 (timingOf)                                                                                                                   |     – |     0 | low      |
 | D56 | The color bus swatch averages stacked colors instead of applying their blend mode.                             | apps/playground/src/blits/desk.ts:85 (readoutOf)                                                                                                                     |     – |     0 | medium   |
 | D57 | Group-only branches can leave empty groups ahead of groups with members                                        | apps/playground/src/blits/groups.ts:73 (rowsOf)                                                                                                                      |     – |     0 | low      |
+| D58 | A fitted clip that cues partway through its pass is still drawn with the full pass length                      | apps/playground/src/blits/score.ts:81 (clipsOf)                                                                                                                      |     4 |     3 | medium   |
+| D59 | Grouping a motion voice into a blend owned by a span can silence the whole blend                               | apps/playground/src/blits/score.ts:234 (applyEdit)                                                                                                                   |     4 |     2 | medium   |
+| D60 | An exit edge resolved by a next query goes back to waiting after the exit has happened                         | apps/playground/src/blits/timingLive.ts:220 (lit)                                                                                                                    |     4 |     3 | medium   |
+| D61 | An instant spill is drawn as a wait on the span child before it, though nothing waits                          | apps/playground/src/blits/timing.ts:146 (timingOf)                                                                                                                   |     4 |     1 | low      |
+| D62 | A cyclic ownership error is dropped from the score and the cue list instead of being shown                     | apps/playground/src/blits/groups.ts:59 (rowsOf)                                                                                                                      |     5 |     1 | low      |
+| D63 | The graph lights an end anchor that blits cannot read on its owner's clock                                     | apps/playground/src/blits/timingLive.ts:141 (lit)                                                                                                                    |     5 |     2 | medium   |
+| D64 | A negative seek restarts the clip's fade-in in the score when the body appears                                 | apps/playground/src/blits/score.ts:82 (clipsOf)                                                                                                                      |     5 |     1 | low      |
+| D65 | Dropping a score lane into a blend can leave existing anchors pointing at the moved lane stranded              | apps/playground/src/blits/score.ts:234 (applyEdit)                                                                                                                   |     6 |     1 | medium   |
+| D66 | Timing measures offsets on a ramping group with one instantaneous rate instead of integrating the ramp         | apps/playground/src/blits/timingLive.ts:49 (liveOf, shift)                                                                                                           |     6 |     1 | medium   |
+| D67 | Live lighting marks a queue turn as met for an instant spill, though the span skipped that turn                | apps/playground/src/blits/timingLive.ts:256 (lit, met)                                                                                                               |     6 |     1 | low      |

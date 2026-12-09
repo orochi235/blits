@@ -42,6 +42,39 @@
    "at": "2026-12-07T17:00:26.131Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5441946,
+   "minutes": 2.6461666666666663,
+   "at": "2026-12-08T18:16:40.359Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6086522000000001,
+   "minutes": 2.611883333333333,
+   "at": "2026-12-08T18:19:17.778Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6677914,
+   "minutes": 3.1012,
+   "at": "2026-12-08T18:22:24.538Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -70,6 +103,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D103"
    }
   },
   {
@@ -94,6 +131,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D104"
    }
   },
   {
@@ -130,7 +171,11 @@
      5
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D48"
+   }
   },
   {
    "id": "D4",
@@ -153,6 +198,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D49"
    }
   },
   {
@@ -175,6 +224,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D50"
    }
   },
   {
@@ -201,6 +254,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D51"
    }
   },
   {
@@ -221,6 +278,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D52"
    }
   },
   {
@@ -422,6 +483,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D53"
    }
   },
   {
@@ -447,6 +512,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D54"
    }
   },
   {
@@ -468,6 +537,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D55"
    }
   },
   {
@@ -556,6 +629,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D56"
    }
   },
   {
@@ -580,6 +657,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D57"
    }
   },
   {
@@ -603,6 +684,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D58"
    }
   },
   {
@@ -644,6 +729,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D105"
    }
   },
   {
@@ -983,6 +1072,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D59"
    }
   },
   {
@@ -1140,6 +1233,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D60"
    }
   },
   {
@@ -1163,6 +1260,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D61"
    }
   },
   {
@@ -1191,6 +1292,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D62"
    }
   },
   {
@@ -1234,6 +1339,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D63"
    }
   },
   {
@@ -1281,13 +1390,24 @@
    "severity": "medium",
    "scenario": "Give a voice named gate a future start, and make a second voice wait with {\"with\":\"gate\"}. Announce gate now from the Events panel → the pending voice can start from the new announcement, which has the later resolver order, while the Timing graph keeps pointing at the future voice.",
    "fix": [
-    "apps/playground/src/blits/timingLive.ts"
+    "apps/playground/src/blits/timingLive.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
    ],
    "size": "design",
    "cause": "direct-node shortcut excludes live announcements",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.timingBuilder",
     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
@@ -1296,7 +1416,8 @@
      1,
      2
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D50",
@@ -1370,8 +1491,16 @@
    "size": "function",
    "cause": "the queue diagram substitutes an independently anchored mark for the layout duration",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.timingBuilder",
     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
@@ -1379,7 +1508,8 @@
     "sightings": [
      2
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D54",
@@ -1464,6 +1594,251 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D106"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A fitted clip that cues partway through its pass is still drawn with the full pass length",
+   "where": "apps/playground/src/blits/score.ts:81 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Put a 1000 ms one-pass keys voice with seek 250 under a forward span → the engine starts the child at 250 ms and fits its remaining 750 ms, but the score drops seek before building the clip. Its pass phase and loop stops represent a cue from zero, even if the engine's end mark clips the displayed bar. A pass edit also treats the drawn pass count as the authored loop count under a span.",
+   "size": "function",
+   "cause": "fitted children treated as if fitting clears their authored seek",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "apps/playground/test/score-placed.test.ts"
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D86"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Grouping a motion voice into a blend owned by a span can silence the whole blend",
+   "where": "apps/playground/src/blits/score.ts:234 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Use “Group with” on a top-level motion clip, targeting a member of a valid keys blend under a span → syncBlend copies the target's owner onto the motion voice. The edit passes the blend and cycle guards, but cueAll refuses the motion member under the span and then drops the existing blend members as well. The edit should preserve the playable blend when the new member cannot be cued there.",
+   "size": "function",
+   "cause": "regrouping validates shared fields without validating destination span membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D87"
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An exit edge resolved by a next query goes back to waiting after the exit has happened",
+   "where": "apps/playground/src/blits/timingLive.ts:220 (lit)",
+   "severity": "medium",
+   "scenario": "Give a long voice an end anchor with { of: { name: \"beat\", resolver: \"next\" }, mark: \"start\" } and one beat at 1000 ms. Blits starts the fade and commits the exit against that beat. On the next frame after 1000 ms, picked filters out the beat because its time is before live.host, and met marks the edge unmet even though the voice's end mark has passed. An exit already committed should keep the beat it used.",
+   "size": "design",
+   "cause": "completed exit dependencies re-resolved from the current frame",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An instant spill is drawn as a wait on the span child before it, though nothing waits",
+   "where": "apps/playground/src/blits/timing.ts:146 (timingOf)",
+   "severity": "low",
+   "scenario": "In a 500 ms strong queue span with instant spill, cue an unshortenable required child lasting 1000 ms followed by a weak child. When the required child still overruns the budget, the engine spills the weak child immediately, bypassing the queue. The Timing graph draws a “then” dependency from the required child to the weak child and can light it while the required child is still at its start.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "graph treats authored queue order as an unconditional dependency regardless of the fit result",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A cyclic ownership error is dropped from the score and the cue list instead of being shown",
+   "where": "apps/playground/src/blits/groups.ts:59 (rowsOf)",
+   "severity": "low",
+   "scenario": "Pass the typed two-group cycle of the kind used by the groups tests, with a voice owned by one group. Each group is recorded under the other, so traversal from the top silently drops both groups and the voice. The score loses all three lanes and cueAll never calls its error reporting for any of them.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "root traversal cannot reach cyclic components",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D88"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The graph lights an end anchor that blits cannot read on its owner's clock",
+   "where": "apps/playground/src/blits/timingLive.ts:141 (lit)",
+   "severity": "medium",
+   "scenario": "Put a voice in an owner that opens at 1000 ms and anchor the voice's end to the end of an external voice on an explicitly named score at 500 ms. Blits treats that pre-opening end as unanswered, so the child plays to its natural end. The graph accepts the external end as an answer and lights the edge at the child's natural end.",
+   "fix": [
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "design",
+   "cause": "host timestamps bypass owner-clock opening rules",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A negative seek restarts the clip's fade-in in the score when the body appears",
+   "where": "apps/playground/src/blits/score.ts:82 (clipsOf)",
+   "severity": "low",
+   "scenario": "Cue a forward voice at 1000 ms with seek -300 ms and a 100 ms fade in. Blits finishes the fade at 1100 ms, before the first subject appears at 1300 ms. The score supplies the full 100 ms fade to clipPolygon, which starts the fade at the lead-shifted body start and draws it from 1300 to 1400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "fade and visible pass forced to share a start",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D89"
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Dropping a score lane into a blend can leave existing anchors pointing at the moved lane stranded",
+   "where": "apps/playground/src/blits/score.ts:234 (applyEdit)",
+   "severity": "medium",
+   "scenario": "Put voice A and its follower in an owner, and put a blend in another owner. Drag A's score label onto a blend member. The blend sync copies that member's owner onto A. The follower's unchanged sibling-only anchor can no longer find A and stays pending. The group move in groupEdits.ts checks losesAnchor for this same consequence, while the score drop accepts it.",
+   "size": "line",
+   "cause": "missing anchor-loss check after blend synchronization",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D90"
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Timing measures offsets on a ramping group with one instantaneous rate instead of integrating the ramp",
+   "where": "apps/playground/src/blits/timingLive.ts:49 (liveOf, shift)",
+   "severity": "medium",
+   "scenario": "Ramp an owner's rate from 1 to 3 over 1000 ms using the Live controls. A child has an all anchor with a member waiting 400 owner ms after a sibling's mark at host 500 ms. At host 680 the owner has advanced only about 392 ms since the mark. Timing divides 400 by the current rate of 2.36 and lights the incoming member as if it answered at about 669 ms.",
+   "size": "design",
+   "cause": "owner clock offsets use a constant rate across a nonconstant interval",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Live lighting marks a queue turn as met for an instant spill, though the span skipped that turn",
+   "where": "apps/playground/src/blits/timingLive.ts:256 (lit, met)",
+   "severity": "low",
+   "scenario": "Put a required 400 ms voice before a weak 400 ms voice in a 400 ms queue span with instant spill. The weak voice jumps at the opening and does not wait for the required voice's out at 400 ms. Timing marks the queue edge met immediately from the skipped child's start, making the bypass look like a fulfilled dependency.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "live span turns only inspect the destination start timestamp",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
    }
   }
  ],
@@ -1528,13 +1903,20 @@
   ]
  },
  "lines": 909,
- "reviewAt": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
+ "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
  "fixMoves": [
   {
    "run": 105,
    "after": 3,
    "from": "889a98c2a189b231418760642a5d20381c0d3bec",
    "to": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
+   "changed": true
+  },
+  {
+   "run": 183,
+   "after": 3,
+   "from": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
+   "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": true
   }
  ]
