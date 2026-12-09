@@ -1,0 +1,87 @@
+{
+ "run": 309,
+ "area": "apps.fireworks",
+ "commit": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+ "on": "main",
+ "ledgerCommit": "15dd256157aef8b9beeb69329093834aad8ea441",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:05:53.378Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f580ff2d81bed1ecf4606578440f0cce86c4f5d1",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/launch.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/launch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c9f1580ac9 (guided)",
+     "sha": "c9f1580ac9"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour305-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "c9f1580ac95d082e95de902d03c85de9bd35e07e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 15.24015,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 305,
+   "area": "core.history.unpage-voice"
+  },
+  {
+   "run": 306,
+   "area": "core.subject"
+  },
+  {
+   "run": 307,
+   "area": "site.src.snippets.guides.patch-library"
+  },
+  {
+   "run": 308,
+   "area": "apps.stress.grid"
+  },
+  {
+   "run": 309,
+   "area": "apps.fireworks"
+  }
+ ]
+}
