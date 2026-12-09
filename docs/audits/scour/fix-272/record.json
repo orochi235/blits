@@ -1,0 +1,138 @@
+{
+ "run": 272,
+ "area": "core.lanes.lanes",
+ "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:18:20.725Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts",
+      "src/engine/lanes/meet.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts",
+      "src/engine/lanes/meet.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d7cc0528b2 (guided)",
+     "sha": "d7cc0528b2"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d7cc0528b2 (guided)",
+     "sha": "d7cc0528b2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed d7cc0528b2 (guided)",
+     "sha": "d7cc0528b2"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d7cc0528b2 (guided)",
+     "sha": "d7cc0528b2"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d7cc0528b2 (guided)",
+     "sha": "d7cc0528b2"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour272-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 378,
+     "total": 378
+    },
+    "tip": "1074c1fc3648bbab7229689deed6baaf8b101d0a"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.208166666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 272,
+   "area": "core.lanes.lanes"
+  },
+  {
+   "run": 273,
+   "area": "core.lanes.crowd.crowd"
+  },
+  {
+   "run": 274,
+   "area": "core.lanes.crowd.rows"
+  },
+  {
+   "run": 275,
+   "area": "core.lanes.qualify"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/lanes/lanes.ts",
+  "src/engine/lanes/meet.ts",
+  "src/engine/lanes/keys/fill.ts",
+  "src/engine/lanes/crowd/bare.ts",
+  "src/engine/lanes/crowd/crowd.ts",
+  "src/engine/lanes/lanevoices.ts",
+  "src/values/motion/motions.ts",
+  "src/engine/lanes/crowd/sample.ts",
+  "src/engine/lanes/qualify.ts",
+  "src/engine/history/seek/seek.ts",
+  "src/engine/lanes/off.ts",
+  "src/engine/mix/signals/bound.ts"
+ ]
+}

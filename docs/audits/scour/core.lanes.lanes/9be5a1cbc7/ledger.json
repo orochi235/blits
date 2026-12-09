@@ -39,6 +39,39 @@
    "at": "2026-12-07T05:20:51.622Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6203158,
+   "minutes": 3.6078166666666664,
+   "at": "2026-12-09T01:11:03.614Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4750702,
+   "minutes": 2.8682,
+   "at": "2026-12-09T01:13:57.381Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6176664000000001,
+   "minutes": 3.6574,
+   "at": "2026-12-09T01:17:37.905Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -86,13 +119,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -231,7 +266,165 @@
      3
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "A nested first fold overwrites the outer patch's contribution weight",
+   "where": "src/engine/lanes/meet.ts:195 (foldNow)",
+   "severity": "medium",
+   "scenario": "Use the nested-subject setup in test/engine/lanes/fill-edges.test.ts where a trailing patch on A probes B and both probes meet new lanes. Give B's last newly met voice weight 0.25 and A's calling voice weight 1. The nested fold leaves 0.25 in the shared Arg.WEIGHT. When A's callback returns x=2, foldDelta reads that slot and adds 0.5 instead of 2.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "function",
+   "cause": "nested first fold overwrites shared fold arguments",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Numbering a subject inside a patch drops the outer probe's lane stamp",
+   "where": "src/engine/lanes/lanes.ts:320 (Lanes.prepare)",
+   "severity": "medium",
+   "scenario": "Fill the initial 64 subject slots and then cue a trailing staggered function voice at weight 1. On its first lane fold for an existing subject, have its patch probe a new 65th subject once. Numbering the nested subject replaces the per array, but the outer prepare writes its lane probe and fill stamps into the old array. The outer pose includes the new voice, yet its handle's weightOf can fall back to the new record's initial weight of 0.",
+   "fix": [
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "function",
+   "cause": "probe stamp uses a buffer captured before user code",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A vector carrying both an angle and a quaternion can fail to report rest",
+   "where": "src/engine/lanes/lanes.ts:447 (Lanes.rests)",
+   "severity": "medium",
+   "scenario": "Use a channel made with vec([angle(), quat()]) and two full-weight function voices that each contribute a zero angle and the same 180-degree quaternion [0, 0, 1, 0]. Their composition is [0, 0, 0, -1], equivalent to the identity. After warming the lanes on several subjects, call atRest as the first read of a new frame. The lane's angle-axis shortcut compares the quaternion components individually and returns false, while the general path treats the quaternion as resting at either sign.",
+   "fix": [
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "function",
+   "cause": "angle-axis shortcut skips signless vector-member comparison",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A nested probe can fold the outer subject's first contribution twice",
+   "where": "src/engine/lanes/lanes.ts:375 (begin)",
+   "severity": "medium",
+   "scenario": "Add a trailing staggered fn lane to an already filled mix with two regularly probed subjects and an earlier lane weighted by `level(1)`. On the first call for A, use a one-shot guard, set the level to 0, then probe B. The nested read detects the input change and starts a refill while `foldNow` still has `meeting = true`. A already has a position in the trailing lane, so the refill calls its patch for A and folds its delta even though A's outer call is still in progress. The outer call then folds the same delta into the refilled values a second time. A summed contribution of 2 is returned as 4.",
+   "fix": [
+    "src/engine/lanes/lanes.ts",
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "function",
+   "cause": "first fold permits a reentrant refill of its unfinished position",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A fill that throws can change the reported weight of a lane it never reached",
+   "where": "src/engine/lanes/lanevoices.ts:52 (reported)",
+   "severity": "medium",
+   "scenario": "Probe regularly with an early fn lane and a later keys lane. Change the keys handle's weight and probe again, so its current row weight differs from the saved previous weight. On the next frame, have the early patch throw before the keys lane runs, catch the error, and ask the keys handle for its weight on the previously probed subject. `fillAll` already advanced `fills`, so `reported` picks the older `Row.PROBED` even though the keys lane never ran `keepProbed` and its `Row.WEIGHT` still holds the last successful read. Retrying the fill can also skip saving that weight because `keepProbed` only checks the immediately preceding fill number.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts",
+    "src/engine/lanes/lane.ts",
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/crowd/rows.ts"
+   ],
+   "size": "design",
+   "cause": "global fill counter substitutes for each row's weight snapshot state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Touch compaction can leave retired bounded event voices in the lane search",
+   "where": "src/engine/lanes/lanes.ts:296 (compactTouches)",
+   "severity": "low",
+   "scenario": "Keep a numeric lane active and probe while a batch of 128 event patches with writes: [] and individual within finders is live. Sync past their ends without probing, so retirement and pruning queue 256 touches. Cue a new event patch before the next probe. Its touch crosses the compaction threshold after pruning and discards the retired entries, whose offLane is 'none'. The next probe can settle the new cue incrementally, leaving the retired voices in offBounds. It still calls their finders when marking bounds, and repeating the batches retains more retired voices and their callbacks.",
+   "size": "line",
+   "cause": "compaction treats zero writes as no off-lane bounds",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 937
+ "lines": 937,
+ "reviewAt": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+ "fixMoves": [
+  {
+   "run": 179,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+   "changed": true
+  }
+ ]
 }
