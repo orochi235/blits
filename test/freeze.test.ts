@@ -456,13 +456,13 @@ it('restores a reverse-frozen voice to the same state in its recorded frame', ()
 });
 
 it.each([true, false])(
-  'shows only the first frame before a pending seeked cue, lanes %s',
+  'shows the authored seek while a pending cue holds its frame, lanes %s',
   (lanes) => {
     const m = mix<Part, Pose>(PART, { lanes });
     m.sync(0);
     const h = m.cue({ patch: ramp(), start: 200, seek: 50, freeze: 'before' });
     expect(h.state).toBe('pending');
-    expect(m.probe(part).crawl).toBe(10);
+    expect(m.probe(part).crawl).toBeCloseTo(15);
     m.sync(200);
     expect(m.probe(part).crawl).toBeCloseTo(15);
   },

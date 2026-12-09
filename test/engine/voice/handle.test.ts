@@ -431,6 +431,8 @@ it('restores a rate segment when an owner rewinds over a child seek', () => {
   m.sync(200);
   h.seek(500);
   owner.seek(150);
+  expect(h.rate).toBe(2);
+  expect(h.elapsed).toBeCloseTo(200);
   m.sync(201);
   expect(h.rate).toBe(2);
   expect(h.elapsed).toBeCloseTo(202);
@@ -551,4 +553,73 @@ it('waits for a known staggered subject before reporting a spring landed', () =>
   m.sync(5000);
   m.probe(a);
   expect(handle.landed).toBe(true);
+});
+
+it('keeps a seek made before the rate anchor of an already-started child', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ patch: ten(), start: 100, owner });
+  child.ramp(2, 100);
+  m.sync(150);
+  owner.seek(50);
+  child.seek(20);
+  expect(child.elapsed).toBeCloseTo(20);
+  m.sync(175);
+  expect(child.elapsed).toBeCloseTo(45);
+  expect(child.rate).toBe(1);
+  m.sync(250);
+  expect(child.elapsed).toBeCloseTo(132.5);
+  expect(child.rate).toBeCloseTo(1.5);
+});
+
+it('keeps a pending seek’s state policy when the voice starts', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const state = vi.fn(() => 1);
+  m.sync(0);
+  const child = m.cue({
+    patch: patch<Part, Pose, number>(1000, (_p, _s, t) => ({ x: t.state }), {
+      writes: ['x'],
+      state,
+      step: () => {},
+    }),
+    start: 500,
+    freeze: 'before',
+  });
+  expect(m.probe(a).x).toBe(1);
+  expect(child.seek(150, { state: 'keep' })).toBe('held');
+  m.sync(500);
+  expect(m.probe(a).x).toBe(1);
+  expect(state).toHaveBeenCalledTimes(1);
+});
+
+it('reads a shared motion at a given time after one of its voices leaves', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  const first = m.cue({ patch: p });
+  m.cue({ patch: p });
+  m.sync(20);
+  m.probe(a);
+  first.fade({ over: 0 });
+  expect(first.state).toBe('done');
+  expect(first.read(a, 20)).toEqual(p.read(a, 20));
+  expect(first.read(a, 20)).toBeDefined();
+});
+
+it('replaces a fading child’s discarded future clock with a write before its start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ patch: ten(), start: 100, owner });
+  m.sync(200);
+  child.rate = 2;
+  child.fade({ over: 1000 });
+  owner.seek(50);
+  m.sync(210);
+  child.seek(25);
+  child.rate = 3;
+  m.sync(360);
+  expect(child.rate).toBe(3);
+  expect(child.elapsed).toBeCloseTo(355);
 });

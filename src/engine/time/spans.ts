@@ -241,8 +241,10 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
       if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== ramp) {
         c.start = start;
         c.anchorNow = start;
+        c.clockSince = undefined;
         c.anchorElapsed = elapsed;
         c.rate = rate;
+        c.lastWay = Math.sign(rate) || c.lastWay;
         c.ramp = ramp;
         c.clocks = null;
         c.earlier = null;
@@ -250,7 +252,10 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         moved = true;
       }
     } else {
-      if (skipped || c.rate !== rate || c.ramp !== ramp) replacing(c, wasSkipped);
+      if (skipped || c.rate !== rate || c.ramp !== ramp) {
+        replacing(c, wasSkipped);
+        c.clockSince = local;
+      }
       if (skipped) {
         leave(c, local);
         c.rebase(local);

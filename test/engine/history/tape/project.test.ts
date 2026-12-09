@@ -1319,3 +1319,43 @@ it('bounds every-frame snapshots while the mix is paused', () => {
   expect(snaps?.length).toBeGreaterThan(1);
   expect(snaps?.length).toBeLessThan(100);
 });
+
+it('keeps a subject fade in an earlier projection after the live fade ends', () => {
+  const m = mix<Part, Pose>(K);
+  const subject = { id: 'fading' };
+  m.sync(0);
+  const h = m.cue({ patch: patch<Part, Pose>(Infinity, () => ({ x: 10 }), { writes: ['x'] }) });
+  m.probe(subject);
+  h.fade({ subject, over: 100 });
+  const midway = m.project(50);
+  expect(m.project(50).probe(subject).x).toBeCloseTo(5);
+  m.sync(150);
+  expect(m.probe(subject).x).toBe(0);
+  expect(midway.probe(subject).x).toBeCloseTo(5);
+});
+
+it('replays a scored owner’s coast into a follower’s projected start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = { id: 'follower' };
+  const blank = (ms: number) => patch<Part, Pose>(ms, () => ({ x: 0 }), { writes: ['x'] });
+  m.sync(0);
+  m.cue({ patch: blank(100), loop: false, score: 'scene', tags: ['lead'] });
+  const owner = m.owns({ score: 'scene', tags: ['lead'] });
+  m.cue({ patch: blank(200), owner, loop: false });
+  m.sync(100);
+  m.sync(200);
+  m.sync(250);
+  m.cue({
+    patch: patch<Part, Pose>(Infinity, () => ({ x: 10 }), { writes: ['x'] }),
+    anchor: {
+      start: { of: { score: 'scene', tag: 'lead', resolver: 'latest' }, mark: 'coast', by: 300 },
+    },
+  });
+  m.sync(450);
+  expect(m.probe(subject).x).toBe(0);
+  m.sync(500);
+  expect(m.probe(subject).x).toBe(10);
+  m.seek(50);
+  expect(m.project(450).probe(subject).x).toBe(0);
+  expect(m.project(500).probe(subject).x).toBe(10);
+});

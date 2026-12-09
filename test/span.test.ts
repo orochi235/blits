@@ -603,3 +603,19 @@ it.each([true, false])(
     expect(s.result).toMatchObject({ length: 50, over: 0, skipped: 1 });
   },
 );
+
+it('restores a fitted child’s manual pin over a same-rate write', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 1000 });
+  const child = m.cue({ owner, patch: write(500) });
+  const voice = VoiceHandle.voiceOf(child as VoiceHandle<Row, Pose>);
+  m.sync(100);
+  const rate = child.rate;
+  child.rate = rate;
+  expect(voice?.rateWritten).toBe(true);
+  owner.seek(50);
+  expect(voice?.rateWritten).toBe(false);
+  m.sync(150);
+  expect(voice?.rateWritten).toBe(true);
+});

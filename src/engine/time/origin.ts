@@ -1,6 +1,13 @@
 import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backWith, type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
+import {
+  backWith,
+  type Clock,
+  clockBoundary,
+  crossingWith,
+  elapsedWith,
+  timeWith,
+} from './clock.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
 export interface Past extends Clock {
@@ -292,14 +299,14 @@ export function crossing<I, O>(
     // A displaced clock still describes that portion of the owner's walk.
     let until = Infinity;
     for (let later = voice.later; later !== null; later = later.prev) {
-      if (historical) on(later, later.prev?.anchorNow ?? Infinity);
-      if (later === voice.later) until = later.anchorNow;
+      if (historical) on(later, later.prev === null ? Infinity : clockBoundary(later.prev));
+      if (later === voice.later) until = clockBoundary(later);
     }
     on(voice, until);
-    until = voice.anchorNow;
+    until = clockBoundary(voice);
     for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
       on(earlier, until);
-      until = earlier.anchorNow;
+      until = clockBoundary(earlier);
     }
   } else {
     for (let i = past?.length ?? 0; i >= from; i--) {
@@ -329,15 +336,15 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
 /** The clock a voice ran at local time `t`. */
 export function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
   if (voice.owner !== null) {
-    if (t >= voice.anchorNow) {
+    if (t >= clockBoundary(voice)) {
       let clock: Clock = voice;
-      for (let later = voice.later; later !== null && t >= later.anchorNow; later = later.prev)
+      for (let later = voice.later; later !== null && t >= clockBoundary(later); later = later.prev)
         clock = later;
       return clock;
     }
     let oldest: Clock | undefined;
     for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
-      if (t >= earlier.anchorNow) return earlier;
+      if (t >= clockBoundary(earlier)) return earlier;
       oldest = earlier;
     }
     if (oldest !== undefined) return oldest;

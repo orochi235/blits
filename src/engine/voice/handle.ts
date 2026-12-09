@@ -8,7 +8,7 @@ import type {
   SeekOptions,
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
-import { elapsedWith, rampTime, retime } from '../time/clock.js';
+import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
 import { leave } from '../time/origin.js';
 import { replacing } from '../time/span-clock.js';
 import type { Voice } from './voice.js';
@@ -17,6 +17,8 @@ import type { Voice } from './voice.js';
 export interface HandleHost<I, O> {
   /** The mix clock, or its owner's for a voice one holds; the voice's start before either reads. */
   nowFor(voice: Voice<I, O>): number;
+  restoreClock(voice: Voice<I, O>): void;
+  prepareClock(voice: Voice<I, O>): void;
   /** The mix clock; NaN before the first sync. */
   mixNow(): number;
   /** A handle write changed the voice: reschedule it, and refill the lanes. */
@@ -72,8 +74,9 @@ export function plainWeight(weight: number): void {
 /** An owner can rewind over a child clock write. Several writes at one anchor share its past. */
 function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
   if (voice.owner === null) return;
-  if (voice.anchorNow !== now) replacing(voice);
+  if (clockBoundary(voice) !== now) replacing(voice);
   else voice.later = null;
+  voice.clockSince = now;
 }
 
 /** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
@@ -186,6 +189,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   get elapsed(): number {
     const voice = this.#cued;
     if (voice === null || voice.state === 'done') return Number.NaN;
+    this.#host.restoreClock(voice);
     const now = this.#host.mixNow();
     return Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
   }
@@ -193,6 +197,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
+    this.#host.restoreClock(voice);
     if (voice.unstarted(this.#host.mixNow())) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));
   }
@@ -210,14 +215,19 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.hush();
     try {
       voice.written = true;
+      this.#host.prepareClock(voice);
       if (voice.unstarted(this.#host.mixNow())) {
         // Its clock is anchored at its start, wherever that comes, and its rate is taken from there.
         const from = voice.ramp === null ? voice.rate : voice.ramp.from;
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
+        voice.lastWay = Math.sign((over > 0 ? from : r) || from || r) || voice.lastWay;
+        voice.later = null;
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again going forward goes.
-        voice.later = null;
+        if (voice.owner?.fitting && !voice.rateWritten)
+          replaceOwnedClock(voice, this.#host.nowFor(voice));
+        else voice.later = null;
       } else {
         const now = this.#host.nowFor(voice);
         replaceOwnedClock(voice, now);
@@ -244,11 +254,14 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.hush();
     try {
       voice.written = true;
+      this.#host.prepareClock(voice);
       // A pending voice's clock is anchored at its start, so it starts there on time.
       let ahead = false;
       if (voice.unstarted(this.#host.mixNow())) {
         voice.anchorElapsed = elapsed;
         voice.pendingSeek = true;
+        voice.pendingKeep = options?.state === 'keep';
+        voice.later = null;
       } else {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);
@@ -352,7 +365,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   read(subject: I, at?: number): Motion<Value> | undefined {
-    const voice = this.#cued;
+    const done = this.#voice;
+    const voice =
+      this.#cued ?? (at !== undefined && done?.motion !== undefined && !done.parked ? done : null);
     return voice === null ? undefined : this.#host.read(voice, subject, at);
   }
 }
