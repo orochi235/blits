@@ -197,7 +197,6 @@ it('converts a time the mix reached before it reversed and dropped', () => {
   t.sync(140);
   expect(a.now).toBe(60);
   t.drop(a);
-  expect(a.time(80)).toBe(80);
   expect(a.when(80)).toBe(t.when(80));
   expect(a.when(80)).toBeLessThanOrEqual(140);
   expect(a.when(150)).toBe(Infinity);

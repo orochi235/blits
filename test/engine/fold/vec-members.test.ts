@@ -102,7 +102,10 @@ describe('vec with a quat member', () => {
     const foldAt = foldAtOf(W as Channel<unknown>);
     expect(foldAt).toBeDefined();
     const held = [0.4, 1.5, ...about(1, 0.7), 3];
-    for (const v of [[2, 0.5, ...about(0, 1.1), -3], [7]]) {
+    for (const v of [
+      [2, 0.5, ...about(0, 1.1), -3],
+      [7, 1, ...about(0, 0), 0],
+    ]) {
       const values = new Float64Array(14).fill(9);
       values.set(held, 3);
       foldAt?.(values, 3, v, 0.6);
@@ -116,8 +119,8 @@ describe('vec with a quat member', () => {
     }
   });
 
-  it('reads an array short of its axes as each member rest past the end', () => {
-    close(V.merge([4], [1]), [5, 0, 0, 0, 1, 0]);
+  it('rejects vector operands short of the stored width', () => {
+    expect(() => V.merge([4], [1])).toThrow(/vec needs 6 stored axes/);
   });
 
   it('rests at either sign of the rotation, and a whole turn round on the angle', () => {
@@ -620,7 +623,7 @@ it.each([false, true])('resolves a heading with a replacement member (wide=%s)',
   for (const [head, last] of [
     [350, 1],
     [10, 2],
-  ]) {
+  ] as const) {
     const v = wide ? [head, ...about(0, 0), last] : [head, last];
     m.cue({ patch: patch(100, () => ({ v }), { writes: ['v'] }), role: 'bearing' });
   }
