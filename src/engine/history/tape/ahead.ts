@@ -192,5 +192,6 @@ function restage(c: Transport): Transport {
   next.announced = c.announced.map((a) => ({ ...a }));
   // The retargets and pushes the tape made carry their times, so every stop shares one list.
   next.ahead = c.ahead;
+  next.aheadRuns = c.aheadRuns;
   return next;
 }

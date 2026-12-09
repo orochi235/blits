@@ -1,11 +1,13 @@
 import { insertByAt } from '../../../values/motion/laws/changes.js';
 import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
+import { releasing } from '../../history/history.js';
 import { pageOut } from '../../history/paging.js';
 import { beforeRead } from '../../history/seek/cut.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
+import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
@@ -49,6 +51,19 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
+    // A single voice's retained run can still answer an explicit-time read. A shared motion
+    // with retired voices has runs that would lose their route from Mix.drop when we clear these.
+    if (
+      !mix.projecting &&
+      (mix.strayAll.has(motion) || mix.straySubjects.has(motion)) &&
+      (motion.owner === null || motion.owner === mix.owner)
+    ) {
+      const kept = releasing(mix);
+      for (let s = 0; s < motion.numbers.size; s++) {
+        const subject = motion.numbers.subject(s);
+        if (subject !== absent) motion.release(subject, ...kept);
+      }
+    }
     clearStrays(mix, motion);
     return;
   }
@@ -111,7 +126,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       if (m === undefined) return;
       if (taping(m)) recordChange(m, id, motion, subject, change);
-      unshow(m, id, subject as unknown as I);
+      unshow(m, motion, subject as unknown as I);
     },
     archive(id) {
       const m = mix.deref();
@@ -154,16 +169,19 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
  * at the same moment, whether or not the record holds one. A laned read reaches the record only
  * when a later fill this frame settles it there, so with lanes the record is held back either way.
  */
-function unshow<I, O>(m: Mixer<I, O>, id: number, subject: I): void {
+function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
   const early = beforeRead(m);
   if (early) m.lanes?.restart();
   else m.unshown ??= [];
-  const held = cuedById(m, id)?.subjects.get(subject);
-  if (held === undefined) return;
-  if (early) {
-    if (held.delta !== null && held.probed === m.now) held.delta = null;
-  } else if (m.lanes !== null || (held.delta !== null && held.probed === m.now))
-    m.unshown?.push(held);
+  for (const voice of m.cued) {
+    if (voice.motion !== motion || voice.state === 'done') continue;
+    const held = voice.subjects.get(subject);
+    if (held === undefined) continue;
+    if (early) {
+      if (held.delta !== null && held.probed === m.now) held.delta = null;
+    } else if (m.lanes !== null || (held.delta !== null && held.probed === m.now))
+      m.unshown?.push(held);
+  }
 }
 
 /**
@@ -210,6 +228,7 @@ function changeAhead<I, O>(
   const subject = given as I;
   const v = cuedById(to, id);
   let at = change.at;
+  let revived = false;
   if (v !== undefined) {
     // As the patch asks its mix live: a subject faded out of the voice is back, and a change with
     // no time takes the voice's at this frame, or the subject's own where it is yet to be met.
@@ -226,6 +245,7 @@ function changeAhead<I, O>(
       unpart(to, v, subject);
       // Met afresh, as live: not with the record the stop before kept while it was faded out.
       v.subjects.delete(subject);
+      revived = true;
     }
     if (at === undefined) {
       const frame = frameOf(to, v, subject);
@@ -238,6 +258,23 @@ function changeAhead<I, O>(
   if (at === undefined || Number.isNaN(at))
     unplayable('a change to a motion made before its voice met the subject');
   const stamped = at;
+  const c: Change = { at, to: change.to, x: change.x, v: change.v };
+  const transport = to.transport;
+  const fresh = transport.aheadRuns?.get(motion);
+  const previous = fresh?.get(subject);
+  if (revived || previous !== undefined) {
+    const patch = motion as Motions<I>;
+    let run: ReturnType<typeof patch.fresh> | undefined;
+    const make =
+      revived || previous === undefined ? () => (run ??= patch.fresh(subject)) : previous.make;
+    const changes = revived || previous === undefined ? [] : [...previous.changes];
+    insertByAt(changes, c, stamped);
+    const bySubject = new Map(fresh);
+    bySubject.set(subject, { make, changes });
+    transport.aheadRuns = new Map(transport.aheadRuns);
+    transport.aheadRuns.set(motion, bySubject);
+    return;
+  }
   const made = to.transport.ahead;
   let bySubject = made.get(motion);
   if (bySubject === undefined) {
@@ -245,7 +282,6 @@ function changeAhead<I, O>(
     made.set(motion, bySubject);
   }
   const list = bySubject.get(subject) as Change[] | undefined;
-  const c: Change = { at, to: change.to, x: change.x, v: change.v };
   if (list === undefined) bySubject.set(subject, [c]);
   else insertByAt(list, c, stamped);
 }
@@ -282,7 +318,7 @@ export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
 
 /** The voice time at the latest frame of a subject staggered by `delay`; NaN before it has any. */
 function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): number {
-  if (Number.isNaN(mix.now) || voice.state === 'pending') return Number.NaN;
+  if (Number.isNaN(mix.now) || voice.unstarted(mix.now)) return Number.NaN;
   const t = voice.elapsedAt(mix.now) - delay;
   return t < 0 && !voice.beginless ? Number.NaN : t;
 }

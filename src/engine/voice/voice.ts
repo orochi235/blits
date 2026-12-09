@@ -81,6 +81,7 @@ export interface Controls extends Clock {
   stalls?: readonly number[] | null;
   /** Where its anchors had placed it then: start, and the start of an anchored fade out. */
   start: number;
+  startFloor?: number;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -314,6 +315,7 @@ export class Voice<I, O> {
   readonly freezesAfter: boolean;
   /** The mix time it first showed: when it was cued, or the first sync after. */
   opened = Number.NaN;
+  startFloor = -Infinity;
   /** Whether no delta its patch's `at` returned has been checked against `writes` yet. */
   unchecked = true;
   /** Which of its entries in the mix's due queue is current; older ones are skipped when popped. */
@@ -611,6 +613,7 @@ export class Voice<I, O> {
     this.back = c.back;
     this.stalls = c.stalls ?? null;
     this.start = c.start;
+    this.startFloor = c.startFloor ?? -Infinity;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
@@ -651,6 +654,7 @@ export class Voice<I, O> {
     this.parted = null;
     this.left = null;
     this.opened = Number.NaN;
+    this.startFloor = -Infinity;
     this.dueToken++;
     this.early = null;
     this.met = null;
@@ -945,6 +949,7 @@ export class Voice<I, O> {
       back: this.back,
       stalls: this.stalls,
       start: this.start,
+      ...(this.startFloor > -Infinity ? { startFloor: this.startFloor } : {}),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,

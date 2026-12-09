@@ -242,6 +242,14 @@ it('finishes the enter at an anchored in mark', () => {
   expect(marksOf(m, 'arc')).toMatchObject({ start: 450, in: 500 });
 });
 
+it('accounts for the pending ramp when placing an arc at full in', () => {
+  const m = make();
+  const arc = m.arc({ name: 'arc', enter: { patch: part('a', 150) }, anchor: { in: 500 } });
+  arc.ramp(2, 100);
+  m.sync(1);
+  expect(marksOf(m, 'arc')).toMatchObject({ start: 400, in: 500 });
+});
+
 it('leaves no owner when a replacement enter is refused on a future arc', () => {
   const m = make();
   expect(() =>
