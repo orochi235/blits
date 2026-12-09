@@ -1,6 +1,7 @@
 /* The blend-mode demos: canvases above rows of controls. */
 .live .rig {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0.6rem;
   padding: 0.5rem 1rem 1.25rem;

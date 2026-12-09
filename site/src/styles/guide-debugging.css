@@ -23,7 +23,7 @@
   border-color: var(--voice-1);
 }
 
-.live .debug-read {
+.live .rig-read.debug-read {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;

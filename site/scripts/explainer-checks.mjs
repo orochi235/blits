@@ -261,7 +261,7 @@ export async function explainerChecks(browser, base) {
     await page.locator('.rig-pair').scrollIntoViewIfNeeded();
     assert.ok(
       await page.locator('.rig-pair').evaluate((pair) => {
-        const bounds = pair.getBoundingClientRect();
+        const bounds = pair.closest('.live-stage').getBoundingClientRect();
         return [...pair.querySelectorAll('canvas')].every((canvas) => {
           const rect = canvas.getBoundingClientRect();
           return rect.left >= bounds.left && rect.right <= bounds.right + 1;
