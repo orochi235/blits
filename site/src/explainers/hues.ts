@@ -1,5 +1,5 @@
 import { logoHues } from '@brand/hues.js';
-import { oklab } from '@msb235/blits';
+import { oklab, type Transport } from '@msb235/blits';
 
 /** The logo's hue schedule, defined once in the brand folder, where the playground reads it too. */
 export const { GREEN, TURNS, SHADE, CYCLE, hueAt } = logoHues();
@@ -13,7 +13,9 @@ export function turned(deg: number): number[] {
 
 const zero = () => 0;
 let logo: () => number = zero;
-let steer: (() => number | null) | null = null;
+type LogoClock = { transport: Transport; elapsed: () => number };
+let clock: LogoClock | undefined;
+const listeners = new Set<(clock: LogoClock | undefined) => void>();
 
 /** How far into a pass of its hues the logo is, ms: where another mix starts, to play in step. */
 export const logoAt = (): number => logo();
@@ -26,16 +28,21 @@ export function followLogo(at: () => number): () => void {
   };
 }
 
-/**
- * Hands the logo's hues to another clock: while set, the logo seeks its hue voice to `to()` ms into
- * the pass every frame. The returned cleanup releases only that callback.
- */
-export function steerLogo(to: () => number | null): () => void {
-  steer = to;
+/** Connects the Home explainer and the logo to the same clock for the player's lifetime. */
+export function shareLogoClock(transport: Transport, elapsed: () => number): () => void {
+  const attached = { transport, elapsed };
+  clock = attached;
+  for (const listener of listeners) listener(clock);
   return () => {
-    if (steer === to) steer = null;
+    if (clock !== attached) return;
+    clock = undefined;
+    for (const listener of listeners) listener(clock);
   };
 }
 
-/** Where whatever is steering the logo's hues wants them, or null while nothing is. */
-export const steered = (): number | null => steer?.() ?? null;
+/** Lets the logo follow the currently mounted Home player's transport. */
+export function watchLogoClock(change: (clock: LogoClock | undefined) => void): () => void {
+  change(clock);
+  listeners.add(change);
+  return () => listeners.delete(change);
+}

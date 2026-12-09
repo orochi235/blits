@@ -1,6 +1,6 @@
 import { css, ink, keys, kit, mul, patch, sum, toHex } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
-import { CYCLE, hueAt, logoAt, steerLogo, turned } from './hues';
+import { CYCLE, hueAt, logoAt, shareLogoClock, turned } from './hues';
 import { label } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Scene, VoiceDef } from './kit/scene';
@@ -62,12 +62,10 @@ function scene(): Scene<Swatch, Pose, Config> {
       { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek: logoAt() } },
     ],
     ledger: { subject: (all) => all[2] as Swatch, channels: ['gain', 'lift', 'color'] },
-    attach(_mix, _config, handles) {
+    attach(_mix, _config, handles, clock) {
       const tint = handles[2];
-      const swatch = swatches[0] as Swatch;
-      return {
-        close: steerLogo(() => (tint && tint.weightOf(swatch) > 0 ? tint.elapsed : null)),
-      };
+      if (clock === undefined || tint === undefined) throw new Error('Home needs a shared clock');
+      return { close: shareLogoClock(clock, () => tint.elapsed) };
     },
   };
 }

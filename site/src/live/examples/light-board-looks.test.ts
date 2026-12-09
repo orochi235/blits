@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
 function setup(includeEmpty = false) {
-  const show = transport({ history: { ms: 4 * HOLD, tape: createHistory } });
+  const show = transport({ history: { ms: 8 * HOLD, tape: createHistory } });
   const board = mix<null, { color: number }>(kit({ color: sum() }), {
     transport: show,
     name: 'light board test',
@@ -38,7 +38,7 @@ function setup(includeEmpty = false) {
 it('rewinds the run mode and ignores parked show cues after a manual branch', () => {
   const { board, show, looks, sync } = setup();
   try {
-    looks.read();
+    looks.run();
     sync(1000);
     const automatic = show.now;
     expect(looks.read().running).toBe(true);
@@ -93,7 +93,7 @@ it('preserves old looks across a burst of paused choices without keeping each ch
 it('cancels already queued looks so the live spots can crossfade', () => {
   const { board, looks, sync } = setup();
   try {
-    looks.read();
+    looks.run();
     sync(1000);
     const warm = board.voices().slice(0, 2);
     looks.select(2);
@@ -122,7 +122,7 @@ it('keeps the rest of an old look fading when one spot is enough', () => {
   }
 });
 
-it('plays an unlit look with no fixtures and then queues the next look', () => {
+it('plays an unlit look before returning to the first look', () => {
   const { board, looks, sync } = setup(true);
   try {
     looks.select(3);
@@ -130,6 +130,29 @@ it('plays an unlit look with no fixtures and then queues the next look', () => {
     expect(looks.read().selected).toBe(4);
     sync(HOLD + 50);
     expect(looks.read().selected).toBe(0);
+  } finally {
+    board.close();
+  }
+});
+
+it('plays repeated looks without cueing or adding tape entries from read()', () => {
+  const { board, show, looks, sync } = setup();
+  try {
+    looks.run();
+    const voices = board.voices();
+    const depth = show.tape?.undoDepth();
+    for (const [time, selected] of [
+      [HOLD, 1],
+      [2 * HOLD, 2],
+      [3 * HOLD, 3],
+      [4 * HOLD, 0],
+      [5 * HOLD, 1],
+    ]) {
+      sync(time as number);
+      expect(looks.read()).toEqual({ selected, running: true });
+      expect(show.tape?.undoDepth()).toBe(depth);
+      expect(board.voices()).toEqual(voices);
+    }
   } finally {
     board.close();
   }

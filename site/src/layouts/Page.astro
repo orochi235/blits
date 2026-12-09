@@ -37,6 +37,7 @@ const canonical = !notFound && Astro.site ? new URL(Astro.url.pathname, Astro.si
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{full}</title>
     {description && <meta name="description" content={description} />}
+    {notFound && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="blits" />

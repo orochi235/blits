@@ -1,14 +1,16 @@
+import { transport } from '@msb235/blits';
 import { expect, it } from 'vitest';
-import { steered, steerLogo } from './hues';
+import { shareLogoClock, watchLogoClock } from './hues';
 
-it('does not let an old scene disconnect the current logo steering', () => {
-  const closeOld = steerLogo(() => 100);
-  const closeCurrent = steerLogo(() => 200);
-  try {
-    closeOld();
-    expect(steered()).toBe(200);
-  } finally {
-    closeCurrent();
-  }
-  expect(steered()).toBeNull();
+it('disconnects only the Home player currently sharing a transport with the logo', () => {
+  const first = transport();
+  const second = transport();
+  const clocks: (typeof first | undefined)[] = [];
+  const unwatch = watchLogoClock((clock) => clocks.push(clock?.transport));
+  const closeOld = shareLogoClock(first, () => 100);
+  const closeCurrent = shareLogoClock(second, () => 200);
+  closeOld();
+  closeCurrent();
+  unwatch();
+  expect(clocks).toEqual([undefined, first, second, undefined]);
 });

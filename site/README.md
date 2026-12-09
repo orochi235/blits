@@ -64,8 +64,8 @@ site typecheck covers, so a page can't show code that no longer compiles:
   Lines above one reading `// ---` are declarations for the checker, left off the page.
 
 The rail's order lives in `src/nav.ts`: `start`, `guides`, `examples`, `words`, and `extra`. The prev and next
-links at the foot of each page walk `reading`, which is that order with each guide after the guides
-index and each example in `examples` after the examples index. A guide is
+links follow that order through Built on blits, with guides and examples after their indexes.
+Playground is a separate destination in the rail. A guide is
 `src/pages/guides/<slug>.mdx`; the index lists each one's `description`. An example with a page of
 its own is `src/pages/examples/<slug>.mdx`, and the examples index links to it.
 

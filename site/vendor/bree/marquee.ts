@@ -44,6 +44,7 @@ export function createMarquee(canvas: HTMLCanvasElement, opts: MarqueeOptions = 
     name: opts.name ?? `marquee ${canvas.id ? `#${canvas.id} ` : ''}${b.cols}×${b.rows}`,
     labelOf: (s: Subject) => (s.kind === 'cell' ? `cell ${s.i}` : `dot ${s.x},${s.y}`),
     engine: drawing.engine,
+    ...(opts.transport === undefined ? {} : { transport: opts.transport }),
   });
   drawing.bind(m);
   if (opts.rate !== undefined && opts.rate !== 1) m.ramp(opts.rate, 0);
@@ -145,7 +146,7 @@ export function createMarquee(canvas: HTMLCanvasElement, opts: MarqueeOptions = 
     let gap = now - last;
     last = now;
     if (gap > AWAY_MS) {
-      m.rebase();
+      if (opts.transport === undefined) m.rebase();
       gap = 0;
     }
     if (due) {
@@ -160,7 +161,8 @@ export function createMarquee(canvas: HTMLCanvasElement, opts: MarqueeOptions = 
       }
     }
     const t0 = performance.now();
-    m.sync(now);
+    if (opts.transport === undefined) m.sync(now);
+    else if (!Number.isFinite(m.now)) return;
     synced = true;
     if (early) {
       moveTo(early.at, early.rate);
@@ -289,6 +291,7 @@ export function createMarquee(canvas: HTMLCanvasElement, opts: MarqueeOptions = 
       live = false;
       stop();
       drawing.destroy();
+      opts.transport?.drop(m);
       m.close();
     },
   };
