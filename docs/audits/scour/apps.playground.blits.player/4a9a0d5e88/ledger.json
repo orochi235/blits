@@ -301,6 +301,10 @@
      1,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.kit",
+    "id": "D15"
    }
   },
   {
@@ -348,6 +352,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.kit",
+    "id": "D16"
    }
   },
   {
@@ -566,7 +574,227 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Both sends a boxed group's weight to a port the box does not have",
+   "where": "apps/playground/src/blits/both.ts:54 (bothOf)",
+   "severity": "medium",
+   "scenario": "Open the owner fade preset in Both → the amount level is redirected from the group's weight step to the band box, but the edge still names the deleted step's amount port. The diagram falls back to a facing port, so the edge can attach at a side timing port instead of the box's top weight input.",
+   "size": "line",
+   "cause": "retained destination port after replacing endpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Boxing a group can erase its fault indicator.",
+   "where": "apps/playground/src/blits/both.ts:25 (bothOf)",
+   "severity": "low",
+   "scenario": "Merge the owner fade preset’s flow with `band` in its fault set and the composition’s plain timing diagram → the flow’s red group node disappears and the resulting box has no fault flag. The box should retain the signal-side fault just as a merged unboxed group does.",
+   "size": "line",
+   "cause": "box merge copies parameters and detail but drops the flow fault flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Patch expressions do not contribute their signal dependencies to the flow.",
+   "where": "apps/playground/src/blits/flow.ts:86 (flowOf)",
+   "severity": "medium",
+   "scenario": "Set a function patch’s `at` to `(phase, s, set) => ({ glow: level('amount')(s, set) })` and declare `glow` in its writes → playback reads `amount`, but the diagram shows it disconnected and the `glow` fold leaves it out. The dependency should feed the patch and appear among the channel’s ancestors.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "design",
+   "cause": "dependency extraction runs only for stagger, target, and weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Blend steps show the selector as each member's weight",
+   "where": "apps/playground/src/blits/flow.ts:88 (flowOf)",
+   "severity": "medium",
+   "scenario": "Give a two-voice blend a selector level of 0. The flow routes that same level to the amount port on both members' blend steps. The first member receives weight 1 and the second receives 0. The diagram should show the per-member share calculation or identify the input as a selector and show each member's stop.",
+   "size": "function",
+   "cause": "blend selector wired to weight port without member share",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Both leaves a grouped voice's processing steps outside its group",
+   "where": "apps/playground/src/blits/both.ts:25 (bothOf)",
+   "severity": "low",
+   "scenario": "Open the Owner Fade preset in Both. The owner box includes the child's voice card, but the child's stagger step remains a top-level node. The signal path therefore leaves the box to apply the child's delay. The box should include the child's processing steps as part of the voice it holds.",
+   "size": "function",
+   "cause": "box membership copied from the timing-only diagram",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Group weight tracks keep a subject's strength after the last child contributing to it leaves",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Give an owner weight `s => s.col === 0 ? 1 : 0.25`. Give it a short child targeting column zero and a long child targeting column one. After the short child ends, the group stays live but the engine no longer updates its column-zero weight record. The track still takes the stale 1 from that record as its maximum instead of showing the remaining contribution of 0.25.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "max includes owner records from earlier pulls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D81",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The course erases a pending owner's weight even when a frozen child uses it",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Start an owner at 500 ms with weight 0.5, no fades and freeze before, and give it a child holding a visible first key. Before the cue, the child inherits the freeze and its fold uses the owner's 0.5 weight. The voice track records that weight but the group track forces it to zero because the owner is pending.",
+   "size": "line",
+   "cause": "pending state used as a proxy for zero contribution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D84",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A group weight track drops a recorded positive weight when its only child sits at zero weight",
+   "where": "apps/playground/src/blits/course.ts:117 (weighing)",
+   "severity": "medium",
+   "scenario": "Turn lanes off, give an owner a constant weight of 0.75, and give its active child a fade-in. At the child's initial sample the engine records the owner weight before applying the child's fade, so the owner's handle reads 0.75 and the child's reads 0. The score samples a group weight of 0 and shows a late start once the child fades in.",
+   "size": "function",
+   "cause": "positive child contribution is used as a proxy for a fresh owner record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D121",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Color tracks parse valid CSS backdrop colors as the wrong underlay",
+   "where": "apps/playground/src/blits/course.ts:154 (tracing)",
+   "severity": "medium",
+   "scenario": "Give the stage and track the same CSS accent `rgb(0, 128, 255)` in a composition with multiply color folding. The stage resolves that accent through packedColor. The track slices off the first character and parses the remaining string as hex, yielding NaN and compositing against a different base. A short hex accent such as `#08f` similarly becomes 0x00008f instead of 0x0088ff.",
+   "size": "line",
+   "cause": "track color conversion assumes six-digit hex",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D122",
+    "sightings": [
+     10,
+     11,
+     12,
+     13
+    ]
+   }
   }
  ],
- "lines": 623
+ "lines": 623,
+ "reviewAt": "a178a775c694e78f8d9162185fa9892154280c93",
+ "fixMoves": [
+  {
+   "run": 53,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "2e3e05718e1f9d03361d39b9157d6a2959e6697c",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "2e3e05718e1f9d03361d39b9157d6a2959e6697c",
+   "to": "a178a775c694e78f8d9162185fa9892154280c93",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a178a775c694e78f8d9162185fa9892154280c93",
+   "to": "a178a775c694e78f8d9162185fa9892154280c93",
+   "changed": false
+  }
+ ]
 }
