@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.mix.signals.bound` (2 files, 499 lines)
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.07. `skulkr scour report core.mix.signals.bound` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr scour report core.mix.signals.bound` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $0.23 |    $0.03 |     1.6 |
 |   2 | codex  |        9 |   5 |       12 |   8 |   4 |       16.0 |    4.0 |    25.0% | $0.25 |    $0.04 |     2.3 |
 |   3 | codex  |        8 |   3 |       15 |  10 |   1 |       30.0 |   15.0 |    37.9% | $0.25 |    $0.05 |     2.4 |
+|   4 | codex  |        5 |   5 |       20 |  15 |   1 |       59.4 |   39.4 |    49.5% | $0.40 |    $0.06 |     2.4 |
+|   5 | codex  |        5 |   0 |       20 |  11 |   5 |       29.7 |    9.7 |    26.4% | $0.42 |    $0.08 |     2.1 |
+|   6 | codex  |        5 |   1 |       21 |  11 |   3 |       37.8 |   16.8 |    25.4% | $0.40 |    $0.09 |     1.8 |
+|   7 | codex  |        4 |   1 |       22 |  12 |   3 |       42.6 |   20.6 |    25.8% | $0.41 |    $0.11 |     1.9 |
+|   8 | codex  |        6 |   0 |       22 |  10 |   4 |       32.9 |   10.9 |    18.3% | $0.42 |    $0.13 |     4.7 |
 
 ## Estimates
 
@@ -26,27 +31,42 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       15 |       30.0 |   15.0 |    37.9% |       – |
-| all sources | Chao2     |         3 |       15 |        3.0 |   15.0 |    37.9% |       – |
+| codex       | Chao2     |         5 |        8 |        8.1 |    0.1 |     1.6% |       – |
+| all sources | Chao2     |         8 |       22 |        8.0 |   10.9 |    18.3% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                | where                                            | first | codex | severity |
-|-----|---------------------------------------------------------------------------------------|--------------------------------------------------|------:|------:|----------|
-| D1  | A negative ball radius admits subjects on the general path but excludes them on lanes | src/engine/mix/signals/bound.ts:286 (inBound)    |     1 |     3 | low      |
-| D2  | A finder is called again when the same frame refills its lanes                        | src/engine/mix/signals/bound.ts:328 (runBounded) |     1 |     3 | medium   |
-| D3  | A nested probe can overwrite the indices a bounded fill is still visiting             | src/engine/mix/signals/bound.ts:340 (runBounded) |     1 |     3 | medium   |
-| D4  | The clipping check uses the previous sample's loop pass                               | src/engine/mix/signals/bound.ts:208 (check)      |     1 |     2 | low      |
-| D5  | Watching balls can take exponential time for shared signal dependencies               | src/engine/mix/signals/around.ts:16 (eachBall)   |     1 |     1 | low      |
-| D6  | An around signal shared across mixes is clipped using the receiving mix's positions   | src/engine/mix/signals/bound.ts:99 (confine)     |     1 |     3 | medium   |
-| D7  | An overshooting around easing returns weights outside the signal range                | src/engine/mix/signals/around.ts:87 (around)     |     1 |     1 | low      |
-| D8  | Finder evaluation on a projection uses and mutates the live frame's cache             | src/engine/mix/signals/bound.ts:292 (inBound)    |     2 |     1 | medium   |
-| D9  | An always-general bounded voice retains dropped subject records                       | src/engine/mix/signals/bound.ts:115 (confine)    |     2 |     1 | medium   |
-| D10 | A projected drop can leave a subject visible to an around signal                      | src/engine/mix/signals/around.ts:71 (around)     |     2 |     1 | medium   |
-| D11 | A NaN ball coordinate invalidates every lane probe                                    | src/engine/mix/signals/around.ts:48 (ballsStand) |     2 |     1 | low      |
-| D12 | An invalid finder index suppresses a separate clipping warning                        | src/engine/mix/signals/bound.ts:235 (check)      |     2 |     1 | low      |
-| D13 | Bound diagnostics call signals on subjects their target excludes                      | src/engine/mix/signals/bound.ts:231 (check)      |     3 |     1 | medium   |
-| D14 | A finder can mark an index that has never been handed out                             | src/engine/mix/signals/bound.ts:272 (mark)       |     3 |     1 | low      |
-| D15 | Bound diagnostics reinitialize kept state on every access                             | src/engine/mix/signals/bound.ts:222 (check)      |     3 |     1 | low      |
+| id  | defect                                                                                                                           | where                                             | first | codex | severity |
+|-----|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|------:|------:|----------|
+| D1  | A negative ball radius admits subjects on the general path but excludes them on lanes                                            | src/engine/mix/signals/bound.ts:286 (inBound)     |     1 |     3 | low      |
+| D2  | A finder is called again when the same frame refills its lanes                                                                   | src/engine/mix/signals/bound.ts:328 (runBounded)  |     1 |     3 | medium   |
+| D3  | A nested probe can overwrite the indices a bounded fill is still visiting                                                        | src/engine/mix/signals/bound.ts:340 (runBounded)  |     1 |     4 | medium   |
+| D4  | The clipping check uses the previous sample's loop pass                                                                          | src/engine/mix/signals/bound.ts:208 (check)       |     1 |     2 | low      |
+| D5  | Watching balls can take exponential time for shared signal dependencies                                                          | src/engine/mix/signals/around.ts:16 (eachBall)    |     1 |     1 | low      |
+| D6  | An around signal shared across mixes is clipped using the receiving mix's positions                                              | src/engine/mix/signals/bound.ts:99 (confine)      |     1 |     3 | medium   |
+| D7  | An overshooting around easing returns weights outside the signal range                                                           | src/engine/mix/signals/around.ts:87 (around)      |     1 |     1 | low      |
+| D8  | Finder evaluation on a projection uses and mutates the live frame's cache                                                        | src/engine/mix/signals/bound.ts:292 (inBound)     |     2 |     1 | medium   |
+| D9  | An always-general bounded voice retains dropped subject records                                                                  | src/engine/mix/signals/bound.ts:115 (confine)     |     2 |     1 | medium   |
+| D10 | A projected drop can leave a subject visible to an around signal                                                                 | src/engine/mix/signals/around.ts:71 (around)      |     2 |     1 | medium   |
+| D11 | A NaN ball coordinate invalidates every lane probe                                                                               | src/engine/mix/signals/around.ts:48 (ballsStand)  |     2 |     1 | low      |
+| D12 | An invalid finder index suppresses a separate clipping warning                                                                   | src/engine/mix/signals/bound.ts:235 (check)       |     2 |     1 | low      |
+| D13 | Bound diagnostics call signals on subjects their target excludes                                                                 | src/engine/mix/signals/bound.ts:231 (check)       |     3 |     1 | medium   |
+| D14 | A finder can mark an index that has never been handed out                                                                        | src/engine/mix/signals/bound.ts:272 (mark)        |     3 |     1 | low      |
+| D15 | Bound diagnostics reinitialize kept state on every access                                                                        | src/engine/mix/signals/bound.ts:222 (check)       |     3 |     1 | low      |
+| D16 | The first atRest call can contradict the pose already given by probe                                                             | src/engine/mix/signals/rests.ts:13 (atRest)       |     – |     0 | medium   |
+| D17 | A paused mix can stay non-inert after an input change has been sampled                                                           | src/engine/mix/signals/rests.ts:64 (steadyWeight) |     – |     0 | medium   |
+| D18 | atRest can replace a probe's answer with a newer lane fill                                                                       | src/engine/mix/signals/rests.ts:15 (atRest)       |     – |     0 | medium   |
+| D19 | A frozen voice lets the ticker sleep through a scheduled fade                                                                    | src/engine/mix/signals/rests.ts:77 (still)        |     – |     0 | medium   |
+| D20 | A nested atRest call can overwrite an outer subject's partial pose.                                                              | src/engine/mix/signals/rests.ts:25 (atRest)       |     – |     0 | medium   |
+| D21 | A laned around signal does not notice when positions change in its source mix                                                    | src/engine/mix/signals/around.ts:19 (eachBall)    |     4 |     5 | medium   |
+| D22 | A projected frame calls the same finder more than once instead of reusing its answer                                             | src/engine/mix/signals/bound.ts:204 (inBound)     |     4 |     5 | medium   |
+| D23 | An around ball that has a find method is treated as a finder once it is cued                                                     | src/engine/mix/signals/bound.ts:101 (confine)     |     4 |     2 | low      |
+| D24 | A live probe nested inside a projection reads the projection's spatial indices                                                   | src/engine/mix/signals/around.ts:81 (around)      |     4 |     3 | medium   |
+| D25 | With jump-start easing, around does not return the zero its docs promise at the radius                                           | src/engine/mix/signals/around.ts:103 (around)     |     4 |     5 | low      |
+| D26 | A bounded lane read that throws leaves stale weights for subjects that have left the bound                                       | src/engine/mix/signals/bound.ts:248 (runBounded)  |     6 |     2 | medium   |
+| D27 | A projection taken at the current time admits subjects that fall outside the live frame's ball                                   | src/engine/mix/signals/bound.ts:212 (inBound)     |     7 |     2 | medium   |
+| D28 | A cached atRest-only result outlives an input change reported in the same frame                                                  | src/engine/mix/signals/rests.ts:34 (restsNow)     |     – |     0 | medium   |
+| D29 | A met motion subject can count as landed before its stagger starts                                                               | src/engine/mix/signals/rests.ts:120 (landed)      |     – |     0 | medium   |
+| D30 | A pose pulled later in the same frame does not refresh the cached atRest answer, so atRest keeps answering for the previous pose | src/engine/mix/signals/rests.ts:34 (restsNow)     |     – |     0 | medium   |
