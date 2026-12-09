@@ -1,0 +1,166 @@
+{
+ "run": 320,
+ "area": "core.time.transport.pace",
+ "commit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "on": "main",
+ "ledgerCommit": "78b630050d8fadf2057d8da07aea884da039284e",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T21:26:55.865Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "78b630050d8fadf2057d8da07aea884da039284e",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/time/clock.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/entry.ts",
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/clock.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/project.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/drive.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7e1d9ab7ef (guided)",
+     "sha": "7e1d9ab7ef"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour320-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 381,
+     "total": 381
+    },
+    "tip": "7e1d9ab7efaf30d98c1221a3dc728f100bb86518"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.16145,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 320,
+   "area": "core.time.transport.pace"
+  },
+  {
+   "run": 321,
+   "area": "core.time.transport.book"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/time/transport/transport.ts",
+  "src/engine/time/clock.ts",
+  "src/engine/history/seek/entry.ts",
+  "src/engine/history/tape/tape.ts",
+  "src/engine/history/tape/project.ts",
+  "src/values/motion/laws/changes.ts",
+  "src/engine/time/transport/drive.ts",
+  "src/engine/history/unpage.ts",
+  "src/types/history.ts"
+ ]
+}
