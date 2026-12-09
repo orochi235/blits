@@ -1,0 +1,197 @@
+{
+ "run": 292,
+ "area": "core.history.paging",
+ "commit": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+ "on": "main",
+ "ledgerCommit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-09T20:55:39.714Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "defects": [
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/host-touches.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/host-touches.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/listed.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts",
+      "src/engine/marks/listed.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/history.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/doubt.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paged-marks.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed cd67ba8575 (guided)",
+     "sha": "cd67ba8575"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour292-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 382,
+     "total": 382
+    },
+    "tip": "cd67ba857547684f2dad274b5113c2356e9152e3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.480716666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 292,
+   "area": "core.history.paging"
+  },
+  {
+   "run": 293,
+   "area": "core.history.seek.places"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/history/paging.ts",
+  "src/engine/history/host-touches.ts",
+  "src/engine/marks/listed.ts",
+  "src/engine/history/unpage.ts",
+  "src/engine/time/transport/transport.ts",
+  "src/engine/history/history.ts",
+  "src/engine/history/tape/doubt.ts",
+  "src/engine/history/paged-marks.ts",
+  "src/engine/history/seek/places.ts",
+  "src/engine/mix/move.ts",
+  "src/engine/mix/plot.ts",
+  "src/engine/voice/drop.ts",
+  "src/engine/history/seek/store.ts",
+  "src/engine/history/tape/onseek.ts"
+ ]
+}
