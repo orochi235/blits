@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed GPU readback can be retried on the same output.
+
 - GPU reads resolve to null if folding fails, clearing the subjects releases readiness, and device loss releases buffers and kernels without destroying resources on the lost device.
 
 - Repeat probes use the same catch-up gap for a step, but recompute a function patch when its

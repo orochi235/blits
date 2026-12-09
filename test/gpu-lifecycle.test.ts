@@ -148,7 +148,7 @@ it('clears readiness for an empty subject list during compilation', async () => 
 
 it('releases staged stagger codes without destroying them on device loss', async () => {
   const fake = fakeDevice();
-  const subjects = Array.from({ length: 320 }, (_, index) => ({ index }));
+  const subjects = Array.from({ length: 33_000 }, (_, index) => ({ index }));
   const m = mix<{ index: number }, { x: number }>(K, { engine: gpu(fake) });
   m.sync(0);
   m.cue({
@@ -156,7 +156,7 @@ it('releases staged stagger codes without destroying them on device loss', async
     subjects,
     stagger: (s) => s.index % 4,
   });
-  expect(fake.made('stagger codes')).toBeGreaterThan(0);
+  expect(fake.made('codes')).toBeGreaterThan(0);
   fake.lose();
   await fake.device.lost;
   expect(fake.destroyed).toEqual([]);

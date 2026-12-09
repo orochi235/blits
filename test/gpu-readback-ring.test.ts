@@ -361,6 +361,22 @@ describe('gpu readback ring', () => {
     expect(d.made('readback')).toBe(1);
   });
 
+  it('retries a failed copy while the same fold is still available', async () => {
+    const { d, r, fold, read } = ring();
+    r.fold(fold(1));
+    const failed = read('s', 1);
+    const set = vi.spyOn(Float32Array.prototype, 'set').mockImplementationOnce(() => {
+      throw new Error('no range');
+    });
+    await d.settle();
+    set.mockRestore();
+    expect(await failed).toBeNull();
+    const retry = read('s', 1);
+    await d.settle();
+    expect(await retry).not.toBeNull();
+    expect(copies(d.log)).toHaveLength(2);
+  });
+
   it('says why a copy failed to read out, once, in development only', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fail = async (frame: number) => {

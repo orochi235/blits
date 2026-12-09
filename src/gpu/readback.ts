@@ -355,6 +355,12 @@ export class Readback<I> {
           this.loose.delete(buffer);
           buffer.destroy();
         }
+        if (!ok)
+          for (const [i, part] of parts.entries()) {
+            if (this.held.get(part.name)?.shot !== shots[i]) continue;
+            this.unhold(part.name);
+            if (this.last === f) this.copied.delete(part.name);
+          }
         resolve(ok);
       }
     };
