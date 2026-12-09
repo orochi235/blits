@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.color.color` (3 files, 687 lines) at th
 `99595a446e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (14.9%). The next defect should cost about $0.17. `skulkr scour report core.color.color` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (19.9%). The next defect should cost about $0.21. `skulkr scour report core.color.color` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        9 |   9 |        9 |   9 |   0 |          – |      – |        – | $0.22 |    $0.02 |     1.7 |
 |   2 | codex  |        7 |   3 |       12 |   8 |   4 |       16.0 |    4.0 |    25.0% | $0.22 |    $0.04 |     1.8 |
 |   3 | codex  |        6 |   1 |       13 |   6 |   5 |       15.4 |    2.4 |    14.9% | $0.18 |    $0.05 |     1.5 |
+|   4 | codex  |        5 |   4 |       17 |  10 |   4 |       26.4 |    9.4 |    29.2% | $0.38 |    $0.06 |     2.2 |
+|   5 | codex  |        6 |   1 |       18 |   8 |   5 |       23.1 |    5.1 |    18.5% | $0.42 |    $0.08 |     2.2 |
+|   6 | codex  |        4 |   3 |       21 |  11 |   4 |       33.6 |   12.6 |    26.0% | $0.39 |    $0.09 |     2.1 |
+|   7 | codex  |        6 |   1 |       22 |  10 |   5 |       30.6 |    8.6 |    19.9% | $0.42 |    $0.10 |     2.0 |
 
 ## Estimates
 
@@ -26,25 +30,34 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       13 |       15.4 |    2.4 |    14.9% |       – |
-| all sources | Chao2     |         3 |       13 |        3.0 |    2.4 |    14.9% |       – |
+| codex       | Chao2     |         4 |       13 |       21.0 |    8.0 |    30.5% |       – |
+| all sources | Chao2     |         7 |       22 |        7.0 |    8.6 |    19.9% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                    | where                                           | first | codex | severity |
-|-----|-------------------------------------------------------------------------------------------|-------------------------------------------------|------:|------:|----------|
-| D1  | An ink tween can take its colors from a different motion sampled by its easing            | src/values/color/lch.ts:134 (closedLch)         |     1 |     2 | medium   |
-| D2  | A hue-space glide can lose the chroma velocity it was released with                       | src/values/color/lch.ts:104 (closedLch)         |     1 |     1 | medium   |
-| D3  | A spring retarget near neutral can discard its incoming chroma velocity                   | src/values/color/lch.ts:119 (closedLch)         |     1 |     2 | medium   |
-| D4  | The color renderer can mistake negative coverage for a blend mode                         | src/values/color/color.ts:314 (toHex, css)      |     1 |     2 | medium   |
-| D5  | The pin light description gives the wrong threshold for light layers                      | src/values/color/stack-rules.ts:113 (pinLight)  |     1 |     2 | low      |
-| D6  | The color dodge description promises white over a black base                              | src/values/color/stack-rules.ts:41 (colorDodge) |     1 |     3 | low      |
-| D7  | The color burn description promises black over a white base                               | src/values/color/stack-rules.ts:50 (colorBurn)  |     1 |     3 | low      |
-| D8  | A spring released at zero coverage replaces the authored premultiplied color velocity     | src/values/color/lch.ts:113 (closedLch)         |     1 |     1 | medium   |
-| D9  | The css documentation promises an alpha that blend-mode poses do not emit                 | src/values/color/color.ts:331 (css)             |     1 |     1 | low      |
-| D10 | Four-component hue interpolation changes an authored gray endpoint                        | src/values/color/color.ts:88 (lerpLch)          |     2 |     1 | low      |
-| D11 | An ink channel from another loaded copy loses hue motion                                  | src/values/color/color.ts:137 (roundsHue)       |     2 |     1 | medium   |
-| D12 | A neutral voice can give canceled ink a vivid hue                                         | src/values/color/color.ts:103 (inked)           |     2 |     2 | medium   |
-| D13 | A spring launched from gray drops the velocity component perpendicular to the target hue. | src/values/color/lch.ts:113 (closedLch)         |     3 |     1 | medium   |
+| id  | defect                                                                                                       | where                                                                      | first | codex | severity |
+|-----|--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|------:|------:|----------|
+| D1  | An ink tween can take its colors from a different motion sampled by its easing                               | src/values/color/lch.ts:134 (closedLch)                                    |     1 |     3 | medium   |
+| D2  | A hue-space glide can lose the chroma velocity it was released with                                          | src/values/color/lch.ts:104 (closedLch)                                    |     1 |     1 | medium   |
+| D3  | A spring retarget near neutral can discard its incoming chroma velocity                                      | src/values/color/lch.ts:119 (closedLch)                                    |     1 |     3 | medium   |
+| D4  | The color renderer can mistake negative coverage for a blend mode                                            | src/values/color/color.ts:314 (toHex, css)                                 |     1 |     4 | medium   |
+| D5  | The pin light description gives the wrong threshold for light layers                                         | src/values/color/stack-rules.ts:113 (pinLight)                             |     1 |     2 | low      |
+| D6  | The color dodge description promises white over a black base                                                 | src/values/color/stack-rules.ts:41 (colorDodge)                            |     1 |     3 | low      |
+| D7  | The color burn description promises black over a white base                                                  | src/values/color/stack-rules.ts:50 (colorBurn)                             |     1 |     3 | low      |
+| D8  | A spring released at zero coverage replaces the authored premultiplied color velocity                        | src/values/color/lch.ts:113 (closedLch)                                    |     1 |     2 | medium   |
+| D9  | The css documentation promises an alpha that blend-mode poses do not emit                                    | src/values/color/color.ts:331 (css)                                        |     1 |     1 | low      |
+| D10 | Four-component hue interpolation changes an authored gray endpoint                                           | src/values/color/color.ts:88 (lerpLch)                                     |     2 |     1 | low      |
+| D11 | An ink channel from another loaded copy loses hue motion                                                     | src/values/color/color.ts:137 (roundsHue)                                  |     2 |     1 | medium   |
+| D12 | A neutral voice can give canceled ink a vivid hue                                                            | src/values/color/color.ts:103 (inked)                                      |     2 |     2 | medium   |
+| D13 | A spring launched from gray drops the velocity component perpendicular to the target hue.                    | src/values/color/lch.ts:113 (closedLch)                                    |     3 |     1 | medium   |
+| D14 | The oklab helper's documentation says it returns three components, but it returns four                       | src/values/color/color.ts:272 (oklab)                                      |     4 |     2 | low      |
+| D15 | Color factories silently accept vector sum rules and throw away their axes                                   | src/values/color/color.ts:153 (averages)                                   |     4 |     3 | low      |
+| D16 | A hue-space drift can report that it is at rest before it starts moving                                      | src/values/color/lch.ts:174 (closedLch)                                    |     4 |     1 | medium   |
+| D17 | An ink spring retarget during coverage overshoot loses its position and velocity                             | src/values/color/lch.ts:109 (startRates)                                   |     4 |     4 | medium   |
+| D18 | A hue motion on an ink member of a vector is not recognized as hue-rounding, so it interpolates through gray | src/values/color/color.ts:144 (roundsHue)                                  |     5 |     1 | medium   |
+| D19 | An ordered blend rule loses its layer limit when the color comes from another loaded copy of blits           | src/values/color/color.ts:216 (color), src/values/color/color.ts:247 (ink) |     6 |     1 | medium   |
+| D20 | The color API documentation promises true opacity for lighten and darken, which they do not deliver          | src/values/color/color.ts:174 (color)                                      |     6 |     1 | low      |
+| D21 | An ink spring heading to a transparent target can darken the color a kick introduces                         | src/values/color/lch.ts:101 (startRates)                                   |     6 |     2 | medium   |
+| D22 | Folding into a four-number ink contribution corrupts both its chroma and its coverage                        | src/values/color/color.ts:260 (ink fold)                                   |     7 |     1 | low      |

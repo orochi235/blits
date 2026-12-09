@@ -38,6 +38,50 @@
    "at": "2026-12-07T02:38:12.749Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3838298,
+   "minutes": 2.1735333333333333,
+   "at": "2026-12-09T02:07:18.490Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4244102,
+   "minutes": 2.2221166666666665,
+   "at": "2026-12-09T02:09:32.454Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.39386620000000006,
+   "minutes": 2.05415,
+   "at": "2026-12-09T02:11:36.295Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4154626,
+   "minutes": 2.02745,
+   "at": "2026-12-09T02:13:38.561Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -53,12 +97,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4
     ]
    }
   },
@@ -87,20 +133,25 @@
    "where": "src/values/color/lch.ts:119 (closedLch)",
    "severity": "medium",
    "scenario": "Retarget an ink spring as it moves toward neutral, at [0.5, 0.00005, 0, 1] with velocity [0, -0.1, 0, 0], to a vivid color on the positive b axis. The start hue is replaced by the target hue, which projects almost none of the incoming a velocity onto dC, and the GRAY guard zeros dh. The new stretch starts with effectively zero a velocity instead of continuing the incoming motion.",
-   "size": "function",
+   "size": "design",
    "cause": "the gray interpolation shortcut changes the spring's initial coordinate basis",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5
     ]
-   }
+   },
+   "fix": [
+    "src/values/color/lch.ts"
+   ]
   },
   {
    "id": "D4",
@@ -110,7 +161,8 @@
    "scenario": "A four-number color pose at coverage -1, such as [0, 0, 0, -1] from a color(last()) coverage tween whose easing returns -1 between transparent black and opaque black, renders as an opaque white multiply layer in css(). It should be transparent just as it is at a neighboring negative coverage. With a red endpoint the same tag collision also changes toHex() on a midtone backdrop, since the negative lightness in the first slot is read as a multiply factor greater than one.",
    "fix": [
     "src/values/color/blend-modes.ts",
-    "src/gpu/wgsl/channels.ts"
+    "src/gpu/wgsl/channels.ts",
+    "src/values/color/lch.ts"
    ],
    "size": "design",
    "cause": "blend tags share the coverage slot and are decoded before checking coverage",
@@ -118,12 +170,16 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5,
+     7
     ]
    }
   },
@@ -205,11 +261,13 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     7
     ]
    }
   },
@@ -312,7 +370,229 @@
      3
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "The oklab helper's documentation says it returns three components, but it returns four",
+   "where": "src/values/color/color.ts:272 (oklab)",
+   "severity": "low",
+   "scenario": "An author follows the helper's documented [L, a, b] shape and appends a coverage component: css([...oklab(0xff0000), 1]) should be opaque red. The five-element result is decoded as an ink pose, with the helper's actual fourth component, 1, interpreted as chroma. It emits a different CSS color. The helper should document all four returned components so authors can construct a coverage-bearing value correctly.",
+   "size": "line",
+   "cause": "missing coverage coordinate in the documented return shape",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/values/color/color.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Color factories silently accept vector sum rules and throw away their axes",
+   "where": "src/values/color/color.ts:153 (averages)",
+   "severity": "low",
+   "scenario": "Pass vec([angle(), sum()]) to color() or ink(). The vector is registered as a sum with per-axis turns, so it has stock.turn undefined and passes the check. The factory silently replaces it with its own plain color average, discarding the angular rule and the supplied vector width. These factories document scalar sum() as the averaging rule and should reject the vector rule.",
+   "size": "line",
+   "cause": "scalar sum detected without testing its axis count",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "src/values/color/color.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A hue-space drift can report that it is at rest before it starts moving",
+   "where": "src/values/color/lch.ts:174 (closedLch)",
+   "severity": "medium",
+   "scenario": "Cue a spring on ink() from [0.5, 0, 0, 1] with velocity [0.0105, 0, 0, 0.006], stiffness and damping both 0, settle 0.01, and settleBy 'length'. The raw velocity length is about 0.0121, so release keeps it. In OKLCH its rates are [0.0075, 0, 0, 0.006], length about 0.0096, so the release sample reports rest and snaps to the start. Two seconds later the displacement exceeds the threshold and the same drift starts reporting motion. A drift must make a single settle decision for the whole stretch.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/spaces.ts"
+   ],
+   "size": "design",
+   "cause": "drift release and sampling apply settle in different coordinate spaces",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An ink spring retarget during coverage overshoot loses its position and velocity",
+   "where": "src/values/color/lch.ts:109 (startRates)",
+   "severity": "medium",
+   "scenario": "Run an underdamped ink spring from opaque red to [0, 0, 0, 0], then retarget to opaque blue just after the spring overshoots below zero coverage. At the new stretch's launch, the premultiplied position returned by read() jumps from red times the current coverage to blue times that same coverage. The derivative also changes because the launch keeps only the coverage rate. A retarget should preserve the previous stretch's premultiplied position and velocity through the release.",
+   "size": "function",
+   "cause": "nonpositive coverage discards the existing color and skips velocity conversion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/values/color/lch.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A hue motion on an ink member of a vector is not recognized as hue-rounding, so it interpolates through gray",
+   "where": "src/values/color/color.ts:144 (roundsHue)",
+   "severity": "medium",
+   "scenario": "Put ink() beside a scalar in vec([sum(), ink()]) and cue a linear tween with packed endpoints carrying five-number ink poses of equal chroma and opposite hues. ink() has a five-axis stored value, but roundsHue selects the four-axis hue space used for standalone compact color stops. The vector discards that space and interpolates the two hue vectors to zero at the midpoint, although a motion on a vector member is supposed to use that member's interpolation space.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/lch.ts",
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "compact motion space attached to a wider stored member",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An ordered blend rule loses its layer limit when the color comes from another loaded copy of blits",
+   "where": "src/values/color/color.ts:216 (color), src/values/color/color.ts:247 (ink)",
+   "severity": "medium",
+   "scenario": "In the same realm, pass copy A's overlay({ layers: 8 }) to copy B's color() or ink(). The receiver recognizes overlay by kind, but stacking reads the capacity from copy B's private WeakMap and falls back to four. The fifth through eighth layers are dropped despite the explicit capacity of eight.",
+   "fix": [
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "line",
+   "cause": "module-local capacity metadata for an interoperable rule",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The color API documentation promises true opacity for lighten and darken, which they do not deliver",
+   "where": "src/values/color/color.ts:174 (color)",
+   "severity": "low",
+   "scenario": "With color(lighten()), fold a white layer at weight 0.5 over a backdrop whose linear channel is about 0.5 (such as 0xbcbcbc). The documented half-opacity blend would produce about 0.75 linear, but the code scales the source to 0.5 before taking the maximum and leaves the backdrop essentially unchanged. Darken has the corresponding behavior toward white. The schema already documents this approximation, so the public function's description should give the same rule.",
+   "fix": [
+    "src/values/color/color.ts"
+   ],
+   "size": "line",
+   "cause": "the API description conflates opacity with scaling the source before comparison",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An ink spring heading to a transparent target can darken the color a kick introduces",
+   "where": "src/values/color/lch.ts:101 (startRates)",
+   "severity": "medium",
+   "scenario": "On ink(), start a spring at transparent black with a transparent target, then use the documented push operation with velocity oklab(0xff0000), giving a red layer positive coverage velocity. lchPair initializes both endpoints' lightness and chroma to zero. startRates reconstructs red at the start from that velocity but leaves the transparent target's lightness and chroma at zero. As the pulse fades, the solver also pulls the unpremultiplied red toward black. The transparent target should borrow the color the kick introduces, so only coverage changes.",
+   "fix": [
+    "src/values/color/lch.ts"
+   ],
+   "size": "function",
+   "cause": "transparent target keeps its pre-conversion coordinates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Folding into a four-number ink contribution corrupts both its chroma and its coverage",
+   "where": "src/values/color/color.ts:260 (ink fold)",
+   "severity": "low",
+   "scenario": "Take a fresh oklab(0xff0000) array and call ink().fold on it with oklab(0x0000ff) at weight 0.5. The public fold contract promises the same value as merge with the scaled contribution. Instead fold treats the red array's fourth entry as chroma and puts only the blue contribution's 0.5 in coverage. Merge widens red first and gives coverage 1.5 with the correct weighted chroma.",
+   "size": "function",
+   "cause": "fold widens only the incoming contribution and assumes the accumulator already has five axes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 687
+ "lines": 687,
+ "reviewAt": "eea3eb05332fc1461d024869e89822731b1a839a",
+ "fixMoves": [
+  {
+   "run": 109,
+   "after": 3,
+   "from": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "to": "eea3eb05332fc1461d024869e89822731b1a839a",
+   "changed": true
+  }
+ ]
 }
