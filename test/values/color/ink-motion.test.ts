@@ -250,6 +250,35 @@ describe('a spring on ink()', () => {
     m.close();
   });
 
+  it.each([1, 2])('settles hue-space drift at release in OKLCH (velocity scale %s)', (factor) => {
+    const m = made(ink(), false);
+    const a = { id: 'a' };
+    const from = [0.5, 0, 0, 1];
+    const velocity = [0.0105 * factor, 0, 0, 0.006 * factor];
+    const s = spring<Part, Pose, number[]>('tint', {
+      from,
+      to: from,
+      velocity,
+      stiffness: 0,
+      damping: 0,
+      settle: 0.01,
+      settleBy: 'length',
+    });
+    m.cue({ patch: s });
+    m.sync(0);
+    m.probe(a);
+    const release = s.read(a, 0)?.velocity;
+    const later = s.read(a, 2000);
+    if (factor === 1) {
+      expect(release).toEqual([0, 0, 0, 0]);
+      expect(later?.value).toEqual(from);
+    } else {
+      expect((release as number[])[0]).toBeCloseTo(velocity[0] as number, 9);
+      expect((later?.value as number[] | undefined)?.[0]).toBeGreaterThan(from[0] as number);
+    }
+    m.close();
+  });
+
   it('goes round the hue rather than through gray', () => {
     for (const lanes of [false, true]) {
       const m = made(ink(), lanes);

@@ -1,6 +1,11 @@
 import type { Curve } from '../../../values/motion/easing/easing.js';
-import { closed, landsAfter, lengthOf } from '../../../values/motion/laws/closed.js';
-import type { ClosedIn, LandsAfterIn, Space } from '../../../values/motion/laws/spaces.js';
+import { closed, landsAfter, lengthOf, velocityFor } from '../../../values/motion/laws/closed.js';
+import type {
+  ClosedIn,
+  LandsAfterIn,
+  ReleaseVelocity,
+  Space,
+} from '../../../values/motion/laws/spaces.js';
 import type { Member } from './members.js';
 
 /** A run of a `vec`'s axes a motion solves at once: in a member's space, or straight. */
@@ -139,11 +144,35 @@ export function spaceOfMembers(
     }
     return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
   };
+  const release: ReleaseVelocity = (law, values, velocities) => {
+    const out = velocities.slice();
+    const straightAxes: number[] = [];
+    for (const part of parts) {
+      const end = part.at + part.axes;
+      const own = part.space?.releaseVelocity;
+      if (own === undefined) {
+        for (let i = part.at; i < end; i++) straightAxes.push(i);
+        continue;
+      }
+      const v = own(law, values.slice(part.at, end), velocities.slice(part.at, end));
+      for (let i = 0; i < part.axes; i++) out[part.at + i] = v[i] as number;
+    }
+    const straight = velocityFor(
+      law,
+      straightAxes.map((i) => velocities[i] as number),
+    );
+    for (let i = 0; i < straightAxes.length; i++)
+      out[straightAxes[i] as number] = straight[i] as number;
+    return out;
+  };
   const space: Space = {
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,
     closed: solve,
+    ...(parts.some((p) => p.space?.releaseVelocity !== undefined)
+      ? { releaseVelocity: release }
+      : {}),
     ...(parts.every((p) => p.space === null || p.space.landsAfter !== undefined)
       ? { landsAfter: lands }
       : {}),

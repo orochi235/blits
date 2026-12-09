@@ -13,6 +13,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Ink drift settles once at release using the hue-space velocity it will actually use.
+
 - Ink members in packed vectors move around the hue, keeping their chroma between opposite hues.
 
 - Retargeting an ink spring during a coverage overshoot preserves position and velocity.

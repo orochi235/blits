@@ -257,8 +257,11 @@ export class Motions<I> {
    * The velocity a stretch starts with: for a drift, each axis within settle stopped, decided once
    * here in doubles, since the GPU reads the stretch in floats and must not decide it again.
    */
-  moving(v: number[]): number[] {
-    return velocityFor(this.shape.law, v);
+  moving(x: number[], v: number[]): number[] {
+    const law = this.shape.law;
+    if (law[0] === DRIFT && this.space?.releaseVelocity !== undefined)
+      return this.space.releaseVelocity(law, x, v);
+    return velocityFor(law, v);
   }
 
   private shortenTargets(): boolean {
@@ -316,7 +319,7 @@ export class Motions<I> {
   fresh(subject: I, loan?: Loan<I>): Run {
     const from = this.shape.from(subject);
     const x = axes(from);
-    const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x), loan));
+    const v = this.moving(x, this.withLent(subject, x, this.shape.velocity(subject, x), loan));
     const box = this.shape.bounds?.(x, subject);
     const start = typeof from === 'number' ? from : x;
     const target = this.shape.target(subject, start);

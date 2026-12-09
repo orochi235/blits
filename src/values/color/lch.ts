@@ -1,6 +1,6 @@
 import type { Curve } from '../motion/easing/easing.js';
-import { COAST, closed, EASED } from '../motion/laws/closed.js';
-import type { ClosedIn } from '../motion/laws/spaces.js';
+import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
+import type { ClosedIn, ReleaseVelocity } from '../motion/laws/spaces.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;
@@ -137,6 +137,34 @@ function startRates(
   }
 }
 
+/** Applies drift settle in hue coordinates, then stores the accepted velocity in OKLab. */
+export const releaseLch: ReleaseVelocity = (law, value, velocity) =>
+  releaseHue(4, law, value, velocity);
+export const releaseInk: ReleaseVelocity = (law, value, velocity) =>
+  releaseHue(5, law, value, velocity);
+
+function releaseHue(
+  width: number,
+  law: readonly number[],
+  value: number[],
+  velocity: number[],
+): number[] {
+  const pair = new Float64Array(8);
+  const rates = new Float64Array(4);
+  lchPair(value, 0, value, 0, pair, width, width, 'motion');
+  startRates(pair, rates, value, 0, velocity, 0, width);
+  const kept = velocityFor(law, Array.from(rates));
+  if (kept.every((rate, i) => rate === rates[i])) return velocity;
+  const [dL, dC, dh, dw] = kept as [number, number, number, number];
+  const [L, C, h, w] = Array.from(pair.subarray(0, 4)) as [number, number, number, number];
+  const a = Math.cos(h);
+  const b = Math.sin(h);
+  const dA = (dC * a - C * dh * b) * w + C * a * dw;
+  const dB = (dC * b + C * dh * a) * w + C * b * dw;
+  const light = dL * w + L * dw;
+  return width === 4 ? [light, dA, dB, dw] : [light, dA, dB, dC * w + C * dw, dw];
+}
+
 /** Hue motion on the compact OKLab and packed ink forms, respectively. */
 export const closedLch: ClosedIn = (...args) => solveLch(4, ...args);
 export const closedInk: ClosedIn = (...args) => solveLch(5, ...args);
@@ -187,7 +215,27 @@ function solveLch(
       goal = rest;
       o = 0;
     }
-    const still = closed(law, ease, 4, at, ms, p, 0, rates, 0, goal, o, t, xs, vs);
+    const drift = law[0] === DRIFT;
+    const landed = closed(
+      law,
+      ease,
+      4,
+      at,
+      ms,
+      p,
+      0,
+      rates,
+      0,
+      goal,
+      o,
+      t,
+      xs,
+      vs,
+      undefined,
+      0,
+      !drift,
+    );
+    const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
     if (still && o === 4) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
