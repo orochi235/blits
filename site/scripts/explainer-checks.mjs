@@ -28,7 +28,7 @@ export async function explainerChecks(browser, base) {
         const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((n) => {
           const s = n / 255;
           return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        }, glow);
+        });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
       const style = getComputedStyle(el);
