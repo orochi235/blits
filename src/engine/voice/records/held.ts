@@ -248,7 +248,9 @@ export const voiceKeeps = <I, O>(voice: Voice<I, O>): boolean =>
  * counts from its last seek that rebuilt state, as its records do.
  */
 export function sinceOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, delay: number): number {
-  return originOf(voice, delay, voiceKeeps(voice));
+  const keeps = voiceKeeps(voice);
+  const at = originOf(voice, delay, keeps);
+  return keeps && voice.cueOwnerTime === voice.start ? Math.max(at, voice.cuedAt) : at;
 }
 
 /**

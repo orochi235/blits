@@ -43,6 +43,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - WebGPU retries use the current motion rows, hold incoming motion at its first frame, and keep
   folding eligible channels when a motion has no reachable subjects or a narrower kernel fits.
 - A subject field upload that fails leaves due motion changes pending for retry.
+- Stateful voices retain their stagger origin through clock compaction and nested reverse
+  playback. Frozen state reaches the actual cutoff through keep-state seeks, clock changes,
+  and pauses at the edge.
+- Projections retain a nested owner's fade origin. Descendant fades follow restored owner
+  clocks, and remapped marks follow the direction of the enclosing owners.
 
 - Two `keys` stops at one phase jump there again: the patch arrives at the first and leaves from
   the last, as before 1.9.0. 1.9.0 kept only the last, which left no way to write a jump.
