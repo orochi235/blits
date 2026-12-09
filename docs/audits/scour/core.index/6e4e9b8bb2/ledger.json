@@ -118,6 +118,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D1"
    }
   },
   {
@@ -137,6 +141,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D2"
    }
   },
   {
@@ -160,6 +168,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D3"
    }
   },
   {
@@ -183,6 +195,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D4"
    }
   },
   {
@@ -206,6 +222,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D5"
    }
   },
   {
@@ -227,6 +247,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D6"
    }
   },
   {
@@ -248,6 +272,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D7"
    }
   },
   {
@@ -271,6 +299,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D8"
    }
   },
   {
@@ -294,6 +326,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D9"
    }
   },
   {
@@ -317,6 +353,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D10"
    }
   },
   {
@@ -340,6 +380,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D11"
    }
   },
   {
@@ -363,6 +407,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D12"
    }
   },
   {
@@ -390,6 +438,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D13"
    }
   },
   {
@@ -413,6 +465,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D14"
    }
   },
   {
@@ -434,6 +490,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D15"
    }
   },
   {
@@ -453,6 +513,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D16"
    }
   },
   {
@@ -542,6 +606,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D17"
    }
   },
   {
@@ -561,6 +629,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D18"
    }
   },
   {
@@ -601,6 +673,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D19"
    }
   },
   {
@@ -620,6 +696,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D20"
    }
   },
   {
@@ -639,6 +719,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D21"
    }
   },
   {
@@ -661,6 +745,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D22"
    }
   },
   {
@@ -725,6 +813,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D23"
    }
   },
   {
@@ -835,6 +927,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D24"
    }
   },
   {
@@ -857,6 +953,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D25"
    }
   },
   {
@@ -882,6 +982,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D26"
    }
   },
   {
@@ -904,6 +1008,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D27"
    }
   },
   {
@@ -925,6 +1033,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D28"
    }
   },
   {
@@ -946,6 +1058,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D29"
    }
   },
   {
@@ -968,6 +1084,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D30"
    }
   },
   {
@@ -989,6 +1109,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D31"
    }
   },
   {
@@ -1011,6 +1135,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D32"
    }
   },
   {
@@ -1031,6 +1159,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D33"
    }
   },
   {
@@ -1051,6 +1183,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D34"
    }
   },
   {
@@ -1095,6 +1231,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D35"
    }
   },
   {
@@ -1115,6 +1255,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D36"
    }
   },
   {
@@ -1135,6 +1279,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D37"
    }
   },
   {
@@ -1155,6 +1303,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D38"
    }
   },
   {
@@ -1194,6 +1346,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D39"
    }
   },
   {
@@ -1218,6 +1374,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D40"
    }
   },
   {
@@ -1242,6 +1402,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D41"
    }
   },
   {
@@ -1264,6 +1428,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D42"
    }
   },
   {
@@ -1362,6 +1530,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D43"
    }
   },
   {
@@ -1384,6 +1556,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D44"
    }
   },
   {
@@ -1405,6 +1581,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D45"
    }
   },
   {
@@ -1427,6 +1607,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D46"
    }
   },
   {
@@ -1448,6 +1632,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D47"
    }
   },
   {
@@ -1469,6 +1657,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D48"
    }
   },
   {
@@ -1552,6 +1744,798 @@
      5
     ]
    }
+  },
+  {
+   "id": "D70",
+   "claim": "A new vector track returns a scalar before its first sample",
+   "where": "src/fling.ts:78 (track.velocity)",
+   "severity": "medium",
+   "scenario": "Call track<number[]>().velocity() before adding a sample. It returns the number 0, so destructuring the advertised array throws. This also affects tuple tracks.",
+   "size": "design",
+   "cause": "initial shape is hard-coded to scalar",
+   "confidence": "sure",
+   "fix": [
+    "src/fling/track.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Nested fling targets can leave the inner drag stuck.",
+   "where": "src/fling.ts:132 (down)",
+   "severity": "medium",
+   "scenario": "Press a child element inside a parent when both have fling bindings. The child's pointerdown handler requests capture and records the pointer ID, then the same event bubbles to the parent, which replaces the pending capture. The child never acquired capture, so it receives no lostpointercapture. Subsequent captured moves and the release go to the parent, leaving the child with an active ID that blocks later presses. Both bindings should be able to accept later gestures after the pointer goes up.",
+   "size": "design",
+   "cause": "pending pointer capture treated as acquired",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D2",
+    "sightings": [
+     1,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Pointer stand-ins retain capture after release or cancellation.",
+   "where": "src/fling.ts:183 (up), src/fling.ts:190 (cancel)",
+   "severity": "medium",
+   "scenario": "A stand-in implementing the documented capture hooks routes events to the captured target until releasePointerCapture is called. After pointerup or pointercancel, fling clears its pointer ID without releasing the stand-in's capture. Unbinding afterward also skips the release because the ID is already gone. Capture should end with the gesture.",
+   "size": "function",
+   "cause": "gesture completion relies on implicit DOM capture release",
+   "confidence": "sure",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A failed press can leave pointer moves using uninitialized drag state.",
+   "where": "src/fling.ts:142 (down)",
+   "severity": "low",
+   "scenario": "A custom motion supplies a bounds callback that throws while its layout is unavailable. Fling has already captured the pointer and recorded its ID when the callback throws, but it has not set the drag origin. A later move with that same pointer still calls place and sends NaN to the motion's set method on the first gesture, or calculates the value from an earlier gesture's state. A failed press should leave no active drag.",
+   "size": "function",
+   "cause": "pointer ownership committed before drag initialization succeeds",
+   "confidence": "sure",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Computed velocities are typed as the input sample literals even when their values differ.",
+   "where": "src/fling/track.ts:90 (track.velocity)",
+   "severity": "low",
+   "scenario": "Add 0 at 0 ms and 1 at 10 ms to track<0 | 1>(). Both samples satisfy its input type, but velocity() returns 100 while TypeScript types it as 0 | 1. A caller using that union as an exhaustive dispatch key can call a missing handler. The output type should allow general numeric velocities while preserving the scalar or vector shape.",
+   "size": "design",
+   "cause": "computed numeric components cast to the sample's original type",
+   "confidence": "sure",
+   "fix": [
+    "src/fling/track.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D5",
+    "sightings": [
+     1,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A subject caught beyond drag reach requires thousands of extra pixels of inward drag to return to the edge.",
+   "where": "src/fling.ts:156 (place)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 1200 with bounds [0, 1000], give 120 and scale 1, then drag inward by 200 pixels. The subject should have reached 1000 after following the pointer in, but `Math.max` switches to the resistance curve at about 1119. It takes 21,600 pixels of inward drag to reach 1000.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "far-out recovery uses the inverse drag position at 99 percent resistance as its origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Dragging outward can move a subject caught beyond drag reach.",
+   "where": "src/fling.ts:163 (place)",
+   "severity": "low",
+   "scenario": "Catch a subject at 1118.81 with upper bound 1000 and give 120. It qualifies as beyond reach because the cutoff is 1118.8. Drag outward by 200 pixels and the resistance curve puts it above 1118.81, overriding the hold even though the pointer has only moved farther out. The subject should stay where it was caught until an inward drag.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "resistance output can override the far-out hold in the outward direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D7",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A nonfinite scale can write NaN on a click without movement.",
+   "where": "src/fling.ts:87 (fling)",
+   "severity": "low",
+   "scenario": "Pass scale Infinity, for example from a units-per-pixel conversion made before an element has a nonzero height. On a press and release at the same pixel, `place` multiplies zero travel by Infinity and passes NaN to `motion.set`. The invalid scale should be rejected before the gesture can corrupt the subject.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "line",
+   "cause": "scale lacks finite-value validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "High-resolution epoch timestamps can halve the measured velocity slope.",
+   "where": "src/fling/track.ts:74 (velocity)",
+   "severity": "low",
+   "scenario": "Add position 0 at 1700000000000 ms and position 1 at 1700000000000.000244140625 ms, one representable clock step later. Their mean rounds to the first timestamp, so the time deviations used in the regression are zero and one full step. The result is 2048000 units per second instead of 4096000. Computing differences from a sample time first preserves the measured interval.",
+   "fix": [
+    "src/fling/track.ts"
+   ],
+   "size": "function",
+   "cause": "time centering rounds at the absolute timestamp magnitude",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Releasing outside a target without pointer capture leaves the drag stuck.",
+   "where": "src/fling.ts:141 (down)",
+   "severity": "medium",
+   "scenario": "Attach to a target such as a ShadowRoot that supplies the listener methods without pointer capture. Press inside it, move outside, and release outside. The release never reaches the target, so the old pointer ID stays active and subsequent presses are ignored. The drag should end when the active pointer is released.",
+   "size": "design",
+   "cause": "target-local release handling without guaranteed capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D10",
+    "sightings": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Pressing a spring fails to stop its motion.",
+   "where": "src/fling.ts:150 (down)",
+   "severity": "medium",
+   "scenario": "Attach fling to a spring currently moving toward a different target. Press and hold the pointer still while the mix advances. The zero push and set leave the spring's target in place, so it resumes moving toward that target without any pointer movement. The adapter accepts springs and promises to stop the subject where it is on press.",
+   "size": "design",
+   "cause": "zero velocity does not disable a spring's restoring force",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A NaN timestamp prevents the tracker from evicting samples.",
+   "where": "src/fling/track.ts:47 (add)",
+   "severity": "low",
+   "scenario": "A stream adapter passes a NaN timestamp while its clock initializes, followed by ordinary timestamps. Every subsequent add fails the age comparison against that first timestamp. The arrays keep growing and velocity stays zero because the regression's mean time is NaN.",
+   "size": "line",
+   "cause": "unvalidated timestamp defeats age comparisons",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "An active drag keeps using stale bounds after a resize.",
+   "where": "src/fling.ts:143 (down)",
+   "severity": "medium",
+   "scenario": "A scroll glide supplies per-subject bounds based on the viewport size. Start dragging with an upper bound of 1000 and give of 0, then enlarge the viewport so the upper bound becomes 600. The same drag can still set the scroll position to 900 because bounds are only read on press. This exceeds the current hard edge.",
+   "size": "design",
+   "cause": "gesture-long snapshot of dynamic bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D13",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A change in sample width makes the velocity NaN",
+   "where": "src/fling.ts:70 (track.velocity)",
+   "severity": "low",
+   "scenario": "Add [0] at 0 ms and [1, 2] at 10 ms to a track<number[]>(). The second axis reads undefined from the first sample and returns NaN. The interface only requires chronological samples and accepts both arrays. An incompatible sample should be rejected or start a new window.",
+   "size": "function",
+   "cause": "latest width applied to all prior samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Identical timestamps can grow the sample buffer indefinitely",
+   "where": "src/fling.ts:51 (track.add)",
+   "severity": "low",
+   "scenario": "A source with rounded timestamps can call add repeatedly within the same tick. A source using a fixed replay timestamp can do this indefinitely. Every call stores another sample because the age stays zero, so neither retained memory nor velocity computation is bounded for these time-ordered inputs.",
+   "size": "function",
+   "cause": "age-only retention",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A vector glide gets scalar commands with the default axis",
+   "where": "src/fling.ts:175 (fling)",
+   "severity": "medium",
+   "scenario": "Pass a two-axis glide starting at [10, 20] and omit axis or specify y. The call type-checks, but pointerdown passes scalar 0 to push and scalar 10 to set. Those commands have the wrong axis count for the patch. The option and value shape should agree or be rejected before starting the drag.",
+   "size": "design",
+   "cause": "axis option alone determines command shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D4",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Release movement at a hard edge can be mistaken for stillness",
+   "where": "src/fling.ts:211 (fling.up)",
+   "severity": "medium",
+   "scenario": "With give 0, move a bounded subject from 50 to the upper edge at 100 in 20 ms, then release at 30 ms farther beyond that edge. The held value remains 100, so the release contributes no sample and the old 2500 units/s is pushed. The displayed subject moved 0 from the last move to release, so that interval belongs in the velocity fit. This can send a spring-edged glide visibly past the edge.",
+   "size": "function",
+   "cause": "held position used as a proxy for pointer movement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Teardown during an overscrolled drag leaves the subject held outside its bounds",
+   "where": "src/fling.ts:229 (fling teardown)",
+   "severity": "medium",
+   "scenario": "Drag a spring-edged glide past its limit and tear down the binding before releasing, for example when disabling a drag interaction. The listeners disappear, but the last set keeps the glide outside indefinitely. Canceling the active drag with a zero push would let it settle.",
+   "size": "function",
+   "cause": "teardown skips active drag cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D6",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "An infinite give corrupts the held position after crossing an edge",
+   "where": "src/fling.ts:106 (resist)",
+   "severity": "low",
+   "scenario": "Set give to Infinity to allow unlimited overscroll. The validation accepts it, but any finite drag beyond a bound evaluates to Infinity times zero and passes NaN to set. The option should be rejected or yield a finite held position.",
+   "size": "line",
+   "cause": "nonfinite give passes validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Grabbing a glide far outside its bounds can snap it on release",
+   "where": "src/fling.ts:111 (unresist)",
+   "severity": "medium",
+   "scenario": "Grab a subject already 200 units beyond an edge with give 120, then release without moving. Down keeps the subject where it was. Up runs place, which maps the capped inverse to 118.8 units past the edge and jumps the subject by 81.2 before starting the return.",
+   "size": "function",
+   "cause": "release reapplies a clamped inverse at zero travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Motion on the unused pointer axis can restart a stale fling",
+   "where": "src/fling.ts:204 (fling.move)",
+   "severity": "medium",
+   "scenario": "With the default y axis and stop 40, move from y=0 to y=60 at 20 ms. At 80 ms move only in x, then release at 85 ms. The y position has been still for 65 ms, but the horizontal move adds a y sample and resets the stop test. The fit over the recent samples still yields positive y velocity, so the subject coasts instead of releasing at rest.",
+   "size": "function",
+   "cause": "every pointermove refreshes the sample time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D9",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Disposing an active fling leaves pointer capture on the target.",
+   "where": "src/fling.ts:229 (fling disposer)",
+   "severity": "medium",
+   "scenario": "Unmount the gesture handler while its element remains mounted and a pointer is down. The disposer removes the listeners but the element still captures that pointer until release or cancellation, so a replacement interaction on another element misses its pointer events.",
+   "size": "function",
+   "cause": "teardown ignores pointer capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "An infinite tracking window retains every pointer sample.",
+   "where": "src/fling.ts:36 (track)",
+   "severity": "low",
+   "scenario": "Create a long-lived track with ms: Infinity, and feed it a continuous stream of finite event timestamps. The option passes validation, but no sample expires, so storage and each velocity calculation grow for the life of the track.",
+   "size": "function",
+   "cause": "nonfinite window passes positive-duration check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D27",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A rejected pointer capture locks fling to the failed pointer.",
+   "where": "src/fling.ts:183 (fling.down)",
+   "severity": "medium",
+   "scenario": "Run against a DOM element receiving a synthetic pointerdown for an inactive pointer ID, or a stand-in whose capture fails → setPointerCapture throws after id is assigned, and a later genuine pointerdown is ignored. A failed press should leave the handler ready for the next pointer.",
+   "size": "function",
+   "cause": "active pointer is committed before capture succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D30",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Reversing a drag can put a caught glide back outside the drag limit",
+   "where": "src/fling.ts:178 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a glide at 1200 with an upper bound of 1000 and give 120. Drag inward by 210 units to 990, then reverse by 190 units without releasing. The glide reaches 1180, 60 units past the drag limit, even though this gesture already brought it back inside the bounds. Once the subject is back in range, outward travel should obey the rubber-band limit.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "the catch-time far flag stays active for the whole gesture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D25",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A release with no movement can still move a caught glide that has a hard edge",
+   "where": "src/fling.ts:196 (up)",
+   "severity": "medium",
+   "scenario": "With give 0, press a bounded glide while it is springing back from 120 toward its upper bound of 100. Press holds it at 120, but releasing at the same coordinates with unchanged bounds sets it to 100 before applying zero velocity. A stationary release should let the glide settle from the held position.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "release reapplies the hard clamp without any pointer travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D26",
+    "sightings": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "On a target without pointer capture, a second touch takes over the active drag",
+   "where": "src/fling.ts:131 (down)",
+   "severity": "medium",
+   "scenario": "Bind fling to a ShadowRoot, which can listen to pointer events but cannot capture. Start a drag with one finger and then put a second finger down inside the root while the first remains down. The second press calls rest and replaces the active ID, so subsequent moves and release from the first finger are ignored. The active gesture should keep its pointer until it ends.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "design",
+   "cause": "missing capture support serves as evidence that the active pointer ended",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D27",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A glide binding accepts a home target and then silently discards it",
+   "where": "src/fling.ts:201 (up)",
+   "severity": "low",
+   "scenario": "Pass a stock glide and { home: 0 } to fling for a panel intended to return to its origin after dragging. The call typechecks, but the optional to call has no effect and the glide coasts instead. The options type should require a motion with to whenever home is supplied.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "design",
+   "cause": "home is independent of the motion's ability to accept a target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D28",
+    "sightings": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A mouse press that opens the context menu interrupts a running glide",
+   "where": "src/fling.ts:128 (down)",
+   "severity": "low",
+   "scenario": "Right-click a moving subject to open the browser context menu. The secondary-button pointerdown enters the same drag path as the primary button, captures the pointer and pushes zero velocity, stopping the subject even though the user only opened the menu. A secondary-button press should leave the running motion alone.",
+   "fix": [
+    "src/fling.ts"
+   ],
+   "size": "function",
+   "cause": "pointerdown never checks the initiating button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D29",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "When a descendant loses pointer capture, the cancel cancels the ancestor fling that has just acquired capture",
+   "where": "src/fling.ts:204 (cancel)",
+   "severity": "medium",
+   "scenario": "Start a fling on a parent via a press on its child. A later pointerdown listener captures on the child before the parent's pending capture takes effect. Once the child owns capture, transfer it back to the parent. The child's bubbling lostpointercapture reaches the parent with its active pointer id. The parent releases its pending capture, pushes zero, and drops the drag even though the transfer was giving it capture.",
+   "size": "function",
+   "cause": "lostpointercapture is matched only by pointer id",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D30",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Removing bounds during a drag exposes the hidden elastic offset, so the subject jumps",
+   "where": "src/fling.ts:175 (follow)",
+   "severity": "medium",
+   "scenario": "Catch a bounded subject at 1060 with upper edge 1000 and give 120. The press holds 1060 but stores about 1218 as the drag origin. If the live bounds become undefined before release, even an unchanged pointerup sets the subject to about 1218. Removing the edge while the pointer is stationary should leave the held position where it is.",
+   "size": "design",
+   "cause": "inverse resistance offset outlives its bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D31",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "The two-axis fling overload accepts motions that can never be dragged",
+   "where": "src/fling.ts:79 (fling overload)",
+   "severity": "medium",
+   "scenario": "Create a glide typed with a three-number tuple for a three-axis vector channel and pass it to fling with axis 'xy'. The call typechecks because the overload accepts any numeric array, even though the first press always throws for that tuple. The overload can refuse known incompatible widths while still allowing arrays whose width is known only at runtime.",
+   "size": "design",
+   "cause": "array overload does not constrain known widths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fling",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D32",
+    "sightings": [
+     6,
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1593,7 +2577,7 @@
   ]
  },
  "lines": 876,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "36ded409a53658ec0fe291728351c1c815ca31ee",
  "fixMoves": [
   {
    "run": 13,
@@ -1607,6 +2591,13 @@
    "after": 3,
    "from": "a6019b101eac871ffe255211c1ae3feaafc36002",
    "to": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "changed": true
+  },
+  {
+   "run": 212,
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "36ded409a53658ec0fe291728351c1c815ca31ee",
    "changed": true
   }
  ],
