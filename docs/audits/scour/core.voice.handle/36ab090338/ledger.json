@@ -37,6 +37,50 @@
    "at": "2026-12-08T00:12:25.743Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.524185,
+   "minutes": 2.7842666666666664,
+   "at": "2026-12-09T02:22:08.837Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4449082,
+   "minutes": 1.8740333333333332,
+   "at": "2026-12-09T02:24:02.064Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37903580000000003,
+   "minutes": 1.72055,
+   "at": "2026-12-09T02:25:46.135Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4312646,
+   "minutes": 1.9233,
+   "at": "2026-12-09T02:27:42.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -255,13 +299,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
@@ -353,6 +399,220 @@
      2
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A child handle's elapsed reads a clock segment its owner has already rewound past",
+   "where": "src/engine/voice/handle.ts:184 (VoiceHandle.elapsed)",
+   "severity": "medium",
+   "scenario": "Start an owner and a looping child at 0, set the child's rate to 2 at owner time 100, then seek the child to 500 at owner time 200. Call owner.seek(150) and read child.elapsed immediately. It returns 400 by extending the post-seek segment backward. It should return 200 on the segment that was active at owner time 150. The owner's seek returns before visitOne calls unfit, so waiting for another sync changes the answer. The rate getter and a new child clock write in that gap also use the old segment.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/span-clock.ts"
+   ],
+   "size": "design",
+   "cause": "owned clock segments are restored during frame visits, after handle access",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A pending seek that asks to keep state still rebuilds that state when the voice starts",
+   "where": "src/engine/voice/handle.ts:243 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "Cue a stateful patch with start 500 and freeze 'before'. Probe a subject at time 0 so the patch initializes its state. Call h.seek(150, { state: 'keep' }), sync to 500, and probe again. The seek returns 'held', but its pending path only saves the position and pendingSeek. At the scheduled start, begin increments rebuilds because anchorElapsed is nonzero, so the next probe runs patch.state again and discards the existing state. The forward seek should preserve the state already made for the subject.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "pending seek stores the new position without carrying its state policy into begin",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fade options accept scheduling fields that the chosen fade ignores without warning",
+   "where": "src/engine/voice/handle.ts:76 (fadeOptions)",
+   "severity": "low",
+   "scenario": "Pass a variable initialized as { subject: a, at: 250, over: 0 } to h.fade on a live voice at mix time 100. The variable structurally satisfies SubjectFade, and fadeOptions copies both fields. fadeVoice selects the subject branch and removes a immediately, ignoring at. The type should reject a mix-time start on a subject fade because that branch supports only a duration.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "the subject fade variant does not exclude whole-voice scheduling fields",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A same-rate write pins a fitted child's rate, and the pin stays after the owner rewinds to before the write",
+   "where": "src/engine/voice/handle.ts:212 (VoiceHandle.ramp)",
+   "severity": "medium",
+   "scenario": "Let a fitted span start a child and advance its clock, then assign child.rate = child.rate before any other handle rate writes. The write sets rateWritten, which tells future fits to preserve the child's manual rate. Seek the span back before the assignment and advance it again. There is no child clock segment at the assignment to cross backward, so rateWritten stays set and a later fit that would otherwise speed up or slow down the child treats its rate as fixed. A write that changes the numeric rate does save the prior rateWritten flag for the rewind.",
+   "size": "design",
+   "cause": "same-rate shortcut skips saving the new fit constraint in clock history",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/span-clock.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "When the tape replays two clock writes made while the voice slept, the first write's position is lost",
+   "where": "src/engine/voice/handle.ts:216 (VoiceHandle.ramp), src/engine/voice/handle.ts:252 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "With a tape, let a finite voice freeze after its end and read mix.inert at time 1000. Call h.seek(20), then h.rate = 0, then sync at 60000. Live, both writes use time 1000 and the wake frame moves their shared anchor to 60000, so the voice holds at 20. Rewind to before the calls and replay through 60000. The replayed seek immediately moves the anchor to 60000 through settled, but the replayed rate write then evaluates that clock at the tape frame at 1000. It bakes the resulting negative position into the zero-rate clock, so the voice fails to hold the sought frame.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "function",
+   "cause": "replay rebases each sleeping write before the remaining writes read its clock",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Clock writes made to a fading child before it starts are overwritten by its old future clock segment",
+   "where": "src/engine/voice/handle.ts:207 (VoiceHandle.ramp), src/engine/voice/handle.ts:243 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "Start a child at owner time 100 and write its rate at owner time 200. Start a long fade on the child, seek the owner to 50, and sync while the fade is still in progress. The child's earlier clock is restored and the old rate write waits in later. Seek the fading child to 25, or set a new rate, before the owner reaches 100 again. The child applies the new control from its start, but at owner time 200 unfit reinstalls the old segment and overwrites the new control. A clock write made after that rewind should replace the old future, as it does for a started child.",
+   "size": "function",
+   "cause": "pre-start branches leave the superseded future clock attached",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An owned seek made before a pending ramp's anchor is undone on the next frame, so the voice snaps back to its old position",
+   "where": "src/engine/voice/handle.ts:249 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "Cue a long child under an owner with a start at owner time 100. While pending, ramp the child from 1 to 2 over 100 ms. Let it start, then seek the owner back to 50 and seek the still-live child to 20. The child reads 20 immediately. On the next sync, while owner time is still below 100, the child reverts to its original clock. The seek should stay in effect while the owner moves forward from 50, with the rate ramp still starting at 100.",
+   "fix": [
+    "src/engine/time/span-clock.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the ramp anchor doubles as the history boundary for a seek made before it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Seeking a child voice shifts the rewind boundary of an earlier rate change",
+   "where": "src/engine/voice/handle.ts:228 (VoiceHandle.seek)",
+   "severity": "medium",
+   "scenario": "On a running owner, set a long-lived child's rate from 1 to 2 at owner time 20, then seek the child to position 100 at owner time 40. Seek the owner back so the next sync reads around owner time 30. The child rebase moved its anchor to 40 without preserving the clock it ran from 20 to 40. `unfit` now takes the rate-1 clock from before time 20 instead of the rate-2 clock that applied at 30.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "seek rebase advances the clock anchor without saving the intervening rate segment",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A completed motion handle refuses reads that its patch can still answer",
+   "where": "src/engine/voice/handle.ts:324 (VoiceHandle.read)",
+   "severity": "low",
+   "scenario": "Cue the same tween patch for the same subject on two voices in one mix, start its motion and probe, then cut one voice while the other keeps the subject's motion live. The patch's read still returns its position and velocity, but read on the completed handle returns undefined even with an explicit voice time. The handle contract delegates motion reads to the patch, and readOf has a completed-motion path for this case.",
+   "fix": [
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "line",
+   "cause": "read uses the guard for writes to active voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D27",
+    "sightings": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -394,5 +654,15 @@
   ],
   "after": 3
  },
- "lines": 344
+ "lines": 344,
+ "reviewAt": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+ "fixMoves": [
+  {
+   "run": 156,
+   "after": 3,
+   "from": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+   "to": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+   "changed": true
+  }
+ ]
 }
