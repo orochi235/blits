@@ -488,6 +488,33 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('draws after two seeks even when the destination is the last frame of a paused run', () => {
+    const problems = checkDriver({
+      tape,
+      restores: true,
+      frames: 16,
+      make(opts) {
+        const mix = mixFor(opts);
+        if (opts.transport === undefined) mix.rate = 0;
+        else opts.transport.rate = 0;
+        let seeks = 0;
+        let out = 0;
+        mix.onSeek(() => seeks++);
+        return {
+          mix,
+          frame() {
+            out = seeks >= 2 ? -1 : 0;
+            seeks = 0;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(problems).toContainEqual(
+      expect.stringMatching(/with no frame between, .* at frame 16,/),
+    );
+  });
+
   it('seeks a scene that starts paused back to each frame by its number', () => {
     expect(
       checkDriver({

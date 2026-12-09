@@ -385,13 +385,13 @@ function seeksAgain(
     sought.seek(half, eighth);
     const reached = sought.seek(eighth, on);
     const off = first(
-      (f) => sought.frame(f),
-      reached + 1,
+      (f) => (f === reached ? sought.draw() : sought.frame(f)),
+      reached,
       (f) => want.at(f),
     );
     if (off !== undefined)
       problems.push(
-        `after a seek back to frame ${eighth} and on to ${reached} with no frame between, playing on puts out ${off} played first`,
+        `after a seek back to frame ${eighth} and on to ${reached} with no frame between, drawing and playing on puts out ${off} played first`,
       );
   } catch (e) {
     problems.push(`threw across two seeks with no frame between: ${describe(e)}`);
