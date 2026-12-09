@@ -340,9 +340,7 @@ export class Motions<I> {
    * Velocity added, per subject, to the one a stretch met afresh starts with: what the voices a
    * `replaces` cue took out were moving at. Null until a cue lends any.
    */
-  private lent: Store<I, number[]> | null = null;
-  /** Where `lent` holds a rotation's angular velocity `[ωx, ωy, ωz, 0]` rather than a rate. */
-  private lentTurns: readonly number[] = [];
+  private lent: Store<I, { velocity: number[]; rotations: readonly number[] }> | null = null;
 
   /**
    * Adds `lent`'s velocity for each subject to the one its fresh stretch starts with. At each of
@@ -353,10 +351,9 @@ export class Motions<I> {
     for (const subject of subjects) {
       const velocity = lent.get(subject);
       if (velocity === undefined) this.lent?.delete(subject);
-      else this.lent?.set(subject, velocity);
+      else this.lent?.set(subject, { velocity, rotations });
       this.firsts?.delete(subject);
     }
-    this.lentTurns = rotations;
   }
 
   /** A replacement's velocity belongs to the subject's first life. */
@@ -366,12 +363,14 @@ export class Motions<I> {
 
   /** `v` with what `lend` gave `subject` added, axis by axis, a rotation's at `x`'s rotation. */
   private withLent(subject: I, x: number[], v: number[], loan?: Loan<I>): number[] {
-    const add = loan === undefined ? this.lent?.get(subject) : loan.velocities.get(subject);
+    const lent = loan === undefined ? this.lent?.get(subject) : undefined;
+    const add = loan === undefined ? lent?.velocity : loan.velocities.get(subject);
     if (add === undefined) return v;
     if (add.length !== v.length)
       throw new Error('blits: the voices a voice replaces move its subjects on as many axes');
     const out = v.map((vi, i) => vi + (add[i] as number));
-    for (const o of loan?.rotations ?? this.lentTurns) rateAt(x, o, add, v, out);
+    const rotations = loan?.rotations ?? lent?.rotations;
+    if (rotations !== undefined) for (const o of rotations) rateAt(x, o, add, v, out);
     return out;
   }
 
