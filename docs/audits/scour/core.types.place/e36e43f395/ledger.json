@@ -39,6 +39,39 @@
    "at": "2026-12-07T04:14:54.314Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4698562,
+   "minutes": 2.9753333333333334,
+   "at": "2026-12-09T01:35:53.626Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4941314,
+   "minutes": 2.3681833333333335,
+   "at": "2026-12-09T01:38:16.361Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4231918,
+   "minutes": 2.18505,
+   "at": "2026-12-09T01:40:28.332Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
   }
  ],
  "defects": [
@@ -55,13 +88,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -69,24 +104,29 @@
    "id": "D2",
    "claim": "ArcVoice documents the wrong default length for a remapped part",
    "where": "src/types/arc.ts:26 (ArcVoice.duration)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Use a 100 ms enter patch remapped to a 200 ms pass without an explicit duration. The documented default puts the end of enter at 100 ms, but lengthOf uses the remapped 200 ms pass to place the boundary.",
-   "size": "line",
+   "size": "function",
    "cause": "default documentation omits remap",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
-   }
+   },
+   "fix": [
+    "src/engine/marks/arc-cue.ts"
+   ]
   },
   {
    "id": "D3",
@@ -253,12 +293,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -275,17 +321,22 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     6
     ]
    },
    "fix": [
-    "src/show.ts"
+    "src/show.ts",
+    "docs/show.md"
    ]
   },
   {
@@ -337,18 +388,24 @@
    "id": "D14",
    "claim": "KindCue accepts length and end together even though play rejects that combination.",
    "where": "src/types/show.ts:65 (KindCue.length)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Pass a typed show containing { kind: 'move', length: 500, end: 800 }. It type-checks even though play rejects it before calling the kind. The declared shape does not encode the documented mutual exclusion.",
    "size": "design",
    "cause": "incompatible timing options are independent optional fields",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -363,11 +420,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
    }
   },
@@ -461,14 +520,342 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Placement accepts mutually exclusive edges",
+   "where": "src/types/place.ts:70 (Placement)",
+   "severity": "medium",
+   "scenario": "A typed cue with `anchor: { start: 100, in: 200 }` or `anchor: { out: 400, end: 500 }` compiles, then `checkPlacement` throws. Each edge pair is mutually exclusive and the type should reject both forms.",
+   "fix": [
+    "src/engine/time/check.ts"
+   ],
+   "size": "design",
+   "cause": "independently optional edge fields",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A composed anchor can silently ignore its fallback",
+   "where": "src/types/place.ts:49 (Anchor)",
+   "severity": "medium",
+   "scenario": "A caller builds a typed anchor for a transition with `{ with: 'intro', any: [{ with: 'fallback' }] }`. The union accepts both selectors, and `resolve` takes the `any` branch first, ignoring `intro` even when it is available. The type should require a single selector and let callers express the fallback with one composition.",
+   "size": "design",
+   "cause": "nonexclusive selector union",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A score-local query can pick an announcement from another mix",
+   "where": "src/types/place.ts:30 (Query)",
+   "severity": "medium",
+   "scenario": "On a shared transport, mix B announces `ready` on score `scene`. A top-level voice in mix A with `score: 'scene', anchor: { start: { with: 'ready' } }` starts at B's announcement. The query never names a score, so the documented mix-local lookup should keep it waiting. The same lookup against a voice named `ready` in B stays local as documented.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "line",
+   "cause": "announcement scope checked by effective score",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "ArcVoice admits a reusable voice spec whose anchor aborts arc creation",
+   "where": "src/types/arc.ts:9 (ArcVoice)",
+   "severity": "medium",
+   "scenario": "A reusable `VoiceSpec` with `anchor: { start: 100 }` can be passed as an arc's `enter` because structural assignment permits the omitted field. The arc copies that anchor, sets its own child start, and cues the owner before the child rejects the competing starts. The type should reject an anchored voice used as a part, and a rejected part should leave no arc owner behind.",
+   "fix": [
+    "src/engine/marks/arc-cue.ts"
+   ],
+   "size": "design",
+   "cause": "omitted fields survive structural assignment and spreading",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Seeking makes the outline forget a voice's last successful lane decision",
+   "where": "src/types/outline.ts:71 (OutlineVoice.lane)",
+   "severity": "low",
+   "scenario": "With history enabled, cue a lane-compatible keys voice, probe it on lanes, then seek to an earlier frame in which it already existed. Call `describe()` before probing again. History clears `laned`, and the prior on-lane voice has no `offLane`, so the outline says `new` despite the earlier probe. The documented last decision was on-lane.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "diagnostic decision derived from disposable lane membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A cue's explicit length silently stops limiting playback when freeze is after",
+   "where": "src/types/show.ts:72 (KindCue.length)",
+   "severity": "medium",
+   "scenario": "Set `length: 200, freeze: 'after'` on a cue whose factory returns a 1000 ms keys patch. The kind receives 200, but `playKind` sets no end and the patch keeps advancing past 200 until its own endpoint. The type documentation promises a playback limit. It should state that the length only informs the factory in this combination, or the implementation should enforce the declared playback limit.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "freeze skips the scheduled end",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "ShowHandle exposes per-subject fades that its owner rejects",
+   "where": "src/types/show.ts:175 (ShowHandle)",
+   "severity": "medium",
+   "scenario": "A host uses the handle returned by `play` and calls `show.fade({ subject: sprite, over: 200 })`. The call typechecks through `Handle`, then throws because the returned handle owns the show and can only fade as a whole. The return type should expose the owner's fade signature.",
+   "size": "line",
+   "cause": "show handle extends the ordinary voice handle",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A kind cue's name points at its first layer's end",
+   "where": "src/types/show.ts:43 (CueBase.name)",
+   "severity": "medium",
+   "scenario": "Name a two-layer cue `intro`, with a 100 ms first layer and a 500 ms second layer. A following cue with `start: { after: 'intro' }` starts after 100 ms, while the named cue is still playing. The type describes the name as identifying the cue and its layers as placed and faded together, but `playKind` assigns the name only to the first voice.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "first layer stands in for the cue",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A typed booker can receive a hit event of another type",
+   "where": "src/types/place.ts:145 (BookOptions)",
+   "severity": "medium",
+   "scenario": "Extend the documented sound-booking pattern with `mix.book<string>` and use `item.event.toLowerCase()` for hits. A second voice tagged `sound` can legally provide an object hit event. The booker forwards the object to the string callback, which throws. The event type should be unknown unless the API ties it to the producing voices or validates it before delivery.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "callback type parameter is independent of event producers",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The calls lane reason describes a narrower set of voices than qualification actually uses",
+   "where": "src/types/outline.ts:107 (OffLane)",
+   "severity": "low",
+   "scenario": "Describe a lone fn voice writing a numeric array channel such as quat. The calls predicate accepts array rests with a numeric op other than last and can report 'calls', although the public reason says the voice writes only vecs. Also, two wide fn voices on the same vec channel can qualify together even though only voices of their own kind write it. A tool using the documented reason cannot explain those results.",
+   "size": "line",
+   "cause": "description omits array-channel and wide-voice rules",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "ArcSpec accepts a freeze setting carried in through a reused owner spec",
+   "where": "src/types/arc.ts:47 (ArcSpec)",
+   "severity": "low",
+   "scenario": "A caller spreads a reusable owner configuration containing `freeze: 'after'` into an arc spec with an enter part. The spread field bypasses excess-property checking, so the call typechecks, but `cueArc` rejects it. Declare `freeze?: never` as already done for `remap`.",
+   "size": "line",
+   "cause": "omitted field remains assignable through structural typing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Anchor accepts multiple selectors at once and silently discards one of them",
+   "where": "src/types/place.ts:49 (Anchor)",
+   "severity": "medium",
+   "scenario": "A caller changes an anchor with `{ ...{ after: 'intro' }, with: 'chorus' }`. The object satisfies the union, but both validation and resolution choose `after`, so the voice follows the intro's end. The type should require one selector, including for joins.",
+   "size": "design",
+   "cause": "structurally overlapping union members",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "KindVoice accepts anchor settings that play silently replaces for a kind cue",
+   "where": "src/types/show.ts:144 (KindVoice)",
+   "severity": "medium",
+   "scenario": "A factory returns a voice with `anchor: { end: 500 }` under a kind cue with no explicit limit. It typechecks, but `playKind` replaces its anchor with the cue's placement and the factory's end is discarded. The factory return type should express the placement restrictions for the kind cue path.",
+   "size": "design",
+   "cause": "factory return type inherits placement controlled by the cue",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "ArcSpec documents the out mark as the exit's start even when a fade skips the exit",
+   "where": "src/types/arc.ts:55 (ArcSpec.exit)",
+   "severity": "low",
+   "scenario": "Cue an arc with an open active hold and an exit, then call `fade()` before releasing it. A second voice anchored to the arc's `out` starts at the fade, even though the exit never plays. The property documentation should qualify the exit boundary as the natural out and describe the earlier fade boundary.",
+   "size": "line",
+   "cause": "mark documentation omits early fade behavior",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
  ],
- "lines": 568
+ "lines": 568,
+ "reviewAt": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
+ "fixMoves": [
+  {
+   "run": 74,
+   "after": 3,
+   "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "to": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
+   "changed": true
+  }
+ ]
 }
