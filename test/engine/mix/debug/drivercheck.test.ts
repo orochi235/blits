@@ -444,15 +444,15 @@ describe('checkDriver', () => {
       frames: 16,
       make(opts) {
         const mix = mixFor(opts);
-        let sought = -1;
+        let sought = Number.NaN;
         let out = 0;
         mix.onSeek((seek) => {
-          if (seek.back) sought = seek.frame;
+          sought = seek.at;
         });
         return {
           mix,
           frame() {
-            if (mix.seq !== sought) out = mix.now;
+            if (mix.now !== sought) out = mix.now;
           },
           output: () => out,
         };
