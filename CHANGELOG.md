@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Traces preserve exact breakpoint values and loop resets, including on epoch clocks.
+- Trace fade fits preserve short easing changes and use the mix's clamped weight.
+- Tracing past history leaves live stagger answers untouched. Live traces reuse recorded targets
+  and release projection snapshots after each channel read.
+- Traces sample custom easing bends when the fit cannot distinguish their shapes.
+
 - Shader helpers and locals can share names with generated scalar bindings and table lookups without changing which values a voice reads.
 
 - Shader table lookup rewriting preserves helper names with Unicode prefixes.
