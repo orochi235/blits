@@ -186,6 +186,7 @@ export type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from './values/motion/motion.js';
 export { glide, spring, tween } from './values/motion/motion.js';
 export type { KeysOptions, PatchOptions } from './values/motion/patch.js';

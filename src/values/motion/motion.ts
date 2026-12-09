@@ -13,6 +13,7 @@ import type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from '../../types/motion.js';
 import type { Easing, MotionSpec, Setting } from '../../types.js';
 import { type Curve, curve } from './easing/easing.js';
@@ -46,6 +47,7 @@ export type {
   Tween,
   TweenOptions,
   Value,
+  Widen,
 } from '../../types/motion.js';
 
 export { axes } from './laws/stretch.js';
@@ -107,8 +109,8 @@ class MotionPatch<I, O, V extends Value> {
     this.motions.writable('set');
     this.motions.change(subject, { at, x: axes(value) });
   }
-  read(subject: I, at?: number): Motion<V> | undefined {
-    return this.motions.read(subject, at) as Motion<V> | undefined;
+  read(subject: I, at?: number): Motion<Widen<V>> | undefined {
+    return this.motions.read(subject, at) as Motion<Widen<V>> | undefined;
   }
 }
 

@@ -11,6 +11,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `glide` refuses `edge` or `stiffness` given without `bounds`, which it ignored: both act only at
   an edge of the bounds.
 
+### Fixed
+
+- A motion's `read` types its value and velocity as `Widen<V>`, plain numbers on the same axes as
+  `V`, where it promised the literal types `V` was given, which a value mid-flight is not.
+
 ## 1.9.0
 
 ### Breaking

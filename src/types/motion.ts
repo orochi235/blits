@@ -7,6 +7,13 @@ import type { Easing, Patch } from './patch.js';
  */
 export type Value = number | readonly number[];
 /**
+ * `V` with each number widened from a literal type to `number`, on as many axes: what a motion
+ * reads back mid-flight, which can be any number.
+ *
+ * @category patch
+ */
+export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
+/**
  * One value for every subject, or one per subject.
  *
  * @category patch
@@ -40,7 +47,7 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
    * is gone. At any time, undefined for a subject the patch has never met or changed, or that the
    * mix dropped.
    */
-  read(subject: I, at?: number): Motion<V> | undefined;
+  read(subject: I, at?: number): Motion<Widen<V>> | undefined;
   /**
    * Sets `subject` moving at `velocity`, units per second, from voice time `at`. `at` defaults to
    * the mix's latest frame, or its next sync where the host read {@link Mix.inert | `inert`} as true since; for a subject no frame of its voice has met yet, or still inside its
