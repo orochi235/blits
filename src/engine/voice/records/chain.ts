@@ -22,10 +22,7 @@ function stub(): Subject<unknown> {
  */
 export function chain<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> {
   const was = this.chains.get(subject);
-  return was !== undefined &&
-    (was.version === this.version || (this.linking.length > 0 && this.linking.includes(was)))
-    ? was
-    : this.relink(subject, was);
+  return was !== undefined && was.version === this.version ? was : this.relink(subject, was);
 }
 
 // Apart from `chain`, which stays small enough for V8 to inline where a probe links.
@@ -35,11 +32,16 @@ export function relink<I, O>(
   was: Subject<unknown> | undefined,
 ): Subject<unknown> {
   const lanes = this.lanes;
-  if (was !== undefined && this.linking.includes(was)) return was;
+  if (was !== undefined && this.linking.length > 0 && this.linking.includes(was)) {
+    this.linkLent++;
+    return was;
+  }
   const prior = was;
+  const lent = this.linkLent;
   if (was === undefined) {
     // Publish the slot before any reach or state callback can probe this subject again.
-    was = stub();
+    was = this.linkSpare ?? stub();
+    this.linkSpare = null;
     was.slot = lanes?.number(subject) ?? -1;
     this.chains.set(subject, was);
     this.chained++;
@@ -78,6 +80,8 @@ export function relink<I, O>(
     was.roles = null;
     this.probes?.move(was, head);
     was.slot = -1;
+    // Untouched since `stub` made it, unless a callback was handed it.
+    if (prior === undefined && this.linkLent === lent) this.linkSpare = was;
   }
   head.slot = slot;
   if (was !== head) this.chains.set(subject, head);

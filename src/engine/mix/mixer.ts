@@ -399,6 +399,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly linkHeld: (Subject<unknown> | null)[] = [];
   readonly linkVoices: (Voice<I, O> | null)[] = [];
   linkTop = 0;
+  /**
+   * A first record `relink` published for a new subject and replaced unseen, kept for the next new
+   * subject: a projection links every subject afresh. `linkLent` counts records a callback was
+   * handed while they were linking, which are never kept.
+   */
+  linkSpare: Subject<unknown> | null = null;
+  linkLent = 0;
   version = 0;
   /** The positions `plot` gave, which a voice's `within` reads: see `bound.ts`. */
   places: Places<I> | null = null;
