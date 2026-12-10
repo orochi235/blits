@@ -4,13 +4,13 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { copy as copyValue, first } from '../mix/debug/clone.js';
+import { copy as copyValue, first, hasArrayFields } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 
-import { foldNumber, isVec, numericGeometry } from './channels.js';
+import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
@@ -36,6 +36,7 @@ function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
 export function restsAt(channel: Channel<unknown>, value: unknown, raw = false): boolean {
   const rest = raw ? channel.rest : restingValue(channel);
   if (rest === undefined) return value === undefined;
+  if (channel.equals !== undefined) return channel.equals(value, rest);
   if (near(value, rest)) return true;
   const n = numericGeometry(channel);
   if (n?.turn !== undefined)
@@ -71,7 +72,8 @@ function restingValue(channel: Channel<unknown>): unknown {
     const [lo, hi] = channel.bounds;
     for (let i = 0; i < rest.length; i++) {
       const v = rest[i];
-      if (typeof v === 'number' && (v < lo || v > hi)) return bound(channel, first(rest));
+      if ((typeof v === 'number' || typeof v === 'bigint') && (v < lo || v > hi))
+        return bound(channel, first(rest));
     }
   }
   return rest;
@@ -111,6 +113,8 @@ export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unk
     !Array.isArray(r) ||
     !Array.isArray(acc) ||
     acc.length !== r.length ||
+    hasArrayFields(r) ||
+    hasArrayFields(acc) ||
     r.some((item) => typeof item === 'object' && item !== null)
   )
     return first(r);
@@ -154,47 +158,58 @@ export function apply<I, O>(
 ): void {
   const slots = voice.slots;
   let banded = false;
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i] as number;
-    const key = this.names[slot] as string;
-    const value = delta[key];
-    if (value === undefined) {
-      if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
-        held.bands[i] = 2;
+  try {
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i] as number;
+      const key = this.names[slot] as string;
+      const value = delta[key];
+      if (value === undefined) {
+        if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
+          held.bands[i] = 2;
+          banded = true;
+        }
+        continue;
+      }
+      const channel = this.channels[slot] as Channel<unknown>;
+      const op = currentScalar(this.scalars[slot], channel);
+      if (op !== undefined && typeof value === 'number') {
+        // Called through the channel, `scale` boxes the double it hands `merge`.
+        pose[key] = foldNumber(op, pose[key] as number, value, weight);
+        continue;
+      }
+      if (channel.kind === 'ink(last)') checkInkReplacement(value);
+      if (channel.rest !== undefined && channel.scale) {
+        const axes = voice.axes?.[slot];
+        // pose[key] is the copy of rest this fold made, so it is ours to write into.
+        pose[key] =
+          axes !== undefined
+            ? foldAxesApart(
+                channel,
+                pose[key] as number[],
+                value as ArrayLike<number>,
+                weight,
+                axes,
+              )
+            : channel.fold
+              ? channel.fold(pose[key], value, weight)
+              : merged(channel, pose[key], channel.scale(value, weight));
+        continue;
+      }
+      const bands = held.bands ?? bandsFor(held, slots.length);
+      const band = bands[i];
+      const on = this.passes(band === 0 ? undefined : band === 1, weight);
+      const next = on ? 1 : 2;
+      if (band !== next) {
+        bands[i] = next;
         banded = true;
       }
-      continue;
+      if (on)
+        pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
     }
-    const op = this.scalars[slot];
-    if (op !== undefined && typeof value === 'number') {
-      // Called through the channel, `scale` boxes the double it hands `merge`.
-      pose[key] = foldNumber(op, pose[key] as number, value, weight);
-      continue;
-    }
-    const channel = this.channels[slot] as Channel<unknown>;
-    if (channel.kind === 'ink(last)') checkInkReplacement(value);
-    if (channel.rest !== undefined && channel.scale) {
-      const axes = voice.axes?.[slot];
-      // pose[key] is the copy of rest this fold made, so it is ours to write into.
-      pose[key] =
-        axes !== undefined
-          ? foldAxesApart(channel, pose[key] as number[], value as ArrayLike<number>, weight, axes)
-          : channel.fold
-            ? channel.fold(pose[key], value, weight)
-            : merged(channel, pose[key], channel.scale(value, weight));
-      continue;
-    }
-    const bands = held.bands ?? bandsFor(held, slots.length);
-    const band = bands[i];
-    const on = this.passes(band === 0 ? undefined : band === 1, weight);
-    const next = on ? 1 : 2;
-    if (band !== next) {
-      bands[i] = next;
-      banded = true;
-    }
-    if (on) pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
+  } finally {
+    // A later channel can throw after an earlier one changed its live band.
+    if (banded) recordBands(this, subject, held);
   }
-  if (banded) recordBands(this, subject, held);
 }
 
 /** Clamps every bounded channel of a folded pose into its range, in place. */
@@ -317,6 +332,13 @@ export function foldWith<I, O>(
     const key = this.names[i] as string;
     if (rest === undefined) {
       if (Object.hasOwn(pose, key)) delete pose[key];
+      if (pose[key] !== undefined)
+        Object.defineProperty(pose, key, {
+          value: undefined,
+          writable: true,
+          configurable: true,
+          enumerable: true,
+        });
       continue;
     }
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.

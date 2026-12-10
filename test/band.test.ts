@@ -153,3 +153,38 @@ it.each([false, true])('turns off a sparse rest-less channel below its band, lan
   m.sync(32);
   expect(m.probe(subject).tint).toBeUndefined();
 });
+
+it('keeps a band change when folding the next channel throws', () => {
+  const k = kit<{ label?: string; x: number }>({ label: last(), x: sum() });
+  const m = mix<string, { label?: string; x: number }>(k, {
+    lanes: false,
+    band: { on: 0.6, off: 0.4 },
+    history: { ms: 500, tape },
+  });
+  let fail = false;
+  k.x.scale = (value, weight) => {
+    if (fail) throw new Error('scale failed');
+    return value * weight;
+  };
+  let w = 0.2;
+  m.sync(0);
+  m.cue({
+    patch: patch(100, () => ({ label: 'on', x: 1 }), { writes: ['label', 'x'] }),
+    weight: () => w,
+  });
+  expect(m.probe('a').label).toBeUndefined();
+  w = 0.8;
+  m.sync(10);
+  fail = true;
+  expect(() => m.probe('a')).toThrow('scale failed');
+  fail = false;
+  w = 0.5;
+  m.sync(20);
+  expect(m.probe('a').label).toBe('on');
+  w = 0.2;
+  m.sync(30);
+  expect(m.probe('a').label).toBeUndefined();
+  m.seek(20);
+  w = 0.5;
+  expect(m.probe('a').label).toBe('on');
+});

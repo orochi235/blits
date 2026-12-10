@@ -175,7 +175,12 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
 
 /** Whether the lanes' values alone say if the subject at `slot` rests: see `Lanes.alone`. */
 export function restsLaned<I, O>(this: Mixer<I, O>, slot: number): boolean {
-  return this.bounded.length === 0 && (this.lanes as Lanes<I, O>).alone(slot);
+  return !laneRestNeedsPose(this) && (this.lanes as Lanes<I, O>).alone(slot);
+}
+
+/** Whether numeric lane values alone omit a channel's rest comparison or bound. */
+export function laneRestNeedsPose<I, O>(mix: Mixer<I, O>): boolean {
+  return mix.bounded.length > 0 || mix.channels.some((channel) => channel.equals !== undefined);
 }
 
 export function restsKey<I, O>(this: Mixer<I, O>): number {

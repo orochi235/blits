@@ -4,7 +4,7 @@ import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { stampRest, stampRested } from '../../mix/signals/rests.js';
+import { laneRestNeedsPose, stampRest, stampRested } from '../../mix/signals/rests.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
 import { type Column, columnsOf, overlaps } from './layout.js';
@@ -265,7 +265,7 @@ function readAll<I, O>(
         readSubjects,
       );
       if (n > from && mix.restStamps !== null) {
-        if (mix.bounded.length > 0) lanePose ??= mix.pose() as Values;
+        if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         for (let i = from; i < n; i++)
           stampLaneRest(mix, lanes as Lanes<I, O>, list[i] as I, slots[i] as number, lanePose);
       }
@@ -323,7 +323,7 @@ function readAll<I, O>(
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       if (mix.restStamps !== null) {
-        if (mix.bounded.length > 0) lanePose ??= mix.pose() as Values;
+        if (lanePose === undefined && laneRestNeedsPose(mix)) lanePose = mix.pose() as Values;
         stampLaneRest(mix, lanes as Lanes<I, O>, subject, slot, lanePose);
       }
       trail?.readThrough(n + 1);

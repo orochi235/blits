@@ -23,6 +23,8 @@ export interface Channel<V> {
    * the channel has none: it replaces rather than contributes.
    */
   rest?: V;
+  /** Whether a folded value equals its rest. Defaults to the built-in rest comparison. */
+  equals?(value: V, rest: V): boolean;
   /** Fold two contributions into one. */
   merge(a: V, b: V): V;
   /** Fade toward `rest` by weight 0..1. Required when `rest` is set; absent otherwise. */

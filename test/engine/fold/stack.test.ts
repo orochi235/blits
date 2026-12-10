@@ -174,9 +174,9 @@ it('refuses fractional bounds with no representable integer value', () => {
 
 it.each([false, true])('uses a modified numeric merge in both folds, lanes %s', (lanes) => {
   const channel = sum();
-  channel.merge = Math.max;
   const channels = kit({ x: channel });
   const m = mix<string, { x: number }>(channels, { lanes });
+  channel.merge = Math.max;
   for (const x of [2, 3]) {
     m.cue({ patch: patch(0, () => ({ x }), { writes: ['x'] }) });
   }
@@ -260,4 +260,67 @@ it('requires a copy for a mutable callable rest', () => {
 it('rejects a folded ink pose on replacement ink', () => {
   const folded = fold(kit({ c: ink() }), [{ c: oklab(0x808080) }]);
   expect(() => fold(kit({ c: ink(last()) }), [folded])).toThrow(/four-number color/);
+});
+
+it('ignores an inherited value in a reused rest-less output', () => {
+  class Output {
+    get pair(): [number, number] {
+      return [10, 20];
+    }
+  }
+  type Pose = { pair?: [number, number] };
+  const channels = kit<Pose>({ pair: vec([sum(), last<number>()]) });
+  const m = mix<string, Pose>(channels, { lanes: false });
+  const outputs = [new Output(), Object.create({ pair: [10, 20] }) as Pose];
+  for (const out of outputs) expect(m.probe('a', out).pair).toBeUndefined();
+  m.cue({ patch: patch(0, () => ({ pair: [2, 30] }), { writes: ['pair'] }) });
+  m.sync(0);
+  for (const out of outputs) expect(m.probe('a', out).pair).toEqual([2, 30]);
+});
+
+it('preserves named array fields on a selected merge result', () => {
+  const [rest, delta] = [
+    Object.assign([0, 1], { unit: 'px' }),
+    Object.assign([2, 3], { unit: '%' }),
+  ] as const;
+  const channels = kit({
+    value: {
+      rest,
+      copy: (v) => Object.assign([...v], { unit: v.unit }),
+      merge: (_a, b) => b,
+      lerp: (_a, b) => b,
+      scale: (b) => b,
+    },
+  });
+  const m = mix<string, { value: typeof delta }>(channels);
+  m.cue({ patch: patch(0, () => ({ value: delta }), { writes: ['value'] }) });
+  m.sync(0);
+  for (const value of [m.probe('a').value, fold(channels, [{ value: delta }]).value]) {
+    expect(value.unit).toBe('%');
+    expect(value).not.toBe(delta);
+  }
+});
+
+it('clamps signed and unsigned bigint arrays within storable bounds', () => {
+  type Pose = { x: BigInt64Array; y: BigUint64Array };
+  const channels = kit<Pose>({
+    x: { ...last<BigInt64Array>(), bounds: [-2.5, 10.5] },
+    y: { ...last<BigUint64Array>(), bounds: [0.25, Infinity] },
+  });
+  const input = { x: BigInt64Array.of(-10n, 12n, 4n), y: BigUint64Array.of(0n, (1n << 63n) + 1n) };
+  const expected = {
+    x: BigInt64Array.of(-2n, 10n, 4n),
+    y: BigUint64Array.of(1n, (1n << 63n) + 1n),
+  };
+  expect(fold(channels, [input])).toEqual(expected);
+  const m = mix<string, Pose>(channels);
+  m.cue({ patch: patch(0, () => input, { writes: ['x', 'y'] }) });
+  m.sync(0);
+  expect(m.probe('a')).toEqual(expected);
+  expect(input.x[0]).toBe(-10n);
+  expect(input.y[0]).toBe(0n);
+  const unfit = kit({ x: { ...last<BigInt64Array>(), bounds: [0.25, 0.75] } });
+  expect(() => fold(unfit, [{ x: BigInt64Array.of(0n) }])).toThrow(
+    /no value this typed array can store/,
+  );
 });

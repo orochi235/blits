@@ -262,6 +262,38 @@ export function scalarOp(channel: Channel<unknown>): 'sum' | 'mul' | 'max' | und
   return n.op === 'sum' || n.op === 'mul' || n.op === 'max' ? n.op : undefined;
 }
 
+type ScalarOp = NonNullable<ReturnType<typeof scalarOp>>;
+
+export interface StockScalar {
+  op: ScalarOp;
+  merge: Channel<unknown>['merge'];
+  scale: Channel<unknown>['scale'];
+  lerp: Channel<unknown>['lerp'];
+}
+
+export function cacheScalar(channel: Channel<unknown>): StockScalar | undefined {
+  const op = scalarOp(channel);
+  if (op === undefined) return undefined;
+  return { op, merge: channel.merge, scale: channel.scale, lerp: channel.lerp };
+}
+
+/** The cached shortcut only applies while the stock channel arithmetic is unchanged. */
+export function currentScalar(
+  scalar: StockScalar | undefined,
+  channel: Channel<unknown>,
+): ScalarOp | undefined {
+  if (
+    scalar === undefined ||
+    channel.merge !== scalar.merge ||
+    channel.scale !== scalar.scale ||
+    channel.lerp !== scalar.lerp ||
+    channel.fold !== undefined ||
+    typeof channel.rest !== 'number'
+  )
+    return undefined;
+  return scalar.op;
+}
+
 /**
  * What a stock numeric channel takes.
  *
