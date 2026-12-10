@@ -140,3 +140,43 @@ it.each(['pointerup', 'blur'] as const)('resumes when a drag ends with %s', (eve
     finish();
   }
 });
+
+it('holds the live edge from pointerdown without waiting for input', () => {
+  const { slider, mix, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const latest = mix.now;
+    slider.dispatchEvent(
+      new PointerEvent('pointerdown', { pointerId: 1, button: 0, isPrimary: true }),
+    );
+    vi.advanceTimersByTime(800);
+    expect(mix.now).toBe(latest);
+    expect(Number(slider.max)).toBe(latest);
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(latest);
+  } finally {
+    finish();
+  }
+});
+
+it('repaints paused dots, ghosts, and controls after an external seek', () => {
+  const { root, slider, dot, mix, finish } = guide();
+  try {
+    vi.advanceTimersByTime(500);
+    setHeld(root, true);
+    const previous = dot.style.transform;
+    const ghost = root.querySelector<HTMLElement>('.scrub-ghost');
+    const before = ghost?.style.transform;
+    const sought = mix.now - 300;
+    mix.seek(sought);
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBe(sought);
+    expect(Number(slider.value)).toBe(sought);
+    expect(dot.style.transform).not.toBe(previous);
+    expect(ghost?.style.transform).not.toBe(before);
+    expect(root.querySelector('.scrub-time')?.textContent).toBe('0.30 s back');
+  } finally {
+    finish();
+  }
+});

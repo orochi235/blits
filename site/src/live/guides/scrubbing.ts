@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { redraws } from './redraw';
 
 interface Dot {
   index: number;
@@ -98,7 +99,9 @@ export default demo((d) => {
     if (e.pointerId === pointer) release();
   };
   d.on(scrubber, 'pointerdown', (e) => {
-    if (e.isPrimary && e.button === 0) pointer = e.pointerId;
+    if (!e.isPrimary || e.button !== 0) return;
+    pointer = e.pointerId;
+    held = true;
   });
   d.on(scrubber, 'input', () => {
     held = true;
@@ -112,6 +115,8 @@ export default demo((d) => {
   d.on(window, 'pointercancel', releasePointer);
   d.on(scrubber, 'lostpointercapture', releasePointer);
 
+  const redraw = redraws(m, draw);
+  d.stops(redraw.stop);
   draw();
   d.frame(
     m,
@@ -119,7 +124,7 @@ export default demo((d) => {
       if (held) return;
       m.sync(now);
       latest = m.now;
-      draw();
+      redraw.draw(now);
     },
     { settle: false },
   );

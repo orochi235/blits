@@ -61,9 +61,11 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 0.4rem;
+  pointer-events: none;
 }
 
 .stage-controls .stage-control {
+  pointer-events: auto;
   position: static;
   flex-shrink: 0;
   min-width: min(5.5rem, 34%);

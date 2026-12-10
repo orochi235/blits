@@ -14,7 +14,9 @@ export function spotsFor(
   floor: number,
 ): [number, number][] {
   const pitch = 2 * half + GAP;
-  const cols = Math.max(1, Math.floor((width + GAP) / pitch));
+  const fit = (width + GAP) / pitch;
+  // Width and pitch can each round by an ulp before division.
+  const cols = Math.max(1, Math.floor(fit + fit * Number.EPSILON));
   return Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / cols);
     const occupied = Math.min(cols, count - row * cols);
