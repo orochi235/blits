@@ -105,6 +105,13 @@ export interface Transport {
    * back, whether the frame was read before the drop or after it.
    */
   project(at: number | { readonly frame: number }): TransportProjection;
+  /**
+   * Whether `mix` is on it in the frame it stands at: joined at or before that frame, on the
+   * branch the tape is on, and not dropped. A seek back before a mix joined answers false for it,
+   * though it stays on the transport, and a seek ahead past its join answers true again; a mix
+   * that joined on a branch a later call replaced answers false from then on.
+   */
+  has<I, O, H>(mix: Mix<I, O, H>): boolean;
   /** Any mix on it live. */
   readonly live: boolean;
   /**

@@ -4,7 +4,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
-import { above, held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
+import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 
@@ -269,7 +269,8 @@ export function nextStamp(transport: Transport): Stamp | undefined {
     : transport.stamps.of(madeTo(tape), k, tape.idAt?.(tape.undoDepth()));
 }
 
-function stampEntry(transport: Transport, tape: Tape, i: number) {
+/** Where the call at depth `i` on the tape's current path was made. */
+export function stampEntry(transport: Transport, tape: Tape, i: number): Made | undefined {
   const k = tape.timestampAt(i);
   if (k === undefined) return undefined;
   return transport.stamps.entry(

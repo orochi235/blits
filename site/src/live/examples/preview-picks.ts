@@ -1,35 +1,50 @@
-import type { Transport } from '@msb235/blits';
+import type { Mix, Transport } from '@msb235/blits';
 
 interface Preview {
-  mix: { readonly now: number; voices(): readonly unknown[] };
+  // biome-ignore lint/suspicious/noExplicitAny: any mix's preview
+  mix: Mix<any, any, any>;
 }
 
-/** Follows the transport's recorded preview without cueing another mix on a rewind. */
-export function previewPicks<P extends Preview>(clock: Transport, show: (pick: P) => void) {
-  const kept: { at: number; seq: number; pick: P }[] = [];
+/**
+ * Shows the pick whose mix the transport has in the frame it stands at, so a seek back brings
+ * back the preview that played there without cueing another mix. A pick's mix is let go once it
+ * is off the transport and no seek can reach back to it.
+ */
+export function previewPicks<P extends Preview>(
+  clock: Transport,
+  show: (pick: P) => void,
+  release: (pick: P) => void,
+) {
+  // `until` is the mix time a later pick replaced it at.
+  let kept: { pick: P; until: number }[] = [];
   let current: P | undefined;
   const display = (pick: P) => {
     current = pick;
     show(pick);
   };
-  const follow = (seq = clock.seq) => {
-    // Retain the pick that spans the oldest reachable frame, then only changes within history.
-    while (kept.length > 1 && (kept[1]?.at ?? Infinity) < clock.horizon) kept.shift();
-    const entry = kept.findLast((item) => item.seq <= seq && item.at <= clock.now);
-    if (!entry || entry.pick === current) return;
-    const { mix } = entry.pick;
-    if (mix.now === clock.now && mix.voices().length > 0) display(entry.pick);
+  const follow = () => {
+    const gone = kept.filter((k) => k.until < clock.horizon && !clock.has(k.pick.mix));
+    if (gone.length > 0) {
+      kept = kept.filter((k) => !gone.includes(k));
+      for (const k of gone) release(k.pick);
+    }
+    const entry = kept.findLast((k) => clock.has(k.pick.mix));
+    if (entry !== undefined && entry.pick !== current) display(entry.pick);
   };
-  const close = clock.onSeek(({ frame }) => follow(frame));
+  const stop = clock.onSeek(() => follow());
   return {
     keep(pick: P) {
-      const seq = clock.seq;
-      const at = Number.isNaN(clock.now) ? Number.NEGATIVE_INFINITY : clock.now;
-      while ((kept.at(-1)?.seq ?? Number.NEGATIVE_INFINITY) >= seq) kept.pop();
-      kept.push({ at, seq, pick });
+      const now = Number.isNaN(clock.now) ? Number.NEGATIVE_INFINITY : clock.now;
+      for (const k of kept) k.until = Math.min(k.until, now);
+      kept.push({ pick, until: Number.POSITIVE_INFINITY });
       display(pick);
     },
     follow,
-    close,
+    /** Stops following, and lets go of every pick's mix. */
+    close() {
+      stop();
+      for (const k of kept) release(k.pick);
+      kept = [];
+    },
   };
 }

@@ -350,12 +350,12 @@ export default gpuDemo((d, ready) => {
         chosen = name;
         caption.textContent = TITLE[name];
         for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
-        if (one !== view) one?.close();
         one = view;
         oneSweeps = sweeps;
         picked(view);
         invalidate();
       },
+      ({ mix: view }) => view.close(),
     );
     const redraw = redraws(show, () => {
       picks.follow();
@@ -381,12 +381,9 @@ export default gpuDemo((d, ready) => {
     choose(chosen);
     d.stops(() => {
       redraw.stop();
+      if (one) show.drop(one);
       picks.close();
       free();
-      if (one) {
-        show.drop(one);
-        one.close();
-      }
     });
     d.frame(
       show,

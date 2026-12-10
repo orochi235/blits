@@ -59,7 +59,7 @@ const unsynced: Stamp = {
 };
 
 /** A call's stamp `k`, the stamp `prev` of the call before it, and where it was made. */
-interface Made {
+export interface Made {
   k: number;
   prev: number;
   s: Stamp;

@@ -6,6 +6,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Added
+
+- `transport.has(mix)` says whether a mix is on the transport in the frame it stands at. After a
+  seek back before a mix joined it answers false, though the mix stays on the transport; a mix that
+  joined on a branch a later call replaced answers false from then on.
+
 ### Breaking
 
 - The `owns` remap type now requires the source window, as it already did at runtime.

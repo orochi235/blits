@@ -194,6 +194,12 @@ Owner tags:
   cued voice with a null handle, no tape entry, and a place in later fits. Refuse before the voice
   exists (a trial fit before adoption) or undo the registrations, as history.unpage D8 and
   gone.filed D4 did for other host throws. Making the handle first fixes the null but not the tape.
+- **[agent] A mix that joined on a branch a later call replaced stays on the transport for good**
+  (2026-12-09, found adding `transport.has`): a seek back does not take off a mix that joined
+  after the frame sought, so once a call starts a new branch, that mix is synced every frame with
+  no voices and `has` answers false for it, while `drop` and `marks` still count it. Take it off
+  (or let it go) when its branch is replaced; the preview-picks demos close such mixes but cannot
+  drop them.
 - **[maintainer] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys

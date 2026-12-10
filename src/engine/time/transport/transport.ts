@@ -50,6 +50,7 @@ import {
   steer,
   steerable,
 } from './drive.js';
+import { joinedHere, noteJoin } from './joined.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -197,6 +198,7 @@ export class Transport implements TransportApi {
       const reverse = Math.min(this.rate, this.ramping?.to ?? 0);
       if (reverse < 0) steerable(this, reverse);
     }
+    if (slot === undefined) noteJoin(this, mix);
     mix.slot = slot ?? this.slots++;
     const i = this.members.findIndex((m) => m.slot > mix.slot);
     if (i < 0) this.members.push(mix);
@@ -271,6 +273,11 @@ export class Transport implements TransportApi {
 
   project(at: number | { readonly frame: number }): TransportProjection {
     return projectAll(this, at);
+  }
+
+  has<I, O, H>(mix: Mix<I, O, H>): boolean {
+    const m = mix as unknown as Member;
+    return this.members.includes(m) && joinedHere(this, m);
   }
 
   get live(): boolean {
