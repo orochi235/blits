@@ -48,15 +48,17 @@ then keep fixing". So: keep fixing perf; release only when he says "release" (`n
   mixer, the lane signal's weight unboxed, record fields begun as NaN not undefined, `keyCopy`'s flat
   fast path. kB is now at v1.9.1's level on every row but `back` ×1.31, `blend` ×1.14, `seek` ×1.12,
   `glow` ×1.09.
-- Also done: `relink`'s spare stub and `chain()` back to v1.9.1's size (`5b236ba4f`); ms gaps now
-  `swap` ×1.39, `swapkeys` 1.24, `role` 1.20, `kept` 1.15, `seek` 1.14, `keys-` 1.13, `back` 1.12,
-  `blend` 1.02 (9-row run, `runs/2026-12-10-relink-spare.txt`; the other 16 rows not re-run yet).
-- Open: `swap`'s whole ms gap is `e3f0dd8b` (a bisect above its merge was flat), so read what else
-  that commit put on a new subject's path (`relink`'s try/finally and `linking` push, `Steps.patch`).
-  Then a 25-row lineage run, then kB leftovers (`back`, `ahead`, `blend`, `seek` ×1.09–1.15). onto
-  sends local commits as a file delta, so a sha not on origin can't be built on a node: compare
-  against `.` with `allocab.sh`/`lineage.sh`, never a local sha. A `kept` bisect of a second step
-  (`c3f06d9d9`..`af227465a`) came back inverted, noise.
+- Also done: `relink`'s spare stub with `chain()` back to v1.9.1's size (`5b236ba4f`), `borrow`'s
+  WeakSet as a stack, `remember`'s paused-frame search guarded (`e1f7d94ee`, untimed). Ms against
+  v1.9.1 now (25 rows, teitou, `runs/2026-12-10-v1.9.1-vs-borrow-stack.txt`): most rows ×1.0–1.2;
+  worst `keys` 1000 ×1.38, `churn` 1.32, `signal` 1.29 (was 1.08: re-run before chasing), `tweens`
+  1.26, `weasel` 1.26, `keys` 10000 1.23, `glowb` 1.22. kB: `weasel` 1.19, `blend` 1.14, `seek`
+  1.12, `back` 1.10, `glow` 1.09.
+- Next: time `e1f7d94ee` on `seek`; then the small-row creep (`keys`, `tween(s)`, `weasel`,
+  `churn`) with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a file delta, so a
+  sha not on origin can't be built on a node: compare against `.` (every bench script takes it
+  now, via `extract` in `bench/rev.sh`). In zsh pass row lists as arrays: an unquoted `$rows`
+  doesn't split, and `lineage.sh` then runs every row in one process.
 - The usual cause so far: a field or local typed `number | undefined` (or begun as `undefined`)
   that a hot path writes doubles into is boxed on every write. Grep a culprit's diff for `undefined`
   first.

@@ -429,6 +429,17 @@ noise.
   sped up too, so the smaller `chain()` likely bought most of the ms (not split out). Against v1.9.1, ms `blend` ×1.46 → 1.02, `kept` 1.54 → 1.15, `keys-` 1.45 →
   1.13, `seek` 1.33 → 1.14, `role` 1.31 → 1.20; kB `back` 1.31 → 1.11
   (`runs/2026-12-10-relink-spare.txt`). `swap` stays ×1.39 ms at level kB.
+- **`borrow`'s WeakSet** (`a6b18f96f`, keep nested folds from replacing the outer read state).
+  Every read of a sharing voice added its record to a module WeakSet and deleted it after:
+  `borrowed.add` was 7.6% of `swap`'s self time. A stack, as callers give back in `finally`.
+  With the stub fix, the 25-row run against v1.9.1 on teitou reads ms `kept` ×1.10, `blend` 1.01,
+  `keys-` 1.11, `swap` 1.20, `seek` 1.13, `role` 1.20; `back` kB 1.10
+  (`runs/2026-12-10-v1.9.1-vs-borrow-stack.txt`, against `runs/2026-12-10-v1.9.1-vs-5f46549e.txt`).
+- **`remember` searching for a paused frame on every snapshot** (scour core.history, keep the seed
+  before the oldest paused frame). `firstAt` and two binary searches, one with a fresh closure,
+  ran for every snapshot taken; only a snapshot at the frame's time or later can be pruned. Now
+  guarded on the newest snapshot's time (`e1f7d94ee`, not yet timed). `remember` was 242 → 426 MB
+  sampled over 150 frames of `seek`, the largest part of its ×1.12 kB.
 
 ## Still allocating
 
