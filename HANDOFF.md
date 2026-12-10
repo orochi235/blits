@@ -48,13 +48,15 @@ then keep fixing". So: keep fixing perf; release only when he says "release" (`n
   mixer, the lane signal's weight unboxed, record fields begun as NaN not undefined, `keyCopy`'s flat
   fast path. kB is now at v1.9.1's level on every row but `back` ×1.31, `blend` ×1.14, `seek` ×1.12,
   `glow` ×1.09.
-- Open: ms is ×1.1–1.5 on nearly every row even where kB is level (worst `kept` 1.54, `blend` 1.46,
-  `keys-` 1.45, `swap` 1.44, `seek` 1.33, `role` 1.31). A solo ms bisect of `tween` (×1.23) found no
-  single commit: it creeps across many scour fixes. Next: ms bisects of `kept`, `swap`, `blend`
-  (`bench/bisect.sh v1.9.0 <origin sha> <row> 3` under `onto do --solo --kind bench`), then the kB
-  leftovers. Two traps found today: a bisect splits at the midpoint of its ends, so a second, smaller
-  step hides below it (bisect again from the "good" commit); and `blend` and `keys-` kB read bimodal
-  from build to build, so bisect them with 3 rounds.
+- Also done: `relink`'s spare stub and `chain()` back to v1.9.1's size (`5b236ba4f`); ms gaps now
+  `swap` ×1.39, `swapkeys` 1.24, `role` 1.20, `kept` 1.15, `seek` 1.14, `keys-` 1.13, `back` 1.12,
+  `blend` 1.02 (9-row run, `runs/2026-12-10-relink-spare.txt`; the other 16 rows not re-run yet).
+- Open: `swap`'s whole ms gap is `e3f0dd8b` (a bisect above its merge was flat), so read what else
+  that commit put on a new subject's path (`relink`'s try/finally and `linking` push, `Steps.patch`).
+  Then a 25-row lineage run, then kB leftovers (`back`, `ahead`, `blend`, `seek` ×1.09–1.15). onto
+  sends local commits as a file delta, so a sha not on origin can't be built on a node: compare
+  against `.` with `allocab.sh`/`lineage.sh`, never a local sha. A `kept` bisect of a second step
+  (`c3f06d9d9`..`af227465a`) came back inverted, noise.
 - The usual cause so far: a field or local typed `number | undefined` (or begun as `undefined`)
   that a hot path writes doubles into is boxed on every write. Grep a culprit's diff for `undefined`
   first.

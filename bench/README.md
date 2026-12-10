@@ -420,6 +420,15 @@ noise.
   D22: nested matrix rows copied). Each sampled array took a map and a `forEach` closure, flat or
   not. A flat array goes to `arrayCopy` as before: `keys-` 4,700 → 3,759 kB a frame (v1.9.1: 3,761)
   (`runs/2026-12-10-keycopy-flat.txt`).
+- **`relink`'s first record, and `chain()` grown** (`e3f0dd8b`, the same scour core.voice.records
+  fix). Ms bisects of `swap`, `blend` and `kept` from v1.9.0 all stepped at its merge, `68cc4698d`
+  (`swap` 2.79 → 3.96 ms on teitou). A new subject's stub, published before callbacks run, was
+  dropped once its chain linked: a projection made one a subject a frame, 289 of 1,992 MB sampled in
+  `back`. It is kept as `linkSpare` unless a callback was handed it. The re-entrant check `chain()`
+  had gained moves into `relink`, so `chain()` is v1.9.1's size again; rows with no new subjects
+  sped up too, so the smaller `chain()` likely bought most of the ms (not split out). Against v1.9.1, ms `blend` ×1.46 → 1.02, `kept` 1.54 → 1.15, `keys-` 1.45 →
+  1.13, `seek` 1.33 → 1.14, `role` 1.31 → 1.20; kB `back` 1.31 → 1.11
+  (`runs/2026-12-10-relink-spare.txt`). `swap` stays ×1.39 ms at level kB.
 
 ## Still allocating
 
