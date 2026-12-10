@@ -296,8 +296,8 @@ export function motionChannel<I, O, S, H>(
   kit: Kit<O>,
   patch: Patch<I, O, S, H>,
   apply: boolean,
+  motion = motionOf<I>(patch),
 ): void {
-  const motion = motionOf<I>(patch);
   if (motion === undefined) return;
   const channel = patch.writes[0] as keyof O;
   const ch = kit[channel] as Channel<unknown>;

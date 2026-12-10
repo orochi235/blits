@@ -25,6 +25,31 @@ const sharedBufferLength =
   typeof SharedArrayBuffer === 'undefined'
     ? undefined
     : getter(SharedArrayBuffer.prototype, 'byteLength');
+const resizable = getter(ArrayBuffer.prototype, 'resizable');
+const maxArrayLength = getter(ArrayBuffer.prototype, 'maxByteLength');
+const growable =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : getter(SharedArrayBuffer.prototype, 'growable');
+const maxSharedLength =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : getter(SharedArrayBuffer.prototype, 'maxByteLength');
+
+type BufferOf = new (size: number, options?: { maxByteLength: number }) => ArrayBufferLike;
+
+function capacity(x: object, shared: boolean) {
+  const flexible = (shared ? growable : resizable)?.call(x) === true;
+  const max =
+    (shared ? maxSharedLength : maxArrayLength)?.call(x) ??
+    (shared ? sharedBufferLength : arrayBufferLength)?.call(x);
+  return { flexible, max: max as number };
+}
+
+function reference(value: unknown): value is object {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function';
+}
+
 const mapSize = getter(Map.prototype, 'size');
 const setSize = getter(Set.prototype, 'size');
 const regexpSource = getter(RegExp.prototype, 'source');
@@ -155,10 +180,10 @@ function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): ob
     case '[object ArrayBuffer]':
     case '[object SharedArrayBuffer]': {
       const bytes = new Uint8Array(x as ArrayBufferLike);
-      const clone =
-        kind === '[object ArrayBuffer]'
-          ? new ArrayBuffer(bytes.length)
-          : new SharedArrayBuffer(bytes.length);
+      const shared = kind === '[object SharedArrayBuffer]';
+      const { flexible, max } = capacity(x, shared);
+      const BufferType = (shared ? SharedArrayBuffer : ArrayBuffer) as BufferOf;
+      const clone = new BufferType(bytes.length, flexible ? { maxByteLength: max } : undefined);
       new Uint8Array(clone).set(bytes);
       return clone;
     }
@@ -170,20 +195,22 @@ function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): ob
 /**
  * A copy of `v` to compare against later, made before anything can change it: dates, patterns,
  * maps, sets and typed arrays copied with their contents, each object with its prototype and every
- * own property as it is defined, shared and cyclic parts kept so, and functions as they are.
+ * own property as it is defined and shared and cyclic parts kept so. With origins, subject
+ * identity and a callable’s own data can be checked against the original.
  */
-export function snapshot<T>(v: T): T {
+export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
   const made = new Map<object, object>();
   const pending: { source: object; out: object; kind: string }[] = [];
   const copy = (x: unknown): unknown => {
-    if (typeof x !== 'object' || x === null) return x;
+    if (!reference(x) || (typeof x === 'function' && origins === undefined)) return x;
     const was = made.get(x);
     if (was !== undefined) return was;
     const kind = brand(x);
-    const out = shellOf(x, kind, copy);
+    const out = typeof x === 'function' ? () => {} : shellOf(x, kind, copy);
     const proto = Object.getPrototypeOf(x);
     if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
     made.set(x, out);
+    origins?.set(out, x);
     pending.push({ source: x, out, kind });
     return out;
   };
@@ -217,12 +244,19 @@ export function snapshot<T>(v: T): T {
  * maps, sets and typed arrays by contents in order, other objects by prototype and every own
  * property, and where one holds an object in two places the other must too.
  */
-export function equal(a: unknown, b: unknown, descriptors = false): boolean {
+export function equal(
+  a: unknown,
+  b: unknown,
+  descriptors = false,
+  origins?: WeakMap<object, object>,
+): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
   const eq = (x: unknown, y: unknown): boolean => {
-    if (typeof x !== 'object' || typeof y !== 'object' || x === null || y === null)
+    if (!reference(x) || !reference(y)) return Object.is(x, y);
+    if (origins === undefined && (typeof x === 'function' || typeof y === 'function'))
       return Object.is(x, y);
+    if (origins !== undefined && origins.get(y) !== x) return false;
     const paired = ab.get(x);
     if (paired !== undefined) return paired === y;
     if (ba.has(y)) return false;
@@ -244,6 +278,10 @@ export function equal(a: unknown, b: unknown, descriptors = false): boolean {
     )
       return false;
     if (kind === '[object ArrayBuffer]' || kind === '[object SharedArrayBuffer]') {
+      const shared = kind === '[object SharedArrayBuffer]';
+      const a = capacity(x, shared);
+      const b = capacity(y, shared);
+      if (a.flexible !== b.flexible || a.max !== b.max) return false;
       if (!sameBytes(new Uint8Array(x as ArrayBufferLike), new Uint8Array(y as ArrayBufferLike)))
         return false;
     } else if (ArrayBuffer.isView(x)) {
@@ -304,8 +342,37 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
+/** A callable’s user data, apart from the usual properties given to every function. */
+function* callableData(fn: object): Generator<[PropertyKey, PropertyDescriptor]> {
+  for (const key of Reflect.ownKeys(fn)) {
+    if (key === 'length' || key === 'name' || key === 'arguments' || key === 'caller') continue;
+    const descriptor = Object.getOwnPropertyDescriptor(fn, key) as PropertyDescriptor;
+    if (!('value' in descriptor)) continue;
+    const value: unknown = descriptor.value;
+    if (
+      key === 'prototype' &&
+      typeof value === 'object' &&
+      value !== null &&
+      Reflect.ownKeys(value).length === 1 &&
+      Object.getOwnPropertyDescriptor(value, 'constructor')?.value === fn
+    )
+      continue;
+    yield [key, descriptor];
+  }
+}
+
+function mutableCallable(fn: object): boolean {
+  for (const [, data] of callableData(fn)) if (data.writable || data.configurable) return true;
+  return false;
+}
+
 /** What `x` holds, each with its path from `at`: own data properties, map keys and entries, set entries, and a view's buffer. */
 function* partsOf(x: object, at: string): Generator<[unknown, string]> {
+  if (typeof x === 'function') {
+    for (const [key, data] of callableData(x))
+      yield [data.value, typeof key === 'symbol' ? `${at}[${String(key)}]` : `${at}.${key}`];
+    return;
+  }
   const kind = brand(x);
   if (kind === '[object Map]') {
     let i = 0;
@@ -352,7 +419,7 @@ function sameStorage(a: object, b: object): boolean {
   try {
     return Atomics.load(source, 0) === (original ^ 255);
   } finally {
-    Atomics.xor(copy, 0, 255);
+    Atomics.compareExchange(copy, 0, original ^ 255, original);
   }
 }
 
@@ -365,7 +432,7 @@ export function sharedIn(copy: unknown, source: unknown, name: string): string |
   const theirs = new Set<object>();
   const buffers: object[] = [];
   const reach = (x: unknown) => {
-    if (typeof x !== 'object' || x === null || theirs.has(x)) return;
+    if (!reference(x) || theirs.has(x)) return;
     theirs.add(x);
     if (brand(x) === '[object SharedArrayBuffer]') buffers.push(x);
     for (const [part] of partsOf(x, '')) reach(part);
@@ -373,8 +440,8 @@ export function sharedIn(copy: unknown, source: unknown, name: string): string |
   reach(source);
   const met = new Set<object>();
   const walk = (x: unknown, at: string): string | undefined => {
-    if (typeof x !== 'object' || x === null) return undefined;
-    if (theirs.has(x) && !inert(x)) return at;
+    if (!reference(x)) return undefined;
+    if (theirs.has(x) && (typeof x === 'function' ? mutableCallable(x) : !inert(x))) return at;
     if (met.has(x)) return undefined;
     met.add(x);
     if (

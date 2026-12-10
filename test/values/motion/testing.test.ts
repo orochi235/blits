@@ -94,7 +94,6 @@ describe('checkPatch', () => {
     ).toEqual([
       'reads host.scroll, which the host given lacks',
       'at() writes gain, which is not in writes',
-      'at() gives a different delta for the same phase, subject and state',
       'step() lands somewhere else from the same start and steps',
       'clone() hands back the state itself, not a copy',
       'pack and unpack come as a pair',
@@ -106,7 +105,6 @@ describe('checkPatch', () => {
     const one = { x: 0 };
     expect(checkPatch(integrator({ state: () => one }), { subject })).toEqual([
       'state() hands every subject the same object, so they share state',
-      'at() gives a different delta for the same phase, subject and state',
     ]);
   });
 
@@ -369,4 +367,42 @@ it('checks for unmatched serialization hooks even with no explicit state', () =>
     pack: () => [],
   };
   expect(checkPatch(p, { subject })).toEqual(['pack and unpack come as a pair']);
+});
+
+it('accepts callable hosts with declared fields', () => {
+  const host = Object.assign(() => {}, { gain: 2 });
+  const p = patch<Part, Pose, void, typeof host>(0, (_phase, _s, at) => ({ x: at.host.gain }), {
+    writes: ['x'],
+    reads: ['gain'],
+  });
+  expect(checkPatch(p, { subject, host })).toEqual([]);
+});
+
+it('reads supplied stops instead of a keyed fallback when no kit is given', () => {
+  const keyed = keys<Part, Pose>(100, [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 } },
+  ]);
+  const p = {
+    ...keyed,
+    at() {
+      throw new Error('fallback should not run');
+    },
+  };
+  expect(checkPatch(p, { subject })).toEqual([]);
+});
+
+it('uses the channel’s motion space while initializing a fresh subject', () => {
+  type Q = { q: [number, number, number, number] };
+  const p = spring<Part, Q, number[]>('q', { from: [1, 0, 0], to: [0, 1, 0] });
+  expect(checkPatch(p, { subject, kit: { q: quat() } })).toEqual([
+    expect.stringMatching(/at\(\) threw:/),
+  ]);
+});
+
+it('diagnoses inherited enumerable writes', () => {
+  const p = patch<Part, Pose>(0, () => Object.setPrototypeOf({ x: 1 }, { gain: 2 }), {
+    writes: ['x'],
+  });
+  expect(checkPatch(p, { subject })).toEqual(['at() writes gain, which is not in writes']);
 });
