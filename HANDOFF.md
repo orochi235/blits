@@ -54,11 +54,17 @@ then keep fixing". So: keep fixing perf; release only when he says "release" (`n
   worst `keys` 1000 ×1.38, `churn` 1.32, `signal` 1.29 (was 1.08: re-run before chasing), `tweens`
   1.26, `weasel` 1.26, `keys` 10000 1.23, `glowb` 1.22. kB: `weasel` 1.19, `blend` 1.14, `seek`
   1.12, `back` 1.10, `glow` 1.09.
-- Next: time `e1f7d94ee` on `seek`; then the small-row creep (`keys`, `tween(s)`, `weasel`,
-  `churn`) with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a file delta, so a
-  sha not on origin can't be built on a node: compare against `.` (every bench script takes it
-  now, via `extract` in `bench/rev.sh`). In zsh pass row lists as arrays: an unquoted `$rows`
-  doesn't split, and `lineage.sh` then runs every row in one process.
+- Also done: `remember`'s guard timed (`seek` 8,516 → 7,819 kB, ms level), and the absent-channel
+  checks (`f54dbdcaa`: `in` before `hasOwn`, rests compared by identity), ms ×0.89–0.94 on `keys`,
+  `tweens`, `weasel`, `churn`, `glowb` and `probed`.
+- Left on purpose: `copyLaned` and `exclusive` still call `hasOwn` and `isFrozen` before reusing a
+  held array, about 6% of `churn` (v1.9.1 called neither). Skipping them for an array verified on
+  an earlier probe would throw where a host freezes the array afterward; Mike's call if wanted.
+- `signal`'s profile matches v1.9.1's function for function; its ×1.29 was likely noise.
+- Next: the small-row creep with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a
+  file delta, so a sha not on origin can't be built on a node: compare against `.` (every bench
+  script takes it now, via `extract` in `bench/rev.sh`). In zsh pass row lists as arrays: an
+  unquoted `$rows` doesn't split, and `lineage.sh` then runs every row in one process.
 - The usual cause so far: a field or local typed `number | undefined` (or begun as `undefined`)
   that a hot path writes doubles into is boxed on every write. Grep a culprit's diff for `undefined`
   first.
