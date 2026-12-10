@@ -5,16 +5,29 @@ const declarations = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var
 const keywordAttributes = new Set(['builtin', 'diagnostic', 'interpolate']);
 const inputs = new Set(['out', 'subject', 'phase', 'pass_index', 'lag']);
 
+export const SEVERITIES = ['off', 'info', 'warning', 'error'] as const;
+
+export interface Diagnostic {
+  readonly rule: string;
+  readonly severity: (typeof SEVERITIES)[number];
+}
+
 /** Hoists the module directives at the beginning of one runner's authored helpers. */
-export function shaderDirectives(src: string): { directives: string[]; declarations: string } {
+export function shaderDirectives(src: string): {
+  directives: (string | Diagnostic)[];
+  declarations: string;
+} {
   const pattern = /\s*(?:(enable|requires)\s+([^;]+)|diagnostic\s*\(([^;]*)\))\s*;/y;
-  const directives: string[] = [];
+  const directives: (string | Diagnostic)[] = [];
   let end = 0;
   for (let match = pattern.exec(src); match !== null; match = pattern.exec(src)) {
     end = pattern.lastIndex;
     if (match[3] !== undefined) {
       const args = match[3].replace(/\s+/g, '').replace(/,$/, '');
-      directives.push(`diagnostic(${args});`);
+      const [level, rule, ...extra] = args.split(',');
+      const severity = SEVERITIES.find((value) => value === level);
+      if (rule && severity !== undefined && extra.length === 0) directives.push({ rule, severity });
+      else directives.push(`diagnostic(${args});`);
     } else {
       for (const feature of (match[2] ?? '').split(',')) {
         const name = feature.trim();

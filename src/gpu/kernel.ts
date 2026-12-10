@@ -4,7 +4,7 @@ import type { Runner } from './runner.js';
 import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
-import { shaderDirectives, shaderScope } from './wgsl/shader-scope.js';
+import { type Diagnostic, SEVERITIES, shaderDirectives, shaderScope } from './wgsl/shader-scope.js';
 import { prefixed } from './wgsl/source.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
@@ -99,7 +99,7 @@ export function kernel(
   );
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
-  const directives = new Set<string>();
+  const directives = new Map<string, string | Diagnostic>();
   const scopes = new Map<string, ReturnType<typeof shaderScope>>();
   const programs = runners.map((r) => r.wgsl);
   const bodies = runners.map((r) => {
@@ -109,7 +109,18 @@ export function kernel(
       let scope = scopes.get(helpers);
       if (scope === undefined) {
         const module = shaderDirectives(helpers);
-        for (const directive of module.directives) directives.add(directive);
+        for (const directive of module.directives) {
+          if (typeof directive === 'string') directives.set(directive, directive);
+          else {
+            const key = `diagnostic:${directive.rule}`;
+            const had = directives.get(key);
+            if (
+              typeof had !== 'object' ||
+              SEVERITIES.indexOf(directive.severity) < SEVERITIES.indexOf(had.severity)
+            )
+              directives.set(key, directive);
+          }
+        }
         scope = shaderScope(module.declarations, `blits_${r.key.replace(':', '_')}_`, programs);
         scopes.set(helpers, scope);
       }
@@ -117,7 +128,13 @@ export function kernel(
     }
     return r.bindShader?.(body) ?? prefixed(body);
   });
-  lines.unshift(...directives);
+  lines.unshift(
+    ...[...directives.values()].map((directive) =>
+      typeof directive === 'string'
+        ? directive
+        : `diagnostic(${directive.severity},${directive.rule});`,
+    ),
+  );
   const helpers = [
     EASING_WGSL,
     CLOCK_WGSL,
