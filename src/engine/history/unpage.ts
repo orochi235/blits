@@ -1,4 +1,5 @@
 import type { Paged } from '../../types.js';
+import type { Motions } from '../../values/motion/motions.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
@@ -178,10 +179,11 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
     else list.push(r);
   }
   const install: (() => void)[] = [];
+  const claimed = new Set<Motions<unknown>>();
   // A restore callback may read any member, but none has its archived state yet.
   for (const m of mixes.values()) m.readDepth++;
   try {
-    for (const [m, list] of by) install.push(stageMix(m, list));
+    for (const [m, list] of by) install.push(stageMix(m, list, claimed));
     unpageTransport(transport, records);
     for (const apply of install) apply();
   } finally {

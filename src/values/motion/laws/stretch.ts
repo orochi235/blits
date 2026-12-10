@@ -28,6 +28,8 @@ export interface Change {
   at?: number;
   /** A first-read change’s voice time when made, for reads that do not stamp it. */
   firstAt?: number;
+  /** An unseen subject’s time before clamping to its start. */
+  firstUnclamped?: number;
   to?: number[];
   /** Where it moves from, in place of where its stretch has it then. */
   x?: number[];
@@ -103,7 +105,7 @@ export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
   frame(id: number, subject: unknown): number;
   /** The subject’s clock at creation, even before the voice first meets it. */
-  firstTime(id: number, subject: unknown): number;
+  firstTime(id: number, subject: unknown): { at: number; unclamped?: number } | undefined;
   /**
    * Brings a subject the voice faded out back to it, so a change is not made for nothing: its
    * voice time now, which a change bringing it back is made at; NaN for any other subject.

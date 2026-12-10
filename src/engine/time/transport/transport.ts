@@ -7,6 +7,7 @@ import { projectAll } from '../../history/tape/project.js';
 import {
   calling,
   madeTo,
+  nextStamp,
   pruneTape,
   record,
   replay,
@@ -429,9 +430,19 @@ export class Transport implements TransportApi {
     checkHostTime(timestamp);
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
-    if (this.drive !== null) {
-      driven(this, timestamp);
-      return;
+    const drive = this.drive;
+    if (drive !== null) {
+      if (
+        drive.clock.rate !== 0 ||
+        drive.clock.ramp !== null ||
+        !this.pace?.stopped(this.u) ||
+        nextStamp(this)?.at !== this.now
+      ) {
+        driven(this, timestamp);
+        return;
+      }
+      // Calls at this mix time still advance with the paused pace’s host clock.
+      this.drive = null;
     }
     // A rebase carries `u` over the gap as it stands: worked out through the offset, it can land an
     // ulp behind, under where the mix was born. With a tape it steps `u` on by `held` while the
@@ -785,6 +796,8 @@ export class Transport implements TransportApi {
   when(time: number): number {
     const drive = this.drive;
     if (drive === null) {
+      if (this.bare && time > this.now && this.pace !== null)
+        return this.pace.timeAhead(this.u, time) + this.offset;
       const back = this.bare && time < this.now ? this.pace?.timeBack(this.u, time) : undefined;
       return back === undefined ? hostOf(this, time) : back + this.offset;
     }
@@ -849,7 +862,11 @@ export class Transport implements TransportApi {
     // The latest rate stands over one the host asked for in a sleep.
     if (!this.replaying) this.dozedRamp = null;
     const reach = this.history === undefined ? markedFrom(this, this.now) : this.keepsFrom();
-    this.paced().change(this.u, rate, over, reach, this.seq);
+    let markHost = Infinity;
+    if (this.history === undefined)
+      for (const mark of this.announced)
+        if (mark.t === undefined && mark.at < markHost) markHost = mark.at;
+    this.paced().change(this.u, rate, over, reach, this.seq, markHost);
     this.hushed++;
     try {
       for (const m of this.members) m.stir();

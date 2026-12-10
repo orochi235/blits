@@ -4,6 +4,7 @@ import { clone } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
+import { motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
@@ -138,10 +139,10 @@ export function projectAll(
     for (const mix of transport.members)
       for (const d of mix.dozed ?? []) {
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
-        const from = d.change.at ?? d.change.firstAt;
-        if (v === undefined || from === undefined) continue;
+        const at = v === undefined ? undefined : motionWakeAt(d, v, t);
+        if (at === undefined) continue;
         retimed ??= new Map();
-        retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
+        retimed.set(d.change, at);
       }
   const byStage = new Map<Transport, Map<object, Mixer<unknown, unknown>>>();
   if (earlier !== null)

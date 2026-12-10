@@ -400,3 +400,85 @@ it('pages retired voices whose same-time frames expire under a paused clock', ()
   expect(m.now).toBe(0);
   expect(pages(store, 'voice', h.id)).toHaveLength(1);
 });
+
+it('keeps a paged target rejection without calling the target again', async () => {
+  const store = memoryStore();
+  let enabled = false;
+  let asked = 0;
+  const spec = {
+    patch: voice(),
+    target: () => {
+      asked++;
+      return enabled;
+    },
+  };
+  const m = mix<string, P>(K, {
+    lanes: false,
+    history: { ms: 100, every: 50, tape, store, revive: () => spec },
+  });
+  m.sync(0);
+  const h = m.cue({ ...spec, as: as('targeted') });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(0);
+  m.sync(40);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  enabled = true;
+  await m.prepare(40);
+  m.seek(40);
+  const before = asked;
+  expect(m.probe('a').x).toBe(0);
+  expect(asked).toBe(before);
+});
+
+it('revives each paged run independently when the reviver returns one idle motion', async () => {
+  const store = memoryStore();
+  const shared = motion();
+  const m = archive(store, () => ({ patch: shared }));
+  m.sync(0);
+  const a = m.cue({ patch: motion(1), as: as('first') });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(30);
+  a.fade({ over: 0 });
+  m.sync(40);
+  const b = m.cue({ patch: motion(7), as: as('second') });
+  m.sync(60);
+  expect(m.probe('a').x).toBe(7);
+  m.sync(70);
+  b.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', a.id)).toHaveLength(1);
+  expect(pages(store, 'voice', b.id)).toHaveLength(1);
+  await m.prepare(20);
+  m.seek(20);
+  expect(m.probe('a').x).toBe(1);
+  m.seek(60);
+  expect(m.probe('a').x).toBe(7);
+});
+
+it('repages a privately revived motion after dropping its current run', async () => {
+  const store = memoryStore();
+  const shared = motion(1);
+  const m = archive(store, () => ({ patch: shared }));
+  m.sync(0);
+  const old = m.cue({ patch: shared, as: as('first') });
+  m.probe('a');
+  m.sync(20);
+  old.fade({ over: 0 });
+  m.sync(40);
+  m.cue({ patch: shared });
+  m.sync(60);
+  m.sync(250);
+  expect(pages(store, 'voice', old.id)).toHaveLength(1);
+  await m.prepare(60);
+  m.seek(60);
+  expect(old.state).toBe('done');
+  m.drop('a');
+  m.sync(400);
+  expect(pages(store, 'released', old.id)).toHaveLength(1);
+  const [page] = pages(store, 'voice', old.id);
+  expect(page?.data).toMatchObject({ runs: [] });
+});

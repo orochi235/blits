@@ -65,6 +65,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
     if (voice.anchorNow === was) {
       const at = voice.owner === null ? now : ownerReading(voice.owner, now);
       voice.anchorNow = at;
+      if (voice.clockSince === was) voice.clockSince = at;
       const log = voice.log;
       const seq = mix.transport.seq;
       if (log !== null && !mix.projecting) {
@@ -74,7 +75,10 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
           for (let i = log.length - 1; i >= 0; i--) {
             const e = log[i];
             if (e === undefined || e.anchorNow !== was) break;
-            if (e.seq >= voice.dozedSeq) e.anchorNow = at;
+            if (e.seq >= voice.dozedSeq) {
+              e.anchorNow = at;
+              if (e.clockSince === was) e.clockSince = at;
+            }
           }
       }
       reorigin(mix, voice, mix.now);
@@ -83,6 +87,19 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
   if (!mix.projecting) schedule(mix, voice);
   mix.stir();
   mix.lanes?.refill();
+}
+
+/** The subject time a sleeping change takes when the voice wakes. */
+export function motionWakeAt<I, O>(
+  d: Dozed<I>,
+  voice: Voice<I, O>,
+  now: number,
+): number | undefined {
+  const shift = voice.elapsedAt(now) - d.elapsed;
+  if (d.change.at !== undefined) return d.change.at + shift;
+  const first = d.change.firstUnclamped;
+  if (first !== undefined) return Math.max(0, first + shift);
+  return d.change.firstAt === undefined ? undefined : d.change.firstAt + shift;
 }
 
 /** Counts the motion changes made in a sleep from the mix's time now, and tells the tape's calls. */
@@ -99,11 +116,11 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     d.change.wokeSeq = mix.transport.seq;
     if (d.change.taped !== undefined) d.change.taped.wokeSeq = d.change.wokeSeq;
     const v = cuedById(mix, d.id);
-    const from = d.change.at ?? d.change.firstAt;
-    if (v === undefined || from === undefined) {
+    const at = v === undefined ? undefined : motionWakeAt(d, v, mix.now);
+    if (at === undefined) {
       d.change.dozing = false;
       continue;
     }
-    d.motion.retime(d.subject, d.change, from + v.elapsedAt(mix.now) - d.elapsed);
+    d.motion.retime(d.subject, d.change, at);
   }
 }

@@ -74,7 +74,10 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
     else if (!Number.isNaN(back)) c.at = back;
     else if (c.firstAt === undefined) {
       const first = this.owner?.firstTime(this.ownerId, subject);
-      if (first !== undefined && !Number.isNaN(first)) c.firstAt = first;
+      if (first !== undefined && !Number.isNaN(first.at)) {
+        c.firstAt = first.at;
+        c.firstUnclamped = first.unclamped;
+      }
     }
   }
   const list = this.pending?.[s];

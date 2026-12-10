@@ -1,6 +1,7 @@
 import type { Described, OffLane, VoiceSpec } from '../../../types.js';
 import type { BorrowedVelocity, Run } from '../../../values/motion/laws/stretch.js';
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
+import type { Motions } from '../../../values/motion/motions.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import {
@@ -21,7 +22,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
-import { rememberKey } from '../records/held.js';
+import { freshOf, rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
@@ -87,6 +88,7 @@ interface PackedVoice {
   playedAt: number;
   playedSeq: number;
   records: [Key, PackedRecord][];
+  rejected?: [Key, number][];
   runs: [Key, Run, boolean?][];
   /** Borrowed velocities whose subjects had yet to acquire a numbered run. */
   loans?: [Key, BorrowedVelocity, boolean?][];
@@ -245,9 +247,14 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
 function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
   const subjectOf = (key: Key) => keys.subject(key) as I;
   const records: [Key, PackedRecord][] = [];
+  let rejected: PackedVoice['rejected'];
   for (const key of voice.keyed ?? []) {
     const held = voice.subjects.get(subjectOf(key));
     if (held?.reaches) records.push([key, packHeld(voice, held)]);
+    else if (held !== undefined) {
+      rejected ??= [];
+      rejected.push([key, held.metSeq]);
+    }
   }
   const saved = archived.get(voice);
   const { runs, loans } = saved ?? { runs: runsOf(voice, keys), loans: loansOf(voice, keys) };
@@ -310,6 +317,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     playedAt: settled.at,
     playedSeq: settled.seq,
     records,
+    rejected,
     runs,
     loans,
     left: (voice.left?.all() ?? []).map((e) => [
@@ -342,6 +350,7 @@ export function reviveVoice<I, O>(
   mix: Mixer<I, O>,
   id: number,
   d: PackedVoice,
+  claimed: Set<Motions<unknown>>,
 ): {
   voice: Voice<I, O>;
   install: () => void;
@@ -352,8 +361,9 @@ export function reviveVoice<I, O>(
   const supplied = motionOf<I>(spec.patch);
   const shared =
     supplied !== undefined &&
-    supplied.owner !== null &&
-    (supplied.owner !== mix.owner || supplied.ownerId !== id);
+    (claimed.has(supplied as Motions<unknown>) ||
+      (supplied.owner !== null && (supplied.owner !== mix.owner || supplied.ownerId !== id)));
+  if (supplied !== undefined) claimed.add(supplied as Motions<unknown>);
   if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);
@@ -418,6 +428,13 @@ export function reviveVoice<I, O>(
     voice.subjects.set(subject, unpackHeld(voice, p));
     rememberKey(voice, subject, key);
   }
+  for (const [key, seq] of entries(d.rejected ?? [])) {
+    const subject = subjectOf(key);
+    const held = freshOf(voice, subject, false);
+    held.metSeq = seq;
+    voice.subjects.set(subject, held);
+    rememberKey(voice, subject, key);
+  }
   const runs = entries(d.runs);
   const loans = entries(d.loans ?? []);
   for (const [key] of runs) rememberKey(voice, subjectOf(key), key);
@@ -463,7 +480,6 @@ export function reviveVoice<I, O>(
         motion.pagedBy = mix.owner;
         motion.ownerId = voice.id;
       }
-      if (shared) archived.set(voice, { runs, loans });
       if (motion !== undefined) {
         for (const [key, run] of runs) motion.unpack(subjectOf(key), run);
         for (const [key, loan] of loans)

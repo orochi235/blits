@@ -105,6 +105,7 @@ export function held<I, O>(
     if (this.opts.history !== undefined) {
       const rejected = { ...none, metSeq: this.transport.seq };
       voice.subjects.set(subject, rejected);
+      if (this.keys !== null) rememberKey(voice, subject, this.keys.key(subject));
       return rejected;
     }
     if (slot >= 0 && voice.named === null) unreach(voice, slot, true);

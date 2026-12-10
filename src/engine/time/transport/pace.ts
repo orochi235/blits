@@ -1,6 +1,7 @@
 import {
   type Clock,
   clampTime,
+  crossingWith,
   elapsedWith,
   ended,
   rampOf,
@@ -104,6 +105,13 @@ export class Pace {
     return next !== undefined && u > next.anchorNow ? next.anchorNow : u;
   }
 
+  /** The next forward crossing for a time ahead of the bare clock. */
+  timeAhead(u: number, time: number): number {
+    const c = { ...this.clock };
+    rebaseWith(c, u);
+    return crossingWith(c, time, 1);
+  }
+
   /** A backward crossing still ahead of a bare clock at host time `u`. */
   timeBack(u: number, time: number): number | undefined {
     const c = { ...this.clock };
@@ -153,7 +161,14 @@ export class Pace {
    * handle sets a voice's. Lets go of the entries a read no longer reaches: those over before mix
    * time `reach`.
    */
-  change(u: number, rate: number, over: number, reach: number, seq: number): void {
+  change(
+    u: number,
+    rate: number,
+    over: number,
+    reach: number,
+    seq: number,
+    markHost = Infinity,
+  ): void {
     const was = this.clock;
     const next = { ...was, seq };
     if (Number.isNaN(u) || this.waiting) {
@@ -168,7 +183,7 @@ export class Pace {
     const log = this.log;
     if (was.anchorNow < u || (this.keeps && was.anchorNow === u && was.seq < seq)) log.push(next);
     else log[log.length - 1] = next;
-    this.shed(reach);
+    this.shed(reach, this.firstKept(reach, markHost));
   }
 
   /**
@@ -176,6 +191,7 @@ export class Pace {
    * it on from there as it ran at `from`: from where it stood, or from mix time `at`, a jump.
    */
   hold(from: number, to: number, seq: number, at?: number): void {
+    if (this.keeps && at === undefined && this.stopped(from)) return;
     const was = this.clock;
     const next = { ...was, seq };
     rebaseWith(next, from);
@@ -195,10 +211,13 @@ export class Pace {
     else this.log[this.log.length - 1] = next;
   }
 
-  private firstKept(reach: number): number {
+  private firstKept(reach: number, markHost = Infinity): number {
     let drop = 0;
-    while (drop + 1 < this.log.length && (this.log[drop + 1] as Paced).anchorElapsed <= reach)
+    for (let i = 1; i < this.log.length; i++) {
+      const next = this.log[i] as Paced;
+      if (!(next.anchorElapsed <= reach && next.anchorNow <= markHost)) break;
       drop++;
+    }
     return drop;
   }
 
