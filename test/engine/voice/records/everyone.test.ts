@@ -426,3 +426,39 @@ it('preserves a lane sample when its subject gets a record before a direct probe
   expect(m.probe(b).x).toBe(1);
   expect(bReads).toBe(0);
 });
+
+it('refreshes the outer chain when a nested probe makes a later sharer stateful', () => {
+  type Result = { x: number };
+  const a = { id: 1 };
+  const b = { id: 2 };
+  const custom = {
+    rest: 0,
+    merge: (a: number, b: number) => a + b,
+    scale: (a: number, w: number) => a * w,
+    lerp: (a: number, b: number, u: number) => a + (b - a) * u,
+  };
+  const m = mix<{ id: number }, Result>(kit({ x: custom }), { lanes: true });
+  m.sync(0);
+  m.cue({
+    subjects: [a],
+    patch: patch<{ id: number }, Result>(
+      1000,
+      () => {
+        expect(m.probe(b).x).toBe(2);
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.cue({
+    patch: patch<{ id: number }, Result>(
+      1000,
+      (_p, who, s) => {
+        if (who === b) s.keep(b, () => 0);
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(3);
+});

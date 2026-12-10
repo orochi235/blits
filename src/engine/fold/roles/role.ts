@@ -1,4 +1,5 @@
 import type { Channel } from '../../../types.js';
+import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
 import { first } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
@@ -178,10 +179,13 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       }
       const was = k.values[slot];
       const lerp = this.lerpsInto[slot];
+      const ordered = orderedRoleTravel(channel);
       k.values[slot] =
-        lerp !== undefined && was === k.owned[slot]
-          ? lerp(was as unknown[], was, value, weight / total)
-          : channel.lerp(was, value, weight / total);
+        ordered !== undefined
+          ? ordered(was as number[], value as number[], weight / total)
+          : lerp !== undefined && was === k.owned[slot]
+            ? lerp(was as unknown[], was, value, weight / total)
+            : channel.lerp(was, value, weight / total);
     }
   }
   for (let t = 0; t < k.touched.length; t++) {

@@ -33,29 +33,28 @@ function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
  * angle rests a whole number of turns from it too, as does each angle axis of a `vec`, and a
  * quaternion at either sign of it, alone or as a member of a `vec`.
  */
-export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
-  const rest = restingValue(channel);
+export function restsAt(channel: Channel<unknown>, value: unknown, raw = false): boolean {
+  const rest = raw ? channel.rest : restingValue(channel);
   if (rest === undefined) return value === undefined;
   if (near(value, rest)) return true;
   const n = numericGeometry(channel);
-  if (n === undefined) return false;
-  if (n.turn !== undefined)
+  if (n?.turn !== undefined)
     return typeof value === 'number' && typeof rest === 'number' && nearRest(value, rest, n.turn);
-  const turns = n.turns;
+  const turns = n?.turns;
   if (turns !== undefined) {
     if (!indexed(value) || !indexed(rest) || value.length !== rest.length) return false;
     for (let a = 0; a < rest.length; a++)
       if (!nearRest(value[a] as number, rest[a] as number, turns[a] as number)) return false;
     return true;
   }
-  if (n.op === 'own' && isVec(channel))
+  if (isVec(channel))
     return (
       indexed(value) &&
       value.length === axesOfRest(rest) &&
-      restsIn(channel, value as ArrayLike<number>, 0)
+      restsIn(channel, value as ArrayLike<number>, 0, rest as ArrayLike<number>)
     );
   return (
-    n.signless === true &&
+    n?.signless === true &&
     indexed(value) &&
     indexed(rest) &&
     value.length === rest.length &&
@@ -372,75 +371,54 @@ export function foldDetour<I, O>(
   except: number | undefined,
   owed: number,
 ): O {
-  const head = linkedHead.version === this.version ? linkedHead : this.chain(subject);
+  let head = linkedHead.version === this.version ? linkedHead : this.chain(subject);
   if (this.roleVoices !== 0) return this.foldRoles(subject, pose, head, laned, dry, except, owed);
   const now = this.now;
   const lanes = this.lanes;
-  let sharers = this.sharers;
+  let held: Subject<unknown> | null = head;
   let q = 0;
-  for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
-    const voice = held.voice as Voice<I, O> | null;
-    if (voice === null) continue;
-    if (q < sharers.length && (sharers[q] as Voice<I, O>).id < voice.id) {
-      q = this.foldSharers(pose, subject, head, q, voice.id, laned, dry, except, owed);
-      sharers = this.sharers;
-    }
+  while (held !== null || q < this.sharers.length) {
+    const record = held;
+    const linked = record?.voice as Voice<I, O> | null | undefined;
+    const shared = this.sharers[q];
+    const asShared = shared !== undefined && (linked == null || shared.id < linked.id);
+    const voice = asShared ? shared : linked;
+    if (!asShared) held = held?.next ?? null;
+    if (voice == null) continue;
+    if (shared?.id === voice.id) q++;
     if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
     if (voice.id === except || voice.state === 'done') continue;
-    const next = sharers[q];
-    const delta = this.read(voice, subject, now, dry, held);
-    if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-    if (!(held.weight > 0) && unband(held)) recordBands(this, subject, held);
-    if (delta !== null && this.w > 0) this.apply(pose, voice, held, delta, this.w, subject);
-    sharers = this.sharers;
-    if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
+    const nextShare = this.sharers[q];
+    const version = this.version;
+    if (asShared) {
+      const rec = voice.state === 'pending' ? null : voice.everyone;
+      if (rec === null) continue;
+      const share = this.share as Share;
+      const borrowed = share.borrow(voice, rec, head.slot);
+      try {
+        const delta = this.read(voice, subject, now, dry, borrowed);
+        if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, borrowed.weight);
+        this.shared(voice, head.slot, borrowed, q);
+        if (delta !== null && this.w > 0) this.apply(pose, voice, borrowed, delta, this.w, subject);
+      } finally {
+        share.giveBack(voice, rec, borrowed);
+      }
+    } else {
+      if (record === null) continue;
+      const delta = this.read(voice, subject, now, dry, record);
+      if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
+      if (!(record.weight > 0) && unband(record)) recordBands(this, subject, record);
+      if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
+    }
+    if (version !== this.version) {
+      head = this.chain(subject);
+      held = head;
+      while (held !== null && ((held.voice as Voice<I, O> | null)?.id ?? -Infinity) <= voice.id)
+        held = held.next;
+    }
+    if (this.sharers[q] !== nextShare) q = shareAfter(this.sharers, voice.id);
   }
-  if (q < sharers.length)
-    this.foldSharers(pose, subject, head, q, Number.MAX_SAFE_INTEGER, laned, dry, except, owed);
   return pose as O;
-}
-
-/**
- * Folds the voices sharing one record from `sharers[q]` up to the first whose id is `before` or
- * more, as `foldWith` folds a chain's records, and gives the place it stopped at.
- */
-export function foldSharers<I, O>(
-  this: Mixer<I, O>,
-  pose: Record<string, unknown>,
-  subject: I,
-  head: Subject<unknown>,
-  q: number,
-  before: number,
-  laned: boolean,
-  dry: boolean,
-  except: number | undefined,
-  owed: number,
-): number {
-  let sharers = this.sharers;
-  const now = this.now;
-  while (q < sharers.length) {
-    const voice = sharers[q] as Voice<I, O>;
-    if (voice.id >= before) break;
-    q++;
-    const rec = voice.state === 'pending' ? null : voice.everyone;
-    if (rec === null) continue;
-    if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
-    if (voice.id === except || voice.state === 'done') continue;
-    const share = this.share as Share;
-    const held = share.borrow(voice, rec, head.slot);
-    const next = sharers[q];
-    try {
-      const delta = this.read(voice, subject, now, dry, held);
-      if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      q = this.shared(voice, head.slot, held, q);
-      if (delta !== null && this.w > 0) this.apply(pose, voice, held, delta, this.w, subject);
-    } finally {
-      share.giveBack(voice, rec, held);
-    }
-    sharers = this.sharers;
-    if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
-  }
-  return q;
 }
 
 /** Whether the subject numbered `owed` reads laned `voice` from the general path this fill. */

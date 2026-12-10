@@ -297,3 +297,11 @@ it('uses the same motion runner for different linear easing lengths', () => {
 it('does not produce a GPU rule for a zero-width vector', () => {
   expect(codeFor(vec(0, sum()) as Channel<unknown>)).toBeUndefined();
 });
+
+it('keeps a proven vector on the CPU after its member gains a custom lerp', () => {
+  const axis = sum();
+  const ch = vec(2, axis);
+  expect(codeFor(ch as Channel<unknown>)).toBeDefined();
+  axis.lerp = (a, b, u) => a + (b - a) * u * u;
+  expect(codeFor(ch as Channel<unknown>)).toBeUndefined();
+});

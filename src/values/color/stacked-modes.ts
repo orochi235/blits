@@ -129,10 +129,26 @@ export function stackColor(v: ArrayLike<number>): number[] | undefined {
   return [L * k, A * k, B * k, total < 1 ? total : 1];
 }
 
+/** A stock ordered role travels in OKLab, clipping only when its final contribution is folded. */
+const roleTravel = shared<object, Channel<number[]>['lerp']>('stack-role-travel@1');
+
+export function orderedRoleTravel(
+  channel: Channel<unknown>,
+): Channel<number[]>['lerp'] | undefined {
+  const rule = blends.get(channel);
+  if (
+    rule?.kind !== 'stack' ||
+    (rule.arithmetic !== undefined && channel.lerp !== rule.arithmetic.lerp)
+  )
+    return undefined;
+  return roleTravel.get(channel);
+}
+
 /**
  * A color channel stacking by an ordered mode, `rule` the one its author gave, a value traveling
  * between two colors by `lerp`. Its pose has room for the rule's layers, so it runs on lanes; a
- * travel's value is a stack of one layer, the colors at its ends traveled between.
+ * travel's value is a stack of one layer, the colors at its ends traveled between. Keys starting
+ * from a multilayer stack snap to its blended single layer as soon as they start moving.
  */
 export function stacking(
   mode: OrderedMode,
@@ -145,22 +161,19 @@ export function stacking(
   const layers = capacities.get(rule) ?? LAYERS;
   const full: BlendRule = { kind: 'stack', tag, layers, round };
   const lay = (into: number[], v: number[], w: number) => layOn(into, v, w, full);
+  const travel: Channel<number[]>['lerp'] = (a, b, u) => lerp(freeColor(a), freeColor(b), u);
   const channel: Channel<number[]> = {
     kind: layers === LAYERS ? kind : `${kind.slice(0, -1)}, ${layers})`,
     rest: empty(tag, layers),
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),
     scale: (v, w) => lay(empty(tag, layers), v, w),
     fold: lay,
-    lerp: (a, b, u) => {
-      const x = freeColor(a);
-      const y = freeColor(b);
-      const v = u <= 0 ? x : u >= 1 ? y : lerp(x, y, u);
-      return lay(empty(tag, layers), v, 1);
-    },
+    lerp: (a, b, u) => lay(empty(tag, layers), travel(a, b, u), 1),
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });
   foldsInto(channel);
   blends.set(channel, Object.assign(full, { arithmetic: arithmeticOf(channel) }));
+  roleTravel.set(channel, travel);
   return channel;
 }
 

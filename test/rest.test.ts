@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { kit, mul, sum } from '../src/engine/fold/channels.js';
+import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { near } from '../src/engine/fold/rest-equality.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
@@ -505,4 +505,38 @@ it.each([true, false])('reports a bounded delivered identity as at rest, lanes %
   m.sync(0);
   expect(m.probe(null)).toEqual({ gain: 0.8, position: 10 });
   expect(m.atRest(null)).toBe(true);
+});
+
+it('uses the raw additive rest when a bounded voice fades', () => {
+  const m = mix<object, { x: number }>(kit({ x: sum({ bounds: [1, 10] }) }), { lanes: false });
+  const cell = {};
+  let x = 2;
+  m.sync(0);
+  m.cue({ patch: patch<object, { x: number }>(1000, () => ({ x: 3 }), { writes: ['x'] }) });
+  const leaving = m.cue({
+    patch: patch<object, { x: number }>(1000, () => ({ x }), { writes: ['x'] }),
+  });
+  expect(m.probe(cell).x).toBe(5);
+  leaving.fade({ at: 'rest' });
+  x = 1;
+  m.sync(20);
+  expect(m.probe(cell).x).toBe(4);
+  x = 0;
+  m.sync(40);
+  expect(m.probe(cell).x).toBe(3);
+});
+
+it('recognizes whole turns in a vector with a custom arithmetic member', () => {
+  const axis: Channel<number> = {
+    rest: 0,
+    merge: (a, b) => a + b,
+    scale: (a, w) => a * w,
+    lerp: (a, b, u) => a + (b - a) * u,
+  };
+  type P = { v: number[] };
+  const m = mix<object, P>(kit({ v: vec([angle(), axis]) }));
+  m.sync(0);
+  for (let i = 0; i < 2; i++)
+    m.cue({ patch: patch<object, P>(1000, () => ({ v: [180, 0] }), { writes: ['v'] }) });
+  expect(m.atRest({})).toBe(true);
 });

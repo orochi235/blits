@@ -140,6 +140,7 @@ export function darken(): Channel<number> {
  * add up to at full opacity; any other is an OKLab contribution `[w·L, w·a, w·b, w]`.
  */
 function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): number[] {
+  if (!(w > 0)) return into;
   let x0: number;
   let x1: number;
   let x2: number;
@@ -154,12 +155,9 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
     x1 = axis(1);
     x2 = axis(2);
   } else {
-    v = stackColor(v) ?? v;
+    v = stackColor(v) ?? inkColor(v) ?? v;
     const cov = v[3] ?? 0;
-    if (!(cov > 0 && w > 0)) {
-      into[3] = m.tag;
-      return into;
-    }
+    if (!(cov > 0)) return into;
     const rgb = clippedOf(v, cov);
     const a = w * (cov < 1 ? cov : 1);
     const r = rgb[0] as number;
@@ -189,10 +187,17 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
   return into;
 }
 
+/** Folded ink stores coverage after its chroma; a blend uses the premultiplied OKLab axes. */
+function inkColor(v: ArrayLike<number>): number[] | undefined {
+  return v.length === 5
+    ? [v[0] as number, v[1] as number, v[2] as number, v[4] as number]
+    : undefined;
+}
+
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
 export function asColor(v: number[]): number[] {
   const m = tagged(v);
-  if (m === undefined) return stackColor(v) ?? v;
+  if (m === undefined) return stackColor(v) ?? inkColor(v) ?? v;
   const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number));
   const lab = labOf(layer(0), layer(1), layer(2));
   return [lab[0] as number, lab[1] as number, lab[2] as number, 1];
@@ -209,7 +214,7 @@ function hasHeadroom(v: number[]): boolean {
 /** Repacks a traveled color as an additive layer so a later weight can use its headroom. */
 function additiveLayer(v: number[]): number[] {
   const cov = v[3] ?? 0;
-  if (!(cov > 0)) return [0, 0, 0, MODES.add.tag];
+  if (!(cov > 0)) return [0, 0, 0, 0];
   const rgb = linearOf((v[0] as number) / cov, (v[1] as number) / cov, (v[2] as number) / cov);
   const alpha = Math.min(cov, 1);
   return [

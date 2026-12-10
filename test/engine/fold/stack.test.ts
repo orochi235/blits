@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { ink, oklab } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -61,16 +62,16 @@ describe('fold', () => {
       expect(fold(POSE, deltas, weights)).toEqual(mixed(weights));
     });
 
-  it('with no deltas is every channel at rest, and a rest-less one undefined', () => {
-    const pose = fold(POSE, []);
+  it('omits rest-less fields with no admitted deltas', () => {
+    const pose = fold(POSE, [{ label: 'ignored' }], [0]);
+    expect(Object.keys(pose)).not.toContain('label');
+    expect(Object.keys(fold(POSE, []))).not.toContain('tint');
     expect(pose).toEqual({
       position: [0, 0, 0],
       scale: 1,
       dark: 0,
       opacity: 1,
       spin: [0, 0, 0, 1],
-      label: undefined,
-      tint: undefined,
     });
   });
 
@@ -243,3 +244,20 @@ it.each([true, false])(
     expect(Object.hasOwn(out, 'x')).toBe(false);
   },
 );
+
+it('requires a copy for a mutable callable rest', () => {
+  const rest = Object.assign(() => {}, { gain: 0 });
+  const c = {
+    rest,
+    merge: () => rest,
+    scale: () => rest,
+    fold: (into: typeof rest) => into,
+    lerp: () => rest,
+  };
+  expect(() => fold(kit({ c }), [])).toThrow(/give the channel a copy/);
+});
+
+it('rejects a folded ink pose on replacement ink', () => {
+  const folded = fold(kit({ c: ink() }), [{ c: oklab(0x808080) }]);
+  expect(() => fold(kit({ c: ink(last()) }), [folded])).toThrow(/four-number color/);
+});

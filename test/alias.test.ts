@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
-import { keys } from '../src/values/motion/patch.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   p: number[];
@@ -147,4 +147,23 @@ describe('a pose never holds a patch’s own array', () => {
       expect(stop).toEqual([4, 5, 6]);
     }
   });
+});
+
+it('does not reset patch input shared with a rest-less output field', () => {
+  const m = mix<{ points: number[] }, { a: number[]; b: number[] }>(
+    kit({ a: vec(2, sum()), b: last<number[]>() }),
+    { lanes: false },
+  );
+  const cell = { points: [3, 4] };
+  m.sync(0);
+  m.cue({
+    patch: patch<typeof cell, { a: number[]; b: number[] }>(
+      1000,
+      (_phase, c) => ({ b: c.points }),
+      { writes: ['b'] },
+    ),
+  });
+  const probe = m.probe(cell, { a: cell.points, b: cell.points });
+  expect(probe).toEqual({ a: [0, 0], b: [3, 4] });
+  expect(cell.points).toEqual([3, 4]);
 });

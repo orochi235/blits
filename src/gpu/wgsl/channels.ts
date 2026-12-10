@@ -74,7 +74,7 @@ export function roleLerpWgsl(code: ChannelCode | undefined, axes: number, into: 
   if (code?.roleTurn === undefined) {
     if (code?.ordered === undefined) return lerpWgsl(code, axes, into, into, 'v', 'w / total');
     const lerp = lerpWgsl(code, axes, into, 'first', 'next', 'w / total');
-    return `let first = blits_free_as_color(${into}); let next = blits_free_as_color(v); ${lerp} ${into} = blits_store_layer(${into});`;
+    return `let first = blits_free_as_color(${into}); let next = blits_free_as_color(v); ${lerp}`;
   }
   return `for (var a = 0u; a < ${axes}u; a++) { ${into}[a] = blits_role_turn(${into}[a], v[a], t, w, ${code.roleTurn}); }`;
 }
@@ -295,7 +295,7 @@ const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
 fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>) -> array<f32, 4> {
   if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
   let cov = v[3];
-  if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, -3.0); }
+  if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   let rgb = max(vec3f(0.0), blits_linear(v[0] / cov, v[1] / cov, v[2] / cov)) * min(cov, 1.0);
   return array<f32, 4>(rgb.x, rgb.y, rgb.z, -3.0);
 }`;
@@ -356,12 +356,12 @@ function travel(
   if (rule.round === false)
     return {
       helpers: LINEAR_WGSL,
-      lerp: held ? `select(select(${STRAIGHT}, y, u >= 1.0), x, u <= 0.0)` : STRAIGHT,
+      lerp: STRAIGHT,
     };
   if (rule.round === true)
     return {
       helpers: [LINEAR_WGSL, LERP_LCH_WGSL],
-      lerpAll: 'blits_lerp_lch_held(x, y, u, 0.0)',
+      lerpAll: 'blits_lerp_lch(x, y, u, 0.0)',
       keyHue: 'held',
     };
   return { helpers: LINEAR_WGSL };
@@ -396,8 +396,8 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
         `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - axes); }`,
         `  for (var a = 0u; a < 3u; a++) { ${op} }`,
+        `  acc[3] = ${literal(rule.tag)};`,
         '}',
-        `acc[3] = ${literal(rule.tag)};`,
       ].join(' '),
     };
   }

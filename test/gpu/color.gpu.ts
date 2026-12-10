@@ -440,7 +440,7 @@ for (const [name, make] of [
       4,
     ));
 
-test('ordered ink roles clip each intermediate layer before blending the next', (d) =>
+test('ordered ink roles clip their color after blending every member', (d) =>
   agreeArrays(
     d,
     () => ink(overlay()),
@@ -540,5 +540,21 @@ test('ordered hue keys fade to transparency with the CPU chroma', (device) =>
       },
     ]),
     [250, 500, 750],
+    18,
+  ));
+
+test('ordered GPU keys keep an easing overshoot through an in-gamut endpoint', (device) =>
+  agreeArrays(
+    device,
+    () => color(difference()),
+    keyed([
+      {
+        stops: [
+          { at: 0, delta: { c: oklab(0) } },
+          { at: 1, delta: { c: oklab(0x808080) }, ease: { linear: [0, [1.2, 0.75], 1] } },
+        ],
+      },
+    ]),
+    [749, 750, 751],
     18,
   ));

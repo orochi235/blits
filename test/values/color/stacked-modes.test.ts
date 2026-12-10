@@ -432,3 +432,29 @@ it('hard mixes a fully saturated blue axis over black', () => {
 it('retains the highest in-gamut chroma of a blue luminosity blend', () => {
   expect(toHex(pose(color(luminosity()), [[0x505050, 1]]), 0x0000ff)).toBe(0x0000f0);
 });
+
+it('keeps zero-weight free blends transparent when reused in a stack or fade', () => {
+  const screened = color(screen());
+  const invisible = screened.scale?.(oklab(0xffffff), 0) ?? [];
+  expect(invisible).toEqual(screened.rest);
+  const one = color(difference({ layers: 1 }));
+  expect(toHex(one.merge(invisible, oklab(0xffffff)), 0)).toBe(0xffffff);
+
+  const multiplied = color(multiply());
+  const neutral = multiplied.scale?.(oklab(0), 0) ?? [];
+  const halfway = multiplied.lerp(neutral, oklab(0), 0.5);
+  expect(halfway).toEqual(multiplied.lerp(multiplied.rest ?? [], oklab(0), 0.5));
+});
+
+it('reads coverage from the fifth axis when a folded ink feeds a blend', () => {
+  const gray = oklab(0x808080);
+  const inkPose = ink().scale?.(gray, 1) ?? [];
+  expect(inkPose).toHaveLength(5);
+  for (const channel of [color(screen()), color(difference())])
+    expect(toHex(channel.scale?.(inkPose, 1) ?? [], 0)).toBe(0x808080);
+});
+
+it('travels beyond an ordered key endpoint when the easing overshoots', () => {
+  const channel = color(difference());
+  expect(toHex(channel.lerp(oklab(0), oklab(0x808080), 1.1), 0)).toBeGreaterThan(0x808080);
+});
