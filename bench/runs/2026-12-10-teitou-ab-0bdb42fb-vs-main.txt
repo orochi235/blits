@@ -1,0 +1,191 @@
+# teitou, onto do --quiet --max-cores 1, FRAMES=1500 AB_EACH=1 AB_BENCH=bench/frame.mjs bench/ab.sh 0bdb42fb . 5 tweens:10000 probed swap named; . = 4b1416ad0
+  waiting for room
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 18%)
+  waiting: teitou ~5m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 21%)
+  waiting: teitou ~5m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 25%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 30%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 32%)
+  waiting: teitou ~3m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 40%)
+  waiting: teitou ~2m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b 43%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 2%)
+  waiting: teitou ~3m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 8%)
+  waiting: teitou ~2m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 12%)
+  waiting: teitou ~2m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 13%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b by its past runs)
+  waiting: teitou unknown (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows)
+  waiting: teitou ~2m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-736-ui.components.part7-b1-verify-993722f97b by its past runs)
+  waiting: teitou ~1m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 62%)
+  waiting: teitou ~0s (has room now)
+  waiting: teitou ~1m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 62%)
+  waiting: teitou ~1m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 64%)
+  waiting: teitou ~7m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb by its past runs)
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb by its past runs)
+  waiting: teitou ~25s (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, postbuild-batch-2026-12-10-scour735 88%)
+  waiting: teitou ~18m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 4%)
+  waiting: teitou ~19m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 4%)
+  waiting: teitou ~19m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 5%)
+  waiting: teitou ~22m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 5%)
+  waiting: teitou ~19m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 6%)
+  waiting: teitou ~13m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 10%)
+  waiting: teitou ~13m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 11%)
+  waiting: teitou ~9m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 15%)
+  waiting: teitou ~9m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 17%)
+  waiting: teitou ~9m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 18%)
+  waiting: teitou ~8m (it runs quiet, and onto jobs there already claim 15.7 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 20%)
+  waiting: teitou ~9m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 20%)
+  waiting: teitou unknown (it runs quiet, and onto jobs there already claim 16.3 of the 5 cores it allows)
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 15.0 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 30%)
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 13.6 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 30%)
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 31%)
+  waiting: teitou ~5m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 32%)
+  waiting: teitou ~6m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 33%)
+  waiting: teitou ~5m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 35%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 40%)
+  waiting: teitou ~3m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 51%)
+  waiting: teitou ~1m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 67%)
+  waiting: teitou ~53s (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 81%)
+  waiting: teitou ~3m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb by its past runs)
+  waiting: teitou ~4s (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 98%)
+  waiting: teitou ~3m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb by its past runs)
+  waiting: teitou ~2h22m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 2%)
+  waiting: teitou ~2h28m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 2%)
+  waiting: teitou ~2h33m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 2%)
+  waiting: teitou ~1h17m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 5%)
+  waiting: teitou ~1h19m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 5%)
+  waiting: teitou ~38m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 11%)
+  waiting: teitou ~4m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 55%)
+  waiting: teitou ~20s (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 94%)
+  waiting: teitou ~10s (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb 97%)
+  waiting: teitou ~1m (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows, weasel-scour-fix-745-tiles-b1-verify-e018d7e8fb by its past runs)
+  waiting: teitou unknown (it runs quiet, and onto jobs there already claim 12.3 of the 5 cores it allows)
+  base   4b1416ad
+  updated blits-wt1 on teitou at 4b1416ad
+  loaded 3.0s: sync blits apply 1.1s, sync blits check 0.9s, other 0.5s, start 0.3s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    163f24f7 on teitou
+
+onto: setting up blits
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+onto: playwright-browsers-790bd7c0596f is already set up
+
+added 398 packages, and audited 408 packages in 9s
+
+96 packages are looking for funding
+  run `npm fund` for details
+
+15 vulnerabilities (8 moderate, 7 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+built 0bdb42fb (0bdb42fb5896698c50d5c9dd1b502f45c6b41d26)
+built the working tree
+== round 1/5 0bdb42fb
+ 1/1  tweens     N= 10000 V=1     0.864 ms/frame     86 ns/subject·voice  p50    0.849  p99    1.111  worst    2.797  first    53.8 ms  gc    3    3.0 ms      11.9 kB/frame
+== round 1/5 0bdb42fb
+ 1/1  probed     N= 10000 V=2     2.062 ms/frame    103 ns/subject·voice  p50    2.038  p99    3.132  worst    5.612  first    25.4 ms  gc   37   13.4 ms    1231.2 kB/frame
+== round 1/5 0bdb42fb
+ 1/1  swap       N= 10000 V=1     2.289 ms/frame    229 ns/subject·voice  p50    2.224  p99    3.695  worst    8.378  first    57.6 ms  gc   91   47.3 ms    2262.5 kB/frame
+== round 1/5 0bdb42fb
+ 1/3  named      N=   100 V=1     0.024 ms/frame    235 ns/subject·voice  p50    0.022  p99    0.046  worst    0.062  first     4.5 ms  gc    1    1.9 ms      23.2 kB/frame
+ 2/3  named      N=  1000 V=1     0.140 ms/frame    140 ns/subject·voice  p50    0.138  p99    0.170  worst    0.779  first     5.5 ms  gc   12    1.8 ms     122.5 kB/frame
+ 3/3  named      N= 10000 V=1     1.596 ms/frame    160 ns/subject·voice  p50    1.550  p99    2.028  worst    2.229  first    28.9 ms  gc   55    9.2 ms    1196.1 kB/frame
+== round 1/5 .
+ 1/1  tweens     N= 10000 V=1     0.742 ms/frame     74 ns/subject·voice  p50    0.732  p99    0.914  worst    3.095  first    53.5 ms  gc    3    2.9 ms      11.8 kB/frame
+== round 1/5 .
+ 1/1  probed     N= 10000 V=2     1.766 ms/frame     88 ns/subject·voice  p50    1.682  p99    2.485  worst    5.784  first    24.3 ms  gc   58   11.4 ms    1218.8 kB/frame
+== round 1/5 .
+ 1/1  swap       N= 10000 V=1     2.079 ms/frame    208 ns/subject·voice  p50    1.985  p99    3.370  worst    4.075  first    54.7 ms  gc   91   31.7 ms    2261.5 kB/frame
+== round 1/5 .
+ 1/3  named      N=   100 V=1     0.015 ms/frame    146 ns/subject·voice  p50    0.013  p99    0.032  worst    0.157  first     4.4 ms  gc    4    0.3 ms      21.7 kB/frame
+ 2/3  named      N=  1000 V=1     0.128 ms/frame    128 ns/subject·voice  p50    0.125  p99    0.163  worst    0.259  first     5.6 ms  gc   11    0.8 ms     121.9 kB/frame
+ 3/3  named      N= 10000 V=1     1.708 ms/frame    171 ns/subject·voice  p50    1.662  p99    2.719  worst    4.724  first    28.8 ms  gc   56   13.0 ms    1196.0 kB/frame
+== round 2/5 .
+ 1/1  tweens     N= 10000 V=1     0.774 ms/frame     77 ns/subject·voice  p50    0.767  p99    0.953  worst    3.009  first    55.3 ms  gc    3    3.1 ms      14.1 kB/frame
+== round 2/5 .
+ 1/1  probed     N= 10000 V=2     1.659 ms/frame     83 ns/subject·voice  p50    1.608  p99    2.135  worst    5.202  first    25.1 ms  gc   58   10.3 ms    1216.2 kB/frame
+== round 2/5 .
+ 1/1  swap       N= 10000 V=1     2.092 ms/frame    209 ns/subject·voice  p50    1.978  p99    3.383  worst    7.950  first    54.6 ms  gc   92   46.3 ms    2264.5 kB/frame
+== round 2/5 .
+ 1/3  named      N=   100 V=1     0.015 ms/frame    146 ns/subject·voice  p50    0.012  p99    0.032  worst    0.106  first     4.3 ms  gc    4    0.3 ms      20.6 kB/frame
+ 2/3  named      N=  1000 V=1     0.125 ms/frame    125 ns/subject·voice  p50    0.123  p99    0.169  worst    0.233  first     5.0 ms  gc   11    0.6 ms     122.1 kB/frame
+ 3/3  named      N= 10000 V=1     1.726 ms/frame    173 ns/subject·voice  p50    1.669  p99    2.945  worst    5.659  first    28.8 ms  gc   56   13.3 ms    1195.4 kB/frame
+== round 2/5 0bdb42fb
+ 1/1  tweens     N= 10000 V=1     0.839 ms/frame     84 ns/subject·voice  p50    0.833  p99    1.007  worst    2.981  first    50.3 ms  gc    3    2.9 ms      14.5 kB/frame
+== round 2/5 0bdb42fb
+ 1/1  probed     N= 10000 V=2     1.761 ms/frame     88 ns/subject·voice  p50    1.688  p99    2.388  worst    6.012  first    27.1 ms  gc   58   10.5 ms    1215.0 kB/frame
+== round 2/5 0bdb42fb
+ 1/1  swap       N= 10000 V=1     2.149 ms/frame    215 ns/subject·voice  p50    2.041  p99    3.386  worst    8.749  first    55.8 ms  gc   92   40.7 ms    2265.5 kB/frame
+== round 2/5 0bdb42fb
+ 1/3  named      N=   100 V=1     0.016 ms/frame    157 ns/subject·voice  p50    0.014  p99    0.032  worst    0.113  first     4.5 ms  gc    4    0.3 ms      20.9 kB/frame
+ 2/3  named      N=  1000 V=1     0.138 ms/frame    138 ns/subject·voice  p50    0.137  p99    0.179  worst    0.395  first     5.2 ms  gc   11    0.7 ms     122.3 kB/frame
+ 3/3  named      N= 10000 V=1     1.784 ms/frame    178 ns/subject·voice  p50    1.731  p99    2.727  worst    4.617  first    28.8 ms  gc   56   13.3 ms    1195.5 kB/frame
+== round 3/5 0bdb42fb
+ 1/1  tweens     N= 10000 V=1     0.855 ms/frame     86 ns/subject·voice  p50    0.850  p99    0.979  worst    2.521  first    53.1 ms  gc    3    2.8 ms      15.3 kB/frame
+== round 3/5 0bdb42fb
+ 1/1  probed     N= 10000 V=2     1.742 ms/frame     87 ns/subject·voice  p50    1.680  p99    2.663  worst    5.731  first    24.0 ms  gc   37   12.0 ms    1231.3 kB/frame
+== round 3/5 0bdb42fb
+ 1/1  swap       N= 10000 V=1     2.178 ms/frame    218 ns/subject·voice  p50    2.072  p99    3.396  worst    4.659  first    54.9 ms  gc  104   46.6 ms    2260.8 kB/frame
+== round 3/5 0bdb42fb
+ 1/3  named      N=   100 V=1     0.015 ms/frame    151 ns/subject·voice  p50    0.013  p99    0.032  worst    0.087  first     4.4 ms  gc    4    0.3 ms      22.0 kB/frame
+ 2/3  named      N=  1000 V=1     0.134 ms/frame    134 ns/subject·voice  p50    0.132  p99    0.171  worst    0.302  first     5.1 ms  gc   11    0.8 ms     122.3 kB/frame
+ 3/3  named      N= 10000 V=1     1.781 ms/frame    178 ns/subject·voice  p50    1.735  p99    2.545  worst    4.702  first    29.1 ms  gc   56   13.3 ms    1195.8 kB/frame
+== round 3/5 .
+ 1/1  tweens     N= 10000 V=1     0.756 ms/frame     76 ns/subject·voice  p50    0.736  p99    0.895  worst    3.046  first    53.5 ms  gc    3    3.0 ms      11.5 kB/frame
+== round 3/5 .
+ 1/1  probed     N= 10000 V=2     1.760 ms/frame     88 ns/subject·voice  p50    1.687  p99    2.692  worst    5.268  first    24.0 ms  gc   37   11.8 ms    1231.2 kB/frame
+== round 3/5 .
+ 1/1  swap       N= 10000 V=1     2.160 ms/frame    216 ns/subject·voice  p50    2.071  p99    3.553  worst    8.287  first    61.0 ms  gc   92   51.2 ms    2264.8 kB/frame
+== round 3/5 .
+ 1/3  named      N=   100 V=1     0.022 ms/frame    220 ns/subject·voice  p50    0.018  p99    0.046  worst    0.247  first     4.3 ms  gc    1    1.9 ms      23.3 kB/frame
+ 2/3  named      N=  1000 V=1     0.132 ms/frame    132 ns/subject·voice  p50    0.129  p99    0.173  worst    0.782  first     4.9 ms  gc   12    1.9 ms     122.7 kB/frame
+ 3/3  named      N= 10000 V=1     1.602 ms/frame    160 ns/subject·voice  p50    1.555  p99    2.311  worst    2.818  first    28.8 ms  gc   55    9.7 ms    1195.7 kB/frame
+== round 4/5 .
+ 1/1  tweens     N= 10000 V=1     0.753 ms/frame     75 ns/subject·voice  p50    0.742  p99    0.926  worst    3.006  first    50.7 ms  gc    3    2.8 ms      12.1 kB/frame
+== round 4/5 .
+ 1/1  probed     N= 10000 V=2     1.700 ms/frame     85 ns/subject·voice  p50    1.617  p99    2.424  worst    5.565  first    23.9 ms  gc   58   11.3 ms    1218.4 kB/frame
+== round 4/5 .
+ 1/1  swap       N= 10000 V=1     2.158 ms/frame    216 ns/subject·voice  p50    2.023  p99    3.364  worst    7.914  first    53.9 ms  gc   91   41.8 ms    2260.9 kB/frame
+== round 4/5 .
+ 1/3  named      N=   100 V=1     0.024 ms/frame    237 ns/subject·voice  p50    0.020  p99    0.060  worst    0.128  first     4.7 ms  gc    1    2.0 ms      24.2 kB/frame
+ 2/3  named      N=  1000 V=1     0.134 ms/frame    134 ns/subject·voice  p50    0.129  p99    0.221  worst    0.846  first     5.6 ms  gc   12    2.2 ms     122.9 kB/frame
+ 3/3  named      N= 10000 V=1     1.694 ms/frame    169 ns/subject·voice  p50    1.612  p99    2.975  worst    4.545  first    32.5 ms  gc   56   12.8 ms    1195.9 kB/frame
+== round 4/5 0bdb42fb
+ 1/1  tweens     N= 10000 V=1     0.820 ms/frame     82 ns/subject·voice  p50    0.807  p99    0.955  worst    3.147  first    54.9 ms  gc    3    3.0 ms      14.5 kB/frame
+== round 4/5 0bdb42fb
+ 1/1  probed     N= 10000 V=2     1.847 ms/frame     92 ns/subject·voice  p50    1.777  p99    2.410  worst    6.628  first    25.0 ms  gc   58   11.4 ms    1216.4 kB/frame
+== round 4/5 0bdb42fb
+ 1/1  swap       N= 10000 V=1     2.190 ms/frame    219 ns/subject·voice  p50    2.093  p99    3.364  worst    7.987  first    59.6 ms  gc  105   51.5 ms    2265.0 kB/frame
+== round 4/5 0bdb42fb
+ 1/3  named      N=   100 V=1     0.023 ms/frame    227 ns/subject·voice  p50    0.019  p99    0.047  worst    0.071  first     4.4 ms  gc    1    1.9 ms      23.4 kB/frame
+ 2/3  named      N=  1000 V=1     0.132 ms/frame    132 ns/subject·voice  p50    0.130  p99    0.178  worst    0.778  first     4.8 ms  gc   12    1.9 ms     123.0 kB/frame
+ 3/3  named      N= 10000 V=1     1.671 ms/frame    167 ns/subject·voice  p50    1.611  p99    2.411  worst    2.826  first    27.6 ms  gc   55    9.2 ms    1195.8 kB/frame
+== round 5/5 0bdb42fb
+ 1/1  tweens     N= 10000 V=1     0.816 ms/frame     82 ns/subject·voice  p50    0.804  p99    0.945  worst    3.026  first    49.4 ms  gc    3    2.8 ms      13.3 kB/frame
+== round 5/5 0bdb42fb
+ 1/1  probed     N= 10000 V=2     1.959 ms/frame     98 ns/subject·voice  p50    1.841  p99    3.115  worst    6.040  first    28.0 ms  gc   44   18.2 ms    1232.5 kB/frame
+== round 5/5 0bdb42fb
+ 1/1  swap       N= 10000 V=1     2.215 ms/frame    222 ns/subject·voice  p50    2.114  p99    3.452  worst    7.877  first    57.2 ms  gc   91   36.4 ms    2259.7 kB/frame
+== round 5/5 0bdb42fb
+ 1/3  named      N=   100 V=1     0.015 ms/frame    152 ns/subject·voice  p50    0.013  p99    0.032  worst    0.097  first     4.0 ms  gc    3    0.2 ms      22.5 kB/frame
+ 2/3  named      N=  1000 V=1     0.134 ms/frame    134 ns/subject·voice  p50    0.132  p99    0.182  worst    0.281  first     5.2 ms  gc   19    1.1 ms     122.0 kB/frame
+ 3/3  named      N= 10000 V=1     1.631 ms/frame    163 ns/subject·voice  p50    1.632  p99    2.157  worst    2.994  first    25.7 ms  gc   56    9.5 ms    1195.6 kB/frame
+== round 5/5 .
+ 1/1  tweens     N= 10000 V=1     0.740 ms/frame     74 ns/subject·voice  p50    0.726  p99    0.874  worst    2.946  first    51.4 ms  gc    3    2.8 ms      12.6 kB/frame
+== round 5/5 .
+ 1/1  probed     N= 10000 V=2     1.761 ms/frame     88 ns/subject·voice  p50    1.694  p99    2.350  worst    6.031  first    26.6 ms  gc   58   11.5 ms    1215.8 kB/frame
+== round 5/5 .
+ 1/1  swap       N= 10000 V=1     2.134 ms/frame    213 ns/subject·voice  p50    2.026  p99    3.454  worst    9.385  first    53.9 ms  gc   91   41.9 ms    2259.8 kB/frame
+== round 5/5 .
+ 1/3  named      N=   100 V=1     0.015 ms/frame    148 ns/subject·voice  p50    0.013  p99    0.035  worst    0.101  first     4.2 ms  gc    4    0.3 ms      22.9 kB/frame
+ 2/3  named      N=  1000 V=1     0.129 ms/frame    129 ns/subject·voice  p50    0.126  p99    0.169  worst    0.264  first     5.8 ms  gc   11    0.7 ms     122.3 kB/frame
+ 3/3  named      N= 10000 V=1     1.704 ms/frame    170 ns/subject·voice  p50    1.685  p99    2.387  worst    4.564  first    28.9 ms  gc   56   13.6 ms    1195.3 kB/frame
+exit 0

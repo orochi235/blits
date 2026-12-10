@@ -58,6 +58,9 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
   `keys` 1000 1.26, `probed` 1.25, `swap` 1.25, `churn` 1.24, `swapkeys` 1.22; kB `weasel` 1.19,
   `blend` 1.15, `tween` 1.10, `glow` 1.09, `back` 1.09.
 - `signal`'s profile matches v1.9.1's function for function; its ×1.29 was likely noise.
+- The four rows the 25-row run read worse after the batch were not: an interleaved A/B on teitou,
+  `0bdb42fb` against `4b1416ad0`, read `tweens` ×0.90, `probed` 0.95, `swap` 0.97, `named` 0.94–1.02
+  (`runs/2026-12-10-teitou-ab-0bdb42fb-vs-main.txt`). A single 25-row run swings ±5% a row.
 - Next: the small-row creep with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a
   file delta, so a sha not on origin can't be built on a node: compare against `.` (every bench
   script takes it now, via `extract` in `bench/rev.sh`). In zsh pass row lists as arrays: an
