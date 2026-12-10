@@ -1,0 +1,107 @@
+{
+ "run": 335,
+ "area": "core.fold.channels",
+ "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "on": "main",
+ "ledgerCommit": "8235c2b82431e10b34e42615802804d8fa746d39",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T02:57:01.879Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts",
+      "src/engine/fold/vec/members.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour333-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 385,
+     "total": 385
+    },
+    "tip": "f265ff94f188f8a63c6d35f60877ab464fc67317"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.69565,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 333,
+   "area": "core.color.stacked-modes"
+  },
+  {
+   "run": 334,
+   "area": "core.fold.blank"
+  },
+  {
+   "run": 335,
+   "area": "core.fold.channels"
+  }
+ ]
+}
