@@ -1,0 +1,209 @@
+{
+ "area": "site.src.live.guides.status-lights",
+ "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+ "files": [
+  "site/src/live/guides/status-lights.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0982996,
+   "minutes": 1.0357166666666666,
+   "at": "2026-12-10T01:44:02.367Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1724636,
+   "minutes": 2.5563000000000002,
+   "at": "2026-12-10T01:46:36.643Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.16370959999999998,
+   "minutes": 1.4493,
+   "at": "2026-12-10T01:48:04.539Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Seeking past a pending reply leaves the query fetching indefinitely",
+   "where": "site/src/live/guides/status-lights.ts:72 (fetchIt)",
+   "severity": "medium",
+   "scenario": "Click Fetch for builds, then seek the mix forward past the reply before it lands → the booker skips hits crossed by a seek, leaving the query promise pending even after playback resumes. Clicking Fetch again for the same row joins that unfinished fetch instead of starting a new one.",
+   "size": "design",
+   "cause": "pending requests depend on hits that a seek can skip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Branching after a rewind can discard the only reply to a live request",
+   "where": "site/src/live/guides/status-lights.ts:75 (fetchIt)",
+   "severity": "medium",
+   "scenario": "After the initial requests finish, fetch builds, seek back to before that click, and click Fetch for inbox while the mix is still behind the builds request → the new cue truncates the recorded future containing the builds reply, while the QueryClient still owns the pending builds promise. Builds should finish or be canceled so it can be fetched again.",
+   "size": "design",
+   "cause": "reply cues are rewindable while their pending requests are not",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Rewinding the lights leaves the row text showing a later query state",
+   "where": "site/src/live/guides/status-lights.ts:113 (query cache subscriber in demo setup)",
+   "severity": "medium",
+   "scenario": "Let inbox finish, then seek back to the initial busy pulse → the light returns to the pending animation but its adjacent text still says success, idle. The displayed state and light should agree at the selected time.",
+   "size": "design",
+   "cause": "status text updates only on live cache notifications",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The Offline button changes connectivity for unrelated query clients",
+   "where": "site/src/live/guides/status-lights.ts:131 (Offline click handler in demo setup)",
+   "severity": "medium",
+   "scenario": "Mount two copies of the demo and toggle Offline in one → Fetch in the other also pauses. Stopping the first can take the second back online and resume its fetches. The pretend server's connectivity control should affect its own demo.",
+   "size": "design",
+   "cause": "simulation writes to the shared TanStack online manager",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Teardown overwrites connectivity changes made after the demo's last toggle",
+   "where": "site/src/live/guides/status-lights.ts:135 (client teardown in demo setup)",
+   "severity": "low",
+   "scenario": "Use Offline once, then let another consumer set the shared online manager to offline while the browser is online → stopping this demo forces the manager online and can resume that consumer's paused fetches. Teardown should leave the later connectivity decision in effect.",
+   "size": "design",
+   "cause": "sticky override flag with unconditional browser-state reset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The guide keeps redrawing after all lights have settled",
+   "where": "site/src/live/guides/status-lights.ts:154 (frame registration in demo setup)",
+   "severity": "low",
+   "scenario": "Open the guide and let all three fetches and their flashes finish → every focused animation frame still probes all three lights and writes their CSS variables, although the guide describes a loop that sleeps while nothing changes.",
+   "size": "line",
+   "cause": "frame sleeping explicitly disabled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The query's Fetch buttons have indistinguishable accessible names",
+   "where": "site/src/live/guides/status-lights.ts:97 (query row setup)",
+   "severity": "low",
+   "scenario": "Open a screen reader's list of buttons → jobs, inbox, and builds all appear as Fetch, with no programmatic association between each button and its adjacent query label. A user should be able to choose which query to fetch from the control's name.",
+   "size": "line",
+   "cause": "query label is separate from the button's accessible name",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.physics",
+  "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 158
+}
