@@ -1,0 +1,257 @@
+{
+ "area": "core.color.stack-blends",
+ "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "files": [
+  "src/values/color/oklab.ts",
+  "src/values/color/stack-blends.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1973064,
+   "minutes": 2.153016666666667,
+   "at": "2026-12-10T02:58:07.545Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1376184,
+   "minutes": 1.9501333333333333,
+   "at": "2026-12-10T03:00:05.303Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2264068,
+   "minutes": 2.28005,
+   "at": "2026-12-10T03:02:22.924Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Hard Mix turns an opaque white layer over black red",
+   "where": "src/values/color/stack-blends.ts:139 (STACKED.hardMix)",
+   "severity": "medium",
+   "scenario": "Cue `oklab(0xffffff)` at full opacity on `color(hardMix())` and render over `0x000000`. The OKLab round-trip leaves green and blue at about 0.999999981 and 0.999999739, while red clips to 1. The threshold outputs red even though all three white source axes should meet the threshold.",
+   "fix": [
+    "src/values/color/oklab.ts",
+    "src/gpu/wgsl/over.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "exact threshold on approximate linear RGB",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      6
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Very small positive coverages store NaN as the layer color",
+   "where": "src/values/color/oklab.ts:75 (clippedOf)",
+   "severity": "low",
+   "scenario": "A color contribution `[Number.MIN_VALUE, 0, 0, Number.MIN_VALUE]` represents a white layer at positive coverage. Dividing 1 by its coverage overflows, and multiplying the zero chroma components by Infinity produces NaN. An ordered stack then stores NaN RGB and can turn a colored backdrop black through `toHex`, even though this opacity should make no visible difference.",
+   "size": "line",
+   "cause": "reciprocal overflow during unpremultiplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Clipping a fully saturated blue layer turns it black under hard mix over black",
+   "where": "src/values/color/oklab.ts:83 (clippedOf)",
+   "severity": "medium",
+   "scenario": "Render `toHex(color(hardMix()).scale!(oklab(0x0000ff), 1), 0x000000)`. The OKLab round trip gives the blue axis about 0.9999999205. Clipping leaves it below 1, so hard mix switches it off and returns black. A full blue axis meets the documented threshold and should stay blue.",
+   "size": "function",
+   "cause": "RGB endpoint roundoff before a discrete threshold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D15",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Luminosity desaturates a saturated blue more than the gamut requires",
+   "where": "src/values/color/stack-blends.ts:81 (put)",
+   "severity": "low",
+   "scenario": "Lay opaque oklab(0x505050) on color(luminosity()) over 0x0000ff. The gamut search returns roughly 0x002dd7. At the same OKLab lightness and hue, a higher-chroma in-gamut result is near 0x0000f0. Along this hue ray the red component goes negative and then becomes nonnegative again before green goes negative. The search discards the second in-gamut interval.",
+   "fix": [
+    "src/gpu/wgsl/over.ts"
+   ],
+   "size": "function",
+   "cause": "binary search assumes gamut membership is monotonic in chroma",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.color.stacked-modes",
+    "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.color.blend-modes",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D17",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A fading blue layer can cause a bright green flash in a vivid-light stack near the end of the fade.",
+   "where": "src/values/color/oklab.ts:90 (clippedOf)",
+   "severity": "low",
+   "scenario": "In `color(vividLight())`, put a white layer at weight 0.999999 below an opaque `oklab(0x0000ff)` layer, over `0x00fe00`. The first layer leaves the green base just below 1. The blue layer's green channel should be exactly zero, so color burn should turn green off. The OKLab round trip leaves its green at about 7.5e-9, which the burn doubles before dividing. The green output is about 0.41 in linear light instead of zero.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "function",
+   "cause": "positive roundoff on a nominally zero layer channel",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Hard Mix turns a partially faded layer white over black before the fade completes.",
+   "where": "src/values/color/oklab.ts:86 (clippedOf)",
+   "severity": "low",
+   "scenario": "Render an opaque black-to-white OKLab tween on color(hardMix()) over black. At tween progress 0.9999998, its neutral lightness is 0.9999998 and each linear RGB axis is about 0.9999994. clippedOf snaps all three axes to 1, so hard mix returns white while the tween is still below the documented threshold. With a black backdrop each axis should stay off until the source reaches 1.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "unconditional white snap conflates near-white colors with saturated-channel roundoff",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.color.stacked-modes",
+  "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.27955319999999995,
+    "minutes": 3.0800666666666667,
+    "at": "2026-12-10T01:22:42.376Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1935812,
+    "minutes": 3.3714166666666667,
+    "at": "2026-12-10T01:26:05.472Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.26454639999999996,
+    "minutes": 3.3447999999999998,
+    "at": "2026-12-10T01:29:27.450Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   }
+  ],
+  "after": 0
+ },
+ "lines": 350
+}

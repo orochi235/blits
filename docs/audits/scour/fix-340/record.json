@@ -1,0 +1,62 @@
+{
+ "run": 340,
+ "area": "core.color.stack-blends",
+ "commit": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+ "on": "main",
+ "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:12:44.872Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7d00fcc4f8 (guided)",
+     "sha": "7d00fcc4f8"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour339-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "7d00fcc4f8f41146b03bc86925125ed7669626da"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.4507,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 339,
+   "area": "core.gpu.wgsl.source"
+  },
+  {
+   "run": 340,
+   "area": "core.color.stack-blends"
+  }
+ ]
+}
