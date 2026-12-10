@@ -396,6 +396,7 @@ it('allows a settling voice to return an undeclared diagnostic property', () => 
 
 const customRest = <T>(rest: T): Channel<T> => ({
   rest,
+  scale: (v) => v,
   merge: (_a, b) => b,
   lerp: (_a, b) => b,
 });
@@ -539,4 +540,73 @@ it('recognizes whole turns in a vector with a custom arithmetic member', () => {
   for (let i = 0; i < 2; i++)
     m.cue({ patch: patch<object, P>(1000, () => ({ v: [180, 0] }), { writes: ['v'] }) });
   expect(m.atRest({})).toBe(true);
+});
+
+it('uses custom equality for a copied class-valued rest', () => {
+  class Point {
+    constructor(readonly x: number) {}
+  }
+  const channel: Channel<Point> = {
+    ...customRest(new Point(0)),
+    copy: (v) => new Point(v.x),
+    equals: (a, b) => a.x === b.x,
+  };
+  const m = mix<null, { value: Point }>(kit({ value: channel }));
+  m.sync(0);
+  expect(m.probe(null).value).not.toBe(channel.rest);
+  expect(m.atRest(null)).toBe(true);
+  m.cue({ patch: patch(0, () => ({ value: new Point(1) }), { writes: ['value'] }) });
+  m.sync(1);
+  expect(m.atRest(null)).toBe(false);
+});
+
+it('reports equal copied Dates from another realm, including invalid Dates', () => {
+  const Foreign = runInNewContext('Date') as DateConstructor;
+  const m = mix<null, { value: Date }>(
+    kit({ value: { ...customRest(new Foreign(0)), copy: (v) => new Foreign(v.getTime()) } }),
+  );
+  m.sync(0);
+  expect(m.atRest(null)).toBe(true);
+  expect(near(new Foreign(0), new Date(1))).toBe(false);
+  expect(near(new Foreign(NaN), new Date(NaN))).toBe(true);
+});
+
+it('compares the order and contents of cloned collections, including cycles', () => {
+  const a = { overrides: new Map<unknown, unknown>(), options: new Set<unknown>() };
+  a.overrides.set({ key: 1 }, a.options);
+  a.options.add(a);
+  const m = mix<null, { value: typeof a }>(kit({ value: customRest(a) }));
+  m.sync(0);
+  expect(m.probe(null).value.overrides).not.toBe(a.overrides);
+  expect(m.atRest(null)).toBe(true);
+  expect(near(a, { ...a, overrides: new Map() })).toBe(false);
+  expect(near(new Set([1, 2]), new Set([2, 1]))).toBe(false);
+});
+
+it('compares the visible bytes of copied DataViews and nested buffers', () => {
+  const v = new DataView(Uint8Array.of(7, 0, 1, 7).buffer, 1, 2);
+  const m = mix<null, { value: DataView }>(kit({ value: customRest(v) }));
+  m.sync(0);
+  expect(m.probe(null).value).not.toBe(v);
+  expect(m.atRest(null)).toBe(true);
+  expect(near(v, new DataView(Uint8Array.of(0, 1).buffer))).toBe(true);
+  expect(near(v, new DataView(Uint8Array.of(1, 0).buffer))).toBe(false);
+  expect(near({ data: v.buffer }, { data: Uint8Array.of(7, 0, 1, 7).buffer })).toBe(true);
+  expect(near({ data: v.buffer }, { data: Uint8Array.of(7, 1, 0, 7).buffer })).toBe(false);
+});
+
+it('includes named and symbol array fields in rest equality', () => {
+  const mark = Symbol('mark');
+  const rest = Object.assign([0, 1], { unit: 'px', [mark]: 1 });
+  const m = mix<null, { value: typeof rest }>(kit({ value: customRest(rest) }));
+  m.sync(0);
+  expect(m.atRest(null)).toBe(true);
+  expect(near(rest, Object.assign([0, 1], { unit: 'px', [mark]: 2 }))).toBe(false);
+  m.cue({
+    patch: patch(0, () => ({ value: Object.assign([0, 1], { unit: '%', [mark]: 1 }) }), {
+      writes: ['value'],
+    }),
+  });
+  m.sync(1);
+  expect(m.atRest(null)).toBe(false);
 });

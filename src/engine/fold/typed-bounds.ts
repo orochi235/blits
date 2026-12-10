@@ -31,10 +31,30 @@ function fitting(kind: string | undefined, limit: number, up: boolean): number {
   return up ? Math.ceil(limit) : Math.floor(limit);
 }
 
+function noFit(): never {
+  throw new RangeError('blits: channel bounds contain no value this typed array can store');
+}
+
+function clampBigInt(value: Indexed, lo: number, hi: number, unsigned: boolean): void {
+  const first = unsigned ? 0n : -(1n << 63n);
+  const last = unsigned ? (1n << 64n) - 1n : (1n << 63n) - 1n;
+  const min = Number.isFinite(lo) ? BigInt(Math.ceil(lo)) : first;
+  const max = Number.isFinite(hi) ? BigInt(Math.floor(hi)) : last;
+  if (min > max || min > last || max < first) noFit();
+  for (let i = 0; i < value.length; i++) {
+    const x = value[i] as bigint;
+    if (x < min) value[i] = min;
+    else if (x > max) value[i] = max;
+  }
+}
+
 /** Clamp to the closest storable endpoint on the inside of the channel's bounds. */
 export function clampIndexed(value: Indexed, lo: number, hi: number): void {
   const kind = ArrayBuffer.isView(value) ? typedArrayKind(value) : undefined;
-  if (kind === 'BigInt64Array' || kind === 'BigUint64Array') return;
+  if (kind === 'BigInt64Array' || kind === 'BigUint64Array') {
+    clampBigInt(value, lo, hi, kind === 'BigUint64Array');
+    return;
+  }
   const exact = kind === undefined || kind === 'Float64Array';
   let min: number | undefined;
   let max: number | undefined;
@@ -48,7 +68,6 @@ export function clampIndexed(value: Indexed, lo: number, hi: number): void {
       value[i] = max;
     } else continue;
     const stored = value[i] as number;
-    if (stored < lo || stored > hi)
-      throw new RangeError('blits: channel bounds contain no value this typed array can store');
+    if (stored < lo || stored > hi) noFit();
   }
 }

@@ -34,12 +34,13 @@ import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
 import {
+  cacheScalar,
   type LerpInto,
   lerpInto,
   namesOf,
   reusesHeld,
   STOCK_BAND,
-  scalarOp,
+  type StockScalar,
 } from '../fold/channels.js';
 import {
   baseFor,
@@ -491,7 +492,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** `exclusiveArray` over `arrayNames`. */
   readonly exclusive: Exclusive;
   /** By slot, a stock scalar channel's arithmetic, which a fold applies without calling the channel. */
-  readonly scalars: ('sum' | 'mul' | 'max' | undefined)[];
+  readonly scalars: (StockScalar | undefined)[];
   /** By slot, the full turn of an angle channel or a `vec` of angles, and 0 for any other. */
   readonly turns: number[];
   /** What a fold with a role in play gathers into, one per depth of folds under way. */
@@ -538,7 +539,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     }) as string[];
     this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);
-    this.scalars = this.channels.map((c) => scalarOp(c));
+    this.scalars = this.channels.map(cacheScalar);
     this.turns = this.channels.map((c) => turnOf(c));
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);

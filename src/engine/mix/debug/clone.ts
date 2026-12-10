@@ -196,12 +196,25 @@ function put(out: object, key: PropertyKey, value: unknown): void {
   }
 }
 
+/** Whether an array has enumerable own fields outside its sequence of indexed elements. */
+export function hasArrayFields(value: readonly unknown[]): boolean {
+  for (const key in value) {
+    if (!enumerable.call(value, key)) continue;
+    const index = Number(key);
+    if (index < 0 || index >= value.length || !Number.isInteger(index) || String(index) !== key)
+      return true;
+  }
+  return Object.getOwnPropertySymbols(value).some((key) => enumerable.call(value, key));
+}
+
 /** A copy a fold may write into: arrays, typed arrays and plain objects copied, the rest as is. */
 export function copy(v: unknown): unknown {
   if (typeof v !== 'object' || v === null) return v;
   // Written out rather than through `arrayCopy`: `pull` calls this per key per subject per frame.
   if (Array.isArray(v))
-    return v.some((item) => typeof item === 'object' && item !== null) ? clonePose(v) : [...v];
+    return v.some((item) => typeof item === 'object' && item !== null) || hasArrayFields(v)
+      ? clonePose(v)
+      : [...v];
   if (ArrayBuffer.isView(v)) return viewCopy(v);
   return plainObject(v) ? clonePose(v) : v;
 }
@@ -358,12 +371,12 @@ function viewCopy(v: ArrayBufferView): unknown {
     const kind = typedArrayKinds[name] as TypedArrayConstructor;
     return new kind(v);
   }
-  const bytes = new Uint8Array(
-    dataViewBuffer.call(v),
-    dataViewOffset.call(v),
-    dataViewLength.call(v),
-  );
-  return new DataView(new Uint8Array(bytes).buffer);
+  return new DataView(new Uint8Array(dataViewBytes(v)).buffer);
+}
+
+/** The visible bytes of a DataView, using its native fields even in a different realm. */
+export function dataViewBytes(v: object): Uint8Array {
+  return new Uint8Array(dataViewBuffer.call(v), dataViewOffset.call(v), dataViewLength.call(v));
 }
 
 /**

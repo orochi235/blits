@@ -1,4 +1,5 @@
-import type { Bend, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
+import type { Bend, Channel, NumberChannel, Run, Trace, TraceOptions } from '../../types.js';
+import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
@@ -93,7 +94,7 @@ export function traceMix<I, O>(
         plan = planOf(mix, subject, from, to);
         plans.set(subject, plan);
       }
-      const op = mix.scalars[slot];
+      const op = currentScalar(mix.scalars[slot], mix.channels[slot] as Channel<unknown>);
       const shaped =
         plan !== undefined &&
         !plan.unknown.has(slot) &&
