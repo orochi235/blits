@@ -92,6 +92,33 @@ answer whichever ones we can".
 - Agent runs (reviewers, fixers, the Codex delve) stay on this Mac; test runs (verifies, gates, a
   fixer's vitest) go to the fleet. `skulkr scour fix` without `--fleet` already splits it that way.
 
+## Delve rulings, `transport.has`, and the testing split (2026-12-09)
+
+Mike's asks, in order: "let's process the new skulkr delve questions" (twice); "all 11 of the
+remaining questions need me to decide?" then "yes" to ruling five to their non-breaking defaults;
+"throw for the first one. explain the second"; "add the read; call it has"; "ok" to `has` answering
+for the current frame and branch; then "do we want to move src/testing.ts into the src/testing dir?
+and ideally split those two files up a bit?" and "yes, write the handoff".
+
+- Done: every defect the delve filed up to about 20:00 is ruled (`docs/audits/scour/rulings.jsonl`).
+  Breaking options set aside are one Engine entry in `docs/TODO.md` ("Breaking alternatives set
+  aside…"). Mike ruled a rest fade's `over` to throw (fade D37, types.voice D41; a fix run landed it).
+- Done: `transport.has(mix)` (`src/engine/time/transport/joined.ts`): true only when the mix is a
+  member and the transport stands at or after its join on the same tape branch. The preview-picks
+  demos use it (`e5e35eca`); full suite and typecheck passed on the fleet.
+- Not done: the `?panel` check of `/examples/blend-modes/`. Headless Chrome lost the demo's GPU
+  context and the panel slider ignored scripted values. By hand: pick two modes, hold the clock,
+  scrub back past the second pick; the large preview should switch back.
+- Next: the delve is still filing (`node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant blits`;
+  `core.color.stacked-modes` D16, D17 and `core.deep` D71, D72 were waiting). Rule them as before:
+  read-only agents verify against HEAD, engine changes that can break correct callers go to Mike.
+- Then, agreed with Mike: move `src/testing.ts` to `src/testing/index.ts` and split it and
+  `src/testing/deep.ts` into `setting.ts`, `check.ts` (checkPatch by stage), `state.ts`
+  (checkClone, checkPack), `brands.ts`, `snapshot.ts`, `equal.ts` and `shared.ts`; update
+  `package.json` exports, the `vitest.config.ts` alias and `site/tsconfig.json`. **Wait** until the
+  queued `core.testing` and `core.deep` fix runs land and D71, D72 are ruled: skulkr names areas
+  by path, so moving first orphans their fixes and ledgers.
+
 ## Guided fix rounds (2026-12-07)
 
 **Landing by hand (Mike, 2026-12-07 ~21:05: "new plan: cancel all of the blits skulkr merge jobs and we'll merge
