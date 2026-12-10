@@ -10,6 +10,9 @@ interface Ordered {
 /** What `patch` asks a mix: a voice's record for a subject where a full relink would link it. */
 interface Linker<V, I> {
   linkable(voice: V, subject: I, slot: number): Subject<unknown> | null;
+  /** Scratch the wanted records are kept in, from `linkTop` up, as `relink` describes. */
+  readonly linkHeld: (Subject<unknown> | null)[];
+  linkTop: number;
 }
 
 /**
@@ -71,16 +74,24 @@ export class Steps<V extends Ordered, I> {
     const voices = this.voices;
     const from = version - this.from;
     const end = ids.length;
-    const wants: (Subject<unknown> | null)[] = [];
+    const wants = mix.linkHeld;
+    const base = mix.linkTop;
     for (let k = from; k < end; k++) {
-      if ((ids[k] as number) < 0) return undefined;
+      if ((ids[k] as number) < 0) {
+        mix.linkTop = base;
+        return undefined;
+      }
       const live = voices[k] as V | null;
-      wants.push(live === null ? null : mix.linkable(live, subject, slot));
+      const want = live === null ? null : mix.linkable(live, subject, slot);
+      wants[mix.linkTop++] = want;
     }
+    mix.linkTop = base;
     for (let k = from; k < end; k++) {
       const id = ids[k] as number;
       const live = voices[k] as V | null;
-      const want = wants[k - from] ?? null;
+      const w = base + k - from;
+      const want = wants[w] ?? null;
+      wants[w] = null;
       if (want === null && live !== null && live.sharing) continue;
       let prev: Subject<unknown> | null = null;
       let at = head;

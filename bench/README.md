@@ -392,6 +392,21 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   teitou over 1,500 frames, but level elsewhere at 600, 1,500 and 3,000 frames (56.6/41.4,
   35.6/30.6, 21.6/24.7), falling with length as setup amortizes. Judge it on teitou.
 
+## Regressions since v1.9.1 (2026-12-10)
+
+Found by `lineage.sh` against v1.9.1 on keiei, every row (`runs/2026-12-10-v1.9.1-vs-51f03d47.txt`),
+bisected on kB with `BISECT_ON=kB bench/bisect.sh v1.9.0 <main> <row> 1`. `blend` and `keys-` read
+bimodal kB from one commit to the next (2,360 or 2,670; 3,760 or 4,230), so a kB bisect of them names
+noise.
+
+- **`relink` allocating per subject** (`e3f0dd8b`, scour core.voice.records D16, D20, D23: a chain
+  replaced only after every callback has run, its slot published first). `linkAll`'s two arrays,
+  `Steps.patch`'s `wants` array, and a module `WeakSet` add and delete for the in-progress guard,
+  each relink. Scratch stacks on the mixer (`linkHeld`, `linkVoices` from `linkTop`; a nested relink
+  works above its caller's entries) and a `linking` list in place of the WeakSet: `swapkeys` 2,924 →
+  1,140 kB a frame (v1.9.1: 1,132) and 1.965 → 1.544 ms; `swap` 4,190 → 2,385 kB; `seek`
+  12,296 → 8,670; `back` 3,559 → 3,197 (`runs/2026-12-10-relink-scratch.txt`).
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,

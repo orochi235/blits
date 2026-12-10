@@ -390,6 +390,15 @@ export class Mixer<I, O> implements Mix<I, O> {
   chains = new Store<I, Subject<unknown>>();
   /** How many subjects `chains` holds a chain for. */
   chained = 0;
+  /** The heads `relink` is linking now, innermost last, so a callback probing one gets it as it stands. */
+  readonly linking: Subject<unknown>[] = [];
+  /**
+   * Scratch for `relink`: the records and voices a chain is being linked from, from `linkTop` down
+   * to where the call began. A relink nested in a callback works above its caller's entries.
+   */
+  readonly linkHeld: (Subject<unknown> | null)[] = [];
+  readonly linkVoices: (Voice<I, O> | null)[] = [];
+  linkTop = 0;
   version = 0;
   /** The positions `plot` gave, which a voice's `within` reads: see `bound.ts`. */
   places: Places<I> | null = null;
