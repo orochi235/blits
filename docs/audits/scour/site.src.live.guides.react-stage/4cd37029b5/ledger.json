@@ -1,0 +1,1920 @@
+{
+ "area": "site.src.live.guides.react-stage",
+ "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+ "files": [
+  "site/src/live/guides/frame-loop.ts",
+  "site/src/live/guides/in-order.ts",
+  "site/src/live/guides/react-stage.tsx",
+  "site/src/live/guides/react.ts",
+  "site/src/live/guides/redraw.ts",
+  "site/src/live/guides/scrubbing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.249754,
+   "minutes": 3.4672666666666667,
+   "at": "2026-12-10T01:46:05.054Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34378519999999996,
+   "minutes": 3.0738833333333333,
+   "at": "2026-12-10T01:49:10.256Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2229976,
+   "minutes": 2.4259666666666666,
+   "at": "2026-12-10T01:51:36.496Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The React demo goes to sleep before replaying a recorded breathing restart.",
+   "where": "site/src/live/guides/react-stage.tsx:104 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Stop breathing, let its fade finish, leave a gap, then start it again. Seek into the gap with the panel and resume. With no hover or lift, the mix reports inert and the provider's loop goes to sleep before reaching the recorded restart. Breathing should restart at its recorded time without requiring a pointer or keyboard event to wake the loop.",
+   "size": "function",
+   "cause": "the loop's sleep decision ignores pending tape calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D70",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A queued redraw can re-enable Data loaded before its announcement lands.",
+   "where": "site/src/live/guides/in-order.ts:162 (draw)",
+   "severity": "medium",
+   "scenario": "Pause the demo, scrub to before the data loads, and click Data loaded before the redraw queued by the seek runs. The click disables the button but the redraw only probes, so the anchored shine is still pending and the draw re-enables the button. A second click records another announcement even though the first one has already been accepted. The control should stay disabled until a seek actually removes the announcement.",
+   "size": "function",
+   "cause": "the button uses the anchor's pending state as a proxy for whether the host announced the mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D72",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Finishing a scrub at its original value can leave the demo clock held.",
+   "where": "site/src/live/guides/in-order.ts:190 (demo scrub handlers)",
+   "severity": "medium",
+   "scenario": "Drag the time slider backward, return it to the value it had when the drag started, and release without moving focus. The intermediate input sets held, but a drag with no net value change can end without a change event. The animation stays at the scrubbed time until the slider loses focus. Releasing the pointer should clear the hold and rebase the clock even when the value returns to its starting point.",
+   "size": "function",
+   "cause": "release tied to value commitment instead of pointer release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D73",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A hovered React card can remain raised while the window is unfocused.",
+   "where": "site/src/live/guides/react-stage.tsx:92 (StageProvider settle adapter)",
+   "severity": "low",
+   "scenario": "Hover a card until it is raised, then switch windows with the keyboard without moving the pointer. The browser can retain the card's CSS hover state without firing pointerleave. The frame callback then leaves its raise alone, and the settle adapter excludes it, so the guide stops with the card still raised instead of fading its voices to rest on focus loss as CLAUDE.md requires.",
+   "size": "function",
+   "cause": "hover voices excluded from settle without a blur handler",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D74",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A stationary pointer at a card's lower edge can repeatedly trigger raises and fades.",
+   "where": "site/src/live/guides/react-stage.tsx:193 (Card pointer handlers)",
+   "severity": "medium",
+   "scenario": "Move the pointer just inside the bottom edge of a resting card and hold it still. The raise translates the hit target up by 6 px while scaling it by only 3%, so the lower edge moves out from under the pointer. Hover clears and fades the raise, returning the hit target under the pointer and starting the cycle again. The card should settle to a stable hover pose while the pointer remains in its original hit area.",
+   "size": "function",
+   "cause": "animated button doubles as its own hover hit target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D75",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The React demo cards cannot be hovered or clicked with a pointer.",
+   "where": "site/src/live/guides/react-stage.tsx:191 (Card)",
+   "severity": "medium",
+   "scenario": "Open the From React guide and point at or click a card. The button uses the shared `.card` class, which has `pointer-events: none` in `site/src/styles/examples.css` imported by the page layout. The React guide's cursor rule does not restore pointer events, and its wrapper has no handlers. The pointer misses the button, so the hover raise and click lift never start. Keyboard activation still works.",
+   "fix": [
+    "site/src/styles/guide-react.css"
+   ],
+   "size": "line",
+   "cause": "interactive button uses a pointer-transparent visual class",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D76",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Scrubbing before Data loaded leaves the action disabled on the earlier timeline",
+   "where": "site/src/live/guides/in-order.ts:132 (onLoad)",
+   "severity": "medium",
+   "scenario": "Click Data loaded, then scrub to before the announcement. The badge has no announcement at that point, but the button stays disabled, preventing the user from triggering the reveal on a new branch.",
+   "size": "function",
+   "cause": "button state lives outside the recorded timeline",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D1",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The in-order scrubber moves while paused but the report stays on the old frame",
+   "where": "site/src/live/guides/in-order.ts:138 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the stage after the report types in and drag its Time slider backward. The seek changes the mix, but the stage loop is stopped and the input handler never draws the sought pose. Text and badge stay at their previous state until Play.",
+   "size": "design",
+   "cause": "redraw is available only through the running frame callback",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts",
+    "src/engine/mix/debug/hold.ts",
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/guides/three.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D2",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D2",
+        "sightings": [
+         1,
+         3
+        ],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D3",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The in-order demo creates a separate frame-time origin",
+   "where": "site/src/live/guides/in-order.ts:157 (demo frame callback)",
+   "severity": "low",
+   "scenario": "Start the demo after the page has been open for several seconds. The demo captures the first RAF timestamp and sends elapsed time from that private origin to the mix after syncing at zero. CLAUDE.md requires the demo to pass frame time to the mix and let the mix own its clock.",
+   "size": "function",
+   "cause": "manual timestamp normalization",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D3",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D3",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D4",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A seek into an older React card lift reports resting",
+   "where": "site/src/live/guides/react-stage.tsx:118 (Card)",
+   "severity": "medium",
+   "scenario": "Click the same card twice, then seek to a frame where its first lift was live and the second click had yet to happen. The first lift moves the card again, but the label only checks the second handle, so it reports resting.",
+   "size": "function",
+   "cause": "only the most recent lift handle is retained",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D4",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D6",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D8",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The initial breathing fade can be skipped on a page that has been open.",
+   "where": "site/src/live/guides/react-stage.tsx:163 (Breathe)",
+   "severity": "medium",
+   "scenario": "Scroll the React demo into view more than 400 ms after page startup and let the breathing effect cue before the first RAF sync → the cue starts at zero, then the first timestamp advances it beyond the entire fade-in. It should fade in when this demo starts.",
+   "size": "line",
+   "cause": "the provider exposes its mix before synchronizing it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D11",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D14",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A new onFrame callback can leave a card stuck with its old lift label.",
+   "where": "site/src/live/guides/react-stage.tsx:70 (StageProvider)",
+   "severity": "low",
+   "scenario": "A caller re-renders the exported Demo with a new onFrame callback during a lift → the provider closes the old mix and creates a new one, but the Card still polls its old handle. Its label can remain lifted as the old clock no longer advances, while the new mix draws the card without the lift.",
+   "size": "function",
+   "cause": "callback identity recreates the clock while child refs survive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D12",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D15",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Re-entering a card during its hover fade makes it overshoot the hovered pose.",
+   "where": "site/src/live/guides/react-stage.tsx:128 (Card)",
+   "severity": "low",
+   "scenario": "Hover until the raised pose settles, leave, then immediately re-enter → the old raised voice still contributes during its 300 ms fade while a second raised voice comes in over 150 ms. Their sum and product temporarily lift and enlarge the card beyond its steady hover pose even with breathing stopped.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "function",
+   "cause": "re-entry cues an additive copy instead of reversing the existing hover fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D15",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D20",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Seeking across Stop breathing leaves the toggle out of sync with the effect.",
+   "where": "site/src/live/guides/react-stage.tsx:170 (BreatheSwitch)",
+   "severity": "medium",
+   "scenario": "Stop breathing, wait for the fade to finish, then seek in the debug panel to before the stop → the tape restores the earlier looping voice, but React still says Breathe. Clicking it cues a second loop instead of stopping the one currently playing.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "design",
+   "cause": "component mount state and the tape independently own the same on/off decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D8",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D13",
+       "sightings": [
+        2
+       ],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D17",
+        "sightings": [
+         1,
+         2,
+         3
+        ],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D22",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The scrubber offers times outside the history the mix still retains.",
+   "where": "site/src/live/guides/in-order.ts:180 (demo frame)",
+   "severity": "medium",
+   "scenario": "With Data loaded still pending, run past 60 seconds and pause the stage. Hold the mix in the debug panel and click Step. The mix advances its history floor by a frame, but the paused stage never refreshes its slider range. Dragging the guide slider to its old minimum now throws from seek instead of selecting a retained time.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "scrubber bounds maintained only during advancing stage frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D87",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D20",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Restarting breathing before its fade ends leaves two breathing voices active.",
+   "where": "site/src/live/guides/react-stage.tsx:184 (Breathe)",
+   "severity": "low",
+   "scenario": "Click Stop breathing and then Breathe within the 400 ms fade. The old voice is still contributing, but breathingIn excludes it and the effect cues a second loop beginning at phase zero. The cards combine two differently phased breaths instead of resuming the existing one.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "function",
+   "cause": "restart ignores the fading voice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D88",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D21",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Tracking cleanup leaves the card's transform applied to the element.",
+   "where": "site/src/live/guides/react-stage.tsx:83 (StageProvider)",
+   "severity": "low",
+   "scenario": "If the provider's tracked ref moves off a raised or lifted element that stays mounted, cleanup removes it from the set and drops mix state but leaves its inline translate and scale. The React guide says releasing the ref also clears the transform.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "line",
+   "cause": "ref cleanup omits style reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D89",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D22",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Seeking through the panel while paused leaves the previous pose on screen.",
+   "where": "site/src/live/guides/react-stage.tsx:62 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Click the guide's Pause button, then hold its mix in the debug panel and scrub back from a card lift. The mix seeks, but the provider only draws in the stopped host loop. The card and its lift label stay at the previous frame until Play. The Three and in-order guides also only reflect a panel seek in their stopped frame callbacks.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/guides/three.ts",
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "panel seek does not trigger a draw independently of playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D90",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D26",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The scrubber cannot seek exactly to the latest displayed time",
+   "where": "site/src/live/guides/in-order.ts:94 (demo setup)",
+   "severity": "low",
+   "scenario": "With a fractional frame timestamp, the slider's default one-millisecond step is measured from its fractional minimum. When the latest time is off that grid, the browser rounds the value and the right endpoint seeks to an earlier time than the advertised maximum.",
+   "size": "line",
+   "cause": "implicit integer slider step",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D22",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D27",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An interrupted slider gesture can leave the sequence permanently held.",
+   "where": "site/src/live/guides/in-order.ts:170 (onRelease registration)",
+   "severity": "medium",
+   "scenario": "Start dragging the time slider, then interrupt the gesture after it emits an input but before it commits, for example when a touch drag is canceled by the browser. Input sets held, and only a change event clears it. If the gesture is canceled without change, the stage still appears to be playing but stops syncing until another slider change. Cancellation should release the hold and rebase just as committing the gesture does.",
+   "size": "function",
+   "cause": "scrub lifetime has no cancellation path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D14",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D27",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D32",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A pending redraw can still draw after teardown.",
+   "where": "site/src/live/guides/redraw.ts:6 (redraws)",
+   "severity": "low",
+   "scenario": "Stop the helper with no pending frame, then invoke its returned request callback. It queues and runs draw despite teardown. The helper should ignore requests after stop regardless of whether a frame was pending.",
+   "fix": [
+    "site/src/live/guides/redraw.ts"
+   ],
+   "size": "function",
+   "cause": "no stopped state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D93",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D29",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D29",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Returning to the React demo can restore hover on a card the pointer has already left.",
+   "where": "site/src/live/guides/react-stage.tsx:156 (Card)",
+   "severity": "medium",
+   "scenario": "Hover a card, switch focus away so the loop starts fading its hover voice, then leave the card during the focus fade. The pointer-leave handler skips that fading voice. The loop still owns its pending rise and brings the hover back on focus even though the pointer is elsewhere.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/loop.ts",
+    "site/src/live/settle.ts"
+   ],
+   "size": "design",
+   "cause": "shared fade state for pointer leave and focus settling",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D94",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D31",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D23",
+   "claim": "Stopping the React guide leaves its readouts in the host.",
+   "where": "site/src/live/guides/react.ts:29 (run)",
+   "severity": "low",
+   "scenario": "Start the guide in a host, then call its returned cleanup. React unmounts asynchronously, but the empty React host and the old counters stay in the DOM. Calling run again in that host appends a second set. Live's own replaceChildren masks this for the guide page.",
+   "fix": [
+    "site/src/live/guides/react.ts"
+   ],
+   "size": "function",
+   "cause": "only React-owned content is unmounted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D95",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D32",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stopping the in-order guide leaves its report and inert controls in the host.",
+   "where": "site/src/live/guides/in-order.ts:103 (demo setup)",
+   "severity": "low",
+   "scenario": "Start the guide in a host and call its returned stop. The mix, animation and handlers stop, but the report, slider and button remain visible. Running again appends another report. Live's own replaceChildren masks this for the guide page.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "line",
+   "cause": "report wrapper has no registered cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D96",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D33",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A React card can stay raised after seeking back to its old hover.",
+   "where": "site/src/live/guides/react-stage.tsx:141 (Card)",
+   "severity": "medium",
+   "scenario": "Hover Channel, move away, then use the panel to seek to a frame when Channel was hovered. While held, move the pointer onto Patch without crossing Channel, which cues a new hover and cuts the recorded leave ahead. Resume playback. Channel's restored voice has no loop end and only Channel's pointer-leave handler fades it, so Channel stays raised alongside Patch.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "design",
+   "cause": "restored hover state is never reconciled with pointer ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D97",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D34",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "After a new announcement discards the recorded future, the scrubber still offers those discarded times.",
+   "where": "site/src/live/guides/in-order.ts:163 (refresh)",
+   "severity": "low",
+   "scenario": "Run for several seconds before pressing Data loaded, scrub back near the beginning, then press Data loaded there. The announcement branches the tape, but far still holds the old run's maximum. The slider offers those discarded seconds as retained history and seeking into them advances the new branch beyond what has played.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "the slider maximum tracks all visited times across tape branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D98",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D36",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A redraw request made after stop can still schedule work.",
+   "where": "site/src/live/guides/redraw.ts:6 (redraws)",
+   "severity": "low",
+   "scenario": "Retain the returned request callback, stop the redraw subscription with no frame pending, then invoke the callback → it schedules draw after teardown. Stopping should disable the public request callback as well as the clock subscriptions.",
+   "size": "function",
+   "cause": "request has no stopped-state guard",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/redraw.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D37",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An out-of-band redraw can make the React stage draw twice in one animation frame.",
+   "where": "site/src/live/guides/react-stage.tsx:71 (StageProvider)",
+   "severity": "low",
+   "scenario": "Click a card while the breathing loop is already running → the cue's wake notification queues redraw alongside the regular frame. Both callbacks draw in the same browser frame and increment “frames drawn” twice. In Three, a resize during playback likewise queues an extra full scene render.",
+   "fix": [
+    "site/src/live/guides/redraw.ts",
+    "site/src/live/guides/in-order.ts",
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "design",
+   "cause": "wake and resize callbacks schedule draws independently of the regular frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D100",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D39",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Paused React cards stop redrawing after the first edit.",
+   "where": "site/src/live/guides/react-stage.tsx:71 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Pause the live stage, change a card or the breathing switch, let the requested frame draw, then change another card without resuming. The listener gets at most one wake before another sync, and the paused loop never syncs, so later edits can leave transforms and lift labels at the previous draw.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "function",
+   "cause": "redraws rely solely on a wake gated by sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D40",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The React guide describes a completion callback that the live card does not use.",
+   "where": "site/src/live/guides/react-stage.tsx:126 (Card)",
+   "severity": "low",
+   "scenario": "Read the guide's explanation that the demonstrated label updates when a lift starts and again when done resolves, then inspect the running example. Its effect instead polls tagged voice state after each draw, including after a seek. Readers following the guide to reproduce the demo's seek-aware label will get different behavior from the stated completion-only approach.",
+   "fix": [
+    "site/src/pages/guides/react.mdx"
+   ],
+   "size": "line",
+   "cause": "guide prose predates the frame-based state read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D102",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+       "id": "D42",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A hovered card stays raised when the React demo settles on blur",
+   "where": "site/src/live/guides/react-stage.tsx:92 (StageProvider)",
+   "severity": "low",
+   "scenario": "Hover a card with a mouse, then switch windows with the keyboard while leaving the pointer over the card. The settle wrapper filters out hover voices and the frame callback leaves the hover voice alone while the card matches :hover. The loop stops with the card still raised. The guide should settle the card along with the other voices when the window loses focus.",
+   "size": "function",
+   "cause": "hover voices excluded from blur settling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D31",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Drawing a React frame can record a hover fade",
+   "where": "site/src/live/guides/react-stage.tsx:181 (Card)",
+   "severity": "low",
+   "scenario": "Rewind to a raised card, move to another card, and cue a lift to branch the tape before the old hover leave plays. The next draw records a fade on the old card from inside the frame callback. The repository requires demo frames to sync, probe, and draw; hover reconciliation needs to run when the relevant input or playback transition occurs.",
+   "size": "design",
+   "cause": "animation control inside the draw callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D32",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Raising a card moves its hover hit area out from under the pointer, so the hover can drop or flicker",
+   "where": "site/src/live/guides/react-stage.tsx:193 (Card)",
+   "severity": "medium",
+   "scenario": "Stop breathing and move the mouse just inside the bottom edge of a card, then hold it still → the hover patch moves the button up enough that the pointer no longer matches :hover, and the frame observer fades the raise it just started. The card can pulse or lose its raised pose even though the pointer never left its original position.",
+   "size": "function",
+   "cause": "hover hit testing on the animated element",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D34",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A mix wake restarts the frame-loop ticker while the demo is hidden or paused",
+   "where": "site/src/live/guides/frame-loop.ts:83 (run)",
+   "severity": "medium",
+   "scenario": "Click Hide, then seek the mix from the debug panel during the 1.5-second gap. Seeking stirs the mix and its wake signal restarts the ticker before the timeout. The next frame replaces the hidden status and can advance the trip if the panel releases its hold. The same subscription can restart a paused demo. Wakes should respect Hide, Pause, and focus, while allowing an active blur settle to finish.",
+   "size": "function",
+   "cause": "unguarded ticker wake subscription",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D27",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Stopping the frame-loop demo leaves its controls operational",
+   "where": "site/src/live/guides/frame-loop.ts:209 (run)",
+   "severity": "low",
+   "scenario": "Mount into a root and call the returned stop function, as the guide's tests do. The lanes and controls remain until the caller clears the root, and clicking the old Hide button creates a fresh timeout after teardown. Restarting in the same root creates a duplicate set of controls. The stop function should remove the demo's DOM and dispose of its control handlers.",
+   "size": "function",
+   "cause": "incomplete DOM and event cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D28",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The frame-loop demo animates without honoring the reader's prefers-reduced-motion setting",
+   "where": "site/src/live/guides/frame-loop.ts:64 (run)",
+   "severity": "medium",
+   "scenario": "Enable reduced motion in the browser or OS and run the demo. Its mix omits the documented media-query-backed reduce option, so the engine uses ordinary motion behavior, including the focus-loss fade, even though the guide says the animation loop honors reduced motion.",
+   "size": "line",
+   "cause": "live mix never receives the reduced-motion setting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D33",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Scrubbing back exposes expired history on the next drag",
+   "where": "site/src/live/guides/scrubbing.ts:88 (frame callback)",
+   "severity": "high",
+   "scenario": "Drag the slider all the way left shortly after loading. It offers 0, but the mix was born at its first animation frame's positive timestamp, so seek throws. After playing for over ten seconds, a backward seek and release can also move the left edge below the transport's already advanced history floor. The slider should start at the oldest retained time.",
+   "size": "function",
+   "cause": "lower bound is computed from the rewound playhead instead of the retained history floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ],
+     "from": {
+      "area": "site.src.live.guides.patch-library",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D4",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The scrubber offers times before the mix was created.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "high",
+   "scenario": "Load the guide or click Run again after the page has been open for 30 seconds, then drag left → the slider offers about ten seconds of timestamps although the mix was born on the first new frame. Selecting an earlier timestamp makes seek throw and the input handler has already set held, suspending sync until change.",
+   "size": "function",
+   "cause": "slider minimum ignores the mix history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+     "id": "D19",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Keyboard scrubbing snaps back to the live edge between keystrokes",
+   "where": "site/src/live/guides/scrubbing.ts:80 (seek and release handlers)",
+   "severity": "medium",
+   "scenario": "Focus the range after several seconds of playback and press Left twice, with a frame between presses. Each keyboard adjustment emits input and change, so the next frame resets the thumb to the maximum. The second press starts at the live edge again instead of moving farther back from the first target. Holding Left likewise repeatedly seeks near the edge instead of traversing the range.",
+   "size": "function",
+   "cause": "Every range change resumes playback and the next frame resets the keyboard's starting value.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Scrubbing a paused demo moves the mix without updating the dots",
+   "where": "site/src/live/guides/scrubbing.ts:85 (frame callback)",
+   "severity": "medium",
+   "scenario": "Let the demo build history, click the stage Pause button, then move the still-enabled scrubber to a time when a dot was hopping. The input handler seeks the mix, but the dots, ghosts, and readout stay at the old frame until Play. A seek should display the selected pose even while the stage is paused.",
+   "size": "function",
+   "cause": "Drawing runs exclusively in the stage loop, which stops on Pause.",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/live/guides/redraw.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Stopping the demo leaves its controls on a reused root",
+   "where": "site/src/live/guides/scrubbing.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "Call the exported runner on a root, call its returned stop function, then run it again on the same root. The original seven dot buttons and slider remain visible but inert next to the new controls. The runner's teardown contract says it clears what it built. The site's Live wrapper clears its own root and masks the problem there.",
+   "size": "line",
+   "cause": "The appended wrapper has no registered teardown.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A hop clicked before the first frame can expire before it appears",
+   "where": "site/src/live/guides/scrubbing.ts:64 (dot click handler)",
+   "severity": "low",
+   "scenario": "Mount the demo more than 600 ms after navigation and activate a dot before its first animation frame, for example when a client activates the button immediately after mounting. The mix cues the 600 ms hop at time zero. The first sync uses the current frame timestamp, already past the hop's end, so the click produces no visible hop.",
+   "size": "line",
+   "cause": "Dot controls can cue a one-shot voice before the initial sync.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An interrupted drag can leave playback held after focus returns",
+   "where": "site/src/live/guides/scrubbing.ts:82 (scrubber release listeners)",
+   "severity": "low",
+   "scenario": "Start dragging the slider and switch to another application before releasing the button. If the browser loses the gesture without delivering a change or pointercancel to the input, returning to the page restarts the frame loop but leaves held true. The mix stays at the selected time until another scrub is committed. Losing focus should end the interrupted interaction so playback can resume when the page regains focus.",
+   "size": "line",
+   "cause": "Focus loss has no release handler for an outstanding scrub.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Releasing the scrubber at its starting value can leave playback held.",
+   "where": "site/src/live/guides/scrubbing.ts:80 (scrubber listener registration)",
+   "severity": "medium",
+   "scenario": "Drag the thumb left from the live endpoint, drag it all the way back, then release normally → a range control that commits only when the final value differs from its starting value sends input during the drag but no change on release. A normal release sends no pointercancel, so held remains true and the mix stops syncing until another interaction clears it. Playback should resume at the endpoint.",
+   "size": "function",
+   "cause": "the drag lifecycle relies on a committed value change to detect normal release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Keyboard scrubbing cannot advance through recorded hops.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Focus the range, press Home or ArrowLeft to seek back, wait a frame, then press ArrowRight or End to move forward through the recorded hops → the first keystroke commits immediately and the next frame replaces both the range value and its maximum with the rewound playhead. The thumb is back at its maximum, so the forward key cannot seek into the recorded interval a pointer user can traverse in one drag.",
+   "size": "function",
+   "cause": "each keyboard commit ends the scrub and collapses the forward range on the next frame",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.scrubbing",
+    "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D46",
+   "claim": "The frame-loop bar stays stale after a panel seek while paused.",
+   "where": "site/src/live/guides/frame-loop.ts:112 (frames.after)",
+   "severity": "medium",
+   "scenario": "Pause midway through a trip and seek to its start in the debug panel → the mix rewinds, but the bar keeps its previous position until playback resumes. The ticker's wake gate suppresses the only paint path while paused.",
+   "size": "function",
+   "cause": "painting depends on the playback ticker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/redraw.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Blurring the frame-loop demo after a rewind can erase the recorded future.",
+   "where": "site/src/live/guides/frame-loop.ts:187 (blur)",
+   "severity": "medium",
+   "scenario": "Record a second trip, rewind into the first trip, release the panel hold, and switch windows before reaching the second cue → the blur settle fades the restored first trip, branching the tape and losing the second cue from the active branch. Focus changes should preserve the recorded future.",
+   "size": "function",
+   "cause": "blur settles without checking for a recorded future",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The frame-loop ticker sleeps before a recorded cue can replay.",
+   "where": "site/src/live/guides/frame-loop.ts:96 (ticker member inert getter)",
+   "severity": "medium",
+   "scenario": "Finish a trip, leave a gap, then cue another. Rewind to just before the first trip ends, release the panel hold, and let it play → the ticker stops as the first trip ends because the later cue has yet to replay and no voice remains active. The ticker should continue through the gap to replay the recorded cue.",
+   "size": "function",
+   "cause": "ticker sleep ignores future tape calls",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Selecting Catch up while hidden and paused loses the preceding playing interval.",
+   "where": "site/src/live/guides/frame-loop.ts:156 (stopped)",
+   "severity": "low",
+   "scenario": "Leave Pick up selected, hide the trip, press Pause while hidden, select Catch up, and let the hide expire before pressing Play → the portion before Pause is lost. If instead you press Play before the hide expires, only the portion after Play is counted. In both cases Catch up should count the time the trip was playing before Pause, as the demo's comment promises.",
+   "size": "function",
+   "cause": "the pause boundary is recorded only under the currently selected return mode",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Catch up advances the mix while the paused bar stays at its previous pose.",
+   "where": "site/src/live/guides/frame-loop.ts:157 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, hide mid-trip, wait, and pause before the timeout → stopped syncs the mix to the pause boundary but leaves the bar at its pre-hide pose. If the timeout expires with the demo still paused, it updates only the status, so the caught-up pose first appears after Play. The paused pose should reflect the time the trip played before Pause.",
+   "size": "function",
+   "cause": "hidden pause sync has no corresponding pose draw",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A second touch can release an in-order scrub while the first finger is still dragging.",
+   "where": "site/src/live/guides/in-order.ts:195 (scrubber pointer handlers)",
+   "severity": "low",
+   "scenario": "Drag the range with one finger and, while still holding it, touch and lift a second finger on the range. Both touch pointerdowns have button 0, so the second overwrites the tracked pointer. Lifting it calls onRelease and the clock resumes even though the first finger is still dragging. The pointer that began the scrub should control its release.",
+   "size": "line",
+   "cause": "pointerdown replaces the active pointer without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A second pointer can leave the in-order clock held after the scrubber is released.",
+   "where": "site/src/live/guides/in-order.ts:196 (scrub pointerdown handler)",
+   "severity": "low",
+   "scenario": "Drag the range thumb by touch, then touch the slider with a second finger before lifting the first. The second pointerdown can replace the stored pointer ID because the handler only checks button. The first finger's release is then ignored, so the clock remains held until the second finger also ends.",
+   "size": "line",
+   "cause": "active scrub pointer can be overwritten",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Focus settling changes the breathing switch as if the user had stopped breathing.",
+   "where": "site/src/live/guides/react-stage.tsx:267 (BreatheSwitch)",
+   "severity": "low",
+   "scenario": "Leave breathing enabled and switch to another window with the demo still visible. The loop fades the breathing voice to settle, and its next draw reports breathing as off. React changes the switch to Breathe and unmounts its effect even though the user never turned it off. Focus and the subsequent rise flip the switch back.",
+   "size": "function",
+   "cause": "temporary focus fade doubles as user playback state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.three",
+  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3255992,
+    "minutes": 2.73095,
+    "at": "2026-12-09T20:03:02.422Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2501656,
+    "minutes": 2.6989666666666667,
+    "at": "2026-12-09T20:05:45.161Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.28725639999999997,
+    "minutes": 3.2331,
+    "at": "2026-12-09T20:09:00.606Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   }
+  ],
+  "after": 3
+ },
+ "lines": 976
+}
