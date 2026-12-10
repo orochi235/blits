@@ -293,20 +293,22 @@ export function keyed<I, O>(
   let starts = held.keyDerivatives;
   if (slope !== undefined && base !== undefined && starts?.base !== base)
     starts = held.keyDerivatives = { base, list: [] };
+  const nested = this.readDepth > 1;
+  const scratch = nested ? [] : voice.scratch;
   const delta = readKeys(
     voice.built as Built,
     held.phase,
-    held.delta ?? {},
+    nested ? {} : (held.delta ?? {}),
     base,
     voice.lerps as never,
     // Only its first pass leaves the subject; a loop's later ones start on their own curve.
     slope,
     voice.intos,
-    voice.scratch,
+    scratch,
     slope === undefined ? undefined : starts?.list,
   );
   held.delta = delta;
-  if (voice.scratch.length > 0) voice.holder = held;
+  if (!nested && scratch.length > 0) voice.holder = held;
   return delta;
 }
 

@@ -1,3 +1,4 @@
+import { typedArrayKind } from '../mix/debug/clone.js';
 import type { Indexed } from './rest-equality.js';
 
 const bits32 = new Uint32Array(1);
@@ -24,25 +25,26 @@ function inward(
   return values[0] as number;
 }
 
-function fitting(value: Indexed, limit: number, up: boolean): number {
-  if (value instanceof Float32Array) return inward(limit, up, float32, bits32);
-  if (Float16 && float16 && bits16 && value instanceof Float16)
-    return inward(limit, up, float16, bits16);
+function fitting(kind: string | undefined, limit: number, up: boolean): number {
+  if (kind === 'Float32Array') return inward(limit, up, float32, bits32);
+  if (float16 && bits16 && kind === 'Float16Array') return inward(limit, up, float16, bits16);
   return up ? Math.ceil(limit) : Math.floor(limit);
 }
 
 /** Clamp to the closest storable endpoint on the inside of the channel's bounds. */
 export function clampIndexed(value: Indexed, lo: number, hi: number): void {
-  const exact = Array.isArray(value) || value instanceof Float64Array;
+  const kind = ArrayBuffer.isView(value) ? typedArrayKind(value) : undefined;
+  if (kind === 'BigInt64Array' || kind === 'BigUint64Array') return;
+  const exact = kind === undefined || kind === 'Float64Array';
   let min: number | undefined;
   let max: number | undefined;
   for (let i = 0; i < value.length; i++) {
     const x = value[i] as number;
     if (x < lo) {
-      min ??= exact ? lo : fitting(value, lo, true);
+      min ??= exact ? lo : fitting(kind, lo, true);
       value[i] = min;
     } else if (x > hi) {
-      max ??= exact ? hi : fitting(value, hi, false);
+      max ??= exact ? hi : fitting(kind, hi, false);
       value[i] = max;
     } else continue;
     const stored = value[i] as number;

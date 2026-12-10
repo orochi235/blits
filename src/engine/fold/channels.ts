@@ -21,14 +21,21 @@ export function lerpNumber(a: number, b: number, u: number): number {
  */
 export type LerpInto = (out: unknown[] | undefined, a: unknown, b: unknown, u: number) => unknown[];
 
-const inPlace = shared<object, LerpInto>('lerp-into@1');
+const inPlace = shared<object, StockArithmetic & { into: LerpInto }>('lerp-into@2');
 
 /**
  * The in-place form of a stock array channel's `lerp`. Keyed by the channel rather than its `lerp`,
  * since only the stock fold and merge are known to copy the array rather than keep it.
  */
 export function lerpInto(channel: Channel<unknown>): LerpInto | undefined {
-  return inPlace.get(channel);
+  const registered = inPlace.get(channel);
+  return registered !== undefined &&
+    channel.lerp === registered.lerp &&
+    channel.merge === registered.merge &&
+    channel.fold === registered.fold &&
+    channel.scale === registered.scale
+    ? registered.into
+    : undefined;
 }
 
 /**
@@ -51,7 +58,8 @@ export function foldAtOf(channel: Channel<unknown>): FoldAt | undefined {
 
 /** Gives a stock array channel made outside this module, as `quat` is, the in-place form of its `lerp`. */
 export function lerpsInPlace(channel: Channel<unknown>, into: LerpInto): void {
-  inPlace.set(channel, into);
+  const { merge, scale, lerp, fold } = channel;
+  inPlace.set(channel, { merge, scale, lerp, fold, into });
 }
 
 /**
@@ -93,7 +101,8 @@ const product = (a: number, b: number): number => a * b;
 const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
-const numerics = shared<object, StockArithmetic & { numeric: Numeric }>('numeric@2');
+type StockNumeric = StockArithmetic & { numeric: Numeric; members?: readonly Channel<unknown>[] };
+const numerics = shared<object, StockNumeric>('numeric@2');
 type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
 
 /**
@@ -119,14 +128,13 @@ export function laneNumericOf(channel: Channel<unknown>): Numeric | undefined {
     : undefined;
 }
 
-function stockFold(
-  channel: Channel<unknown>,
-): (StockArithmetic & { numeric: Numeric }) | undefined {
+function stockFold(channel: Channel<unknown>): StockNumeric | undefined {
   const n = numerics.get(channel);
   return n !== undefined &&
     channel.merge === n.merge &&
     channel.scale === n.scale &&
-    channel.fold === n.fold
+    channel.fold === n.fold &&
+    n.members?.some((member) => numericOf(member) === undefined) !== true
     ? n
     : undefined;
 }
@@ -138,19 +146,23 @@ export function numericGeometry(
   return numerics.get(channel)?.numeric;
 }
 
-const intoFolds = shared<object, true>('folds-into@1');
+const intoFolds = shared<object, NonNullable<Channel<unknown>['fold']>>('folds-into@2');
 
 /**
  * Marks a stock array channel whose `fold` writes into the array it is given and returns it, and
  * whose fold keeps no array a patch hands it, so a fold may reuse the array a host's `out` holds.
  */
 export function foldsInto(channel: Channel<unknown>): void {
-  intoFolds.set(channel, true);
+  if (channel.fold !== undefined) intoFolds.set(channel, channel.fold);
 }
 
 /** Whether a fold may write a channel's rest into the array `out` holds for it, not a new copy. */
 export function reusesHeld(channel: Channel<unknown>): boolean {
-  return inPlace.has(channel) || intoFolds.has(channel);
+  return (
+    channel.copy === undefined &&
+    (lerpInto(channel) !== undefined ||
+      (channel.fold !== undefined && channel.fold === intoFolds.get(channel)))
+  );
 }
 
 const kept = shared<object, true>('lerp-keeps-ends@1');
@@ -169,9 +181,13 @@ export const endsKept = (lerp: object): boolean => kept.has(lerp);
 keepsEnds(lerpNumber);
 
 /** Vouches for a stock channel made outside this module, as `color` makes its own. */
-export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
+export function vouch(
+  channel: Channel<unknown>,
+  numeric: Numeric,
+  members?: readonly Channel<unknown>[],
+): void {
   const { merge, scale, lerp, fold } = channel;
-  numerics.set(channel, { numeric, merge, scale, lerp, fold });
+  numerics.set(channel, { numeric, merge, scale, lerp, fold, members });
   stockLerps.set(channel, channel.lerp);
 }
 
@@ -263,15 +279,16 @@ function numberChannel(
   scale: (v: number, w: number) => number,
   opts: NumberOptions | undefined,
 ): Channel<number> {
-  const bounds = opts?.bounds;
+  const given = opts?.bounds;
+  const bounds = given === undefined ? undefined : ([given[0], given[1]] as const);
   if (bounds !== undefined) {
     const [min, max] = bounds;
     if (Number.isNaN(min)) refuse(op, 'bounds[0]', 'a number', min);
     if (!(max >= min)) refuse(op, 'bounds[1]', `a number no less than bounds[0] (${min})`, max);
   }
   const channel: Channel<number> = {
-    kind: kindOf(op, opts?.bounds),
-    bounds: opts?.bounds,
+    kind: kindOf(op, bounds),
+    bounds,
     rest,
     merge,
     scale,
@@ -430,7 +447,7 @@ export function namesOf<O>(channels: Kit<O>): string[] {
     }
     proto = parent;
   }
-  const names = Object.keys(channels as object);
+  const names = Object.getOwnPropertyNames(channels);
   for (const name of names)
     if (name in Object.prototype)
       throw new TypeError(

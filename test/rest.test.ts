@@ -1,5 +1,7 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/engine/fold/channels.js';
+import { near } from '../src/engine/fold/rest-equality.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
 import { angle, quat } from '../src/values/geometry/rotation.js';
@@ -440,4 +442,67 @@ it('reports the weight of the last probe after a dry rest check', () => {
   expect(h.weightOf(part)).toBe(1);
   expect(m.atRest(part)).toBe(false);
   expect(h.weightOf(part)).toBe(1);
+});
+
+it('regards a copied Date nested in a rest as equal', () => {
+  const rest = { time: new Date(0), offset: 0 };
+  const channel: Channel<typeof rest> = { rest, lerp: (a) => a, merge: (a) => a, scale: (a) => a };
+  const m = mix<null, { x: typeof rest }>(kit({ x: channel }));
+  m.sync(0);
+  expect(m.probe(null).x.time).not.toBe(rest.time);
+  expect(m.atRest(null)).toBe(true);
+});
+
+it('includes enumerable symbol properties in rest equality', () => {
+  const amount = Symbol('amount');
+  expect(near({ [amount]: 0 }, { [amount]: 0 })).toBe(true);
+  expect(near({ [amount]: 1 }, { [amount]: 0 })).toBe(false);
+  const rest = { [amount]: 0 };
+  const channel: Channel<typeof rest> = {
+    rest,
+    lerp: (a) => a,
+    merge: (_a, b) => b,
+    scale: (a) => a,
+  };
+  const m = mix<null, { x: typeof rest }>(kit({ x: channel }));
+  m.sync(0);
+  expect(m.atRest(null)).toBe(true);
+  m.cue({ patch: patch(0, () => ({ x: { [amount]: 1 } }), { writes: ['x'] }) });
+  m.probe(null);
+  expect(m.atRest(null)).toBe(false);
+});
+
+it('does not treat foreign DataViews as empty indexed arrays', () => {
+  const [a, b] = runInNewContext(
+    '[new DataView(Uint8Array.of(0).buffer), new DataView(Uint8Array.of(1).buffer)]',
+  ) as [DataView, DataView];
+  expect(near(a, a)).toBe(true);
+  expect(near(a, b)).toBe(false);
+});
+
+it('clamps foreign Float32 rests to an in-range fractional value', () => {
+  const Foreign = runInNewContext('Float32Array') as typeof Float32Array;
+  const channel: Channel<Float32Array> = {
+    rest: new Foreign([1]),
+    bounds: [0.2, 0.8],
+    copy: (value) => new Foreign(value),
+    merge: (a) => a,
+    lerp: (a) => a,
+    scale: (a) => a,
+  };
+  const m = mix<null, { f: Float32Array }>(kit({ f: channel }));
+  m.sync(0);
+  const x = m.probe(null).f[0] as number;
+  expect(x).toBeLessThanOrEqual(0.8);
+  expect(x).toBeGreaterThan(0.79);
+  expect(m.atRest(null)).toBe(true);
+});
+
+it.each([true, false])('reports a bounded delivered identity as at rest, lanes %s', (lanes) => {
+  const m = mix(kit({ gain: mul({ bounds: [0, 0.8] }), position: sum({ bounds: [10, 100] }) }), {
+    lanes,
+  });
+  m.sync(0);
+  expect(m.probe(null)).toEqual({ gain: 0.8, position: 10 });
+  expect(m.atRest(null)).toBe(true);
 });

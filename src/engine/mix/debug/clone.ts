@@ -169,10 +169,21 @@ function properties(v: object, out: object, depth: number, s: Scratch): unknown 
     if (x === slow) return slow;
     put(out, k, x);
   }
+  if (s.loose)
+    for (const key of Object.getOwnPropertySymbols(v)) {
+      if (!enumerable.call(v, key)) continue;
+      let value: unknown;
+      try {
+        value = (v as Record<PropertyKey, unknown>)[key];
+      } catch {
+        continue;
+      }
+      put(out, key, copied(value, depth - 1, s));
+    }
   return out;
 }
 
-function put(out: object, key: string, value: unknown): void {
+function put(out: object, key: PropertyKey, value: unknown): void {
   if (key in out) {
     Object.defineProperty(out, key, {
       value,
@@ -181,7 +192,7 @@ function put(out: object, key: string, value: unknown): void {
       configurable: true,
     });
   } else {
-    (out as Record<string, unknown>)[key] = value;
+    (out as Record<PropertyKey, unknown>)[key] = value;
   }
 }
 
@@ -220,6 +231,11 @@ interface TypedArrayConstructor {
   new (buffer: ArrayBufferLike, offset: number, length: number): ArrayBufferView;
 }
 const typedArrayName = getter<string | undefined>(typedArray, Symbol.toStringTag);
+
+/** The built-in brand of an indexed view, including cross-realm views. */
+export function typedArrayKind(v: ArrayBufferView): string | undefined {
+  return typedArrayName.call(v);
+}
 const typedArrayKinds = globalThis as unknown as Record<string, TypedArrayConstructor>;
 
 const dataViewBuffer = getter<ArrayBufferLike>(DataView.prototype, 'buffer');
@@ -355,7 +371,7 @@ function viewCopy(v: ArrayBufferView): unknown {
  * writes into indexed arrays alone, so other objects remain the patch's own.
  */
 export function first(v: unknown): unknown {
-  return arrayCopy(v);
+  return Array.isArray(v) ? copy(v) : arrayCopy(v);
 }
 
 /** Whether `copy` can copy `v` faithfully, when it is an object. */

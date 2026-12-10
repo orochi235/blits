@@ -78,15 +78,20 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
     channel as Channel<unknown>,
     new Array<Channel<unknown>>(n).fill(of as Channel<unknown>),
   );
-  const inner = numericOf(of as Channel<unknown>);
+  const member = of as Channel<unknown>;
+  const inner = numericOf(member);
   if (inner !== undefined && inner.axes === 1 && inner.turn === undefined)
-    vouch(channel as Channel<unknown>, { ...inner, axes: n });
+    vouch(channel as Channel<unknown>, { ...inner, axes: n }, [member]);
   else if (inner !== undefined && inner.axes === 1 && inner.op === 'sum' && of.fold === undefined)
-    vouch(channel as Channel<unknown>, {
-      op: 'sum',
-      axes: n,
-      turns: new Array<number>(n).fill(inner.turn ?? 0),
-    });
+    vouch(
+      channel as Channel<unknown>,
+      {
+        op: 'sum',
+        axes: n,
+        turns: new Array<number>(n).fill(inner.turn ?? 0),
+      },
+      [member],
+    );
   return channel as Channel<unknown> as Channel<Vec<N>>;
 }
 
@@ -243,6 +248,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);
   const numeric = numericOfAxes(list);
-  if (numeric !== undefined) vouch(channel as Channel<unknown>, numeric);
+  if (numeric !== undefined)
+    vouch(channel as Channel<unknown>, numeric, list as Channel<unknown>[]);
   return channel;
 }

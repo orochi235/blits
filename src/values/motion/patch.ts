@@ -55,7 +55,8 @@ export function patch<I, O, S = void, H = unknown>(
   opts: PatchOptions<I, O, S, H> & PatchState<I, S>,
 ): Patch<I, O, S, H> {
   checkDuration('patch', duration);
-  const writes = opts.writes ?? (opts.kit ? (Object.keys(opts.kit) as (keyof O)[]) : undefined);
+  const writes =
+    opts.writes ?? (opts.kit ? (Object.getOwnPropertyNames(opts.kit) as (keyof O)[]) : undefined);
   if (writes === undefined)
     throw new Error('blits: a patch needs writes, or a kit to take them from');
   return {
