@@ -200,6 +200,11 @@ What doesn't fit:
   registry, so their names must not collide.
 - **`params` (what a scene may tune, and which piece field each reaches)**, `about`, warnings and
   input stops are blinken's editor and staging, kept beside the show.
+- **As built (2026-12-09):** `EffectSpec` stays blinken's authoring shape. Staging compiles it to arc
+  cues whose pieces are `move:<name>` and `mod:<name>` kinds (the prefix because the two registries
+  share names), their params the resolved settings, order or spread, and the scene, group and slot
+  they play in; the scene color and the cells' placeholder are kinds of their own (`color`,
+  `blank`). A program is one show, `showOf` in blinken.
 
 ### klieg
 

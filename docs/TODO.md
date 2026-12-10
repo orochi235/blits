@@ -64,8 +64,9 @@ Owner tags:
 - **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
   x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
   `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
-  1.5.3. x-xstitch moved 2026-12-03 (`6a43955` there), x-pcb and beamos 2026-12-09 (`198b897` and `91c6440` there; beamos
-  keeps its `Layer` stacks and plays them through `showOf`). Closes
+  1.5.3. x-xstitch moved 2026-12-03 (`6a43955` there); x-pcb, beamos and blinken 2026-12-09
+  (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
+  compile them to shows). klieg is left. Closes
   when each plays its timeline through `play`.
 - **[agent] Make keys on a vector channel travel a curve** (decided 2026-12-08, for Lottie and SMIL
   motion in weasel): per-stop spatial in and out tangents on vec channels in `Keyframe`, as cubic
