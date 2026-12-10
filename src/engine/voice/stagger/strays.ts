@@ -89,7 +89,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     firstTime(id, subject) {
       const m = mix.deref();
       const v = m === undefined ? undefined : cuedById(m, id);
-      return m === undefined || v === undefined ? Number.NaN : firstTime(m, v, subject as I);
+      return m === undefined || v === undefined ? undefined : firstTime(m, v, subject as I);
     },
     now() {
       return mix.deref()?.now ?? Number.NaN;
@@ -266,7 +266,7 @@ function changeAhead<I, O>(
       const back = parted ? timeIn(to, v, delayAhead(to, v, subject, false)) : frame;
       if (!Number.isNaN(frame)) at = frame;
       else if (!Number.isNaN(back)) at = back;
-      else at = change.firstAt ?? firstTime(to, v, subject);
+      else at = change.firstAt ?? firstTime(to, v, subject)?.at;
     }
   }
   if (at === undefined || Number.isNaN(at))
@@ -346,11 +346,11 @@ function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): numb
   return t < 0 && !voice.beginless ? Number.NaN : t;
 }
 
-function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
-  if (!Number.isFinite(mix.now)) return Number.NaN;
+function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
+  if (!Number.isFinite(mix.now)) return undefined;
   const delay = delayAhead(mix, voice, subject, false);
   const t = voice.elapsedAt(mix.now) - delay;
-  return voice.beginless ? t : Math.max(0, t);
+  return voice.beginless ? { at: t } : { at: Math.max(0, t), unclamped: t };
 }
 
 /** Whether a seek back put a record back from after its subject was first met, with no read since. */

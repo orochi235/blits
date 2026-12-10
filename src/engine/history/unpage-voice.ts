@@ -1,5 +1,6 @@
 import type { Paged } from '../../types.js';
 import type { Run } from '../../values/motion/laws/stretch.js';
+import type { Motions } from '../../values/motion/motions.js';
 import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -14,13 +15,17 @@ import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
 
-export function stageMix(mix: Member, records: readonly Paged[]): () => void {
+export function stageMix(
+  mix: Member,
+  records: readonly Paged[],
+  claimed: Set<Motions<unknown>>,
+): () => void {
   const voices = new Map<number, Voice<unknown, unknown>>();
   for (const v of [...mix.cued, ...mix.gone]) voices.set(v.id, v);
   const revived: ReturnType<typeof reviveVoice<unknown, unknown>>[] = [];
   for (const r of records)
     if (r.stream === 'voice' && r.voice !== undefined && !voices.has(r.voice)) {
-      const stage = reviveVoice(mix, r.voice, r.data as PackedVoice);
+      const stage = reviveVoice(mix, r.voice, r.data as PackedVoice, claimed);
       revived.push(stage);
       voices.set(r.voice, stage.voice);
     }

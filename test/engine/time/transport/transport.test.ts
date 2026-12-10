@@ -966,6 +966,25 @@ describe('transport membership and frame boundaries', () => {
     expect(t.now).toBe(100);
   });
 
+  it('replays later paused cues after the host explicitly pauses the drive', () => {
+    const { t, runs } = stage({ ms: 1000, tape });
+    t.sync(0);
+    t.sync(100);
+    t.rate = 0;
+    t.sync(120);
+    const frame = t.seq;
+    t.sync(150);
+    runs.cue({ patch: type(100), name: 'again' });
+    t.sync(170);
+    t.seek({ frame });
+    t.rate = 0;
+    t.sync(180);
+    expect(starts(t, 'again')).toEqual([]);
+    t.sync(200);
+    expect(starts(t, 'again')).toHaveLength(1);
+    expect(t.now).toBe(100);
+  });
+
   it('keeps a rebased reverse drive awake through its first held sync', () => {
     const { t, runs } = stage({ ms: 1000, tape });
     t.sync(0);

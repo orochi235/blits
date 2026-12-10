@@ -343,3 +343,28 @@ it('replays a sleeping set after an explicit set timed at that wake', () => {
   m.seek(2000);
   expect(m.probe(part).x).toBe(10);
 });
+
+it('starts a sleeping retarget at the unseen staggered subject’s wake time', () => {
+  const { m, at } = rig(true);
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  const h = m.cue({ patch: p, stagger: () => 150 });
+  m.sync(100);
+  expect(m.inert).toBe(true);
+  h.to(part, 10);
+  expect(m.project(200).probe(part).x).toBe(0);
+  expect(at(200)).toBe(0);
+  expect(at(225)).toBeCloseTo(2.5);
+});
+
+it('restores an owned child’s earlier rate when its owner seeks before the wake', () => {
+  const { m, at } = rig();
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: hold(), subjects: [part], freeze: 'after' });
+  at(1000);
+  expect(m.inert).toBe(true);
+  child.rate = 0;
+  at(2000);
+  expect(child.rate).toBe(0);
+  owner.seek(1500);
+  expect(child.rate).toBe(1);
+});

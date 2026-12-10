@@ -295,6 +295,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       ) {
         // Another write in this sleep reads the clock before the wake moved its anchor.
         voice.anchorNow = sleep.anchor;
+        if (voice.clockSince === sleep.moved) voice.clockSince = sleep.anchor;
         voice.dozedAt = sleep.anchor;
       }
       restoreClock(voice);
