@@ -59,6 +59,10 @@ then keep fixing". So: keep fixing perf; release only when he says "release" (`n
   `tweens`, `weasel`, `churn`, `glowb` and `probed`.
 - Then `isFrozen` dropped for a caught first write (ms ×0.93–0.97 more). `hasOwn` stays on each
   array reuse; skipping it needs a cache of the last verified out object, held strongly.
+- 25 rows against v1.9.1 at `f54dbdcaa` (teitou, `runs/2026-12-10-v1.9.1-vs-absent-checks.txt`,
+  before the `isFrozen` change, worth ×0.93–0.97 more on array rows): ms worst `tweens` ×1.28,
+  `keys` 1000 1.26, `probed` 1.25, `swap` 1.25, `churn` 1.24, `swapkeys` 1.22; kB `weasel` 1.19,
+  `blend` 1.15, `tween` 1.10, `glow` 1.09, `back` 1.09.
 - `signal`'s profile matches v1.9.1's function for function; its ×1.29 was likely noise.
 - Next: the small-row creep with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a
   file delta, so a sha not on origin can't be built on a node: compare against `.` (every bench
