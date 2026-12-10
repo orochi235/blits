@@ -11,6 +11,8 @@ const rig = vi.hoisted(() => ({
     layers: [string, boolean | number][];
     restarts: number;
     draws: number;
+    canvas: HTMLCanvasElement;
+    destroyed: boolean;
     clock?: Transport;
     sought?: number;
     voices: {
@@ -30,13 +32,15 @@ vi.mock('bree', async (load) => {
   return {
     ...(await load<object>()),
     createMarquee(
-      _canvas: HTMLCanvasElement,
+      canvas: HTMLCanvasElement,
       opts: { ticker: { add(fn: () => void): void }; transport?: Transport },
     ) {
       const sign = {
         layers: [],
         restarts: 0,
         draws: 0,
+        canvas,
+        destroyed: false,
         voices: [],
         clock: opts.transport,
       } as (typeof rig.signs)[number];
@@ -71,7 +75,9 @@ vi.mock('bree', async (load) => {
         setProgram() {},
         restart: () => sign.restarts++,
         pass: () => ({ at: 0, scenes: [{ scene: 0, start: 0, ms: 14_000 }] }),
-        destroy() {},
+        destroy: () => {
+          sign.destroyed = true;
+        },
       };
     },
   };
@@ -292,4 +298,28 @@ it('joins Home’s transport and aligns the hue once without seeking on each fra
     disconnect();
   }
   expect(last().clock).toBeUndefined();
+});
+
+it('makes a rejoined sign on a fresh canvas, keeping the old one until the new one draws', () => {
+  start();
+  vi.advanceTimersByTime(50);
+  const old = last();
+  const clock = transport();
+  clock.sync(0);
+  const disconnect = shareLogoClock(clock, () => 0);
+  try {
+    const next = last();
+    expect(next).not.toBe(old);
+    expect(next.canvas).not.toBe(old.canvas);
+    expect(old.destroyed).toBe(false);
+    expect(old.canvas.isConnected).toBe(true);
+    clock.sync(50);
+    vi.advanceTimersByTime(50);
+    expect(next.draws).toBeGreaterThan(0);
+    expect(old.destroyed).toBe(true);
+    expect(old.canvas.isConnected).toBe(false);
+    expect(link.querySelectorAll('canvas')).toHaveLength(1);
+  } finally {
+    disconnect();
+  }
 });

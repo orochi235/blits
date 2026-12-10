@@ -83,7 +83,7 @@ const REACH = 5;
  * keep the sign's dark housing. A sign's housing is set when it is made, so a change of theme makes
  * it again.
  */
-export function playLogo(canvas: HTMLCanvasElement): () => void {
+export function playLogo(first: HTMLCanvasElement): () => void {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dark = matchMedia('(prefers-color-scheme: dark)');
   /** The hue voice of the sign now standing, and how far into its pass the last one stopped. */
@@ -99,7 +99,8 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
   let clock: Parameters<Parameters<typeof watchLogoClock>[0]>[0];
   const unfollow = followLogo(at);
 
-  function start(): () => void {
+  /** Plays a sign on `canvas`, calling `shown` once it has drawn its first frame. */
+  function start(canvas: HTMLCanvasElement, shown: () => void): () => void {
     const fns = new Set<(now: number) => void>();
     const ticker: Ticker = {
       add(fn) {
@@ -217,6 +218,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       }
       drawn = now;
       for (const fn of fns) fn(now);
+      shown();
     };
     const go = () => {
       halt =
@@ -243,8 +245,10 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       resize.disconnect();
       unwatch?.();
       for (const type of THERE) window.removeEventListener(type, awake);
-      place = at();
-      turning = undefined;
+      if (turning === hue) {
+        place = at();
+        turning = undefined;
+      }
       halt?.();
       calm.removeEventListener('change', recolor);
       for (const [type, fn] of hovers) host.removeEventListener(type, fn);
@@ -253,9 +257,31 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
   }
 
+  let canvas = first;
+  /** Tears down the sign a rebuild is replacing, once its successor has drawn. */
+  let retire: (() => void) | undefined;
+  // A destroyed sign loses its WebGL context, and a canvas waiting on it to come back draws as a
+  // blank placeholder, so a sign made again goes on a fresh canvas over the old one, which leaves
+  // once the new sign has drawn.
   const rebuild = () => {
-    stop?.();
-    stop = start();
+    retire?.();
+    const old = stop;
+    if (old === undefined) {
+      stop = start(canvas, () => {});
+      return;
+    }
+    place = at();
+    const prev = canvas;
+    canvas = prev.cloneNode() as HTMLCanvasElement;
+    prev.after(canvas);
+    const done = () => {
+      if (retire !== done) return;
+      retire = undefined;
+      old();
+      prev.remove();
+    };
+    retire = done;
+    stop = start(canvas, done);
   };
   const unshare = watchLogoClock((next) => {
     clock = next;
@@ -266,6 +292,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     dark.removeEventListener('change', rebuild);
     unshare();
     unfollow();
+    retire?.();
     stop?.();
   };
 }
