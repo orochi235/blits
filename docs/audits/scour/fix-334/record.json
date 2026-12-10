@@ -1,0 +1,132 @@
+{
+ "run": 334,
+ "area": "core.fold.blank",
+ "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "on": "main",
+ "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T02:57:01.868Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/blank.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts",
+      "src/engine/fold/blank.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/stack.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/stack.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/weigh.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/weigh.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed f265ff94f1 (guided)",
+     "sha": "f265ff94f1"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour333-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 385,
+     "total": 385
+    },
+    "tip": "f265ff94f188f8a63c6d35f60877ab464fc67317"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.695616666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 333,
+   "area": "core.color.stacked-modes"
+  },
+  {
+   "run": 334,
+   "area": "core.fold.blank"
+  },
+  {
+   "run": 335,
+   "area": "core.fold.channels"
+  }
+ ]
+}
