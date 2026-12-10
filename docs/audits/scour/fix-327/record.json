@@ -1,0 +1,141 @@
+{
+ "run": 327,
+ "area": "core.gpu.wgsl.closed",
+ "commit": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+ "on": "main",
+ "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:53:30.806Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/closed.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/closed.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/closed.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts",
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour326-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 31,
+     "total": 31
+    },
+    "tip": "0c4ed54853659749e7cae820108b929e065d8157"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 4.59675,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 326,
+   "area": "core.gpu.runner"
+  },
+  {
+   "run": 327,
+   "area": "core.gpu.wgsl.closed"
+  }
+ ]
+}
