@@ -216,3 +216,57 @@ it.each([false, true])(
     expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
   },
 );
+
+it('skips comparing outputs of equivalent callbacks given different valid states', () => {
+  let id = 0;
+  const p = patch<Part, Pose, { id: number }>(0, (_phase, _s, at) => ({ x: at.state.id }), {
+    writes: ['x'],
+    state: () => ({ id: id++ }),
+  });
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+});
+
+it('detects mutable objects captured by independent keep initializers', () => {
+  const owner = {};
+  const shared = { x: 1 };
+  const p = patch<Part, Pose>(0, (_phase, _s, at) => at.keep(owner, () => shared), {
+    writes: ['x'],
+  });
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+    'setting.keep() shares mutable kept[0] between records',
+  ]);
+});
+
+it('checks the default clone for kept values even with a custom patch clone', () => {
+  const owner = {};
+  const p = patch<Part, Pose, { x: number }>(
+    0,
+    (_phase, _s, at) => ({
+      x: at.keep(owner, () => ({ helper: () => 2 })).helper(),
+    }),
+    {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      clone: (state) => ({ ...state }),
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+    expect.stringMatching(/^default clone\(\) of setting.keep\(\) value threw:/),
+  ]);
+});
+
+it('compares kept owner order between steps from the same start', () => {
+  const a = {};
+  const b = {};
+  let place = 0;
+  const p = patch<Part, Pose>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    step: (_state, _dt, _subject, at) => {
+      const order = place++ % 2 === 0 ? [a, b] : [b, a];
+      for (const owner of order) at.keep(owner, () => (owner === a ? 1 : 2));
+    },
+  });
+  expect(checkPatch(p, { subject: { id: 'a' }, steps: 1 })).toEqual([
+    'step() lands somewhere else from the same start and steps',
+  ]);
+});

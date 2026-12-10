@@ -321,3 +321,54 @@ it('checks whether independently unpacked records share mutable state', () => {
   });
   expect(checkPatch(p, { subject: {} })).toEqual(['unpack() shares mutable state between records']);
 });
+
+it.each(['clone', 'pack'] as const)('checks whether %s freezes its input', (hook) => {
+  const p = patch<object, Pose, { n: number }>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => ({ n: 1 }),
+    clone: (s) => ({ ...(hook === 'clone' ? Object.freeze(s) : s) }),
+    pack: (s) => (hook === 'pack' ? Object.freeze(s) : s).n,
+    unpack: (n) => ({ n: n as number }),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([`${hook}() changed the state it was given`]);
+});
+
+it('checks shared bytes in stored data before unpacking can separate them', () => {
+  const independent = (view: Uint8Array) => {
+    const own = new Uint8Array(new SharedArrayBuffer(view.length));
+    own.set(view);
+    return own;
+  };
+  const p = patch<object, Pose, Uint8Array>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => independent(Uint8Array.of(17)),
+    clone: independent,
+    pack: (s) => s,
+    unpack: (stored) => independent(stored as Uint8Array),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'pack() leaves stored data.buffer sharing mutable storage with live state',
+  ]);
+});
+
+it('re-packs restored state to compare private values', () => {
+  class Counter {
+    #n: number;
+    constructor(n: number) {
+      this.#n = n;
+    }
+    get n() {
+      return this.#n;
+    }
+  }
+  const p = patch<object, Pose, Counter>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => new Counter(1),
+    clone: (s) => new Counter(s.n),
+    pack: (s) => s.n,
+    unpack: () => new Counter(0),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'unpack(pack(state)) through structuredClone gives another state',
+  ]);
+});
