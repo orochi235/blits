@@ -1,0 +1,92 @@
+{
+ "run": 345,
+ "area": "site.src.live.guides.redraw",
+ "commit": "51f03d4732ac931140e5dd6ad1c0e7085d49209e",
+ "on": "main",
+ "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:06:25.548Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "51f03d4732ac931140e5dd6ad1c0e7085d49209e",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx",
+      "site/src/live/loop.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/in-order.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/physics.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2284701edf (guided)",
+     "sha": "2284701edf"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 2284701edf (guided)",
+     "sha": "2284701edf"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2284701edf (guided)",
+     "sha": "2284701edf"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 2284701edf (guided)",
+     "sha": "2284701edf"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour345-site.src.live.guides.redraw-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 380,
+     "total": 380
+    },
+    "tip": "2284701edf0508065a0e60b5603bf3f82ed89703"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 3.0992333333333333,
+   "guided": true
+  }
+ ]
+}
