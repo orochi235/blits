@@ -1,4 +1,4 @@
-import { css, mix, patch } from '@msb235/blits';
+import { css, type Handle, mix, patch } from '@msb235/blits';
 import { hashKey, onlineManager, QueryClient } from '@tanstack/react-query';
 import {
   LIGHT,
@@ -8,7 +8,7 @@ import {
 } from '../../snippets/guides/status-lights/lights';
 import { watchQueries } from '../../snippets/guides/status-lights/queries';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
+import { frameTime, hasFuture } from '../loop';
 
 /** The queries, and how long the pretend server takes over each, ms of mix time. */
 const QUERIES = [
@@ -38,6 +38,7 @@ export default demo((d) => {
   row.append(failing, offline);
   rig.append(list, row);
   root.append(rig);
+  d.stops(() => rig.remove());
 
   const names = new Map<Light, string>();
   const m = mix<Light, LightPose>(
@@ -62,6 +63,11 @@ export default demo((d) => {
   });
   d.stops(() => booker.cancel());
   let fails = false;
+  const pending = new Map<Handle<Light>, () => void>();
+  const settleReplies = () => {
+    for (const [reply, send] of pending) if (reply.state === 'done') send();
+  };
+  d.stops(m.onSeek(settleReplies));
 
   const fetchIt = (name: string, wait: number) => {
     void client
@@ -69,16 +75,36 @@ export default demo((d) => {
         queryKey: [name],
         retry: false,
         gcTime: Number.POSITIVE_INFINITY,
-        queryFn: () =>
+        queryFn: ({ signal }) =>
           new Promise<number>((resolve, reject) => {
-            const send = () => (fails ? reject(new Error('the server said no')) : resolve(m.now));
-            m.cue({
+            let reply: Handle<Light>;
+            const finish = () => {
+              if (!pending.delete(reply)) return false;
+              signal.removeEventListener('abort', abort);
+              return true;
+            };
+            const abort = () => {
+              if (finish()) reject(signal.reason);
+            };
+            const send = () => {
+              if (!finish()) return;
+              if (fails) reject(new Error('the server said no'));
+              else resolve(m.now);
+            };
+            reply = m.cue({
               patch: patch<Light, LightPose>(wait + 1, () => ({}), { writes: [] }),
               subjects: [],
+              start: m.timestamp,
+
               tags: ['reply'],
               name: `${name} reply`,
               hits: [{ at: wait, event: send }],
             });
+            pending.set(reply, send);
+            signal.addEventListener('abort', abort, { once: true });
+            void reply.done.then(send);
+            // A cue on a new branch can drop a parked reply without completing its old promise.
+            settleReplies();
           }),
       })
       .catch(() => {});
@@ -95,6 +121,7 @@ export default demo((d) => {
     state.className = 'status-state';
     state.textContent = 'not fetched';
     const fetcher = button('Fetch');
+    fetcher.setAttribute('aria-label', `Fetch ${name}`);
     d.on(fetcher, 'click', () => fetchIt(name, wait));
     const actions = document.createElement('span');
     actions.className = 'rig-row';
@@ -143,6 +170,7 @@ export default demo((d) => {
     m,
     (now) => {
       m.sync(now);
+      settleReplies();
       for (const light of byQuery.values()) {
         const { el } = light;
         m.probe(light, pose);
@@ -151,7 +179,7 @@ export default demo((d) => {
         el.style.setProperty('--flash', `${pose.flash}`);
       }
     },
-    { sleep: false },
+    { sleep: () => !hasFuture(m) },
   );
 
   for (const { name, wait } of QUERIES) fetchIt(name, wait);

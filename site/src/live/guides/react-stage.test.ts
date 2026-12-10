@@ -186,3 +186,19 @@ it('preserves future card calls when focus leaves a rewound demo', async () => {
   await act(async () => window.dispatchEvent(new Event('blur')));
   expect(tape?.depthAt(Infinity)).toBe(depth);
 });
+
+it('does not toggle breathing during a focus settle', async () => {
+  await advance(1000);
+  const button = host.querySelector('.switch') as HTMLButtonElement;
+  await act(async () => window.dispatchEvent(new Event('blur')));
+  await advance(300);
+  expect(
+    entry()
+      .mix.voices('breathe')
+      .some((voice) => voice.state === 'fading'),
+  ).toBe(true);
+  expect(button.textContent).toBe('Stop breathing');
+  await act(async () => window.dispatchEvent(new Event('focus')));
+  await advance(300);
+  expect(button.textContent).toBe('Stop breathing');
+});
