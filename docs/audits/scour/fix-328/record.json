@@ -1,0 +1,250 @@
+{
+ "run": 328,
+ "area": "core.fold.fold",
+ "commit": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+ "on": "main",
+ "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:53:31.866Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/rest-equality.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/rest-equality.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/rest-equality.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts",
+      "src/engine/fold/fold.ts",
+      "src/engine/fold/rest-equality.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/vec.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/rests.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/values/motion/patch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c8822bbb70 (guided)",
+     "sha": "c8822bbb70"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour328-core.fold.fold-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 384,
+     "total": 384
+    },
+    "tip": "ed21c41ed2898e12c021a164be78e9f87edb33fd"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.331033333333334,
+   "guided": true
+  }
+ ]
+}

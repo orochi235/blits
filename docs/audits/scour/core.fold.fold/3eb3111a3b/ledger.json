@@ -1,0 +1,384 @@
+{
+ "area": "core.fold.fold",
+ "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "files": [
+  "src/engine/fold/channels.ts",
+  "src/engine/fold/fold.ts",
+  "src/engine/fold/rest-equality.ts",
+  "src/engine/fold/typed-bounds.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2409172,
+   "minutes": 1.8914666666666666,
+   "at": "2026-12-10T01:21:31.496Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2687988,
+   "minutes": 3.487366666666667,
+   "at": "2026-12-10T01:25:01.427Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2827832,
+   "minutes": 3.55305,
+   "at": "2026-12-10T01:28:35.327Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A kit silently drops its non-enumerable own channels",
+   "where": "src/engine/fold/channels.ts:433 (namesOf)",
+   "severity": "low",
+   "scenario": "Build a typed kit with a visible position channel and an opacity channel installed with Object.defineProperty using a value descriptor. The opacity channel is an own string property and passes validation, but the mix's channel list omits it, so even a blank pose lacks the required opacity field.",
+   "size": "line",
+   "cause": "validation considers all own keys but channel discovery considers only enumerable keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A bounded stock channel can never report rest when its neutral value is outside the bounds",
+   "where": "src/engine/fold/fold.ts:37 (restsAt)",
+   "severity": "medium",
+   "scenario": "Set up opacity with mul({ bounds: [0, 0.8] }) to cap its displayed value. With no voices, both probe and the atRest fold clamp the neutral opacity of 1 to 0.8, but atRest compares the delivered 0.8 to the unclamped 1 and returns false indefinitely. The same issue affects a position using sum({ bounds: [10, 100] }).",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "function",
+   "cause": "resting-pose detection compares a clamped pose against the arithmetic identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A stock array channel can overwrite its own patch input when used as the probe output",
+   "where": "src/engine/fold/fold.ts:305 (foldWith)",
+   "severity": "medium",
+   "scenario": "Use lanes: false and vec(2, sum()) for position. A patch returns the subject's position as its delta, and the host calls probe(subject, subject) to apply the pose directly, or passes an output initially holding the same position array. With position [8, 3], the fold zeroes that array before reading the patch. The patch then contributes [0, 0] instead of [8, 3]. Writing the result into out should happen without first erasing the contribution.",
+   "size": "design",
+   "cause": "output array reuse assumes an ownership guarantee the probe API does not require",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Replacement poses share nested arrays with their input deltas",
+   "where": "src/engine/fold/fold.ts:176 (apply)",
+   "severity": "medium",
+   "scenario": "Use last<number[][]>() for a list of points and contribute [[4, 6]]. After a probe, editing pose.points[0][0] changes the original delta. The standalone fold, whose documentation promises the pose shares no array with a delta, has the same behavior. The first contribution is shallow-copied by first and subsequent replacements are shallow-copied by merged.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "replacement copies own only the outer array",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A copied Date inside a resting value makes atRest return false",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Define a custom resting object channel with a neutral value containing a Date, such as { time: new Date(0), offset: 0 } for a timeline marker. With no voices, the fold clones the plain object and its Date. The rest check rejects the two Dates because they are different objects and neither is plain, even though the folded value is a copy of the rest.",
+   "size": "function",
+   "cause": "rest equality cannot compare Date values that pose copying clones",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Foreign floating-point typed arrays are clamped to integer endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:27 (fitting)",
+   "severity": "low",
+   "scenario": "A bounded Float32Array channel uses a documented copy callback to allocate a fresh array in the same iframe realm as its rest. With rest [1] and bounds [0.2, 0.8], probe throws after storing 0 rather than the greatest Float32 value at or below 0.8. A local Float32Array from the same callback clamps successfully.",
+   "size": "function",
+   "cause": "realm-sensitive constructor tests send foreign floating arrays through integer rounding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/rest-equality.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Numeric channel bounds can change without updating compatibility checks",
+   "where": "src/engine/fold/channels.ts:274 (numberChannel)",
+   "severity": "low",
+   "scenario": "Build a channel with sum({ bounds }) using a mutable [0, 1] tuple, then reuse the tuple to configure another channel by changing the maximum to 2. The first channel now clamps at 2 but retains kind sum[0, 1]. A patch written against an independent sum with bounds [0, 1] still passes cue's kind check and can produce a value above its expected maximum.",
+   "size": "line",
+   "cause": "bounds are retained by reference while the kind is snapshotted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Reusing a probe output leaves an own property for a channel that should be absent",
+   "where": "src/engine/fold/fold.ts:301 (foldWith)",
+   "severity": "low",
+   "scenario": "Probe an active `last<string>()` label into a reusable pose, drop the voice, and probe into the same pose. `Object.hasOwn(out, 'label')` and `Object.keys(out)` still report the channel, while a fresh probe omits it. The public probe contract says the channel is absent once no voice contributes.",
+   "size": "function",
+   "cause": "clearing the value leaves the property in place",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Rest comparison ignores symbol-keyed fields of plain values",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "A custom channel uses an immutable plain value with an enumerable symbol key for its amount, rests at amount 0, and merges a patch to amount 1. Both values have no string keys, so `atRest` reports true for the active pose and the same comparison can stop a fade-at-rest patch while it still contributes.",
+   "size": "line",
+   "cause": "Object.keys omits enumerable symbols",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Keys use the original vector interpolation after the channel's lerp is replaced",
+   "where": "src/engine/fold/channels.ts:31 (lerpInto)",
+   "severity": "medium",
+   "scenario": "Before building a mix with lanes disabled, set `p.lerp = (a, b, u) => original(a, b, u * u)` on a stock `vec(2, sum())`. Cue linear keys from [0, 0] to [8, 8]. The midpoint goes through `intosOf` and the registered stock in-place interpolator, giving [4, 4] instead of the customized channel's [2, 2].",
+   "size": "function",
+   "cause": "the in-place interpolator registry checks channel identity only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Bounded rest-less channels appear on fresh poses with no contribution",
+   "where": "src/engine/fold/fold.ts:188 (clamp)",
+   "severity": "low",
+   "scenario": "Probe a mix with `{ x: { ...last<number>(), bounds: [0, 1] } }` and no voices. `foldWith` initially leaves x absent, then `clamp` assigns undefined to it, so `Object.hasOwn(pose, 'x')` is true despite the public probe contract.",
+   "size": "line",
+   "cause": "clamping writes back an absent value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Folding into a custom merge result can overwrite a shared array",
+   "where": "src/engine/fold/fold.ts:98 (merged)",
+   "severity": "medium",
+   "scenario": "A rest-less numeric-array channel's pure merge returns a shared canonical [0, 0] array when both inputs are [0, 0] and returns the second input otherwise. Three voices contribute [0, 0], [0, 0], then [1, 2]. The third merge writes [1, 2] into the canonical array from the second merge. Future users of the canonical value see the wrong result.",
+   "size": "function",
+   "cause": "merge results are assumed to be exclusively owned accumulators",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rest comparison treats distinct iframe DataViews as empty arrays",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "An editor's custom DataView channel uses a view from its preview iframe as rest. A patch emits another view from that iframe with a changed byte. During fade at rest, both views pass indexed, both have an undefined length, and near compares zero elements and declares the changed patch at rest. Local DataViews correctly stay outside the indexed comparison.",
+   "size": "function",
+   "cause": "the DataView exclusion uses a realm-local instanceof check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A reentrant probe can replace an outer voice's vector contribution mid-fold.",
+   "where": "src/engine/fold/fold.ts:137 (apply)",
+   "severity": "medium",
+   "scenario": "On the general path play a keys voice writing a custom scalar followed by a stock vector, with distinct stagger delays for A and B so their vector phases are both interior and different. Let the scalar merge for A probe B once, guarded against recursion. The nested read writes B's interpolation into the same voice scratch array referenced by A's delta. The outer fold then reaches the vector slot and uses B's value for A. Channel callbacks are allowed to probe their mix.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/values/motion/patch.ts"
+   ],
+   "size": "design",
+   "cause": "mutable interpolation scratch remains borrowed across a channel callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Reused vector outputs bypass the channel's custom rest copy.",
+   "where": "src/engine/fold/fold.ts:305 (foldWith)",
+   "severity": "low",
+   "scenario": "Customize `vec(2, sum())` with a `copy` that returns a tuple with per-fold scratch state recorded in a WeakMap, and a custom `fold` that uses and updates that state. Probe into the same output twice. The stock reuse mark remains set, so on the second probe the tuple's numeric indices are reset but its scratch state is still that of the previous fold. The fold should start with the state established by the custom copy.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "array reuse checks the registration but bypasses custom initialization",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Changing a vector axis channel's merge leaves the vector using stock lane arithmetic.",
+   "where": "src/engine/fold/channels.ts:122 (stockFold)",
+   "severity": "low",
+   "scenario": "Create `const axis = sum(); const point = vec(2, axis);` and then set `axis.merge = Math.max` before building the mix. Play two otherwise lane-eligible keys voices contributing [2, 3] and [4, 1] at full weight. The general vector fold calls the axis's live merge and yields [4, 3]. The lane keeps using the vector's registered sum and yields [6, 4] because only the outer callbacks are checked.",
+   "fix": [
+    "src/engine/fold/vec/vec.ts"
+   ],
+   "size": "function",
+   "cause": "stock arithmetic validation ignores callbacks delegated to an axis channel",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 963
+}
