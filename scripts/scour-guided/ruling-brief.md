@@ -23,8 +23,7 @@ Read the cited code before deciding. Then propose exactly one of:
   request in plain words: what the choice is, the options, and what turns on it — 2–4 sentences.
 
 Context: site demos and explainers must run on blits' own clock (repo `CLAUDE.md`, "Demos run on blits"); a defect
-saying a demo keeps its own clock is real by that rule, but several are covered by the open TODO question
-"Explainers sync their mixes on the kit's fixed frame steps" and the logo-coupling question — check TODO.
+saying a demo keeps its own clock is real by that rule.
 
 An engine call that is the maintainer's (exported behavior or types) is a `question`; the session brings those to him.
 
