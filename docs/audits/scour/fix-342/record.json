@@ -1,0 +1,117 @@
+{
+ "run": 342,
+ "area": "site.src.live.guides.redraw",
+ "commit": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+ "on": "main",
+ "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T03:12:46.984Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/frame-loop.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/in-order.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/styles/guide-react.css"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/redraw.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1b7f830c07 (guided)",
+     "sha": "1b7f830c07"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour342-site.src.live.guides.redraw-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 23,
+     "total": 23
+    },
+    "tip": "1b7f830c07dc351999e830dd082541234619dc30"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.508883333333333,
+   "guided": true
+  }
+ ]
+}
