@@ -22,6 +22,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
   maintenance release from `release-1.9.x` off v1.9.0, since `main`'s Unreleased has a Breaking
   entry), blits-panel 1.9.0, blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15. The panel
   missed lockstep: it pins `@msb235/blits` `1.9.0` exactly as a peer, so it refuses 1.9.1.
+- Next release from `main` is **1.10.0**, not 2.0.0, despite Unreleased's Breaking entries (Mike, 2026-12-10).
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no GPU); `--no-gpu` skips it when the fleet
