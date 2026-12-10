@@ -1,0 +1,237 @@
+diff --git a/src/engine/fold/fold.ts b/src/engine/fold/fold.ts
+index 700456574..ed03c2d65 100644
+--- a/src/engine/fold/fold.ts
++++ b/src/engine/fold/fold.ts
+@@ -4,6 +4,7 @@ import { shortWay } from '../../values/geometry/turns.js';
+ import { recordBands } from '../history/history.js';
+ import { Per } from '../lanes/lane.js';
+ import type { Lanes } from '../lanes/lanes.js';
++import { dropCleared } from '../lanes/pull/copyout.js';
+ import { copy as copyValue, first, hasArrayFields } from '../mix/debug/clone.js';
+ import type { Mixer } from '../mix/mixer.js';
+ import type { Subject } from '../subject/subject.js';
+@@ -325,6 +326,9 @@ export function foldWith<I, O>(
+   const pose = out as Record<string, unknown>;
+   const lanes = this.lanes;
+   const skip = laned ? (lanes as Lanes<I, O>).copies : null;
++  // Bit i: rest-less channel i's key, cleared to undefined and deleted after the voices only if
++  // none wrote it. A `delete` on every probe left a reused `out` in dictionary mode for good.
++  let cleared = 0;
+   for (let i = 0; i < this.names.length; i++) {
+     if (skip?.[i]) continue;
+     const channel = this.channels[i] as Channel<unknown>;
+@@ -333,7 +337,14 @@ export function foldWith<I, O>(
+     if (rest === undefined) {
+       // `in` first: a miss is one inline-cached load, where `hasOwn` is a call on every probe.
+       if (!(key in pose)) continue;
+-      if (Object.hasOwn(pose, key)) delete pose[key];
++      if (Object.hasOwn(pose, key)) {
++        if (i < 31) {
++          cleared |= 1 << i;
++          if (pose[key] !== undefined) pose[key] = undefined;
++          continue;
++        }
++        delete pose[key];
++      }
+       if (pose[key] !== undefined)
+         Object.defineProperty(pose, key, {
+           value: undefined,
+@@ -353,30 +364,50 @@ export function foldWith<I, O>(
+       for (let a = 0; a < held.length; a++) held[a] = (rest as unknown[])[a];
+     } else pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
+   }
+-  if (head === null) return pose as O;
++  if (head !== null) cleared |= foldVoices(this, subject, pose, head, laned, dry, except);
++  if (cleared !== 0) dropCleared(pose, this.names as string[], cleared);
++  return pose as O;
++}
++
++/**
++ * `foldWith`'s lanes and voices, folded into `pose` after the rests. Answers the rest-less keys the
++ * lanes cleared, as `foldWith`'s bits.
++ */
++function foldVoices<I, O>(
++  mix: Mixer<I, O>,
++  subject: I,
++  pose: Record<string, unknown>,
++  head: Subject<unknown>,
++  laned: boolean,
++  dry: boolean,
++  except: number | undefined,
++): number {
++  const lanes = mix.lanes;
+   // A subject owing lanes it just met folds those voices here, after the lanes' values.
+   let owed = -1;
++  let cleared = 0;
+   if (laned) {
+     const l = lanes as Lanes<I, O>;
+-    l.copy(head.slot, pose);
++    cleared = l.copy(head.slot, pose);
+     if (l.owes(head.slot)) owed = head.slot;
+-    else if (l.alone(head.slot)) return pose as O;
++    else if (l.alone(head.slot)) return cleared;
+   }
+-  if (this.detours === 0) {
+-    const now = this.now;
++  if (mix.detours === 0) {
++    const now = mix.now;
+     for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
+       const voice = held.voice as Voice<I, O> | null;
+-      if (voice === null || (laned && voice.laned && !this.owedBy(owed, voice))) continue;
++      if (voice === null || (laned && voice.laned && !mix.owedBy(owed, voice))) continue;
+       if (voice.id === except || voice.state === 'done') continue;
+-      const delta = this.read(voice, subject, now, dry, held);
++      const delta = mix.read(voice, subject, now, dry, held);
+       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
+-      if (!(held.weight > 0) && unband(held)) recordBands(this, subject, held);
+-      if (delta === null || this.w <= 0) continue;
+-      this.apply(pose, voice, held, delta, this.w, subject);
++      if (!(held.weight > 0) && unband(held)) recordBands(mix, subject, held);
++      if (delta === null || mix.w <= 0) continue;
++      mix.apply(pose, voice, held, delta, mix.w, subject);
+     }
+-    return pose as O;
++    return cleared;
+   }
+-  return this.foldDetour(subject, pose, head, laned, dry, except, owed);
++  mix.foldDetour(subject, pose, head, laned, dry, except, owed);
++  return cleared;
+ }
+ 
+ /**
+diff --git a/src/engine/lanes/pull/copyout.ts b/src/engine/lanes/pull/copyout.ts
+index aa8b8e49f..8c82d2370 100644
+--- a/src/engine/lanes/pull/copyout.ts
++++ b/src/engine/lanes/pull/copyout.ts
+@@ -4,17 +4,21 @@ import type { Laned } from '../lane.js';
+ import type { Lanes } from '../lanes.js';
+ import { written } from './written.js';
+ 
+-/** Writes a subject's laned values into a pose. */
+-export type Copier = (pose: Record<string, unknown>, slot: number) => void;
++/**
++ * Writes a subject's laned values into a pose. A `'last'` channel with no value for the subject
++ * has its key set to undefined for the fold to delete if no voice writes it; answers those keys as
++ * bits of the mix's channel indexes, as `foldWith` keeps them.
++ */
++export type Copier = (pose: Record<string, unknown>, slot: number) => number;
+ 
+ /**
+  * Writes a subject's laned values into a pose, each array channel into the array the pose holds
+  * for it where that is the length a new one would be, as a host's `out` holds from its last probe.
+  */
+-export function copy<I, O>(this: Lanes<I, O>, slot: number, pose: Record<string, unknown>): void {
++export function copy<I, O>(this: Lanes<I, O>, slot: number, pose: Record<string, unknown>): number {
+   if (this.copier === null)
+-    this.copier = copier(this.laned, this.host.arrayNames, this.host.arrayRests);
+-  this.copier(pose, slot);
++    this.copier = copier(this.laned, this.host.arrayNames, this.host.arrayRests, this.host.names);
++  return this.copier(pose, slot);
+ }
+ 
+ /** The array to hold an array channel's values for `slot`: `held` written over where it fits. */
+@@ -45,6 +49,7 @@ export function copier(
+   laned: readonly Laned[],
+   arrayNames: readonly string[],
+   arrayRests: ReadonlySet<unknown>,
++  names: readonly string[],
+ ): Copier {
+   const lines: string[] = [];
+   for (let c = 0; c < laned.length; c++) {
+@@ -52,7 +57,11 @@ export function copier(
+     const name = JSON.stringify(ch.name);
+     const key = `o[${name}]`;
+     const at = ch.scalar ? 's' : `s * ${ch.axes}`;
+-    const absent = `if (${name} in o && Object.hasOwn(o, ${name})) delete ${key};`;
++    const bit = clearBit(names, ch.name);
++    const absent =
++      bit === 0
++        ? `if (${name} in o && Object.hasOwn(o, ${name})) delete ${key};`
++        : `if (${name} in o && Object.hasOwn(o, ${name})) { if (${key} !== undefined) ${key} = undefined; m |= ${bit}; }`;
+     // Each other array channel by its own name: a name read through a variable is a slow lookup.
+     const apart = arrayNames
+       .filter((n) => n !== ch.name)
+@@ -70,24 +79,51 @@ export function copier(
+     laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ') + restBinds(arrayRests.size);
+   const make = written<
+     (chans: readonly Laned[], fill: typeof filled, rests: readonly unknown[]) => Copier
+-  >(['chans', 'f', 'rests'], `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`);
++  >(['chans', 'f', 'rests'], `${bind}\nreturn function copyLaned(o, s) {\nlet m = 0;\n${lines.join('\n')}\nreturn m;\n};`);
+   return make === undefined
+-    ? (pose, slot) => loop(laned, arrayNames, arrayRests, pose, slot)
++    ? (pose, slot) => loop(laned, arrayNames, arrayRests, names, pose, slot)
+     : make(laned, filled, [...arrayRests]);
+ }
+ 
++/** Deletes each key `cleared` has a bit for, of the mix's `names`, that is still undefined. */
++export function dropCleared(
++  pose: Record<string, unknown>,
++  names: readonly string[],
++  cleared: number,
++): void {
++  for (let i = 0; cleared !== 0; i++, cleared >>>= 1) {
++    const key = names[i] as string;
++    if ((cleared & 1) !== 0 && pose[key] === undefined) delete pose[key];
++  }
++}
++
++/** The bit `foldWith` keeps channel `name` under, or 0 past its 31 bits, for a `delete` at once. */
++function clearBit(names: readonly string[], name: string): number {
++  const i = names.indexOf(name);
++  return i >= 0 && i < 31 ? 1 << i : 0;
++}
++
+ function loop(
+   laned: readonly Laned[],
+   arrayNames: readonly string[],
+   arrayRests: ReadonlySet<unknown>,
++  names: readonly string[],
+   pose: Record<string, unknown>,
+   slot: number,
+-): void {
++): number {
++  let m = 0;
+   for (let c = 0; c < laned.length; c++) {
+     const ch = laned[c] as Laned;
+     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
+     if (ch.op === 'last' && Number.isNaN(v)) {
+-      if (ch.name in pose && Object.hasOwn(pose, ch.name)) delete pose[ch.name];
++      if (ch.name in pose && Object.hasOwn(pose, ch.name)) {
++        const bit = clearBit(names, ch.name);
++        if (bit === 0) delete pose[ch.name];
++        else {
++          pose[ch.name] = undefined;
++          m |= bit;
++        }
++      }
+     } else if (ch.scalar) pose[ch.name] = v;
+     else {
+       const held = pose[ch.name];
+@@ -101,4 +137,5 @@ function loop(
+       if (arr !== held) pose[ch.name] = arr;
+     }
+   }
++  return m;
+ }
+diff --git a/src/engine/lanes/pull/pull.ts b/src/engine/lanes/pull/pull.ts
+index 26c52ba59..b050adaaf 100644
+--- a/src/engine/lanes/pull/pull.ts
++++ b/src/engine/lanes/pull/pull.ts
+@@ -7,6 +7,7 @@ import type { Mixer } from '../../mix/mixer.js';
+ import { laneRestNeedsPose, stampRest, stampRested } from '../../mix/signals/rests.js';
+ import type { Subject } from '../../subject/subject.js';
+ import type { Lanes } from '../lanes.js';
++import { dropCleared } from './copyout.js';
+ import { type Column, columnsOf, overlaps } from './layout.js';
+ import { Probes, Trail } from './trail.js';
+ 
+@@ -353,7 +354,8 @@ function stampLaneRest<I, O>(
+ ): void {
+   if (pose === undefined) stampRested(mix, subject, lanes.rests(slot));
+   else {
+-    lanes.copy(slot, pose);
++    const cleared = lanes.copy(slot, pose);
++    if (cleared !== 0) dropCleared(pose, mix.names as string[], cleared);
+     stampRest(mix, subject, mix.clamp(pose) as O);
+   }
+ }
