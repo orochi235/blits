@@ -77,8 +77,6 @@ export default demo((d) => {
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
   let hiding = 0;
-  let hiddenSince: number | undefined;
-  let hiddenPlayed = 0;
   let away = !document.hasFocus();
   // The page's Pause button.
   let held = isHeld(root);
@@ -86,7 +84,7 @@ export default demo((d) => {
 
   const playing = () => !away && !held && hiding === 0;
   const running = () => resting || playing();
-  const idle = () => m.inert && !hasFuture(m);
+  const idle = () => m.inert;
 
   // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
   const remove = frames.add({
@@ -109,6 +107,7 @@ export default demo((d) => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
     cue.disabled = state === 'awake' || state === 'paused' || hiding !== 0;
     hide.disabled = hiding !== 0;
+    catchUp.disabled = pickUp.disabled = hiding !== 0;
     catchUp.ariaPressed = String(!rebase);
     pickUp.ariaPressed = String(rebase);
   };
@@ -137,29 +136,15 @@ export default demo((d) => {
   });
 
   d.on(cue, 'click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
-  const endHiddenPlay = () => {
-    if (hiddenSince === undefined) return;
-    hiddenPlayed += Math.max(0, frameTime() - hiddenSince);
-    hiddenSince = undefined;
-  };
   d.on(hide, 'click', () => {
-    hiddenPlayed = 0;
-    hiddenSince = playing() ? frameTime() : undefined;
     frames.stop();
     state = 'hidden';
     hiding = window.setTimeout(() => {
-      endHiddenPlay();
-      const elapsed = hiddenPlayed;
-      hiddenPlayed = 0;
-      // Apply the final return policy once, after accounting for every played interval.
-      if (!rebase && elapsed > 0) {
-        m.sync(m.timestamp + elapsed);
-        paint();
-      }
       hiding = 0;
-      m.rebase();
-      if (!away && !held) frames.wake();
-      else state = 'paused';
+      if (!away && !held) {
+        if (rebase) m.rebase();
+        frames.wake();
+      } else state = 'paused';
       show();
     }, AWAY);
     show();
@@ -176,7 +161,11 @@ export default demo((d) => {
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
-    else endHiddenPlay();
+    else if (!rebase) {
+      const now = frameTime();
+      m.sync(now);
+      redraw.draw(now);
+    }
     show();
   };
   let started = false;
@@ -191,11 +180,9 @@ export default demo((d) => {
     rest?.rise();
     rest = undefined;
     if (!started) start();
-    if (hiding !== 0) hiddenSince = frameTime();
-    else {
-      m.rebase();
-      frames.wake();
-    }
+    m.rebase();
+    if (hiding === 0) frames.wake();
+    else if (!rebase) m.sync(frameTime());
   };
   // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
