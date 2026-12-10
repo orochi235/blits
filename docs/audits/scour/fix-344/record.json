@@ -1,0 +1,52 @@
+{
+ "run": 344,
+ "area": "core.gpu.wgsl.source",
+ "commit": "51f03d4732ac931140e5dd6ad1c0e7085d49209e",
+ "on": "main",
+ "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "size": 1,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T05:05:48.983Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "51f03d4732ac931140e5dd6ad1c0e7085d49209e",
+   "defects": [
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 13d24ac6d1 (guided)",
+     "sha": "13d24ac6d1"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour344-core.gpu.wgsl.source-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 30,
+     "total": 30
+    },
+    "tip": "13d24ac6d109386317da42810756940a745d9ca5"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 1.8145333333333333,
+   "guided": true
+  }
+ ]
+}
