@@ -4,7 +4,7 @@ import { last } from '../history/sorted.js';
 import { Arg } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
-import { heard } from '../mix/signals/signals.js';
+import { heard, inputChangedSince } from '../mix/signals/signals.js';
 import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { elapsedRange } from '../time/history-range.js';
@@ -166,8 +166,13 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   const signal = owner.spec.weight;
   const reports = typeof signal === 'function' && heard(signal);
   const inputs = reading.inputs;
-  if (held.probed === this.frame && (!reports || ownerInputs.get(held) === inputs))
-    return held.phase;
+  if (held.probed === this.frame) {
+    const past = ownerInputs.get(held);
+    if (!reports || (past !== undefined && (past === inputs || !inputChangedSince(signal, past)))) {
+      if (reports && past !== inputs) ownerInputs.set(held, inputs);
+      return held.phase;
+    }
+  }
   const kept = reading.kept;
   // An owner's record keeps a frame in `probed`, not a time, so `prime` leaves its `stepped` be.
   held.probed = Number.NaN;
@@ -176,6 +181,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   primed[Primed.ELAPSED] = owner.elapsedAt(now);
   primed[Primed.PASS] = 0;
   this.prime(owner, held);
+  if (this.hostFor !== null) owner.setting.host = this.hostFor(subject);
   let base: number;
   try {
     base = this.base(owner, subject, now, held);

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { color, kit, mix, overlay, patch } from '../src/index.js';
+import { color, hardLight, kit, mix, oklab, overlay, patch } from '../src/index.js';
 
 interface Cell {
   x: number;
@@ -36,3 +36,37 @@ it('folds an ordered blend mode role on lanes as the general path does, after an
   const laned = read(true, true);
   for (const [i, v] of laned.entries()) expect(v).toBeCloseTo(general[i] as number, 9);
 });
+
+it.each([false, true])(
+  'clips an ordered role only once after its last member, lanes %s',
+  (lanes) => {
+    const cell = { x: 0 };
+    const inputs = [0x0000ff, 0x00ff00, 0x808080].map((hex) => oklab(hex));
+    const channel = color(hardLight());
+    const expected =
+      channel.scale?.(
+        (inputs[0] as number[]).map((_, i) =>
+          inputs.reduce((sum, value) => sum + (value[i] as number) / 3, 0),
+        ),
+        1,
+      ) ?? [];
+    for (const order of [
+      [0, 1, 2],
+      [2, 1, 0],
+    ]) {
+      const m = mix<Cell, Pose>(kit({ c: channel }), { lanes });
+      m.sync(0);
+      for (const i of order) {
+        const c = inputs[i] as number[];
+        m.cue({
+          patch: patch<Cell, Pose>(1000, () => ({ c }), { writes: ['c'] }),
+          role: 'paint',
+          subjects: [cell],
+        });
+      }
+      const got = m.probe(cell).c;
+      for (const [i, value] of got.entries()) expect(value).toBeCloseTo(expected[i] as number, 9);
+      m.close();
+    }
+  },
+);

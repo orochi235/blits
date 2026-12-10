@@ -11,6 +11,14 @@ const told = new WeakSet<object>();
 /** Whether a change to an input signal reaches `reading.inputs`, so a lane fill can see it. */
 export const heard = (signal: object): boolean => told.has(signal);
 
+/** Whether this signal or an input it declares has reported since the last read. */
+export function inputChangedSince(signal: object, since: number): boolean {
+  return (
+    changedSince(signal, since) ||
+    (parts.get(signal) ?? []).some((of) => inputChangedSince(of, since))
+  );
+}
+
 /** Signals that change only when they report it: `level`'s, and `input`'s once one has reported. */
 const reports = new WeakSet<object>();
 

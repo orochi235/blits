@@ -39,7 +39,7 @@ function track(name: string, code: ChannelCode): string {
     code.keyHue === 'free'
       ? `kv = ${freeTravel('ka', 'kb', 'ke', sense, code.addTravel === true)};`
       : code.keyHue === 'held'
-        ? `kv = blits_lerp_lch_held(ka, kb, ke, ${sense});`
+        ? `kv = blits_lerp_lch(ka, kb, ke, ${sense});`
         : angle
           ? `for (var a = 0u; a < ${w}u; a++) { kv[a] = select(mix(ka[a], values[b0 + ${v + w}u + a], ke), kb[a], ke == 1.0); }`
           : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');

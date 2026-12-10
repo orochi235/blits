@@ -1,7 +1,6 @@
 /**
  * `lerpLch` in `color.ts`, with `lchPair` and `shortWay` from `lch.ts`: two OKLab colors with
- * coverage interpolated in OKLCH, hue the short way, a gray end taking the other's hue. The held
- * form keeps each end past it, as a stack's `lerp` in `stacked-modes.ts` does.
+ * coverage interpolated in OKLCH, hue the short way, a gray end taking the other's hue.
  */
 export const LERP_LCH_WGSL = /* wgsl */ `
 fn blits_hue(a: f32, b: f32) -> f32 {
@@ -49,9 +48,4 @@ fn blits_lerp_lch(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> arr
   return array<f32, 4>((xL + (tL - xL) * u) * w, C * cos(h) * w, C * sin(h) * w, w);
 }
 
-fn blits_lerp_lch_held(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> array<f32, 4> {
-  if (u <= 0.0) { return x; }
-  if (u >= 1.0) { return y; }
-  return blits_lerp_lch(x, y, u, sense);
-}
 `;

@@ -34,11 +34,9 @@ import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { blanks, createExclusive, type Exclusive } from '../fold/blank.js';
 import {
-  isVec,
   type LerpInto,
   lerpInto,
   namesOf,
-  numericOf,
   reusesHeld,
   STOCK_BAND,
   scalarOp,
@@ -58,7 +56,6 @@ import {
   fold,
   foldDetour,
   folded,
-  foldSharers,
   foldWith,
   type Key,
   linked,
@@ -537,9 +534,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
-      return (
-        Array.isArray(c.rest) || (c.rest === undefined && (isVec(c) || numericOf(c) !== undefined))
-      );
+      return Array.isArray(c.rest) || c.rest === undefined;
     }) as string[];
     this.exclusive = createExclusive(this.arrayNames, this.arrayRests);
     this.pose = blanks(this.names as string[], this.channels);
@@ -986,7 +981,6 @@ const methods = {
   owedBy,
   foldRoles,
   foldDetour,
-  foldSharers,
   shared,
   read,
   contribution,

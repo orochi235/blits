@@ -712,7 +712,8 @@ export function isRest<I, O>(
 ): boolean {
   for (const key of writes as readonly Key<O>[]) {
     const value = delta[key];
-    if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
+    if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value, true))
+      return false;
   }
   return true;
 }

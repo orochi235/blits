@@ -85,13 +85,14 @@ export function restsIn(
   channel: Channel<unknown>,
   values: ArrayLike<number>,
   base: number,
+  rest = channel.rest as ArrayLike<number> | undefined,
 ): boolean {
-  const rest = channel.rest as ArrayLike<number> | undefined;
   const ms = memberLists.get(channel);
   if (rest === undefined || ms === undefined) return false;
   for (const m of ms) {
     if (memberLists.has(m.of)) {
-      if (!restsIn(m.of, values, base + m.at)) return false;
+      const memberRest = Array.from({ length: m.axes }, (_, a) => rest[m.at + a] as number);
+      if (!restsIn(m.of, values, base + m.at, memberRest)) return false;
       continue;
     }
     if (m.turn > 0) {

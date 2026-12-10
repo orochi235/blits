@@ -111,7 +111,11 @@ type StockArithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold
  */
 export function numericOf(channel: Channel<unknown>): Numeric | undefined {
   const n = stockFold(channel);
-  return n !== undefined && channel.lerp === n.lerp ? n.numeric : undefined;
+  return n !== undefined &&
+    channel.lerp === n.lerp &&
+    n.members?.some((member) => numericOf(member) === undefined) !== true
+    ? n.numeric
+    : undefined;
 }
 
 /** CPU scalar lanes use the channel's actual lerp and require stock arithmetic only for the fold. */

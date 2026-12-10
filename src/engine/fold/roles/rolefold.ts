@@ -1,4 +1,5 @@
 import type { Channel } from '../../../types.js';
+import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
 import { memberValue } from '../vec/member-value.js';
@@ -189,6 +190,7 @@ function byMember(channel: Channel<number[]>): RoleFold {
     for (const m of members) {
       if (m.axes === 0) continue;
       const of = m.of;
+      const ordered = orderedRoleTravel(of);
       let acc: unknown;
       let total = 0;
       for (let i = 0; i < count; i++) {
@@ -205,7 +207,12 @@ function byMember(channel: Channel<number[]>): RoleFold {
           }
           v = memberValue({ of, at: 0, axes: m.axes }, raw);
         }
-        acc = total === w ? v : of.lerp(acc, v, w / total);
+        acc =
+          total === w
+            ? v
+            : ordered
+              ? ordered(acc as number[], v as number[], w / total)
+              : of.lerp(acc, v, w / total);
       }
       if (m.turn > 0 && total > 0)
         acc = meanTurn(values, weights, m.at * count, (m.at + 1) * count, m.turn);

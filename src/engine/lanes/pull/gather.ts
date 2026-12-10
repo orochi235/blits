@@ -1,4 +1,5 @@
 import { checkInkReplacement } from '../../../values/color/color.js';
+import { orderedRoleTravel } from '../../../values/color/stacked-modes.js';
 import {
   foldTurn,
   foldTurns,
@@ -159,8 +160,13 @@ function gatherInto<I, O>(
     const raws = g.raw[k];
     if (taken === 0) raws[slot] = Array.from(value as ArrayLike<number>);
     else {
-      turnToward(ch, values, slot * ch.axes, value, taken, u, raws[slot]);
-      raws[slot] = undefined;
+      const ordered = orderedRoleTravel(ch.channel);
+      if (ordered !== undefined) {
+        raws[slot] = ordered(raws[slot] as number[], Array.from(value as ArrayLike<number>), u);
+      } else {
+        turnToward(ch, values, slot * ch.axes, value, taken, u, raws[slot]);
+        raws[slot] = undefined;
+      }
     }
   } else if (!ch.plain || !ch.straight) turnToward(ch, values, slot * ch.axes, value, taken, u);
   else if (ch.scalar) {

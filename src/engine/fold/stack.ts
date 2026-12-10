@@ -1,4 +1,5 @@
 import type { Channel, Kit } from '../../types.js';
+import { checkInkReplacement } from '../../values/color/color.js';
 import { copy, first } from '../mix/debug/clone.js';
 import { checkFold } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
@@ -10,7 +11,7 @@ import { bound, merged } from './fold.js';
  * channel starts at its rest, a weight (default 1, held to 0..1) fades a delta toward rest, and the
  * pose is clamped to each channel's bounds. For a channel without a rest, the mix's default band
  * admits deltas above weight 0. The first supplies the initial value, and the channel's merge
- * combines the rest. It stays undefined if the band admits none.
+ * combines the rest. The field is absent if the band admits none.
  *
  * @category channel
  */
@@ -25,7 +26,7 @@ export function fold<O>(
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
     checkFold(channel, key);
     const rest = channel.rest;
-    pose[key] = rest === undefined ? undefined : channel.copy ? channel.copy(rest) : copy(rest);
+    if (rest !== undefined) pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
   }
   for (let i = 0; i < deltas.length; i++) {
     const given = weights?.[i] ?? 1;
@@ -40,13 +41,15 @@ export function fold<O>(
         pose[key] = channel.fold
           ? channel.fold(pose[key], value, w)
           : merged(channel, pose[key], channel.scale(value, w));
-      else if (w >= STOCK_BAND.on)
-        pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
+      else if (w >= STOCK_BAND.on) {
+        if (channel.kind === 'ink(last)') checkInkReplacement(value);
+        pose[key] = !Object.hasOwn(pose, key) ? first(value) : merged(channel, pose[key], value);
+      }
     }
   }
   for (const key of names) {
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
-    if (channel.bounds) pose[key] = bound(channel, pose[key]);
+    if (channel.bounds && Object.hasOwn(pose, key)) pose[key] = bound(channel, pose[key]);
   }
   return pose as O;
 }

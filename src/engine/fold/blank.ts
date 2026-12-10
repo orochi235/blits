@@ -39,15 +39,18 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
   const rest = channel.rest;
   if (rest !== undefined && channel.scale === undefined)
     throw new TypeError(`blits: channel ${String(key)} has a rest but no scale`);
-  if (channel.fold && !channel.copy && typeof rest === 'object' && rest !== null && !copyable(rest))
+  if (
+    channel.fold &&
+    !channel.copy &&
+    (typeof rest === 'function' || (typeof rest === 'object' && rest !== null && !copyable(rest)))
+  )
     throw new TypeError(
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
     );
 }
 
 /**
- * Whether a pose field can reuse its array without changing another channel. Only `arrayNames`
- * can share it to harm: every other channel's field is given a fresh value in the same probe.
+ * Whether a pose field can reuse its array without changing another channel's value.
  */
 export function exclusiveArray(
   pose: Record<string, unknown>,

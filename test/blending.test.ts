@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { level, share } from '../src/engine/mix/signals/signals.js';
+import { input, level, share } from '../src/engine/mix/signals/signals.js';
 import type { MixOptions, Setting } from '../src/types.js';
 import { mixHex } from '../src/values/color/color.js';
 import { spring, tween } from '../src/values/motion/motion.js';
@@ -1162,4 +1162,54 @@ it('replays mute using the fade options passed when it was recorded', () => {
   m.seek(50);
   m.seek(300);
   expect(m.probe(p).crawl).toBe(live);
+});
+
+it('keeps a stateful owner sample when an unrelated input changes', () => {
+  const m = mix<Part, Pose>(PART);
+  const gain = level<Part>(1);
+  const other = level(1);
+  const key = {};
+  const weight = input<Part>(
+    (subject, setting) =>
+      (gain(subject, setting) * ++setting.keep(key, () => ({ count: 0 })).count) / 10,
+    [gain],
+  );
+  m.sync(0);
+  const owner = m.owns({ weight });
+  m.cue({ owner, patch: holds('crawl', 10) });
+  expect(m.probe(part).crawl).toBe(1);
+  other.set(2);
+  expect(m.probe(part).crawl).toBe(1);
+  gain.set(0.5);
+  expect(m.probe(part).crawl).toBe(1);
+});
+
+it('projects owner weights from the host fields captured for each subject', () => {
+  const host = { weight: 0.2 };
+  const m = mix<Part, Pose, typeof host>(PART, {
+    host,
+    lanes: false,
+    history: { ms: 1000, tape, inputs: true },
+  });
+  const a = { id: 'one' };
+  const b = { id: 'two' };
+  m.sync(0);
+  const owner = m.owns({ weight: (_s, setting) => setting.host.weight });
+  m.cue({
+    owner,
+    patch: patch<Part, Pose, undefined, typeof host>(1000, () => ({ crawl: 10 }), {
+      writes: ['crawl'],
+      reads: ['weight'],
+    }),
+  });
+  expect(m.probe(a).crawl).toBe(2);
+  expect(m.probe(b).crawl).toBe(2);
+  host.weight = 0.6;
+  m.touch(a);
+  expect(m.probe(a).crawl).toBe(6);
+  m.sync(100);
+  const projected = m.project(0);
+  expect(projected.probe(a).crawl).toBe(6);
+  expect(projected.probe(b).crawl).toBe(2);
+  m.close();
 });
