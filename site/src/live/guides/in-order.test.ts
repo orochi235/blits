@@ -168,3 +168,24 @@ it('keeps the full heading and paragraph available during a partial reveal', () 
   expect(accessible('.in-order-heading')).toEqual(['Quarterly report']);
   expect(accessible('.in-order-line')[0]).toBe('Revenue rose twelve percent on the quarter.');
 });
+
+it('keeps the dragged thumb while a panel hold defers the seek', () => {
+  vi.advanceTimersByTime(1000);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'in-order');
+  if (entry === undefined) throw new Error('missing mix');
+  const hold = entry.hold();
+  const old = entry.mix.now;
+  const earlier = scrub().min;
+  try {
+    scrubTo(earlier);
+    vi.advanceTimersByTime(80);
+    expect(scrub().value).toBe(earlier);
+    expect(entry.mix.now).toBe(old);
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  expect(Number(scrub().value)).toBeCloseTo(entry.mix.now);
+});

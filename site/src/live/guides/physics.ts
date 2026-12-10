@@ -106,6 +106,8 @@ export default demo((d) => {
       // Keep the command on the tape, even while the authored weight is still changing.
       const target = patch<object, Pose2>(0, () => ({}), { writes: [] });
       const tidy = () => sim.mix.voices('tidy-target').find((h) => h.state !== 'fading');
+      const syncTidy = () => tidied.set(tidy() ? 1 : 0);
+      d.stops(sim.mix.onSeek(syncTidy));
       sim.sync(frameTime());
       button.disabled = false;
       canvas.tabIndex = 0;
@@ -114,7 +116,6 @@ export default demo((d) => {
         const on = tidy();
         if (on) on.fade({ over: 0 });
         else sim.mix.cue({ patch: target, subjects: [], tags: ['tidy-target'], name: 'tidy' });
-        tidied.set(on ? 0 : 1);
       });
       const push = () => {
         if (sim.mix.voices('gust').length > 0) return;
@@ -161,6 +162,7 @@ export default demo((d) => {
       d.frame(
         sim.mix,
         (now) => {
+          syncTidy();
           sim.sync(now);
           redraw.draw(now);
         },

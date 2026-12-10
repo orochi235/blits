@@ -1,4 +1,4 @@
-import { kit, mix, patch, sum } from '@msb235/blits';
+import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
 import { redraws } from './redraw';
@@ -174,19 +174,22 @@ export default demo((d) => {
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
 
+  let held = false;
+  const debug = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, m));
   const earliest = () => Math.max(start, m.horizon);
   const refresh = () => {
     far = Math.max(far, m.now);
     scrub.min = String(earliest());
     scrub.max = String(far);
-    scrub.value = String(m.now);
+    if (!held || !debug?.held) scrub.value = String(m.now);
     draw();
   };
   const redraw = redraws(m, refresh);
   d.stops(redraw.stop);
 
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
-  let held = false;
   const onInput = () => {
     held = true;
     m.seek(Math.max(earliest(), Math.min(far, Number(scrub.value))));

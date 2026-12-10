@@ -83,6 +83,7 @@ export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
 }
 
 export function restful<I, O>(this: Mixer<I, O>): boolean {
+  if (this.transport.replayNeedsFrames) return false;
   const unseen = this.unseen;
   if (unseen !== null && this.cued.some(unseen)) return false;
   // A read: whether a motion landed runs its easing and parameters.

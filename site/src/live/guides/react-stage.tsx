@@ -91,7 +91,6 @@ function StageProvider({
       {
         settle: () => (hasFuture(m) ? [] : [m]),
         canRise: (voice) => !departed.has(voice),
-        sleep: () => !hasFuture(m),
       },
     );
     return () => {

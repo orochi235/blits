@@ -147,25 +147,17 @@ it('repaints the bar after a panel seek while the ticker is paused', () => {
   expect(x()).toBe(0);
 });
 
-it.each([false, true])(
-  'counts play before a hidden pause when Catch up is chosen later, resumed %s',
-  (resume) => {
-    stop = run(root);
-    vi.advanceTimersByTime(750);
-    press('Hide');
-    vi.advanceTimersByTime(500);
-    setHeld(root, true);
-    const before = x();
-    press('Catch up');
-    expect(x()).toBe(before);
-    if (resume) {
-      vi.advanceTimersByTime(700);
-      setHeld(root, false);
-    }
-    vi.advanceTimersByTime(1000);
-    expect(x()).toBeGreaterThan(0.8);
-  },
-);
+it('locks both return policies while the stage is hidden', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(750);
+  press('Hide');
+  const choices = [...root.querySelectorAll('button')].filter(
+    (button) => button.textContent === 'Catch up' || button.textContent === 'Pick up',
+  );
+  expect(choices.every((button) => button.disabled)).toBe(true);
+  vi.advanceTimersByTime(1600);
+  expect(choices.every((button) => !button.disabled)).toBe(true);
+});
 
 it('holds recorded trips across a silent gap and ignores blur as a tape edit', () => {
   stop = run(root);
@@ -201,7 +193,7 @@ it('discards the hidden gap after returning with Pick up', () => {
   expect(x()).toBe(before);
 });
 
-it('honors Pick up after pausing a hidden trip with Catch up selected', () => {
+it('syncs a hidden Catch up trip up to the pause and rebases on resume', () => {
   stop = run(root);
   press('Catch up');
   vi.advanceTimersByTime(500);
@@ -209,10 +201,37 @@ it('honors Pick up after pausing a hidden trip with Catch up selected', () => {
   const before = x();
   vi.advanceTimersByTime(600);
   setHeld(root, true);
-  expect(x()).toBe(before);
-  press('Pick up');
+  const paused = x();
+  expect(paused).toBeGreaterThan(before);
   vi.advanceTimersByTime(1000);
+  expect(x()).toBe(paused);
   setHeld(root, false);
   vi.advanceTimersByTime(48);
-  expect(x()).toBeCloseTo(before, 1);
+  expect(x()).toBeCloseTo(paused, 1);
+});
+
+it('idles under a stationary panel hold before a recorded trip', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(4500);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'frame-loop');
+  if (entry === undefined) throw new Error('missing mix');
+  entry.mix.sync(5200);
+  press('Cue a trip');
+  vi.advanceTimersByTime(300);
+  const hold = entry.hold();
+  try {
+    hold.seek(4500);
+    vi.advanceTimersByTime(100);
+    const before = frames();
+    vi.advanceTimersByTime(1000);
+    expect(frames()).toBe(before);
+    hold.rate = 1;
+    vi.advanceTimersByTime(1000);
+    expect(frames()).toBeGreaterThan(before);
+    expect(entry.mix.voices()).toHaveLength(1);
+  } finally {
+    hold.free();
+  }
 });

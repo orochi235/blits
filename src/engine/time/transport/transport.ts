@@ -644,6 +644,23 @@ export class Transport implements TransportApi {
     );
   }
 
+  /** Whether syncing can reach the next recorded call. */
+  get replayNeedsFrames(): boolean {
+    if (this.heldStill || !this.callsAhead) return false;
+    const next = nextStamp(this);
+    if (next === undefined) return true;
+    const drive = this.drive;
+    const pace = this.pace;
+    if (drive !== null) {
+      if (next.at !== this.now) return Number.isFinite(drivenWhen(this, drive, next.at));
+      if (rateWith(drive.clock, drive.wall) === 0 && rampOf(drive.clock, drive.wall) === null)
+        return pace?.stopped(this.u) === true;
+    }
+    if (pace === null) return true;
+    if (pace.stopped(this.u)) return next.at === this.now;
+    return next.at <= this.now || Number.isFinite(pace.timeAhead(this.u, next.at));
+  }
+
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */
   sought(t: number): void {
     const drive = this.drive;
