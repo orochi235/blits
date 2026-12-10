@@ -75,6 +75,7 @@ function rms(x: Float32Array, a: number, b: number): number {
 }
 
 describe('the fireworks show, rendered', () => {
+  // Renders the show three times: 0.9 s alone, past 5 s inside the full suite on a CI runner.
   it('pans each bang to its shell and sizes it by its stars, whistles centered, never clipping', async () => {
     const { l, r } = await show();
     // Each shell rises for 1.1 s, then bangs.
@@ -94,7 +95,7 @@ describe('the fireworks show, rendered', () => {
     for (let i = 0; i < l.length; i++)
       peak = Math.max(peak, Math.abs(l[i] as number), Math.abs(r[i] as number));
     expect(peak).toBeLessThan(1);
-  });
+  }, 20_000);
 
   it("keeps a bang's tail on its own side when another shell bangs on the other while it rings", async () => {
     await show();
