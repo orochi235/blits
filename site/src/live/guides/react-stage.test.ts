@@ -202,3 +202,18 @@ it('does not toggle breathing during a focus settle', async () => {
   await advance(300);
   expect(button.textContent).toBe('Stop breathing');
 });
+
+it('does not restore a hover that ended during a focus settle', async () => {
+  await advance(1000);
+  const target = card();
+  await act(async () => target.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+  await advance(200);
+  const hover = entry().mix.voices('hover Channel')[0];
+  expect(hover?.state).toBe('live');
+  await act(async () => window.dispatchEvent(new Event('blur')));
+  expect(hover?.state).toBe('fading');
+  await act(async () => target.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })));
+  await act(async () => window.dispatchEvent(new Event('focus')));
+  await advance(500);
+  expect(entry().mix.voices('hover Channel')).toHaveLength(0);
+});

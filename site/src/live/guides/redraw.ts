@@ -6,21 +6,24 @@ export function redraws(clock: Pick<Transport, 'onSeek' | 'onWake'>, paint: () =
   let fallback: ReturnType<typeof setTimeout> | undefined;
   let painted = Number.NEGATIVE_INFINITY;
   let stopped = false;
+  let dirty = false;
   const draw = (now: number) => {
-    if (stopped || now <= painted) return;
-    painted = now;
+    if (stopped || (!dirty && now <= painted)) return;
+    painted = Math.max(painted, now);
+    dirty = false;
     paint();
   };
   const request = () => {
-    if (stopped || frame !== undefined) return;
+    if (stopped) return;
+    dirty = true;
+    if (frame !== undefined || fallback !== undefined) return;
     frame = requestAnimationFrame((now) => {
       frame = undefined;
       // A sleeping loop can wake after this callback was queued. Let that frame sync and paint
       // before deciding whether an extra redraw is needed.
-      if (fallback !== undefined) clearTimeout(fallback);
       fallback = setTimeout(() => {
         fallback = undefined;
-        draw(now);
+        if (dirty) draw(now);
       }, 0);
     });
   };

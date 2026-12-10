@@ -142,14 +142,6 @@ export default demo((d) => {
     hiddenPlayed += Math.max(0, frameTime() - hiddenSince);
     hiddenSince = undefined;
   };
-  // Sync only the intervals played while hidden, then let the next normal frame rebase.
-  const catchHidden = () => {
-    if (rebase || hiddenPlayed === 0) return;
-    const elapsed = hiddenPlayed;
-    hiddenPlayed = 0;
-    m.sync(m.timestamp + elapsed);
-    paint();
-  };
   d.on(hide, 'click', () => {
     hiddenPlayed = 0;
     hiddenSince = playing() ? frameTime() : undefined;
@@ -157,7 +149,13 @@ export default demo((d) => {
     state = 'hidden';
     hiding = window.setTimeout(() => {
       endHiddenPlay();
-      catchHidden();
+      const elapsed = hiddenPlayed;
+      hiddenPlayed = 0;
+      // Apply the final return policy once, after accounting for every played interval.
+      if (!rebase && elapsed > 0) {
+        m.sync(m.timestamp + elapsed);
+        paint();
+      }
       hiding = 0;
       m.rebase();
       if (!away && !held) frames.wake();
@@ -168,7 +166,6 @@ export default demo((d) => {
   });
   d.on(catchUp, 'click', () => {
     rebase = false;
-    catchHidden();
     show();
   });
   d.on(pickUp, 'click', () => {
@@ -179,10 +176,7 @@ export default demo((d) => {
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
-    else {
-      endHiddenPlay();
-      catchHidden();
-    }
+    else endHiddenPlay();
     show();
   };
   let started = false;

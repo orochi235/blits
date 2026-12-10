@@ -44,8 +44,13 @@ const shine = patch<Part, Pose>(
 function typed(el: HTMLElement, text: string) {
   const shown = document.createElement('span');
   const rest = document.createElement('span');
+  shown.setAttribute('aria-hidden', 'true');
+  rest.setAttribute('aria-hidden', 'true');
+  const full = document.createElement('span');
+  full.className = 'in-order-full';
+  full.textContent = text;
   rest.className = 'in-order-rest';
-  el.append(shown, rest);
+  el.append(shown, rest, full);
   let count = -1;
   return (reveal: number) => {
     const n = Math.round(reveal * text.length);
