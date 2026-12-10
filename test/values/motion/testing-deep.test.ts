@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { sharedIn } from '../../../src/testing/deep.js';
 import { checkPatch } from '../../../src/testing.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -371,4 +372,96 @@ it('re-packs restored state to compare private values', () => {
   expect(checkPatch(p, { subject: {} })).toEqual([
     'unpack(pack(state)) through structuredClone gives another state',
   ]);
+});
+
+it('detects replacing a subject’s object with an equal copy', () => {
+  const original = { x: 1, y: 2 };
+  const subject = { position: original };
+  const p = touching<typeof subject>((s) => {
+    s.position = { ...s.position };
+  });
+  expect(checkPatch(p, { subject })).toEqual([changed]);
+  expect(subject.position).not.toBe(original);
+});
+
+it('detects mutations to a subject callback’s own data', () => {
+  const subject = { onHit: Object.assign(() => {}, { count: 0 }) };
+  expect(checkPatch(touching(), { subject })).toEqual([]);
+  const p = touching<typeof subject>((s) => {
+    s.onHit.count++;
+  });
+  expect(checkPatch(p, { subject })).toEqual([changed]);
+});
+
+it.each(['fixed', 'smaller', 'same'] as const)(
+  'compares buffer resize capacity, %s replacement',
+  (mode) => {
+    type Buffer = new (size: number, options?: { maxByteLength: number }) => ArrayBuffer;
+    const BufferType = ArrayBuffer as Buffer;
+    const state = () => new BufferType(4, { maxByteLength: 16 });
+    const p = cloning(state, () =>
+      mode === 'fixed'
+        ? new BufferType(4)
+        : new BufferType(4, { maxByteLength: mode === 'same' ? 16 : 8 }),
+    );
+    expect(checkPatch(p, { subject: {} })).toEqual(
+      mode === 'same' ? [] : ['clone() gives a state unequal to the one it was given'],
+    );
+  },
+);
+
+it('checks a shared buffer’s growth capacity', () => {
+  type Buffer = new (size: number, options?: { maxByteLength: number }) => SharedArrayBuffer;
+  const BufferType = SharedArrayBuffer as Buffer;
+  const state = () => new BufferType(4, { maxByteLength: 16 });
+  expect(checkPatch(cloning(state, state), { subject: {} })).toEqual([]);
+  expect(
+    checkPatch(
+      cloning(state, () => new BufferType(4)),
+      { subject: {} },
+    ),
+  ).toEqual(['clone() gives a state unequal to the one it was given']);
+});
+
+it('preserves a concurrent store when restoring an alias probe byte', () => {
+  const source = new SharedArrayBuffer(1);
+  const alias = structuredClone(source);
+  const original = Atomics.compareExchange;
+  const restore = vi.spyOn(Atomics, 'compareExchange').mockImplementation(((
+    array: Uint8Array,
+    i: number,
+    expected: number,
+    value: number,
+  ) => {
+    Atomics.store(new Uint8Array(source), 0, 42);
+    return original(array, i, expected, value);
+  }) as typeof Atomics.compareExchange);
+  try {
+    expect(sharedIn(alias, source, 'state')).toBe('state');
+    expect(restore).toHaveBeenCalledOnce();
+    expect(Atomics.load(new Uint8Array(source), 0)).toBe(42);
+  } finally {
+    restore.mockRestore();
+  }
+});
+
+it('diagnoses a clone sharing a callable’s writable property', () => {
+  const p = cloning(
+    () => ({ counter: Object.assign(() => 1, { count: 0 }) }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([
+    'clone() shares state.counter with the state it was given, so changing the copy changes it',
+  ]);
+});
+
+it('does not report a shared callback without its own mutable data', () => {
+  function read() {
+    return 1;
+  }
+  const p = cloning(
+    () => ({ read }),
+    (s) => ({ ...s }),
+  );
+  expect(checkPatch(p, { subject: {} })).toEqual([]);
 });

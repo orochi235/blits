@@ -91,7 +91,10 @@ export interface CheckOptions<I, O, H = unknown> {
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
  * given; that every field it `reads` is on `host`; and, given a kit, that `cue` would take it.
  * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
- * without `pack`. The default clone is checked for whether it can copy the state. A
+ * without `pack`. A frozen class instance with mutable private state can be shared without a
+ * diagnostic, and weak collection entries go unchecked. To detect aliases in shared storage,
+ * the checker briefly writes to shared buffers. The default clone is checked for whether it can
+ * copy the state. A
  * callback that throws is a problem too. Meant for a library's own tests:
  * `expect(checkPatch(glow, { subject })).toEqual([])`.
  *
@@ -146,13 +149,14 @@ export function checkPatch<I, O, S = void, H = unknown>(
     )
       note(`reads host.${field}, which the host given lacks`);
 
-  const before = snapshot(subject);
+  const origins = new WeakMap<object, object>();
+  const before = snapshot(subject, origins);
   let subjectChanged = false;
   const observed = <T>(f: () => T): T => {
     try {
       return f();
     } finally {
-      subjectChanged ||= !equal(subject, before, true);
+      subjectChanged ||= !equal(subject, before, true, origins);
     }
   };
   const fresh = (): S =>
@@ -311,7 +315,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
   }
   if ((patch.pack === undefined) !== (patch.unpack === undefined))
     note('pack and unpack come as a pair');
-  if (subjectChanged || !equal(subject, before, true))
+  if (subjectChanged || !equal(subject, before, true, origins))
     note('at(), step() or state() changed the subject');
   return problems;
 }
