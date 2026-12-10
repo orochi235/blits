@@ -30,7 +30,8 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
   wgsl: string;
   /**
    * WGSL declarations the body uses, included once however many patches share them. Read
-   * parameters and tables in the body and pass their values to helpers.
+   * parameters and tables in the body and pass their values to helpers. The body reserves
+   * `subject`, `params`, and `out` for these bindings.
    */
   helpers?: string;
   /** The subject's numbers the shader reads. The host hands them over in `subjects`. */
@@ -210,7 +211,7 @@ export function shaderPatch<
           const value = next[name];
           if (typeof value !== 'number')
             throw new Error(`blits: with() needs a number for the parameter ${name}`);
-          return value;
+          return Math.fround(value);
         });
         const bound = placed.map((t) => {
           const v = next[t.name] as ArrayLike<number> | undefined;

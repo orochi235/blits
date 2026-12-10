@@ -560,3 +560,60 @@ for (const [bounded, from, velocity, ms, at] of [
     g.close();
   });
 }
+
+test('motion: a long linear tween keeps early progress', (device) =>
+  agree(
+    device,
+    'x',
+    () => tween<C, P>('x', { from: 0, to: 1048576, ms: 10000, ease: 'linear' }),
+    [0, 0.1, 1, 5000, 10000],
+  ));
+
+test('motion: an immediate hard stop can settle the other axis at release', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      glide<C, P, number[]>('p', {
+        from: [100, 50],
+        velocity: [200, 0.05],
+        bounds: [
+          [0, 0],
+          [100, 100],
+        ],
+        ms: 1000,
+        edge: 'stop',
+        settle: 0.1,
+      }),
+    [0, 1, 10],
+  ));
+
+for (const bounds of [undefined, [99990, 100010] as const]) {
+  test(`motion: nearly equal packed coast endpoints with ${bounds === undefined ? 'no bounds' : 'bounds'}`, async (device) => {
+    const from = 100000.004;
+    const g = make(
+      glide<C, P>('x', {
+        from,
+        velocity: 0.02,
+        ms: 200,
+        settle: 0,
+        ...(bounds === undefined ? {} : { bounds }),
+      }),
+      gpu({ device }),
+      CELLS,
+    );
+    const side = gpuOf(g);
+    side.subjects(CELLS, () => ({}));
+    side.channel('x');
+    await side.ready;
+    for (const at of [0, 1, 10, 100, 1000]) {
+      g.sync(at);
+      const ch = side.channel('x');
+      if (ch === null) throw new Error('expected GPU glide');
+      const [got] = await readBack(device, ch.buffer, ch.offset, 4);
+      if (got !== Math.fround(from))
+        throw new Error(`coast at ${at} moved from the packed origin to ${got}`);
+    }
+    g.close();
+  });
+}

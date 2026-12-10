@@ -4,7 +4,7 @@ import type { Runner } from './runner.js';
 import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
-import { shaderScope } from './wgsl/shader-scope.js';
+import { shaderDirectives, shaderScope } from './wgsl/shader-scope.js';
 import { prefixed } from './wgsl/source.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
@@ -50,7 +50,7 @@ export interface Kernel {
 }
 
 /** A name WGSL takes as an identifier once prefixed, as `prefixed` and the kernel's structs spell it. */
-export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const IDENT = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 
 const ty = (axes: number) => (axes === 1 ? 'f32' : `array<f32, ${axes}>`);
 /** How many numbers a voice's value for a channel takes. */
@@ -99,6 +99,7 @@ export function kernel(
   );
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
+  const directives = new Set<string>();
   const scopes = new Map<string, ReturnType<typeof shaderScope>>();
   const programs = runners.map((r) => r.wgsl);
   const bodies = runners.map((r) => {
@@ -107,13 +108,16 @@ export function kernel(
     if (helpers) {
       let scope = scopes.get(helpers);
       if (scope === undefined) {
-        scope = shaderScope(helpers, `blits_${r.key.replace(':', '_')}_`, programs);
+        const module = shaderDirectives(helpers);
+        for (const directive of module.directives) directives.add(directive);
+        scope = shaderScope(module.declarations, `blits_${r.key.replace(':', '_')}_`, programs);
         scopes.set(helpers, scope);
       }
       body = scope.body(body);
     }
     return r.bindShader?.(body) ?? prefixed(body);
   });
+  lines.unshift(...directives);
   const helpers = [
     EASING_WGSL,
     CLOCK_WGSL,
@@ -132,7 +136,7 @@ export function kernel(
       '  var acc = into;',
       flag === undefined || code.ordered === undefined
         ? ''
-        : `  if (w > 0.0 && v[3] > 0.0 && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}u], 1u); }`,
+        : `  if (w > 0.0 && (v[3] > 0.0 || blits_free_tag(v[3])) && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}u], 1u); }`,
       `  ${code.fold}`,
       '  return acc;',
       '}',
@@ -142,7 +146,7 @@ export function kernel(
     const writes = r.writes.map((n) => ({ n, axes: inputOf(types.get(n)) }));
     add(`struct Out_${i} { ${writes.map((w) => `o_${w.n}: ${ty(w.axes)},`).join(' ')} }`);
     add(
-      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_${i} {`,
+      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_${i} {`,
     );
     add(`  var out: Out_${i};`, `  ${bodies[i]}`, '  return out;', '}');
   });

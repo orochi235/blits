@@ -58,7 +58,7 @@ const COAST_WGSL = /* wgsl */ `
 fn blits_closed_coast(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let tau = values[k + 2u];
   let e = exp(-t / tau);
-  return vec2f(-v0 * tau * e, v0 * e);
+  return vec2f(y0 * e, v0 * e);
 }`;
 
 const DRIFT_WGSL = /* wgsl */ `
@@ -87,7 +87,7 @@ fn blits_closed_bound(k: u32, branch: u32, x0: f32, goal: f32, v0: f32, t: f32) 
   let y0 = x0 - goal;
   if (branch == ${Branch.COAST}u) {
     let e = exp(-t / tau);
-    return vec2f(-v0 * tau * e, v0 * e);
+    return vec2f(y0 * e, v0 * e);
   }
   let w0 = values[k + 3u];
   if (branch == ${Branch.BACK}u) {
@@ -141,15 +141,16 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
       helpers: [EASING_WGSL],
       body: [
         'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
-        'var share = 0.0;',
-        `if (u < 1.0) { share = 1.0 - blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
+        'var eased = 1.0;',
+        `if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
         `for (var a = 0u; a < ${n}u; a++) {`,
         `  let goal = ${to('a')}; let origin = ${x0('a')};`,
-        '  if (share == 0.0) { x[a] = goal; }',
-        '  else if (share == 1.0) { x[a] = origin; }',
+        '  if (eased == 0.0) { x[a] = origin; }',
+        '  else if (eased == 1.0) { x[a] = goal; }',
         '  else if ((origin < 0.0) != (goal < 0.0)) {',
-        '    x[a] = fma(origin, share, goal * (1.0 - share));',
-        '  } else { x[a] = goal + (origin - goal) * share; }',
+        '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
+        '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
+        '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
         '}',
       ].join(' '),
     };
@@ -182,7 +183,10 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
       `let origin = ${x0('a')};`,
       `var yd = vec2f(origin - goal, ${v0('a')});`,
       'x[a] = origin;',
-      `if (dt > 0.0) { yd = ${solve.call}; x[a] = goal + yd.x; }`,
+      ...(form === BOUND ? [`yd = ${solve.call};`] : []),
+      form === BOUND
+        ? 'if (dt > 0.0) { x[a] = goal + yd.x; }'
+        : `if (dt > 0.0) { yd = ${solve.call}; x[a] = goal + yd.x; }`,
       'far += yd.x * yd.x;',
       'fast += yd.y * yd.y;',
       'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',

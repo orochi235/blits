@@ -77,8 +77,8 @@ export function keysRunner(
   return cachedRunner(channels, `keys:${writes.join(',')}`, () => ({
     helpers: [EASING_WGSL, KEYS_WGSL, ...codes.flatMap((c) => helpersOf(c.helpers))],
     wgsl: [
-      'let dur = values[base];',
-      'var t = base + 1u;',
+      'let dur = values[blits_base];',
+      'var t = blits_base + 1u;',
       ...writes.map((n, k) => track(n, codes[k] as ChannelCode)),
     ].join(' '),
     writes,

@@ -256,3 +256,32 @@ it('captures the JS callback paired with its shader for each constructed patch',
   expect(wgslOf(first)).toContain('1.0');
   expect(wgslOf(second)).toContain('2.0');
 });
+
+it('refuses to shadow shader bindings inside the authored body', () => {
+  for (const [decl, name] of [
+    ['let', 'subject'],
+    ['const', 'params'],
+    ['var<function>', 'out'],
+  ]) {
+    expect(() =>
+      shaderPatch<C, P>(0, {
+        wgsl: `{ ${decl} ${name} = 0.0; } out.y = 1.0;`,
+        at: () => ({ y: 1 }),
+        writes: ['y'],
+      }),
+    ).toThrow(`a shader body cannot declare ${name}`);
+  }
+});
+
+it('rounds scalar bindings before at() uses them to read tables or compare samples', () => {
+  const patch = shaderPatch<C, P, { column: number; gain: number }, 'grid'>(0, {
+    params: { column: 'f32', gain: 'f32' },
+    tables: { grid: { width: 4, height: 1 } },
+    wgsl: 'out.y = f32(table_grid(0.0, 0.0) > params.gain) + table_grid(params.column, 0.0);',
+    at: (_phase, _cell, _s, params) => ({
+      y: Number(params.grid(0, 0) > params.gain) + params.grid(params.column, 0),
+    }),
+    writes: ['y'],
+  }).with({ column: 0.6 / 0.2, gain: 0.1, grid: [0.1, 1, 2, 3] });
+  expect(patch.at(0, { x: 0 }, undefined as never)).toEqual({ y: 3 });
+});

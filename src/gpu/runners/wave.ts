@@ -17,9 +17,10 @@ function runnerFor(channels: ChannelLookup, writes: readonly string[]): Runner {
   return cachedRunner(channels, `wave:${writes.join(',')}`, () => ({
     helpers: HELPERS,
     wgsl: [
-      'let unit = blits_wave_at(values[base], fract(phase * values[base + 1u]) + values[base + 2u]);',
+      'let unit = blits_wave_at(values[blits_base], fract(phase * values[blits_base + 1u]) + values[blits_base + 2u]);',
       ...writes.map(
-        (n, k) => `out.${n} = values[base + ${4 + 2 * k}u] + values[base + ${3 + 2 * k}u] * unit;`,
+        (n, k) =>
+          `out.${n} = values[blits_base + ${4 + 2 * k}u] + values[blits_base + ${3 + 2 * k}u] * unit;`,
       ),
     ].join(' '),
     writes,
