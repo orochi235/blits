@@ -257,3 +257,14 @@ test('tables: local names, grouped receivers, and helper-owned params survive bi
     await agree(device, [p], [10]);
   }
 });
+
+test('tables: combines patches with different controls for a module diagnostic', async (device) => {
+  const patch = (severity: 'off' | 'warning', v: number) =>
+    shaderPatch<C, P>(1000, {
+      helpers: `diagnostic(${severity}, derivative_uniformity); fn read() -> f32 { return ${v}.0; }`,
+      wgsl: 'out.v = read();',
+      at: () => ({ v }),
+      writes: ['v'],
+    });
+  await agree(device, [patch('warning', 2), patch('off', 1)], [10]);
+});

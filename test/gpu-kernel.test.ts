@@ -111,6 +111,30 @@ describe('kernel', () => {
     expect(code.match(/diagnostic\(/g)).toHaveLength(1);
   });
 
+  it('uses the most lenient severity per WGSL diagnostic rule, in either runner order', () => {
+    const runners = [
+      'diagnostic(error, derivative_uniformity); diagnostic(info, custom.rule);',
+      'diagnostic(warning, derivative_uniformity); diagnostic(error, custom.rule);',
+      'diagnostic(off, derivative_uniformity); diagnostic(warning, custom . rule, );',
+    ].map((helpers) =>
+      runnerOf(
+        shaderPatch<unknown, O>(1, {
+          helpers,
+          wgsl: 'out.y = 1.0;',
+          at: () => ({ y: 1 }),
+          writes: ['y'],
+        }),
+      ),
+    );
+    for (const order of [runners, [...runners].reverse()]) {
+      const code = kernel(order, channels, 1).code;
+      expect(code.match(/^diagnostic.*$/gm)).toEqual([
+        'diagnostic(off,derivative_uniformity);',
+        'diagnostic(info,custom.rule);',
+      ]);
+    }
+  });
+
   it('scopes names in expressions but preserves literals and keyword attribute arguments', () => {
     const patch = shaderPatch<unknown, O>(1, {
       helpers: `
