@@ -160,7 +160,9 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
     : ((voice.deltas as Subject<unknown>['delta'][])[slot] ?? null);
 }
 
-const borrowed = new WeakSet<Subject<unknown>>();
+// The records reads have open now, innermost last: callers give back in `finally`, so it is a stack
+// as deep as reads nest. A WeakSet's add and delete cost `swap` a twelfth of its frame.
+const borrowed: Subject<unknown>[] = [];
 
 /** A reentrant read opens its own record, which it can keep without touching the outer read. */
 export function borrow<I, O>(
@@ -168,8 +170,11 @@ export function borrow<I, O>(
   template: Subject<unknown>,
   slot: number,
 ): Subject<unknown> {
-  const held = borrowed.has(template) ? { ...template, delta: null, kept: null } : template;
-  borrowed.add(held);
+  const held =
+    borrowed.length > 0 && borrowed.includes(template)
+      ? { ...template, delta: null, kept: null }
+      : template;
+  borrowed.push(held);
   if (held !== template) {
     delete held.keepSpans;
     voice.everyone = held;
@@ -183,7 +188,9 @@ export function giveBack<I, O>(
   template: Subject<unknown>,
   held: Subject<unknown>,
 ): void {
-  borrowed.delete(held);
+  const at = borrowed.lastIndexOf(held);
+  if (at === borrowed.length - 1) borrowed.pop();
+  else if (at >= 0) borrowed.splice(at, 1);
   if (held !== template && voice.everyone === held) voice.everyone = template;
 }
 
