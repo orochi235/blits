@@ -317,9 +317,9 @@ export function copyHeldInto<I, O>(
  */
 export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
-  h.steppedFrom = undefined;
+  h.steppedFrom = Number.NaN;
   h.delta = null;
-  h.deltaWeight = undefined;
+  h.deltaWeight = Number.NaN;
   h.phase = 0;
   h.seeks = 0;
   h.snaps = undefined;

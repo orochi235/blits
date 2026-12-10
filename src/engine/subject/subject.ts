@@ -131,7 +131,10 @@ export interface Subject<S> {
   lifeOrder?: number;
   /** The `now` this subject last caught up to, for this voice. */
   stepped: number;
-  /** Where a stepped patch began catching up on its latest probe. */
+  /**
+   * Where a stepped patch began catching up on its latest probe, NaN where none. Numbers, not
+   * undefined, for this and `deltaWeight`: a field begun as undefined boxes every double written to it.
+   */
   steppedFrom?: number;
   /** Under `stepMs`, how many intervals have run since `since`; `stepped` is where that lands. */
   ticks: number;
@@ -139,7 +142,7 @@ export interface Subject<S> {
   probed: number;
   /** The last delta computed this frame, handed back to a repeat probe unchanged. */
   delta: Record<string, unknown> | null;
-  /** Weight supplied to a function patch when it made its cached delta. */
+  /** Weight supplied to a function patch when it made its cached delta, NaN where none. */
   deltaWeight?: number;
   /** The phase `delta` was read at, to read it again once its voice's scratch has moved on. */
   phase: number;

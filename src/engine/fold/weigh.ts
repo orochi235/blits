@@ -88,7 +88,10 @@ function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float6
 
 /** The catch-up gap of this frame, also used for a cached delta. */
 export function frameGap(held: Subject<unknown>, now: number): number {
-  return now - (held.probed === now ? (held.steppedFrom ?? held.stepped) : held.stepped);
+  const from = held.steppedFrom;
+  return (
+    now - (held.probed === now && from !== undefined && !Number.isNaN(from) ? from : held.stepped)
+  );
 }
 
 /** A gap as a `dt`: Infinity under reduced motion, and no more than `maxDt`. */

@@ -411,6 +411,11 @@ noise.
   as a heap number, 16 B a subject and voice. A number and a flag: `signal` 3,376 → 2,904 kB a frame,
   6.9 against 7.4 ms (`runs/2026-12-10-signal-unboxed.txt`). v1.9.1 read 2,432; the rest predates
   this branch.
+- **Record fields begun as `undefined`** (`da0b225b7`, scour core.fold.contribution D26, D29, D31:
+  `deltaWeight` and `steppedFrom` carried through snapshots). `wholeRecord` gave both `undefined`,
+  then each probe wrote a double into them, boxed every time: 16 B a subject and voice. NaN marks
+  none instead: `signal` 3,079 → 2,617 kB a frame (`runs/2026-12-10-nan-sentinels.txt`). A record
+  field that will hold a number starts as one, as `stepped: -0` already says.
 
 ## Still allocating
 

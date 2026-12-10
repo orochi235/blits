@@ -3,6 +3,11 @@ import type { Subject } from '../subject/subject.js';
 import { isRested, wholeRecord } from '../voice/records/record.js';
 import type { Voice } from '../voice/voice.js';
 
+/** A sampled number the record holds: neither unset nor NaN, the record's none. */
+function known(n: number | undefined): n is number {
+  return n !== undefined && !Number.isNaN(n);
+}
+
 /** A subject's record as plain data, for a history store. */
 export interface PackedRecord {
   reaches: boolean;
@@ -73,8 +78,8 @@ export function packHeld<I, O>(
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
   if (sample && h.delta !== null) {
     p.sample = clone(h.delta);
-    if (h.deltaWeight !== undefined) p.sampleWeight = h.deltaWeight;
-    if (h.steppedFrom !== undefined) p.sampleFrom = h.steppedFrom;
+    if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;
+    if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
   }
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
@@ -106,7 +111,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   if (p.sample !== undefined) {
     h.delta = clone(p.sample);
     h.deltaWeight = p.sampleWeight ?? p.weight;
-    h.steppedFrom = p.sampleFrom;
+    h.steppedFrom = p.sampleFrom ?? Number.NaN;
   }
   h.delay = p.delay;
   h.since = p.since;

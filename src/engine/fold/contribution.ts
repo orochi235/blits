@@ -139,7 +139,7 @@ export function contribution<I, O>(
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;
-    held.steppedFrom = undefined;
+    held.steppedFrom = Number.NaN;
     held.delta = null;
   }
 

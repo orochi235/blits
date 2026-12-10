@@ -36,11 +36,11 @@ export function wholeRecord(
     lifeOrder: undefined,
     // -0, not 0: a field first given a small integer is boxed on every later write of a double.
     stepped: -0,
-    steppedFrom: undefined,
+    steppedFrom: Number.NaN,
     ticks: 0,
     probed: Number.NaN,
     delta: null,
-    deltaWeight: undefined,
+    deltaWeight: Number.NaN,
     phase: 0,
     seeks: 0,
     rebuilt: 0,
