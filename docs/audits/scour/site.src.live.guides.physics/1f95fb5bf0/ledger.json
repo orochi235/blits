@@ -1,0 +1,618 @@
+{
+ "area": "site.src.live.guides.physics",
+ "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+ "files": [
+  "site/src/live/guides/physics-spots.ts",
+  "site/src/live/guides/physics.ts",
+  "site/src/live/guides/scrubbing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2059156,
+   "minutes": 2.29295,
+   "at": "2026-12-10T02:58:48.130Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2193836,
+   "minutes": 1.7727666666666666,
+   "at": "2026-12-10T03:00:35.181Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3113332,
+   "minutes": 3.026416666666667,
+   "at": "2026-12-10T03:03:37.493Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scrubbing back exposes expired history on the next drag",
+   "where": "site/src/live/guides/scrubbing.ts:88 (frame callback)",
+   "severity": "high",
+   "scenario": "Drag the slider all the way left shortly after loading. It offers 0, but the mix was born at its first animation frame's positive timestamp, so seek throws. After playing for over ten seconds, a backward seek and release can also move the left edge below the transport's already advanced history floor. The slider should start at the oldest retained time.",
+   "size": "function",
+   "cause": "lower bound is computed from the rewound playhead instead of the retained history floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D4",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The scrubber offers times before the mix was created.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "high",
+   "scenario": "Load the guide or click Run again after the page has been open for 30 seconds, then drag left → the slider offers about ten seconds of timestamps although the mix was born on the first new frame. Selecting an earlier timestamp makes seek throw and the input handler has already set held, suspending sync until change.",
+   "size": "function",
+   "cause": "slider minimum ignores the mix history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D19",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Keyboard scrubbing snaps back to the live edge between keystrokes",
+   "where": "site/src/live/guides/scrubbing.ts:80 (seek and release handlers)",
+   "severity": "medium",
+   "scenario": "Focus the range after several seconds of playback and press Left twice, with a frame between presses. Each keyboard adjustment emits input and change, so the next frame resets the thumb to the maximum. The second press starts at the live edge again instead of moving farther back from the first target. Holding Left likewise repeatedly seeks near the edge instead of traversing the range.",
+   "size": "function",
+   "cause": "Every range change resumes playback and the next frame resets the keyboard's starting value.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Scrubbing a paused demo moves the mix without updating the dots",
+   "where": "site/src/live/guides/scrubbing.ts:85 (frame callback)",
+   "severity": "medium",
+   "scenario": "Let the demo build history, click the stage Pause button, then move the still-enabled scrubber to a time when a dot was hopping. The input handler seeks the mix, but the dots, ghosts, and readout stay at the old frame until Play. A seek should display the selected pose even while the stage is paused.",
+   "size": "function",
+   "cause": "Drawing runs exclusively in the stage loop, which stops on Pause.",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/redraw.ts",
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D40",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "Stopping the demo leaves its controls on a reused root",
+   "where": "site/src/live/guides/scrubbing.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "Call the exported runner on a root, call its returned stop function, then run it again on the same root. The original seven dot buttons and slider remain visible but inert next to the new controls. The runner's teardown contract says it clears what it built. The site's Live wrapper clears its own root and masks the problem there.",
+   "size": "line",
+   "cause": "The appended wrapper has no registered teardown.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D5",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A hop clicked before the first frame can expire before it appears",
+   "where": "site/src/live/guides/scrubbing.ts:64 (dot click handler)",
+   "severity": "low",
+   "scenario": "Mount the demo more than 600 ms after navigation and activate a dot before its first animation frame, for example when a client activates the button immediately after mounting. The mix cues the 600 ms hop at time zero. The first sync uses the current frame timestamp, already past the hop's end, so the click produces no visible hop.",
+   "size": "line",
+   "cause": "Dot controls can cue a one-shot voice before the initial sync.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D6",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An interrupted drag can leave playback held after focus returns",
+   "where": "site/src/live/guides/scrubbing.ts:82 (scrubber release listeners)",
+   "severity": "low",
+   "scenario": "Start dragging the slider and switch to another application before releasing the button. If the browser loses the gesture without delivering a change or pointercancel to the input, returning to the page restarts the frame loop but leaves held true. The mix stays at the selected time until another scrub is committed. Losing focus should end the interrupted interaction so playback can resume when the page regains focus.",
+   "size": "line",
+   "cause": "Focus loss has no release handler for an outstanding scrub.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Releasing the scrubber at its starting value can leave playback held.",
+   "where": "site/src/live/guides/scrubbing.ts:80 (scrubber listener registration)",
+   "severity": "medium",
+   "scenario": "Drag the thumb left from the live endpoint, drag it all the way back, then release normally → a range control that commits only when the final value differs from its starting value sends input during the drag but no change on release. A normal release sends no pointercancel, so held remains true and the mix stops syncing until another interaction clears it. Playback should resume at the endpoint.",
+   "size": "function",
+   "cause": "the drag lifecycle relies on a committed value change to detect normal release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Keyboard scrubbing cannot advance through recorded hops.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Focus the range, press Home or ArrowLeft to seek back, wait a frame, then press ArrowRight or End to move forward through the recorded hops → the first keystroke commits immediately and the next frame replaces both the range value and its maximum with the rewound playhead. The thumb is back at its maximum, so the forward key cannot seek into the recorded interval a pointer user can traverse in one drag.",
+   "size": "function",
+   "cause": "each keyboard commit ends the scrub and collapses the forward range on the next frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+    "id": "D45",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "site.src.live.guides.scrubbing",
+     "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rewinding the physics demo can leave the Tidy label out of sync with the blend target.",
+   "where": "site/src/live/guides/physics.ts:103 (Tidy click handler)",
+   "severity": "medium",
+   "scenario": "Click Tidy, let the blend settle, then seek in the panel to before the click and resume. The seek removes the marker voice and restores historical signal readings for the seek, but the host level still holds 1. Resuming live or cutting a new branch with a gust can drive the boxes toward their tidy spots while the button says Tidy. The command and the target it controls should restore and replay together.",
+   "size": "design",
+   "cause": "the tape records the marker voice but does not own the host level",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The stage controls cover most of the Tidy button’s click target.",
+   "where": "site/src/live/guides/physics.ts:32 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the physics guide at a normal desktop width and click the center of Tidy. The full-width absolutely positioned stage-controls span starts at 0.45rem with z-index 1 and extends to 0.6rem from the right. It sits over the Tidy button, which starts at 0.75rem from the top and right with no z-index. The span intercepts the click even where it paints nothing. The visible button should receive clicks across its entire target.",
+   "fix": [
+    "site/src/styles/examples.css",
+    "site/src/styles/live.css"
+   ],
+   "size": "line",
+   "cause": "the stage-controls hit area overlaps the physics control",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Losing focus after a seek overwrites the physics demo’s recorded future.",
+   "where": "site/src/live/guides/physics.ts:133 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Record a gust, use the panel to seek back before it, then switch windows. The default focus settle fades the rewound mix's live voices. Those handle writes cut the recorded future instead of preserving the gust for the next forward seek. Registering a rewindable demo with settle disabled preserves the tape on blur.",
+   "size": "line",
+   "cause": "default settling writes fades on the rewound tape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Repeated gusts can push boxes over the walls and out of the demo.",
+   "where": "site/src/live/guides/physics.ts:105 (canvas click handler)",
+   "severity": "medium",
+   "scenario": "After the boxes land, click the canvas several times in quick succession. Each overlapping gust adds 2 N upward and an independent rightward push. On each 0.36 kg square, two gusts already exceed gravity, and a burst of several can send boxes over the 6 m walls. Once past the right wall the floor ends and the boxes can fall offscreen, with Let go returning them to the escaped simulation state even after Tidy. Repeated use should keep the interactive boxes in the scene.",
+   "size": "function",
+   "cause": "stacking forces in a world with finite walls and no ceiling",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Tidy rows omit a column when it fits exactly.",
+   "where": "site/src/live/guides/physics-spots.ts:17 (spotsFor)",
+   "severity": "low",
+   "scenario": "At a 164 px canvas width the guide passes width 4.1 and half 0.3. Six boxes and five 0.1 m gaps fit in 4.1 m, but the quotient rounds to 5.999999999999999 before flooring, so twelve boxes go into three rows instead of two.",
+   "size": "line",
+   "cause": "flooring a rounded pitch quotient",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The temporary blur fade changes the Tidy button label.",
+   "where": "site/src/live/guides/physics.ts:97 (tidy)",
+   "severity": "low",
+   "scenario": "After tidying, move focus to another window while the page remains visible. The loop's blur settling fades all live voices including the marker, so the last settling frame leaves the button labeled Tidy until focus returns, even though no Let go command occurred and the tidy target is still on.",
+   "size": "function",
+   "cause": "inferring command state from a fade also used for focus settling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Keyboard users cannot trigger a gust.",
+   "where": "site/src/live/guides/physics.ts:105 (demo setup)",
+   "severity": "medium",
+   "scenario": "Tab through the physics demo and press Enter or Space to try its main interaction. Tidy and the stage controls have buttons, but the gust is available only through a click on an unfocusable canvas, so the keyboard cannot send the same push.",
+   "size": "function",
+   "cause": "pointer-only canvas control",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Seeking from the panel while the stage is paused leaves the physics demo showing its previous pose.",
+   "where": "site/src/live/guides/physics.ts:110 (animation frame registration)",
+   "severity": "medium",
+   "scenario": "Let either guide run, click its stage Pause button, then seek back with the debug panel. The panel moves the mix, but in physics the canvas and Tidy label update only from the stopped frame loop. In scrubbing the dots, ghosts and slider also stay stale because the local range input is the only paused seek path that calls draw. The paused stage should show the sought pose without advancing time.",
+   "fix": [
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "size": "function",
+   "cause": "no draw subscription for external seeks while paused",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Resizing the paused physics demo stretches the boxes.",
+   "where": "site/src/live/guides/physics.ts:114 (animation frame)",
+   "severity": "low",
+   "scenario": "Pause the physics stage, then narrow the window or rotate a tablet while the stage stays mounted. CSS changes the canvas display width immediately, but the backing buffer and world-to-canvas scale stay at the old width until Play. The browser stretches the last frame horizontally instead of showing square boxes with the narrower fit.",
+   "size": "function",
+   "cause": "canvas sizing only runs during playback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The recorded window keeps moving while the scrubber thumb is held.",
+   "where": "site/src/live/guides/scrubbing.ts:100 (scrubber pointerdown handler)",
+   "severity": "low",
+   "scenario": "Grab the thumb at the live edge and hold it motionless before dragging back. Grabbing the thumb at its current value does not fire input, so the mix continues syncing and the ten-second window slides forward until the first movement. Holding long enough can drop the hop visible when the thumb was grabbed. The guide says syncing stops while the thumb is held.",
+   "size": "function",
+   "cause": "pause waits for a value change instead of pointerdown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A paused debug-panel seek leaves the scrubbing guide's dots and controls stale.",
+   "where": "site/src/live/guides/scrubbing.ts:116 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Click the stage's Pause button and seek with the debug panel after making a dot hop. The frame loop is stopped and the only immediate redraw path handles the guide's own slider input, leaving the dots, ghosts, slider and time label at the previous frame. They should show the new mix time and pose as soon as the panel seeks.",
+   "size": "function",
+   "cause": "external seeks have no redraw listener",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A gust accepted before the first frame can expire without pushing anything.",
+   "where": "site/src/live/guides/physics.ts:105 (canvas click handler)",
+   "severity": "low",
+   "scenario": "On a page open for more than a second, click as soon as Rapier finishes setting up, before the first animation frame. The handler cues a 1,000 ms patch on an unsynced mix at mix time 0. The first sync uses the page's animation timestamp, already past the end of the gust, so the accepted click produces no push.",
+   "size": "line",
+   "cause": "timed input enabled before the mix is first synced",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.react-stage",
+  "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.249754,
+    "minutes": 3.4672666666666667,
+    "at": "2026-12-10T01:46:05.054Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.34378519999999996,
+    "minutes": 3.0738833333333333,
+    "at": "2026-12-10T01:49:10.256Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2229976,
+    "minutes": 2.4259666666666666,
+    "at": "2026-12-10T01:51:36.496Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   }
+  ],
+  "after": 3
+ },
+ "lines": 291
+}
