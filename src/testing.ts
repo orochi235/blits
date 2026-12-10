@@ -230,20 +230,26 @@ export function checkPatch<I, O, S = void, H = unknown>(
           return patch.at(phase, subject, { ...r.base, timestamp, elapsed });
         }),
       );
+      let value: unknown = delta;
       if (delta !== failed) {
         if (typeof delta !== 'object' || delta === null)
           note(`at() gives ${String(delta)}, not an object of channels`);
         else {
-          // The mix checks for-in keys as well, including inherited enumerable fields.
-          for (const key in delta) if (!writes.has(key)) stray.add(key);
-          for (const key of Reflect.ownKeys(delta)) if (!writes.has(key)) stray.add(key);
+          // Compare the returned values. The mix checks for-in keys too and never reads the
+          // identity of the prototype that happens to supply them.
+          const keys = new Set(Reflect.ownKeys(delta));
+          for (const key in delta) keys.add(key);
+          for (const key of keys) if (!writes.has(key)) stray.add(key);
+          value = attempt('at()', () =>
+            observed(() => {
+              const fields: Record<PropertyKey, unknown> = Object.create(null);
+              for (const key of keys) fields[key] = (delta as Record<PropertyKey, unknown>)[key];
+              return snapshot(fields);
+            }),
+          );
         }
       }
-      return {
-        owners,
-        start,
-        delta: delta === failed ? failed : attempt('at()', () => snapshot(delta)),
-      };
+      return { owners, start, delta: value };
     });
     return { samples, kept: r.kept };
   };
