@@ -160,14 +160,17 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       }
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
-      let base: number | undefined;
+      // A number and a flag, not `number | undefined`: that boxed each read, 16 B a subject and voice.
+      let base = 0;
+      let based = false;
       try {
         base = mix.base(voice, subject, mix.now, held, slot);
+        based = true;
         arg[Arg.WEIGHT] = base * voice.weight;
       } finally {
         if (reading.kept !== kept) {
           if (!voice.keeping) stateful(mix, voice, subject);
-          if (base !== undefined) carryLaneBase(held, mix.frame, voice.seeks, base);
+          if (based) carryLaneBase(held, mix.frame, voice.seeks, base);
           remember(mix, voice, subject, held);
         }
       }

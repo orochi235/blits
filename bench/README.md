@@ -406,6 +406,11 @@ noise.
   works above its caller's entries) and a `linking` list in place of the WeakSet: `swapkeys` 2,924 →
   1,140 kB a frame (v1.9.1: 1,132) and 1.965 → 1.544 ms; `swap` 4,190 → 2,385 kB; `seek`
   12,296 → 8,670; `back` 3,559 → 3,197 (`runs/2026-12-10-relink-scratch.txt`).
+- **The lane signal read boxed** (`80fa91fe3`, scour core.lanes.pull D16–D31: a stateful lane read
+  carried to the general fold). `let base: number | undefined` set inside a `try` stores each weight
+  as a heap number, 16 B a subject and voice. A number and a flag: `signal` 3,376 → 2,904 kB a frame,
+  6.9 against 7.4 ms (`runs/2026-12-10-signal-unboxed.txt`). v1.9.1 read 2,432; the rest predates
+  this branch.
 
 ## Still allocating
 
