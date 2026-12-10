@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
-import { mixerOf } from '../src/gpu/engine.js';
+import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { Met } from '../src/gpu/met.js';
 import { Reads } from '../src/gpu/reads.js';
-import { type MixOptions, mix, type VoiceSpec } from '../src/index.js';
+import { type MixOptions, mix, patch, type VoiceSpec } from '../src/index.js';
 import type { Signal } from '../src/types.js';
+import { fakeDevice } from './gpu-device.js';
 import { type C, K, type P, wave } from './gpu-fixtures.js';
 
 const FOUR: C[] = [{ x: 0 }, { x: 1 }, { x: 2 }, { x: 3 }];
@@ -36,7 +37,7 @@ function both(opts: MixOptions, spec: Partial<VoiceSpec<C, P>> = {}, at = 0) {
   new Met(
     mixer,
     () => answers,
-    (row) => reads.drop(row),
+    (row) => reads.drop(FOUR[row] as C, row, mixer),
   );
   reads.follow(mixer, () => answers);
   let list = FOUR;
@@ -185,12 +186,12 @@ describe.each([true, false])('a gpu read hands its signal the CPU dt, lanes %s',
   });
 
   it('releases every weight record when the registered list is emptied', () => {
-    const { m, frame, relist, reads } = both({ lanes });
+    const { m, frame, relist, reads, voice } = both({ lanes });
     m.sync(50);
     frame();
-    expect(reads['held'].size).toBe(1);
+    expect(reads.sample(voice, 0)).toBeDefined();
     relist([]);
-    expect(reads['held'].size).toBe(0);
+    expect(reads.sample(voice, 0)).toBeUndefined();
   });
 
   it('counts the first read from the future origin during a backward fade', () => {
@@ -263,4 +264,78 @@ describe.each([true, false])('a gpu read hands its signal the CPU dt, lanes %s',
     }
     agree(frames);
   });
+});
+
+it('restores pre-drop timing when seeking back across a registered subject drop', () => {
+  const { m, frame } = both({ history: { ms: 500, tape } });
+  m.sync(20);
+  frame(true, false);
+  m.sync(40);
+  frame(true, false);
+  m.sync(50);
+  m.drop(FOUR[0] as C);
+  m.sync(60);
+  expect(frame(true, false)?.gpu[0]).toBe(60);
+  m.seek(45);
+  expect(frame(true, false)?.gpu[0]).toBe(25);
+});
+
+it('imports the CPU clock of a subject added to an active GPU voice', () => {
+  const { m, frame, relist } = both({});
+  const [a, b] = FOUR as [C, C];
+  relist([a]);
+  m.sync(60);
+  frame(true, false);
+  m.sync(80);
+  m.probe(b);
+  relist([a, b]);
+  m.sync(100);
+  expect(frame(true, false)?.gpu.slice(0, 2)).toEqual([40, 20]);
+});
+
+it('hands later GPU weight samples back to an existing CPU record', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(K, { engine: gpu(d), lanes: false });
+  const side = gpuOf(m);
+  const cell = FOUR[0] as C;
+  let dt = Number.NaN;
+  m.sync(0);
+  m.cue({
+    patch: wave,
+    loop: true,
+    weight: (_cell, s) => {
+      dt = s.dt;
+      return 1;
+    },
+  });
+  side.subjects([cell], () => ({}));
+  m.sync(20);
+  m.probe(cell);
+  side.channel('y');
+  await side.ready;
+  for (const t of [40, 60]) {
+    m.sync(t);
+    expect(side.channel('y')).not.toBeNull();
+  }
+  m.sync(80);
+  m.cue({ patch: patch<C, P>(1000, () => ({ y: 0 }), { writes: ['y'] }) });
+  expect(side.channel('y')).toBeNull();
+  m.probe(cell);
+  expect(dt).toBe(20);
+  m.close();
+});
+
+it('releases retired weights before an equally sized replacement commits', () => {
+  const { m, h, frame, reads, voice } = both({});
+  m.sync(20);
+  frame(true, false);
+  const mixer = mixerOf(m) as unknown as Mixer<C, unknown>;
+  h.fade({ over: 0 });
+  m.sync(40);
+  m.cue({ patch: wave, loop: true, weight: () => 1 });
+  const answers = new Answers(mixer);
+  answers.register(FOUR);
+  reads.read(mixer, mixer.cued, FOUR, answers);
+  expect(reads.sample(voice, 0)).toBeUndefined();
+  m.close();
 });

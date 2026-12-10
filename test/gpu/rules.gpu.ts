@@ -170,3 +170,68 @@ test('a full multiplier preserves a small nonzero value beside an empty vector',
   side.close();
   m.close();
 });
+
+test('keys run on one-axis vectors and vector extrema', async (device) => {
+  type Pose = {
+    single: [number];
+    lows: [number, number];
+    power: [number, number];
+    lights: [number, number];
+  };
+  const cell = { x: 0 };
+  const make = (engine: typeof mixer) => {
+    const k = kit<Pose>({
+      single: vec(1, sum()),
+      lows: vec(2, min()),
+      power: vec(2, norm()),
+      lights: vec([screen(), darken()]),
+    });
+    const m = mix<C, Pose>(k, { engine });
+    m.sync(0);
+    const makePatch = (by: number) =>
+      keys<C, Pose>(
+        1000,
+        [
+          {
+            at: 0,
+            delta: {
+              single: [by],
+              lows: [0.1 * by, 0.2 * by],
+              power: [by, -by],
+              lights: [0.2 * by, 0.3 * by],
+            },
+          },
+          {
+            at: 1,
+            delta: {
+              single: [4 * by],
+              lows: [0.2 * by, 0.1 * by],
+              power: [by + 1, -by - 2],
+              lights: [0.3 * by, 0.2 * by],
+            },
+          },
+        ],
+        { kit: k },
+      );
+    m.cue({ patch: makePatch(1), subjects: [cell] });
+    m.cue({ patch: makePatch(2), subjects: [cell], weight: 0.5 });
+    return m;
+  };
+  const g = make(gpu({ device }));
+  const c = make(mixer);
+  const side = gpuOf(g);
+  side.subjects([cell], () => ({}));
+  g.sync(500);
+  c.sync(500);
+  side.channel('single');
+  await side.ready;
+  const want = c.probe(cell);
+  for (const key of ['single', 'lows', 'power', 'lights'] as const) {
+    const ch = side.channel(key);
+    if (ch === null) throw new Error(`expected ${key} on the GPU`);
+    const values = await readBack(device, ch.buffer, ch.offset, ch.stride);
+    for (const [i, v] of want[key].entries()) close(values[i] as number, v, `${key} axis ${i}`);
+  }
+  g.close();
+  c.close();
+});

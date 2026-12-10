@@ -1,5 +1,6 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
+import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
   doubles,
   endsKept,
@@ -18,6 +19,12 @@ import { vecWide } from './vecwide.js';
 
 const inners = shared<object, Channel<number>>('vec-of@1');
 const perAxis = shared<object, readonly Channel<number>[]>('vec-axes@1');
+const pointwise = shared<object, Arithmetic>('vec-pointwise@1');
+
+export function stockPointwise(channel: Channel<unknown>): boolean {
+  const arithmetic = pointwise.get(channel);
+  return arithmetic !== undefined && sameArithmetic(channel, arithmetic);
+}
 
 /**
  * The channel axis `a` of a `vec` folds by, whether one channel serves every axis or each has its
@@ -92,6 +99,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       },
       [member],
     );
+  pointwise.set(channel, arithmeticOf(channel));
   return channel as Channel<unknown> as Channel<Vec<N>>;
 }
 
@@ -250,5 +258,6 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   const numeric = numericOfAxes(list);
   if (numeric !== undefined)
     vouch(channel as Channel<unknown>, numeric, list as Channel<unknown>[]);
+  pointwise.set(channel, arithmeticOf(channel));
   return channel;
 }

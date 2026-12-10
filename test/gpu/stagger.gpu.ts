@@ -312,3 +312,37 @@ test('a fractional-duration stagger starts on the first key at its exact seam', 
   side.close();
   m.close();
 });
+
+test('a fractional stagger preserves the pass at the exact seam', async (device) => {
+  type Cell = { delay: number };
+  type Pose = { v: number };
+  const cells = [{ delay: 0 }, { delay: 1500.3 }];
+  const patch = shaderPatch<Cell, Pose>(1000, {
+    wgsl: 'out.v = f32(pass_index);',
+    at: (_phase, _cell, s) => ({ v: s.pass }),
+    writes: ['v'],
+  });
+  const make = (engine?: ReturnType<typeof gpu>) => {
+    const m = mix<Cell, Pose>(kit({ v: sum() }), { engine });
+    m.sync(0);
+    m.cue({ patch, subjects: cells, stagger: (c) => c.delay, loop: true });
+    return m;
+  };
+  const g = make(gpu({ device }));
+  const cpu = make();
+  const side = gpuOf(g);
+  side.subjects(cells, () => ({}));
+  side.channel('v');
+  await side.ready;
+  for (const t of [2500.29, 2500.3, 2500.31]) {
+    g.sync(t);
+    cpu.sync(t);
+    const ch = side.channel('v');
+    if (ch === null) throw new Error('expected staggered channel on the GPU');
+    const values = await readBack(device, ch.buffer, ch.offset, 8);
+    for (const [i, c] of cells.entries())
+      close(values[i] as number, cpu.probe(c).v, `pass at ${t} row ${i}`);
+  }
+  g.close();
+  cpu.close();
+});

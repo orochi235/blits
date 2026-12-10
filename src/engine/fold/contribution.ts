@@ -130,6 +130,19 @@ export function contribution<I, O>(
   const source =
     remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, duration, voice.passes));
 
+  const sample = this.gpuSample?.(voice, subject);
+  if (
+    sample !== undefined &&
+    sample.stepped <= now &&
+    sample.probed <= now &&
+    (Number.isNaN(held.probed) || sample.probed > held.probed)
+  ) {
+    held.stepped = sample.stepped;
+    held.probed = sample.probed;
+    held.steppedFrom = undefined;
+    held.delta = null;
+  }
+
   const primed = this.primed;
   primed[Primed.NOW] = now;
   primed[Primed.ELAPSED] = source;

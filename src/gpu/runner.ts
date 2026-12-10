@@ -13,6 +13,8 @@ export interface Runner {
   readonly helpers: string | readonly string[];
   /** User shader declarations, scoped separately from the shared helpers. */
   readonly shaderHelpers?: string;
+  /** The documented body calls reserved for bound shader tables. */
+  readonly shaderTables?: ReadonlySet<string>;
   /** Generates bindings from a shader body after its helpers have been scoped. */
   readonly bindShader?: (body: string) => string;
   /**

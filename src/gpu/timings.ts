@@ -15,6 +15,8 @@ export interface TimingSlot {
   readonly delays: number;
   /** The f64 voice time subtracted from each delay before upload. */
   readonly delayAnchor: number;
+  /** Low parts of the packed delays, by the same level. */
+  readonly delayError: number;
   readonly mask: number;
   /** Its fade-in origins, less `anchor`, laid as `delays` are. */
   readonly shown: number;
@@ -49,7 +51,7 @@ export function sizeOf(answer: Answer, fades: boolean): number {
   const { delays, reach } = answer;
   const levels = delays === null ? null : levelsOf(delays);
   const k = levels?.values.length ?? 0;
-  return k + (reach?.length ?? 0) + (fades ? k : 0) + codeWords(levels);
+  return 2 * k + (reach?.length ?? 0) + (fades ? k : 0) + codeWords(levels);
 }
 
 /** u32s a block's level codes take. */
@@ -110,12 +112,16 @@ class Block {
     this.levels = levels;
     const k = levels?.values.length ?? 0;
     const words = reach?.length ?? 0;
-    this.data = new Float32Array(k + words + (fades ? k : 0));
+    this.data = new Float32Array(2 * k + words + (fades ? k : 0));
     this.delayAnchor = levels === null ? 0 : delayAnchorOf(answer, voice.duration);
     if (levels !== null)
-      for (let l = 0; l < k; l++) this.data[l] = (levels.values[l] as number) - this.delayAnchor;
+      for (let l = 0; l < k; l++) {
+        const delay = (levels.values[l] as number) - this.delayAnchor;
+        this.data[l] = delay;
+        this.data[k + words + l] = delay - (this.data[l] as number);
+      }
     if (reach !== null) new Uint32Array(this.data.buffer).set(reach, k);
-    this.at = levels !== null && fades ? k + words : -1;
+    this.at = levels !== null && fades ? 2 * k + words : -1;
     const curve = fadeCurve(voice, answer);
     this.curve = curve === undefined ? null : Float32Array.from(curve);
     this.anchor = now;
@@ -190,6 +196,7 @@ class Block {
     return {
       delays: levels !== null ? offset : NONE,
       delayAnchor: this.delayAnchor,
+      delayError: levels === null ? NONE : offset + k + (this.answer.reach?.length ?? 0),
       mask: this.answer.reach !== null ? offset + k : NONE,
       shown: this.at >= 0 ? offset + this.at : NONE,
       codes: levels?.codes == null ? NONE : offset + data.length,
@@ -248,7 +255,7 @@ class Block {
 
 /**
  * The GPU side's timing blocks, one per staggered or partial voice it folds, laid end to end in
- * `persub` after the mirrors, in voice order: `[delays: n f32][mask: ceil(n/32) u32][shown: n f32]`,
+ * `persub` after the mirrors, in voice order: `[delays: n f32][mask: ceil(n/32) u32][delay errors: n f32][shown: n f32]`,
  * each part only where the voice needs it.
  */
 export class Timings {

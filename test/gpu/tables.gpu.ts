@@ -208,3 +208,20 @@ test('tables: a runner can enable f16 before declaring its helpers', async () =>
   });
   await agree(device, [half, half], [10]);
 });
+
+test('tables: helper-owned settings and functions coexist with shader bindings', async (device) => {
+  const shader = shaderPatch<C, P, { gain: number }, 'curve'>(1000, {
+    params: { gain: 'f32' },
+    tables: { curve: { width: 2, height: 1 } },
+    helpers: `
+      struct Settings { gain: f32 }
+      fn table_curve(x: f32, y: f32) -> f32 { return x + y; }
+      fn apply(params: Settings) -> f32 { return table_curve(params.gain, 1.0); }
+    `,
+    wgsl: `let texture_mask = phase;
+      out.v = apply(Settings(params.gain)) + table_curve(select(0, 1, texture_mask < 0.5), 0);`,
+    at: (phase, _cell, _s, p) => ({ v: p.gain + 1 + p.curve(phase < 0.5 ? 1 : 0, 0) }),
+    writes: ['v'],
+  });
+  await agree(device, [shader.with({ gain: 4, curve: [11, 22] })], [250, 750]);
+});

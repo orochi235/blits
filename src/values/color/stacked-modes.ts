@@ -3,6 +3,7 @@ import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { type BlendRule, asColor as freeColor } from './blend-modes.js';
+import { type Arithmetic, arithmeticOf } from './extremes.js';
 import { clippedOf, fromLinear, labOf, linearByte } from './oklab.js';
 import { BY_TAG, type OrderedMode, STACKED, type Stacked } from './stack-blends.js';
 
@@ -27,7 +28,7 @@ const LAYERS = 4;
 const MAX_LAYERS = Math.floor((2 ** 32 - 1 - 2) / 4);
 
 /** Every blend-mode color channel's rule; `blendRuleOf` reads it. */
-export const blends = shared<object, BlendRule>('blend-rule@1');
+export const blends = shared<object, BlendRule & { arithmetic?: Arithmetic }>('blend-rule@1');
 
 /** Each rule's layer count, where it was given one. */
 const capacities = shared<object, number>('stack-capacity@1');
@@ -159,7 +160,7 @@ export function stacking(
   };
   vouch(channel, { op: 'own', axes: 2 + 4 * layers });
   foldsInto(channel);
-  blends.set(channel, full);
+  blends.set(channel, Object.assign(full, { arithmetic: arithmeticOf(channel) }));
   return channel;
 }
 

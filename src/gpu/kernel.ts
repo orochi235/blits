@@ -113,7 +113,7 @@ export function kernel(
         scope = shaderScope(module.declarations, `blits_${r.key.replace(':', '_')}_`, programs);
         scopes.set(helpers, scope);
       }
-      body = scope.body(body);
+      body = scope.body(body, r.shaderTables);
     }
     return r.bindShader?.(body) ?? prefixed(body);
   });

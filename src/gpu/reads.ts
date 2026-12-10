@@ -17,6 +17,15 @@ import { MAX_F32 } from './wgsl/literal.js';
  * same, as for a voice with no delays, they are `stepped` and `probed`, and `steps` and `probes`
  * are null; otherwise they are per subject, by registration order.
  */
+interface TimeSample {
+  stepped: number;
+  probed: number;
+}
+
+interface Drop extends TimeSample {
+  seq: number;
+}
+
 interface Held {
   values: Float32Array;
   precise: Float64Array;
@@ -79,7 +88,7 @@ export class Reads<I> {
   /** The last `read`'s reads, by voice. */
   private by = new Map<Voice<I, unknown>, Held>();
   private placed: Laid<Float32Array>[] = [];
-  private active = new Set<Voice<I, unknown>>();
+  private readonly drops = new Map<Voice<I, unknown>, Map<I, Drop[]>>();
   /** The signal being read, which `keep` and `send` refuse. */
   private reading: object | null = null;
   private refusedNow = false;
@@ -110,7 +119,7 @@ export class Reads<I> {
    */
   follow(mix: Mixer<I, unknown>, answers: () => Answers<I>): () => void {
     return mix.onSeek((s) => {
-      if (s.back) this.back(mix, s.at, answers());
+      if (s.back) this.back(mix, s.at, s.frame, answers());
     });
   }
 
@@ -118,10 +127,22 @@ export class Reads<I> {
    * As `restore` puts back a stateless record for mix time `t`: one stepped past `t` counts from
    * `t`, or, with its `since` still ahead, from that once first read.
    */
-  private back(mix: Mixer<I, unknown>, t: number, answers: Answers<I>): void {
+  private back(mix: Mixer<I, unknown>, t: number, seq: number, answers: Answers<I>): void {
     for (const [voice, held] of this.held) {
       // A voice parked before its cue meets its subjects afresh; one done by `t` is left as it is.
-      if (voice.parked) this.held.delete(voice);
+      if (voice.parked) {
+        this.held.delete(voice);
+        this.drops.delete(voice);
+      }
+      const drops = this.drops.get(voice);
+      if (drops !== undefined)
+        for (const [subject, history] of drops) {
+          let restored = history.at(-1);
+          if (restored === undefined || restored.seq <= seq) continue;
+          while ((history.at(-1)?.seq ?? -Infinity) > seq) restored = history.pop() as Drop;
+          for (const row of answers.rowsOf(subject)) this.time(held, row, restored);
+          if (history.length === 0) drops.delete(subject);
+        }
       if (voice.parked || !mix.cued.includes(voice)) continue;
       const waits = !voice.freezesBefore;
       if (held.stepped > t) held.stepped = waits && mix.sinceOf(voice, 0) > t ? Number.NaN : t;
@@ -150,6 +171,9 @@ export class Reads<I> {
     this.length = 0;
     if (this.held.size === 0) return;
     const at = new Map<I, number>();
+    const kept = new Set(list);
+    for (const drops of this.drops.values())
+      for (const s of drops.keys()) if (!kept.has(s)) drops.delete(s);
     for (let i = 0; i < was.length; i++) at.set(was[i] as I, i);
     for (const [voice, old] of this.held) {
       const held = heldOf(list.length);
@@ -167,20 +191,37 @@ export class Reads<I> {
     }
   }
 
-  /** A dropped subject counts from its own origin if it is read again. */
-  drop(row: number): void {
-    for (const held of this.held.values()) {
-      const n = held.values.length;
-      held.steps ??= new Float64Array(n).fill(held.stepped);
-      held.probes ??= new Float64Array(n).fill(held.probed);
-      held.steps[row] = held.probes[row] = Number.NaN;
+  /** A dropped subject counts from its origin until a seek restores its earlier subject life. */
+  drop(subject: I, row: number, mix?: Mixer<I, unknown>): void {
+    for (const [voice, held] of this.held) {
+      const sample = this.sample(voice, row);
+      const transport = mix?.transport;
+      if (mix !== undefined && transport?.history !== undefined && sample !== undefined) {
+        let drops = this.drops.get(voice);
+        if (drops === undefined) {
+          drops = new Map();
+          this.drops.set(voice, drops);
+        }
+        const history = drops.get(subject) ?? [];
+        history.push({ ...sample, seq: mix.seq });
+        drops.set(subject, history);
+      }
+      this.time(held, row, { stepped: Number.NaN, probed: Number.NaN });
     }
+  }
+
+  private time(held: Held, row: number, sample: TimeSample): void {
+    const n = held.values.length;
+    held.steps ??= new Float64Array(n).fill(held.stepped);
+    held.probes ??= new Float64Array(n).fill(held.probed);
+    held.steps[row] = sample.stepped;
+    held.probes[row] = sample.probed;
   }
 
   /** Lets go of every voice's reads; called from `GpuSide.close`. */
   clear(): void {
     this.held.clear();
-    this.active.clear();
+    this.drops.clear();
     this.by.clear();
     this.placed = [];
     this.length = 0;
@@ -217,7 +258,7 @@ export class Reads<I> {
       this.setting.host = voice.setting.host;
       this.reading = voice.spec.weight as Signal<I>;
       try {
-        if (!this.active.has(voice)) this.resume(voice, held, list);
+        this.resume(voice, held, list);
         if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
         else this.readApart(mix, voice, held, list, reach, delays);
       } catch (error) {
@@ -227,26 +268,34 @@ export class Reads<I> {
       }
     }
     this.by = by;
-    if (this.held.size > by.size)
-      for (const voice of this.held.keys())
-        if (!by.has(voice) && !mix.cued.includes(voice) && !mix.gone.includes(voice))
-          this.held.delete(voice);
+    const live = new Set([...mix.cued, ...mix.gone]);
+    const first = mix.transport.pager === null ? mix.transport.frames.first?.seq : undefined;
+    for (const voice of this.held.keys()) {
+      if (!live.has(voice)) {
+        this.held.delete(voice);
+        this.drops.delete(voice);
+      } else if (first !== undefined) {
+        const drops = this.drops.get(voice);
+        if (drops === undefined) continue;
+        for (const [subject, history] of drops) {
+          const keep = history.findIndex((entry) => entry.seq > first);
+          if (keep < 0) drops.delete(subject);
+          else if (keep > 0) history.splice(0, keep);
+        }
+      }
+    }
     return !this.refusedNow;
   }
 
   /** Advances signal time only for the voices in the fold the device accepted. */
   commit(voices: readonly Voice<I, unknown>[]): void {
-    this.active = new Set();
     for (const voice of voices) {
       const held = this.by.get(voice);
-      if (held !== undefined) {
-        this.held.set(voice, held);
-        this.active.add(voice);
-      }
+      if (held !== undefined) this.held.set(voice, held);
     }
   }
 
-  sample(voice: Voice<I, unknown>, row: number): { stepped: number; probed: number } | undefined {
+  sample(voice: Voice<I, unknown>, row: number): TimeSample | undefined {
     const held = this.held.get(voice);
     if (held === undefined) return undefined;
     const stepped = held.steps === null ? held.stepped : (held.steps[row] as number);

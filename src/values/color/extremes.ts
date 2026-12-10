@@ -8,11 +8,30 @@ export type Extreme =
   | { readonly op: 'norm'; readonly power: number }
   | { readonly op: 'screen' };
 
-export const extremes = shared<object, Extreme>('extreme@1');
+export type Arithmetic = Pick<Channel<unknown>, 'merge' | 'scale' | 'lerp' | 'fold'>;
+export const arithmeticOf = ({ merge, scale, lerp, fold }: Channel<unknown>): Arithmetic => ({
+  merge,
+  scale,
+  lerp,
+  fold,
+});
+export const sameArithmetic = (channel: Channel<unknown>, original?: Arithmetic): boolean =>
+  original === undefined ||
+  (channel.merge === original.merge &&
+    channel.scale === original.scale &&
+    channel.lerp === original.lerp &&
+    channel.fold === original.fold);
+
+export const extremes = shared<object, Extreme & { arithmetic?: Arithmetic }>('extreme@1');
+
+export function noteExtreme(channel: Channel<unknown>, rule: Extreme): void {
+  extremes.set(channel, { ...rule, arithmetic: arithmeticOf(channel) });
+}
 
 /** The arithmetic of a channel `min` or `norm` made; undefined for any other. */
 export function extremeOf(channel: Channel<unknown>): Extreme | undefined {
-  return extremes.get(channel);
+  const rule = extremes.get(channel);
+  return sameArithmetic(channel, rule?.arithmetic) ? rule : undefined;
 }
 
 /**
@@ -38,7 +57,7 @@ export function min(opts?: NumberOptions): Channel<number> {
     scale: (v, w) => (w === 1 ? v : top + (v - top) * w),
     lerp: lerpNumber,
   };
-  extremes.set(channel, { op: 'min', top });
+  noteExtreme(channel, { op: 'min', top });
   return channel;
 }
 
@@ -87,6 +106,6 @@ export function norm(opts?: NormOptions): Channel<number> {
     scale: times,
     lerp: lerpNumber,
   };
-  extremes.set(channel, { op: 'norm', power: p });
+  noteExtreme(channel, { op: 'norm', power: p });
   return channel;
 }

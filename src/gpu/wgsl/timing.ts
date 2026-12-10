@@ -134,7 +134,14 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   var at = i;
   if (codes != ${NONE}u) { at = (bitcast<u32>(persub[codes + (i >> 1u)]) >> ((i & 1u) * 16u)) & 0xffffu; }
   let raw = ${col(Col.CLOCK)};
-  let subject_raw = raw - persub[delays + at];
+  let delay = persub[delays + at];
+  let diff = raw - delay;
+  let missing = raw - diff;
+  let rounding = (raw - (diff + missing)) + (missing - delay);
+  let low = ${col(Col.CLOCK_ERROR)} - persub[${u32At(Col.DELAY_ERROR)} + at];
+  // Recover the low bits before classifying the pass or the start.
+  var subject_raw = diff;
+  if (abs(diff) <= ${literal(MAX_F32)}) { subject_raw = diff + (rounding + low); }
   let c = blits_clock(subject_raw, flags, ${col(Col.START)}, ${col(Col.SPAN)}, ${col(Col.DURATION)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
   if (!c.shows) { return hidden; }
   var held = false;

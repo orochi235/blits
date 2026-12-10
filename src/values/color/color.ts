@@ -12,9 +12,10 @@ import {
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { warnOnce } from '../../warn.js';
-import { blendCss, blendHex, blending, blendRuleOf, modeOf } from './blend-modes.js';
+import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
 import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
 import { fromLab, LAB, lab } from './oklab.js';
+import { blends } from './stacked-modes.js';
 
 /**
  * Colors already turned into OKLCH, direct-mapped on a byte of their hash: a mix reads the same
@@ -171,7 +172,7 @@ hueLerps.set(lerpInk, true);
  * the hue too.
  */
 export function roundsHue(channel: Channel<unknown>): boolean {
-  return hueLerps.has(channel.lerp) || blendRuleOf(channel)?.round === true;
+  return hueLerps.has(channel.lerp) || blends.get(channel)?.round === true;
 }
 
 /** Whether `of` asks a color channel to average: absent, or a stock `sum` with no turn or bounds. */

@@ -380,6 +380,7 @@ describe('voice table', () => {
       timing: {
         delays: far,
         delayAnchor: 0,
+        delayError: far + 10,
         mask: far + 2,
         shown: far + 4,
         codes: far + 8,
