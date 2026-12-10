@@ -12,11 +12,7 @@ trap 'rm -rf "$tmp"' EXIT
 for rev in "$@"; do
   dir="$tmp/$rev"
   mkdir -p "$dir"
-  if [[ "$rev" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
-  else
-    git -C "$root" archive "$(commit_of "$rev")" | tar -x -C "$dir"
-  fi
+  extract "$rev" "$dir"
   ln -s "$root/node_modules" "$dir/node_modules"
   cp "$root/bench/recaddr.mjs" "$dir/bench/recaddr.mjs"
   (cd "$dir" && npx tsc -b)

@@ -18,11 +18,7 @@ for i in "${!revs[@]}"; do
   rev="${revs[$i]}"
   dir="$tmp/$i"
   mkdir -p "$dir"
-  if [[ "$rev" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
-  else
-    git -C "$root" archive "$(commit_of "$rev")" | tar -x -C "$dir"
-  fi
+  extract "$rev" "$dir"
   if [[ -n "${AB_BENCH:-}" ]]; then cp "$root/$AB_BENCH" "$dir/bench/frame.mjs"; fi
   ln -s "$root/node_modules" "$dir/node_modules"
   (cd "$dir" && npx tsc -b)

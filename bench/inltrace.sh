@@ -16,14 +16,8 @@ done=0
 for rev in "$@"; do
   dir="$tmp/$done"
   mkdir -p "$dir"
-  if [[ "$rev" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
-    label="the working tree"
-  else
-    sha="$(commit_of "$rev")"
-    git -C "$root" archive "$sha" | tar -x -C "$dir"
-    label="$rev ($sha)"
-  fi
+  extract "$rev" "$dir"
+  if [[ "$rev" == . ]]; then label="the working tree"; else label="$rev ($(commit_of "$rev"))"; fi
   ln -s "$root/node_modules" "$dir/node_modules"
   (cd "$dir" && npx tsc -b)
   echo "== $label $row"

@@ -29,12 +29,8 @@ for b in "${builds[@]}"; do
     echo "built $b (npm)"
     continue
   fi
-  if [[ "$b" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
-    label="the tree"
-  else
-    sha=$(commit_of "$b"); git -C "$root" archive "$sha" | tar -x -C "$dir"; label="$b ($sha)"
-  fi
+  extract "$b" "$dir"
+  if [[ "$b" == . ]]; then label="the tree"; else label="$b ($(commit_of "$b"))"; fi
   rm -rf "$dir/dist"; ln -s "$root/node_modules" "$dir/node_modules"
   (cd "$dir" && npx tsc -b)
   echo "built $label"

@@ -16,17 +16,14 @@ while [[ "$1" != -- ]]; do revs+=("$1"); shift; done
 shift
 bench="${LINEAGE_BENCH:-frame.mjs}"
 root="$(git rev-parse --show-toplevel)"
+source "$root/bench/rev.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 for rev in "${revs[@]}"; do
   dir="$tmp/${rev//\//_}"
   mkdir -p "$dir"
-  if [[ "$rev" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
-  else
-    git -C "$root" archive "$rev" | tar -x -C "$dir"
-  fi
+  extract "$rev" "$dir"
   ln -s "$root/node_modules" "$dir/node_modules"
   cp "$root/bench/$bench" "$dir/bench/$bench"
   (cd "$dir" && npx tsc -b)
