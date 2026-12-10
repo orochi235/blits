@@ -256,6 +256,27 @@ the failing tests (its worktree is usually gone: tell it to re-add it on the sam
 (`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`). Each landing's gate runs the full suite on the fleet, so a
 round needs no `onto test` of its own when `main` fast-forwards onto the last gated tip.
 
+## Moving the timeline libraries onto `/show` (2026-12-09)
+
+Mike, 2026-12-09 morning: "let's move the timeline libraries. what is /show?"; then on blinken,
+offered compiling through blits internally (A) or making `EffectSpec` a blits show (B): "sounds like
+B is cleaner? if so, B".
+
+- **Done:** x-pcb (`198b897` there), beamos (`91c6440`, also 0.8.1 → blits 1.9.1), blinken
+  (`45e5152`). Each was compared frame by frame against the old player before the old one was
+  removed; what differed is in its commit and in `docs/show.md`.
+- **My call on B:** blinken's authoring shape (`EffectSpec`, pieces `{ move | mod }`) stays. Staging
+  compiles it to arc cues whose pieces are real kinds (`move:<name>`, `mod:<name>`) built from data.
+  Renaming pieces to `kind:` would touch ~46 files and saved links for no change in what plays. Raise
+  it with Mike if he meant the public schema too.
+- **blinken now sends `../blits` to the fleet** (`.onto/tests` `with:`). Before that, nodes tested it
+  against a November blits copy, which hid four shader tests that fail against blits `main` (filed
+  in blinken's `TODO.md`, "Shader tests fail against blits `main`"). blinken pins blits-panel 1.9.0
+  and locks blits at 1.9.0, because panel 1.9.0 refuses blits 1.9.1 (the lockstep gap in State).
+- **Next: klieg**, the last one. `docs/show.md` "klieg": it first has to move its slot crossfade
+  (`weightAt`, `motion/compositor.ts`) onto `mix.arc`, then `fire()`'s timeline becomes an arc cue.
+  Same method: keep the old path, compare reads before deleting it, and commit in klieg.
+
 ## Working down the TODO's [agent] list (2026-12-03)
 
 Mike, 2026-12-03, after a list of the open `[agent]` entries in `docs/TODO.md` (the panel-hold bug, a
