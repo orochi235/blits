@@ -18,11 +18,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine 1.9.1 (2026-12-08, a
-  maintenance release from `release-1.9.x` off v1.9.0, since `main`'s Unreleased has a Breaking
-  entry), blits-panel 1.9.0, blits-rapier 0.7.14, blits-quarks 0.17.14, blits-tone 0.12.15. The panel
-  missed lockstep: it pins `@msb235/blits` `1.9.0` exactly as a peer, so it refuses 1.9.1.
-- Next release from `main` is **1.10.0**, not 2.0.0, despite Unreleased's Breaking entries (Mike, 2026-12-10).
+- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-10: engine 1.10.0,
+  blits-panel 1.10.0, blits-quarks 0.17.15, blits-tone 0.12.16, blits-rapier 0.7.15.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no GPU); `--no-gpu` skips it when the fleet
@@ -34,12 +31,9 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 - Consumers on blits: klieg, wod, sherpa (through klieg, one deduped copy), magicsmoke, astv,
   blinken, weasel, portfolio, agnew, each pinning its own version.
 
-## Perf before 1.10.0 (2026-12-10)
+## Perf after 1.10.0 (2026-12-10)
 
-Mike's asks, in order: "let's run a benchmark. if perf is ok then i want to do another release";
-on the version, "nope, 1.10" (not 2.0.0); after the four fixes below and the gap table, "handoff and
-then keep fixing". So: keep fixing perf; release only when he says "release" (`npm run release --
-1.10.0`, which also releases the panel and companions).
+1.10.0 shipped still slower than v1.9.1 on most rows (table below). Mike: "keep fixing" perf.
 
 - The number: each row's median ms and kB a frame against **v1.9.1**, from `node bench/lineage.mjs
   <run> kB` on a `--solo` run of `FRAMES=1500 bench/lineage.sh 5 v1.9.1 . -- <rows>`. The 25-row list
