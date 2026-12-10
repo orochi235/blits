@@ -289,7 +289,8 @@ export interface Mix<I, O, H = unknown> {
    * reads by `pull`. An array `out` already holds for a `vec` channel, a `quat` that
    * runs on a lane, or a `color` that averages in OKLab or runs on a lane, is written in place where it is the channel's length, so a host that
    * kept one from an earlier probe into the same `out` sees it change: copy what has to outlast the
-   * next probe. A channel without a rest is absent if no voice contributes to it. Declare its
+   * next probe. An array in `out` must not also be a delta the probe reads.
+   * A channel without a rest is absent if no voice contributes to it. Declare its
    * pose field optional.
    */
   probe(subject: I, out?: O): O;

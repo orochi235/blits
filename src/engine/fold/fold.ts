@@ -4,7 +4,7 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { arrayCopy, copy as copyValue, first } from '../mix/debug/clone.js';
+import { copy as copyValue, first } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
@@ -34,7 +34,7 @@ function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
  * quaternion at either sign of it, alone or as a member of a `vec`.
  */
 export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
-  const rest = channel.rest;
+  const rest = restingValue(channel);
   if (rest === undefined) return value === undefined;
   if (near(value, rest)) return true;
   const n = numericGeometry(channel);
@@ -63,6 +63,21 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   );
 }
 
+/** Compares with the neutral value that a bounded channel can actually emit. */
+function restingValue(channel: Channel<unknown>): unknown {
+  const rest = channel.rest;
+  if (channel.bounds === undefined) return rest;
+  if (typeof rest === 'number') return bound(channel, rest);
+  if (indexed(rest)) {
+    const [lo, hi] = channel.bounds;
+    for (let i = 0; i < rest.length; i++) {
+      const v = rest[i];
+      if (typeof v === 'number' && (v < lo || v > hi)) return bound(channel, first(rest));
+    }
+  }
+  return rest;
+}
+
 const axesOfRest = (rest: unknown): number => (indexed(rest) ? rest.length : 1);
 
 /** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
@@ -86,15 +101,20 @@ export function axesRest(
 }
 
 /**
- * `merge(acc, b)`, where a result that is `b` itself, as `last()` gives, is copied into `acc` or a
- * new array: `b` belongs to a patch or the mix's scratch, and a host may edit the pose. `acc` is a
- * value this fold made.
+ * An array returned by a pure merge may belong to the patch or the channel. Only the fold's
+ * accumulator is available to overwrite when publishing that result in the pose.
  */
 export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unknown {
   const r = channel.merge(acc, b);
-  if (r !== b) return r;
-  if (!Array.isArray(r)) return arrayCopy(r);
-  if (!Array.isArray(acc) || acc.length !== r.length) return [...r];
+  if (r === acc) return r;
+  if (
+    r !== b ||
+    !Array.isArray(r) ||
+    !Array.isArray(acc) ||
+    acc.length !== r.length ||
+    r.some((item) => typeof item === 'object' && item !== null)
+  )
+    return first(r);
   for (let i = 0; i < r.length; i++) acc[i] = r[i];
   return acc;
 }
@@ -185,7 +205,8 @@ export function clamp<I, O>(
 ): Record<string, unknown> {
   for (const slot of this.bounded) {
     const key = this.names[slot] as string;
-    pose[key] = bound(this.channels[slot] as Channel<unknown>, pose[key]);
+    if (pose[key] !== undefined)
+      pose[key] = bound(this.channels[slot] as Channel<unknown>, pose[key]);
   }
   return pose;
 }
@@ -194,8 +215,7 @@ export function clamp<I, O>(
 export function bound(channel: Channel<unknown>, v: unknown): unknown {
   const [lo, hi] = channel.bounds as readonly [number, number];
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
-  if (indexed(v) && !(v instanceof BigInt64Array || v instanceof BigUint64Array))
-    clampIndexed(v, lo, hi);
+  if (indexed(v)) clampIndexed(v, lo, hi);
   return v;
 }
 
@@ -296,9 +316,8 @@ export function foldWith<I, O>(
     const channel = this.channels[i] as Channel<unknown>;
     const rest = channel.rest;
     const key = this.names[i] as string;
-    // Never `delete`: it drops a reused out object into dictionary mode for good.
     if (rest === undefined) {
-      if (pose[key] !== undefined) pose[key] = undefined;
+      if (Object.hasOwn(pose, key)) delete pose[key];
       continue;
     }
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.

@@ -201,3 +201,45 @@ it('merges each admitted rest-less vector contribution by axis', () => {
   const channels = kit<{ pair?: [number, number] }>({ pair: vec([sum(), last<number>()]) });
   expect(fold(channels, [{ pair: [2, 10] }, { pair: [3, 20] }])).toEqual({ pair: [5, 20] });
 });
+
+it('folds through a canonical merge array without writing into it', () => {
+  const zero = [0, 0];
+  const channel = last<number[]>();
+  channel.merge = (a, b) => (a[0] === 0 && b[0] === 0 ? zero : b);
+  const k = kit({ p: channel });
+  expect(fold(k, [{ p: [0, 0] }, { p: [0, 0] }, { p: [1, 2] }])).toEqual({ p: [1, 2] });
+  expect(zero).toEqual([0, 0]);
+});
+
+it.each([1, 2])('keeps nested delta arrays independent with %s contribution(s)', (count) => {
+  const k = kit({ points: last<number[][]>() });
+  const points = [[4, 6]];
+  const deltas = Array.from({ length: count }, () => ({ points }));
+  const standalone = fold(k, deltas);
+  (standalone.points[0] as number[])[0] = -1;
+  expect(points).toEqual([[4, 6]]);
+  const m = mix<string, { points: number[][] }>(k, { lanes: false });
+  for (const delta of deltas) m.cue({ patch: patch(0, () => delta, { writes: ['points'] }) });
+  m.sync(0);
+  const pose = m.probe('a');
+  (pose.points[0] as number[])[0] = -1;
+  expect(points).toEqual([[4, 6]]);
+});
+
+it.each([true, false])(
+  'omits resting channels entirely on fresh and reused poses, lanes %s',
+  (lanes) => {
+    const k = kit<{ x?: number }>({ x: { ...last<number>(), bounds: [0, 1] } });
+    const m = mix<string, { x?: number }>(k, { lanes });
+    m.sync(0);
+    expect(Object.hasOwn(m.probe('a'), 'x')).toBe(false);
+    const h = m.cue({ patch: patch(0, () => ({ x: 2 }), { writes: ['x'] }) });
+    const out = { x: undefined };
+    const pose = m.probe('a', out);
+    expect(pose).toEqual({ x: 1 });
+    h.fade({ over: 0 });
+    m.sync(20);
+    m.probe('a', out);
+    expect(Object.hasOwn(out, 'x')).toBe(false);
+  },
+);

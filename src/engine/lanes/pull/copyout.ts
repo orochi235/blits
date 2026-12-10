@@ -52,8 +52,7 @@ export function copier(
     const name = JSON.stringify(ch.name);
     const key = `o[${name}]`;
     const at = ch.scalar ? 's' : `s * ${ch.axes}`;
-    // Never `delete`: it drops a reused out object into dictionary mode for good.
-    const absent = `if (${key} !== undefined) ${key} = undefined;`;
+    const absent = `if (Object.hasOwn(o, ${name})) delete ${key};`;
     // Each other array channel by its own name: a name read through a variable is a slow lookup.
     const apart = arrayNames
       .filter((n) => n !== ch.name)
@@ -87,7 +86,7 @@ function loop(
     const ch = laned[c] as Laned;
     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
     if (ch.op === 'last' && Number.isNaN(v)) {
-      if (pose[ch.name] !== undefined) pose[ch.name] = undefined;
+      if (Object.hasOwn(pose, ch.name)) delete pose[ch.name];
     } else if (ch.scalar) pose[ch.name] = v;
     else {
       const held = pose[ch.name];

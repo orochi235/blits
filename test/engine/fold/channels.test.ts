@@ -283,3 +283,80 @@ it('types vectors of union lengths with a tuple for each possible length', () =>
   >();
   expect(channel.rest).toEqual([0, 0, 0]);
 });
+
+it('copies numeric bounds at construction', () => {
+  const bounds: [number, number] = [0, 1];
+  const channel = sum({ bounds });
+  bounds[1] = 2;
+  expect(channel.bounds).toEqual([0, 1]);
+  expect(channel.kind).toBe('sum[0, 1]');
+});
+
+it('discovers non-enumerable own kit channels and their implicit writes', () => {
+  const k = { x: sum(), opacity: mul() };
+  Object.defineProperty(k, 'opacity', { enumerable: false });
+  const m = mix(kit(k));
+  expect(m.pose()).toEqual({ x: 0, opacity: 1 });
+  expect(patch(0, () => ({ opacity: 0.5 }), { kit: k }).writes).toEqual(['x', 'opacity']);
+});
+
+it('uses a changed vector interpolation for interior keys', () => {
+  type P = { p: [number, number] };
+  const channel = vec(2, sum());
+  const lerp = channel.lerp;
+  channel.lerp = (a, b, u) => lerp(a, b, u * u);
+  const m = mix<null, P>(kit({ p: channel }), { lanes: false });
+  m.cue({
+    patch: keys(100, [
+      { at: 0, delta: { p: [0, 0] } },
+      { at: 1, delta: { p: [8, 8] } },
+    ]),
+  });
+  m.sync(0);
+  m.sync(50);
+  expect(m.probe(null).p).toEqual([2, 2]);
+});
+
+it('copies a customized vector rest for each fold of a reused output', () => {
+  type P = { p: [number, number] };
+  const channel = vec(2, sum());
+  const scratch = new WeakMap<P['p'], number>();
+  channel.copy = (v) => {
+    const out = [...v] as P['p'];
+    scratch.set(out, 0);
+    return out;
+  };
+  channel.fold = (out, value) => {
+    const prior = scratch.get(out) as number;
+    scratch.set(out, prior + 1);
+    out[0] = value[0] + prior;
+    return out;
+  };
+  const m = mix<null, P>(kit({ p: channel }), { lanes: false });
+  m.cue({ patch: patch(0, () => ({ p: [3, 4] }), { writes: ['p'] }) });
+  const out = m.pose();
+  m.sync(0);
+  expect(m.probe(null, out).p[0]).toBe(3);
+  m.sync(20);
+  expect(m.probe(null, out).p[0]).toBe(3);
+});
+
+it.each([true, false])(
+  'uses an axis’s replacement merge after a vector is constructed, lanes %s',
+  (lanes) => {
+    type P = { p: [number, number] };
+    const axis = sum();
+    const channel = vec(2, axis);
+    axis.merge = Math.max;
+    const m = mix<null, P>(kit({ p: channel }), { lanes });
+    for (const p of [
+      [2, 3],
+      [4, 1],
+    ] as [number, number][])
+      m.cue({ patch: keys(0, [{ at: 0, delta: { p } }]) });
+    for (const time of [0, 10, 20, 30]) {
+      m.sync(time);
+      expect(m.probe(null).p).toEqual([4, 3]);
+    }
+  },
+);

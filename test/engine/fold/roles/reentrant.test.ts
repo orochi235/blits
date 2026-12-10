@@ -164,3 +164,36 @@ it('clears a role band for a subject’s gap in a mixed lane and general fold', 
   m.sync(32);
   expect(m.probe(a).tag).toBeUndefined();
 });
+
+it('keeps the outer vector delta when an earlier channel merge probes another subject', () => {
+  type Pose = { x: number; v: [number, number] };
+  let nesting = false;
+  let enabled = true;
+  const channel = {
+    ...sum(),
+    merge: (x: number, y: number) => {
+      if (enabled && !nesting) {
+        nesting = true;
+        try {
+          expect(m.probe(b).v).toEqual([3, 6]);
+        } finally {
+          nesting = false;
+        }
+      }
+      return x + y;
+    },
+  };
+  const m = mix<Part, Pose>(kit({ x: channel, v: vec(2, sum()) }), { lanes: false });
+  m.cue({
+    patch: keys<Part, Pose>(1000, [
+      { at: 0, delta: { x: 1, v: [0, 0] } },
+      { at: 1, delta: { x: 1, v: [10, 20] } },
+    ]),
+    stagger: (subject) => (subject === b ? 100 : 0),
+  });
+  m.sync(0);
+  m.sync(400);
+  expect(m.probe(a).v).toEqual([4, 8]);
+  enabled = false;
+  expect(m.probe(b).v).toEqual([3, 6]);
+});

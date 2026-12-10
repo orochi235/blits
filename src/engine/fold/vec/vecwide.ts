@@ -186,7 +186,13 @@ export function vecWide(
   remember(channel as Channel<unknown>, list);
   // Folded on a lane through its own fold and lerp, as a `quat` is.
   if (rest !== undefined && scaled) {
-    vouch(channel as Channel<unknown>, { op: 'own', axes: n });
+    vouch(
+      channel as Channel<unknown>,
+      { op: 'own', axes: n },
+      parts
+        .filter((part) => !part.array && (part.op !== undefined || part.turn > 0))
+        .map((part) => part.of as Channel<unknown>),
+    );
     foldsAt(channel as Channel<unknown>, (values, base, value, w) => {
       depth++;
       try {
