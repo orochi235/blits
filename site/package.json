@@ -15,6 +15,7 @@
     "@astrojs/react": "^7.0.0",
     "@astrojs/sitemap": "^3.7.4",
     "@dimforge/rapier2d-compat": "0.21.0",
+    "@msb235/blinken": "0.3.0",
     "@msb235/blits-panel": "*",
     "@msb235/blits-rapier": "*",
     "@tanstack/react-query": "^5.108.4",

@@ -60,10 +60,6 @@ export default defineConfig({
   vite: {
     resolve: {
       alias: [
-        {
-          find: /^bree$/,
-          replacement: fileURLToPath(new URL('./vendor/bree/index.ts', import.meta.url)),
-        },
         { find: /^@brand\//, replacement: fileURLToPath(new URL('../brand/', import.meta.url)) },
         {
           find: /^@pg\//,
@@ -72,6 +68,7 @@ export default defineConfig({
         { find: /^@msb235\/blits$/, replacement: src('index.ts') },
         { find: /^@msb235\/blits\/lean$/, replacement: src('lean.ts') },
         { find: /^@msb235\/blits\/gpu$/, replacement: src('gpu.ts') },
+        { find: /^@msb235\/blits\/show$/, replacement: src('show.ts') },
         { find: /^@msb235\/blits\/testing$/, replacement: src('testing.ts') },
         {
           find: /^@msb235\/blits-panel$/,
