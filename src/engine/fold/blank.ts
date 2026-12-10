@@ -91,12 +91,29 @@ export function createExclusive(
       return `if (k !== ${s} && o[${s}] === h) return false;`;
     })
     .join('\n');
-  const make = written<(rests: ReadonlySet<unknown>) => Exclusive>(
+  const make = written<(rests: readonly unknown[]) => Exclusive>(
     ['rests'],
-    `return function exclusive(o, k, h) {\nif (!Array.isArray(h) || !Object.hasOwn(o, k) || Object.isFrozen(h) || rests.has(h)) return false;\n${reads}\nreturn true;\n};`,
+    `${restBinds(arrayRests.size)}\nreturn function exclusive(o, k, h) {\nif (!Array.isArray(h)) return false;\n${reads}\nreturn Object.hasOwn(o, k)${restTests(arrayRests.size)} && !Object.isFrozen(h);\n};`,
   );
   return make === undefined
     ? (pose, key, value): value is unknown[] =>
         exclusiveArray(pose, arrayNames, arrayRests, key, value)
-    : make(arrayRests);
+    : make([...arrayRests]);
+}
+
+/**
+ * Binds each of `count` array rests, given as `rests`, to a constant of a written source, for
+ * `restTests`: an identity compare each, where `Set.has` hashed the array on every probe.
+ */
+export function restBinds(count: number): string {
+  let out = '';
+  for (let i = 0; i < count; i++) out += `const r${i} = rests[${i}]; `;
+  return out;
+}
+
+/** ` && h !== r0 && h !== r1`: `h` is none of the rests `restBinds` bound. */
+export function restTests(count: number): string {
+  let out = '';
+  for (let i = 0; i < count; i++) out += ` && h !== r${i}`;
+  return out;
 }

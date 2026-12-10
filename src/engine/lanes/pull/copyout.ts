@@ -1,4 +1,4 @@
-import { exclusiveArray } from '../../fold/blank.js';
+import { exclusiveArray, restBinds, restTests } from '../../fold/blank.js';
 import { reusesHeld } from '../../fold/channels.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
@@ -52,7 +52,7 @@ export function copier(
     const name = JSON.stringify(ch.name);
     const key = `o[${name}]`;
     const at = ch.scalar ? 's' : `s * ${ch.axes}`;
-    const absent = `if (Object.hasOwn(o, ${name})) delete ${key};`;
+    const absent = `if (${name} in o && Object.hasOwn(o, ${name})) delete ${key};`;
     // Each other array channel by its own name: a name read through a variable is a slow lookup.
     const apart = arrayNames
       .filter((n) => n !== ch.name)
@@ -61,18 +61,19 @@ export function copier(
     const write = ch.scalar
       ? `${key} = v;`
       : reusesHeld(ch.channel)
-        ? `{ const h = ${key}, a = f(c${c}, s, Object.hasOwn(o, ${name}) && Array.isArray(h) && !Object.isFrozen(h) && !rests.has(h)${apart} ? h : undefined); if (a !== h) ${key} = a; }`
+        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) && !Object.isFrozen(h) ? h : undefined); if (a !== h) ${key} = a; }`
         : `${key} = f(c${c}, s, undefined);`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
-  const bind = laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ');
+  const bind =
+    laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ') + restBinds(arrayRests.size);
   const make = written<
-    (chans: readonly Laned[], fill: typeof filled, rests: ReadonlySet<unknown>) => Copier
+    (chans: readonly Laned[], fill: typeof filled, rests: readonly unknown[]) => Copier
   >(['chans', 'f', 'rests'], `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`);
   return make === undefined
     ? (pose, slot) => loop(laned, arrayNames, arrayRests, pose, slot)
-    : make(laned, filled, arrayRests);
+    : make(laned, filled, [...arrayRests]);
 }
 
 function loop(
@@ -86,7 +87,7 @@ function loop(
     const ch = laned[c] as Laned;
     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
     if (ch.op === 'last' && Number.isNaN(v)) {
-      if (Object.hasOwn(pose, ch.name)) delete pose[ch.name];
+      if (ch.name in pose && Object.hasOwn(pose, ch.name)) delete pose[ch.name];
     } else if (ch.scalar) pose[ch.name] = v;
     else {
       const held = pose[ch.name];

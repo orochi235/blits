@@ -331,6 +331,8 @@ export function foldWith<I, O>(
     const rest = channel.rest;
     const key = this.names[i] as string;
     if (rest === undefined) {
+      // `in` first: a miss is one inline-cached load, where `hasOwn` is a call on every probe.
+      if (!(key in pose)) continue;
       if (Object.hasOwn(pose, key)) delete pose[key];
       if (pose[key] !== undefined)
         Object.defineProperty(pose, key, {

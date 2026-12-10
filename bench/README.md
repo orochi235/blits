@@ -438,8 +438,17 @@ noise.
 - **`remember` searching for a paused frame on every snapshot** (scour core.history, keep the seed
   before the oldest paused frame). `firstAt` and two binary searches, one with a fresh closure,
   ran for every snapshot taken; only a snapshot at the frame's time or later can be pruned. Now
-  guarded on the newest snapshot's time (`e1f7d94ee`, not yet timed). `remember` was 242 → 426 MB
-  sampled over 150 frames of `seek`, the largest part of its ×1.12 kB.
+  guarded on the newest snapshot's time (`e1f7d94ee`). `remember` was 242 → 426 MB sampled over 150
+  frames of `seek`, the largest part of its ×1.12 kB. The guard: `seek` 8,516 → 7,819 kB a frame,
+  10.09 ms both (teitou, `runs/2026-12-10-remember-guard-seek.txt`).
+- **Absent channels checked with `Object.hasOwn` on every probe** (`c8822bbb7`, `2cedb71bd`, scour
+  core.fold: omit a resting channel rather than write `undefined`, reuse no frozen or rest array).
+  `foldWith` called `hasOwn` for each channel with no rest, and `copyLaned` and `exclusive` called
+  `hasOwn`, `isFrozen` and `Set.has` before reusing a held array: `copyLaned` was 3.6 → 10.6% of
+  `keys` 1000's self time. A `key in pose` miss now skips the absent case, and the reuse tests
+  compare against each rest as a bound constant, with `hasOwn` and `isFrozen` last. Ms ×0.89–0.94
+  on every row tried (`keys`, `tweens`, `weasel`, `churn`, `glowb`, `probed`), kB level (msb-uai,
+  `runs/2026-12-10-absent-checks.txt`).
 
 ## Still allocating
 

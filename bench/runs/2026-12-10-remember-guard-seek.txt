@@ -1,0 +1,38 @@
+  waiting for room
+teitou  chosen: 17.1 cores free, 43.6G available (ab.sh: 5 past runs, worst 1.9 cores / 1.6G)
+  msb-uai  scored 5.32 against teitou's 7.83
+  studio   scored 4.63 against teitou's 7.83
+  keiei    scored 0.41 against teitou's 7.83
+  orochi   refuses rotation
+  fleet    42.6 cores spare: 44.6 free on 5 nodes, 2 held back for quick jobs
+  cost     up to 31 core-min (1.9 cores for 16m), displaces 0 core-min of other work
+  base   0bdb42fb
+  commits sent directly, 67.1 KiB (not on origin)
+  updated blits-wt2 on teitou at 0bdb42fb
+  loaded 4.1s: sync blits commits 1.3s, sync blits apply 0.9s, sync blits check 0.9s, start 0.4s, sync blits diff 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    586c804e on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built 5d02bc76f (5d02bc76f1fc0e4acafddb9482a5693185062312)
+built e1f7d94ee (e1f7d94ee3a9136228e13f8bbb592d98156f7b21)
+== round 1/5 5d02bc76f
+ 1/1  seek       N= 10000 V=3    10.670 ms/frame    356 ns/subject·voice  p50   10.446  p99   15.381  worst   24.692  first    28.0 ms  gc  294  139.6 ms    8515.9 kB/frame
+== round 1/5 e1f7d94ee
+ 1/1  seek       N= 10000 V=3    10.091 ms/frame    336 ns/subject·voice  p50    9.796  p99   14.329  worst   21.562  first    25.3 ms  gc  268  123.2 ms    7846.6 kB/frame
+== round 2/5 e1f7d94ee
+ 1/1  seek       N= 10000 V=3    10.180 ms/frame    339 ns/subject·voice  p50    9.688  p99   14.176  worst   28.302  first    24.5 ms  gc  332  237.4 ms    7816.6 kB/frame
+== round 2/5 5d02bc76f
+ 1/1  seek       N= 10000 V=3    10.712 ms/frame    357 ns/subject·voice  p50   10.184  p99   15.271  worst   24.345  first    24.4 ms  gc  294  132.9 ms    8513.6 kB/frame
+== round 3/5 5d02bc76f
+ 1/1  seek       N= 10000 V=3    10.008 ms/frame    334 ns/subject·voice  p50    9.754  p99   13.694  worst   24.461  first    25.5 ms  gc  364  241.8 ms    8513.3 kB/frame
+== round 3/5 e1f7d94ee
+ 1/1  seek       N= 10000 V=3    10.056 ms/frame    335 ns/subject·voice  p50    9.777  p99   13.944  worst   20.538  first    27.1 ms  gc  268  126.6 ms    7845.4 kB/frame
+== round 4/5 e1f7d94ee
+ 1/1  seek       N= 10000 V=3     9.936 ms/frame    331 ns/subject·voice  p50    9.634  p99   13.987  worst   26.701  first    26.2 ms  gc  330  223.3 ms    7818.6 kB/frame
+== round 4/5 5d02bc76f
+ 1/1  seek       N= 10000 V=3    10.061 ms/frame    335 ns/subject·voice  p50    9.755  p99   14.368  worst   20.913  first    24.2 ms  gc  294  129.7 ms    8516.1 kB/frame
+== round 5/5 5d02bc76f
+ 1/1  seek       N= 10000 V=3    10.085 ms/frame    336 ns/subject·voice  p50    9.649  p99   13.870  worst   21.433  first    26.2 ms  gc  295  130.2 ms    8522.0 kB/frame
+== round 5/5 e1f7d94ee
+ 1/1  seek       N= 10000 V=3    10.595 ms/frame    353 ns/subject·voice  p50   10.288  p99   14.072  worst   29.747  first    25.0 ms  gc  346  271.9 ms    7813.4 kB/frame
