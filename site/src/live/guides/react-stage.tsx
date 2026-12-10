@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useFocused } from '../../explainers/kit/hooks';
 import { frameTime, hasFuture, isHeld, loop } from '../loop';
 import { redraws } from './redraw';
 
@@ -259,6 +260,7 @@ function Breathe() {
 
 function BreatheSwitch() {
   const { mix, everyFrame } = useStage();
+  const focused = useFocused();
   const [breathing, setBreathing] = useState(true);
   useRendered();
   // Read recorded starts and stops both after a seek and as the tape plays forward.
@@ -266,12 +268,14 @@ function BreatheSwitch() {
     if (mix === null) return;
     const update = () => setBreathing(breathingIn(mix));
     const offSeek = mix.onSeek(update);
-    const offFrame = everyFrame(update);
+    const offFrame = everyFrame(() => {
+      if (focused) update();
+    });
     return () => {
       offSeek();
       offFrame();
     };
-  }, [mix, everyFrame]);
+  }, [mix, everyFrame, focused]);
   return (
     <>
       {breathing && <Breathe />}

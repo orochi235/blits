@@ -1,7 +1,8 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime, isHeld, watchHeld } from '../loop';
+import { frameTime, hasFuture, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
+import { redraws } from './redraw';
 
 interface Bar {
   el: HTMLElement;
@@ -76,6 +77,8 @@ export default demo((d) => {
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
   let hiding = 0;
+  let hiddenSince: number | undefined;
+  let hiddenPlayed = 0;
   let away = !document.hasFocus();
   // The page's Pause button.
   let held = isHeld(root);
@@ -83,6 +86,7 @@ export default demo((d) => {
 
   const playing = () => !away && !held && hiding === 0;
   const running = () => resting || playing();
+  const idle = () => m.inert && !hasFuture(m);
 
   // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
   const remove = frames.add({
@@ -93,7 +97,7 @@ export default demo((d) => {
       } else m.sync(t);
     },
     get inert() {
-      return m.inert;
+      return idle();
     },
     onWake: (fn) =>
       m.onWake(() => {
@@ -110,11 +114,16 @@ export default demo((d) => {
   };
 
   const pose = { x: 0 };
-  const unafter = frames.after((t) => {
-    count++;
+  const paint = () => {
     m.probe(bar, pose);
     el.style.left = `calc(${pose.x} * (100% - 6rem))`;
-    state = away || held ? 'paused' : m.inert ? 'asleep' : 'awake';
+  };
+  const redraw = redraws(m, paint);
+  d.stops(redraw.stop);
+  const unafter = frames.after((t) => {
+    count++;
+    redraw.draw(t);
+    state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
     show();
     if (resting && rest?.over(t)) {
       resting = false;
@@ -128,13 +137,29 @@ export default demo((d) => {
   });
 
   d.on(cue, 'click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
-  // A hidden tab gets no frames, so stopping the ticker for a while stands in for one.
+  const endHiddenPlay = () => {
+    if (hiddenSince === undefined) return;
+    hiddenPlayed += Math.max(0, frameTime() - hiddenSince);
+    hiddenSince = undefined;
+  };
+  // Sync only the intervals played while hidden, then let the next normal frame rebase.
+  const catchHidden = () => {
+    if (rebase || hiddenPlayed === 0) return;
+    const elapsed = hiddenPlayed;
+    hiddenPlayed = 0;
+    m.sync(m.timestamp + elapsed);
+    paint();
+  };
   d.on(hide, 'click', () => {
+    hiddenPlayed = 0;
+    hiddenSince = playing() ? frameTime() : undefined;
     frames.stop();
     state = 'hidden';
     hiding = window.setTimeout(() => {
+      endHiddenPlay();
+      catchHidden();
       hiding = 0;
-      if (rebase) m.rebase();
+      m.rebase();
       if (!away && !held) frames.wake();
       else state = 'paused';
       show();
@@ -143,6 +168,7 @@ export default demo((d) => {
   });
   d.on(catchUp, 'click', () => {
     rebase = false;
+    catchHidden();
     show();
   });
   d.on(pickUp, 'click', () => {
@@ -150,13 +176,13 @@ export default demo((d) => {
     show();
   });
 
-  // Out of focus or paused it waits, and always takes the time away off the clock.
-  // A catch-up counts the hidden time only while the demo plays: pausing while hidden keeps what
-  // it has so far, and playing again while hidden counts from then.
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
-    else if (!rebase) m.sync(performance.now());
+    else {
+      endHiddenPlay();
+      catchHidden();
+    }
     show();
   };
   let started = false;
@@ -171,17 +197,18 @@ export default demo((d) => {
     rest?.rise();
     rest = undefined;
     if (!started) start();
-    else m.rebase();
-    // While hidden, the timeout decides whether the time away comes off the clock.
-    if (hiding !== 0) m.sync(performance.now());
-    else frames.wake();
+    if (hiding !== 0) hiddenSince = frameTime();
+    else {
+      m.rebase();
+      frames.wake();
+    }
   };
   // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || m.inert || reduced.matches) stopped();
+    if (hiding !== 0 || idle() || reduced.matches || hasFuture(m)) stopped();
     else {
       resting = true;
       rest = fadeToRest(() => [m], frameTime());

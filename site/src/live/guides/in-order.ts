@@ -194,7 +194,7 @@ export default demo((d) => {
   };
   let pointer: number | undefined;
   d.on(scrub, 'pointerdown', (event) => {
-    if (event.button === 0) pointer = event.pointerId;
+    if (event.button === 0 && pointer === undefined) pointer = event.pointerId;
   });
   const end = (event: PointerEvent) => {
     if (pointer !== undefined && event.pointerId !== pointer) return;

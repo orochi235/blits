@@ -139,3 +139,21 @@ it('releases a pointer scrub without a change event', () => {
   vi.advanceTimersByTime(1000);
   expect(heading()).toBe('Quarterly report');
 });
+
+it.each([true, false])(
+  'leaves a touch scrub under its original pointer, secondary ends first %s',
+  (secondaryFirst) => {
+    vi.advanceTimersByTime(1000);
+    const fire = (target: EventTarget, type: string, pointerId: number) =>
+      target.dispatchEvent(new PointerEvent(type, { button: 0, pointerId }));
+    fire(scrub(), 'pointerdown', 1);
+    scrubTo(scrub().min);
+    fire(scrub(), 'pointerdown', 2);
+    if (secondaryFirst) fire(window, 'pointerup', 2);
+    vi.advanceTimersByTime(1000);
+    expect(heading()).toBe('');
+    fire(window, 'pointerup', 1);
+    vi.advanceTimersByTime(1000);
+    expect(heading()).toBe('Quarterly report');
+  },
+);

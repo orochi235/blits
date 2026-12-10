@@ -130,3 +130,63 @@ it('reads the reduced-motion preference and pauses on blur without a fade', () =
   expect(status()).toBe('paused');
   expect(frames()).toBe(before);
 });
+
+it('repaints the bar after a panel seek while the ticker is paused', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(1000);
+  const current = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop');
+  if (!current) throw new Error('missing frame-loop mix');
+  expect(x()).toBeGreaterThan(0.5);
+  setHeld(root, true);
+  const count = frames();
+  current.mix.seek(0);
+  vi.advanceTimersByTime(32);
+  expect(frames()).toBe(count);
+  expect(x()).toBe(0);
+});
+
+it.each([false, true])(
+  'counts play before a hidden pause when Catch up is chosen later, resumed %s',
+  (resume) => {
+    stop = run(root);
+    vi.advanceTimersByTime(750);
+    press('Hide');
+    vi.advanceTimersByTime(500);
+    setHeld(root, true);
+    const before = x();
+    press('Catch up');
+    expect(x()).toBeGreaterThan(before + 0.2);
+    if (resume) {
+      vi.advanceTimersByTime(700);
+      setHeld(root, false);
+    }
+    vi.advanceTimersByTime(1000);
+    expect(x()).toBeGreaterThan(0.8);
+  },
+);
+
+it('holds recorded trips across a silent gap and ignores blur as a tape edit', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(4500);
+  const current = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop');
+  if (!current) throw new Error('missing frame-loop mix');
+  const { mix } = current;
+  mix.sync(5200);
+  press('Cue a trip');
+  vi.advanceTimersByTime(800);
+  setHeld(root, true);
+  mix.seek(3500);
+  const tape = mix.tape;
+  const before = tape?.depthAt(Infinity);
+  setHeld(root, false);
+  window.dispatchEvent(new Event('blur'));
+  expect(tape?.depthAt(Infinity)).toBe(before);
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(2200);
+  expect(mix.voices()).toHaveLength(1);
+  expect(x()).toBeGreaterThan(0.1);
+});

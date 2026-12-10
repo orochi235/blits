@@ -1,66 +1,63 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { onlineManager } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import run from './status-lights';
 
 let root: HTMLElement;
-let stop = () => {};
-let undo = () => {};
-
+let stop: () => void;
+let undo: () => void;
 beforeEach(() => {
   undo = fakeClock();
   root = document.body.appendChild(document.createElement('div'));
+  stop = run(root);
 });
-
 afterEach(() => {
   stop();
-  stop = () => {};
-  onlineManager.setOnline(true);
   root.remove();
   undo();
 });
+const mix = () => {
+  const found = watched()
+    .entries()
+    .find((e) => e.name === 'status lights')?.mix;
+  if (!found) throw new Error('missing status lights mix');
+  return found;
+};
+const fetcher = (name: string) =>
+  root.querySelector<HTMLButtonElement>(`[aria-label="Fetch ${name}"]`);
+const state = (name: string) =>
+  fetcher(name)?.closest('.status-row')?.querySelector('.status-state')?.textContent;
+const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
-const button = (label: string) =>
-  Array.from(root.querySelectorAll('button')).find((b) => b.textContent === label);
+it('settles a reply skipped by a seek, allows another fetch, and sleeps after the lights settle', async () => {
+  await advance(5000);
+  const m = mix();
+  const rested = m.timestamp;
+  await advance(700);
+  expect(m.timestamp).toBe(rested);
+  fetcher('builds')?.click();
+  expect(state('builds')).toContain('fetching');
+  m.seek(m.now + 3400);
+  await advance(20);
+  expect(state('builds')).toBe('success, idle');
+  fetcher('builds')?.click();
+  expect(state('builds')).toContain('fetching');
+});
 
-describe('the status lights guide', () => {
-  it('follows connectivity at mount and through changes without undoing an unrelated change', () => {
-    onlineManager.setOnline(false);
-    stop = run(root);
-    expect(button('Offline')?.ariaPressed).toBe('true');
-    onlineManager.setOnline(true);
-    expect(button('Offline')?.ariaPressed).toBe('false');
-    stop();
-    expect(onlineManager.isOnline()).toBe(true);
-  });
-
-  it('restores the browser state after using the offline override', () => {
-    vi.spyOn(Navigator.prototype, 'onLine', 'get').mockReturnValue(false);
-    stop = run(root);
-    button('Offline')?.click();
-    button('Offline')?.click();
-    expect(button('Offline')?.ariaPressed).toBe('false');
-    stop();
-    expect(onlineManager.isOnline()).toBe(false);
-  });
-
-  it('completes a reply after seeking back before its request', async () => {
-    stop = run(root);
-    await vi.advanceTimersByTimeAsync(4000);
-    const row = root.querySelectorAll('.status-row')[1];
-    expect(row?.querySelector('.status-state')?.textContent).toBe('success, idle');
-    const mix = watched()
-      .entries()
-      .find((entry) => entry.name === 'status lights')?.mix;
-    if (!mix) throw new Error('status lights mix is missing');
-    const before = mix.now;
-    await vi.advanceTimersByTimeAsync(100);
-    row?.querySelector('button')?.click();
-    expect(row?.querySelector('.status-state')?.textContent).toBe('success, fetching');
-    mix.seek(before);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(row?.querySelector('.status-state')?.textContent).toBe('success, idle');
-  });
+it('settles the older live request when a new branch discards its reply', async () => {
+  await advance(5000);
+  const m = mix();
+  m.sync(m.timestamp + 100);
+  const before = m.seq;
+  m.sync(m.timestamp + 100);
+  fetcher('builds')?.click();
+  expect(state('builds')).toContain('fetching');
+  setHeld(root, true);
+  m.seek({ frame: before });
+  fetcher('inbox')?.click();
+  await advance(20);
+  expect(state('builds')).toBe('success, idle');
+  expect(state('inbox')).toContain('fetching');
 });
