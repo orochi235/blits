@@ -1,0 +1,76 @@
+  waiting for room
+teitou  chosen: 15.7 cores free, 43.8G available (sh -c npx tsc -b && npx tsc -p tsconfig…: no past runs)
+  studio   scored 0.53 against teitou's 0.58
+  keiei    needs 4.0 cores, has 2.1 free
+  msb-uai  quiet until 09:00
+  orochi   refuses rotation
+  fleet    24.8 cores spare: 26.8 free on 4 nodes, msb-uai quiet until 09:00, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's 24.8 cores spare
+  base   6fa9dfe7
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  commits sent directly, 31.3 KiB (not on origin)
+  updated blits-wt1 on teitou at 6fa9dfe7 + 1 uncommitted file(s)
+  loaded 3.3s: sync blits commits 1.3s, sync blits apply 0.9s, sync blits check 0.5s, sync blits diff 0.1s, start 0.0s, sync blits upload 0.0s, gate 0.0s
+  job    a57cccf8 on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+     [33m[2m✓[22m[39m with tweens and springs retargeted as their rows move, empty, regroup and take a patch again [33m 1649[2mms[22m[39m
+     [33m[2m✓[22m[39m gives the pose the general path gives, with a fade, a subject fade and pull [33m 303[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m41 passed[39m[22m[90m (41)[39m
+[2m      Tests [22m [1m[32m914 passed[39m[22m[90m (914)[39m
+[2m   Start at [22m 01:07:42
+[2m   Duration [22m 9.38s[2m (transform 10.63s, setup 16.13s, import 2.42s, tests 13.84s, environment 2ms)[22m
+
+built 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a (6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a)
+built the working tree
+== round 1/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys-      N= 10000 V=3     6.055 ms/frame    202 ns/subject·voice  p50    5.680  p99    8.801  worst    9.750  first    24.0 ms  gc   44   14.4 ms    4698.8 kB/frame
+== round 1/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys       N= 10000 V=3     1.131 ms/frame     38 ns/subject·voice  p50    1.093  p99    1.516  worst    1.679  first    19.3 ms  gc    3    0.3 ms     180.3 kB/frame
+== round 1/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tween      N= 10000 V=1     0.848 ms/frame     85 ns/subject·voice  p50    0.840  p99    0.940  worst    1.035  first    19.8 ms  gc    0    0.0 ms      10.6 kB/frame
+== round 1/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tweens     N= 10000 V=1     0.817 ms/frame     82 ns/subject·voice  p50    0.813  p99    0.882  worst    1.374  first    54.9 ms  gc    0    0.0 ms      12.5 kB/frame
+== round 1/3 .
+ 1/1  keys-      N= 10000 V=3     6.210 ms/frame    207 ns/subject·voice  p50    6.005  p99    8.665  worst    9.681  first    23.7 ms  gc   35   11.8 ms    3757.8 kB/frame
+== round 1/3 .
+ 1/1  keys       N= 10000 V=3     1.103 ms/frame     37 ns/subject·voice  p50    1.087  p99    1.320  worst    1.411  first    17.6 ms  gc    3    0.4 ms     196.3 kB/frame
+== round 1/3 .
+ 1/1  tween      N= 10000 V=1     0.882 ms/frame     88 ns/subject·voice  p50    0.868  p99    1.151  worst    1.351  first    20.2 ms  gc    0    0.0 ms      11.0 kB/frame
+== round 1/3 .
+ 1/1  tweens     N= 10000 V=1     0.845 ms/frame     84 ns/subject·voice  p50    0.834  p99    0.957  worst    1.355  first    53.9 ms  gc    0    0.0 ms      10.5 kB/frame
+== round 2/3 .
+ 1/1  keys-      N= 10000 V=3     5.887 ms/frame    196 ns/subject·voice  p50    5.688  p99    8.566  worst    9.284  first    24.3 ms  gc   35   11.1 ms    3758.5 kB/frame
+== round 2/3 .
+ 1/1  keys       N= 10000 V=3     1.163 ms/frame     39 ns/subject·voice  p50    1.144  p99    1.458  worst    1.652  first    18.0 ms  gc    3    0.3 ms     185.0 kB/frame
+== round 2/3 .
+ 1/1  tween      N= 10000 V=1     0.879 ms/frame     88 ns/subject·voice  p50    0.884  p99    1.006  worst    1.115  first    21.0 ms  gc    0    0.0 ms      11.2 kB/frame
+== round 2/3 .
+ 1/1  tweens     N= 10000 V=1     0.815 ms/frame     82 ns/subject·voice  p50    0.809  p99    0.946  worst    1.436  first    54.8 ms  gc    0    0.0 ms      14.7 kB/frame
+== round 2/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys-      N= 10000 V=3     6.060 ms/frame    202 ns/subject·voice  p50    5.875  p99    8.373  worst    8.618  first    25.3 ms  gc   44   14.6 ms    4701.4 kB/frame
+== round 2/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys       N= 10000 V=3     1.170 ms/frame     39 ns/subject·voice  p50    1.139  p99    1.633  worst    1.750  first    18.1 ms  gc    3    0.4 ms     194.0 kB/frame
+== round 2/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tween      N= 10000 V=1     0.872 ms/frame     87 ns/subject·voice  p50    0.872  p99    0.998  worst    1.008  first    19.7 ms  gc    0    0.0 ms       9.6 kB/frame
+== round 2/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tweens     N= 10000 V=1     0.842 ms/frame     84 ns/subject·voice  p50    0.831  p99    0.985  worst    1.758  first    57.7 ms  gc    1    0.1 ms      16.6 kB/frame
+== round 3/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys-      N= 10000 V=3     6.321 ms/frame    211 ns/subject·voice  p50    6.063  p99    9.402  worst   10.090  first    23.0 ms  gc   44   14.8 ms    4700.1 kB/frame
+== round 3/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  keys       N= 10000 V=3     1.169 ms/frame     39 ns/subject·voice  p50    1.144  p99    1.510  worst    1.728  first    18.5 ms  gc    3    0.4 ms     194.1 kB/frame
+== round 3/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tween      N= 10000 V=1     0.870 ms/frame     87 ns/subject·voice  p50    0.861  p99    0.992  worst    1.071  first    20.9 ms  gc    0    0.0 ms      10.8 kB/frame
+== round 3/3 6fa9dfe7d84a1727ea8bdf33970fbf0bce08939a
+ 1/1  tweens     N= 10000 V=1     0.862 ms/frame     86 ns/subject·voice  p50    0.856  p99    0.984  worst    1.457  first    57.1 ms  gc    2    6.9 ms      15.7 kB/frame
+== round 3/3 .
+ 1/1  keys-      N= 10000 V=3     5.956 ms/frame    199 ns/subject·voice  p50    5.661  p99    8.360  worst    9.130  first    23.9 ms  gc   35   11.2 ms    3766.2 kB/frame
+== round 3/3 .
+ 1/1  keys       N= 10000 V=3     1.097 ms/frame     37 ns/subject·voice  p50    1.077  p99    1.371  worst    1.639  first    17.9 ms  gc    3    0.3 ms     189.2 kB/frame
+== round 3/3 .
+ 1/1  tween      N= 10000 V=1     0.848 ms/frame     85 ns/subject·voice  p50    0.830  p99    1.023  worst    1.081  first    19.3 ms  gc    0    0.0 ms      14.2 kB/frame
+== round 3/3 .
+ 1/1  tweens     N= 10000 V=1     0.861 ms/frame     86 ns/subject·voice  p50    0.853  p99    1.003  worst    1.506  first    56.6 ms  gc    0    0.0 ms      12.6 kB/frame

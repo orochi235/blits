@@ -505,15 +505,20 @@ export function evalKeys<O>(
 /** Copies array geometry, including nested rows in an authored matrix. */
 function keyCopy(value: unknown, seen?: WeakMap<object, unknown[]>): unknown {
   if (!Array.isArray(value)) return arrayCopy(value);
+  // A flat array, as nearly every sample is, takes no map: one a sample cost `keys-` 31 B.
+  if (seen === undefined && !nested(value)) return arrayCopy(value);
   const prior = seen?.get(value);
   if (prior !== undefined) return prior;
   const copy = new Array<unknown>(value.length);
   const copies = seen ?? new WeakMap<object, unknown[]>();
   copies.set(value, copy);
-  value.forEach((item, i) => {
-    copy[i] = keyCopy(item, copies);
-  });
+  for (let i = 0; i < value.length; i++) copy[i] = keyCopy(value[i], copies);
   return copy;
+}
+
+function nested(value: readonly unknown[]): boolean {
+  for (let i = 0; i < value.length; i++) if (Array.isArray(value[i])) return true;
+  return false;
 }
 
 /**

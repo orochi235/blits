@@ -416,6 +416,10 @@ noise.
   then each probe wrote a double into them, boxed every time: 16 B a subject and voice. NaN marks
   none instead: `signal` 3,079 → 2,617 kB a frame (`runs/2026-12-10-nan-sentinels.txt`). A record
   field that will hold a number starts as one, as `stepped: -0` already says.
+- **`keyCopy` building a `WeakMap` for every sample** (`92c186b65`, scour core.motion.patch D16, D21,
+  D22: nested matrix rows copied). Each sampled array took a map and a `forEach` closure, flat or
+  not. A flat array goes to `arrayCopy` as before: `keys-` 4,700 → 3,759 kB a frame (v1.9.1: 3,761)
+  (`runs/2026-12-10-keycopy-flat.txt`).
 
 ## Still allocating
 
