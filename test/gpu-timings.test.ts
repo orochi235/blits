@@ -152,11 +152,11 @@ describe('Timings', () => {
     const slots = timings.place(mixer, voices, answers, from);
     const [a, none, b, c] = slots as [TimingSlot, undefined, TimingSlot, TimingSlot];
     expect(none).toBeUndefined();
-    // a: 4 levels (subject 2, unreached, holds delay 0), a mask word, 4 origins, 3 words of codes.
-    expect([a.delays, a.mask, a.shown, a.codes]).toEqual([from, from + 4, from + 5, from + 9]);
-    expect([b.delays, b.mask, b.shown, b.codes]).toEqual([NONE, from + 12, NONE, NONE]);
-    expect([c.delays, c.mask, c.shown, c.codes]).toEqual([from + 13, NONE, NONE, from + 18]);
-    expect(timings.length).toBe(12 + 1 + 8);
+    // a: 4 levels (subject 2, unreached, holds delay 0), a mask word, 4 delay errors, 4 origins, 3 words of codes.
+    expect([a.delays, a.mask, a.shown, a.codes]).toEqual([from, from + 4, from + 9, from + 13]);
+    expect([b.delays, b.mask, b.shown, b.codes]).toEqual([NONE, from + 16, NONE, NONE]);
+    expect([c.delays, c.mask, c.shown, c.codes]).toEqual([from + 17, NONE, NONE, from + 27]);
+    expect(timings.length).toBe(16 + 1 + 13);
 
     const r = recording(from + timings.length);
     timings.upload(r.device, r.enc, r.buffer, true);
@@ -554,7 +554,7 @@ describe('Timings', () => {
       fade: { in: 300 },
     });
     const slot = timings.place(mixer, voices, answers, 0)[0] as TimingSlot;
-    expect(timings.length).toBe(4 + 4 + 500);
+    expect(timings.length).toBe(4 + 4 + 4 + 500);
     const r = uploaded(timings);
     expect([0, 1, 2, 3, 4, 999].map((i) => delayAt(r.u32, r.f32, slot, i))).toEqual([
       0, 100, 200, 300, 0, 300,

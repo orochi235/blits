@@ -1,8 +1,9 @@
 import { hasStockLerp, lerpNumber, numericOf } from '../../engine/fold/channels.js';
+import { axisAt, stockPointwise } from '../../engine/fold/vec/vec.js';
 import type { Channel } from '../../types.js';
 import { type BlendRule, blendRuleOf } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
-import { extremeOf } from '../../values/color/extremes.js';
+import { type Extreme, extremeOf } from '../../values/color/extremes.js';
 import { RGB_WHITE } from '../../values/color/oklab.js';
 import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
@@ -124,7 +125,11 @@ export function codeFor(channel: Channel<unknown>): ChannelCode | { why: string 
     ...(channel.bounds === undefined ? {} : { bounds: channel.bounds }),
     ...(code.lerp === undefined && code.lerpAll === undefined
       ? {}
-      : { source: channel.lerp, stockLerp: hasStockLerp(channel) || channel.lerp === lerpNumber }),
+      : {
+          source: channel.lerp,
+          stockLerp:
+            hasStockLerp(channel) || channel.lerp === lerpNumber || stockPointwise(channel),
+        }),
   };
 }
 
@@ -191,9 +196,8 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     };
   }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {
-    // A vec of numbers holds an array, color() among them; one axis of it is a number.
-    if (n.axes === 1 ? plain : Array.isArray(channel.rest)) {
-      const rule = stock(n.op, n.axes);
+    if (plain || Array.isArray(channel.rest)) {
+      const rule = { ...stock(n.op, n.axes), oneAxisVector: n.axes === 1 && !plain };
       return lerpsCoverage(channel)
         ? { ...rule, helpers: LAB_LERP_WGSL, lerpAll: 'blits_lerp_lab(x, y, u)' }
         : rule;
@@ -201,32 +205,48 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   }
   const blend = blendRuleOf(channel);
   if (blend !== undefined) return blended(blend);
-  const x = plain ? extremeOf(channel) : undefined;
-  if (x?.op === 'min')
-    return {
-      axes: 1,
-      rest: [x.top],
-      fold: `if (w >= 1.0) { acc[0] = min(acc[0], v[0]); } else { acc[0] = min(acc[0], ${literal(x.top)} * (1.0 - w) + v[0] * w); }`,
-      lerp: STRAIGHT,
-    };
-  if (x?.op === 'screen')
-    return {
-      axes: 1,
-      rest: [0],
-      fold: 'let s = v[0] * w; acc[0] = acc[0] + s - acc[0] * s;',
-      lerp: STRAIGHT,
-    };
-  if (x?.op === 'norm') {
-    const p = literal(x.power);
-    const q = literal(1 / x.power);
-    return {
-      axes: 1,
-      rest: [0],
-      fold: `let s = v[0] * w; if (acc[0] == 0.0) { acc[0] = s; } else if (s != 0.0) { let scale = max(abs(acc[0]), abs(s)); let u = sign(acc[0]) * pow(abs(acc[0]) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); acc[0] = sign(u) * pow(abs(u), ${q}) * scale; }`,
-      lerp: STRAIGHT,
-    };
+  if (plain) {
+    const extreme = extremeOf(channel);
+    if (extreme !== undefined)
+      return {
+        axes: 1,
+        rest: [channel.rest as number],
+        fold: extremeFold(extreme, '0'),
+        lerp: STRAIGHT,
+      };
+  } else if (stockPointwise(channel) && Array.isArray(channel.rest)) {
+    const rest = channel.rest as number[];
+    const rules = rest.map((_, a) => {
+      const axis = axisAt(channel, a);
+      return axis === undefined ? undefined : extremeOf(axis as Channel<unknown>);
+    });
+    if (rest.length > 0 && rules.every((rule) => rule !== undefined)) {
+      const first = rules[0] as Extreme;
+      const allSame = rules.every(
+        (rule) =>
+          rule.op === first.op &&
+          (rule.op !== 'min' || first.op !== 'min' || rule.top === first.top) &&
+          (rule.op !== 'norm' || first.op !== 'norm' || rule.power === first.power),
+      );
+      const fold = allSame
+        ? `for (var a = 0u; a < ${rest.length}u; a++) { ${extremeFold(first, 'a')} }`
+        : rules.map((rule, a) => `{ ${extremeFold(rule, `${a}u`)} }`).join(' ');
+      return { axes: rest.length, oneAxisVector: rest.length === 1, rest, fold, lerp: STRAIGHT };
+    }
   }
   return undefined;
+}
+
+function extremeFold(rule: Extreme, axis: string): string {
+  const acc = `acc[${axis}]`;
+  const value = `v[${axis}]`;
+  if (rule.op === 'min')
+    return `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(rule.top)} * (1.0 - w) + ${value} * w); }`;
+  if (rule.op === 'screen') return `let s = ${value} * w; ${acc} = ${acc} + s - ${acc} * s;`;
+  if (rule.power === 1) return `${acc} += ${value} * w;`;
+  const p = literal(rule.power);
+  const q = literal(1 / rule.power);
+  return `let s = ${value} * w; if (${acc} == 0.0) { ${acc} = s; } else if (s != 0.0) { let scale = max(abs(${acc}), abs(s)); let u = sign(${acc}) * pow(abs(${acc}) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); ${acc} = sign(u) * pow(abs(u), ${q}) * scale; }`;
 }
 
 /** OKLab to linear sRGB, unclipped: `linearOf` in `oklab.ts`. */

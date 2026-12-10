@@ -248,12 +248,17 @@ it('reuses runners and packs identical values after reordering key and wave chan
 });
 
 it.each([false, true])(
-  'refuses the receiving channel’s overridden lerp (explicit=%s)',
+  'keeps a receiving minimum with a custom lerp on the CPU (explicit=%s)',
   (explicit) => {
     const c = min();
+    const stock = codeOf(c as Channel<unknown>);
     c.lerp = (a, b, u) => a + (b - a) * u * u;
-    const lookup = new Map([['v', codeOf(c as Channel<unknown>)]]);
-    const patch = keys<unknown, O>(
+    expect(codeFor(c as Channel<unknown>)).toBeUndefined();
+    const lookup = new Map([['v', { ...stock, source: c.lerp as never, stockLerp: false }]]);
+    const k = kit({ v: c });
+    const m = mix<object, { v: number }>(k);
+    const cell = {};
+    const patch = keys<object, { v: number }>(
       100,
       [
         { at: 0, delta: { v: 0 } },
@@ -262,6 +267,17 @@ it.each([false, true])(
       explicit ? { lerpBy: () => c.lerp as never } : {},
     );
     expect(packOf(patch, lookup)).toEqual({ why: 'v interpolates by its own lerp' });
+    m.sync(0);
+    m.cue({ patch, subjects: [cell] });
+    m.sync(50);
+    const mixer = mixerOf(m);
+    const answers = new Answers<object>(mixer as never);
+    answers.register([cell]);
+    const fit = eligibility(mixer, answers);
+    expect(fit.channels.has('v')).toBe(false);
+    expect(fit.reasons[0]?.why).toBe('it writes v, whose rule the GPU has no WGSL for');
+    expect(m.probe(cell).v).toBe(0.25);
+    m.close();
   },
 );
 

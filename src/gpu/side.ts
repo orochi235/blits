@@ -88,7 +88,7 @@ export class GpuSide<I> {
       mix,
       () => this.answers,
       (row) => {
-        this.reads.drop(row);
+        this.reads.drop(this.list[row] as I, row, mix);
         this.hosted.drop(this.list[row] as I);
       },
       (voice, row) => this.reads.sample(voice, row),

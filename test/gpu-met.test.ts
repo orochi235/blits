@@ -173,3 +173,35 @@ it('meets registered subjects in a zero-weight spring when a fold is submitted',
   expect(raw.unheld?.(voice, cell)).toBe(10);
   expect(raw.unheld?.(voice, outside)).toBeUndefined();
 });
+
+it('coalesces paged meetings, rewinds to a prior fold and releases all marks on close', async () => {
+  const d = fakeDevice();
+  const cell = { x: 1 };
+  const m = mix<C, P>(kit({ y: sum() }), {
+    engine: gpu(d),
+    history: { ms: 200, tape: createHistory, store: { page() {}, cut() {}, load: async () => [] } },
+  });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({ patch: spring<C, P>('y', { to: 10 }), subjects: [cell] });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  for (let t = 20; t <= 120; t += 20) {
+    m.sync(t);
+    side.channel('y');
+  }
+  const mixer = mixerOf(m);
+  const voice = mixer.cued[0] as Voice<C, P>;
+  const met = (side as unknown as { met: { marks: WeakMap<object, { takes: unknown[] }> } }).met;
+  expect(met.marks.get(voice)?.takes).toHaveLength(1);
+  m.drop(cell);
+  m.sync(140);
+  side.channel('y');
+  expect(met.marks.get(voice)?.takes).toHaveLength(2);
+  m.seek(100);
+  expect(mixer.unheld?.(voice, cell)).toBe(0);
+  side.close();
+  expect(met.marks.has(voice)).toBe(false);
+  m.close();
+});

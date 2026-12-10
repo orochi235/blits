@@ -6,7 +6,22 @@ import { codesOf, eligibility, within } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Timings } from '../src/gpu/timings.js';
 import { perSubject } from '../src/gpu/weight.js';
-import { angle, input, keys, kit, mix, patch, quat, sum, tween, vec } from '../src/index.js';
+import { codeFor } from '../src/gpu/wgsl/channels.js';
+import {
+  angle,
+  color,
+  input,
+  keys,
+  kit,
+  min,
+  mix,
+  overlay,
+  patch,
+  quat,
+  sum,
+  tween,
+  vec,
+} from '../src/index.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 describe('gpu eligibility', () => {
@@ -346,4 +361,18 @@ it('reclaims space used by a channel that fell back before testing a later chann
   within(e, () => ({ values: 60, persub: 0 }), 400);
   expect([...e.channels]).toEqual(['y']);
   expect(e.voices).toHaveLength(1);
+});
+
+it('keeps customized extrema and blend arithmetic off the GPU', () => {
+  const minimum = min();
+  const blend = color(overlay());
+  const limits = vec(2, minimum);
+  expect(codeFor(minimum as never)).toBeDefined();
+  expect(codeFor(blend as never)).toBeDefined();
+  expect(codeFor(limits as never)).toBeDefined();
+  minimum.lerp = (a) => a;
+  blend.lerp = (a) => a;
+  expect(codeFor(minimum as never)).toBeUndefined();
+  expect(codeFor(blend as never)).toBeUndefined();
+  expect(codeFor(limits as never)).toBeUndefined();
 });

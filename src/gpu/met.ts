@@ -7,10 +7,12 @@ import { reaches } from './unread.js';
 interface Meeting {
   readonly fold: number;
   readonly seq: number;
+  readonly firstSeq?: number;
 }
 
 interface Mark {
   readonly cuedSeq: number;
+  epoch: number;
   readonly takes: Meeting[];
 }
 
@@ -23,7 +25,9 @@ function keep(takes: Meeting[], entry: Meeting, first: number): void {
 }
 
 function rewind(takes: Meeting[], frame: number): void {
-  while ((takes.at(-1)?.seq ?? -Infinity) > frame) takes.pop();
+  while ((takes.at(-1)?.firstSeq ?? takes.at(-1)?.seq ?? -Infinity) > frame) takes.pop();
+  const last = takes.at(-1);
+  if (last !== undefined && last.seq > frame) takes[takes.length - 1] = { ...last, seq: frame };
 }
 
 /**
@@ -34,11 +38,12 @@ function rewind(takes: Meeting[], frame: number): void {
  * answers ask a voice's `target` afresh for a subject it let go of by a drop or a bringing back.
  */
 export class Met<I> {
-  private readonly marks = new WeakMap<Voice<I, unknown>, Mark>();
+  private marks = new WeakMap<Voice<I, unknown>, Mark>();
   /** Registered subjects dropped since a fold, by the count of folds then. */
   private readonly dropped = new Map<I, Meeting[]>();
   private readonly joined = new Map<I, number>();
   private folds = 0;
+  private epoch = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
   private readonly sample: NonNullable<Mixer<I, unknown>['gpuSample']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
@@ -83,6 +88,7 @@ export class Met<I> {
         takes = [];
         this.dropped.set(subject, takes);
       }
+      this.epoch++;
       keep(takes, { fold: this.folds, seq: mix.seq }, this.first());
       if (dropped !== undefined) for (const row of rows) dropped(row);
     };
@@ -93,6 +99,7 @@ export class Met<I> {
     mix.forgot = this.forgot;
     this.unfollow = mix.onSeek(({ back, frame }) => {
       if (!back) return;
+      this.epoch++;
       for (const [subject, takes] of this.dropped) {
         rewind(takes, frame);
         if (takes.length === 0) this.dropped.delete(subject);
@@ -110,13 +117,21 @@ export class Met<I> {
   mark(voices: readonly Voice<I, unknown>[]): void {
     const fold = ++this.folds;
     const first = this.first();
+    const paged = this.mix.transport.pager !== null;
     for (const v of voices) {
       let mark = this.marks.get(v);
       if (mark?.cuedSeq !== v.cuedSeq) {
-        mark = { cuedSeq: v.cuedSeq, takes: [] };
+        mark = { cuedSeq: v.cuedSeq, epoch: this.epoch, takes: [] };
         this.marks.set(v, mark);
       }
-      keep(mark.takes, { fold, seq: this.mix.seq }, first);
+      const last = mark.takes.at(-1);
+      const seq = this.mix.seq;
+      if (paged && last !== undefined && mark.epoch === this.epoch)
+        mark.takes[mark.takes.length - 1] = { fold, seq, firstSeq: last.firstSeq ?? last.seq };
+      else {
+        keep(mark.takes, { fold, seq }, first);
+        mark.epoch = this.epoch;
+      }
     }
   }
 
@@ -135,7 +150,11 @@ export class Met<I> {
       this.dropped.delete(s);
       this.joined.delete(s);
     }
-    for (const s of now) if (!before.has(s)) this.joined.set(s, this.folds);
+    for (const s of now)
+      if (!before.has(s)) {
+        this.joined.set(s, this.folds);
+        this.epoch++;
+      }
   }
 
   close(): void {
@@ -144,6 +163,7 @@ export class Met<I> {
     if (this.mix.gpuSample === this.sample) this.mix.gpuSample = null;
     if (this.mix.unmet === this.drop) this.mix.unmet = null;
     if (this.mix.forgot === this.forgot) this.mix.forgot = null;
+    this.marks = new WeakMap();
     this.dropped.clear();
     this.joined.clear();
   }

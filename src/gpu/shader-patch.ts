@@ -170,6 +170,7 @@ export function shaderPatch<
     key: `shader:${made++}`,
     helpers: placed.length === 0 ? '' : TABLE_HELPER,
     shaderHelpers: helpers,
+    shaderTables: new Set(placed.map(({ name }) => `table_${name}`)),
     bindShader: shaderBindings(source, helpers, params, placed),
     wgsl: source,
     writes,

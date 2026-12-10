@@ -97,7 +97,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
         if (code.blend === 'free') value = stackColor(value) ?? value;
         else if (value.length === 4) value = asColor(value);
       }
-      const v = numbersOf(value, width);
+      const v = numbersOf(value, width, code.oneAxisVector);
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
       const packed = Math.fround(pt.at);
       if (k > 0 && packed === phase && pt.at !== track.all[k - 1]?.at)

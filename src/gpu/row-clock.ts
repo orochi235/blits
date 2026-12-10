@@ -46,7 +46,9 @@ export function rowClock<I, O>(
     (voice.readsHeldClock ? Flag.HELD_CLOCK : 0) |
     (finite ? Flag.FINITE : 0);
   if (Number.isNaN(raw)) flags |= Flag.NO_CLOCK;
-  rows[o + Col.CLOCK] = Number.isNaN(raw) ? 0 : raw - base;
+  const clock = Number.isNaN(raw) ? 0 : raw - base;
+  rows[o + Col.CLOCK] = clock;
+  rows[o + Col.CLOCK_ERROR] = Number.isFinite(clock) ? clock - Math.fround(clock) : 0;
   rows[o + Col.START] = -base;
   rows[o + Col.SPAN] = finite ? span - base : 0;
   rows[o + Col.DURATION] = duration;

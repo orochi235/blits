@@ -508,3 +508,37 @@ test('an ordered GPU stack warns once when a folded color overflows', async (dev
     m.close();
   }
 });
+
+test('ordered hue keys enter roles as the clipped interpolated layer', (device) =>
+  agreeArrays(
+    device,
+    () => ink(overlay()),
+    keyed([
+      {
+        role: 'paint',
+        stops: [
+          { at: 0, delta: { c: oklab(0xff0000) } },
+          { at: 1, delta: { c: oklab(0x0000ff) } },
+        ],
+      },
+      { role: 'paint', stops: [{ at: 0, delta: { c: oklab(0x00ff00) } }] },
+    ]),
+    [200, 500, 800],
+    18,
+  ));
+
+test('ordered hue keys fade to transparency with the CPU chroma', (device) =>
+  agreeArrays(
+    device,
+    () => ink(overlay()),
+    keyed([
+      {
+        stops: [
+          { at: 0, delta: { c: oklab(0xff0000) } },
+          { at: 1, delta: { c: [0, 0, 0, 0] } },
+        ],
+      },
+    ]),
+    [250, 500, 750],
+    18,
+  ));

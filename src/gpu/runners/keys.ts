@@ -61,6 +61,7 @@ function track(name: string, code: ChannelCode): string {
     `var kb: array<f32, ${w}>;`,
     `for (var j = 0u; j < ${w}u; j++) { ka[j] = values[a0 + ${v}u + j]; kb[j] = values[b0 + ${v}u + j]; }`,
     interp,
+    ...(code.ordered === undefined ? [] : ['kv = blits_store_layer(kv);']),
     '}',
     `out.${name} = ${w === 1 ? 'kv[0]' : 'kv'};`,
     `t = s + n * ${stride}u;`,

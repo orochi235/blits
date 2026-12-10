@@ -9,7 +9,7 @@ import {
   vouch,
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
-import { extremes, min } from './extremes.js';
+import { arithmeticOf, min, noteExtreme, sameArithmetic } from './extremes.js';
 import { clip, clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
 import {
   blends,
@@ -99,7 +99,7 @@ export function screen(): Channel<number> {
     scale: times,
     lerp: lerpNumber,
   };
-  extremes.set(channel, { op: 'screen' });
+  noteExtreme(channel, { op: 'screen' });
   return channel;
 }
 
@@ -131,7 +131,7 @@ export function lighten(): Channel<number> {
  */
 export function darken(): Channel<number> {
   const channel: Channel<number> = { ...min(), kind: 'darken' };
-  extremes.set(channel, { op: 'min', top: 1 });
+  noteExtreme(channel, { op: 'min', top: 1 });
   return channel;
 }
 
@@ -248,7 +248,14 @@ export function blending(
   };
   vouch(channel, { op: 'own', axes: 4 });
   foldsInto(channel);
-  blends.set(channel, { kind: 'free', tag: m.tag, invert: m.invert, op: m.op, round });
+  blends.set(channel, {
+    kind: 'free',
+    tag: m.tag,
+    invert: m.invert,
+    op: m.op,
+    round,
+    arithmetic: arithmeticOf(channel),
+  });
   return channel;
 }
 
@@ -270,7 +277,8 @@ export type BlendRule = (
 
 /** The fold of a color channel `color(mode())` made; undefined for any other channel. */
 export function blendRuleOf(channel: Channel<unknown>): BlendRule | undefined {
-  return blends.get(channel);
+  const rule = blends.get(channel);
+  return sameArithmetic(channel, rule?.arithmetic) ? rule : undefined;
 }
 
 /** The linear value of byte `shift` of `under`, laid under the pose's layer on that axis. */

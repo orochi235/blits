@@ -1,3 +1,5 @@
+import { wgslTokens } from './source.js';
+
 const IDENTIFIER = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 const declarations = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
 const keywordAttributes = new Set(['builtin', 'diagnostic', 'interpolate']);
@@ -23,13 +25,6 @@ export function shaderDirectives(src: string): { directives: string[]; declarati
   return { directives, declarations: src.slice(end) };
 }
 
-function tokens(src: string): RegExpMatchArray[] {
-  // Match whole numeric literals before looking for identifiers, including hex exponents and suffixes.
-  const token =
-    /0[xX](?:(?:[0-9a-fA-F]+\.[0-9a-fA-F]*|\.[0-9a-fA-F]+)(?:[pP][+-]?[0-9]+[fh]?)?|[0-9a-fA-F]+(?:[pP][+-]?[0-9]+[fh]?|[iu]?))|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[fhiu]?|[_\p{XID_Start}][_\p{XID_Continue}]*|\S/gu;
-  return [...src.matchAll(token)];
-}
-
 /** Finds the module declarations that belong to one shader's helpers. */
 function symbolsOf(ts: readonly RegExpMatchArray[]): Set<string> {
   const symbols = new Set<string>();
@@ -52,12 +47,17 @@ function symbolsOf(ts: readonly RegExpMatchArray[]): Set<string> {
 
 /** Namespaces module helpers and their uses, leaving attributes, members and the runner's inputs alone. */
 export function shaderScope(src: string, stem: string, programs: readonly string[]) {
-  const helperTokens = tokens(src);
+  const helperTokens = wgslTokens(src);
   const symbols = symbolsOf(helperTokens);
   let prefix = stem;
   while (src.includes(prefix) || programs.some((body) => body.includes(prefix))) prefix += '_';
 
-  const rename = (source: string, ts: readonly RegExpMatchArray[], body: boolean) => {
+  const rename = (
+    source: string,
+    ts: readonly RegExpMatchArray[],
+    body: boolean,
+    tables?: ReadonlySet<string>,
+  ) => {
     let out = '';
     let from = 0;
     let structure = false;
@@ -76,6 +76,7 @@ export function shaderScope(src: string, stem: string, programs: readonly string
         previous === '.' ||
         previous === '@' ||
         keywordArgs ||
+        (body && next === '(' && tables?.has(token)) ||
         (structure && next === ':') ||
         (body && ((inputs.has(token) && next !== '(') || (token === 'params' && next === '.')))
       )
@@ -89,6 +90,7 @@ export function shaderScope(src: string, stem: string, programs: readonly string
 
   return {
     helpers: rename(src, helperTokens, false),
-    body: (body: string) => rename(body, tokens(body), true),
+    body: (body: string, tables?: ReadonlySet<string>) =>
+      rename(body, wgslTokens(body), true, tables),
   };
 }

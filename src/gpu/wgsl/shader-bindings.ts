@@ -1,4 +1,4 @@
-import { callArgs, prefixed } from './source.js';
+import { callArgs, prefixed, wgslTokens } from './source.js';
 
 interface PlacedTable {
   name: string;
@@ -42,6 +42,50 @@ function outside(name: string): never {
   );
 }
 
+/** Only unresolved reads refer to the body bindings. Module functions and local settings are ordinary WGSL. */
+function checkHelpers(
+  helpers: string,
+  params: readonly string[],
+  tables: readonly PlacedTable[],
+): void {
+  if (params.length === 0 && tables.length === 0) return;
+  const tokens = wgslTokens(helpers).map(([word]) => word);
+  const ownTables = new Set(tokens.filter((_, i) => tokens[i - 1] === 'fn'));
+  const tableCalls = new Set(tables.map(({ name }) => `table_${name}`));
+  const locals: boolean[] = [];
+  let signature = false;
+  let argument = false;
+  let hidden = 0;
+  for (const [i, word] of tokens.entries()) {
+    const next = tokens[i + 1];
+    const before = tokens[i - 1];
+    if (word === 'fn') signature = true;
+    else if (word === '{') {
+      locals.push(argument);
+      if (argument) hidden++;
+      signature = false;
+      argument = false;
+    } else if (word === '}') {
+      if (locals.pop()) hidden--;
+    } else if (next === '(' && before !== 'fn' && tableCalls.has(word) && !ownTables.has(word)) {
+      outside(word);
+    } else if (word === 'params') {
+      if (signature && next === ':' && (before === '(' || before === ',')) argument = true;
+      else if (hidden === 0 && before !== '.' && next === '.') {
+        const field = tokens[i + 2];
+        if (field !== undefined && params.includes(field)) outside(`params.${field}`);
+      } else if (
+        (before === 'let' || before === 'var' || before === 'const') &&
+        locals.length > 0 &&
+        !locals.at(-1)
+      ) {
+        locals[locals.length - 1] = true;
+        hidden++;
+      }
+    }
+  }
+}
+
 /** Binds the runner's values after the author's helper declarations and calls are scoped. */
 export function shaderBindings(
   body: string,
@@ -56,13 +100,7 @@ export function shaderBindings(
       throw new Error(
         `blits: a shader body cannot declare ${name}; it is reserved for shader bindings`,
       );
-  const tableReads = /(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)\s*\(/gu;
-  const paramReads =
-    /(?<![\p{XID_Continue}]|\.\s*)params\s*\.\s*([_\p{XID_Start}][_\p{XID_Continue}]*)/gu;
-  for (const [, name] of helpers.matchAll(tableReads))
-    if (tables.some((table) => table.name === name)) outside(`table_${name}`);
-  for (const [, name] of helpers.matchAll(paramReads))
-    if (name !== undefined && params.includes(name)) outside(`params.${name}`);
+  checkHelpers(helpers, params, tables);
   const unused = (stem: string) => {
     while (body.includes(stem) || helpers.includes(stem)) stem += '_';
     return stem;
