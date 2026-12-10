@@ -1,0 +1,217 @@
+{
+ "run": 331,
+ "area": "core.gpu.wgsl.channels",
+ "commit": "70a5ece5eb749e20cc0ab5764cc2b910bd82b88a",
+ "on": "main",
+ "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T02:01:58.205Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "70a5ece5eb749e20cc0ab5764cc2b910bd82b88a",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runners/keys-pack.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/values/color/extremes.ts",
+      "src/values/color/blend-modes.ts",
+      "src/values/color/stacked-modes.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runners/keys.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/lch.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/source.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "not fixed",
+     "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    },
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D31",
+     "verdict": "not fixed",
+     "line": "[D31] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 1bcae45140 (guided)",
+     "sha": "1bcae45140"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour331-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 34,
+    "testFiles": {
+     "failed": 0,
+     "passed": 383,
+     "total": 383
+    },
+    "tip": "f1e98eacd823276f3ec2b1e750fa82a075730f51"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.802833333333334,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 331,
+   "area": "core.gpu.wgsl.channels"
+  },
+  {
+   "run": 332,
+   "area": "core.gpu.weight"
+  }
+ ],
+ "groupFiles": [
+  "src/gpu/wgsl/channels.ts",
+  "src/gpu/wgsl/shader-bindings.ts",
+  "src/gpu/eligible.ts",
+  "src/gpu/runners/keys-pack.ts",
+  "src/values/color/extremes.ts",
+  "src/values/color/blend-modes.ts",
+  "src/values/color/stacked-modes.ts",
+  "src/gpu/runners/keys.ts",
+  "src/gpu/wgsl/lch.ts",
+  "src/gpu/wgsl/shader-scope.ts",
+  "src/gpu/wgsl/source.ts",
+  "src/gpu/met.ts",
+  "src/engine/history/history.ts",
+  "src/gpu/reads.ts",
+  "src/gpu/side.ts",
+  "src/engine/voice/records/held.ts",
+  "src/engine/fold/weigh.ts",
+  "src/gpu/timings.ts",
+  "src/gpu/wgsl/timing.ts"
+ ],
+ "verifyRefused": "2026-12-10T02:14:04.979Z",
+ "relanded": "2026-12-10T02:15:46.654Z"
+}
