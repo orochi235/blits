@@ -1,0 +1,205 @@
+{
+ "run": 326,
+ "area": "core.gpu.runner",
+ "commit": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+ "on": "main",
+ "ledgerCommit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-10T01:53:30.795Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ec543fe0d129cb13adc5ce3468e1ba0bf25814ba",
+   "defects": [
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts",
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts",
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/source.ts",
+      "src/gpu/wgsl/shader-bindings.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/shader-scope.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runner.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 0c4ed54853 (guided)",
+     "sha": "0c4ed54853"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour326-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 31,
+     "total": 31
+    },
+    "tip": "0c4ed54853659749e7cae820108b929e065d8157"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 4.596533333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 326,
+   "area": "core.gpu.runner"
+  },
+  {
+   "run": 327,
+   "area": "core.gpu.wgsl.closed"
+  }
+ ],
+ "groupFiles": [
+  "src/gpu/shader-patch.ts",
+  "src/gpu/wgsl/shader-bindings.ts",
+  "src/gpu/kernel.ts",
+  "src/gpu/wgsl/source.ts",
+  "src/gpu/wgsl/shader-scope.ts",
+  "src/gpu/wgsl/channels.ts",
+  "src/gpu/runner.ts",
+  "src/gpu/wgsl/closed.ts"
+ ]
+}
