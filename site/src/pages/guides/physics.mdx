@@ -10,7 +10,7 @@ import Live from '../../components/Live.tsx';
 
 <p class="lede">blits doesn't simulate anything. <code>@msb235/blits-rapier</code> keeps a <a href="https://rapier.rs">Rapier</a> world inside a mix, so physics plays on the mix's clock: voices push bodies, each body's pose blends with authored motion, and a seek or a debugger's scrub replays the world exactly.</p>
 
-Click the canvas to send a gust through the boxes. **Tidy** crossfades every box from where physics has it to a place in a row; **Let go** hands them back.
+Click the canvas or focus it and press Enter or Space to send a gust through the boxes. **Tidy** crossfades every box from where physics has it to a place in a row; **Let go** hands them back.
 
 <Live client:only="react" of="guides/physics.ts" />
 
@@ -29,7 +29,7 @@ Click the canvas to send a gust through the boxes. **Tidy** crossfades every box
 
 ## Voices push
 
-A body's `controls` is a second subject, with `force` and `torque` channels. `body.drive` cues a voice there, and the voice's weight scales its push, so a gust that fades in and out is a patch with a weight like any other. The gust above is one pass of a sine, cued on every box at each click; when its pass ends the voice leaves the mix.
+A body's `controls` is a second subject, with `force` and `torque` channels. `body.drive` cues a voice there, and the voice's weight scales its push, so a gust that fades in and out is a patch with a weight like any other. The gust above is one pass of a sine, cued on every box when there is no gust already in progress; when its pass ends the voice leaves the mix.
 
 ## The simulation is a voice
 

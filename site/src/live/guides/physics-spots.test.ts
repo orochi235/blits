@@ -9,8 +9,8 @@ const overlap = (a: [number, number], b: [number, number]) =>
   Math.abs(a[0] - b[0]) < 2 * HALF && Math.abs(a[1] - b[1]) < 2 * HALF;
 
 describe("the physics guide's tidy places", () => {
-  it('fits six boxes in each row when each of the five gaps fits', () => {
-    const spots = spotsFor(4.2, 12, HALF, FLOOR);
+  it.each([4.1, 4.2])('fits six boxes in each row across %s m', (width) => {
+    const spots = spotsFor(width, 12, HALF, FLOOR);
     const rows = spots.reduce(
       (out, [, y]) => out.set(y, (out.get(y) ?? 0) + 1),
       new Map<number, number>(),
