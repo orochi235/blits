@@ -1,4 +1,4 @@
-import { callArgs, prefixed, wgslTokens } from './source.js';
+import { callArgs, declaredVariable, memberReceiver, prefixed, wgslTokens } from './source.js';
 
 interface PlacedTable {
   name: string;
@@ -12,7 +12,12 @@ interface PlacedTable {
  * place in `values` and its size written in; helpers are shared across runners, so a table
  * cannot be a function of its own.
  */
-function withTables(wgsl: string, tables: readonly PlacedTable[], base: string): string {
+function withTables(
+  wgsl: string,
+  tables: readonly PlacedTable[],
+  base: string,
+  lookup: string,
+): string {
   if (tables.length === 0) return wgsl;
   const call = /(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)\s*\(/gu;
   let out = '';
@@ -23,15 +28,15 @@ function withTables(wgsl: string, tables: readonly PlacedTable[], base: string):
     const { args, end } = callArgs(wgsl, m.index + m[0].length - 1);
     if (args.length !== 2 || args.includes(''))
       throw new Error(`blits: table_${t.name} takes two arguments, x and y`);
-    const [x, y] = args.map((a) => withTables(a, tables, base));
-    out += `${wgsl.slice(last, m.index)}blits_table(${base} + ${t.at}u, ${t.width}u, ${t.height}u, f32(${x}), f32(${y}))`;
+    const [x, y] = args.map((a) => withTables(a, tables, base, lookup));
+    out += `${wgsl.slice(last, m.index)}${lookup}(${base} + ${t.at}u, ${t.width}u, ${t.height}u, f32(${x}), f32(${y}))`;
     last = end;
     call.lastIndex = end;
   }
   return out + wgsl.slice(last);
 }
 
-export const TABLE_HELPER = `fn blits_table(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
+const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
   if (!(x >= 0.0 && x < f32(w) && y >= 0.0 && y < f32(h))) { return 0.0; }
   return values[at + u32(floor(y)) * w + u32(floor(x))];
 }`;
@@ -52,6 +57,12 @@ function checkHelpers(
   const tokens = wgslTokens(helpers).map(([word]) => word);
   const ownTables = new Set(tokens.filter((_, i) => tokens[i - 1] === 'fn'));
   const tableCalls = new Set(tables.map(({ name }) => `table_${name}`));
+  let depth = 0;
+  const moduleParams = tokens.some((word, i) => {
+    if (word === '{') depth++;
+    else if (word === '}') depth--;
+    return depth === 0 && declaredVariable(tokens, i) === 'params';
+  });
   const locals: boolean[] = [];
   let signature = false;
   let argument = false;
@@ -69,19 +80,28 @@ function checkHelpers(
       if (locals.pop()) hidden--;
     } else if (next === '(' && before !== 'fn' && tableCalls.has(word) && !ownTables.has(word)) {
       outside(word);
-    } else if (word === 'params') {
-      if (signature && next === ':' && (before === '(' || before === ',')) argument = true;
-      else if (hidden === 0 && before !== '.' && next === '.') {
-        const field = tokens[i + 2];
-        if (field !== undefined && params.includes(field)) outside(`params.${field}`);
-      } else if (
-        (before === 'let' || before === 'var' || before === 'const') &&
-        locals.length > 0 &&
-        !locals.at(-1)
-      ) {
-        locals[locals.length - 1] = true;
-        hidden++;
-      }
+    } else if (
+      !moduleParams &&
+      declaredVariable(tokens, i) === 'params' &&
+      locals.length > 0 &&
+      !locals.at(-1)
+    ) {
+      locals[locals.length - 1] = true;
+      hidden++;
+    } else if (
+      signature &&
+      word === 'params' &&
+      next === ':' &&
+      (before === '(' || before === ',')
+    ) {
+      argument = true;
+    } else if (
+      !moduleParams &&
+      hidden === 0 &&
+      word === '.' &&
+      memberReceiver(tokens, i)?.owner === 'params'
+    ) {
+      if (next !== undefined && params.includes(next)) outside(`params.${next}`);
     }
   }
 }
@@ -92,11 +112,11 @@ export function shaderBindings(
   helpers: string,
   params: readonly string[],
   tables: readonly PlacedTable[],
-): (scoped: string) => string {
-  const locals =
-    /(?<!\p{XID_Continue})(?:let|const|var)(?!\p{XID_Continue})\s*(?:<[^>]*>\s*)?([_\p{XID_Start}][_\p{XID_Continue}]*)/gu;
-  for (const [, name] of body.matchAll(locals))
-    if (name === 'subject' || name === 'params' || name === 'out')
+): { bind: (scoped: string) => string; table: string } {
+  const words = wgslTokens(body).map(([word]) => word);
+  const locals = new Set(words.map((_, i) => declaredVariable(words, i)));
+  for (const name of ['subject', 'params', 'out'])
+    if (locals.has(name))
       throw new Error(
         `blits: a shader body cannot declare ${name}; it is reserved for shader bindings`,
       );
@@ -107,13 +127,16 @@ export function shaderBindings(
   };
   const base = unused('blits_table_base');
   const prefix = unused('params_');
+  let lookup = 'blits_table';
+  while (locals.has(lookup)) lookup += '_';
+  const table = tables.length === 0 ? '' : tableHelper(lookup);
   const declarations = params.map(
     (name, i) => `let ${prefix}${name} = values[blits_base + ${i}u];`,
   );
   if (tables.length > 0) declarations.push(`let ${base} = blits_base;`);
   const bind = (scoped: string) =>
-    [...declarations, withTables(prefixed(scoped, prefix), tables, base)].join(' ');
-  if (helpers.trim() !== '') return bind;
+    [...declarations, withTables(prefixed(scoped, prefix), tables, base, lookup)].join(' ');
+  if (helpers.trim() !== '') return { bind, table };
   const bound = bind(body);
-  return () => bound;
+  return { bind: () => bound, table };
 }

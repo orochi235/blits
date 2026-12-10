@@ -458,3 +458,10 @@ it('travels beyond an ordered key endpoint when the easing overshoots', () => {
   const channel = color(difference());
   expect(toHex(channel.lerp(oklab(0), oklab(0x808080), 1.1), 0)).toBeGreaterThan(0x808080);
 });
+
+it('does not flash green when vivid light burns blue over nearly white', () => {
+  const channel = color(vividLight());
+  const pose = channel.merge(channel.scale?.(oklab(0xffffff), 0.999999) ?? [], oklab(0x0000ff));
+  expect(pose[7]).toBe(0);
+  expect(((toHex(pose, 0x00fe00) as number) >> 8) & 0xff).toBe(0);
+});

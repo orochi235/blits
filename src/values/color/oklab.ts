@@ -82,12 +82,15 @@ export function linearOf(L: number, A: number, B: number): number[] {
  */
 /** Above this, OKLab conversion roundoff can make a fully saturated RGB axis miss 1. */
 export const RGB_WHITE = 1 - 1e-6;
+/** Relative floor for roundoff on a zero axis, preserving the same ratios in dim colors. */
+export const RGB_ZERO = 1e-6;
 
 export function clippedOf(v: ArrayLike<number>, cov: number): number[] {
   const rgb = linearOf((v[0] ?? 0) / cov, (v[1] ?? 0) / cov, (v[2] ?? 0) / cov);
+  const floor = RGB_ZERO * clip(Math.max(rgb[0] as number, rgb[1] as number, rgb[2] as number));
   for (let a = 0; a < 3; a++) {
     const x = rgb[a] as number;
-    rgb[a] = x >= RGB_WHITE ? 1 : clip(x);
+    rgb[a] = x <= floor ? 0 : x >= RGB_WHITE ? 1 : clip(x);
   }
   return rgb;
 }

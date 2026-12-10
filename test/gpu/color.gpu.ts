@@ -37,6 +37,7 @@ import {
   screen,
   softLight,
   subtract,
+  toHex,
   vividLight,
 } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
@@ -558,3 +559,31 @@ test('ordered GPU keys keep an easing overshoot through an in-gamut endpoint', (
     [749, 750, 751],
     18,
   ));
+
+test('vivid light does not amplify a blue layer’s rounded green axis', async (device) => {
+  const m = mix<C, P>(kit({ c: color(vividLight()) }), { engine: gpu({ device }) });
+  const cell = { x: 0 };
+  const make = (hex: number) => {
+    const rgb = oklab(hex);
+    const values = rgb.map((v) => new Float32Array([v])[0]);
+    return shaderPatch<C, P>(1000, {
+      wgsl: `out.c = array<f32, 4>(${values.map((v) => `${v}f`).join(', ')});`,
+      at: () => ({ c: rgb }),
+      writes: ['c'],
+    });
+  };
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({ patch: make(0xffffff), weight: 0.999999, subjects: [cell] });
+  m.cue({ patch: make(0x0000ff), subjects: [cell] });
+  side.subjects([cell], () => ({}));
+  side.channel('c');
+  await side.ready;
+  const ch = side.channel('c');
+  if (ch === null) throw new Error('expected vivid light on the GPU');
+  const got = await readBack(device, ch.buffer, ch.offset, ch.stride);
+  if (got[7] !== 0) throw new Error(`expected a zero green axis in the blue layer, got ${got[7]}`);
+  const green = ((toHex(got, 0x00fe00) as number) >> 8) & 0xff;
+  if (green !== 0) throw new Error(`vivid light returned green ${green}`);
+  m.close();
+});
