@@ -1,4 +1,4 @@
-import { keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
+import { type Handle, keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import {
   createContext,
@@ -28,6 +28,7 @@ interface Stage {
   track(el: HTMLElement, hit: HTMLElement, hover: string): () => void;
   /** Reconciles restored hovers before a host input can branch the tape. */
   reconcileHover(): void;
+  allowHoverRise(voice: Handle<HTMLElement>, allow: boolean): void;
   /** Requests a frame for a control change while the demo is paused. */
   redraw(): void;
   /** Calls `fn` after every frame, until the returned function is called. */
@@ -52,6 +53,7 @@ function StageProvider({
   onFrame: () => void;
 }) {
   const elements = useRef(new Map<HTMLElement, { hit: HTMLElement; hover: string }>()).current;
+  const departed = useRef(new WeakSet<Handle<never>>()).current;
   const frames = useRef(new Set<() => void>()).current;
   const requestDraw = useRef<(() => void) | null>(null);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
@@ -88,6 +90,7 @@ function StageProvider({
       },
       {
         settle: () => (hasFuture(m) ? [] : [m]),
+        canRise: (voice) => !departed.has(voice),
         sleep: () => !hasFuture(m),
       },
     );
@@ -97,7 +100,7 @@ function StageProvider({
       requestDraw.current = null;
       m.close();
     };
-  }, [elements, frames, root]);
+  }, [departed, elements, frames, root]);
 
   const stage = useMemo<Stage>(
     () => ({
@@ -116,6 +119,10 @@ function StageProvider({
           for (const v of m?.voices(hover) ?? []) if (v.state !== 'fading') v.fade();
         }
       },
+      allowHoverRise(voice, allow) {
+        if (allow) departed.delete(voice);
+        else departed.add(voice);
+      },
       redraw() {
         if (isHeld(root)) requestDraw.current?.();
       },
@@ -124,7 +131,7 @@ function StageProvider({
         return () => frames.delete(fn);
       },
     }),
-    [m, elements, frames, root],
+    [m, departed, elements, frames, root],
   );
   return <StageContext.Provider value={stage}>{children}</StageContext.Provider>;
 }
@@ -182,6 +189,7 @@ function Card({ title }: { title: string }) {
           if (m === null || el === null) return;
           stage.reconcileHover();
           const raises = m.voices(hovers);
+          for (const voice of raises) stage.allowHoverRise(voice, true);
           // Back during the fade out, it turns that fade around rather than adding a second raise.
           const fading = raises.find((v) => v.state === 'fading');
           if (fading !== undefined) fading.rise({ over: 150 });
@@ -195,7 +203,10 @@ function Card({ title }: { title: string }) {
           stage.redraw();
         }}
         onPointerLeave={() => {
-          for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
+          for (const v of stage.mix?.voices(hovers) ?? []) {
+            stage.allowHoverRise(v, false);
+            if (v.state !== 'fading') v.fade();
+          }
           stage.redraw();
         }}
         onClick={() => {

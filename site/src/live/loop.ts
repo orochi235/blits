@@ -1,4 +1,4 @@
-import type { Transport } from '@msb235/blits';
+import type { Handle, Transport } from '@msb235/blits';
 import { fadeToRest, type Settles, type Settling, settles } from './settle';
 
 /** Sent to a live demo's root to pause it (`detail: true`) or resume it (`detail: false`). */
@@ -56,6 +56,8 @@ export interface LoopOptions {
    * false stops at once, for a demo that seeks back, where a fade would cut off its tape ahead.
    */
   settle?: readonly Settles[] | (() => readonly Settles[]) | false;
+  /** Which settled voices can rise when playback resumes. Defaults to every voice. */
+  canRise?: (voice: Handle<never>) => boolean;
   /**
    * False keeps frames coming while the clock and the mixes it settles are inert, for a demo whose
    * frames do more than sync and draw, as one that cues from them does. A function checks whether
@@ -76,7 +78,7 @@ export function loop(
   m: { rebase(): void; readonly timestamp?: number },
   root: Element,
   frame: (now: number) => void,
-  { focus = true, settle, sleep = true }: LoopOptions = {},
+  { focus = true, settle, canRise, sleep = true }: LoopOptions = {},
 ): () => void {
   const mixes = (): readonly Settles[] =>
     settle === false
@@ -161,7 +163,7 @@ export function loop(
     if (was && !going()) {
       unwake();
       if (away && !held && mixes().length > 0) {
-        rest = fadeToRest(mixes, frameTime());
+        rest = fadeToRest(mixes, frameTime(), canRise);
         resting = true;
         request();
       } else clear();

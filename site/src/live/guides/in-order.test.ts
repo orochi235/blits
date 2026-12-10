@@ -157,3 +157,14 @@ it.each([true, false])(
     expect(heading()).toBe('Quarterly report');
   },
 );
+
+it('keeps the full heading and paragraph available during a partial reveal', () => {
+  vi.advanceTimersByTime(100);
+  expect(heading()).not.toBe('Quarterly report');
+  const accessible = (selector: string) =>
+    [...root.querySelectorAll(`${selector} > span:not([aria-hidden="true"])`)].map(
+      (span) => span.textContent,
+    );
+  expect(accessible('.in-order-heading')).toEqual(['Quarterly report']);
+  expect(accessible('.in-order-line')[0]).toBe('Revenue rose twelve percent on the quarter.');
+});

@@ -35,3 +35,27 @@ it.each([false, true])('draws once when the loop callback is queued first=%s', (
   expect(paint).toHaveBeenCalledTimes(2);
   redraw.stop();
 });
+
+it.each([false, true])(
+  'paints a seek made after the same frame drew, fallback first=%s',
+  (first) => {
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'],
+    });
+    let pose = 'before';
+    const paint = vi.fn(() => pose);
+    const redraw = redraws({ onSeek: () => () => {}, onWake: () => () => {} }, paint);
+    if (first) redraw.request();
+    requestAnimationFrame(redraw.draw);
+    requestAnimationFrame(() => {
+      pose = 'after';
+      redraw.request();
+    });
+    if (!first) redraw.request();
+    vi.runAllTimers();
+    expect(paint).toHaveNthReturnedWith(1, 'before');
+    expect(paint).toHaveNthReturnedWith(2, 'after');
+    expect(paint).toHaveBeenCalledTimes(2);
+    redraw.stop();
+  },
+);

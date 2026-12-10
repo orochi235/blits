@@ -66,6 +66,11 @@ export async function explainerChecks(browser, base) {
     assert.match(await style(page.locator('.timeline').first(), 'touch-action'), /pan-y/);
 
     await visit('guides/in-order/');
+    const report = page.locator('.in-order');
+    await report.waitFor();
+    const accessible = await report.ariaSnapshot();
+    assert.match(accessible, /heading "Quarterly report"/);
+    assert.match(accessible, /paragraph: Revenue rose twelve percent on the quarter\./);
     await page.getByRole('button', { name: 'Data loaded' }).click();
     const badge = page.locator('.in-order-badge');
     await badge.waitFor({ state: 'visible' });
@@ -328,6 +333,19 @@ export async function explainerChecks(browser, base) {
     const card = page.getByRole('button', { name: 'Channel', exact: true });
     await card.click();
     await card.locator('..').getByText('lifted', { exact: true }).waitFor();
+    assert.ok(
+      await card.evaluate((button) => {
+        const face = button.querySelector('.card');
+        const before = face.style.transform;
+        face.style.setProperty('transform', 'translateY(-10px)', 'important');
+        const box = button.getBoundingClientRect();
+        const at = document.elementFromPoint(box.left + box.width / 2, box.top - 5);
+        face.style.transform = before;
+        return getComputedStyle(face).pointerEvents === 'none' && !button.contains(at);
+      }),
+      'the transformed card face does not extend the button hit area',
+    );
+
     await page.setViewportSize({ width: 320, height: 844 });
 
     await page.emulateMedia({ forcedColors: 'active' });

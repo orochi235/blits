@@ -157,7 +157,7 @@ it.each([false, true])(
     setHeld(root, true);
     const before = x();
     press('Catch up');
-    expect(x()).toBeGreaterThan(before + 0.2);
+    expect(x()).toBe(before);
     if (resume) {
       vi.advanceTimersByTime(700);
       setHeld(root, false);
@@ -189,4 +189,30 @@ it('holds recorded trips across a silent gap and ignores blur as a tape edit', (
   vi.advanceTimersByTime(2200);
   expect(mix.voices()).toHaveLength(1);
   expect(x()).toBeGreaterThan(0.1);
+});
+
+it('discards the hidden gap after returning with Pick up', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(500);
+  press('Hide');
+  vi.advanceTimersByTime(1550);
+  const before = x();
+  press('Catch up');
+  expect(x()).toBe(before);
+});
+
+it('honors Pick up after pausing a hidden trip with Catch up selected', () => {
+  stop = run(root);
+  press('Catch up');
+  vi.advanceTimersByTime(500);
+  press('Hide');
+  const before = x();
+  vi.advanceTimersByTime(600);
+  setHeld(root, true);
+  expect(x()).toBe(before);
+  press('Pick up');
+  vi.advanceTimersByTime(1000);
+  setHeld(root, false);
+  vi.advanceTimersByTime(48);
+  expect(x()).toBeCloseTo(before, 1);
 });

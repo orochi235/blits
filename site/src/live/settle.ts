@@ -35,7 +35,11 @@ export interface Settling {
  * Frames should keep coming until `ends` or
  * `over` says stop: a voice whose fade ends is done, and cannot rise.
  */
-export function fadeToRest(mixes: () => readonly Settles[], from: number): Settling {
+export function fadeToRest(
+  mixes: () => readonly Settles[],
+  from: number,
+  canRise: (voice: Handle<never>) => boolean = () => true,
+): Settling {
   const faded = new Set<Handle<never>>();
   const clocks = new Map<Settles, { until: number; synced: number; last: number }>();
   const latest = performance.now() + 2 * SETTLE;
@@ -81,7 +85,7 @@ export function fadeToRest(mixes: () => readonly Settles[], from: number): Settl
       return now >= latest;
     },
     rise() {
-      for (const h of faded) h.rise({ over: SETTLE });
+      for (const h of faded) if (canRise(h)) h.rise({ over: SETTLE });
       faded.clear();
     },
   };
