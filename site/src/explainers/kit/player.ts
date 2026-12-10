@@ -59,7 +59,8 @@ export class Player<I, O, C> {
   private alone: O[];
   private hidden = false;
   /** Every frame's `record` this run, so a seek back can show the trace as it stood. */
-  private history: { t: number; values: number[] }[] = [];
+  /** `k` is the frame each entry was kept for; `t` the explainer time its poses were read at. */
+  private history: { k: number; t: number; values: number[] }[] = [];
   /** The frame shown, as a count of `FRAME`s from 0; -1 before the first. */
   private k = -1;
   /** The furthest frame played; events up to it are on the tape, and play from there. */
@@ -236,8 +237,8 @@ export class Player<I, O, C> {
         this.seqs[this.k] = m.seq;
         this.sampleAt = m.timestamp;
         this.read(frame.t, true);
-        if (this.history.at(-1)?.t === frame.t) this.history.pop();
-        this.keep(frame.t);
+        if (this.history.at(-1)?.k === this.k) this.history.pop();
+        this.keep(frame.t, now, t);
       }
       return this.frame();
     } finally {
@@ -287,7 +288,7 @@ export class Player<I, O, C> {
       if (!held) this.reached = Math.max(reached, k);
       // A debugger waking the mix can hold or step it while the scene models missing frames.
       if (!held && this.hiddenAt(k)) {
-        if (!this.hidden || this.history.at(-1)?.t !== t) this.keep(t);
+        if (!this.hidden || this.history.at(-1)?.k !== k) this.keep(t);
         this.hidden = true;
         return { frame: this.frame(), t: Math.max(t, planned) };
       }
@@ -320,9 +321,11 @@ export class Player<I, O, C> {
       }
       this.placeEnd(k, timestamp + (this.end ?? 0) - (now - nextLead));
       this.read(t);
-      if (this.history.at(-1)?.t === t) this.history.pop();
-      this.keep(t);
-      return { frame: this.frame(), t: Math.max(0, now - nextLead) };
+      if (this.history.at(-1)?.k === k) this.history.pop();
+      // Plotted at the time the poses were read, not the frame's grid time, or a trace kinks.
+      const at = Math.max(0, now - nextLead);
+      this.keep(t, now, at);
+      return { frame: this.frame(), t: at };
     } finally {
       this.own = false;
     }
@@ -527,7 +530,7 @@ export class Player<I, O, C> {
     this.k = k;
     this.hidden = this.hiddenAt(k);
     const t = k * FRAME;
-    this.history = this.history.filter((h) => h.t < t);
+    this.history = this.history.filter((h) => h.k < k);
     if (this.hidden) {
       const kept = this.lastNow(k - 1, true);
       const seq = kept === undefined ? undefined : this.seqs[kept.k];
@@ -614,7 +617,7 @@ export class Player<I, O, C> {
   private fresh(k: number): void {
     this.poses = this.subjects.map(() => ({}) as O);
     this.alone = this.voices.map(() => ({}) as O);
-    this.history = this.history.filter((h) => h.t <= k * FRAME);
+    this.history = this.history.filter((h) => h.k <= k);
   }
 
   /** Whether the host gets no frame `k`: a hidden tab, as `syncing` models it. */
@@ -626,8 +629,7 @@ export class Player<I, O, C> {
   private forget(k: number): void {
     this.nows.length = Math.min(this.nows.length, k + 1);
     this.seqs.length = Math.min(this.seqs.length, k + 1);
-    const t = k * FRAME;
-    this.history = this.history.filter((h) => h.t <= t);
+    this.history = this.history.filter((h) => h.k <= k);
   }
 
   /**
@@ -661,13 +663,14 @@ export class Player<I, O, C> {
     }
   }
 
-  private keep(t: number, now = this.main.mix.now): void {
+  private keep(t: number, now = this.main.mix.now, at = t): void {
     if (!this.scene.record) return;
     this.history.push({
-      t,
+      k: frameOf(t),
+      t: at,
       values: this.scene.record(
         {
-          t,
+          t: at,
           now,
           subjects: this.subjects,
           poses: this.poses,

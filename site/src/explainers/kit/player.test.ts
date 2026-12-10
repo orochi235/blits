@@ -432,6 +432,24 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('traces each live frame at the time its poses were read', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+    };
+    const p = new Player(traced, {}, { name: 'player-trace-live', duration: 1000 });
+    // Off the 60 Hz grid, as a 40 Hz display or a dropped frame lands.
+    let f = p.sync(1000).frame;
+    for (let ms = 1025; ms <= 1300; ms += 25) f = p.sync(ms).frame;
+    const live = f.history.filter((h) => h.t > 0 && h.t < 500);
+    expect(live.length).toBeGreaterThan(4);
+    for (let i = 1; i < live.length; i++) {
+      const [a, b] = [live[i - 1], live[i]] as const;
+      expect(((b.values[0] ?? 0) - (a.values[0] ?? 0)) / (b.t - a.t)).toBeCloseTo(1 / 500, 6);
+    }
+    p.close();
+  });
+
   it('ends the trace at the frame a debugger moved the mix to', () => {
     const traced: Scene<string, Pose, object> = {
       ...scene,
@@ -443,11 +461,11 @@ describe('the explainer player', () => {
     m.seek(m.now + 200);
     const f = p.at(7 * FRAME);
     expect(f.t).toBeGreaterThan(200);
-    expect(f.history.at(-1)).toEqual({ t: f.t, values: [f.poses[0]?.x] });
+    expect(f.history.at(-1)).toMatchObject({ t: f.t, values: [f.poses[0]?.x] });
     m.rate = 2;
     let g = f;
     for (let i = 0; i < 6; i++) g = p.at(g.t + FRAME);
-    expect(g.history.at(-1)).toEqual({ t: g.t, values: [g.poses[0]?.x] });
+    expect(g.history.at(-1)).toMatchObject({ t: g.t, values: [g.poses[0]?.x] });
     p.close();
   });
 
