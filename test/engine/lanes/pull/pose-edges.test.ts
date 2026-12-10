@@ -311,3 +311,20 @@ it.each([false, true])(
     expect(m.pose()).toEqual({ a: [0, 0], b: [1, 1] });
   },
 );
+
+it.each([false, true])(
+  'folds into a new array where the out array is frozen, lanes %s',
+  (lanes) => {
+    type Pose = { a: number[] };
+    const m = mix<object, Pose>(kit<Pose>({ a: vec(2, sum()) }), { lanes });
+    m.cue({ patch: keys(100, [{ at: 0, delta: { a: [2, 3] } }]), subjects: [subject] });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(10);
+    const frozen = Object.freeze([7, 7]) as number[];
+    const out = { a: frozen };
+    expect(m.probe(subject, out)).toEqual({ a: [2, 3] });
+    expect(out.a).not.toBe(frozen);
+    expect(frozen).toEqual([7, 7]);
+  },
+);

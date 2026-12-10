@@ -28,9 +28,12 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
     held !== start &&
     held.length === (start.length > axes ? start.length : axes)
   ) {
-    for (let a = 0; a < axes; a++) held[a] = ch.values[base + a] as number;
-    for (let a = axes; a < start.length; a++) held[a] = start[a] as number;
-    return held;
+    // A host's frozen array throws on the first store, before any is changed: make a new one.
+    try {
+      for (let a = 0; a < axes; a++) held[a] = ch.values[base + a] as number;
+      for (let a = axes; a < start.length; a++) held[a] = start[a] as number;
+      return held;
+    } catch {}
   }
   const arr = [...start];
   for (let a = 0; a < axes; a++) arr[a] = ch.values[base + a] as number;
@@ -61,7 +64,7 @@ export function copier(
     const write = ch.scalar
       ? `${key} = v;`
       : reusesHeld(ch.channel)
-        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) && !Object.isFrozen(h) ? h : undefined); if (a !== h) ${key} = a; }`
+        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) ${key} = a; }`
         : `${key} = f(c${c}, s, undefined);`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);

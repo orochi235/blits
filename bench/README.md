@@ -448,7 +448,10 @@ noise.
   `keys` 1000's self time. A `key in pose` miss now skips the absent case, and the reuse tests
   compare against each rest as a bound constant, with `hasOwn` and `isFrozen` last. Ms ×0.89–0.94
   on every row tried (`keys`, `tweens`, `weasel`, `churn`, `glowb`, `probed`), kB level (msb-uai,
-  `runs/2026-12-10-absent-checks.txt`).
+  `runs/2026-12-10-absent-checks.txt`). Then `isFrozen` dropped: a frozen array's first store
+  throws before any is changed, so the reuse catches it and makes a new array (`overwrite` in
+  `fold/blank.ts`, and `filled`). Ms ×0.93–0.97 more on the same rows, `swap` level
+  (`runs/2026-12-10-frozen-catch.txt`).
 
 ## Still allocating
 

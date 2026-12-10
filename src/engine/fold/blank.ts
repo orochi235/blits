@@ -50,7 +50,8 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
 }
 
 /**
- * Whether a pose field can reuse its array without changing another channel's value.
+ * Whether a pose field can reuse its array without changing another channel's value. A frozen one
+ * passes: the caller writes it with `overwrite`, whose first store throws before any is changed.
  */
 export function exclusiveArray(
   pose: Record<string, unknown>,
@@ -59,15 +60,22 @@ export function exclusiveArray(
   key: string,
   value: unknown,
 ): value is unknown[] {
-  if (
-    !Array.isArray(value) ||
-    !Object.hasOwn(pose, key) ||
-    Object.isFrozen(value) ||
-    arrayRests.has(value)
-  )
-    return false;
+  if (!Array.isArray(value) || !Object.hasOwn(pose, key) || arrayRests.has(value)) return false;
   for (const name of arrayNames) if (name !== key && pose[name] === value) return false;
   return true;
+}
+
+/**
+ * Copies `from` into `held` and says whether it could: false for an array a host froze, whose
+ * first store throws, so nothing was written. `isFrozen` on every reuse cost 6–9% of `tweens`.
+ */
+export function overwrite(held: unknown[], from: readonly unknown[], n: number): boolean {
+  try {
+    for (let a = 0; a < n; a++) held[a] = from[a];
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** `exclusiveArray` for one kit's `arrayNames`. */
@@ -93,7 +101,7 @@ export function createExclusive(
     .join('\n');
   const make = written<(rests: readonly unknown[]) => Exclusive>(
     ['rests'],
-    `${restBinds(arrayRests.size)}\nreturn function exclusive(o, k, h) {\nif (!Array.isArray(h)) return false;\n${reads}\nreturn Object.hasOwn(o, k)${restTests(arrayRests.size)} && !Object.isFrozen(h);\n};`,
+    `${restBinds(arrayRests.size)}\nreturn function exclusive(o, k, h) {\nif (!Array.isArray(h)) return false;\n${reads}\nreturn Object.hasOwn(o, k)${restTests(arrayRests.size)};\n};`,
   );
   return make === undefined
     ? (pose, key, value): value is unknown[] =>

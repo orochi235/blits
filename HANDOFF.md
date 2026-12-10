@@ -57,9 +57,8 @@ then keep fixing". So: keep fixing perf; release only when he says "release" (`n
 - Also done: `remember`'s guard timed (`seek` 8,516 → 7,819 kB, ms level), and the absent-channel
   checks (`f54dbdcaa`: `in` before `hasOwn`, rests compared by identity), ms ×0.89–0.94 on `keys`,
   `tweens`, `weasel`, `churn`, `glowb` and `probed`.
-- Left on purpose: `copyLaned` and `exclusive` still call `hasOwn` and `isFrozen` before reusing a
-  held array, about 6% of `churn` (v1.9.1 called neither). Skipping them for an array verified on
-  an earlier probe would throw where a host freezes the array afterward; Mike's call if wanted.
+- Then `isFrozen` dropped for a caught first write (ms ×0.93–0.97 more). `hasOwn` stays on each
+  array reuse; skipping it needs a cache of the last verified out object, held strongly.
 - `signal`'s profile matches v1.9.1's function for function; its ×1.29 was likely noise.
 - Next: the small-row creep with `bench/profab.sh v1.9.1 . <row>`. onto sends local commits as a
   file delta, so a sha not on origin can't be built on a node: compare against `.` (every bench
