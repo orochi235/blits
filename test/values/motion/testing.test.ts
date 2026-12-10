@@ -394,7 +394,7 @@ it('reads supplied stops instead of a keyed fallback when no kit is given', () =
 
 it('uses the channel’s motion space while initializing a fresh subject', () => {
   type Q = { q: [number, number, number, number] };
-  const p = spring<Part, Q, number[]>('q', { from: [1, 0, 0] });
+  const p = spring<Part, Q, number[]>('q', { from: [1, 0, 0], to: [0, 1, 0] });
   expect(checkPatch(p, { subject, kit: { q: quat() } })).toEqual([
     expect.stringMatching(/at\(\) threw:/),
   ]);
