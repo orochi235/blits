@@ -46,17 +46,24 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
 
 /** Marks a newly linked subject from its own named off-lane reach. */
 export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
-  lanes.off[slot] =
-    !lanes.whole &&
-    lanes.host.voices.some(
-      (v) =>
+  let off = 0;
+  if (!lanes.whole) {
+    // A loop, not `some`: a closure over `subject` for every subject a seek relinks.
+    const voices = lanes.host.voices;
+    for (let i = 0; i < voices.length; i++) {
+      const v = voices[i] as Voice<I, O>;
+      if (
         v.state !== 'done' &&
         v.holding === null &&
         v.offLane !== undefined &&
-        v.named?.has(subject) === true,
-    )
-      ? 1
-      : 0;
+        v.named?.has(subject) === true
+      ) {
+        off = 1;
+        break;
+      }
+    }
+  }
+  lanes.off[slot] = off;
 }
 
 /**

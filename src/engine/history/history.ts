@@ -510,9 +510,12 @@ export function remember<I, O>(
   // What falls out is the same before the push as after it, since the copy pushed is newer.
   const reach = mix.now - history.ms;
   const n = past(snaps, reach);
-  const first = mix.transport.frames.firstAt(mix.now);
   // Keep the last snapshot before the oldest retained paused frame as its seed. Snapshots at
   // earlier mix times can still be read, even after numbered frames at this mix time expire.
+  // Only snapshots at the frame's time or later can go, so most calls skip the search.
+  const top = snaps[snaps.length - 1];
+  const first =
+    top !== undefined && top.at >= mix.now ? mix.transport.frames.firstAt(mix.now) : undefined;
   const start = first === undefined ? n : Math.max(n, lastIndex(snaps, first.at, false) + 1);
   const end =
     first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
