@@ -1,0 +1,875 @@
+{
+ "area": "core.gpu.weight",
+ "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+ "files": [
+  "src/gpu/met.ts",
+  "src/gpu/reads.ts",
+  "src/gpu/row-clock.ts",
+  "src/gpu/table.ts",
+  "src/gpu/unread.ts",
+  "src/gpu/weight.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3932976,
+   "minutes": 3.1475,
+   "at": "2026-12-10T01:32:41.931Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.45728959999999996,
+   "minutes": 3.24505,
+   "at": "2026-12-10T01:35:57.529Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5200876,
+   "minutes": 6.32245,
+   "at": "2026-12-10T01:42:17.606Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Staggered fractional loops use the wrong pass before the end and the wrong phase at the end",
+   "where": "src/gpu/row-clock.ts:35 (rowClock)",
+   "severity": "medium",
+   "scenario": "A named, staggered voice with a 100 ms duration and loop: 1.5 freezes after. When the voice clock at delay zero is 125 ms, the row selects a base pass of 0.5 and encodes it as 1. A subject delayed 50 ms then receives pass 1 at elapsed 75 ms, where the CPU returns pass 0. Once the subject reaches 150 ms, the GPU returns phase 1 instead of phase 0.5.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/columns.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "fractional pass count used as a clock base and a whole-pass terminal phase assumed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Dropping a subject leaves its GPU weight signal's elapsed step history in place",
+   "where": "src/gpu/reads.ts:225 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a stateless shader voice with weight `(_, s) => Math.min(1, s.dt / 1000)` for two subjects at 900 ms. Drop one with `mix.drop` and read both again at 950 ms while they remain registered. The CPU remakes the dropped subject's record and reads a 950 ms gap from its origin. The GPU keeps sharing the 900 ms last-probe time and reads a 50 ms gap for both. Re-registering a list containing the same subject also carries the old timing through `relist`.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "subject drop never invalidates GPU weight timing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Returning from CPU fallback gives weight signals a gap across frames the CPU already sampled",
+   "where": "src/gpu/reads.ts:181 (Reads.read)",
+   "severity": "medium",
+   "scenario": "A GPU-folded shader voice uses weight `(_, s) => Math.min(1, s.dt / 100)`. Cue a CPU-only voice writing the same channel and sample its CPU fallback for several 16 ms frames. Once the blocker leaves, the GPU resumes the first voice with the last GPU probe time from before the blocker, so it can give the voice weight 1 where the CPU's last probe implies about 0.16.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/fold/weigh.ts",
+    "src/gpu/reads.ts"
+   ],
+   "size": "design",
+   "cause": "independent CPU and GPU probe timestamps without a handoff",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "Per-subject weight underflow discards a valid contribution before it can be scaled",
+   "where": "src/gpu/reads.ts:59 (stored)",
+   "severity": "low",
+   "scenario": "A shader voice has a per-subject signal returning `1e-46` and its handle weight is set to `1e38`. The CPU obtains a weight of `1e-8`, which can produce a visible contribution from a large delta. The GPU rounds the signal to zero before multiplying and drops the contribution entirely.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/unread.ts"
+   ],
+   "size": "design",
+   "cause": "raw signal narrowed to f32 before applying the voice scale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D4",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A staggered shader with infinite duration encodes a NaN clock",
+   "where": "src/gpu/row-clock.ts:37 (rowClock)",
+   "severity": "low",
+   "scenario": "Cue a `shaderPatch(Infinity, spec)` with a finite stagger and a shader that writes a value using `phase`. At 100 ms, its CPU phase and pass are both zero. The row computes `Infinity * 0` for its base and uploads NaN for its clock, then the shader clock uses the NaN in phase and pass arithmetic.",
+   "fix": [
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "function",
+   "cause": "infinite duration treated as a finite pass length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Unregistering every subject leaves retired voices held by the weight reader",
+   "where": "src/gpu/reads.ts:142 (Reads.relist)",
+   "severity": "low",
+   "scenario": "Fold per-subject-weight shader voices, then register an empty subject list and let those voices finish and leave the mix. Relisting retains each voice as a key with zero-length arrays. While the side stays open with no registered subjects, dispatch returns before the reader's only retirement sweep. The side keeps those voices and their reachable objects alive until a later nonempty dispatch or close.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "empty registration preserves voice keys and bypasses retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Per-subject GPU weight reads start dt too early while a voice holds its first frame",
+   "where": "src/gpu/reads.ts:44 (metAt)",
+   "severity": "low",
+   "scenario": "Play a staggered loop backwards with freeze-before off. During its fade out at the start, holdsFirst can be true while freezesBefore is false. First register and read a delayed subject during that fade, with its own origin still ahead in mix time. The CPU's meet uses the future origin as stepped, giving a negative first dt, while Reads uses now and gives zero. This changes the result for signals that branch on dt.",
+   "size": "function",
+   "cause": "first-read timestamp ignores the freezesBefore check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "GPU eligibility reads run state initializers and discard their results",
+   "where": "src/gpu/reads.ts:88 (Reads.setting.keep)",
+   "severity": "medium",
+   "scenario": "Give a GPU-capable patch a weight signal that uses setting.keep to create per-subject state, with an initializer that assigns the next ID from a counter. The GPU's first eligibility read calls the initializer for every reached subject and throws the states away. The CPU fallback initializes its own records again, so the same subjects receive different IDs depending on whether the host first asked for a GPU channel. The extra calls also repeat any resource acquisition the initializer performs.",
+   "size": "function",
+   "cause": "eligibility detection executes the refused initializer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D9",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Changing a level leaves an owner's children at the old weight for the rest of the frame",
+   "where": "src/gpu/weight.ts:38 (ownerRead)",
+   "severity": "medium",
+   "scenario": "Fold a child of an owner weighted by level(1), call level.set(0), and ask for the GPU channel again before the next sync. The reported input change triggers a fresh dispatch, but the owner cache returns 1 because the frame number stayed the same. A voice reading the same level directly resamples it and goes to zero during that dispatch.",
+   "size": "function",
+   "cause": "owner input cache keyed only by frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Long staggers can show a subject before its delay expires",
+   "where": "src/gpu/row-clock.ts:46 (rowClock)",
+   "severity": "low",
+   "scenario": "A looping 1000 ms voice with a subject delayed 18,000,001 ms reaches raw time 18,000,000 ms. The rebased row contains clock 0 and start -18,000,000. The f32 timing block rounds the delay to 18,000,000, so the GPU sees the subject at its start and shows phase 0. The CPU sees raw time -1 ms and hides the subject until its delay expires.",
+   "fix": [
+    "src/gpu/timings.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "absolute delays discard milliseconds before subtraction from the rebased clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.runner",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.runner",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D33",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A compile-only evaluation advances the weight signal's sample clock",
+   "where": "src/gpu/reads.ts:214 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Cue the first GPU shader on a mix at time 0 with weight `(_, s) => Math.min(1, s.dt / 100)`. Ask for its GPU channel at 20 ms while its first pipeline is compiling and no stand-in exists. The side returns no channel, but the read stamps 20 ms into the voice's sample history. If no CPU probe occurs and the first fold succeeds at 50 ms, its weight is 0.3 from the discarded read. Its first sample should count from the voice's start and weigh 0.5.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "sample timestamps are committed before a kernel is selected and a fold succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D15",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Falling back to CPU drops the weight signal's last GPU sample",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike)",
+   "severity": "medium",
+   "scenario": "Fold a looping shader with weight `(_, s) => Math.min(1, s.dt / 100)` on the GPU at 40 and 60 ms without probing on the CPU. At 80 ms cue a CPU-only patch that writes the same channel, then probe when the GPU channel becomes unavailable. The CPU starts with a fresh record and gives the signal a dt of 80 ms from the cue, producing weight 0.8. With continuous sampling the gap should be 20 ms and the weight 0.2.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/voice/records/held.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "GPU sample history stays private to Reads when CPU records take over",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D16",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dropping a subject registered in several rows resets only one of those rows",
+   "where": "src/gpu/reads.ts:170 (Reads.drop)",
+   "severity": "low",
+   "scenario": "Register the same subject twice in a list ordered by draw instances, fold a voice with weight (subject, {dt}) => Math.min(1, dt / 100) at 40 ms, call mix.drop(subject), and fold again at 60 ms. The drop hook looks up one row for the subject and clears only that row's clock. That instance counts from the voice's start as a fresh CPU probe does, while the other instance counts from 40 ms and gets a different weight for the same subject.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts",
+    "src/gpu/answers.ts"
+   ],
+   "size": "function",
+   "cause": "subject-wide drop is applied to a single row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Frames that never fold a voice still advance its weight signal's sample clock",
+   "where": "src/gpu/reads.ts:267 (Reads.readAlike), src/gpu/reads.ts:344 (Reads.readApart)",
+   "severity": "medium",
+   "scenario": "Register subjects, cue a first shader voice with the dt-based gap signal from test/gpu/signals.gpu.ts, and request its channel at 16 ms while the kernel is compiling and there is no stand-in. No channel is returned, but Reads.read has already stored a sample at 16 ms. Once compilation completes, request the channel at 32 ms. The first actual GPU fold supplies dt of 16 ms, though the subject's first usable sample should count 32 ms from its origin. The same early mutation occurs for a staggered voice.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "candidate evaluation commits sample timing before kernel selection and submission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.table",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D21",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Re-registering subjects makes an old fold count as a meeting for new or dropped subjects",
+   "where": "src/gpu/met.ts:60 (Met.clear)",
+   "severity": "medium",
+   "scenario": "Fold an all-subject spring for A, drop A, and register [A, B] before dispatching again. Met.clear removes A's drop and the hook tests both subjects against the current index while using the previous fold's voice mark. A and B both get an elapsed voice time for untimed changes before either has been met again. A should remain unheld until another fold or probe, and B has never been folded at all.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "voice marks have no subject membership from the fold they describe",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A fully faded-out subject still has a motion clock from its old GPU fold",
+   "where": "src/gpu/met.ts:32 (Met constructor)",
+   "severity": "medium",
+   "scenario": "Fold a spring for A entirely on the GPU, then call the voice handle's fade with { subject: A, over: 0 }. The part operation clears any CPU record and releases A's motion state. A subsequent untimed spring read falls back to Met's old mark, which still reports A reached and returns a voice time. A parted subject should have no current voice time.",
+   "fix": [
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "the fallback checks the original reach answer but ignores completed subject fades",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D3",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A subject's positive weight can keep a motion change pending on the GPU.",
+   "where": "src/gpu/unread.ts:38 (unreadOf)",
+   "severity": "low",
+   "scenario": "Give an otherwise visible motion voice a per-subject weight signal yielding 1e-50 for a subject with a due change. The CPU's double-precision weight is positive and its probe commits the change. The GPU's stored signal read rounds to zero, so unreadOf prevents the mirror from committing. A later increase in the signal can reveal the different stretch history.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "motion commit uses the quantized shader weight instead of CPU sampling precision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Seeking backward can retain GPU-only subject meetings and drops from the future.",
+   "where": "src/gpu/met.ts:33 (Met constructor unheld hook)",
+   "severity": "medium",
+   "scenario": "Cue a history-enabled motion voice, advance without folding, and later GPU-fold a registered subject without ever probing it on the CPU. Seek to a frame after cue but before that fold. The cue sequence still matches, so a motion read or untimed change can use the future fold as proof that the subject was already met. Conversely, a drop after a valid fold still suppresses that fold after seeking back before the drop.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "fold and drop tracking has no mix history position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Motion changes can commit at a weight that the GPU rounds to zero",
+   "where": "src/gpu/unread.ts:38 (unreadOf)",
+   "severity": "low",
+   "scenario": "Play a GPU motion voice at weight 1e-46 and make an untimed retarget once it has started. The host-side check sees a positive weight and commits the change, but the table stores that weight as zero and the kernel skips the row. If the weight is raised later, the retarget has already advanced from the earlier frame instead of starting at the first visible read.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "function",
+   "cause": "the unread check tests double-precision weights before the kernel's float conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A seek landing between two folds erases the earlier GPU meeting",
+   "where": "src/gpu/met.ts:64 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "In a mix with history, fold a named spring at frame A, fold it again at a later frame B, then seek back to A without ever probing that subject on the CPU. The listener deletes B's mark, which had overwritten A's. A spring change made before another GPU fold cannot recover the held clock through unheld, even though a CPU probe at A would already have met the subject.",
+   "size": "design",
+   "cause": "only the newest fold mark survives",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D17",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A seek landing between two drops brings back a subject the earlier drop released",
+   "where": "src/gpu/met.ts:61 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "Fold a named spring and then call Mix.drop on its registered cell at two distinct frames without an intervening probe or GPU fold. Seek to the first drop's frame. The second drop overwrote the first marker, and seeking deletes it. The pre-drop fold is still marked, so an untimed motion read or change can get a held clock for the cell even though it had already been dropped at that frame.",
+   "size": "design",
+   "cause": "only the newest subject drop survives",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.answers",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D19",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Finished voices can retain their GPU weight arrays while the scene is idle.",
+   "where": "src/gpu/reads.ts:230 (Reads.read)",
+   "severity": "low",
+   "scenario": "Replace a batch of finished per-subject-weighted voices with an equally sized batch of held poses, with history off. The first fold of the new batch compares equal map sizes, skips pruning, and retains the old voices and their per-subject arrays. If the replacement poses stay at rest and the host draws through `channel()`, the standing fold can be reused indefinitely and the finished batch stays retained.",
+   "fix": [
+    "src/gpu/reads.ts"
+   ],
+   "size": "line",
+   "cause": "pruning compares counts instead of checking membership",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Paged histories retain a meeting in memory for every fold.",
+   "where": "src/gpu/met.ts:119 (Met.mark)",
+   "severity": "medium",
+   "scenario": "Keep a looping GPU voice registered with a paged history and draw each frame. Even after old frames have been paged out, every distinct fold sequence adds a Meeting to the live voice's array because `first()` always supplies 0 for a pager. Memory grows with run time for a fixed scene. Consecutive folds without a subject or cue change could be represented without a per-frame allocation.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "append-only in-memory meeting log for paged history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An existing CPU record misses later GPU samples when a channel falls back.",
+   "where": "src/gpu/met.ts:73 (Met.sample hook)",
+   "severity": "medium",
+   "scenario": "With lanes off, probe a shader voice at 20 ms while its first kernel compiles, then fold it on the GPU at 40 and 60 ms. At 80 ms cue a CPU-only patch on the same channel and fall back to `probe`. The existing CPU record bypasses the GPU sample hook, so a signal reading `s.dt / 100` gets 60 ms instead of the 20 ms since the last submitted fold. The handoff works only for a subject with no CPU record.",
+   "fix": [
+    "src/engine/voice/records/held.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "committed GPU timing is consulted only when creating a subject record",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Seeking backward across a drop loses the subject's pre-drop GPU weight clock.",
+   "where": "src/gpu/reads.ts:171 (Reads.drop)",
+   "severity": "medium",
+   "scenario": "Fold a looping shader with weight `(_, s) => s.dt / 100` at 20 and 40 ms, drop its registered subject at 50 ms, and fold again at 60 ms. Seek back to 45 ms. The drop reset the subject's GPU timing to NaN and the next fold replaced it with its origin at 0. The backward seek leaves that 0 intact, so the signal receives 45 ms. A continuously probed CPU record restored from before the drop has its step at 20 ms and receives 25 ms.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "drop overwrites weight timing without a history entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Registering a CPU-probed subject resets its GPU signal clock to the voice origin",
+   "where": "src/gpu/reads.ts:220 (Reads.read)",
+   "severity": "medium",
+   "scenario": "Keep folding a weighted loop on the GPU for registered subject A while probing unregistered subject B on the CPU. Probe B at 80 ms, register A and B together, then submit at 100 ms. Relist starts B's clock empty and the active voice skips importing B's CPU probe. Its signal gets 100 ms for a voice cued at zero instead of 20 ms.",
+   "size": "function",
+   "cause": "CPU clock import is gated by voice activity instead of subject clock availability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/gpu/side.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "A staggered row can assign an exact pass boundary to the preceding pass",
+   "where": "src/gpu/row-clock.ts:49 (rowClock)",
+   "severity": "medium",
+   "scenario": "Cue an endless 1000 ms shader loop with a subject delayed by 1500.3 ms. At mix time 2500.3 ms that subject is just inside pass 1 on the CPU. The GPU row base is 2000 and its packed clock is about 500.2999878. The packed delay is about 1500.3000488. Their subtraction is about -1000.000061, which selects pass 0 near phase 1. A shader that displays the pass index shows the previous pass at the boundary.",
+   "fix": [
+    "src/gpu/timings.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "design",
+   "cause": "clock and stagger round independently before boundary classification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Closing the GPU side leaves meeting histories attached to live voices.",
+   "where": "src/gpu/met.ts:141 (Met.close)",
+   "severity": "low",
+   "scenario": "Fold a long-running spring under history, then close the GPU side or lose the device while the mix stays in use on the CPU. The mix keeps the closed side reachable through gpuOf, and the cued spring keeps the weak key in Met.marks alive. Its accumulated meeting array remains allocated after close, even though no consumer can query or prune it.",
+   "size": "line",
+   "cause": "teardown leaves the meeting WeakMap reachable",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A failed replacement kernel can pin the retired voices' signal records.",
+   "where": "src/gpu/reads.ts:230 (Reads.read)",
+   "severity": "low",
+   "scenario": "Successfully fold a batch of short per-subject weighted shaders without history, let all of them retire, and cue an equally sized batch whose GPU kernel fails compilation and has no compatible stand-in. Each GPU attempt reads the replacement batch, but held.size equals by.size and no commit follows. The retired voices and their per-row timing and weight arrays stay in held throughout CPU fallback.",
+   "size": "line",
+   "cause": "cleanup uses map size as a proxy for key membership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.gpu.table",
+  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3448064,
+    "minutes": 2.63115,
+    "at": "2026-12-07T02:53:38.236Z",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2989476,
+    "minutes": 10.764733333333334,
+    "at": "2026-12-07T03:04:25.469Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3321216,
+    "minutes": 2.57665,
+    "at": "2026-12-07T03:07:00.933Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5602102,
+    "minutes": 3.0015833333333335,
+    "at": "2026-12-09T03:22:28.295Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.555149,
+    "minutes": 2.2863333333333333,
+    "at": "2026-12-09T03:24:46.226Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4699673999999999,
+    "minutes": 2.1268833333333332,
+    "at": "2026-12-09T03:26:54.495Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "after": 6
+ },
+ "lines": 920
+}
