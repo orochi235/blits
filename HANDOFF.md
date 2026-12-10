@@ -34,6 +34,31 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 - Consumers on blits: klieg, wod, sherpa (through klieg, one deduped copy), magicsmoke, astv,
   blinken, weasel, portfolio, agnew, each pinning its own version.
 
+## Perf before 1.10.0 (2026-12-10)
+
+Mike's asks, in order: "let's run a benchmark. if perf is ok then i want to do another release";
+on the version, "nope, 1.10" (not 2.0.0); after the four fixes below and the gap table, "handoff and
+then keep fixing". So: keep fixing perf; release only when he says "release" (`npm run release --
+1.10.0`, which also releases the panel and companions).
+
+- The number: each row's median ms and kB a frame against **v1.9.1**, from `node bench/lineage.mjs
+  <run> kB` on a `--solo` run of `FRAMES=1500 bench/lineage.sh 5 v1.9.1 . -- <rows>`. The 25-row list
+  is in the last run's header lines; newest run: `ls -t bench/runs/*v1.9.1-vs-* | head -1`.
+- Done (`bench/README.md`, "Regressions since v1.9.1", one bullet each): relink scratch on the
+  mixer, the lane signal's weight unboxed, record fields begun as NaN not undefined, `keyCopy`'s flat
+  fast path. kB is now at v1.9.1's level on every row but `back` ×1.31, `blend` ×1.14, `seek` ×1.12,
+  `glow` ×1.09.
+- Open: ms is ×1.1–1.5 on nearly every row even where kB is level (worst `kept` 1.54, `blend` 1.46,
+  `keys-` 1.45, `swap` 1.44, `seek` 1.33, `role` 1.31). A solo ms bisect of `tween` (×1.23) found no
+  single commit: it creeps across many scour fixes. Next: ms bisects of `kept`, `swap`, `blend`
+  (`bench/bisect.sh v1.9.0 <origin sha> <row> 3` under `onto do --solo --kind bench`), then the kB
+  leftovers. Two traps found today: a bisect splits at the midpoint of its ends, so a second, smaller
+  step hides below it (bisect again from the "good" commit); and `blend` and `keys-` kB read bimodal
+  from build to build, so bisect them with 3 rounds.
+- The usual cause so far: a field or local typed `number | undefined` (or begun as `undefined`)
+  that a hot path writes doubles into is boxed on every write. Grep a culprit's diff for `undefined`
+  first.
+
 ## Rest work (2026-12-02)
 
 Keeping an open tab from soaking the GPU shipped in 1.8.2.
@@ -111,8 +136,8 @@ and ideally split those two files up a bit?" and "yes, write the handoff".
   context and the panel slider ignored scripted values. By hand: pick two modes, hold the clock,
   scrub back past the second pick; the large preview should switch back.
 - Next: the delve is still filing (`node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant blits`;
-  `core.color.stacked-modes` D16, D17 and `core.deep` D71, D72 were waiting). Rule them as before:
-  read-only agents verify against HEAD, engine changes that can break correct callers go to Mike.
+  empty at 2026-12-10 ~00:00). Rule as before: read-only agents verify against HEAD, engine changes
+  that can break correct callers go to Mike.
 - Then, agreed with Mike: move `src/testing.ts` to `src/testing/index.ts` and split it and
   `src/testing/deep.ts` into `setting.ts`, `check.ts` (checkPatch by stage), `state.ts`
   (checkClone, checkPack), `brands.ts`, `snapshot.ts`, `equal.ts` and `shared.ts`; update
