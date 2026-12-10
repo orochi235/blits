@@ -22,8 +22,8 @@ function motionRunner(channels: ChannelLookup, form: number, axes: number, write
     return {
       helpers: c.helpers,
       wgsl: [
-        'let k = base;',
-        'let r = sub;',
+        'let k = blits_base;',
+        'let r = blits_sub;',
         `let t = select(values[k], values[k + ${SECOND_TIME}u], (u32(persub[r + 1u]) & ${SECOND}u) != 0u) - lag;`,
         `var x: array<f32, ${axes}>;`,
         c.body,

@@ -142,3 +142,69 @@ test('tables: new contents reach the GPU without a recompile', async (device) =>
     device.createComputePipelineAsync = raw;
   }
 });
+
+test('tables: Unicode bindings, scoped helpers, and f32 scalar coordinates', async (device) => {
+  type Cell = { posición: number };
+  type Pose = { 速度: number };
+  const cell = { posición: 2 };
+  const patch = shaderPatch<Cell, Pose, { índice: number; gain: number }, '地図'>(1000, {
+    fields: { posición: 'f32' },
+    params: { índice: 'f32', gain: 'f32' },
+    tables: { 地図: { width: 4, height: 1 } },
+    helpers: `
+      struct Sample { @location(0) @interpolate(flat) index: u32 }
+      const e3 = 2.0;
+      const base = 3.0;
+      fn f(x: f32) -> f32 { return x; }
+      fn flat() -> u32 { return 2u; }
+      fn params(gain: f32) -> f32 { return gain; }
+    `,
+    wgsl: `out.速度 = subject.posición + table_地図(params.índice, 0.0) + f(1.0f)
+      + e3 + 1e3 + 0x1.fp+2 + base + f32(Sample(flat()).index)
+      + f32(table_地図(0.0, 0.0) > params(params.gain));`,
+    at: (_p, c, _s, p) => ({
+      速度:
+        c.posición +
+        p.地図(p.índice, 0) +
+        1 +
+        2 +
+        1000 +
+        7.75 +
+        3 +
+        2 +
+        Number(p.地図(0, 0) > p.gain),
+    }),
+    writes: ['速度'],
+  }).with({ índice: 0.6 / 0.2, gain: 0.1, 地図: [0.1, 10, 20, 30] });
+  const m = mix<Cell, Pose>(kit({ 速度: sum() }), { engine: gpu({ device }) });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({ patch, subjects: [cell] });
+  side.subjects([cell], (s) => s);
+  side.channel('速度');
+  await side.ready;
+  const field = side.channel('速度');
+  if (field === null) throw new Error('expected the Unicode channel on the GPU');
+  const [got] = await readBack(device, field.buffer, field.offset, 4);
+  close(got as number, m.probe(cell).速度, 'Unicode bindings and scoped helpers');
+  m.close();
+});
+
+test('tables: a runner can enable f16 before declaring its helpers', async () => {
+  type Adapter = {
+    features: ReadonlySet<string>;
+    requestDevice(options: { requiredFeatures: string[] }): Promise<GpuDevice>;
+  };
+  const adapter = await (
+    navigator as unknown as { gpu: { requestAdapter(): Promise<Adapter> } }
+  ).gpu.requestAdapter();
+  if (!adapter.features.has('shader-f16')) return;
+  const device = await adapter.requestDevice({ requiredFeatures: ['shader-f16'] });
+  const half = shaderPatch<C, P>(1000, {
+    helpers: 'enable f16; fn half() -> f16 { return 0.5h; }',
+    wgsl: 'out.v = f32(half());',
+    at: () => ({ v: 0.5 }),
+    writes: ['v'],
+  });
+  await agree(device, [half, half], [10]);
+});

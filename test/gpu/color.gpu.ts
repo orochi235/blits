@@ -454,7 +454,25 @@ test('ordered ink roles clip each intermediate layer before blending the next', 
     18,
   ));
 
-test('an ordered GPU stack warns once when its layer count overflows', async (device) => {
+const foldedBlack = shaderPatch<C, P>(1000, {
+  wgsl: 'out.c = array<f32, 4>(0.0, 0.0, 0.0, -3.0);',
+  at: () => ({ c: [0, 0, 0, -3] }),
+  writes: ['c'],
+});
+
+test('ordered color roles turn a folded color into coverage before interpolating', (device) =>
+  agreeArrays(
+    device,
+    () => color(overlay({ layers: 2 })),
+    (m) => {
+      m.cue({ patch: foldedBlack, subjects: cells, role: 'paint' });
+      m.cue({ patch: disc.with({ L: 1, a: 0, b: 0, r: 10 }), subjects: cells, role: 'paint' });
+    },
+    [1, 100],
+    10,
+  ));
+
+test('an ordered GPU stack warns once when a folded color overflows', async (device) => {
   const m = mix<C, P>(kit({ c: color(overlay({ layers: 2 })) }), { engine: gpu({ device }) });
   const side = gpuOf(m);
   const patch = disc.with({ ...RED, r: 0.4 });
@@ -478,7 +496,9 @@ test('an ordered GPU stack warns once when its layer count overflows', async (de
       if (message.includes('a stack of 2 layers left one off')) count++;
       else warn(message);
     };
-    m.cue({ patch, subjects: cells, loop: true });
+    m.cue({ patch: foldedBlack, subjects: cells, loop: true });
+    side.channel('c');
+    await side.ready;
     await draw(201);
     await draw(202);
     if (count !== 1) throw new Error(`expected one GPU overflow diagnostic; got ${count}`);

@@ -14,7 +14,7 @@ interface PlacedTable {
  */
 function withTables(wgsl: string, tables: readonly PlacedTable[], base: string): string {
   if (tables.length === 0) return wgsl;
-  const call = /(?<!\p{XID_Continue})table_([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
+  const call = /(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)\s*\(/gu;
   let out = '';
   let last = 0;
   for (let m = call.exec(wgsl); m !== null; m = call.exec(wgsl)) {
@@ -49,8 +49,16 @@ export function shaderBindings(
   params: readonly string[],
   tables: readonly PlacedTable[],
 ): (scoped: string) => string {
-  const tableReads = /(?<!\p{XID_Continue})table_([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
-  const paramReads = /(?<![\p{XID_Continue}]|\.\s*)params\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/gu;
+  const locals =
+    /(?<!\p{XID_Continue})(?:let|const|var)(?!\p{XID_Continue})\s*(?:<[^>]*>\s*)?([_\p{XID_Start}][_\p{XID_Continue}]*)/gu;
+  for (const [, name] of body.matchAll(locals))
+    if (name === 'subject' || name === 'params' || name === 'out')
+      throw new Error(
+        `blits: a shader body cannot declare ${name}; it is reserved for shader bindings`,
+      );
+  const tableReads = /(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)\s*\(/gu;
+  const paramReads =
+    /(?<![\p{XID_Continue}]|\.\s*)params\s*\.\s*([_\p{XID_Start}][_\p{XID_Continue}]*)/gu;
   for (const [, name] of helpers.matchAll(tableReads))
     if (tables.some((table) => table.name === name)) outside(`table_${name}`);
   for (const [, name] of helpers.matchAll(paramReads))
@@ -61,8 +69,10 @@ export function shaderBindings(
   };
   const base = unused('blits_table_base');
   const prefix = unused('params_');
-  const declarations = params.map((name, i) => `let ${prefix}${name} = values[base + ${i}u];`);
-  if (tables.length > 0) declarations.push(`let ${base} = base;`);
+  const declarations = params.map(
+    (name, i) => `let ${prefix}${name} = values[blits_base + ${i}u];`,
+  );
+  if (tables.length > 0) declarations.push(`let ${base} = blits_base;`);
   const bind = (scoped: string) =>
     [...declarations, withTables(prefixed(scoped, prefix), tables, base)].join(' ');
   if (helpers.trim() !== '') return bind;

@@ -16,9 +16,9 @@ export interface Runner {
   /** Generates bindings from a shader body after its helpers have been scoped. */
   readonly bindShader?: (body: string) => string;
   /**
-   * The WGSL body of `fn run_<i>(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_<i>`,
-   * setting `out.<channel>` for each channel it writes. `base` is the voice's offset in `values`;
-   * `sub` its offset in the per-subject buffer for this subject (0 where it has none); `lag` how
+   * The WGSL body of `fn run_<i>(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_<i>`,
+   * setting `out.<channel>` for each channel it writes. `blits_base` is the voice's offset in `values`;
+   * `blits_sub` its offset in the per-subject buffer for this subject (0 where it has none); `lag` how
    * far this subject's shown time is behind the voice's raw time, 0 for a voice with no delays.
    */
   readonly wgsl: string;
@@ -35,6 +35,8 @@ export interface Runner {
   readonly flags?: readonly number[];
 }
 
+// Active patches retain their packed runner independently of this cache.
+const RUNNER_CACHE_SIZE = 128;
 const built = new WeakMap<ChannelLookup, Map<string, Runner>>();
 
 /** The runner `key` names, made by `make` the first time it is asked for. */
@@ -48,10 +50,13 @@ export function cachedRunner(
     cache = new Map();
     built.set(channels, cache);
   }
-  let r = cache.get(key);
-  if (r === undefined) {
-    r = { key, ...make() };
-    cache.set(key, r);
+  const existing = cache.get(key);
+  if (existing !== undefined) cache.delete(key);
+  const r = existing ?? { key, ...make() };
+  cache.set(key, r);
+  if (cache.size > RUNNER_CACHE_SIZE) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
   }
   return r;
 }

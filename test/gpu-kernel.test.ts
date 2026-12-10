@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupsFor, kernel } from '../src/gpu/kernel.js';
-import { packOf, type Runner } from '../src/gpu/runner.js';
+import { cachedRunner, packOf, type Runner } from '../src/gpu/runner.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { literal } from '../src/gpu/wgsl/literal.js';
 import { prefixed } from '../src/gpu/wgsl/source.js';
@@ -81,12 +81,69 @@ describe('kernel', () => {
       writes: ['y'],
     });
     const code = kernel([runnerOf(p)], channels, 1).code;
-    expect(code).toContain('let blits_table_base = base;');
-    expect(code).toContain('let params__gain = values[base + 0u];');
+    expect(code).toContain('let blits_table_base = blits_base;');
+    expect(code).toContain('let params__gain = values[blits_base + 0u];');
     expect(code).toContain('let params_gain = 2.0 * params__gain;');
     expect(code).toContain(
       'params_gain + blits_table(blits_table_base + 1u, 1u, 1u, f32(base), f32(0))',
     );
+  });
+
+  it('hoists and deduplicates module directives before generated declarations', () => {
+    const first = shaderPatch<unknown, O>(1, {
+      helpers:
+        'enable f16; requires readonly_and_readwrite_storage_textures; diagnostic(off, derivative_uniformity); const size = 1h;',
+      wgsl: 'out.y = f32(size);',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    });
+    const second = shaderPatch<unknown, O>(1, {
+      helpers: 'enable f16, ; diagnostic ( off , derivative_uniformity, ); const size = 2h;',
+      wgsl: 'out.y = f32(size);',
+      at: () => ({ y: 2 }),
+      writes: ['y'],
+    });
+    const code = kernel([runnerOf(first), runnerOf(second)], channels, 1).code;
+    expect(code).toMatch(
+      /^enable f16;\nrequires readonly_and_readwrite_storage_textures;\ndiagnostic\(off,derivative_uniformity\);\nstruct Subject/,
+    );
+    expect(code.match(/enable f16;/g)).toHaveLength(1);
+    expect(code.match(/diagnostic\(/g)).toHaveLength(1);
+  });
+
+  it('scopes names in expressions but preserves literals and keyword attribute arguments', () => {
+    const patch = shaderPatch<unknown, O>(1, {
+      helpers: `
+        const e3 = 2.0;
+        const base = 3.0;
+        const sub = 4.0;
+        struct Sample { @location(0) @interpolate(flat) x: u32 }
+        fn flat() -> u32 { return 2u; }
+        fn f(x: f32) -> f32 { return x; }
+      `,
+      wgsl: 'out.y = f(1.0f) + e3 + 1e3 + 0x1.fp+2 + 0x1.f + base + sub + f32(Sample(flat()).x);',
+      at: () => ({}),
+      writes: ['y'],
+    });
+    const code = kernel([runnerOf(patch)], channels, 1).code;
+    expect(code).toContain('@interpolate(flat)');
+    expect(code).toMatch(
+      /_f\(1\.0f\) \+ blits_shader_\d+_e3 \+ 1e3 \+ 0x1\.fp\+2 \+ 0x1\.f \+ blits_shader_\d+_base \+ blits_shader_\d+_sub/,
+    );
+    expect(code).toMatch(/_Sample\(blits_shader_\d+_flat\(\)\)\.x/);
+  });
+
+  it('bounds cached stock runners and keeps recently used variants', () => {
+    const codes = new Map(channels);
+    const { key: _, ...program } = stub;
+    const variant = (key: string) => cachedRunner(codes, key, () => program);
+    const oldest = variant('oldest');
+    const used = variant('recent');
+    for (let i = 0; i < 150; i++) {
+      variant(`wave-${i}`);
+      expect(variant('recent')).toBe(used);
+    }
+    expect(variant('oldest')).not.toBe(oldest);
   });
 
   it('gives the same code for the same runner keys', () => {
@@ -95,7 +152,7 @@ describe('kernel', () => {
   });
   it('gives every runner the lag of the subject it runs for', () => {
     expect(k.code).toContain(
-      'fn run_0(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_0',
+      'fn run_0(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_0',
     );
     expect(k.code).toContain('fn blits_take(o: u32, i: u32) -> BlitsTake');
     expect(k.code.match(/blits_take\(o, i\)/g)).toHaveLength(2);
@@ -166,7 +223,7 @@ describe('kernel', () => {
     expect(k.fields).toEqual(['w', 'x']);
   });
   it('reads parameters from the values buffer at the voice offset', () => {
-    expect(k.code).toContain('let params_k = values[base + 0u];');
+    expect(k.code).toContain('let params_k = values[blits_base + 0u];');
   });
   it('binds the per-subject buffer', () => {
     expect(k.code).toContain('@group(0) @binding(5) var<storage, read> persub: array<f32>;');

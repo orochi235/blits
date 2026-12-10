@@ -71,8 +71,9 @@ export function lerpWgsl(
 
 export function roleLerpWgsl(code: ChannelCode | undefined, axes: number, into: string): string {
   if (code?.roleTurn === undefined) {
-    const lerp = lerpWgsl(code, axes, into, into, 'v', 'w / total');
-    return code?.ordered === undefined ? lerp : `${lerp} ${into} = blits_store_layer(${into});`;
+    if (code?.ordered === undefined) return lerpWgsl(code, axes, into, into, 'v', 'w / total');
+    const lerp = lerpWgsl(code, axes, into, 'first', 'next', 'w / total');
+    return `let first = blits_free_as_color(${into}); let next = blits_free_as_color(v); ${lerp} ${into} = blits_store_layer(${into});`;
   }
   return `for (var a = 0u; a < ${axes}u; a++) { ${into}[a] = blits_role_turn(${into}[a], v[a], t, w, ${code.roleTurn}); }`;
 }
@@ -254,14 +255,15 @@ const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: 
   return array<f32, 4>(mix(x[0], y[0], u), mix(x[1], y[1], u), mix(x[2], y[2], u), w);
 }`;
 
-const FREE_LERP_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
+const FREE_AS_COLOR_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
   let tag = v[3];
   if (!blits_free_tag(tag)) { return v; }
   let p = vec3f(v[0], v[1], v[2]);
   let c = blits_lab(select(p, vec3f(1.0) - p, tag == -1.0 || tag == -5.0));
   return array<f32, 4>(c.x, c.y, c.z, 1.0);
-}
-fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
+}`;
+
+const FREE_LERP_WGSL = `fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
   let a = blits_free_as_color(x);
   let b = blits_free_as_color(y);
   return blits_lerp_lab(a, b, u);
@@ -323,6 +325,7 @@ function travel(
         LAB_WGSL,
         FREE_TAG_WGSL,
         LAB_LERP_WGSL,
+        FREE_AS_COLOR_WGSL,
         FREE_LERP_WGSL,
         ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),
@@ -387,7 +390,13 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     rest: [rule.tag, 0, ...Array.from({ length: 4 * rule.layers }, () => 0)],
     ...path,
     ordered: rule,
-    helpers: [...helpersOf(path.helpers), LAB_WGSL, FREE_TAG_WGSL, STORE_LAYER_WGSL],
+    helpers: [
+      ...helpersOf(path.helpers),
+      LAB_WGSL,
+      FREE_TAG_WGSL,
+      FREE_AS_COLOR_WGSL,
+      STORE_LAYER_WGSL,
+    ],
     fold: `let cov = v[3]; let folded = blits_free_tag(cov);
       let alpha = w * select(min(cov, 1.0), 1.0, folded);
       let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) {
