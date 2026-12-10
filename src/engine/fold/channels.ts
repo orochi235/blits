@@ -134,7 +134,7 @@ function stockFold(channel: Channel<unknown>): StockNumeric | undefined {
     channel.merge === n.merge &&
     channel.scale === n.scale &&
     channel.fold === n.fold &&
-    n.members?.some((member) => numericOf(member) === undefined) !== true
+    n.members?.some((member) => stockFold(member) === undefined) !== true
     ? n
     : undefined;
 }

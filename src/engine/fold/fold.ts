@@ -107,12 +107,15 @@ export function axesRest(
 export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unknown {
   const r = channel.merge(acc, b);
   if (r === acc) return r;
-  if (r !== b || !Array.isArray(r) || !Array.isArray(acc) || acc.length !== r.length)
+  if (
+    r !== b ||
+    !Array.isArray(r) ||
+    !Array.isArray(acc) ||
+    acc.length !== r.length ||
+    r.some((item) => typeof item === 'object' && item !== null)
+  )
     return first(r);
-  const value = r.some((item) => typeof item === 'object' && item !== null)
-    ? (first(r) as unknown[])
-    : r;
-  for (let i = 0; i < value.length; i++) acc[i] = value[i];
+  for (let i = 0; i < r.length; i++) acc[i] = r[i];
   return acc;
 }
 
