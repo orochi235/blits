@@ -1,4 +1,4 @@
-import { wgslTokens } from './source.js';
+import { declaredVariable, memberReceiver, wgslTokens } from './source.js';
 
 const IDENTIFIER = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 const declarations = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
@@ -29,17 +29,12 @@ export function shaderDirectives(src: string): { directives: string[]; declarati
 function symbolsOf(ts: readonly RegExpMatchArray[]): Set<string> {
   const symbols = new Set<string>();
   let depth = 0;
-  for (let i = 0; i < ts.length; i++) {
-    const token = ts[i]?.[0] as string;
+  const words = ts.map(([word]) => word);
+  for (const [i, token] of words.entries()) {
     if (token === '{') depth++;
     else if (token === '}') depth--;
     if (depth !== 0 || !declarations.has(token)) continue;
-    let next = i + 1;
-    if (token === 'var' && ts[next]?.[0] === '<') {
-      while (next < ts.length && ts[next]?.[0] !== '>') next++;
-      next++;
-    }
-    const symbol = ts[next]?.[0];
+    const symbol = token === 'var' ? declaredVariable(words, i) : words[i + 1];
     if (symbol !== undefined && IDENTIFIER.test(symbol)) symbols.add(symbol);
   }
   return symbols;
@@ -62,6 +57,13 @@ export function shaderScope(src: string, stem: string, programs: readonly string
     let from = 0;
     let structure = false;
     let keywordArgs = false;
+    const words = ts.map(([word]) => word);
+    const paramReceivers = new Set<number>();
+    if (body)
+      for (let i = 0; i < words.length; i++) {
+        const receiver = memberReceiver(words, i);
+        if (receiver?.owner === 'params') paramReceivers.add(receiver.nameAt);
+      }
     for (const [i, match] of ts.entries()) {
       const token = match[0] as string;
       if (token === 'struct') structure = true;
@@ -78,7 +80,7 @@ export function shaderScope(src: string, stem: string, programs: readonly string
         keywordArgs ||
         (body && next === '(' && tables?.has(token)) ||
         (structure && next === ':') ||
-        (body && ((inputs.has(token) && next !== '(') || (token === 'params' && next === '.')))
+        (body && ((inputs.has(token) && next !== '(' && previous !== ':') || paramReceivers.has(i)))
       )
         continue;
       const at = match.index as number;

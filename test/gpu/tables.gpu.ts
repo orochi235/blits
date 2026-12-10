@@ -225,3 +225,35 @@ test('tables: helper-owned settings and functions coexist with shader bindings',
   });
   await agree(device, [shader.with({ gain: 4, curve: [11, 22] })], [250, 750]);
 });
+
+test('tables: local names, grouped receivers, and helper-owned params survive binding', async (device) => {
+  const source = `// the result follows\u2028let blits_table = 0.0;
+    let blits_table_ = 1.0;
+    let point: subject = subject(((subject)).x);
+    if ((params).var < 2.0 && 3.0 > (subject).x) {
+      (out).v = apply((params).var) + factor() + point.value + table_grid(blits_table, blits_table_);
+    } else {
+      (out).v = 0.0;
+    }`;
+  for (const mode of ['const', 'private', 'function']) {
+    const settings =
+      mode === 'const'
+        ? 'const params = Settings(0.25); fn factor() -> f32 { return params.gain; }'
+        : mode === 'private'
+          ? 'var<private> params: Settings; fn factor() -> f32 { params = Settings(0.25); return params.gain; }'
+          : 'fn factor() -> f32 { var<function> params = Settings(0.25); return params.gain; }';
+    const p = shaderPatch<C, P, { var: number }, 'grid'>(1000, {
+      fields: { x: 'f32' },
+      params: { var: 'f32' },
+      tables: { grid: { width: 1, height: 2 } },
+      helpers: `struct subject { value: f32 } struct Settings { gain: f32 }
+        fn apply(x: f32) -> f32 { return 2.0 * x; } ${settings}`,
+      wgsl: source,
+      at: (_phase, c, _s, x) => ({
+        v: x.var < 2 && c.x < 3 ? x.var * 2 + 0.25 + c.x + x.grid(0, 1) : 0,
+      }),
+      writes: ['v'],
+    }).with({ var: 1.5, grid: [4, 9] });
+    await agree(device, [p], [10]);
+  }
+});

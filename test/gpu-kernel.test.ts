@@ -3,7 +3,7 @@ import { groupsFor, kernel } from '../src/gpu/kernel.js';
 import { cachedRunner, packOf, type Runner } from '../src/gpu/runner.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { literal } from '../src/gpu/wgsl/literal.js';
-import { prefixed } from '../src/gpu/wgsl/source.js';
+import { prefixed, withoutComments } from '../src/gpu/wgsl/source.js';
 import { spring } from '../src/index.js';
 
 type O = { y: number; z: number; v: number };
@@ -286,4 +286,17 @@ describe('WGSL literals', () => {
     expect(groupsFor(65_536 * 64)).toEqual([65_535, 2]);
     expect(groupsFor(10 * 64, 4)).toEqual([4, 3]);
   });
+});
+
+it('rewrites grouped runner bindings without rewriting a call result or nested member', () => {
+  expect(
+    prefixed('((out)).x = (subject).x + f(subject).x + (sample.subject).x + (params).gain;'),
+  ).toBe('out.o_x = subject.s_x + f(subject).x + (sample.subject).x + params_gain;');
+});
+
+it('preserves WGSL line breaks when blanking line and block comments', () => {
+  for (const ends of ['\n', '\r', '\r\n', '\v', '\f', '\u0085', '\u2028', '\u2029']) {
+    expect(withoutComments(`// x${ends}out.v = 1.0;`)).toBe(`    ${ends}out.v = 1.0;`);
+    expect(withoutComments(`/* x${ends}y */out.v = 1.0;`)).toBe(`    ${ends}    out.v = 1.0;`);
+  }
 });

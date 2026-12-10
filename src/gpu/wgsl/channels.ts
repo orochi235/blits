@@ -4,7 +4,7 @@ import type { Channel } from '../../types.js';
 import { type BlendRule, blendRuleOf } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { type Extreme, extremeOf } from '../../values/color/extremes.js';
-import { RGB_WHITE } from '../../values/color/oklab.js';
+import { RGB_WHITE, RGB_ZERO } from '../../values/color/oklab.js';
 import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
 import { literal } from './literal.js';
@@ -317,7 +317,8 @@ export function freeTravel(
 
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
 const LAYER = `let clipped = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));
-let c = select(clipped, vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));`;
+let floor_rgb = ${RGB_ZERO} * max(clipped.x, max(clipped.y, clipped.z));
+let c = select(select(clipped, vec3f(0.0), clipped <= vec3f(floor_rgb)), vec3f(1.0), clipped >= vec3f(${RGB_WHITE}));`;
 
 /** A role's next member sees a stack lerp's single layer converted back to OKLab. */
 const STORE_LAYER_WGSL = `fn blits_store_layer(v: array<f32, 4>) -> array<f32, 4> {

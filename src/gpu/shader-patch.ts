@@ -1,7 +1,7 @@
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
-import { shaderBindings, TABLE_HELPER } from './wgsl/shader-bindings.js';
+import { shaderBindings } from './wgsl/shader-bindings.js';
 import { withoutComments } from './wgsl/source.js';
 
 /**
@@ -166,12 +166,13 @@ export function shaderPatch<
   };
   const source = withoutComments(shader.wgsl);
   const helpers = withoutComments(shader.helpers);
+  const { bind, table } = shaderBindings(source, helpers, params, placed);
   const runner: Runner = {
     key: `shader:${made++}`,
-    helpers: placed.length === 0 ? '' : TABLE_HELPER,
+    helpers: table,
     shaderHelpers: helpers,
     shaderTables: new Set(placed.map(({ name }) => `table_${name}`)),
-    bindShader: shaderBindings(source, helpers, params, placed),
+    bindShader: bind,
     wgsl: source,
     writes,
     fields,
