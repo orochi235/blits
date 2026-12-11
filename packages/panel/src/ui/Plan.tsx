@@ -67,7 +67,7 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
         plan{ahead > 0 ? `, ${clockText(ahead)} ahead` : ''}
         {lanes.length > shown.length && ` · ${lanes.length - shown.length} more lanes`}
       </figcaption>
-      <svg width={width} height={height} role="img" aria-label="plan">
+      <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
         {head !== null && (
           <rect className="bp-plan-ahead" x={head} y={0} width={width - head} height={height} />
         )}

@@ -2,7 +2,7 @@ import type { Entry } from '@stress/scenario';
 import { cues } from '@stress/scenarios/cues/scenario';
 import { deck } from '@stress/scenarios/deck/scenario';
 import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
-import { heatmap } from '@stress/scenarios/heatmap/scenario';
+import { heatmap, MAX_HEATMAP_SIZE } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
 import { kiosk } from '@stress/scenarios/kiosk/scenario';
 import { rig } from '@stress/scenarios/rig/scenario';
@@ -37,6 +37,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     heatmap: {
       make: heatmap,
       size: 5,
+      maxSize: MAX_HEATMAP_SIZE,
       frames: 3600,
       blurb: 'Thousands of cells, each spring retargeted dozens of times a second.',
     },

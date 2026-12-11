@@ -22,6 +22,14 @@ section here.
 
 ### Fixed
 
+- The scrubber keeps its forward limit across mixes held on the same transport. The panel reports
+  sub-second history and describes playback controls for a hold without a tape.
+- Subject filtering matches sharp S and dotted I. Row outlines follow the subject and remain
+  visible while picking is armed. Several viewers can hover without clearing each other’s outline.
+- Collapsing or unmounting disarms the panel’s picker. Keyboard toggles keep focus on the panel,
+  and the pill returns to its saved position. Only the primary button drags the window.
+- Plan labels keep their left-to-right plotting positions on right-to-left pages.
+
 - Panel subscribers receive wire events in order, with independent payloads. Several mounted or
   separately bundled panels share history ownership and leave each other's controls usable.
 - Debug overlays follow client coordinates through page scroll and transforms. Bound overlays

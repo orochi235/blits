@@ -2,33 +2,43 @@ import { useEffect, useRef } from 'react';
 import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
-/**
- * Outlines on the page the subject whose row is under the pointer. A row can vanish under the
- * pointer, which then never leaves it: filtered out, its list collapsed, or the panel gone. Its
- * outline is cleared then too.
- */
+/** Active row hovers, sharing one page outline for viewers on the same source. */
+const hovers = new WeakMap<Source, Map<object, number>>();
+
+function hoverOn(source: Source, viewer: object, id: number | null): void {
+  let active = hovers.get(source);
+  if (id !== null) {
+    if (active === undefined) {
+      active = new Map();
+      hovers.set(source, active);
+    }
+    active.delete(viewer);
+    active.set(viewer, id);
+    source.send({ kind: 'outline', subject: id });
+    return;
+  }
+  if (active === undefined) return;
+  const newest = [...active.keys()].at(-1);
+  if (!active.delete(viewer)) return;
+  if (newest === viewer)
+    source.send({ kind: 'outline', subject: [...active.values()].at(-1) ?? null });
+}
+
+/** Clears the viewer's hover when its row, window, or panel is removed. */
 export function useOutline(
   source: Source,
   listed: readonly SubjectInfo[],
 ): (id: number | null) => void {
-  const outlined = useRef<{ source: Source; id: number } | null>(null);
-  const hover = (id: number | null) => {
-    outlined.current = id === null ? null : { source, id };
-    source.send({ kind: 'outline', subject: id });
-  };
+  const viewer = useRef({});
   useEffect(() => {
-    const current = outlined.current;
-    if (current?.source === source && !listed.some((x) => x.id === current.id)) hover(null);
+    const id = hovers.get(source)?.get(viewer.current);
+    if (id !== undefined && !listed.some((x) => x.id === id)) hoverOn(source, viewer.current, null);
   });
-  useEffect(
-    () => () => {
-      if (outlined.current?.source !== source) return;
-      outlined.current = null;
-      source.send({ kind: 'outline', subject: null });
-    },
-    [source],
-  );
-  return hover;
+  useEffect(() => {
+    const token = viewer.current;
+    return () => hoverOn(source, token, null);
+  }, [source]);
+  return (id) => hoverOn(source, viewer.current, id);
 }
 
 /** The sidebar: the pick button, the subjects with their filter, and the voices. */

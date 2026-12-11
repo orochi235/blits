@@ -18,9 +18,12 @@ export function picking(
   hooks: Hooks,
 ) {
   const box = new Outline();
-  let selected: { subject: unknown } | null = null;
+  let row: { subject: unknown } | null = null;
+  let page: { subject: unknown } | null = null;
+  let frame: number | undefined;
   const redraw = () => {
     let rect: DOMRect | undefined;
+    const selected = row ?? page;
     if (selected !== null) {
       const { subject } = selected;
       rect =
@@ -29,16 +32,37 @@ export function picking(
     }
     box.show(rect);
   };
-
-  const outline = (next: { subject: unknown } | null) => {
-    if (next !== null && selected === null) {
+  const follow = () => {
+    frame = undefined;
+    redraw();
+    if (row !== null) frame = requestAnimationFrame(follow);
+  };
+  const followLayout = (was: boolean) => {
+    const showing = (row ?? page) !== null;
+    if (showing && !was) {
       window.addEventListener('scroll', redraw, true);
       window.addEventListener('resize', redraw);
-    } else if (next === null && selected !== null) {
+    } else if (was && !showing) {
       window.removeEventListener('scroll', redraw, true);
       window.removeEventListener('resize', redraw);
     }
-    selected = next;
+  };
+  const outline = (next: { subject: unknown } | null) => {
+    const was = (row ?? page) !== null;
+    row = next;
+    followLayout(was);
+    if (next !== null && frame === undefined && typeof requestAnimationFrame === 'function')
+      frame = requestAnimationFrame(follow);
+    else if (next === null && frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    redraw();
+  };
+  const hoveredPage = (next: { subject: unknown } | null) => {
+    const was = (row ?? page) !== null;
+    page = next;
+    followLayout(was);
     redraw();
   };
 
@@ -80,12 +104,12 @@ export function picking(
   };
 
   const onMove = (ev: PointerEvent) => {
-    if (inPanel(ev)) return outline(null);
+    if (inPanel(ev)) return hoveredPage(null);
     const hit = at(ev);
-    outline(hit === undefined ? null : { subject: hit[0] });
+    hoveredPage(hit === undefined ? null : { subject: hit[0] });
   };
   const onExit = (ev: PointerEvent) => {
-    if (ev.relatedTarget === null) outline(null);
+    if (ev.relatedTarget === null) hoveredPage(null);
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
@@ -118,7 +142,7 @@ export function picking(
       document.removeEventListener('pointerout', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      outline(null);
+      hoveredPage(null);
     }
     hooks.arming(on);
   };

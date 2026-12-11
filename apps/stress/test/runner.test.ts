@@ -319,3 +319,16 @@ test('rejects oversized aggregation windows before claiming a run directory', as
   ).rejects.toThrow(`--window must be a whole number from 1 to ${MAX_WINDOW}`);
   expect(readdirSync(root)).toEqual([]);
 });
+
+test('keeps complete timing rows when the final timing or findings write is interrupted', () => {
+  const root = scratch();
+  const head = '{"header":{"name":"idle","frames":2}}';
+  const first = '{"f":0,"step":13,"read":4}';
+  const second = '{"f":1,"step":9,"read":1}';
+  writeFileSync(join(root, 'frames.jsonl'), [head, first, '{"f":'].join('\n'));
+  expect(digest(root)).toContain('incomplete capture: 1 of 2');
+  expect(digest(root)).toContain('13.000');
+  writeFileSync(join(root, 'frames.jsonl'), [head, first, second, ''].join('\n'));
+  writeFileSync(join(root, 'findings.json'), '[{');
+  expect(digest(root)).toContain('incomplete capture: 2 of 2');
+});

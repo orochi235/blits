@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 type Rec = Record<string, number>;
@@ -35,17 +35,34 @@ function framesIn(line: string): number {
   return head.frames;
 }
 
+function finished(dir: string): boolean {
+  try {
+    return Array.isArray(JSON.parse(readFileSync(join(dir, 'findings.json'), 'utf8')));
+  } catch {
+    return false;
+  }
+}
+
 export function digest(dir: string): string {
-  const lines = readFileSync(join(dir, 'frames.jsonl'), 'utf8').trim().split('\n');
+  const lines = readFileSync(join(dir, 'frames.jsonl'), 'utf8').split('\n');
   const frames = framesIn(lines[0] ?? '');
+  const tail = lines.pop();
   const all = lines.slice(1).map((l) => JSON.parse(l) as Rec);
+  let partial = false;
+  if (lines.length > 0 && tail?.trim()) {
+    try {
+      all.push(JSON.parse(tail) as Rec);
+    } catch {
+      partial = true;
+    }
+  }
   const recs = all.filter((r) => !('capped' in r));
   const out: string[] = [`${'records'.padEnd(28)}${String(recs.length).padStart(10)}`];
   const cap = all.find((r) => 'capped' in r);
   if (cap) out.push(`${'capped at frame'.padEnd(28)}${String(cap.capped).padStart(10)}`);
   const last = recs.at(-1);
   const recorded = (last?.to ?? last?.f ?? -1) + 1;
-  if ((!cap && recorded !== frames) || !existsSync(join(dir, 'findings.json')))
+  if (partial || (!cap && recorded !== frames) || !finished(dir))
     out.push(`incomplete capture: ${recorded} of ${frames} frames recorded`);
   const first = recs[0];
   const of = (k: string) => recs.map((r) => r[k] as number);

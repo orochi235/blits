@@ -77,6 +77,8 @@ export interface HoldInfo {
   now: number;
   /** The earliest time a seek reaches; `now` where the mix cannot go back. */
   reach: number;
+  /** Furthest time visited during this hold, including across mixes on its clock. */
+  frontier?: number;
   /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
   seek?: number;
   /** The picked mix's grid, ms; 0 for none. Older agents omit this. */
