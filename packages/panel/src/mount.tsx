@@ -17,7 +17,12 @@ export interface MountOptions extends Omit<AgentOptions, 'ignore'> {
 
 type History = ReturnType<typeof watched>['history'];
 type PanelHistory = { before: History; users: number };
-const defaults = new WeakMap<object, PanelHistory>();
+const historyDefaults = Symbol.for('@msb235/blits-panel/history-defaults@1');
+const page = globalThis as typeof globalThis & {
+  [historyDefaults]?: WeakMap<object, PanelHistory>;
+};
+page[historyDefaults] ??= new WeakMap();
+const defaults = page[historyDefaults];
 
 function takeHistory(registry: ReturnType<typeof watched>, requested: number | false | undefined) {
   if (requested === false) return () => {};
@@ -87,7 +92,7 @@ export function mount(opts: MountOptions = {}): () => void {
       }
     const mountPoint = document.createElement('div');
     shadow.appendChild(mountPoint);
-    document.body.appendChild(host);
+    document.documentElement.appendChild(host);
 
     const page = agent({ ...opts, ignore: host });
     cleanup.push(() => page.dispose());

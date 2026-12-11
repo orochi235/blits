@@ -111,10 +111,12 @@ export function pulledPose(
       if ((at + 1) * width > column.length) continue;
       const start = at * width;
       const kind = entry.kinds[entry.channels.indexOf(name)];
-      fields[name] =
-        width === 1 && !kind?.startsWith('vec(')
-          ? column[start]
-          : column.subarray(start, start + width);
+      const row = column.subarray(start, start + width);
+      fields[name] = row.every(Number.isNaN)
+        ? undefined
+        : width === 1 && !kind?.startsWith('vec(')
+          ? row[0]
+          : row;
     }
   }
   return Object.keys(fields).length === 0 ? undefined : fields;

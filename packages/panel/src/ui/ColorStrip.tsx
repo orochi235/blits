@@ -81,11 +81,13 @@ export function ColorStrip({
   width = 320,
 }: ColorStripProps) {
   const check = `bp-check${useId().replace(/[^\w-]/g, '')}`;
-  const layers = colors.reduce((n, c) => Math.max(n, (c?.length ?? 1) - 1), 0);
-  const height = SHOWN + layers * (LAYER + GAP);
+
   const [xMin, xMax] = timeSpan(times, span);
   const range = { xMin, xMax, yMin: 0, yMax: 1 };
-  const x = (t: number) => modelToPlot({ x: t, y: 0 }, range, { width, height }).x;
+  const x = (t: number) => modelToPlot({ x: t, y: 0 }, range, { width, height: SHOWN }).x;
+  const visible = cellsOf(times, colors, x, width);
+  const layers = visible.reduce((n, cell) => Math.max(n, cell.colors.length - 1), 0);
+  const height = SHOWN + layers * (LAYER + GAP);
   const px = x(Math.min(xMax, Math.max(xMin, playhead)));
   const row = (j: number) =>
     j === 0 ? { y: 0, h: SHOWN } : { y: SHOWN + (j - 1) * (LAYER + GAP) + GAP, h: LAYER };
@@ -94,7 +96,7 @@ export function ColorStrip({
     layer: j,
     ...row(j),
   }));
-  const cells = cellsOf(times, colors, x, width).flatMap((cell) =>
+  const cells = visible.flatMap((cell) =>
     cell.colors.map((fill, j) => ({
       key: `${cell.x0}:${j}`,
       x: cell.x0,

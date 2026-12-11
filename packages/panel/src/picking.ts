@@ -18,7 +18,8 @@ export function picking(
   hooks: Hooks,
 ) {
   const box = new Outline();
-  const outline = (selected: { subject: unknown } | null) => {
+  let selected: { subject: unknown } | null = null;
+  const redraw = () => {
     let rect: DOMRect | undefined;
     if (selected !== null) {
       const { subject } = selected;
@@ -29,8 +30,25 @@ export function picking(
     box.show(rect);
   };
 
+  const outline = (next: { subject: unknown } | null) => {
+    if (next !== null && selected === null) {
+      window.addEventListener('scroll', redraw, true);
+      window.addEventListener('resize', redraw);
+    } else if (next === null && selected !== null) {
+      window.removeEventListener('scroll', redraw, true);
+      window.removeEventListener('resize', redraw);
+    }
+    selected = next;
+    redraw();
+  };
+
   const inPanel = (ev: Event) =>
-    opts.ignore !== undefined && ev.composedPath().includes(opts.ignore);
+    ev
+      .composedPath()
+      .some(
+        (el) =>
+          el === opts.ignore || (el instanceof Element && el.hasAttribute('data-blits-panel')),
+      );
 
   /** The subject under a point, and the mix that lists it. */
   const at = (ev: MouseEvent): [unknown, number] | undefined => {
@@ -43,7 +61,7 @@ export function picking(
     // The event path reaches inside an open shadow root even when document hit testing
     // returns its host.
     for (const el of ev.composedPath()) {
-      if (!(el instanceof Element) || !(el.getRootNode() instanceof ShadowRoot)) continue;
+      if (!(el instanceof Element)) continue;
       const e = hooks.owner(el);
       if (e !== undefined) return [el, e];
     }
@@ -65,6 +83,9 @@ export function picking(
     if (inPanel(ev)) return outline(null);
     const hit = at(ev);
     outline(hit === undefined ? null : { subject: hit[0] });
+  };
+  const onExit = (ev: PointerEvent) => {
+    if (ev.relatedTarget === null) outline(null);
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
@@ -89,10 +110,12 @@ export function picking(
     armed = on;
     if (on) {
       document.addEventListener('pointermove', onMove, true);
+      document.addEventListener('pointerout', onExit, true);
       document.addEventListener('click', onClick, true);
       document.addEventListener('keydown', onKey, true);
     } else {
       document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerout', onExit, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
       outline(null);

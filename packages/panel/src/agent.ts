@@ -18,7 +18,10 @@ import { BACKFILL_MS, backfill, sampleOf } from './samples.js';
 
 /** What the page side of the panel can be told about the app; `offer()` tells it the same from afar. */
 export interface AgentOptions {
-  /** The subject under a point in client coordinates, for scenes the DOM cannot see into. */
+  /**
+   * The subject under a point in client coordinates, for scenes the DOM cannot see into.
+   * Return undefined for a miss. Pick a subject whose value is undefined from the subject list.
+   */
   pick?: (x: number, y: number) => unknown;
   /** Where a subject is on screen, in client coordinates; a DOM element's own box otherwise. */
   outline?: (subject: unknown) => DOMRect | undefined;
@@ -31,13 +34,14 @@ export interface AgentOptions {
   ignore?: Element;
 }
 
-/** The circle a voice's bound draws as; none for a finder, whose bound has no shape. */
+type Bound = { readonly x: number; readonly y?: number; readonly z?: number; readonly r: number };
+
 function ringOf(
-  within: { readonly x: number; readonly y?: number; readonly r: number } | Finder | undefined,
+  within: Bound | Finder | undefined,
 ): { x: number; y: number; r: number } | undefined {
-  return within === undefined || 'find' in within
-    ? undefined
-    : { x: within.x, y: within.y ?? 0, r: within.r };
+  if (within === undefined || 'find' in within || within.y === undefined || within.z !== undefined)
+    return undefined;
+  return { x: within.x, y: within.y, r: within.r };
 }
 
 const knows = (e: Watched, subject: unknown): boolean =>
@@ -79,7 +83,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       name: string | null;
       tags: string[];
       track: string | null;
-      within: { readonly x: number; readonly y?: number; readonly r: number } | Finder | undefined;
+      within: Bound | Finder | undefined;
     }
   >();
   const circles = new Circles();
@@ -87,12 +91,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let disposed = false;
 
   const emit = (event: Event) => {
-    for (const fn of [...fns])
-      fn(
-        event.kind === 'voices'
-          ? { ...event, voices: event.voices.map((voice) => ({ ...voice, tags: [...voice.tags] })) }
-          : event,
-      );
+    for (const fn of [...fns]) if (fns.has(fn)) fn(structuredClone(event));
   };
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);
@@ -264,6 +263,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     h?.free();
   };
 
+  const takeHold = (entry: Watched): Hold | null => {
+    const next = entry.hold();
+    if (disposed || curId !== entry.id || hold !== null) {
+      next.free();
+      return null;
+    }
+    hold = next;
+    return next;
+  };
+
   const pickMix = (id: number | null) => {
     const e = id === null ? undefined : byId(id);
     const prepared = e === undefined ? undefined : subjectList(e);
@@ -332,7 +341,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         if (!c.on) freeHold();
         else if (hold === null)
           try {
-            hold = current()?.hold() ?? null;
+            const entry = current();
+            if (entry !== null) takeHold(entry);
           } catch {}
         sendHold();
         return;
@@ -393,9 +403,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     was.cancel();
     rehold = null;
     pickMix(id);
+    if (disposed || curId !== id) return;
     try {
-      hold = e.hold();
-      hold.rate = was.rate;
+      const next = takeHold(e);
+      if (next !== null) next.rate = was.rate;
     } catch {}
     sendHold();
   };
@@ -426,6 +437,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const offRegistry = registry.on((change) => {
     sendMixes();
+    if (disposed) return;
     if (change.kind === 'gone' && curId === change.id) {
       const members = hold?.mixes;
       const replacement = members && entries().find((entry) => members.includes(entry.mix));
@@ -441,9 +453,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         if (rehold === waiting) adopt(id);
       });
     }
-    try {
-      pickOnly();
-    } catch {}
+    if (!disposed)
+      try {
+        pickOnly();
+      } catch {}
   });
   const timer = setInterval(sendSubjects, LIST_MS);
   const dispose = () => {
