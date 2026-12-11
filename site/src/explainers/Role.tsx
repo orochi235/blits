@@ -9,7 +9,8 @@ interface Pose {
   gain: number;
 }
 
-const subject = { id: 'light' };
+const subject = { id: 'selected handover' };
+const comparison = { id: 'comparison handover' };
 
 const config = f.schema({
   role: f.boolean(true).label('Same role'),
@@ -39,7 +40,7 @@ const leaving = (_s: typeof subject, setting: Setting) => 1 - share(setting.time
 const arriving = (_s: typeof subject, setting: Setting) => share(setting.timestamp);
 
 function samples(c: Config, role: boolean, weights: readonly number[]): [number, number][] {
-  const m = mix<typeof subject, Pose>(build(c), { name: 'Role: curve sample' });
+  const m = mix<typeof subject, Pose>(build(c), { name: 'Role: curve sample', listed: false });
   const spot = role ? 'handover' : undefined;
   const a = m.cue({ patch: hold(c.gain), role: spot });
   const b = m.cue({ patch: hold(c.gain), role: spot });
@@ -56,13 +57,27 @@ function samples(c: Config, role: boolean, weights: readonly number[]): [number,
 }
 
 function scene(c: Config): Scene<typeof subject, Pose, Config> {
-  const spot = c.role ? 'handover' : undefined;
+  const voicesFor = (light: typeof subject, role: boolean, suffix = '') => {
+    const spot = role ? 'handover' : undefined;
+    return [
+      {
+        name: `A${suffix}`,
+        color: 'v1',
+        spec: { patch: hold(c.gain), weight: leaving, role: spot, subjects: [light] },
+      },
+      {
+        name: `B${suffix}`,
+        color: 'v2',
+        spec: { patch: hold(c.gain), weight: arriving, role: spot, subjects: [light] },
+      },
+    ];
+  };
   return {
     kit: build(c),
-    subjects: () => [subject],
+    subjects: () => [subject, comparison],
     voices: () => [
-      { name: 'A', color: 'v1', spec: { patch: hold(c.gain), weight: leaving, role: spot } },
-      { name: 'B', color: 'v2', spec: { patch: hold(c.gain), weight: arriving, role: spot } },
+      ...voicesFor(subject, c.role),
+      ...voicesFor(comparison, !c.role, ' (comparison)'),
     ],
     ledger: { subject: () => subject, channels: ['gain'] },
   };
@@ -99,13 +114,14 @@ export default function Role() {
       schema={config}
       duration={DURATION}
       aspect={0.66}
+      minHeight={285}
       caption="Voice A hands over to voice B, and both write the same gain the whole way. In one role the light holds steady. Piled up, it holds steady with Sum, flares with Multiply, or dips with Max."
       draw={(ctx, frame, size, ink, c) => {
         const { folded, piled } = curvesFor(c);
         const rest = (channels[c.channel] ?? mul)().rest ?? 0;
         const k = frame.handles[1]?.weightOf(subject) ?? share(frame.t);
         const live = frame.poses[0]?.gain;
-        const other = samples(c, !c.role, [k])[0]?.[1];
+        const other = frame.poses[1]?.gain;
         const inRole = c.role ? live : other;
         const pile = c.role ? other : live;
 
@@ -113,7 +129,7 @@ export default function Role() {
         const peak = Math.max(c.gain, ...all);
         const lo = Math.min(0, ...all);
 
-        const stageH = Math.round(size.h * 0.38);
+        const stageH = Math.max(110, Math.round(size.h * 0.38));
         const R = Math.max(10, Math.min(30, size.w * 0.045, stageH * 0.22));
         const r = R * 0.6;
         const cy = stageH * 0.5;
@@ -121,7 +137,7 @@ export default function Role() {
         const split = size.w * 0.33;
         const compact = size.w * 0.15 < 82;
         [size.w * 0.09, size.w * 0.24].forEach((x, i) => {
-          const w = frame.handles[i]?.weightOf(subject) ?? (i === 0 ? 1 - k : k);
+          const w = (frame.weights?.[i] ?? (i === 0 ? 1 - k : k)) * (frame.fade ?? 1);
           lamp(ctx, ink, x, cy, r, w, ink.voice(`v${i + 1}`));
           label(ctx, i === 0 ? 'A' : 'B', x, cy - r - 12, ink.ink, 'center');
           label(

@@ -1,7 +1,6 @@
 import type { Easing, Handle, Setting } from '@msb235/blits';
 import { curve, keys, kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
-import { useRef } from 'react';
 import { label, lamp } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
@@ -196,32 +195,24 @@ const stub = {} as Setting<void>;
 const TRAIL_MS = DURATION * 0.1;
 const GHOSTS = 10;
 
-interface Trail {
-  handle: Handle | undefined;
-  t: number;
-  elapsed: number;
-  values: { t: number; value: number }[];
-}
+const phaseAt = (time: number) => (((time % DURATION) + DURATION) % DURATION) / DURATION;
 
-function sampleTrail(
-  last: Trail | undefined,
+/** Sample the authored patch at evenly spaced points behind the voice's playhead. */
+function trailOf(
   handle: Handle | undefined,
-  t: number,
-  value: number | undefined,
-): Trail {
-  const elapsed = handle?.elapsed ?? Number.NaN;
-  const dt = t - (last?.t ?? t);
-  const continues =
-    last !== undefined &&
-    last.handle === handle &&
-    dt >= 0 &&
-    Math.abs(elapsed - last.elapsed - dt * (handle?.rate ?? 1)) < 1;
-  const values = continues ? last.values.filter((sample) => t - sample.t <= TRAIL_MS) : [];
-  if (value !== undefined) {
-    if (values.at(-1)?.t === t) values.pop();
-    values.push({ t, value });
+  sample: (phase: number) => number | undefined,
+): number[] {
+  const elapsed = handle?.elapsed;
+  if (elapsed === undefined || !Number.isFinite(elapsed)) return [];
+  const direction = (handle?.rate ?? 1) < 0 ? -1 : 1;
+  const trail: number[] = [];
+  for (let i = GHOSTS; i > 0; i--) {
+    const at = elapsed - direction * i * (TRAIL_MS / GHOSTS);
+    if (at < 0) continue;
+    const value = sample(phaseAt(at));
+    if (value !== undefined) trail.push(value);
   }
-  return { handle, t, elapsed, values: values.slice(-(GHOSTS + 1)) };
+  return trail;
 }
 
 /**
@@ -236,7 +227,8 @@ function rail(
     name: string;
     color: string;
     value: number | undefined;
-    past: readonly { t: number; value: number }[];
+    past: readonly number[];
+    fade: number;
   },
 ) {
   const gutter = 52;
@@ -265,8 +257,8 @@ function rail(
   }
   const r = Math.min(9, box.h * 0.3);
   ctx.fillStyle = opts.color;
-  opts.past.forEach(({ value }, i) => {
-    ctx.globalAlpha = (0.28 * (i + 1)) / opts.past.length;
+  opts.past.forEach((value, i) => {
+    ctx.globalAlpha = (0.28 * opts.fade * (i + 1)) / GHOSTS;
     ctx.beginPath();
     ctx.arc(px(value), cy, r * 0.8, 0, Math.PI * 2);
     ctx.fill();
@@ -284,7 +276,6 @@ function rail(
 }
 
 export default function Patch() {
-  const trails = useRef<Trail[]>([]);
   return (
     <Explainer
       scene={scene}
@@ -304,30 +295,30 @@ export default function Patch() {
         const phaseOf = (i: number) => {
           const ms = frame.handles[i]?.elapsed ?? Number.NaN;
           const time = Number.isFinite(ms) ? ms : frame.t;
-          return (((time % DURATION) + DURATION) % DURATION) / DURATION;
+          return phaseAt(time);
         };
         const fnAt = phaseOf(0);
         const keysAt = phaseOf(1);
         const pad = 12;
         const kp = keysPatch(c);
         const pose = frame.poses[0];
-        const trailOf = (i: number, value: number | undefined) => {
-          const trail = sampleTrail(trails.current[i], frame.handles[i], frame.t, value);
-          trails.current[i] = trail;
-          return trail.values.slice(0, -1);
-        };
+        const fade = frame.fade ?? 1;
+        const fnValue = (u: number) => fnPatch.at(u, subject, stub).fn;
+        const keysValue = (u: number) => kp.at(u, subject, stub).keys;
         const railH = Math.max(28, Math.min(44, size.w * 0.055));
         rail(ctx, { x: pad, y: pad, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'fn',
           color: ink.voice('v1'),
           value: pose?.fn,
-          past: trailOf(0, pose?.fn),
+          past: trailOf(frame.handles[0], fnValue),
+          fade,
         });
         rail(ctx, { x: pad, y: 2.4 * pad + railH, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'keys',
           color: ink.voice('v2'),
           value: pose?.keys,
-          past: trailOf(1, pose?.keys),
+          past: trailOf(frame.handles[1], keysValue),
+          fade,
         });
 
         const top = 3 * pad + 2 * railH + 18;
@@ -343,14 +334,14 @@ export default function Patch() {
         const rowH = (plotH - 2 * pad) / 2;
 
         plot(ctx, { x: left.x, y: top, w: left.w, h: rowH }, ink, {
-          fn: (u) => fnPatch.at(u, subject, stub).fn ?? 0,
+          fn: (u) => fnValue(u) ?? 0,
           color: ink.voice('v1'),
           at: fnAt,
           value: pose?.fn === undefined ? undefined : fnPatch.at(fnAt, subject, stub).fn,
           title: 'patch(duration, at)',
         });
         plot(ctx, { x: left.x, y: top + pad + rowH, w: left.w, h: rowH }, ink, {
-          fn: (u) => kp.at(u, subject, stub).keys ?? 0,
+          fn: (u) => keysValue(u) ?? 0,
           color: ink.voice('v2'),
           at: keysAt,
           value: pose?.keys === undefined ? undefined : kp.at(keysAt, subject, stub).keys,
@@ -366,7 +357,7 @@ export default function Patch() {
           fn: ease,
           color: ink.voice('v2'),
           at: seg,
-          value: ease(seg),
+          value: seg > 0 && seg < 1 ? ease(seg) : seg,
           title: 'The easing',
           steps: c.ease === 'steps' ? c.count : undefined,
         });
