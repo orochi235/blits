@@ -83,6 +83,7 @@ function voicesOf<I, O, H>(
   cue: KindCue | Piece,
   length: number | undefined,
   where: string,
+  isArcPiece = false,
 ): KindVoice<I, O, H>[] {
   const made = (kinds[cue.kind] as Kind<I, O, H>)(cue.params ?? {}, { length, cue });
   const list: readonly KindVoice<I, O, H>[] = isPatch<I, O, H>(made)
@@ -96,8 +97,8 @@ function voicesOf<I, O, H>(
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied a score; use tags to route show voices`,
       );
-    if (voice.duration !== undefined)
-      throw new Error(`blits: ${where}'s kind supplied duration; set its arc piece's length`);
+    if (voice.duration !== undefined && !isArcPiece)
+      throw new Error(`blits: ${where}'s kind supplied duration; set the cue's length`);
     if (voice.replaces !== undefined)
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,
@@ -266,7 +267,7 @@ function playArc<I, O, H>(
     const pieces = listOf(cue[name]);
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
-      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`).map(
+      voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, true).map(
         (v): ArcVoice<I, O, H> =>
           piece.length === undefined ? v : { ...v, duration: piece.length },
       ),
