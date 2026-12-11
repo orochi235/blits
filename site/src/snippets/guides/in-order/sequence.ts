@@ -51,9 +51,7 @@ const intro = m.span({
   anchor: { start: { with: 'title' } },
   freeze: 'after',
 });
-const typed = lines.map(
-  (line) => m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 }).played,
-);
+for (const line of lines) m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 });
 
 // Against a moment only the host knows.
 m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
@@ -68,6 +66,7 @@ fetch('/data.json')
     m.close();
   });
 
-// When it has finished: each last pass played, since a frozen voice stays on.
+// When it has finished: each last pass played, since a frozen voice stays on. A span's `played`
+// settles at its coast, once every line it holds has played.
 if (await title.played) heading.dataset.shown = '';
-await Promise.all(typed);
+await intro.played;

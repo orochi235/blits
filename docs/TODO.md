@@ -29,12 +29,6 @@ Owner tags:
   under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
   replace it with a narrower type. Measure before and after per `bench/README.md`.
 
-- **[agent] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
-  guided fix 4; ruled a bug 2026-12-07): the docs promise a span's `played` settles at its `coast`,
-  but it settles only in `closed()` (`src/engine/voice/fade.ts`), run from `release`, which a frozen
-  span never reaches. Run the `closed` check when a frame passes the span's coast mark too; then let
-  the in-order guide (`site/src/snippets/guides/in-order/sequence.ts`) await the span's `played`.
-
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since

@@ -17,7 +17,7 @@ import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
-import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
+import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
@@ -348,6 +348,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     const waits = voice.unstarted(now);
     if (waits ? voice.laned : voice.offLane === 'wait') mix.lanes?.invalidate();
   }
+  if (voice.fitting !== null) coasted(mix, voice, now);
   if (!mix.projecting) schedule(mix, voice);
   return false;
 }

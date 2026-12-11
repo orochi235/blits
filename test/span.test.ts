@@ -444,6 +444,22 @@ describe.each([true, false])('a span’s played, lanes %s', (lanes) => {
     expect(at).toBe(1000);
   });
 
+  it('resolves at its coast when it and its children freeze after their passes', async () => {
+    const m = mix<Row, Pose>(K, { lanes });
+    m.sync(0);
+    const s = m.span({ duration: 1000, freeze: 'after' });
+    for (let i = 0; i < 2; i++) m.cue({ patch: write(200), loop: false, owner: s });
+    let at: number | undefined;
+    void s.played.then(() => {
+      at = m.now;
+    });
+    for (let t = 50; t <= 1200; t += 50) {
+      m.sync(t);
+      await tick();
+    }
+    expect([at, s.state]).toEqual([1000, 'live']);
+  });
+
   it('settles false when a child joins late and is faded before its passes end', async () => {
     const m = mix<Row, Pose>(K, { lanes });
     m.sync(0);

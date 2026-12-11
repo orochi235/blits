@@ -353,6 +353,18 @@ export function release<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>, at: number):
 }
 
 /**
+ * A live span whose coast `now` has reached plays there, though no child leaving released it: one
+ * whose children froze after their passes stays on, and `release` never runs for it.
+ */
+export function coasted<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, now: number): void {
+  if (span.fitting === null || span.state !== 'live' || span.passed) return;
+  const h = span.holding;
+  if (h === null || h.kids === 0 || h.played !== h.kids) return;
+  const coast = markOf(mix, span, 'coast');
+  if (coast !== undefined && coast <= now) closed(mix, span);
+}
+
+/**
  * A span takes no more children: it has played, at its coast, where every child it held played
  * and it has one. Before this a late child could still join its budget and be cut short. One that
  * `leaves` before its coast settles as it leaves.
