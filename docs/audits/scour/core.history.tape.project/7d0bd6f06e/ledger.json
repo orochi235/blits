@@ -63,6 +63,28 @@
    "at": "2026-12-08T19:09:29.099Z",
    "matcher": "claude-opus-5-5",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7324914,
+   "minutes": 4.0173499999999995,
+   "at": "2026-12-11T18:36:12.115Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 1.0123410000000002,
+   "minutes": 5.947333333333333,
+   "at": "2026-12-11T18:42:11.502Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -203,13 +225,15 @@
    ],
    "size": "design",
    "cause": "replay stops by mix time alone and unions frame-read markers across distinct frames",
-   "confidence": "likely",
+   "confidence": "sure",
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
     ]
    },
    "carried": {
@@ -289,7 +313,8 @@
    "scenario": "Let a named lead voice finish, then cue a follower anchored after the lead by a positive offset. Seek back to after the lead finished but before the follower was cued, then project through the follower cue and past its start. Live placement can resolve the departed or retained lead's end. The projection copies only current voices and gives its mixer an empty gone list and departed index, so the follower stays pending.",
    "fix": [
     "src/engine/voice/gone/departed.ts",
-    "src/engine/history/tape/copy.ts"
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/project.ts"
    ],
    "size": "design",
    "cause": "projection drops completed voices' placement data",
@@ -297,13 +322,17 @@
    "sightings": [
     1,
     3,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      1,
      3,
-     5
+     5,
+     6,
+     7
     ]
    },
    "carried": {
@@ -396,12 +425,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     7
     ]
    },
    "carried": {
@@ -644,11 +675,13 @@
    "cause": "fixed interval treated as sufficient for exact replay across a capped gap",
    "confidence": "sure",
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
     ]
    },
    "carried": {
@@ -1112,6 +1145,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D26"
    }
   },
   {
@@ -1243,6 +1280,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D27"
    }
   },
   {
@@ -1262,6 +1303,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D28"
    }
   },
   {
@@ -1343,6 +1388,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D29"
    }
   },
   {
@@ -1365,6 +1414,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D30"
    }
   },
   {
@@ -1426,6 +1479,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D31"
    }
   },
   {
@@ -1517,6 +1574,161 @@
      5
     ]
    }
+  },
+  {
+   "id": "D53",
+   "claim": "Projecting the current time reruns a sampler that already produced the frame",
+   "where": "src/engine/history/tape/copy.ts:237 (carry)",
+   "severity": "medium",
+   "scenario": "Cue a sampler whose `at` increments a counter from `setting.keep` and returns the count as x. Sync, probe once and get 1, then call `project(m.now).probe(subject)` in the same frame. Carry copies the counter already at 1 and clears the cached delta and probe time. The projection calls the sampler again and returns 2, while a second live probe reuses the cached delta and returns 1. The current-time projection should reproduce that live read.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "same-frame ahead copies discard the sampled delta while retaining its post-sample state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Assessment marks a saved historical delta held for host fields it never reads",
+   "where": "src/engine/history/tape/doubt.ts:110 (doubtOf)",
+   "severity": "low",
+   "scenario": "Enable `history: { ms: 1000, every: 0 }` without `inputs`. Cue a constant-weight sampler with a declared host field whose `at` updates a counter via `setting.keep` and returns the counter plus that host field. Probe, then advance and change the field. Project the earlier numbered frame. The kept-state snapshot includes the emitted delta and contribution returns it directly, so the channel has the exact original value. Assessment still reports held because no host snapshot exists, even though replay never computes that delta from the host.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "confidence checks ignore exact-frame reuse of a saved contribution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Read ahead records a frame ID instead of a time as the last sample time of an owner weight",
+   "where": "src/engine/history/tape/copy.ts:239 (carry)",
+   "severity": "medium",
+   "scenario": "Give an owner a weight signal that scales with setting.dt and probe its child at mix time 0. Project far enough ahead that the previous probe's internal frame ID lies between 0 and the requested time. The copied owner advances its last sample time to that frame ID, so its signal receives a shorter gap than the same next live probe.",
+   "size": "line",
+   "cause": "owner records store a frame ID in probed and the actual time in stepped",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Assess reports a projected resting fade as exact even though an intervening read could end it",
+   "where": "src/engine/history/tape/doubt.ts:91 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Fade a stateless voice with fade({ at: 'rest' }). Its patch contributes at the current time and at 200 ms, but returns the channel's rest at 100 ms. When 100 ms is not a known stop, project(200) still shows the voice and assess says exact. A live probe at 100 ms would settle the fade and leave no contribution at 200 ms. The repository's resting-fade decision calls for held in this case.",
+   "size": "function",
+   "cause": "uncertainty from an unobserved resting frame is omitted",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.tape",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A historyless read back drops a subject fade that has finished since the frame",
+   "where": "src/engine/history/tape/standing.ts:59 (copyStanding)",
+   "severity": "medium",
+   "scenario": "On a mix without history, cue a constant voice on a channel with a rest and fade one subject over 100 ms at time 100. Sync past 200 while the voice continues playing for other subjects, then project to 150. The read is accepted because the last host change was at 100. The subject is eligible at 150, but the finished fade has been removed from parts, so the copy gives it full weight instead of half.",
+   "size": "function",
+   "cause": "the copy retains completed partings without restoring their ramps at the requested time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Read ahead reuses the first recorded stagger after several drops instead of each drop's own",
+   "where": "src/engine/history/tape/copy.ts:159 (Link.delay)",
+   "severity": "medium",
+   "scenario": "With a tape, use a long-running voice with a function weight and a stagger callback that gives different delays on successive meetings of the same subject. Drop and re-probe the subject twice, with an announced stop between drops for the projection to read. Seek to before both drops and project past both. At each fresh meeting a projection copy asks the unchanged live stagger journal for its next answer. Both meetings after a drop get the first post-drop delay, so the final voice phase differs from live replay, which consumes the two answers in order.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "projection copies have no independent per-subject position in the stagger journal",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Read-ahead stops leave stale the pose that a later from-current voice starts from",
+   "where": "src/engine/history/tape/project.ts:193 (projectAll)",
+   "severity": "medium",
+   "scenario": "Cue a moving x voice with a function weight, announce a mark at 100, and cue a from-current keys voice starting at 200. Probe at 0 and project to the keys voice's start. The 100 ms stop folds the updated pose but never saves it, so the keys voice uses the live sample at 0 as its base. Playing the same stops live with probes at 100 and 200 starts the keys voice from the sample at 100.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate folds discard their output and later copies still read the live pose store",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1525,13 +1737,20 @@
   "occasions": []
  },
  "lines": 859,
- "reviewAt": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+ "reviewAt": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
  "fixMoves": [
   {
    "run": 78,
    "after": 3,
    "from": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
    "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "changed": true
+  },
+  {
+   "run": 228,
+   "after": 5,
+   "from": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+   "to": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
    "changed": true
   }
  ],
@@ -1544,6 +1763,15 @@
    "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
    "to": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "changed": true
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 7,
+   "from": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
+   "to": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
+   "changed": false
   }
  ]
 }
