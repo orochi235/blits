@@ -1,0 +1,170 @@
+{
+ "run": 382,
+ "areas": [
+  {
+   "area": "site.src.styles.guide-three",
+   "ledgerCommit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/guide-three.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] (scour): fixed f6e6b6acfe (guided)",
+       "sha": "f6e6b6acfe"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour382-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "tip": "f6e6b6acfe03e359866c4892a2e83448642ddafc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 2.95725,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.examples.threshold-wipe",
+   "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/sequence.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/sequence.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/burst.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed f6e6b6acfe (guided)",
+       "sha": "f6e6b6acfe"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed f6e6b6acfe (guided)",
+       "sha": "f6e6b6acfe"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed f6e6b6acfe (guided)",
+       "sha": "f6e6b6acfe"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour382-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "tip": "f6e6b6acfe03e359866c4892a2e83448642ddafc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 2.9574166666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.api",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/api/prose.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed f6e6b6acfe (guided)",
+       "sha": "f6e6b6acfe"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour382-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "tip": "f6e6b6acfe03e359866c4892a2e83448642ddafc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 2.9575666666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "184efebb35466723555190d4ab3ca203b8943fa2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T23:24:42.839Z"
+}

@@ -1,0 +1,139 @@
+{
+ "area": "site.src.styles.guide-three",
+ "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+ "files": [
+  "site/src/styles/guide-frame-loop.css",
+  "site/src/styles/guide-three.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0551844,
+   "minutes": 0.48168333333333335,
+   "at": "2026-12-11T22:56:19.724Z",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.0994984,
+   "minutes": 0.5435333333333333,
+   "at": "2026-12-11T22:56:53.850Z",
+   "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1127548,
+   "minutes": 0.5709666666666666,
+   "at": "2026-12-11T22:57:31.366Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Three.js demo shows a hand cursor over meshes with no click action",
+   "where": "site/src/styles/guide-three.css:6 (.live .three-scene.three-over)",
+   "severity": "low",
+   "scenario": "On the default Three.js guide, hover over a foreground mesh until it glows, then click it → the hand cursor signals a click action, but clicking does nothing. The demo only reacts to hover there, so the cursor should indicate hover or retain its default.",
+   "fix": [
+    "site/src/styles/guide-three.css"
+   ],
+   "size": "line",
+   "cause": "click cursor on a hover-only target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.styles.rig",
+  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2560908,
+    "minutes": 2.406766666666667,
+    "at": "2026-12-09T20:02:51.178Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.19492839999999997,
+    "minutes": 2.1517166666666667,
+    "at": "2026-12-09T20:05:01.082Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1825232,
+    "minutes": 2.0067666666666666,
+    "at": "2026-12-09T20:07:02.282Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2923806,
+    "minutes": 1.4087333333333334,
+    "at": "2026-12-11T17:59:08.512Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3365302,
+    "minutes": 1.7295666666666665,
+    "at": "2026-12-11T18:00:54.023Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.3562626,
+    "minutes": 2.1021833333333335,
+    "at": "2026-12-11T18:03:01.757Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   }
+  ],
+  "after": 6,
+  "lines": 647
+ },
+ "lines": 12
+}

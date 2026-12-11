@@ -206,6 +206,28 @@
    "at": "2026-12-11T20:06:26.390Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4481758,
+   "minutes": 2.447583333333333,
+   "at": "2026-12-11T23:00:12.403Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4717656,
+   "minutes": 2.9494333333333334,
+   "at": "2026-12-11T23:03:11.936Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -498,7 +520,9 @@
     13,
     14,
     16,
-    17
+    17,
+    19,
+    20
    ],
    "sources": {
     "codex": [
@@ -514,7 +538,9 @@
      13,
      14,
      16,
-     17
+     17,
+     19,
+     20
     ]
    },
    "fix": [
@@ -799,7 +825,9 @@
     15,
     16,
     17,
-    18
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
@@ -816,7 +844,9 @@
      15,
      16,
      17,
-     18
+     18,
+     19,
+     20
     ],
     "claude": [
      7
@@ -913,13 +943,17 @@
    "sightings": [
     4,
     5,
-    14
+    14,
+    19,
+    20
    ],
    "sources": {
     "codex": [
      4,
      5,
-     14
+     14,
+     19,
+     20
     ]
    }
   },
@@ -1358,10 +1392,55 @@
      17
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "Inherited API rows show the base's generic type parameters instead of the concrete type arguments the inheriting type supplies",
+   "where": "site/src/api/entries.ts:251 (entry)",
+   "severity": "medium",
+   "scenario": "Follow an inherited member such as Moving.at from the reference. Moving<I, O, V> extends Patch<I, O, void>, so its setting is Setting<void, unknown>, but the inherited row is dropped and links resolve to Patch.at with the base interface's free S and H parameters. The derived API should expose the effective type.",
+   "fix": [
+    "site/src/api/links.ts"
+   ],
+   "size": "design",
+   "cause": "inherited rows deduplicated without checking type substitution",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Inline code inside an MDX/HTML anchor is autolinked again, nesting a second link inside the existing one",
+   "where": "site/src/api/prose.ts:32 (linkExports)",
+   "severity": "low",
+   "scenario": "Use the raw anchor style already used in site MDX and write <a href=\"/start/\">`Mix`</a> with a Markdown code label. The ancestor is an MDX JSX element, so the plugin wraps Mix in another anchor. Browsers repair nested anchors, breaking the author's intended link around the label.",
+   "size": "function",
+   "cause": "ancestor guard covers Markdown links only",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
   }
  ],
  "lines": 509,
- "reviewAt": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+ "reviewAt": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
  "fixMoves": [
   {
    "run": 20,
@@ -1383,6 +1462,13 @@
    "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "to": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
    "changed": true
+  },
+  {
+   "run": 365,
+   "after": 18,
+   "from": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+   "to": "6bdd21568c460071531868bd416688f3eef6711c",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1402,6 +1488,24 @@
    "after": 8,
    "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "6bdd21568c460071531868bd416688f3eef6711c",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 20,
+   "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
    "changed": false
   }
  ]

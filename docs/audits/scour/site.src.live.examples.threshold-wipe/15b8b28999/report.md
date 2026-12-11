@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.live.examples.threshold-wipe` (8 fi
 `15b8b28999`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report site.src.live.examples.threshold-wipe` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.14. `skulkr scour report site.src.live.examples.threshold-wipe` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        8 |   4 |       40 |  26 |   7 |       80.2 |   40.2 |    37.3% | $0.47 |    $0.07 |     2.4 |
 |   7 | codex  |       11 |   5 |       45 |  26 |  12 |       69.1 |   24.1 |    30.5% | $0.55 |    $0.07 |     3.0 |
 |   8 | codex  |       11 |   2 |       47 |  27 |   7 |       92.6 |   45.6 |    29.6% | $0.49 |    $0.08 |     2.5 |
+|   9 | codex  |        4 |   2 |       49 |  29 |   7 |      102.4 |   53.4 |    30.7% | $0.37 |    $0.08 |     1.7 |
+|  10 | codex  |        5 |   1 |       50 |  28 |   9 |       89.2 |   39.2 |    27.8% | $0.56 |    $0.09 |     2.3 |
 
 ## Estimates
 
@@ -31,8 +33,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       16 |       26.7 |   10.7 |    21.3% |       – |
-| all sources | Chao2     |         8 |       47 |        8.0 |   45.6 |    29.6% |       – |
+| all sources | Chao2     |        10 |       50 |       10.0 |   39.2 |    27.8% |       – |
 
 ## Defects
 
@@ -56,7 +57,7 @@ Each source's column counts the occasions that found the defect.
 | D14 | Retheme treats constant OKLab lightness as constant text contrast                                                   | site/src/live/examples/retheme.ts:16 (THEME comment)                                                                                                                    |     2 |     1 | low      |
 | D15 | The wipe accepts slider input before the sweep can handle it                                                        | site/src/live/examples/threshold-wipe.ts:117 (demo setup)                                                                                                               |     2 |     1 | low      |
 | D16 | A burst clicked before the first sync is never pruned.                                                              | site/src/live/examples/burst.ts:88 (canvas click handler)                                                                                                               |     3 |     1 | low      |
-| D17 | Repeated branching at one mix time accumulates discarded bursts.                                                    | site/src/live/examples/burst.ts:101 (demo frame)                                                                                                                        |     3 |     1 | low      |
+| D17 | Repeated branching at one mix time accumulates discarded bursts.                                                    | site/src/live/examples/burst.ts:101 (demo frame)                                                                                                                        |     3 |     2 | low      |
 | D18 | Retheme promises constant chroma for colors that cannot retain it in sRGB.                                          | site/src/live/examples/retheme.ts:15 (THEME)                                                                                                                            |     3 |     1 | low      |
 | D19 | The reveal stays visible when focus is lost during its frozen hold.                                                 | site/src/live/examples/reveal.ts:65 (demo frame registration)                                                                                                           |     3 |     1 | medium   |
 | D20 | The sequence slider moves without updating the bars while the stage is paused.                                      | site/src/live/examples/sequence.ts:75 (scrub input handler)                                                                                                             |     3 |     1 | medium   |
@@ -81,7 +82,7 @@ Each source's column counts the occasions that found the defect.
 | D39 | The sweep slider does not update the picture while the stage is paused                                              | site/src/live/examples/threshold-wipe.ts:235 (start)                                                                                                                    |     4 |     1 | medium   |
 | D40 | If WebGPU canvas setup fails, the demo is left partly mounted                                                       | site/src/live/examples/threshold-wipe.ts:167 (GPU device continuation)                                                                                                  |     4 |     2 | medium   |
 | D41 | Turning Disabled back on quickly stalls the saturation transition                                                   | site/src/live/examples/retheme.ts:174 (Disabled button handler)                                                                                                         |     4 |     2 | low      |
-| D42 | Mode history grows without limit while the sweep is paused                                                          | site/src/live/examples/threshold-wipe.ts:309 (frame callback)                                                                                                           |     4 |     3 | medium   |
+| D42 | Mode history grows without limit while the sweep is paused                                                          | site/src/live/examples/threshold-wipe.ts:309 (frame callback)                                                                                                           |     4 |     5 | medium   |
 | D43 | On narrow stages the reveal text can break in the middle of a word                                                  | site/src/live/examples/reveal.ts:39 (demo setup)                                                                                                                        |     4 |     1 | low      |
 | D44 | A queued sequence restart overrides a later debugger seek                                                           | site/src/live/examples/sequence.ts:117 (frame callback)                                                                                                                 |     4 |     1 | medium   |
 | D45 | Hover glow's debug history replays the current pointer input instead of the pointer input recorded at that time     | site/src/live/examples/glow.ts:48 (demo setup)                                                                                                                          |     5 |     1 | medium   |
@@ -91,7 +92,7 @@ Each source's column counts the occasions that found the defect.
 | D49 | The sequence stays frozen after a keyboard adjustment of the slider ends                                            | site/src/live/examples/sequence.ts:140 (change handler)                                                                                                                 |     – |     0 | medium   |
 | D50 | The sequence lets a historical seek set its playback rate instead of restoring the rate itself                      | site/src/live/examples/sequence.ts:168 (frame callback)                                                                                                                 |     – |     0 | medium   |
 | D51 | Stopping the burst demo leaves its canvas mounted                                                                   | site/src/live/examples/burst.ts:67 (demo setup)                                                                                                                         |     6 |     3 | medium   |
-| D52 | Stopping the crossfade demo leaves its dots and switch button mounted                                               | site/src/live/examples/crossfade.ts:52 (demo setup)                                                                                                                     |     6 |     3 | medium   |
+| D52 | Stopping the crossfade demo leaves its dots and switch button mounted                                               | site/src/live/examples/crossfade.ts:52 (demo setup)                                                                                                                     |     6 |     5 | medium   |
 | D53 | A debugger seek on a paused stage leaves the bursts and canvas showing the old time                                 | site/src/live/examples/burst.ts:100 (demo frame)                                                                                                                        |     6 |     3 | medium   |
 | D54 | A debugger seek on a paused stage leaves the crossfade dots and switch label stale                                  | site/src/live/examples/crossfade.ts:94 (demo frame)                                                                                                                     |     6 |     3 | medium   |
 | D55 | Bursts whose sparks have already faded still count toward the burst limit, so rapid clicks stop spawning new bursts | site/src/live/examples/burst.ts:93 (canvas click handler)                                                                                                               |     7 |     1 | low      |
@@ -101,3 +102,6 @@ Each source's column counts the occasions that found the defect.
 | D59 | When the first WebGPU grid setup fails, the mix it just created is left open                                        | site/src/live/examples/threshold-wipe.ts:258 (start)                                                                                                                    |     7 |     1 | low      |
 | D60 | Burst fails silently, with no error shown, when the canvas context is unavailable                                   | site/src/live/examples/burst.ts:69 (demo setup)                                                                                                                         |     8 |     1 | low      |
 | D61 | Sequence can close the mix while the debugger is still controlling it                                               | site/src/live/examples/sequence.ts:161 (demo frame callback)                                                                                                            |     8 |     1 | low      |
+| D62 | Inactive particle rounds become visible as the burst demo settles                                                   | site/src/live/examples/burst.ts:20 (SPARK)                                                                                                                              |     9 |     1 | medium   |
+| D63 | The sequence freezes mid-motion when the window loses focus                                                         | site/src/live/examples/sequence.ts:146 (clock)                                                                                                                          |     9 |     2 | medium   |
+| D64 | Releasing the pointer resumes sequence playback even though a keyboard scrub key is still held                      | site/src/live/examples/sequence.ts:117 (end)                                                                                                                            |    10 |     1 | low      |
