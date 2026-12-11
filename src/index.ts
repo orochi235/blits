@@ -6,6 +6,8 @@ export type {
   Vec,
 } from './engine/fold/channels.js';
 export { kit, last, max, mul, sum, vec } from './engine/fold/channels.js';
+export type { LayerFold, LayerMode } from './engine/fold/roles/layerfold.js';
+export { LAYER, layered } from './engine/fold/roles/layerfold.js';
 export type { RoleFold } from './engine/fold/roles/rolefold.js';
 export { role } from './engine/fold/roles/rolefold.js';
 export { fold } from './engine/fold/stack.js';

@@ -4,6 +4,15 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Added
+
+- `layered(channel)` folds one subject's contributions in order over flat arrays, as a host keeping
+  its own columns lays them: each run of `LAYER.mix` members folds as `role` folds them, a
+  `LAYER.replace` member covers what is under it by its weight, and a `LAYER.add` member adds onto
+  it. It takes a `sum` or `angle` channel, or a `vec` of them.
+
 ## 1.10.0
 
 ### Added
