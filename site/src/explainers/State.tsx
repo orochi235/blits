@@ -178,6 +178,7 @@ export default function State() {
       schema={config}
       duration={DURATION}
       aspect={0.9}
+      minHeight={270}
       caption={
         <>
           One spring patch, two subjects: each weight is pulled toward the dashed post, which flips

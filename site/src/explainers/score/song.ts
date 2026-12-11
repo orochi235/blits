@@ -246,6 +246,12 @@ export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'> & { cut?: number }):
   return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
 }
 
+/** Where line 2 starts after the first answer. */
+export function cutStart(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
+  const line = LINES.find((l) => l.name === 'line 2');
+  return cutEnd(c) - (line?.beats ?? 0) * (60_000 / c.tempo);
+}
+
 /** The natural fade-out time of line 2, after the count, first line, and first answer. */
 export function cutEnd(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
   const sung = LINES.filter((l) => l.part !== 'chords');
