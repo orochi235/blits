@@ -2,7 +2,7 @@ import { logoHues } from '@brand/hues.js';
 import { oklab, type Transport } from '@msb235/blits';
 
 /** The logo's hue schedule, defined once in the brand folder, where the playground reads it too. */
-export const { GREEN, TURNS, SHADE, CYCLE, hueAt } = logoHues();
+export const { GREEN, TURNS, SHADE, CYCLE, LEAVE, hueAt } = logoHues();
 
 /** The brand green turned by `deg`, in OKLab at full coverage, as `oklab` gives a color. */
 export function turned(deg: number): number[] {

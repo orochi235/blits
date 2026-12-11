@@ -7,8 +7,10 @@ import {
   type Subject,
   type Ticker,
 } from '@msb235/blinken';
-import { type Handle, level, patch, slew } from '@msb235/blits';
+import { type Handle, level, patch, slew, transport } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
+import { stillFor } from './logo-rest';
 import { loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
 
@@ -71,8 +73,18 @@ const THERE = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'focu
 /** The halo's radius, in dot pitches. */
 const REACH = 5;
 
+/** The shortest the sign naps for when nothing will change, ms. */
+const NAP = 100;
+
+/** How long the halo takes to fade once the pointer stops, ms, with room to spare. */
+const HALO_FALLS = 1000;
+
 /**
- * Plays the wordmark on `canvas` as a blinken sign at up to 30 frames a second. Once the page has
+ * Plays the wordmark on `canvas` as a blinken sign at up to 30 frames a second. Off Home it plays on
+ * a transport of its own, with history for the debug panel, and naps while it would draw the same
+ * frame: through the standing scene until the next hue sets out or the scene ends. Its transport
+ * keeps time through a nap, which blinken leaves alone, where a mix of its own would take the gap
+ * as the page coming back and rebase. Once the page has
  * had no input for `IDLE`, it stops drawing at its next standing scene, till there is input again:
  * drawn for good, it would cost a tab left open a share of the GPU. Losing focus, it settles to rest
  * as every demo does, and rises again on focus.
@@ -111,6 +123,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
         return fns.size;
       },
     };
+    const own =
+      clock === undefined ? transport({ history: { ms: 10_000, tape: createHistory } }) : undefined;
     const sign = createMarquee(canvas, {
       name: 'logo',
       cols: SIGN.cols,
@@ -119,7 +133,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       housing: dark.matches ? 'none' : 'dark',
       program: program(calm.matches),
       ticker,
-      ...(clock === undefined ? {} : { transport: clock.transport }),
+      transport: clock?.transport ?? (own as NonNullable<typeof own>),
     });
     const m = sign.mix;
     const { cols, rows, dots } = sign.board;
@@ -161,7 +175,9 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       loop: true,
       weight: m.around(pointer, { ease: 'ease-out' }),
     });
+    let stirred = Number.NEGATIVE_INFINITY;
     const follow = (e: PointerEvent) => {
+      stirred = performance.now();
       const box = canvas.getBoundingClientRect();
       const pitch = box.width / (cols + 2 * sign.board.margin);
       pointer.x = (e.clientX - box.left) / pitch - sign.board.margin - 0.5;
@@ -194,6 +210,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     lit();
     host.addEventListener('pointermove', follow);
     let halt: (() => void) | null = null;
+    /** The timer that ends a nap, while the sign naps. */
+    let nap: ReturnType<typeof setTimeout> | null = null;
     // Stopped on a shared clock that stood still, which only that clock or the pointer can change.
     let frozen = false;
     let there = performance.now();
@@ -206,10 +224,11 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
-      const at = shared?.now;
-      const moved = at !== undefined && Number.isFinite(at) && at !== lastShared;
+      const sharedNow = shared?.now;
+      const moved =
+        sharedNow !== undefined && Number.isFinite(sharedNow) && sharedNow !== lastShared;
       if (moved) there = performance.now();
-      lastShared = at;
+      lastShared = sharedNow;
       if (shared !== undefined && Number.isFinite(drawn) && !moved && !pointed) {
         frozen = true;
         halt?.();
@@ -227,21 +246,40 @@ export function playLogo(first: HTMLCanvasElement): () => void {
         return;
       }
       drawn = now;
+      own?.sync(now);
       for (const fn of fns) fn(now);
       shown();
+      if (own === undefined || pointed || focused || performance.now() - stirred < HALO_FALLS)
+        return;
+      const still = stillFor(sign.pass(), hue.weight > 0 ? at() : null);
+      if (still < NAP) return;
+      halt?.();
+      halt = null;
+      nap = setTimeout(wake, still);
+    };
+    /** Ends a nap without a rebase: the time it napped is time the sign stood still anyway. */
+    const wake = () => {
+      if (nap === null) return;
+      clearTimeout(nap);
+      nap = null;
+      go();
     };
     const go = () => {
       halt =
-        shared === undefined
-          ? loop(m, canvas, frame, { sleep: false })
+        own !== undefined
+          ? loop(own, canvas, frame, { sleep: false, settle: [m] })
           : loop({ rebase() {} }, canvas, frame, { sleep: false, settle: false });
     };
     const awake = () => {
       if (frozen) return;
       there = performance.now();
+      if (nap !== null) {
+        wake();
+        return;
+      }
       if (halt !== null) return;
       // The time it rested comes off the clock, so the sign goes on from where it stopped.
-      if (shared === undefined) m.rebase();
+      own?.rebase();
       drawn = Number.NEGATIVE_INFINITY;
       go();
     };
@@ -249,7 +287,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       frozen = false;
       awake();
     };
-    const unwatch = [shared?.onWake(thaw), shared?.onSeek(thaw), clock?.onMove(thaw)];
+    const ticks = shared ?? own;
+    const unwatch = [ticks?.onWake(thaw), ticks?.onSeek(thaw), clock?.onMove(thaw)];
     for (const type of THERE) window.addEventListener(type, awake, { passive: true });
     go();
     const resize = new MutationObserver(() => {
@@ -264,6 +303,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
         place = at();
         turning = undefined;
       }
+      if (nap !== null) clearTimeout(nap);
+      nap = null;
       halt?.();
       calm.removeEventListener('change', recolor);
       for (const [type, fn] of hovers) host.removeEventListener(type, fn);

@@ -60,5 +60,5 @@ export function logoHues() {
     return (out[0] << 16) | (out[1] << 8) | out[2];
   }
 
-  return { GREEN, TURNS, SHADE, CYCLE, hueAt, turnedHex };
+  return { GREEN, TURNS, SHADE, CYCLE, LEAVE, hueAt, turnedHex };
 }
