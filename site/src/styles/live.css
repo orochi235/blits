@@ -33,7 +33,8 @@
 
 .live .dot {
   width: 1.5rem;
-  height: 1.5rem;
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -82,9 +83,7 @@
   color: var(--ink-soft);
   font: 500 0.75rem var(--label);
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 @media (forced-colors: active) {
