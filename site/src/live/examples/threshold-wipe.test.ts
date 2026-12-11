@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import wipe from './threshold-wipe';
 
@@ -29,10 +30,10 @@ afterEach(() => {
   restore();
 });
 
-const entry = () =>
+const entry = (mode = 'hardMix') =>
   watched()
     .entries()
-    .find((e) => e.name === 'threshold-wipe');
+    .find((e) => e.name === `threshold-wipe: ${mode}`);
 const start = () => {
   const root = document.body.appendChild(document.createElement('div'));
   fixture = root;
@@ -94,7 +95,8 @@ it('drops the old mode and restores its sweep when the debugger seeks back', asy
   button('linearLight')?.click();
   vi.advanceTimersByTime(32);
   expect(old.now).toBe(dropped);
-  const current = entry();
+  expect(entry()?.mix).toBe(old);
+  const current = entry('linearLight');
   if (!current) throw new Error('missing picked mode');
   const hold = current.hold();
   try {
@@ -105,4 +107,20 @@ it('drops the old mode and restores its sweep when the debugger seeks back', asy
   } finally {
     hold.free();
   }
+});
+
+it('draws immediately when the paused sweep position or map changes', async () => {
+  const { root, slider, button } = start();
+  await ready();
+  vi.advanceTimersByTime(32);
+  const put = vi.mocked(root.querySelector('canvas')?.getContext('2d')?.putImageData);
+  if (!put) throw new Error('missing canvas drawing context');
+  setHeld(root, true);
+  let draws = put.mock.calls.length;
+  slider.value = '700';
+  slider.dispatchEvent(new Event('input'));
+  expect(put.mock.calls.length).toBeGreaterThan(draws);
+  draws = put.mock.calls.length;
+  button('clouds')?.click();
+  expect(put.mock.calls.length).toBeGreaterThan(draws);
 });
