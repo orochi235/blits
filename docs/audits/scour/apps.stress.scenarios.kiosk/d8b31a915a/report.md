@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.stress.scenarios.kiosk` (3 files, 238 l
 `d8b31a915a`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.13. `skulkr scour report apps.stress.scenarios.kiosk` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (10.8%). The next defect should cost about $0.47. `skulkr scour report apps.stress.scenarios.kiosk` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        4 |   4 |        4 |   4 |   0 |          – |      – |        – | $0.19 |    $0.05 |     1.2 |
 |   2 | codex  |        6 |   3 |        7 |   4 |   3 |        8.3 |    1.3 |    16.0% | $0.14 |    $0.05 |     1.3 |
 |   3 | codex  |        5 |   1 |        8 |   4 |   1 |       10.0 |    2.0 |    21.3% | $0.15 |    $0.06 |     1.2 |
+|   4 | codex  |        2 |   2 |       10 |   6 |   1 |       15.6 |    5.6 |    31.8% | $0.27 |    $0.07 |     1.2 |
+|   5 | codex  |        2 |   0 |       10 |   4 |   3 |       12.1 |    2.1 |    15.3% | $0.28 |    $0.10 |     1.0 |
+|   6 | codex  |        3 |   0 |       10 |   3 |   2 |       11.9 |    1.9 |    10.8% | $0.41 |    $0.14 |     1.6 |
 
 ## Estimates
 
@@ -26,20 +29,22 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        8 |       10.0 |    2.0 |    21.3% |       – |
-| all sources | Chao2     |         3 |        8 |        3.0 |    2.0 |    21.3% |       – |
+| codex       | Chao2     |         3 |        3 |        3.0 |    0.0 |     0.0% |       – |
+| all sources | Chao2     |         6 |       10 |        6.0 |    1.9 |    10.8% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                 | where                                                        | first | codex | severity |
-|-----|------------------------------------------------------------------------|--------------------------------------------------------------|------:|------:|----------|
-| D1  | The browser kiosk advances on a synthetic frame clock                  | apps/stress/src/scenarios/kiosk/scenario.ts:46 (host)        |     1 |     3 | medium   |
-| D2  | The browser kiosk mix has no history of its own for panel seeking      | apps/stress/src/scenarios/kiosk/scenario.ts:30 (kiosk)       |     1 |     3 | medium   |
-| D3  | A zero-frame run reports drift for a wall pattern it never cued        | apps/stress/src/scenarios/kiosk/scenario.ts:130 (settle)     |     1 |     3 | low      |
-| D4  | The quiet voice check accepts extra voices left behind by the workload | apps/stress/src/scenarios/kiosk/scenario.ts:101 (checkpoint) |     1 |     1 | medium   |
-| D5  | Hourly drift checks always sample the first show.                      | apps/stress/src/scenarios/kiosk/scenario.ts:99 (checkpoint)  |     2 |     1 | medium   |
-| D6  | Checking the same run twice creates false drift failures.              | apps/stress/src/scenarios/kiosk/scenario.ts:159 (check)      |     2 |     1 | low      |
-| D7  | The fixed tile inset collapses cells on a small canvas.                | apps/stress/src/scenarios/kiosk/view.ts:18 (draw)            |     2 |     2 | low      |
-| D8  | The outgoing show starts fading one frame before the incoming show.    | apps/stress/src/scenarios/kiosk/scenario.ts:49 (show)        |     3 |     1 | low      |
+| id  | defect                                                                                              | where                                                        | first | codex | severity |
+|-----|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|------:|------:|----------|
+| D1  | The browser kiosk advances on a synthetic frame clock                                               | apps/stress/src/scenarios/kiosk/scenario.ts:46 (host)        |     1 |     3 | medium   |
+| D2  | The browser kiosk mix has no history of its own for panel seeking                                   | apps/stress/src/scenarios/kiosk/scenario.ts:30 (kiosk)       |     1 |     3 | medium   |
+| D3  | A zero-frame run reports drift for a wall pattern it never cued                                     | apps/stress/src/scenarios/kiosk/scenario.ts:130 (settle)     |     1 |     3 | low      |
+| D4  | The quiet voice check accepts extra voices left behind by the workload                              | apps/stress/src/scenarios/kiosk/scenario.ts:101 (checkpoint) |     1 |     1 | medium   |
+| D5  | Hourly drift checks always sample the first show.                                                   | apps/stress/src/scenarios/kiosk/scenario.ts:99 (checkpoint)  |     2 |     1 | medium   |
+| D6  | Checking the same run twice creates false drift failures.                                           | apps/stress/src/scenarios/kiosk/scenario.ts:159 (check)      |     2 |     1 | low      |
+| D7  | The fixed tile inset collapses cells on a small canvas.                                             | apps/stress/src/scenarios/kiosk/view.ts:18 (draw)            |     2 |     2 | low      |
+| D8  | The outgoing show starts fading one frame before the incoming show.                                 | apps/stress/src/scenarios/kiosk/scenario.ts:49 (show)        |     3 |     2 | medium   |
+| D9  | Bursts begin one simulated frame before their scheduled start                                       | apps/stress/src/scenarios/kiosk/scenario.ts:125 (step)       |     4 |     3 | low      |
+| D10 | Hourly drift checks run inside the timed kiosk step, so their cost is charged to the step benchmark | apps/stress/src/scenarios/kiosk/scenario.ts:129 (step)       |     4 |     3 | medium   |
