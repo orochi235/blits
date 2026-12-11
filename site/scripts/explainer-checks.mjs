@@ -300,7 +300,7 @@ export async function explainerChecks(browser, base) {
       }),
       'each comparison canvas fits a single narrow column',
     );
-    const stage = page.locator('.live-stage').first();
+    const stage = page.locator('.live-output').first();
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     const hint = page.locator('.stage-hint').first();
     await hint.waitFor({ state: 'attached' });
