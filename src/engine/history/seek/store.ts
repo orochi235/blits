@@ -1,3 +1,7 @@
+export function isReference(value: unknown): value is object {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function';
+}
+
 /** What every store reads before its first write: never written, so always empty. */
 const noWeak = new WeakMap<object, never>();
 const noStrong = new Map<never, never>();
@@ -20,14 +24,14 @@ export class Store<K, V> {
   private oneValue: V | undefined = undefined;
 
   get(key: K): V | undefined {
-    if (typeof key === 'object' && key !== null) return this.weak.get(key as object);
+    if (isReference(key)) return this.weak.get(key);
     return same(this.oneKey, key) ? this.oneValue : this.strong.get(key);
   }
 
   set(key: K, value: V): void {
-    if (typeof key === 'object' && key !== null) {
+    if (isReference(key)) {
       if (this.weak === noWeak) this.weak = new WeakMap();
-      this.weak.set(key as object, value);
+      this.weak.set(key, value);
       return;
     }
     if (this.strong === noStrong && (this.oneKey === none || same(this.oneKey, key))) {
@@ -54,7 +58,7 @@ export class Store<K, V> {
   }
 
   delete(key: K): void {
-    if (typeof key === 'object' && key !== null) this.weak.delete(key as object);
+    if (isReference(key)) this.weak.delete(key);
     else if (same(this.oneKey, key)) {
       this.oneKey = none;
       this.oneValue = undefined;

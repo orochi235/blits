@@ -53,6 +53,10 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
   }
 }
 
+export function hasLeavings(mix: object): boolean {
+  return (checks.get(mix)?.size ?? 0) > 0;
+}
+
 export function expireLeavings(mix: object, reach: number, paused?: Paused): void {
   const active = checks.get(mix);
   if (active !== undefined)

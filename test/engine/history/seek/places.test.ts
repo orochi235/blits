@@ -91,3 +91,19 @@ it('looks through many projected places and reads both signs of zero in each sta
   expect(first.at.get(-0)).toBe(10);
   expect(first.withPlace(-0, 11).at.get(1)).toBeUndefined();
 });
+
+it('does not read a spare plotted position when replay appends an index', () => {
+  const p = places<string>();
+  p.set(['a'], new Float64Array([0, 0, 4, 5]), 1, 2);
+  expect(p.positioned(p.replayPlace('b', 1))).toBe(false);
+});
+
+it('clears an owned position when a new placement takes a rewound reservation', () => {
+  const p = places<string>();
+  const i = p.place('a');
+  p.put(i, 4, 5, 0);
+  p.notePlace('a', i, { seq: 2, t: 20, early: false });
+  p.back(1);
+  expect(p.place('a')).toBe(i);
+  expect(p.xy[i * p.axes]).toBeNaN();
+});

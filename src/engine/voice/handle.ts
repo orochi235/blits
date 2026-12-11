@@ -316,7 +316,6 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.hush();
     try {
       this.#host.fade(voice, options);
-      voice.written = true;
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(options));
     } finally {
       this.#host.unhush();
