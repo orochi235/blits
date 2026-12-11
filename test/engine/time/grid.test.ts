@@ -95,9 +95,14 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(run.exact).toBe(true);
     expect(run.at).toEqual([0, 100, 100, 200, 200, 300]);
     expect(run.value).toEqual([0, 0, 100, 100, 200, 200]);
+    // Ahead of the clock too, and across a grid set partway, counted from where it was set.
+    expect(m.project(380).probe(dot).x).toBe(300);
+    m.sync(130);
+    m.grid = 40;
+    expect(m.project(185).probe(dot).x).toBe(170);
     // A grid of the trace's own samples the steps on it.
-    const sampled = m.trace(0, 100, { grid: 25 }).of(dot, 'x');
-    expect(sampled.value.every((v) => v === 0 || v === 100)).toBe(true);
+    const sampled = m.trace(130, 200, { grid: 25 }).of(dot, 'x');
+    expect(sampled.value.every((v) => v === 130 || v === 170)).toBe(true);
   });
 
   it('a seek back restores the grid in force then, and a seek on sets it again', () => {
