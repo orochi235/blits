@@ -64,6 +64,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   unfolded, even one reusing the id of a group folded before.
 - The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or
   shrinks no longer waits on a fresh compile (and folds on a stand-in) at each new count.
+- On a gridded mix, a probe off the lanes on a frame the grid holds hands back the subject's last
+  pose instead of folding again: at 10,000 subjects and a 12/s grid, `keys-` reads 2.3x and `fns-`
+  1.5x faster (`bench/runs/2026-12-11-held-poses-ab.txt`). A mix with a voice weighted by an input
+  signal that does not report its changes, recorded inputs, or an `around` ball folds every probe.
 
 ## 1.11.0
 

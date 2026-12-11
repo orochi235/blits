@@ -129,6 +129,7 @@ import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
+import type { HeldPoses } from './held-poses.js';
 import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
@@ -1023,6 +1024,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   restsStirs = -1;
   /** The pose `atRest` folds into where no probe this frame answers. */
   restScratch: O | undefined;
+  /** On a gridded mix, each subject's last probed pose, which a frame the grid holds hands back. */
+  heldPoses: HeldPoses | null = null;
 }
 
 // The probe's hot path is methods, installed here from the modules that own them: as functions

@@ -3,6 +3,7 @@ import { laneOwnerWeights } from '../fold/weigh.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
 import { readEarly } from './debug/early-reads.js';
+import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
@@ -17,15 +18,32 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  // Only a host's own probe of a gridded mix keeps its pose: one from inside a read may see a
+  // setting saved for it, and an ungridded mix moves every frame.
+  const holds =
+    restore === undefined &&
+    !this.projecting &&
+    ((this.transport.grids?.current.grid ?? 0) > 0 || (this.grids?.current.grid ?? 0) > 0);
   this.readDepth++;
   try {
     const head = this.linked(subject);
     if (opts?.role !== undefined) return roleOf(this, subject, out ?? this.pose(), head, opts.role);
-    const laned = this.linkedLaned;
-    const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
-    const pose = (
-      this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
-    ) as O;
+    let pose: O;
+    if (holds && this.heldPoses === null) this.heldPoses = new HeldPoses();
+    // Lanes serve a laned subject's held frame from their last fill already.
+    const poses = holds && head !== null && !this.linkedLaned ? this.heldPoses : null;
+    const epoch = poses === null ? -1 : poses.epochOf(this);
+    const held = poses === null ? undefined : poses.at(head as Subject<unknown>, epoch);
+    if (held !== undefined) pose = copyHeld(this, held, out ?? this.pose());
+    else {
+      const laned = this.linkedLaned;
+      const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
+      pose = (
+        this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
+      ) as O;
+      if (poses !== null && !Number.isNaN(this.sampled))
+        poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
+    }
     this.keep(subject, pose, out, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.

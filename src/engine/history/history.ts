@@ -246,6 +246,8 @@ export function copyHeld<I, O>(
     roles: h.roles,
     probeRow: -1,
     probeEpoch: -1,
+    held: null,
+    heldEpoch: -1,
     slot: h.slot,
     run: h.run,
     freed: h.freed,
@@ -302,6 +304,8 @@ export function copyHeldInto<I, O>(
   into.voice = h.voice;
   into.probeRow = -1;
   into.probeEpoch = -1;
+  into.held = null;
+  into.heldEpoch = -1;
   into.slot = h.slot;
   into.run = h.run;
   into.freed = h.freed;

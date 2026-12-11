@@ -16,13 +16,6 @@ Owner tags:
 
 ## Engine
 
-- **[agent] Reuse poses off the lanes on a frame a grid holds** (2026-12-11): a gridded mix skips
-  moving on a frame whose sampled time holds, and its lanes serve the last fill, but a probe off
-  the lanes folds again: `keys-` and `fns-` gain nothing on a 12/s grid
-  (`bench/runs/2026-12-11-grid-hold.txt`). A per-subject pose kept across held frames must be
-  dropped on a stir, a new version or relink, an input change (`reading.inputs`), a host field
-  change (`fieldRevision`), and never kept for a voice whose input signal does not report its
-  changes; it must still feed the debugger's tap and `stampRest`.
 - **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
   2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
   defects were inputs the types exclude or no real use reaches. Find the checks those fixes added

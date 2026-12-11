@@ -64,6 +64,8 @@ export function wholeRecord(
     roles: null,
     probeRow: -1,
     probeEpoch: -1,
+    held: null,
+    heldEpoch: -1,
     slot: -1,
     run: -1,
     freed: -1,

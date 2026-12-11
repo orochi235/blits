@@ -190,6 +190,12 @@ export interface Subject<S> {
   /** On the first record: its row in the mix's `Probes`, -1 without one, and the epoch it was given at. */
   probeRow: number;
   probeEpoch: number;
+  /**
+   * On the first record of a gridded mix's chain: its last probed pose by channel, kept while the
+   * epoch `heldEpoch` names stands, so a frame the grid holds hands it back; null until one is kept.
+   */
+  held: unknown[] | null;
+  heldEpoch: number;
   /** On the first record: the number lanes index this subject by, -1 without one. */
   slot: number;
   /** A motion voice's number for this subject in its patch, good while `freed` is the patch's own. */
