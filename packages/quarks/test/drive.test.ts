@@ -225,7 +225,7 @@ describe('drive', () => {
 });
 
 it('restores shared authored generators before the next position callback and birth', () => {
-  const K = kit({ speed: channels.speed });
+  const K = kit<{ speed: number }>({ speed: channels.speed });
   const m = mix<Spot, { speed: number }>(K);
   const q = drive(m, { kit: K });
   const shared = new ConstantValue(5);
