@@ -465,3 +465,42 @@ it('does not report a shared callback without its own mutable data', () => {
   );
   expect(checkPatch(p, { subject: {} })).toEqual([]);
 });
+
+it('checks long state graphs without recursing on every link', () => {
+  type Link = { next: Link | null };
+  const list = () => {
+    let head: Link | null = null;
+    for (let i = 0; i < 12_000; i++) head = { next: head };
+    return { head };
+  };
+  const p = patch<object, Pose, ReturnType<typeof list>>(0, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: list,
+    clone: list,
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([]);
+});
+
+it('keeps serialization diagnostics out of comparisons while detecting dropped private state', () => {
+  let capture = 0;
+  class Counter {
+    #n: number;
+    constructor(n: number) {
+      this.#n = n;
+    }
+    read() {
+      return this.#n;
+    }
+  }
+  const p = patch<object, Pose, Counter>(0, (_p, _s, st) => ({ x: st.state.read() }), {
+    writes: ['x'],
+    state: () => new Counter(7),
+    clone: (state) => new Counter(state.read()),
+    pack: (state) => ({ value: state.read(), capture: ++capture }),
+    unpack: (data) => new Counter((data as { value: number }).value),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual([]);
+  expect(checkPatch({ ...p, unpack: () => new Counter(0) }, { subject: {} })).toEqual([
+    'unpack(pack(state)) through structuredClone gives another state',
+  ]);
+});

@@ -139,6 +139,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Dropping subjects no longer scans every row `pull` kept for the last two frames: a churning
   10,000-subject `pull` frame reads 1.25x faster.
 
+- Role-only probes use isolated records, skip other roles and can report the weights they read.
+  Projections apply the mix’s current gain, and held grid poses use the channel’s own copy method.
+- Patch diagnostics sample elapsed time and only declared delta fields, and check mutation and
+  aliasing across cloned records and serialized state.
+- Bookers seeking within a sampling grid skip hits before the exact destination.
+
 ### Fixed
 
 - `project(mix.now)` reads a detached mix where it stopped, numeric velocity queries accept the

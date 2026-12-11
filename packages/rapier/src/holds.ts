@@ -22,6 +22,7 @@ export interface AuthoredOptions<B> {
   present(body: B): boolean;
   /** Where the mix shows the body now. */
   shownOf(body: B): Placed;
+  weightOf(voice: Handle<object>): number;
 }
 
 /**
@@ -110,8 +111,8 @@ export class Authored<B extends Held> {
       // takes it back from there.
       if (
         !this.opts.present(body) ||
-        body.simulated.weightOf(body) > 0 ||
-        !playing.some((v) => v.weightOf(body) > 0)
+        this.opts.weightOf(body.simulated) > 0 ||
+        !playing.some((v) => this.opts.weightOf(v) > 0)
       ) {
         this.held.delete(body);
         continue;

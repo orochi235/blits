@@ -91,7 +91,6 @@ describe('checkPatch on what at writes', () => {
     );
     expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
       'at() writes y, which is not in writes',
-      'at() gives a different delta for the same phase, subject and state',
     ]);
   });
 
@@ -269,4 +268,51 @@ it('compares kept owner order between steps from the same start', () => {
   expect(checkPatch(p, { subject: { id: 'a' }, steps: 1 })).toEqual([
     'step() lands somewhere else from the same start and steps',
   ]);
+});
+
+it('keeps phase zero for an endless patch while checking its changing elapsed time', () => {
+  const p = patch<Part, Pose & { stray: number }>(
+    Infinity,
+    (phase, _subject, at) => {
+      expect(phase).toBe(0);
+      return at.elapsed > 100 ? { x: 1, stray: 2 } : { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+    'at() writes stray, which is not in writes',
+  ]);
+});
+
+it('checks inherited declared fields without reading unused non-enumerable getters', () => {
+  let count = 0;
+  class Delta {
+    get x() {
+      return count++;
+    }
+    get debug() {
+      throw new Error('unused');
+    }
+  }
+  const p = patch<Part, Pose>(100, () => new Delta(), { writes: ['x'] });
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+    'at() gives a different delta for the same phase, subject and state',
+  ]);
+});
+
+it('compares a deterministic keep owned by its per-record state', () => {
+  const p = patch<Part, Pose, { count: number }>(
+    0,
+    (_phase, _subject, st) => ({
+      x: st.keep(st.state, () => ({ n: 0 })).n,
+    }),
+    {
+      writes: ['x'],
+      state: () => ({ count: 0 }),
+      step: (_state, _dt, _subject, st) => {
+        st.keep(st.state, () => ({ n: 0 })).n++;
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
 });

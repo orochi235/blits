@@ -25,6 +25,8 @@ section here.
 
 ## 0.7.16
 
+- Authored hand-back takes its pose and contribution weights from the same isolated role read.
+
 ### Changed
 
 - Built and tested against engine 1.11.0.
