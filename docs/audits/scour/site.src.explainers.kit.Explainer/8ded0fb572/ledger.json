@@ -63,6 +63,39 @@
    "at": "2026-12-11T17:44:40.828Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5150718,
+   "minutes": 3.2611166666666667,
+   "at": "2026-12-11T19:47:22.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.377178,
+   "minutes": 1.77075,
+   "at": "2026-12-11T20:10:55.888Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4115688,
+   "minutes": 1.8584333333333334,
+   "at": "2026-12-11T20:12:49.701Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -86,7 +119,8 @@
     2,
     3,
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
@@ -94,7 +128,8 @@
      2,
      3,
      4,
-     5
+     5,
+     7
     ]
    }
   },
@@ -106,7 +141,8 @@
    "scenario": "Open a side-by-side explainer and give the two mixes different clock controls in the panel. Each Player owns its own mix and clock, and canvas redraw asks the second player to catch up to the first player's frame. The twin can follow its own debugger time and show a different instant instead of keeping the shared transport required by CLAUDE.md and promised by the twin prop.",
    "fix": [
     "site/src/explainers/kit/player.ts",
-    "site/src/explainers/kit/players.ts"
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/kit/playhead.ts"
    ],
    "size": "design",
    "cause": "separate transports coordinated by draw",
@@ -116,14 +152,20 @@
     1,
     2,
     3,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      1,
      2,
      3,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -163,13 +205,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
    },
    "movedTo": {
@@ -377,18 +421,22 @@
    "id": "D13",
    "claim": "The global Space shortcut toggles playback after another control handles the key",
    "where": "site/src/explainers/kit/space.ts:22 (onKey)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A focused custom keyboard control outside the listed roles handles Space and calls preventDefault. Its keydown bubbles to the window, and the explainer shortcut still toggles a visible demo. The global handler should leave already handled events alone.",
-   "size": "line",
+   "size": "function",
    "cause": "defaultPrevented is ignored",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    6,
+    8
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6,
+     8
     ]
    }
   },
@@ -431,12 +479,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     7
     ]
    }
   },
@@ -684,13 +734,21 @@
    "scenario": "Blur an explainer while it plays. The settle mix supplies a scalar, and the frame callback transforms each pose after probing, so the panel's explainer mix still shows the unfaded pose while the canvas fades. Channels without scale, such as last(), stay at full contribution even at rest, where fading an actual voice would let the channel drop out.",
    "fix": [
     "site/src/explainers/kit/Explainer.tsx",
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/players.ts"
    ],
    "size": "design",
    "cause": "focus settling is post-probe pose arithmetic",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
    "carried": {
     "area": "site.src.explainers.kit.scene",
     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
@@ -698,7 +756,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 8
   },
   {
    "id": "D27",
@@ -844,7 +903,11 @@
      3
     ]
    },
-   "firstOccasion": 4
+   "firstOccasion": 4,
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D1"
+   }
   },
   {
    "id": "D33",
@@ -913,6 +976,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D2"
    }
   },
   {
@@ -933,6 +1000,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D3"
    }
   },
   {
@@ -995,6 +1066,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D4"
    }
   },
   {
@@ -1038,6 +1113,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D5"
    }
   },
   {
@@ -1133,6 +1212,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D6"
    }
   },
   {
@@ -1160,6 +1243,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D7"
    }
   },
   {
@@ -1189,6 +1276,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D8"
    }
   },
   {
@@ -1215,6 +1306,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D9"
    }
   },
   {
@@ -1280,6 +1375,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D10"
    }
   },
   {
@@ -1326,16 +1425,220 @@
     "area": "site.src.explainers.kit.scene",
     "id": "D33"
    }
+  },
+  {
+   "id": "D54",
+   "claim": "Boomerang playback keeps requesting reverse seeks while the debugger holds the mix",
+   "where": "site/src/explainers/kit/Explainer.tsx:198 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Let a default boomerang explainer turn around, then hold its main mix in the panel. The reverse path in Playhead.sync still computes a backward step from successive requestAnimationFrame timestamps and asks the Player to seek. The hold defers those host seeks, so the paused demo can queue them on successive frames and replay stale seeks when freed. Reverse playback should follow the mix clock and leave the held position alone.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independent reverse clock",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A debugger seek on the main side can also move the twin",
+   "where": "site/src/explainers/kit/Explainer.tsx:221 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Pause HideTab and seek only its main mix in the panel. If the twin was stationary, twin.moved() returns null, so show seeks the twin as a fallback. Seeking only the twin in the same UI instead preserves the main frame and updates just the twin. An external seek should preserve the frame of the untouched mix.",
+   "size": "function",
+   "cause": "debugger updates reuse the scrub fallback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Home's timeline still draws a voice that has been switched off as if it contributes",
+   "where": "site/src/explainers/kit/Explainer.tsx:154 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "On Home, turn off Wave in the voice ledger and let the playhead move. The player sets its weight to zero and the stage stops lifting, but the played area and lift curve in Wave's track continue to represent the enabled run. Track sampling never uses the toggle choices.",
+   "fix": [
+    "site/src/explainers/kit/courses.ts"
+   ],
+   "size": "function",
+   "cause": "the track sampler ignores voice switches",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A batched visibility update can leave playback stuck in the previous intersection state",
+   "where": "site/src/explainers/kit/hooks.ts:86 (useVisible)",
+   "severity": "low",
+   "scenario": "Scroll the stage into and back out of the viewport while both intersection transitions are queued for one observer callback. The hook consumes the earlier entry and keeps playback going offscreen. With the reverse sequence it leaves a visible stage stopped until the next intersection change.",
+   "size": "line",
+   "cause": "the observer takes the first entry instead of the latest",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A touch scrub can lose the drag when pointer capture moves from a track to the slider",
+   "where": "site/src/explainers/kit/Timeline.tsx:132 (Timeline)",
+   "severity": "medium",
+   "scenario": "Start a horizontal touch drag on a track SVG. Touch gives that hit element implicit pointer capture. Crossing the slop threshold transfers capture to the outer slider, and the old target's bubbling lostpointercapture clears the slider's active pointer. The time jumps at the threshold and then stops following the finger.",
+   "size": "line",
+   "cause": "descendant capture loss mistaken for slider capture loss",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Resuming the twin from the debug panel leaves its playback loop stopped",
+   "where": "site/src/explainers/kit/Explainer.tsx:213 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Pause the Time explainer, then resume the twin's clock in the debug panel. The twin's wake has no subscription that starts playback. The paused loop calls moved() to read debugger seeks but never syncs the twin, so the panel can release its clock without the explainer supplying any frames.",
+   "fix": [
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "function",
+   "cause": "wake subscription covers only the main player",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Boomerang mode steps reverse playback on its own clock instead of driving the mix's rate",
+   "where": "site/src/explainers/kit/Explainer.tsx:198 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Let any explainer reach the end in the default Boomerang mode, then change the mix's rate during the return. The frame loop delegates to Playhead.sync, whose reverse branch derives each seek from wall-clock elapsed time and its own reversingAt timestamp, bypassing the mix's rate. CLAUDE.md requires the mix to keep time and speed to go through its rate.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "reverse position integrated from host timestamps",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Debugger polling stops while a playing explainer is paused by window blur, so the panel goes stale",
+   "where": "site/src/explainers/kit/Explainer.tsx:217 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "With the explainer visible and playing, switch focus to a separate debugger window and seek its mix. The frame loop stops because focused becomes false, but the paused polling effect also stops because playing stays true. The visible stage and timeline keep displaying the old frame until focus returns.",
+   "size": "line",
+   "cause": "polling keyed to play intent instead of active playback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Number-line tick generation can draw several labels at exactly the same position",
+   "where": "site/src/explainers/kit/draw.ts:87 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the 400 px wide axis and the documented clamped placement function place(v) = v * 2 over 0–10, as in draw.test.ts. The ticks 6, 8, and 10 all clamp to the right edge. Their labels are painted on top of one another. Tick spacing needs to account for the placed coordinates.",
+   "size": "function",
+   "cause": "tick selection measures spacing before placement and clamping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D12"
+   }
   }
  ],
  "lines": 883,
- "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "reviewAt": "9928de423da9835595e20ba521ded172253c1e87",
  "fixMoves": [
   {
    "run": 11,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+   "changed": true
+  },
+  {
+   "run": 349,
+   "after": 5,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "9928de423da9835595e20ba521ded172253c1e87",
    "changed": true
   }
  ],
@@ -1348,6 +1651,15 @@
    "from": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
    "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "9928de423da9835595e20ba521ded172253c1e87",
+   "to": "9928de423da9835595e20ba521ded172253c1e87",
+   "changed": false
   }
  ]
 }

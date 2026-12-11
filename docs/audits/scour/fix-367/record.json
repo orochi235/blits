@@ -1,0 +1,308 @@
+{
+ "run": 367,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.ink",
+   "ledgerCommit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "99cd2660643cac8fae325f5628813f5420773f45",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/track.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "site/src/styles/timeline.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour367-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 24,
+       "total": 24
+      },
+      "tip": "26990b334bf9b6e900a13213e0c281b3de2c8492"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 3.09055,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.Explainer",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "99cd2660643cac8fae325f5628813f5420773f45",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/courses.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/players.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/hooks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 26990b334b (guided)",
+       "sha": "26990b334b"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour367-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 24,
+       "total": 24
+      },
+      "tip": "26990b334bf9b6e900a13213e0c281b3de2c8492"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 3.0907333333333336,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "99cd2660643cac8fae325f5628813f5420773f45",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:17:36.803Z"
+}
