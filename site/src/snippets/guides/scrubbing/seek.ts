@@ -22,10 +22,15 @@ const m = mix<Card, CardPose>(CARD, {
 // range open until focus leaves the slider.
 scrubber.step = 'any';
 scrubber.disabled = true;
-let held = false;
+let keyboardScrub = false;
 let pointer: number | null = null;
+let paused = false;
 function frame(now: number) {
-  if (!held) {
+  if (pointer !== null || keyboardScrub || document.hidden || !document.hasFocus()) {
+    paused = true;
+  } else {
+    if (paused) m.rebase();
+    paused = false;
     m.sync(now);
     scrubber.min = String(m.horizon);
     scrubber.max = String(m.now);
@@ -37,25 +42,32 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 scrubber.addEventListener('pointerdown', (event) => {
-  if (event.isPrimary && event.button === 0) pointer = event.pointerId;
+  if (!event.isPrimary || event.button !== 0) return;
+  pointer = event.pointerId;
+  paused = true;
 });
 scrubber.addEventListener('input', () => {
   if (scrubber.disabled) return;
+  keyboardScrub = pointer === null;
+  paused = true;
   m.seek(Math.max(m.horizon, Number(scrubber.value)));
-  held = true;
   // Draw the new pose here if the animation loop is paused.
 });
 function resume() {
   pointer = null;
-  if (!held) return;
-  held = false;
-  m.rebase();
+  keyboardScrub = false;
 }
 function endDrag(event: PointerEvent) {
-  if (event.pointerId === pointer) resume();
+  if (event.pointerId === pointer) pointer = null;
 }
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 scrubber.addEventListener('lostpointercapture', endDrag);
 scrubber.addEventListener('blur', resume);
-window.addEventListener('blur', resume);
+window.addEventListener('blur', () => {
+  paused = true;
+  resume();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) paused = true;
+});
