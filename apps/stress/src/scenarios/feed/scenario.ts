@@ -38,7 +38,6 @@ const EVENT_FRAMES = 180;
 const FADE_MS = 200;
 const GRACE_FRAMES = 60;
 const HISTORY_MS = 10_000;
-const KEEP_DROPPED = 64;
 /** Steady state is an entrance per item plus the spring that moves them all (measured). */
 const STEADY_EXTRA = 1;
 const SLACK = 2;
@@ -57,7 +56,8 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     throw new RangeError(`feed size must be positive and at most ${MAX_FEED_SIZE}`);
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
-  const rows = TARGET + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
+  const target = Math.max(1, Math.round(TARGET * Math.min(1, size)));
+  const rows = target + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
   const m = mix<Item, Pose>(ITEM, {
     name: 'feed',
     lanes,
@@ -68,7 +68,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     from: (it) => it.row * ROW_PX,
     to: (it) => it.row * ROW_PX,
   });
-  m.cue({ patch: move, target: (it) => !it.gone });
+  m.cue({ patch: move, target: (it) => !it.gone || it.visibleExit === true });
 
   const all: Item[] = [];
   let list: Item[] = [];
@@ -92,6 +92,8 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   /** Items dropped with `done` not yet resolved, and the frame each was dropped at. */
   const awaiting = new Map<Item, number>();
   let late: Finding | undefined;
+  let early: Finding | undefined;
+  let leaked: Finding | undefined;
   let lateCount = 0;
   let retargets = 0;
 
@@ -134,7 +136,6 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
         list[it.row] = tail;
         retarget(tail, it.row);
       }
-      it.row = -1;
     }
     const h = it.entrance as Handle<Item>;
     departures++;
@@ -147,6 +148,12 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   function hook(it: Item, p: Promise<void>): void {
     it.done = p;
     void p.then(() => {
+      if (it.entrance?.state !== 'done')
+        early ??= {
+          kind: 'fail',
+          at: frame,
+          what: `item ${it.id} resolved its done before leaving`,
+        };
       resolved++;
       it.resolved = true;
       awaiting.delete(it);
@@ -176,23 +183,24 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
           doubled++;
         });
       if (!it.resolved) awaiting.set(it, frame);
+      it.visibleExit = false;
       m.drop(it);
       lastDrop = frame;
       leaving[i] = leaving[leaving.length - 1] as Item;
       leaving.pop();
       dropped.push(it);
-      if (dropped.length > KEEP_DROPPED) dropped.shift();
     }
   }
 
   function advance(f: number, churn: boolean): void {
     frame = f;
     if (churn) {
+      const population = all.length;
       const arrivals = poisson(rand, perFrame);
       for (let k = 0; k < arrivals && all.length < rows - leaving.length; k++) arrive();
-      if (all.length >= TARGET) filled = true;
+      if (all.length >= target) filled = true;
       if (filled) {
-        const due = Math.max(0, perFrame + (all.length - TARGET) * 0.05);
+        const due = Math.max(0, perFrame + (population - target) * 0.05);
         const out = Math.min(poisson(rand, due), all.length);
         for (let k = 0; k < out; k++) depart();
       }
@@ -224,10 +232,41 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     }
   }
 
+  function verify(): void {
+    if (leaked || dropped.length === 0) {
+      dropped.length = 0;
+      return;
+    }
+    const rest = { y: 0, alpha: 0, shown: 0 };
+    const ghost: Item = { id: -1, score: 0, row: 0, at: 0, gone: true };
+    m.probe(ghost, rest);
+    m.drop(ghost);
+    const pose = { y: 0, alpha: 0, shown: 0 };
+    const text = (p: Pose) => `y ${p.y}, alpha ${p.alpha}, shown ${p.shown}`;
+    for (const it of dropped) {
+      m.probe(it, pose);
+      m.drop(it);
+      if (
+        !Object.is(pose.y, rest.y) ||
+        !Object.is(pose.alpha, rest.alpha) ||
+        !Object.is(pose.shown, rest.shown)
+      ) {
+        leaked = {
+          kind: 'fail',
+          at: frame,
+          what: `dropped item ${it.id} probes ${text(pose)}; a stranger probes ${text(rest)}`,
+        };
+        break;
+      }
+    }
+    dropped.length = 0;
+  }
+
   async function check(): Promise<Finding[]> {
     const began = frame;
     while (frame - Math.max(began, lastDrop) <= GRACE_FRAMES) {
       advance(frame + 1, false);
+      verify();
       await null;
     }
     const found: Finding[] = overBudget ? [overBudget] : [];
@@ -246,28 +285,9 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     if (doubled > 0) {
       found.push({ kind: 'fail', at: frame, what: `${doubled} done promises resolved twice` });
     }
-    const rest = { y: 0, alpha: 0, shown: 0 };
-    const ghost: Item = { id: -1, score: 0, row: 0, at: 0, gone: true };
-    m.probe(ghost, rest);
-    m.drop(ghost);
-    const pose = { y: 0, alpha: 0, shown: 0 };
-    const text = (p: Pose) => `y ${p.y}, alpha ${p.alpha}, shown ${p.shown}`;
-    for (const it of dropped) {
-      m.probe(it, pose);
-      m.drop(it);
-      if (
-        !Object.is(pose.y, rest.y) ||
-        !Object.is(pose.alpha, rest.alpha) ||
-        !Object.is(pose.shown, rest.shown)
-      ) {
-        found.push({
-          kind: 'fail',
-          at: frame,
-          what: `dropped item ${it.id} probes ${text(pose)}; a stranger probes ${text(rest)}`,
-        });
-        break;
-      }
-    }
+    verify();
+    if (early) found.push(early);
+    if (leaked) found.push(leaked);
     return found;
   }
 
@@ -300,6 +320,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       maxOver,
       retargets,
     }),
+    verify,
     check,
     draw: (ctx, w, h) => {
       pullVisible();

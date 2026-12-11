@@ -14,6 +14,7 @@ test('three simulated minutes with a nap show no drift, no growth, and a return 
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
   }
   expect((await s.check()).filter((x) => x.kind === 'fail')).toEqual([]);
   expect(s.stats().live).toBe(0);
@@ -99,7 +100,10 @@ test('hourly checks cover all three wall shows', () => {
   const s = scenarios.kiosk?.make({ seed: 1, size: 3 });
   if (!s) throw new Error('kiosk');
   try {
-    for (let f = 0; f <= 2 * 216_000 + 36_000 + 3100; f++) s.step(f);
+    for (let f = 0; f <= 2 * 216_000 + 36_000 + 3100; f++) {
+      s.step(f);
+      s.verify?.(f);
+    }
     expect(colors).toHaveLength(3);
     expect(new Set(colors).size).toBe(3);
   } finally {
