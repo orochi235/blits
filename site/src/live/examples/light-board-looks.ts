@@ -39,7 +39,9 @@ export function playLooks<I, O>(
   const period = looks.length * HOLD;
   // An unlit look still has a voice the board can identify when reading or seeking.
   const cueOnly = patch<I, O>(0, () => ({}), { writes: [] });
-  const take = (i: number, start?: number) => {
+  const take = (i: number, delay?: number) => {
+    const at = mix.now;
+    const start = delay === undefined ? undefined : at + delay;
     const look = looks[i] as BoardLook<I, O>;
     const specs: VoiceSpec<I, O>[] = look.spots.map((patch) => ({ patch, loop: true }));
     if (look.gel !== undefined) specs.push({ patch: look.gel, role: 'gel' });
@@ -49,8 +51,10 @@ export function playLooks<I, O>(
     // previous looks overlap them for FADE. Voices remain cued across the whole show.
     const phase = (elapsed: number) => elapsed % period;
     const weight = (_subject: I, { elapsed }: { elapsed: number }) => {
-      if (looks.length === 1) return Math.min(1, elapsed / FADE);
-      const t = phase(elapsed);
+      const shifted = elapsed - (delay ?? 0);
+      if (shifted < 0) return 0;
+      if (looks.length === 1) return Math.min(1, shifted / FADE);
+      const t = phase(shifted);
       return Math.max(0, Math.min(1, t / FADE, (HOLD + FADE - t) / FADE));
     };
     const voices = specs.map((spec) =>
@@ -58,13 +62,13 @@ export function playLooks<I, O>(
         ...spec,
         subjects,
         fade: { in: start === undefined ? FADE : 0, out: FADE },
-        ...(start === undefined ? {} : { start, weight, loop: true }),
+        ...(start === undefined ? {} : { weight, loop: true }),
       }),
     );
     const taken = {
       look: i,
       start,
-      at: mix.now,
+      at,
       voices,
       spots: voices.slice(0, look.spots.length),
     };
@@ -83,7 +87,8 @@ export function playLooks<I, O>(
       if (voice.state === 'fading') continue;
       const look = of.get(voice);
       // Voices outside the current crossfade reserve no spot layers when switching to manual.
-      const silent = look?.start !== undefined && phaseOf(look.start) >= HOLD + FADE;
+      const silent =
+        look?.start !== undefined && (mix.now <= look.start || phaseOf(look.start) >= HOLD + FADE);
       const instant = voice.state === 'pending' || look?.at === mix.now || silent;
       voice.fade(instant ? { over: 0 } : undefined);
     }
@@ -117,7 +122,7 @@ export function playLooks<I, O>(
       leave(show);
       room(show, (from + 1) % looks.length);
       for (let offset = 0; offset < looks.length; offset++)
-        take((from + 1 + offset) % looks.length, mix.now + offset * HOLD);
+        take((from + 1 + offset) % looks.length, offset * HOLD);
     },
     read() {
       const show = current();

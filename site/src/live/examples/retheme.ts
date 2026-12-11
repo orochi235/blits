@@ -154,6 +154,7 @@ export default demo((d) => {
     };
   };
   const pick = (i: number) => {
+    if (picked() === i) return;
     const byBrand = BRANDS.map((b) => m.voices(b.name));
     handoff(
       m,

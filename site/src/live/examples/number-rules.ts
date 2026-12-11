@@ -22,6 +22,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { redraws } from '../guides/redraw';
+import { hasFuture } from '../loop';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -391,7 +392,7 @@ export default gpuDemo((d, ready) => {
         show.sync(now);
         redraw.draw(now);
       },
-      { settle: false },
+      { settle: () => (!hasFuture(show) ? (one ? [m, one] : [m]) : []) },
     );
   }
 });
