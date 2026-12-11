@@ -215,3 +215,27 @@ it('does not restore a hover that ended during a focus settle', async () => {
   await advance(500);
   expect(entry().mix.voices('hover Channel')).toHaveLength(0);
 });
+
+it('records a breathing change made during a rewound debugger hold when freed', async () => {
+  const current = entry();
+  const m = current.mix;
+  const button = host.querySelector<HTMLButtonElement>('.switch');
+  if (!button) throw new Error('missing breathing switch');
+  await advance(800);
+  const beforeLift = m.seq;
+  await advance(100);
+  await act(async () => card().click());
+  await advance(200);
+  const hold = current.hold();
+  try {
+    await act(async () => hold.seek({ frame: beforeLift }));
+    await act(async () => button.click());
+    expect(button.textContent).toBe('Stop breathing');
+  } finally {
+    await act(async () => hold.free());
+  }
+  await advance(500);
+  expect(m.voices('breathe')).toHaveLength(0);
+  expect(m.voices('lift Channel')).toHaveLength(0);
+  expect(button.textContent).toBe('Breathe');
+});

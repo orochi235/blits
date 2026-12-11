@@ -9,7 +9,7 @@ export default function run(root: HTMLElement): () => void {
   counts.className = 'react-counts';
   const renders = document.createElement('span');
   const frames = document.createElement('span');
-  counts.append('React renders ', renders, ' frames drawn ', frames);
+  counts.append('React commits ', renders, ' frames drawn ', frames);
   root.append(host, counts);
 
   // Both readouts are written here, outside React, so showing them renders nothing.

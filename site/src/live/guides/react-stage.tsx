@@ -26,7 +26,7 @@ interface Stage {
   mix: Mix<HTMLElement, CardPose> | null;
   track(el: HTMLElement, hit: HTMLElement, hover: string): () => void;
   /** Reconciles restored hovers before a host input can branch the tape. */
-  reconcileHover(): void;
+  reconcileHover(changed?: HTMLElement, entered?: boolean): void;
   /** Requests a frame for a control change while the demo is paused. */
   redraw(): void;
   /** Calls `fn` after every frame, until the returned function is called. */
@@ -51,6 +51,7 @@ function StageProvider({
   onFrame: () => void;
 }) {
   const elements = useRef(new Map<HTMLElement, { hit: HTMLElement; hover: string }>()).current;
+  const focused = useRef(document.hasFocus());
   const frames = useRef(new Set<() => void>()).current;
   const requestDraw = useRef<(() => void) | null>(null);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
@@ -66,7 +67,16 @@ function StageProvider({
     });
     // Synced before anyone can cue on it, or a cue starts at 0 and the first frame finds its fade over.
     m.sync(frameTime());
+    startBreathing(m);
     setMix(m);
+    const blur = () => {
+      focused.current = false;
+    };
+    const focus = () => {
+      focused.current = true;
+    };
+    window.addEventListener('blur', blur);
+    window.addEventListener('focus', focus);
     const pose = { y: 0, scale: 1 };
     const draw = () => {
       for (const el of elements.keys()) {
@@ -84,6 +94,8 @@ function StageProvider({
     });
     return () => {
       stop();
+      window.removeEventListener('blur', blur);
+      window.removeEventListener('focus', focus);
       redraw.stop();
       requestDraw.current = null;
       m.close();
@@ -101,10 +113,26 @@ function StageProvider({
           m?.drop(el);
         };
       },
-      reconcileHover() {
-        for (const { hit, hover } of elements.values()) {
-          if (hit.matches(':hover')) continue;
-          for (const v of m?.voices(hover) ?? []) if (v.state !== 'fading') v.fade();
+      reconcileHover(changed, entered) {
+        if (!m || (entered && !focused.current)) return;
+        for (const [el, { hit, hover }] of elements) {
+          const raises = m.voices(hover);
+          const pointed = hit === changed ? entered : hit.matches(':hover');
+          if (!pointed) {
+            for (const v of raises) if (v.state !== 'fading') v.fade();
+            continue;
+          }
+          if (!focused.current) continue;
+          // Reverse a fade already in flight, or restore a raise missing after a seek.
+          const fading = raises.find((v) => v.state === 'fading');
+          if (fading) fading.rise({ over: 150 });
+          else if (raises.length === 0)
+            m.cue({
+              patch: raised,
+              subjects: [el],
+              fade: { in: 150, out: 300 },
+              tags: [hover],
+            });
         }
       },
       redraw() {
@@ -167,26 +195,12 @@ function Card({ title }: { title: string }) {
       <button
         type="button"
         className="react-card-hit"
-        onPointerEnter={() => {
-          const m = stage.mix;
-          const el = card.current;
-          if (m === null || el === null) return;
-          stage.reconcileHover();
-          const raises = m.voices(hovers);
-          // Back during the fade out, it turns that fade around rather than adding a second raise.
-          const fading = raises.find((v) => v.state === 'fading');
-          if (fading !== undefined) fading.rise({ over: 150 });
-          else if (raises.length === 0)
-            m.cue({
-              patch: raised,
-              subjects: [el],
-              fade: { in: 150, out: 300 },
-              tags: [hovers],
-            });
+        onPointerEnter={(e) => {
+          stage.reconcileHover(e.currentTarget, true);
           stage.redraw();
         }}
-        onPointerLeave={() => {
-          for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
+        onPointerLeave={(e) => {
+          stage.reconcileHover(e.currentTarget, false);
           stage.redraw();
         }}
         onClick={() => {
@@ -219,38 +233,15 @@ const breathe = patch<HTMLElement, CardPose>(
 const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
   m.voices('breathe').some((v) => v.state !== 'fading');
 
-function Breathe() {
-  const { mix, redraw, reconcileHover } = useStage();
-  useRendered();
-  const mounted = useRef(false);
-  useEffect(() => {
-    if (mix === null) return;
-    mounted.current = true;
-    // A seek back may have put a breathe voice back already; that one plays on.
-    if (!breathingIn(mix)) {
-      reconcileHover();
-      const fading = mix.voices('breathe').find((voice) => voice.state === 'fading');
-      if (fading) fading.rise({ over: 400 });
-      else mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
-      redraw();
-    }
-    return () => {
-      mounted.current = false;
-      // StrictMode's rehearsal unmount runs the effect again before this; a fade there would
-      // cut off the tape ahead of a seek back that mounted this component.
-      queueMicrotask(() => {
-        if (mounted.current || !breathingIn(mix)) return;
-        reconcileHover();
-        for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
-        redraw();
-      });
-    };
-  }, [mix, redraw, reconcileHover]);
-  return null;
+function startBreathing(m: Mix<HTMLElement, CardPose>) {
+  if (breathingIn(m)) return;
+  const fading = m.voices('breathe').find((voice) => voice.state === 'fading');
+  if (fading) fading.rise({ over: 400 });
+  else m.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
 }
 
 function BreatheSwitch() {
-  const { mix, everyFrame } = useStage();
+  const { mix, everyFrame, reconcileHover, redraw } = useStage();
   const [breathing, setBreathing] = useState(true);
   useRendered();
   // Read recorded starts and stops both after a seek and as the tape plays forward.
@@ -265,12 +256,25 @@ function BreatheSwitch() {
     };
   }, [mix, everyFrame]);
   return (
-    <>
-      {breathing && <Breathe />}
-      <button type="button" className="switch" onClick={() => setBreathing((b) => !b)}>
-        {breathing ? 'Stop breathing' : 'Breathe'}
-      </button>
-    </>
+    <button
+      type="button"
+      className="switch"
+      onClick={() => {
+        if (!mix) return;
+        const stop = breathingIn(mix);
+        reconcileHover();
+        // A panel hold defers the complete action, so it branches from the position the panel frees.
+        mix.call(stop ? 'stop breathing' : 'start breathing', () => {
+          if (stop) {
+            for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+          } else startBreathing(mix);
+        });
+        setBreathing(breathingIn(mix));
+        redraw();
+      }}
+    >
+      {breathing ? 'Stop breathing' : 'Breathe'}
+    </button>
   );
 }
 

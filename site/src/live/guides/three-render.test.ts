@@ -8,17 +8,17 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { expect, it, vi } from 'vitest';
-import { type Dot, drawThree, type Part, type Pose } from './three-render';
+import { type Dot, drawThree, type Part, type Pose, type Spin } from './three-render';
 
 it.each([[3], [3, 1]])('writes packed pose rows to their instance IDs (%j)', (...instances) => {
   const field = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 4);
   const dots = mix<number, Dot>(kit<Dot>({ offset: vec(3, sum()), size: mul() }), {
     name: 'field',
   });
-  const meshes = mix<Part, Pose>(
-    kit<Pose>({ offset: vec(3, sum()), turn: quat(), size: mul(), tint: color() }),
-    { name: 'meshes' },
-  );
+  const meshes = mix<Part, Pose>(kit<Pose>({ offset: vec(3, sum()), size: mul(), tint: color() }), {
+    name: 'meshes',
+  });
+  const rotation = mix<Part, Spin>(kit({ turn: quat() }), { name: 'rotation' });
   const renderer = {
     domElement: { clientWidth: 300 },
     setPixelRatio() {},
@@ -39,6 +39,7 @@ it.each([[3], [3, 1]])('writes packed pose rows to their instance IDs (%j)', (..
       camera: new PerspectiveCamera(),
       parts: [],
       meshes,
+      rotation,
       dots,
       field,
       instances,
@@ -54,6 +55,7 @@ it.each([[3], [3, 1]])('writes packed pose rows to their instance IDs (%j)', (..
     vi.unstubAllGlobals();
     dots.close();
     meshes.close();
+    rotation.close();
     field.geometry.dispose();
     field.material.dispose();
     field.dispose();
