@@ -588,7 +588,8 @@ it('keeps the open-loop arrow away from an editable fade near the edge', () => {
   const transform = inner?.getAttribute('transform');
   const arrowX = Number(transform?.match(/translate\(([^ ]+)/)?.[1]);
   const fade = control(svg, 'a fade in');
-  expect(arrowX + 16).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
+  const scale = Number(transform?.match(/scale\(([^)]+)\)/)?.[1] ?? 1);
+  expect(arrowX + 16 * scale).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
 });
 
 it('shows a passive continuation arrow for an open loop without stops', () => {

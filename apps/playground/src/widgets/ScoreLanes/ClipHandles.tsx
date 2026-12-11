@@ -28,12 +28,17 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
     end,
     Math.max(start, fadeStart(c) + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn'))),
   );
-  const fadeInX = Math.min(scale.x(end), inView(fadeInAt));
   const fadeOutX = inView(out);
-  const fadeInY =
-    outVisible && Math.abs(fadeOutX - fadeInX) < 2 * RADIUS
-      ? top + Math.min(9, height + RADIUS)
-      : top;
+  const naturalFadeInX = Math.min(scale.x(end), inView(fadeInAt));
+  const overlap = outVisible && Math.abs(fadeOutX - naturalFadeInX) < 2 * RADIUS;
+  const side = 2 * RADIUS + 1;
+  const fadeInX =
+    overlap && height < 12
+      ? fadeOutX - side >= left + RADIUS
+        ? fadeOutX - side
+        : fadeOutX + side
+      : naturalFadeInX;
+  const fadeInY = overlap && height >= 12 ? top + 9 : top;
   const passX = Math.min(WIDTH - 3, Math.max(left + 3, scale.x(end)));
   const arrowSize = Math.min(GLYPH_PX, height + 8);
   const arrowRight = WIDTH - arrowSize - 2;
@@ -108,7 +113,7 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
               x={passX - 3}
               y={top + RADIUS + 1}
               width={6}
-              height={Math.max(6, height - RADIUS - 1)}
+              height={Math.max(6, height + 6 - RADIUS - 1)}
             />
           )}
         </g>

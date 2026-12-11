@@ -119,6 +119,7 @@ export function ClipLane(p: ClipLaneProps) {
           <rect x={0} y={p.laneTop} width={labelW} height={p.laneH} />
         </clipPath>
       </defs>
+      <title>{label}</title>
       {/* The label is the keyboard selection target when the clip body is outside the viewport. */}
       <text
         className={s.label}
@@ -139,7 +140,6 @@ export function ClipLane(p: ClipLaneProps) {
               }
         }
       >
-        <title>{label}</title>
         {c.label}
         {c.pending && ' · waiting for placement'}
         {factor && <tspan className={s.factor}> {factor}</tspan>}
