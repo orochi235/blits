@@ -89,6 +89,72 @@
    "at": "2026-12-11T17:21:54.590Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3529034,
+   "minutes": 1.9179166666666665,
+   "at": "2026-12-11T20:00:27.488Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3731808,
+   "minutes": 1.9739166666666668,
+   "at": "2026-12-11T20:02:27.951Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.34407,
+   "minutes": 1.7612333333333332,
+   "at": "2026-12-11T20:04:17.655Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37939199999999995,
+   "minutes": 2.179816666666667,
+   "at": "2026-12-11T20:06:30.521Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3780576,
+   "minutes": 2.10865,
+   "at": "2026-12-11T20:08:42.366Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.32023579999999996,
+   "minutes": 1.8417333333333332,
+   "at": "2026-12-11T20:10:35.959Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -490,16 +556,378 @@
      7
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Scrolling to the active-export marker can push the filter and ordering controls out of view",
+   "where": "site/src/components/ApiIndex.astro:130 (mark)",
+   "severity": "medium",
+   "scenario": "Follow an index link near the end of the reference, such as an Engine export, on a desktop viewport where the list overflows. As the body scrolls, the marker scrolls the whole index to the active link. The filter and ordering buttons scroll off with the links, so reaching them requires scrolling the index back up even though its column is pinned.",
+   "fix": [
+    "site/src/styles/api.css",
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "design",
+   "cause": "controls share the list's programmatic scroll container",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "After search results are dismissed, they cannot be reopened without changing the query",
+   "where": "site/src/components/Search.astro:53 (focus and input listeners)",
+   "severity": "medium",
+   "scenario": "Search the built site for `mix`, click the page outside the results, then click the search input again. The input still displays `mix` but the results stay hidden until the query is edited. Refocusing the field should restore the results for the displayed query.",
+   "fix": [
+    "site/src/components/Search.astro"
+   ],
+   "size": "function",
+   "cause": "outside dismissal preserves the query, but only edits request results",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "On a tall viewport, the reference never marks its last export as current",
+   "where": "site/src/components/ApiIndex.astro:120 (mark)",
+   "severity": "medium",
+   "scenario": "Use A–Z order on a 900 px tall desktop viewport, then follow the index link to `Widen`, the final, short entry. The browser clamps the fragment scroll at the bottom of the page, leaving the entry's top well below 80 px. The index keeps an earlier export marked current even though the reader followed the final entry and can see it in full.",
+   "fix": [
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "function",
+   "cause": "fixed activation threshold ignores the end of the scroll range",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "On desktop, search results can render behind demo controls",
+   "where": "site/src/components/Rail.astro:73 (desktop rail styles)",
+   "severity": "medium",
+   "scenario": "On the Mix concept page at desktop width, scroll until the explainer's play button is near the top of the viewport, then search for `mix` from the pinned rail. The results panel extends over the demo, but its z-index is confined by the sticky rail's stacking context. The play button's z-index of 1 in the main content puts it above the panel, where it paints over results and can receive clicks on the overlap.",
+   "fix": [
+    "site/src/components/Rail.astro",
+    "site/src/styles/api.css"
+   ],
+   "size": "line",
+   "cause": "sticky rail has no stacking order above page controls",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Layer mode names link to unrelated functions",
+   "where": "site/src/components/Parts.astro:24 (parts renderer)",
+   "severity": "low",
+   "scenario": "In the Channel API section, read the `LAYER` or `layered` description. The code spans `mix` and `add` describe compositing modes, but the renderer links them to the `mix` constructor and the `add` color blend function. The modes should read as literals or link to the documentation that defines them.",
+   "fix": [
+    "src/engine/fold/roles/layerfold.ts"
+   ],
+   "size": "line",
+   "cause": "literal mode names collide with export names",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "On the changelog page, the version link is not marked as the current page",
+   "where": "site/src/components/Rail.astro:19 (version link)",
+   "severity": "low",
+   "scenario": "Open the changelog by following the version number in the rail. The destination has no link marked as current in the Pages navigation because the version link skips the same current-page check used by the other internal links.",
+   "fix": [
+    "site/src/components/Rail.astro"
+   ],
+   "size": "line",
+   "cause": "version link omits the shared current-page check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The search popup stays open when keyboard focus moves out of search into page navigation",
+   "where": "site/src/components/Search.astro:96 (search keydown handler)",
+   "severity": "medium",
+   "scenario": "On a phone-sized viewport with a keyboard, search for stagger, then Tab from the search field through the results to the next rail link. The popup remains open over the surrounding rail because only Escape and an outside pointer click dismiss it. Focus can move to a covered navigation link while the results remain visible.",
+   "size": "function",
+   "cause": "no dismissal when focus leaves the search",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "site/src/components/Search.astro"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Parameter and member tables lack row and column headers",
+   "where": "site/src/components/Rows.astro:20 (Rows)",
+   "severity": "medium",
+   "scenario": "A screen-reader user opens the Mix members table and moves vertically through the documentation column with table navigation. All three cells in each row are data cells, so the reader receives no associated member name or column heading to identify the newly read text. The table's accessible name identifies the table as a whole only.",
+   "fix": [
+    "site/src/styles/api.css",
+    "site/src/components/Rows.astro"
+   ],
+   "size": "function",
+   "cause": "member names and column roles are absent from table semantics",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Site search does not announce to screen readers when a query completes",
+   "where": "site/src/components/Search.astro:6 (search results region)",
+   "severity": "medium",
+   "scenario": "With a screen reader and focus in the Search field, enter a query that returns no hits or fails because the index is unavailable. The asynchronous handler inserts a message into an ordinary region and leaves focus in the field, so the outcome is not announced. Tab proceeds directly to the next rail link because neither message has a focusable result.",
+   "size": "function",
+   "cause": "asynchronous results have no live status",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "site/src/components/Search.astro"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "In development, search re-imports the missing Pagefind index on every query",
+   "where": "site/src/components/Search.astro:28 (load)",
+   "severity": "low",
+   "scenario": "Open the Astro dev server and type a query with pauses between keystrokes → focus and successive edits request nonexistent Pagefind modules under fresh URLs. The development help is known in advance and can be displayed without failing requests or accumulating failed module-cache entries.",
+   "fix": [
+    "site/src/components/Search.astro"
+   ],
+   "size": "function",
+   "cause": "the development check runs only after a failed dynamic import",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Reveal compares the raw fragment without decoding it, so an encoded fragment never un-hides its filtered export",
+   "where": "site/src/components/ApiIndex.astro:48 (reveal)",
+   "severity": "low",
+   "scenario": "Filter Reference to `patch`, then navigate within that page to `#api-%4Dix`, for example by editing the address bar → the browser fragment denotes `api-Mix`, but the reveal handler searches for the literal percent escapes. Mix stays hidden instead of being revealed and scrolled into view.",
+   "fix": [
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "function",
+   "cause": "URL fragment compared to a DOM ID without decoding",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The Escape handler ignores IME composition, so Escape while composing clears the search",
+   "where": "site/src/components/Search.astro:96 (search keydown handler)",
+   "severity": "medium",
+   "scenario": "During Japanese or Chinese composition in the site search, press Escape to cancel the active composition → when the browser delivers a composing Escape keydown, the handler prevents the default and clears the entire search field. The export filter also clears its text on a composing Escape. The composition should get Escape before either field uses it as a clear shortcut.",
+   "fix": [
+    "site/src/components/Search.astro",
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "line",
+   "cause": "Escape handlers ignore the composition state of keyboard events",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The site README describes an API summary control that the reference no longer renders",
+   "where": "site/src/components/ApiEntry.astro:31 (ApiEntry)",
+   "severity": "low",
+   "scenario": "Follow the site README's description of an entry that shows a first-sentence summary and puts the rest behind \"more\". Open OffLane on Reference and its full explanation and list are already visible, with no \"more\" control. The README should describe the full comments readers see.",
+   "fix": [
+    "site/README.md"
+   ],
+   "size": "line",
+   "cause": "README still describes the previous disclosure UI",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The rail disables its logo fallback before the canvas has drawn, leaving no logo visible in the meantime",
+   "where": "site/src/components/Rail.astro:59 (logo startup script)",
+   "severity": "low",
+   "scenario": "The WebGL logo initializes and schedules its first frame, but the graphics context is lost before that frame draws. The rail has already set `lit`, which hides both static logos. The surrounding catch can only handle synchronous startup failures, so the home link can show a blank canvas with no fallback despite the comment promising a still when the live sign fails.",
+   "fix": [
+    "site/src/components/Rail.astro",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous setup completion used as a signal that the first frame drew",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 666,
- "reviewAt": "cb932814fd581d4a0621244c04081030ed621db5",
+ "reviewAt": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
  "fixMoves": [
   {
    "run": 99,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "cb932814fd581d4a0621244c04081030ed621db5",
+   "changed": true
+  },
+  {
+   "run": 353,
+   "after": 7,
+   "from": "cb932814fd581d4a0621244c04081030ed621db5",
+   "to": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
    "changed": true
   }
  ]
