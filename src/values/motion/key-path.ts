@@ -54,15 +54,16 @@ const numbers = (v: unknown, axes: number): v is readonly number[] =>
 
 /**
  * The path a track's stops make, or null where they are not one: stops of one length of numbers,
- * with a handle on at least one or a pace given.
+ * with a handle on at least one or a pace given, or with `always` whatever their handles and pace.
  */
 export function pathOf(
   values: readonly unknown[],
   handles: readonly (KeyHandles | undefined)[],
   pace: KeyPace | undefined,
   ease: Curve | undefined,
+  always = false,
 ): KeyPath | null {
-  if (pace === undefined && handles.every((h) => h === undefined)) return null;
+  if (!always && pace === undefined && handles.every((h) => h === undefined)) return null;
   const first = values[0];
   if (!Array.isArray(first)) return null;
   const axes = first.length;
@@ -210,4 +211,70 @@ export function alongPath(
   const a = values[k - 1] as readonly number[];
   const b = values[k] as readonly number[];
   return alongSpan(path, k, a, b, len > 0 ? (s - from) / len : 0);
+}
+
+/**
+ * Which way segment `k` of `path`, from `a` to `b`, heads `eased` of the way along, as `alongSpan`
+ * places it, into `out`: all zero where it stands still there.
+ */
+export function tangentAt(
+  path: KeyPath,
+  k: number,
+  a: readonly number[],
+  b: readonly number[],
+  eased: number,
+  out: number[],
+): number[] {
+  const span = path.spans[k] as Span;
+  const n = path.axes;
+  if (span.c1 === null || span.c2 === null || span.lengths === null) {
+    for (let i = 0; i < n; i++) out[i] = (b[i] as number) - (a[i] as number);
+    return out;
+  }
+  const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
+  const s = 1 - t;
+  const c1 = span.c1;
+  const c2 = span.c2;
+  for (let i = 0; i < n; i++)
+    out[i] =
+      3 * s * s * ((c1[i] as number) - (a[i] as number)) +
+      6 * s * t * ((c2[i] as number) - (c1[i] as number)) +
+      3 * t * t * ((b[i] as number) - (c2[i] as number));
+  if (!still(out)) return out;
+  // A handle on its stop leaves the curve no speed there: it leaves toward the other handle.
+  const from = t < 0.5 ? a : c1;
+  const to = t < 0.5 ? c2 : b;
+  for (let i = 0; i < n; i++) out[i] = (to[i] as number) - (from[i] as number);
+  if (still(out)) for (let i = 0; i < n; i++) out[i] = (b[i] as number) - (a[i] as number);
+  return out;
+}
+
+/** Whether a direction is all zero. */
+export function still(v: ArrayLike<number>): boolean {
+  for (let i = 0; i < v.length; i++) if (v[i] !== 0) return false;
+  return true;
+}
+
+/**
+ * Where a `'path'`-paced track is at `phase`, as `alongPath` finds it: the segment, and how far
+ * along it by length, 0..1. The segment is 0 where the path has no length.
+ */
+export function placeOnPath(
+  path: KeyPath,
+  n: number,
+  first: number,
+  last: number,
+  phase: number,
+): { k: number; f: number } {
+  const total = path.to[n - 1] as number;
+  if (!(total > 0)) return { k: 0, f: 0 };
+  const u = last > first ? (phase - first) / (last - first) : 1;
+  const clamped = u <= 0 ? 0 : u >= 1 ? 1 : u;
+  const eased = path.ease ? path.ease(clamped) : clamped;
+  const s = eased * total;
+  let k = 1;
+  while (k < n - 1 && (path.to[k] as number) < s) k++;
+  const from = path.to[k - 1] as number;
+  const len = (path.to[k] as number) - from;
+  return { k, f: len > 0 ? (s - from) / len : 0 };
 }

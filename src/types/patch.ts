@@ -1,5 +1,6 @@
 import type { PennerName } from '../values/motion/easing/penner.js';
 import type { WaveOptions } from '../values/motion/easing/wave.js';
+import type { KeyFace } from '../values/motion/key-face.js';
 import type { KeyHandles, KeyPace } from '../values/motion/key-path.js';
 import type { Kit } from './channel.js';
 import type { Value } from './motion.js';
@@ -287,6 +288,7 @@ export interface Patch<I, O, S = void, H = unknown> {
     channel: `${Exclude<keyof O, symbol>}`,
   ): ((a: never, b: never, u: number) => unknown) | undefined;
   readonly pace?: KeyPace;
+  readonly face?: KeyFace<O>;
   /**
    * What `wave` took, present on a `wave` patch. If a copy changes which channels have a depth,
    * its `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.

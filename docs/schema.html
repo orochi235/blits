@@ -1406,6 +1406,11 @@ export const mixer: Engine;   <span class="cm">// the one that ships</span></cod
   <li><b>What lanes cost on rows they don't serve is accepted</b>: a voice per subject read 1.07&times; at 10,000 subjects and 1.2&times; at 100 to 1,000 (+0.04 ms at most), a mix probing 5% of its subjects 1.29&times; (+0.03 ms), and a projection every frame 1.10&times; (2026-10-02). See <a href="#against">Decided against</a> for writing the arithmetic out again.</li>
 </ul>
 
+<h3>Facing along a path</h3>
+<ul>
+  <li><b><code>face: { channel, along, offset? }</code> on <code>keys</code></b> writes <code>channel</code> as the angle of <code>along</code>&rsquo;s tangent, for SVG&rsquo;s <code>rotate="auto"</code> and Lottie&rsquo;s auto-orient. <code>along</code> is required, since a stop list may key several vector tracks; the unit is the <code>turn</code> the kit&rsquo;s channel vouches, else degrees, with <code>offset</code> in it, so <code>auto-reverse</code> is half a turn; where the path stands still it keeps the last direction it had; 2D only, a <code>quat</code> left out; a stop keying <code>channel</code> throws. The owner approved these 2026-12-11. It follows the path&rsquo;s shape, not its speed, so an easing never turns it, and a <code>from: 'current'</code> start does not bend it. The track it writes travels a path, so its voice stays off lanes and the GPU (2026-12-11).</li>
+</ul>
+
 <h2 id="tests">Tests</h2>
 <p>These are the package's suite, in <code>test/</code>. Everything below the klieg extraction is written and green.</p>
 <ul>

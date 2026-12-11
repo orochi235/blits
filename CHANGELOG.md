@@ -13,6 +13,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `settle`, and a line holding its target after, rather than reading it on the grid. A glide with
   `bounds` and a spring with no damping are still read on the grid. blits-tone writes these as
   ramps that stand no further off the curve than 1/10,000 of its size.
+- `keys` takes `face: { channel, along, offset? }`, which writes `channel` as the angle a 2D vector
+  track `along` heads in at each phase, the tangent of its path through any `handles` and `pace`,
+  as SVG's `<animateMotion rotate="auto">` and Lottie's auto-orient turn a layer. The angle is in
+  the `turn` the kit's channel vouches for (`angle({ turn })`), else degrees, plus `offset` in the
+  same unit; where the path stands still it keeps the last direction it had. A stop that keys
+  `channel`, or an `along` whose stops are not `[x, y]`, throws. Exported type `KeyFace`.
 - `grid` quantizes what a mix shows: a `MixOptions.grid` (or `TransportOptions.grid`) of `ms`
   rounds every sampling read (`probe`, `pull`, a patch's `at`, signals, `step`s and
   `setting.timestamp`) down onto a grid of that many ms of mix time, so `grid: 1000 / 12` shows

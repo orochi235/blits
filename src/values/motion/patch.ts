@@ -13,6 +13,7 @@ import type {
 } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
 import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
+import { checkFace, type Face, faceAt, faceTrack, type KeyFace } from './key-face.js';
 import {
   alongPath,
   alongSpan,
@@ -116,6 +117,11 @@ export interface KeysOptions<O> {
    * stop has {@link Keyframe.handles | `handles`} and straight elsewhere.
    */
   pace?: KeyPace;
+  /**
+   * Writes an angle channel that turns a subject to face along a 2D vector track, as
+   * {@link KeyFace} describes. The channel joins `writes`; a stop that keys it throws.
+   */
+  face?: KeyFace<O>;
 }
 
 function interpolate(a: unknown, b: unknown, u: number): unknown {
@@ -153,6 +159,8 @@ export interface Track {
   path: KeyPath | null;
   /** Where every stop is a plain number lerped straight across: the stops flat, for `readNumber`. */
   numbers: { ats: Float64Array; values: Float64Array; eases: (Curve | undefined)[] } | null;
+  /** On the track `KeysOptions.face` writes, what it follows; its value is `faceAt`'s. */
+  face?: Face;
 }
 
 export interface Built {
@@ -168,8 +176,16 @@ function build<O>(
 ): Built {
   const fallback = opts.ease === undefined ? undefined : curve(opts.ease);
   const tracks: Track[] = [];
+  const face = opts.face;
+  let faced = -1;
+  let followed: { track: Track; handles: (KeyHandles | undefined)[] } | undefined;
   for (const channel of writes) {
     const name = String(channel) as `${Exclude<keyof O, symbol>}`;
+    if (face !== undefined && name === face.channel) {
+      faced = tracks.length;
+      tracks.push(undefined as unknown as Track);
+      continue;
+    }
     const own = opts.easeBy?.(name);
     const trackEase = own === undefined ? fallback : curve(own);
     const all: Point[] = [];
@@ -195,7 +211,7 @@ function build<O>(
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&
       all.every((pt) => typeof pt.value === 'number');
-    tracks.push({
+    const track: Track = {
       channel: name,
       all,
       tail,
@@ -220,8 +236,13 @@ function build<O>(
             eases: all.map((pt) => pt.ease),
           }
         : null,
-    });
+    };
+    tracks.push(track);
+    if (face !== undefined && name === face.along)
+      followed = { track, handles: all.map((pt) => handles.get(pt)) };
   }
+  if (face !== undefined && faced >= 0 && followed !== undefined)
+    tracks[faced] = faceTrack(face, followed.track, followed.handles, opts.kit as never);
   return { tracks, duration };
 }
 
@@ -265,6 +286,7 @@ function read(
   starts: KeyDerivatives | undefined,
   index: number,
 ): unknown {
+  if (track.face !== undefined) return faceAt(track.face, phase);
   const numbers = track.numbers;
   const by = track.lerp ?? lerp ?? track.standaloneLerp;
   if (
@@ -468,7 +490,10 @@ export function keys<I, O>(
     ) as Partial<O>,
     ease: copySample(ease) as Easing | undefined,
   }));
+  const face = opts.face;
+  if (face !== undefined) checkFace(face, snapshot);
   const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
+  if (face !== undefined) writes.push(face.channel as keyof O);
   const made = build(snapshot, writes, duration, opts);
   const p: Patch<I, O, void> = {
     form: 'keys',
@@ -494,5 +519,6 @@ function given<O>(opts: KeysOptions<O>): Partial<Patch<never, O>> {
   if (opts.delayBy !== undefined) out.delayBy = opts.delayBy;
   if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy;
   if (opts.pace !== undefined) out.pace = opts.pace;
+  if (opts.face !== undefined) out.face = { ...opts.face };
   return out;
 }

@@ -184,6 +184,7 @@ export { penner } from './values/motion/easing/penner.js';
 export { remapLength, sourceAt } from './values/motion/easing/remap.js';
 export type { WaveOptions, WaveShape } from './values/motion/easing/wave.js';
 export { wave, waveAt } from './values/motion/easing/wave.js';
+export type { KeyFace } from './values/motion/key-face.js';
 export type { KeyHandles, KeyPace } from './values/motion/key-path.js';
 export type { SolveSpringOptions, SpringRun } from './values/motion/laws/solve.js';
 export { solveSpring } from './values/motion/laws/solve.js';
