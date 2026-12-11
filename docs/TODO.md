@@ -64,12 +64,26 @@ Owner tags:
   `VoiceFade.at`. A read ahead reports `held` for channels a voice with `out.rest` could rest on
   before the read time (`resting()` in `ahead.ts`), and the replay fuzz's ahead check accepts
   differences on channels that aren't `exact`.
-- **[agent] A motion voice sought back into a subject's stagger may go `inert` before the subject
-  is read again** (2026-11-23, unconfirmed whether it is a bug): after a handle `seek` sends a
-  record back before its start, `inert` reads true about 12 ms after the delay runs out, though no
-  probe has read the subject since; the record still showed `since` 100 and `probed` 1600. It
-  behaves the same on main before the 2026-11-23 inert fix. Decide what `inert` should say there,
-  then test it beside "goes inert past the stagger" in `test/values/motion/motion-edges.test.ts`.
+- **[maintainer] Retire "a motion voice sought back into a subject's stagger may go `inert`"?**
+  (2026-11-23, checked 2026-12-11): not reproduced. A spring or a glide staggered 100 ms (+20 ms a
+  subject), read until it landed, then `seek` to 0, 50 or 90 ms, synced at 4 or 16 ms without a
+  probe: across lanes on and off, no history, 100 ms and 5,000 ms of it, and one or three subjects
+  (144 runs), `inert` never read true while a probe a frame later would still move a subject. The
+  docs already answer what it should say there: false until every subject has landed. Recommend
+  retiring it unless the original run (record `since` 100, `probed` 1600) can be found.
+- **[maintainer] Retire three engine entries found already done?** (checked 2026-12-11)
+  - *Two within-frame change ordinals* (`core.voice.gone` D10): one is left. Releases in
+    `src/engine/voice/gone/lives.ts` take `ordOf` from `src/values/motion/laws/changes.ts` since
+    `f8f5e5e50`.
+  - *A debug snapshot of an exotic pose still runs its getters twice* (`core.mix.debug` D22): a
+    getter beside a `Map`, nested three deep, or beside a class instance is read once through
+    `copyPose` and through the driver-output `snapshot` since `861b52e5c` (counted with a
+    throwaway test).
+  - *A seek back within memory may miss an announced mark a later one displaced as an end*: fixed
+    by `9f1e48c05`'s `endMarks`; `03ed1a1b7` adds a test in `test/engine/history/paging.test.ts`
+    that fails with that fix taken out.
+
+  Recommend deleting all three.
 - **[agent] Add a probe of one role's blend alone** (decided 2026-12-08), for rapier's hand-back:
   `probe(subject, out, { role })` folds only that role's voices, at their full-fold weights. Use it
   in rapier's `shownOf`, rewrite the rapier README's "count twice" passage, and flip the test that
