@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
+import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Mixer } from '../../../src/engine/mix/types.js';
 import { keysPack } from '../../../src/gpu/runners/keys-pack.js';
 import { evalKeys, keys } from '../../../src/values/motion/patch.js';
 

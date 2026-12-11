@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
-import { numericOf } from '../channels.js';
-import { role } from './rolefold.js';
+import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
+import { lerpNumber, numericOf } from '../channels.js';
 
 /**
  * How one contribution in a {@link layered} fold lays over those before it: `mix` folds with its
@@ -69,13 +69,11 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
       ? channel.rest
       : ((channel.rest as number[] | undefined)?.[a] ?? 0),
   );
-  const run = role(channel);
+  const turns = Float64Array.from({ length: axes }, (_, a) => n.turns?.[a] ?? n.turn ?? 0);
   const acc = new Float64Array(axes);
   const open = new Float64Array(axes);
-  const out1 = new Float64Array(axes);
-  const total1 = new Float64Array(axes);
-  let scratchValues = new Float64Array(axes);
-  let scratchWeights = new Float64Array(axes);
+  let distances = new Float64Array(1);
+  let shares = new Float64Array(1);
 
   const fold = (
     values: ArrayLike<number>,
@@ -87,10 +85,6 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
     taken?: Float64Array,
     takenAt = 0,
   ): void => {
-    if (scratchValues.length < members * axes) {
-      scratchValues = new Float64Array(members * axes);
-      scratchWeights = new Float64Array(members * axes);
-    }
     for (let a = 0; a < axes; a++) {
       acc[a] = rests[a] as number;
       open[a] = 1;
@@ -109,20 +103,41 @@ export function layered(channel: Channel<number> | Channel<number[]>): LayerFold
       }
       let j = i + 1;
       if (mode === LAYER.mix) while (j < members && modes[j] === LAYER.mix) j++;
-      const k = j - i;
-      // The run's members as distances from what is under them; the role folds them into the rest.
+      // The run as a role folds it, each member a distance from what is under it.
       for (let a = 0; a < axes; a++) {
-        for (let m = 0; m < k; m++) {
-          scratchValues[a * k + m] = (values[a * members + i + m] as number) - (acc[a] as number);
-          scratchWeights[a * k + m] = weights[a * members + i + m] as number;
+        const from = a * members;
+        const under = acc[a] as number;
+        const turn = turns[a] as number;
+        let total = 0;
+        let v = 0;
+        if (turn > 0) {
+          const k = j - i;
+          if (distances.length < k) {
+            distances = new Float64Array(k);
+            shares = new Float64Array(k);
+          }
+          for (let m = 0; m < k; m++) {
+            const w = weights[from + i + m] as number;
+            distances[m] = (values[from + i + m] as number) - under;
+            shares[m] = w;
+            if (w > 0) total += w;
+          }
+          if (!(total > 0)) continue;
+          v = shortWay(meanTurn(distances, shares, 0, k, turn), turn);
+        } else {
+          for (let m = from + i; m < from + j; m++) {
+            const w = weights[m] as number;
+            if (!(w > 0)) continue;
+            const d = (values[m] as number) - under;
+            const next = total + w;
+            v = total === 0 ? d : lerpNumber(v, d, w / next);
+            total = next;
+          }
+          if (!(total > 0)) continue;
         }
-      }
-      run(scratchValues, scratchWeights, k, out1, 0, total1, 0);
-      for (let a = 0; a < axes; a++) {
-        const total = total1[a] as number;
-        if (!(total > 0)) continue;
-        acc[a] = (acc[a] as number) + (out1[a] as number) - (rests[a] as number);
-        open[a] = (open[a] as number) * (1 - (total > 1 ? 1 : total));
+        const held = total > 1 ? 1 : total;
+        acc[a] = under + v * held;
+        open[a] = (open[a] as number) * (1 - held);
       }
       i = j;
     }
