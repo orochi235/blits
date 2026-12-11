@@ -73,6 +73,61 @@
    "at": "2026-12-09T01:19:49.394Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4386662,
+   "minutes": 2.011283333333333,
+   "at": "2026-12-11T18:44:18.813Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.384007,
+   "minutes": 2.4401166666666665,
+   "at": "2026-12-11T18:46:47.387Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36641460000000003,
+   "minutes": 1.8389,
+   "at": "2026-12-11T18:48:38.284Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3623062,
+   "minutes": 1.5542500000000001,
+   "at": "2026-12-11T18:50:13.206Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4379518,
+   "minutes": 2.0751166666666667,
+   "at": "2026-12-11T18:52:20.189Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -912,12 +967,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     8
     ]
    },
    "fix": [
@@ -964,12 +1021,141 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     9
     ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A length-settled undamped spring skips its first landing window and reports a later landing",
+   "where": "src/values/motion/laws/solve.ts:103 (solveSpring)",
+   "severity": "medium",
+   "scenario": "Solve `{ from: [0], to: [0], velocity: [1.4142135], stiffness: 1, damping: 0, settle: 1, settleBy: 'length' }`. At `250 * Math.PI` ms, displacement and speed are both about 0.99999996. The first settling window is centered there and is much narrower than a millisecond. The scan tests 785 and 786 ms on either side and misses it, so a sample at that time does not report the spring landed. The same one-axis run with the default axis threshold uses the analytic phase and lands in that window, as both threshold modes should.",
+   "fix": [
+    "src/values/motion/laws/landing-bound.ts"
+   ],
+   "size": "design",
+   "cause": "undamped length settle falls back to millisecond point sampling",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "With exact sampling, a bounded glide stopped exactly by its bounds (coincident reflecting bounds) never reports that it landed",
+   "where": "src/values/motion/laws/closed.ts:407 (closed)",
+   "severity": "low",
+   "scenario": "Cue a glide with `from: 50, velocity: 100, ms: 1000, bounds: [50, 50], edge: { reflect: 0.5 }, settle: 0`. It hits the coincident walls at release and `reflected` returns 50 and zero velocity for every subsequent sample. The voice nevertheless never reports landed, since the exact-stop exception only covers BOUND. An actual hard stop should report landing even with the exact curve requested.",
+   "size": "function",
+   "cause": "reflected hard-stop state is discarded before the landing check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A bounded glide with zero settle can report an asymptotic approach as a finite stop",
+   "where": "src/values/motion/laws/closed.ts:407 (closed)",
+   "severity": "low",
+   "scenario": "Use a bounded glide with `from: 0, velocity: 400, ms: 250, bounds: [-200, 200], settle: 0`. Its goal is 100 and it never hits an edge. At 200 seconds the decay underflows to zero, so both residuals are zero and `closed` reports landed solely because the form is BOUND. The zero-settle curve has no finite landing here, just as it would with the bounds omitted.",
+   "size": "function",
+   "cause": "zero-settle landing inferred from rounded residuals",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Exact bounded springbacks return NaN when sampled at infinite time",
+   "where": "src/values/motion/laws/closed.ts:257 (springBack)",
+   "severity": "low",
+   "scenario": "Cue and probe the exact bounded glide starting at -60 with bounds [0, 500] and stiffness 300 from the springback test in `test/values/motion/motion.test.ts`. Call the glide's `read(subject, Infinity)`. Its decay is zero and its polynomial is infinite, giving NaN for position and velocity. The equivalent exact critical spring sampled at Infinity gives the limiting position 0 and velocity 0.",
+   "size": "function",
+   "cause": "springback lacks an infinite-time limit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A cached nested vector space can drop its contribution to length settling when the space is copied",
+   "where": "src/values/motion/laws/spaces.ts:132 (spaceOf)",
+   "severity": "low",
+   "scenario": "With two installed copies of blits, use copy A to cue a motion on an inner `vec(quat(), sum())`, populating the shared space cache. Then use copy B to cue a length-settled spring on `vec(inner, sum())` with the quaternion unchanged, each scalar 0.8 from its goal, zero initial velocity and settle 1. Copy B reads A's cached inner space but its own member-space table cannot flatten that space. The nested solver ignores the parent's residual accumulator and settles independently. The parent sees only its outer scalar's residual and snaps at release, although the joint distance is about 1.13 and exceeds settle. Constructing both spaces in one copy includes both residuals.",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "shared space cache paired with copy-local decomposition metadata",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.motion.laws.changes",
+    "id": "D28"
    }
   }
  ],
@@ -980,13 +1166,20 @@
   "after": 0
  },
  "lines": 825,
- "reviewAt": "b3dbc724b8380f05e2645421c6584de416a326fa",
+ "reviewAt": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
  "fixMoves": [
   {
    "run": 84,
    "after": 3,
    "from": "40278196cc4d1066ca580ffd18559976ec9301ae",
    "to": "b3dbc724b8380f05e2645421c6584de416a326fa",
+   "changed": true
+  },
+  {
+   "run": 261,
+   "after": 6,
+   "from": "b3dbc724b8380f05e2645421c6584de416a326fa",
+   "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "changed": true
   }
  ],
