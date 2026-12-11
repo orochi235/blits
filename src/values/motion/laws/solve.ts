@@ -160,7 +160,7 @@ const STEPS = 100_000;
  * none, and closing in on the first still time between the last two steps; Infinity where it never
  * lands. `still(t)` leaves the distance and velocity at `t` in `y` and `v`.
  */
-function landing(
+export function landing(
   still: (t: number) => boolean,
   n: number,
   y: Float64Array,

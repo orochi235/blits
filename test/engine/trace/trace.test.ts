@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { kit, sum, wave } from '../../../src/index.js';
-import { motionOf, tween } from '../../../src/values/motion/motion.js';
+import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
 
@@ -217,6 +217,27 @@ describe('trace', () => {
     expect(run.exact).toBe(true);
     expect(run.at).toEqual([100, 380, 600]);
     matches(m, run, a, 'x');
+  });
+
+  it('bends a spring or a glide until it settles, and samples one with a change to come', () => {
+    const a = { id: 'a' };
+    for (const make of [
+      () => spring<Part, Pose>('x', { from: 0, to: 40, damping: 8 }),
+      () => spring<Part, Pose>('x', { from: 0, to: 40, damping: 40 }),
+      () => glide<Part, Pose>('x', { from: 0, velocity: 2, ms: 300 }),
+    ]) {
+      const m = mix<Part, Pose>(K);
+      const p = make();
+      m.sync(0);
+      m.cue({ patch: p, weight: 0.5 });
+      m.sync(16);
+      m.probe(a);
+      const run = m.trace(16, 3000, { bends: true }).of(a, 'x');
+      expect(run.exact).toBe(true);
+      matches(m, run, a, 'x', 3);
+      p.push(a, 1, 100);
+      expect(m.trace(16, 3000, { bends: true }).of(a, 'x').exact).toBe(false);
+    }
   });
 
   it('bends a voice exactly while its rate ramps, and after', () => {

@@ -78,7 +78,7 @@ on the audio clock, replacing what the last `write` scheduled: a linear ramp to 
 jump as `setValueAtTime`. Where a voice's shape is known, the trace gives its own breakpoints,
 however coarse `grid`. A straight `keys` stretch is one ramp for a linear-unit target under a steady
 clock. A decibel target is subdivided in gain space to follow the decibel curve. An eased stop, a tween's
-stretch, a fade, a sine `wave`, or a stretch whose voice's rate is ramping comes as a curve, which the driver writes as ramps that stand no further off it than
+stretch, a spring, glide, or fling until it settles, a fade, a sine `wave`, or a stretch whose voice's rate is ramping comes as a curve, which the driver writes as ramps that stand no further off it than
 1/10,000 of the curve's size. Anywhere else the mix is read every `grid` ms. The engine's docs
 (the schema page's `mix.trace`) list what counts as known. Mix time is turned into audio time
 through `mix.time` and `mix.when`, so a `mix.ramp` lands where the mix will be. Hits and marks go
@@ -186,8 +186,8 @@ timestamp as usual. The driver maps one onto the other by the offset `mix.book` 
 
 ## What it does not do yet
 
-- **A patch or a weight signal of your own, a spring, a glide, and a fling are read every `grid`
-  ms**, where the error grows with the square of `grid` and a jump between two points plays as a
+- **A patch or a weight signal of your own, a glide with bounds, and an undamped spring are read
+  every `grid` ms**, where the error grows with the square of `grid` and a jump between two points plays as a
   ramp. Each such point is one `mix.project`. A tween retargeted with no time plays from when it was retargeted.
 - **Curves are written as ramps, not `setValueCurveAtTime`.** Tone's own `setValueCurveAtTime`
   is a run of ramps, and `node-web-audio-api` 2.2.0 lets a native curve play on through the

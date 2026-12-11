@@ -6,6 +6,8 @@ import {
   straight,
 } from '../../values/motion/easing/easing.js';
 import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
+import { UNDER } from '../../values/motion/laws/closed.js';
+import { landing } from '../../values/motion/laws/solve.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, elapsedWith } from '../time/clock.js';
 import { delayAhead } from '../voice/stagger/delay.js';
@@ -55,8 +57,8 @@ const MOST = 4096;
 
 /**
  * Adds a voice's breakpoints for one subject to `plan`, and returns true, where its shape is known
- * through the window: a `keys` voice, a `wave`, or a tween with no change to come, on its own clock
- * and a number weight. Returns false, adding nothing, for any other.
+ * through the window: a `keys` voice, a `wave`, or a tween, spring, glide, or fling with no change
+ * to come, on its own clock and a number weight. Returns false, adding nothing, for any other.
  */
 function shapeOf<I, O>(
   mix: Mixer<I, O>,
@@ -71,8 +73,13 @@ function shapeOf<I, O>(
   const patch = voice.patch;
   const motion = voice.motion;
   const tweened = motion !== undefined && motion.ease !== undefined && motion.space === null;
+  // A spring, glide, or fling: a law's closed form, settling at the time its stretch names. A
+  // bounded glide turns at its edges, where no one bend fits, so it is read on the grid.
+  const lawed =
+    motion !== undefined && motion.ease === undefined && motion.space === null && !motion.hasEdges;
   const waved = wavePlanOf(patch);
-  if (!tweened && waved === undefined && (patch.form !== 'keys' || built === null)) return false;
+  if (!tweened && !lawed && waved === undefined && (patch.form !== 'keys' || built === null))
+    return false;
   if (patch.step !== undefined) return false;
   if (typeof spec.weight === 'function' || voice.owner !== null || voice.holding !== null)
     return false;
@@ -173,6 +180,38 @@ function shapeOf<I, O>(
     at(stretch[0]);
     at(stretch[1]);
     if (stretch[1] > from && !easeKnots(seg.at, seg.at + seg.ms, ease)) bent.push(stretch);
+  }
+
+  if (lawed) {
+    // Released from `x0`, it moves by the law until it is first found still, then holds at `to`.
+    const seg = motion.ahead(subject, e0);
+    if (seg === undefined || seg.x0.length !== 1 || seg.edges !== undefined) return false;
+    const law = motion.law();
+    // An undamped spring is still only at moments of its swing, which no one stretch can hold.
+    if (law[0] === UNDER && law[2] === 0) return false;
+    const goal = seg.to[0] as number;
+    const x = new Float64Array(1);
+    const v = new Float64Array(1);
+    const y = new Float64Array(1);
+    const still = (ms: number): boolean => {
+      const landed = motion.evaluateSegment(seg, seg.at + ms, x, v);
+      y[0] = (x[0] as number) - goal;
+      return landed;
+    };
+    const settles = seg.at + landing(still, 1, y, v, law);
+    const lo = time(seg.at);
+    const hi = Number.isFinite(settles) ? time(settles) : Number.POSITIVE_INFINITY;
+    at(lo);
+    at(hi);
+    if (hi > from)
+      bent.push([
+        lo,
+        hi,
+        (t) => {
+          motion.evaluateSegment(seg, Math.min(own(t), settles), x, v);
+          return x[0] as number;
+        },
+      ]);
   }
 
   if (duration > 0 && built !== null) {

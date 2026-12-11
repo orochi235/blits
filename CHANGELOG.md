@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `mix.trace` knows a `spring`, `glide`, or `fling` with no retarget or push to come: it gives
+  each stretch as its two ends and a bend up to the time the motion is first found within its
+  `settle`, and a line holding its target after, rather than reading it on the grid. A glide with
+  `bounds` and a spring with no damping are still read on the grid. blits-tone writes these as
+  ramps that stand no further off the curve than 1/10,000 of its size.
 - `grid` quantizes what a mix shows: a `MixOptions.grid` (or `TransportOptions.grid`) of `ms`
   rounds every sampling read (`probe`, `pull`, a patch's `at`, signals, `step`s and
   `setting.timestamp`) down onto a grid of that many ms of mix time, so `grid: 1000 / 12` shows

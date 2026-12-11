@@ -398,16 +398,17 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Reads the mix over a window of mix time, `from` to `to`, without moving it, as `project` reads
    * one moment: `trace.of(subject, channel)` gives that channel as points joined by straight lines.
-   * Where every voice feeding the channel is a `keys`, tween, or wave voice whose shape is known
+   * Where every voice feeding the channel is a `keys`, tween, spring, glide, or wave voice whose shape is known
    * through the window, the points are its own breakpoints and the lines are exact. Elsewhere it is
    * read every {@link TraceOptions.grid | `grid`} ms, as many `project` calls would read it. A stretch eased other than
-   * `linear`, or a tween's stretch, is known but not straight: it is read on the grid, or with
+   * `linear`, or a tween, spring, or glide's stretch, is known but not straight: it is read on the grid, or with
    * {@link TraceOptions.bends | `bends`} given as its two ends and a {@link Bend}. A `steps` easing is straight between its jumps, which come as breakpoints.
    *
    * Exact needs, of each voice reaching the subject and writing the channel: a `keys` patch whose
    * stops are plain numbers, eased `linear` or `steps` (or any easing, with `bends`), or a `tween`
-   * with no retarget timed inside the window (one with no time counts from when it was made), or a
-   * square, sawtooth, or triangle wave. A sine wave needs `bends` for an exact curved run. The
+   * with no retarget timed inside the window (one with no time counts from when it was made), a
+   * `spring`, `glide`, or `fling` with none either, except a glide with bounds or a spring with no
+   * damping, or a square, sawtooth, or triangle wave. A sine wave needs `bends` for an exact curved run. The
    * voice needs a number weight and no owner, anchor, role, blend, {@link VoiceSpec.within | `within`},
    * {@link VoiceSpec.stepMs | `stepMs`}, or `from: 'current'`. Fades and rate ramps can be exact
    * where their shape can be represented by lines or, with `bends`, bending stretches. The channel

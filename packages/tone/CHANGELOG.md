@@ -6,6 +6,12 @@ section here.
 
 ## Unreleased
 
+### Fixed
+
+- A spring, glide, or fling is written as ramps that follow its curve until it settles, on an
+  engine whose `mix.trace` knows them (the engine's next release), rather than read every `grid`
+  ms. A glide with bounds and an undamped spring still are.
+
 ### Changed
 
 - **Breaking (types only):** `wire`, `synth`, `polySynth`, `oscillator` and `noise` fail to typecheck on a driver whose mix's subject

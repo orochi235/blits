@@ -414,10 +414,6 @@ built and what is deliberately not offered.
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
   `carry: 'float'` stays, but magicsmoke switches to the exact default, which matched it byte for
   byte over 1,200 frames. Run magicsmoke's suite and bench against the link on the fleet.
-- **[agent] blits-tone: settle a spring, glide, or fling at a time it names** (decided 2026-12-08):
-  `shapeOf` in `trace-plan.ts` plans a law motion with no pending change as stretches, with the
-  closed form minus the line as their bend. Drop spring, glide, and fling from the tone README's
-  grid limit.
 - **[maintainer] `apps/fireworks` has never been listened to.** Its limiter landed in `95024087`;
   listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
