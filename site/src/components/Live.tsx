@@ -19,6 +19,8 @@ const runs = import.meta.glob<Run>(
   { import: 'default' },
 );
 
+type Failure = { file: string; round: number; text: string };
+
 type Loaded = { file: string; run: Run } | { file: string; error: true };
 
 /**
@@ -28,6 +30,11 @@ type Loaded = { file: string; run: Run } | { file: string; error: true };
  */
 export default function Live({ of }: { of: string }) {
   const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLSpanElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+  const lastFailure = useRef<Failure | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const current = loaded?.file === of ? loaded : null;
   const run = current && 'run' in current ? current.run : null;
@@ -41,12 +48,15 @@ export default function Live({ of }: { of: string }) {
   const [pause, setPause] = useState({ file: of, value: false });
   if (pause.file !== of) setPause({ file: of, value: false });
   const paused = pause.file === of && pause.value;
-  const [failedFile, setFailedFile] = useState<string | null>(null);
-  const failed = failedFile === of;
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const issue = failure?.file === of && failure.round === round ? failure : null;
+  const failed = issue !== null;
   const focused = useFocused();
   const figure = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    lastFailure.current = null;
+    setFailure(null);
     let canceled = false;
     const failed = () => {
       if (!canceled) setLoaded({ file: of, error: true });
@@ -65,7 +75,7 @@ export default function Live({ of }: { of: string }) {
   }, [of]);
 
   useEffect(() => {
-    const el = root.current;
+    const el = stage.current;
     if (el === null) return;
     const seen = new IntersectionObserver((entries) => {
       const latest = entries.at(-1);
@@ -80,12 +90,13 @@ export default function Live({ of }: { of: string }) {
     if (root.current !== null) setHeld(root.current, paused);
   }, [paused]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new round or file starts anew
   useEffect(() => {
     const el = root.current;
-    if (el === null || run === null || !allowed || !visible) return;
-    el.style.removeProperty('min-height');
-    el.style.removeProperty('box-sizing');
+    const shell = stage.current;
+    if (el === null || shell === null || run === null || !allowed || !visible) return;
+    if (lastFailure.current?.file === of && lastFailure.current.round === round) return;
+    shell.style.removeProperty('min-height');
+    shell.style.removeProperty('box-sizing');
     let stop: () => void;
     try {
       stop = run(el);
@@ -95,17 +106,30 @@ export default function Live({ of }: { of: string }) {
       el.replaceChildren();
       stop = failDemo(el, error);
     }
-    setFailedFile('failed' in el.dataset ? of : null);
-    const watch = new MutationObserver(() => {
-      setFailedFile('failed' in el.dataset ? of : null);
-    });
+    const publish = () => {
+      const note = el.querySelector('.live-failed');
+      if ('failed' in el.dataset) {
+        if (document.activeElement && controls.current?.contains(document.activeElement))
+          moveFocus.current = true;
+        const text = note?.textContent ?? lastFailure.current?.text ?? 'This demo could not start.';
+        note?.remove();
+        const next = { file: of, round, text };
+        lastFailure.current = next;
+        setFailure(next);
+      } else {
+        lastFailure.current = null;
+        setFailure(null);
+      }
+    };
+    publish();
+    const watch = new MutationObserver(publish);
     watch.observe(el, { attributes: true, attributeFilter: ['data-failed'] });
     return () => {
       watch.disconnect();
-      const height = el.getBoundingClientRect().height;
+      const height = shell.getBoundingClientRect().height;
       if (height > 0) {
-        el.style.boxSizing = 'border-box';
-        el.style.minHeight = `${height}px`;
+        shell.style.boxSizing = 'border-box';
+        shell.style.minHeight = `${height}px`;
       }
       try {
         stop();
@@ -114,6 +138,12 @@ export default function Live({ of }: { of: string }) {
       }
     };
   }, [of, run, allowed, visible, round]);
+
+  useEffect(() => {
+    if (!failed || !moveFocus.current) return;
+    retry.current?.focus();
+    moveFocus.current = false;
+  }, [failed]);
 
   const toggle = useCallback(() => {
     if (run === null || failed) return;
@@ -130,7 +160,7 @@ export default function Live({ of }: { of: string }) {
   }, [failed, run, toggle]);
 
   useEffect(() => {
-    const el = root.current;
+    const el = stage.current;
     if (el === null || run === null || failed) return;
     return toggleOnClick(el, toggle);
   }, [failed, run, toggle]);
@@ -138,14 +168,20 @@ export default function Live({ of }: { of: string }) {
   const playing = allowed && !paused && !failed;
   return (
     <figure className="live" ref={figure}>
-      <div ref={root} className="live-stage">
+      <div ref={stage} className="live-stage">
+        <div ref={root} className="live-output" />
+        {issue && (
+          <p className="live-failed" role="alert">
+            {issue.text}
+          </p>
+        )}
         {current && 'error' in current && (
           <p className="live-failed" role="status">
             This demo could not load.
           </p>
         )}
       </div>
-      <span className="stage-controls">
+      <span className="stage-controls" ref={controls}>
         {!failed && (
           <button
             type="button"
@@ -160,6 +196,7 @@ export default function Live({ of }: { of: string }) {
         {run !== null && (allowed || failed) && (
           <button
             type="button"
+            ref={retry}
             className="stage-control"
             onClick={() => {
               if (!allowed) setPermission({ file: of, requested: true });
