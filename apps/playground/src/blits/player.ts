@@ -4,6 +4,7 @@ import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
+import { valueAt } from './moves';
 import { writePlaces } from './place';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
@@ -61,6 +62,9 @@ export class Player {
   // Slider moves outlive a rebuild: a replay plays them at their current value.
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
+  // The levels that recorded moves, by name, and the value each was last set to from them, to show.
+  private recorded = new Map<string, Level>();
+  private played = new Map<string, number>();
   private isLive = false;
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
@@ -243,6 +247,22 @@ export class Player {
     return this.slid;
   }
 
+  /** What each level plays at now: a slider's value, else where its recorded moves put it. */
+  levelOf(name: string): number | undefined {
+    return this.slid.get(name) ?? (this.recorded.has(name) ? this.played.get(name) : undefined);
+  }
+
+  /** Lets go of a slider's value, so its level plays its recorded moves again. */
+  release(name: string): void {
+    if (!this.slid.has(name)) return;
+    this.slid = new Map(this.slid);
+    this.slid.delete(name);
+    this.played.delete(name);
+    this.levelsAt(this.built.transport.now);
+    this.shown();
+    this.emit();
+  }
+
   /** Reads voice `id`'s solo frame into `out`; a solo that throws goes on the errors under `id`. */
   solo(id: string, out: Columns): void {
     const solo = this.built.solos.get(id);
@@ -354,6 +374,7 @@ export class Player {
     }
     this.slid = slid;
     this.authored = new Map(levels.map((l) => [l.name, l.value]));
+    this.recorded = new Map(levels.filter((l) => l.moves?.length).map((l) => [l.name, l]));
   }
 
   /** The transport's clock and frame number, which a seek back by `transport.seek` restores. */
@@ -378,7 +399,7 @@ export class Player {
       this.rebased = false;
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
-      this.placeAt(Number.isNaN(expect) ? transport.time(op.at) : expect);
+      this.prepare(Number.isNaN(expect) ? transport.time(op.at) : expect);
       transport.sync(op.at);
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
@@ -387,7 +408,7 @@ export class Player {
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       this.anchorHost(op.at);
-      this.placeAt(op.to);
+      this.prepare(op.to);
       if (transport.now !== op.to) transport.seek(op.to);
       this.follows = true;
       held = this.lastNow === transport.now;
@@ -400,17 +421,17 @@ export class Player {
       if (op.at !== undefined) this.anchorHost(op.at);
       const before = transport.now;
       beforeRate = transport.rate;
-      this.placeAt(op.to);
+      this.prepare(op.to);
       try {
         transport.seek(op.to);
       } catch (err) {
-        this.placeAt(before);
+        this.prepare(before);
         if (err instanceof RangeError) return false;
         throw err;
       }
       // A debugger holding the transport can defer this seek until its release.
       if (op.to !== before && transport.now === before) {
-        this.placeAt(before);
+        this.prepare(before);
         return true;
       }
       this.lastNow = transport.now;
@@ -496,15 +517,15 @@ export class Player {
     const { transport } = this.built;
     const before = transport.now;
     const rate = transport.rate;
-    this.placeAt(t);
+    this.prepare(t);
     try {
       transport.seek(t);
     } catch {
-      this.placeAt(before);
+      this.prepare(before);
       return false;
     }
     if (t !== before && transport.now === before) {
-      this.placeAt(before);
+      this.prepare(before);
       return true;
     }
     this.cutOps(t);
@@ -547,6 +568,7 @@ export class Player {
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
+    this.played = new Map();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
     this.ops = [];
     this.lastHost = 0;
@@ -565,7 +587,7 @@ export class Player {
           if (!this.isListed || this.built !== built) return;
           const { seq, now } = built.transport;
           if (this.shownSeq === seq && this.shownNow === now) return;
-          this.placeAt(now);
+          this.prepare(now);
           this.shown();
           this.emit();
         });
@@ -583,6 +605,26 @@ export class Player {
     if (place === null || xy === null) return;
     writePlaces(place, this.subjects, Math.max(0, t), xy);
     if (plotted) for (const m of this.mixes()) m.moved();
+  }
+
+  /**
+   * Readies the mixes to read score ms `t`: the levels where their recorded moves put them, but
+   * for one a slider holds, and the subjects where `place` puts them.
+   */
+  private prepare(t: number): void {
+    this.levelsAt(t);
+    this.placeAt(t);
+  }
+
+  private levelsAt(t: number): void {
+    if (this.recorded.size === 0) return;
+    for (const [name, level] of this.recorded) {
+      if (this.slid.has(name)) continue;
+      // A level's `set` of the value it holds does nothing, so this costs nothing while they stand.
+      const value = valueAt(level, Math.max(0, t));
+      this.played.set(name, value);
+      this.built.levels.get(name)?.set(value);
+    }
   }
 
   /** Each subject's position in dots, column then row, where the composition places them. */

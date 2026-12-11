@@ -38,9 +38,15 @@ export interface TransportProps {
   /** Whether a live change is in force; the next edit drops it, and a replay back does too. */
   livened: boolean;
   levels: readonly Level[];
-  /** Slider values in force; a level absent here shows the composition's value. */
-  moved: ReadonlyMap<string, number>;
-  onLevel(name: string, v: number): void;
+  /** What a level plays at now, where that is not the composition's value. */
+  levelOf(name: string): number | undefined;
+  /** A slider moved to `v`; `done` at the end of the edit, a drag's release. */
+  onLevel(name: string, v: number, done: boolean): void;
+  /** Whether slider moves made while playing are recorded into their levels. */
+  recording: boolean;
+  onRecording(r: boolean): void;
+  /** Drops level `name`'s recorded moves. */
+  onClearMoves(name: string): void;
   /** Whether the score's lanes are open, or closed to thin strips. */
   tracksOpen: boolean;
   onTracks(): void;
@@ -93,21 +99,39 @@ export function Transport(p: TransportProps) {
         onChange={p.onLive}
       />
       {p.live && <LiveMix over={p.over} onOver={p.onOver} onMute={() => p.onMute(p.over)} />}
-      {p.levels.map((l) => (
+      {p.levels.length > 0 && (
         <PropertyField
-          key={l.name}
           hug
           layout="inline"
-          label={l.name}
-          kind="number"
-          control="slider"
-          min={l.min}
-          max={l.max}
-          step={(l.max - l.min) / 200}
-          value={p.moved.get(l.name) ?? l.value}
-          onInput={(v) => p.onLevel(l.name, v)}
-          onChange={(v) => p.onLevel(l.name, v)}
+          label="record"
+          name="record level moves"
+          kind="boolean"
+          control="switch"
+          value={p.recording}
+          onChange={p.onRecording}
         />
+      )}
+      {p.levels.map((l) => (
+        <span key={l.name} className={s.level}>
+          <PropertyField
+            hug
+            layout="inline"
+            label={l.name}
+            kind="number"
+            control="slider"
+            min={l.min}
+            max={l.max}
+            step={(l.max - l.min) / 200}
+            value={p.levelOf(l.name) ?? l.value}
+            onInput={(v) => p.onLevel(l.name, v, false)}
+            onChange={(v) => p.onLevel(l.name, v, true)}
+          />
+          {l.moves?.length ? (
+            <Button size="sm" variant="ghost" onClick={() => p.onClearMoves(l.name)}>
+              clear {l.moves.length} moves
+            </Button>
+          ) : null}
+        </span>
       ))}
       {(p.live || p.livened) && (
         <span className={s.badge} role="status">

@@ -450,6 +450,12 @@ owner or a span; deleting a group moves what it held up to its parent.
 - **Levels.** A slider move is not recorded into the composition. It survives rebuilds, so a scrub
   back replays it at the slider's current value, and it is dropped when the composition's own value
   for that level changes or the level goes away.
+- **Recording level moves.** With the transport's record switch on, a slider dragged while the
+  score plays records its moves into the level's `moves` (`{ at, value }` at score ms, at most
+  `MAX_MOVES`), each drag one undo step that replaces what it recorded across. The Player sets each
+  level from its moves before every sync and seek, holding a value until the next move and the
+  level's own value before the first, except while a slider holds it; the drag that records lets
+  go at its end. A level's "clear moves" button drops them (`src/blits/moves.ts`).
 - **Live mode.** While the transport's live switch is on, the live panel acts on the running
   handles instead of the composition. A change reaches the voice in the full mix and in every solo
   mix, where it plays silent but keeps time for anything anchored to it; a weight lands only where
@@ -515,7 +521,6 @@ the typecheck, the tests and the smoke run.
 - A rate below 0 on a span, which blits refuses at its cue.
 - A booker with a clock other than the player's own.
 - Dragging a link from or onto a group header: header lanes take no link drags.
-- Recording level moves.
 
 ## Chosen while building
 

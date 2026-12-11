@@ -396,9 +396,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 
-- **[agent] Record level moves** (decided 2026-12-08): an optional, capped `moves` field on `Level`,
-  and a record switch on the transport, one undo step per drag. The Player sets levels from the
-  moves before each sync.
 - **[agent] Build a booker with its own clock, and link drags on group headers** (decided
   2026-12-08): `book.clock?: { rate }` with a "jump" button on the Events tab, and header lanes that
   take the clips' Alt-drag and write the group's `anchor`. Remove both lines from the README's "Not

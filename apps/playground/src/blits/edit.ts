@@ -9,8 +9,10 @@ import {
   MAX_PLACE,
   MAX_ROWS,
   MAX_TEXT,
+  type Move,
   type StageSpec,
 } from './composition';
+import { movesOk, withoutMoves, withTake } from './moves';
 import { lettersIn } from './stage';
 
 export const DEFAULT_DOTS = { cols: 12, rows: 6 } as const;
@@ -68,9 +70,30 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
     levels.length === now.length &&
     levels.every((l, i) => {
       const o = now[i];
-      return o?.name === l.name && o.value === l.value && o.min === l.min && o.max === l.max;
+      return (
+        o?.name === l.name &&
+        o.value === l.value &&
+        o.min === l.min &&
+        o.max === l.max &&
+        o.moves === l.moves
+      );
     });
   return same ? c : { ...c, levels: [...levels] };
+}
+
+/**
+ * The composition with level `name` given `take`'s moves over the ones it had, or with none for a
+ * null take; a level it lacks or an empty take changes nothing.
+ */
+export function withLevelMoves(
+  c: Composition,
+  name: string,
+  take: readonly Move[] | null,
+): Composition {
+  const levels = c.levels.map((l) =>
+    l.name !== name ? l : take === null ? withoutMoves(l) : withTake(l, take),
+  );
+  return withLevels(c, levels);
 }
 
 /** The composition titled `title`; the same title changes nothing. */
@@ -128,7 +151,11 @@ const holdIn = (v: number, min: number, max: number) => Math.min(Math.max(v, min
 export const levelsOk = (levels: readonly Level[]) =>
   levels.every(
     (l, i) =>
-      nameFree(levels, i, l.name) && l.min < l.max && holdIn(l.value, l.min, l.max) === l.value,
+      nameFree(levels, i, l.name) &&
+      l.min < l.max &&
+      holdIn(l.value, l.min, l.max) === l.value &&
+      (l.moves === undefined ||
+        (movesOk(l.moves) && l.moves.every((m) => holdIn(m.value, l.min, l.max) === m.value))),
   );
 
 /** Level `i` renamed; a blank name or one another level has leaves the levels as they were. */
@@ -153,5 +180,8 @@ export function tuneLevel(
   const max = change.max ?? old.max;
   if (min >= max) return [...levels];
   const value = holdIn(change.value ?? old.value, min, max);
-  return levels.map((l, k) => (k === i ? { ...l, min, max, value } : l));
+  const moves = old.moves?.map((m) => ({ at: m.at, value: holdIn(m.value, min, max) }));
+  return levels.map((l, k) =>
+    k === i ? { ...l, min, max, value, ...(moves ? { moves } : {}) } : l,
+  );
 }

@@ -36,6 +36,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - The playground's compositions take a `place`, `(s, t) => [x, y]` in dots, that moves each
   subject off its grid place over time: `around` reads where it is, and the stage draws it there.
+- The playground records level moves: with the transport's record switch on, a slider dragged
+  while the score plays saves its moves into the level, and playback plays them back.
 
 ### Changed
 

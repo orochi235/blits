@@ -7,11 +7,19 @@ export interface Expr {
   code: string;
 }
 
+/** A level's value from score ms `at` on, as a recorded slider set it. */
+export interface Move {
+  at: number;
+  value: number;
+}
+
 export interface Level {
   name: string;
   value: number;
   min: number;
   max: number;
+  /** Slider moves recorded against the score, in time order; before the first, `value` holds. */
+  moves?: Move[];
 }
 
 export type StageSpec =
@@ -241,3 +249,5 @@ export const MAX_TAGS = 8;
 export const MAX_AHEAD = 5000;
 /** The longest `place` code, characters. */
 export const MAX_PLACE = 2000;
+/** The most moves one level records. */
+export const MAX_MOVES = 256;

@@ -1,6 +1,7 @@
 import { syncBlend, withVoice } from '@pg/blits/blend';
 import { compile } from '@pg/blits/compile';
 import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
+import { withLevelMoves } from '@pg/blits/edit';
 import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, setGroup } from '@pg/blits/groupEdits';
 import { placedAnnouncements } from '@pg/blits/placed';
@@ -28,6 +29,7 @@ import { useComposition } from './useComposition';
 import { useCourses } from './useCourses';
 import { usePlayback } from './usePlayback';
 import { useScore } from './useScore';
+import { useTakes } from './useTakes';
 import { useTracksOpen } from './useTracksOpen';
 import { selectLink, VoiceColumn } from './VoiceColumn';
 
@@ -66,6 +68,8 @@ export function App() {
   const [loop, setLoop] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
   const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
+  const [recording, setRecording] = useState(false);
+  const recordLevel = useTakes(player, recording && playing);
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
   // In live mode, how long a rate change ramps and a mute fades, ms; undefined at once.
@@ -301,11 +305,19 @@ export function App() {
                   tick();
                 }}
                 levels={comp.levels}
-                moved={player.moved}
-                onLevel={(name, v) => {
+                levelOf={(name) => player.levelOf(name)}
+                onLevel={(name, v, done) => {
                   player.setLevel(name, v);
+                  const take = recordLevel(name, v, done);
+                  if (take) {
+                    player.release(name);
+                    set(withLevelMoves(compRef.current, name, take));
+                  }
                   tick();
                 }}
+                recording={recording}
+                onRecording={setRecording}
+                onClearMoves={(name) => set(withLevelMoves(compRef.current, name, null))}
                 tracksOpen={tracksOpen}
                 onTracks={toggleTracks}
               />

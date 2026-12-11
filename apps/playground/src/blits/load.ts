@@ -12,6 +12,7 @@ import {
   MAX_LENGTH,
   MAX_LEVELS,
   MAX_MARKS,
+  MAX_MOVES,
   MAX_PLACE,
   MAX_ROWS,
   MAX_TAGS,
@@ -205,7 +206,14 @@ function groupsOk(c: Composition): boolean {
   return !groups.some((g) => g.kind === 'owner' && parentOf(c, g.id)?.kind === 'span');
 }
 
-const level = (v: unknown) => obj(v) && str(v.name) && num(v.value) && num(v.min) && num(v.max);
+const move = (v: unknown) => obj(v) && num(v.at) && num(v.value);
+const level = (v: unknown) =>
+  obj(v) &&
+  str(v.name) &&
+  num(v.value) &&
+  num(v.min) &&
+  num(v.max) &&
+  opt(v.moves, (m) => Array.isArray(m) && m.length <= MAX_MOVES && m.every(move));
 
 const stage = (v: unknown) =>
   obj(v) &&
