@@ -16,20 +16,9 @@ Owner tags:
 
 ## Engine
 
-- **[agent] Add `grid`: quantize a mix's clock** (designed 2026-12-11, being built): a `grid` option
-  (ms of mix time) on `MixOptions` and `transport()`, named to match `TraceOptions.grid` (ruled
-  2026-12-11; `snap`, `frames` and `quantize` were screened out), writable at runtime like `rate`.
-  It is a rounding layer on the time sampling reads, not a change to stored data: the clock, the
-  tape, history copies and host-call times stay exact, and probes, `at` and steps read
-  `floor((t - origin) / grid) * grid + origin`, where `origin` is where the current grid was set.
-  Steps follow the quantized gap (0, one grid, or more), so no `stepMs` default is tied to `grid`;
-  a frame whose quantized time hasn't moved reuses the last poses. `project`, `trace` and `seek`
-  round by the grid in effect at the time read, from a grid timeline kept with history. Ruled
-  (2026-12-11): an ambiguous `grid` is an error — a mix `grid` differing from its transport's
-  throws, and a non-finite or non-positive one throws. Ships with: a frame-loop guide section
-  ("Capping the rate vs quantizing the clock") with a live raw / `fps: 12` / `grid: 1000 / 12`
-  comparison, a grid control on the Time explainer, API reference, and the panel listing `grid`
-  ("grid 83 ms · 12/s"), stepping one grid interval, and offering a grid menu (lockstep release).
+- **[agent] Document and demo `grid`** (engine and panel built 2026-12-11 on branch `grid`): a
+  frame-loop guide section ("Capping the rate vs quantizing the clock") with a live raw /
+  `fps: 12` / `grid: 1000 / 12` comparison, and a grid control on the Time explainer.
 - **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
   2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
   defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
