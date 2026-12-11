@@ -38,7 +38,9 @@ export default function Live({ of }: { of: string }) {
   const allowed = requested || !reduced;
   const [visible, setVisible] = useState(false);
   const [round, setRound] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [pause, setPause] = useState({ file: of, value: false });
+  if (pause.file !== of) setPause({ file: of, value: false });
+  const paused = pause.file === of && pause.value;
   const [failedFile, setFailedFile] = useState<string | null>(null);
   const failed = failedFile === of;
   const focused = useFocused();
@@ -115,8 +117,8 @@ export default function Live({ of }: { of: string }) {
     if (run === null || failed) return;
     if (!allowed) {
       setPermission({ file: of, requested: true });
-      setPaused(false);
-    } else setPaused((p) => !p);
+      setPause({ file: of, value: false });
+    } else setPause((p) => ({ file: of, value: p.file !== of || !p.value }));
   }, [allowed, failed, of, run]);
 
   useEffect(() => {
@@ -159,7 +161,7 @@ export default function Live({ of }: { of: string }) {
             className="stage-control"
             onClick={() => {
               if (!allowed) setPermission({ file: of, requested: true });
-              setPaused(false);
+              setPause({ file: of, value: false });
               setRound((n) => n + 1);
             }}
           >

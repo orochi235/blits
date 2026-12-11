@@ -15,6 +15,8 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
     button.addEventListener('click', async () => {
       const current = ++request;
+      clearTimeout(timer);
+      say(null);
       let result = 'Copied';
       try {
         await navigator.clipboard.writeText(text());
@@ -22,7 +24,6 @@
         result = 'Select and copy';
       }
       if (current !== request) return;
-      clearTimeout(timer);
       say(result);
       timer = setTimeout(() => say(null), 1500);
     });
@@ -46,7 +47,7 @@
     });
   }
 
-  for (const pre of document.querySelectorAll<HTMLPreElement>('pre.astro-code')) {
+  for (const pre of document.querySelectorAll<HTMLPreElement>('pre.astro-code, pre.api-sig')) {
     const wrap = document.createElement('div');
     wrap.className = 'code';
     pre.replaceWith(wrap);

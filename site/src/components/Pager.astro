@@ -2,7 +2,7 @@
 import { reading } from '../nav';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const here = Astro.url.pathname;
+const here = Astro.url.pathname.replace(/\/?$/, '/');
 const pages = [{ slug: '', title: 'Home' }, ...reading];
 const href = (slug: string) => (slug === '' ? base : `${base}${slug}/`);
 const at = pages.findIndex((p) => href(p.slug) === here);

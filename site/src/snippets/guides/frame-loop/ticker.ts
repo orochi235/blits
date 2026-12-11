@@ -21,6 +21,7 @@ const m = mix<Card, CardPose>(CARD, {
 });
 
 const loop = ticker();
+m.sync(loop.now());
 const remove = loop.add(m);
 
 const pose = m.pose();
