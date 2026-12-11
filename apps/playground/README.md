@@ -442,7 +442,8 @@ owner or a span; deleting a group moves what it held up to its parent.
   stepping or seeking it), the Player sees it as the clock not landing where `mix.time` said its
   own sync would, and follows: the score's playhead shows the mix's `now`, the solo mixes are
   brought to it, and the score does not loop, so a hold outlasts the composition's length. Freed,
-  play carries on from there. A scrub back on the score while held replays, which drops the hold.
+  play carries on from there. An edit, or a scrub back by replay, rebuilds the mixes while held, and
+  the panel holds the rebuilt mix of the same name at the rate it held once the rebuild is done.
 - **The inspector reads only public API.** Each solo mix plays one voice and is read with `probe`;
   blits exposes no per-voice contribution, and the playground does not reach inside for one. The
   Player records the picked subject's history as it steps, so a plot never replays anything.

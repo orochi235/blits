@@ -14,6 +14,12 @@ section here.
   rate menu sets the picked mix's grid. A held clock's step moves one grid interval on a grid, and
   the clock readout, playhead and plotted samples read the rounded time the mix samples at.
 
+### Changed
+
+- A hold outlasts a rebuild: when the held mix closes with nothing else on its clock, the panel
+  remembers its name and rate, and holds the first mix of that name registered before the next
+  frame, at that rate, instead of letting the clock go.
+
 ## 1.11.0
 
 ### Changed

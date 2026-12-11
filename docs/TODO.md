@@ -400,10 +400,6 @@ built and what is deliberately not offered.
   runs past 600 lines, holding the op log and replay, the seek paths, the live acts, and the
   picked subject's plots. The op log and replay (`apply`, `remember`, `replay`, `seekBack`) are
   the natural first module to move out, beside `playerOps.ts`.
-- **[agent] Keep the debug panel's hold across a playground rebuild** (decided 2026-12-08): on
-  `gone`, the panel agent remembers the held mix's name, rate, and hold, and adopts the first mix of
-  that name registered before the next frame. Flip `apps/playground/test/panelHold.test.ts`. Ships
-  in the panel's lockstep release.
 - **[waiting] Three unnamed mixes on the playground's debug panel come from weasel** (seen
   2026-11-21): their channels are `pose`, `alpha`, `path` and `data`, a weasel UI kit's, not the
   playground's. Weasel's own mixes need a name, or `close()`, to keep off a host's panel.

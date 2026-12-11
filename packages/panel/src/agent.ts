@@ -55,9 +55,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
   let curId: number | null = null;
+  // The picked mix's name, which outlives it, for a hold waiting on a rebuild.
+  let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
+  /**
+   * A hold whose mix closed with no other mix on its clock to keep it, waiting for a mix of the
+   * same name to come back before the next frame, as an app's rebuild makes it again.
+   */
+  let rehold: { name: string; rate: number; cancel(): void } | null = null;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
@@ -264,6 +271,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
+    curName = e?.name ?? null;
     picked = null;
     lastList = '';
     lastMarks = '';
@@ -377,12 +385,61 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (curId === null && only !== undefined && rest.length === 0) pickMix(only.id);
   };
 
+  /** Puts the hold `rehold` remembers on the mix `entry`, the first of its name to come back. */
+  const adopt = (id: number) => {
+    const was = rehold;
+    const e = byId(id);
+    if (was === null || e === undefined || disposed) return;
+    was.cancel();
+    rehold = null;
+    pickMix(id);
+    try {
+      hold = e.hold();
+      hold.rate = was.rate;
+    } catch {}
+    sendHold();
+  };
+  /** Remembers the hold on `name`'s mix, which just closed, until the next frame. */
+  const remember = (name: string, rate: number) => {
+    rehold?.cancel();
+    const frame =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(() => {
+            rehold = null;
+          })
+        : null;
+    const timer =
+      frame === null
+        ? setTimeout(() => {
+            rehold = null;
+          }, 0)
+        : null;
+    rehold = {
+      name,
+      rate,
+      cancel: () => {
+        if (frame !== null) cancelAnimationFrame(frame);
+        if (timer !== null) clearTimeout(timer);
+      },
+    };
+  };
+
   const offRegistry = registry.on((change) => {
     sendMixes();
     if (change.kind === 'gone' && curId === change.id) {
       const members = hold?.mixes;
       const replacement = members && entries().find((entry) => members.includes(entry.mix));
+      if (replacement === undefined && hold !== null && curName !== null)
+        remember(curName, hold.rate);
       pickMix(replacement?.id ?? null);
+    }
+    // Adopted once the app's code that made it has run, so its first frames play unheld.
+    if (change.kind === 'add' && rehold !== null && change.entry.name === rehold.name) {
+      const { id } = change.entry;
+      const waiting = rehold;
+      queueMicrotask(() => {
+        if (rehold === waiting) adopt(id);
+      });
     }
     try {
       pickOnly();
@@ -393,6 +450,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (disposed) return;
     disposed = true;
     clearInterval(timer);
+    rehold?.cancel();
+    rehold = null;
     offRegistry();
     const stop = unwatch;
     unwatch = null;
