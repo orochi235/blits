@@ -39,6 +39,61 @@
    "at": "2026-12-08T00:04:16.445Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5212521999999999,
+   "minutes": 3.4960166666666668,
+   "at": "2026-12-11T19:27:47.614Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5187866000000001,
+   "minutes": 2.8619499999999998,
+   "at": "2026-12-11T19:30:40.986Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.504077,
+   "minutes": 2.8784,
+   "at": "2026-12-11T19:33:36.773Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5191606,
+   "minutes": 3.28125,
+   "at": "2026-12-11T19:36:55.560Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.468221,
+   "minutes": 2.5132666666666665,
+   "at": "2026-12-11T19:39:30.523Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -385,16 +440,1167 @@
      3
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Nested bindings hide external dependencies when the flow extracts a signal",
+   "where": "apps/playground/src/blits/ast.ts:64 (freeOf)",
+   "severity": "medium",
+   "scenario": "Weight `(() => { const x = 0.5; return lag(() => x + (() => { const x = 0; return x; })()); })()` contains a lag fragment that depends on the outer `x`. The inner declaration removes that dependency from the check, so dragging its output onto another voice installs a weight that throws when sampled.",
+   "size": "design",
+   "cause": "flat binding set shared by all scopes",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/ast.ts",
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Compiled expressions fail to track inputs read through level aliases.",
+   "where": "apps/playground/src/blits/expr.ts:155 (levelsReadBy)",
+   "severity": "medium",
+   "scenario": "`s => (0, level)(\"gain\")(s)` and `s => { const read = level; return read(\"gain\")(s); }` read the slider during playback. Neither matches the direct-call regex, so the wrapper carries no level dependency and a historical read can use the live level instead of replaying its previous answer.",
+   "size": "function",
+   "cause": "detection only recognizes direct calls in source text",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A throwing plan getter bypasses the fit fallback.",
+   "where": "apps/playground/src/blits/expr.ts:182 (compileFit)",
+   "severity": "low",
+   "scenario": "A custom fit returning `{ ...plan, get rate() { throw new Error(\"bad rate\"); } }` returns normally from the compiled function. Validation reads the getter after that function's catch has exited, so fit throws instead of recording the fault and using the supplied plan.",
+   "size": "function",
+   "cause": "plan validation runs outside the fault handler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Malformed fit plans pass validation and produce invalid span timings.",
+   "where": "apps/playground/src/blits/expr.ts:162 (isPlan)",
+   "severity": "medium",
+   "scenario": "A custom fit returning `{ ...plan, rate: [] }` for a span with children passes the shape check. The engine divides each child's natural duration by an undefined rate and assigns NaN as its effective rate instead of falling back to the original plan.",
+   "size": "function",
+   "cause": "plan array contents and lengths are unchecked",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An exception while describing an error can abort expression evaluation.",
+   "where": "apps/playground/src/blits/expr.ts:46 (message)",
+   "severity": "low",
+   "scenario": "A weight throws an Error subclass whose message getter throws. The weight wrapper catches the first error, then reading its message throws out of the handler and prevents the promised fallback from returning.",
+   "size": "function",
+   "cause": "reading Error.message is outside the guarded conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D18",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A custom pointer easing can throw outside expression fault handling.",
+   "where": "apps/playground/src/blits/expr.ts:99 (compileIn)",
+   "severity": "medium",
+   "scenario": "A weight uses `around(3, { ease: u => { if (u > 0.5) throw new Error(\"curve\"); return u; } })` → compilation returns the bare signal. When the pointer comes close to a dot, the mix's read throws out of the signal instead of substituting zero and recording the fault. The composed form `s => around(3, { ease: ... })(s)` goes through the expected catch.",
+   "fix": [
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "carried signals bypass the runtime fault wrapper",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D20",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Accessing a function's constructor property can throw outside expression fault handling.",
+   "where": "apps/playground/src/blits/expr.ts:96 (compileIn)",
+   "severity": "low",
+   "scenario": "`Object.defineProperty(s => 1, \"constructor\", { get() { throw Error(\"broken\") } })` returns a function successfully, then its getter throws into the caller while the compiler checks its type. The compiler should return a compilation error or accept the synchronous function.",
+   "size": "function",
+   "cause": "unchecked constructor property access",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A custom span fit returning undefined throws outside the expression fault handler",
+   "where": "apps/playground/src/blits/expr.ts:123 (compileFit)",
+   "severity": "medium",
+   "scenario": "Enter a custom fit such as `(span, kids, plan) => { plan.allow + 100 }` and put children in a span tight enough to call it. The missing return produces undefined and the wrapper reports no fault. The next fit test or the engine's layout reads that undefined plan and throws. The editor should report the invalid result and use the incoming plan as it does for a thrown expression.",
+   "size": "function",
+   "cause": "custom fit return value left unchecked",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D24",
+      "sightings": []
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Formatting an error can throw out of the expression fault handler.",
+   "where": "apps/playground/src/blits/expr.ts:43 (message)",
+   "severity": "medium",
+   "scenario": "Enter `() => { throw Object.create(null) }` as a stagger. The runtime wrapper catches the thrown value and increments the fault count, then String throws because the object has no primitive conversion method. The wrapper should still record a message and return the fallback.",
+   "size": "function",
+   "cause": "unguarded conversion of arbitrary thrown values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D15",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "apps.playground.blits.compile",
+      "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+      "id": "D26",
+      "sightings": []
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A SyntaxError during expression evaluation loses its author line",
+   "where": "apps/playground/src/blits/expr.ts:76 (compileIn)",
+   "severity": "low",
+   "scenario": "Initialize a weight with a multiline expression that calls JSON.parse on invalid JSON before returning the callback. The expression itself parses, and the thrown error's stack identifies the failing author line, but compileIn treats the exception as a source syntax error and reports no line.",
+   "size": "function",
+   "cause": "function construction and evaluation share syntax error handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D24",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Inline level reads lose input tracking.",
+   "where": "apps/playground/src/blits/expr.ts:94 (compileIn)",
+   "severity": "medium",
+   "scenario": "Use `s => level(\"amount\")(s)` as a weight. The wrapper declares only the raw arrow as its dependency, and that arrow has no input flag or registered parts. Unlike the equivalent `level(\"amount\")` expression, the weight is therefore ineligible for the mix's input-history recording and can read the current level when the mix is read back.",
+   "fix": [
+    "apps/playground/src/blits/expr.ts"
+   ],
+   "size": "design",
+   "cause": "deriving dependencies from function metadata that closure reads never populate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D33",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A rejected async expression escapes the playground's fault handling.",
+   "where": "apps/playground/src/blits/expr.ts:79 (compileIn), apps/playground/src/blits/expr.ts:86 (compileIn)",
+   "severity": "low",
+   "scenario": "Enter `async () => { throw new Error(\"bad weight\"); }` as a weight and play the voice. The compiler accepts the async function, and its call returns a rejected promise through the wrapper. A synchronous signal has no consumer for that rejection, so it becomes an unhandled rejection and the expression fault counter stays at zero.",
+   "fix": [
+    "apps/playground/src/blits/expr.ts"
+   ],
+   "size": "function",
+   "cause": "accepting asynchronous functions for synchronous expression slots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.expr",
+    "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.stage",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D34",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A callback-local level function is drawn as a composition level",
+   "where": "apps/playground/src/blits/flowSignals.ts:103 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Use the weight `() => { const level = () => 0.4; return level('gain'); }` with a composition level named gain set to 0.9. The graph claims the weight reads gain and exposes a wire that reads 0.9, although the callback uses only its local function and returns 0.4.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts",
+    "apps/playground/src/blits/ast.ts"
+   ],
+   "size": "design",
+   "cause": "signal detection uses identifier spelling without resolving its binding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D4",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Parenthesizing a signal's callee hides the operator in the flow",
+   "where": "apps/playground/src/blits/flowSignals.ts:20 (calleeOf)",
+   "severity": "low",
+   "scenario": "Enter `(lag)(level('gain'), { riseMs: 200 })` as a weight. It behaves like the unparenthesized call, but the flow shows it as a generic expression fed by gain and omits the lag operator node.",
+   "size": "line",
+   "cause": "callee parentheses are preserved but never unwrapped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D3",
+     "sightings": [
+      2,
+      3
+     ],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D5",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Strict-mode syntax errors can still produce wireable weight nodes",
+   "where": "apps/playground/src/blits/flowSignals.ts:47 (parse)",
+   "severity": "low",
+   "scenario": "Enter `function (s, s) { return 1; }` as a weight. The player rejects the duplicate parameters in strict mode. The flow parses the function in sloppy mode, leaves the node unmarked, and exposes an output that copies the invalid weight onto another voice.",
+   "size": "function",
+   "cause": "flow parser omits the compiler's strict wrapper",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/flow.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D3",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D4",
+     "sightings": [
+      1
+     ],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D6",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A nested share signal cannot be wired from the flow",
+   "where": "apps/playground/src/blits/flowSignals.ts:8 (OPS)",
+   "severity": "low",
+   "scenario": "Use `lag(share(level('blend'), 0, 2), { riseMs: 100 })` as the weight. The flow wires the level straight into lag and provides no share output to drag to another voice, losing the signal that turns the level into the complementary weight.",
+   "size": "line",
+   "cause": "share is a compiled signal constructor missing from the recognizer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D5",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D8",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Parenthesizing a literal level argument hides its dependency in the flow diagram.",
+   "where": "apps/playground/src/blits/flowSignals.ts:29 (levelNameOf)",
+   "severity": "low",
+   "scenario": "Set a weight to `lag(level(('speed')), 100)` → playback reads the speed level, but the flow shows no speed input. The preserved parentheses make the argument a ParenthesizedExpression. A parenthesized callee such as `(lag)(level('speed'), 100)` likewise hides the lag node.",
+   "size": "function",
+   "cause": "unwrapping the call but neither its callee nor its arguments",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D11",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Signal calls that use standard JavaScript globals cannot be wired to another weight.",
+   "where": "apps/playground/src/blits/flowSignals.ts:123 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Set a weight to `gate(level('speed'), Math.max(0.2, 0.4))` → the gate is valid when evaluated independently in the same expression compiler, but the diagram omits its draggable output because Math is absent from EXPR_NAMES.",
+   "size": "function",
+   "cause": "injected helper names are mistaken for the full expression environment",
+   "confidence": "sure",
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D12",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "firstOccasion": 7
+  },
+  {
+   "id": "D35",
+   "claim": "Flow diagrams omit signal dependencies beneath ordinary expression nodes",
+   "where": "apps/playground/src/blits/flowSignals.ts:141 (Builder.inputs)",
+   "severity": "medium",
+   "scenario": "Set a weight to `(s) => level(\"amount\")(s) * 0.5`. The flow shows the weight expression without the level dependency. The unbraced else attaches to the inner loop test, so non-array child nodes such as the arrow body and binary operands are never visited.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "line",
+   "cause": "dangling else in AST traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.expr",
+     "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.spec",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A level named by a template literal disappears from its fold",
+   "where": "apps/playground/src/blits/flowSignals.ts:86 (levelNameOf)",
+   "severity": "low",
+   "scenario": "Set a scale voice's weight to level(`amount`) with an existing amount level → playback reads amount just as it does with level(\"amount\"), but the graph shows a generic expression and leaves the amount level disconnected. The scale fold therefore omits the level that controls it.",
+   "size": "function",
+   "cause": "static level recognition accepts only string literal AST nodes",
+   "confidence": "sure",
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 8
+  },
+  {
+   "id": "D37",
+   "claim": "A signal built with input cannot be reused from a stagger in Both",
+   "where": "apps/playground/src/blits/flowSignals.ts:64 (OPS)",
+   "severity": "low",
+   "scenario": "Set stagger to `input(s => s.index * 30)` → the compiler binds input and gets a valid signal, but Both shows it as a generic stagger expression with no source port. The same reusable signal could be wired to another voice's weight if the builder recognized the input call.",
+   "size": "line",
+   "cause": "input missing from recognized signal constructors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Signal labels erase spread options",
+   "where": "apps/playground/src/blits/flowSignals.ts:93 (argText)",
+   "severity": "low",
+   "scenario": "Use `gate(level(\"amount\"), {...{on: 0.8, off: 0.2}})` as a weight → playback uses the 0.8 and 0.2 switching points, but the signal is labeled `gate( )`. The object formatter treats a SpreadElement as a key/value property and emits a blank.",
+   "size": "function",
+   "cause": "object argument formatter drops spread elements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Imported names and IDs can collide and silently drop a flow edge",
+   "where": "apps/playground/src/blits/flowSignals.ts:123 (Builder.edge)",
+   "severity": "low",
+   "scenario": "Import one voice with id `c` reading level `a->step:voice:b` for its weight and another with id `b->step:voice:c` reading level `a`. Both inputs produce the key `level:a->step:voice:b->step:voice:c:weight`, so whichever is visited second loses its edge. Both's independent rekeying has the same delimiter ambiguity for edges redirected to boxes.",
+   "fix": [
+    "apps/playground/src/blits/both.ts"
+   ],
+   "size": "function",
+   "cause": "edge IDs concatenate unescaped user-provided endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An explicit zero fade-in is hidden even when it changes rise behavior",
+   "where": "apps/playground/src/blits/params.ts:77 (clockParams)",
+   "severity": "low",
+   "scenario": "Set fade out to 400 ms and enter 0 explicitly for fade in → a rise without an override is immediate, whereas clearing fade in makes it use 400 ms. The diagram shows the same parameters for both settings.",
+   "size": "line",
+   "cause": "truthiness check conflates explicit zero and unset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Custom span fits all display the same value.",
+   "where": "apps/playground/src/blits/params.ts:106 (fitText)",
+   "severity": "low",
+   "scenario": "Change a span’s custom fit from `(span, kids, plan) => plan` to `(span, kids, plan) => ({ ...plan, share: 0.75 })` → the group’s `fit` parameter still reads `code`, so the diagram cannot show which fit it is using. The row should show a preview of the authored code, as motion expression parameters do.",
+   "size": "function",
+   "cause": "formatter drops the body of a code fit step",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D16",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An extracted signal can lose the receiver its callback captures",
+   "where": "apps/playground/src/blits/flowSignals.ts:173 (Builder.signal)",
+   "severity": "low",
+   "scenario": "Use `({ gain: 0.8, make() { return gate(() => this.gain, 0.5); } }).make()` as a weight. The gate works in place, but the builder offers the bare gate call as a wire source because its free-identifier check ignores `this`. Wiring that node to another voice recompiles its callback with an undefined receiver, so its weight faults and falls back to zero. The nested call should only be offered when it can run with its original bindings.",
+   "fix": [
+    "apps/playground/src/blits/ast.ts"
+   ],
+   "size": "function",
+   "cause": "free-identifier check omits lexical receivers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The diagram drops the output function from function patch parameters",
+   "where": "apps/playground/src/blits/params.ts:41 (patchParams)",
+   "severity": "low",
+   "scenario": "Change an `fn` patch's sampler from `() => ({ glow: 0.2 })` to `() => ({ glow: 0.8 })` with the same period and writes. The voice card shows identical parameters even though the sampled output changes; it lists snippets for state and step, but omits the required `at` parameter entirely.",
+   "size": "line",
+   "cause": "function patch summary skips its sampler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Motion parameters flatten vector bounds into a single list",
+   "where": "apps/playground/src/blits/params.ts:53 (patchParams)",
+   "severity": "low",
+   "scenario": "An offset glide with bounds `[[-100, -50], [100, 50]]` displays `-100,-50,100,50`. The summary loses the minimum and maximum vector boundaries, making a pair of two-axis bounds read as one four-number vector.",
+   "size": "line",
+   "cause": "array string coercion flattens nested tuples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Destructuring assignment keys are counted as free references, creating phantom level dependencies",
+   "where": "apps/playground/src/blits/ast.ts:169 (freeReferences)",
+   "severity": "low",
+   "scenario": "With a level named \"gain\", use the weight `s => { let x; ({ level: x } = { level: 0.5 }); return x; }`. The assignment's left-hand ObjectPattern goes through the generic visitor, and its noncomputed key is counted as a free read of the compiler's `level` binding. The Flow diagram shows \"gain\" feeding the weight and the compiler marks the callback as depending on the level, although its answer is always 0.5.",
+   "size": "function",
+   "cause": "assignment patterns traverse noncomputed keys as references",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Flattening a callback label removes line breaks that change JavaScript behavior",
+   "where": "apps/playground/src/blits/ast.ts:44 (flatCode)",
+   "severity": "low",
+   "scenario": "In a weight callback, put `return` on its own line followed by `0.5` on the next. The Flow label shows `{ return 0.5 }` although the callback returns undefined and contributes zero. The line break triggers automatic semicolon insertion and needs to remain visible in the summary.",
+   "size": "function",
+   "cause": "token gap compaction loses significant line breaks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A generated weight with a long sum can stop the Flow diagram from rendering",
+   "where": "apps/playground/src/blits/ast.ts:175 (freeReferences)",
+   "severity": "low",
+   "scenario": "Import a composition whose weight is `s => s.col + s.col + ...` with thousands of terms generated from a formula. Acorn's binary-operator loop can parse the left-associated chain, but walking the resulting left spine recursively exhausts the browser stack. Although the compiler catches errors in dependency extraction, Builder.field calls freeReferences outside that guard even for a failed weight. The diagram should draw the composition or mark the expression faulted.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded recursive walks of left-deep syntax trees",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Wiring copies a signal expression that needs its enclosing generator, producing invalid source",
+   "where": "apps/playground/src/blits/flowSignals.ts:209 (Builder.signal)",
+   "severity": "low",
+   "scenario": "Enter the weight `(() => { function* make() { return lag((yield level(\"gain\")), { riseMs: 100 }); } const g = make(); const first = g.next(); return g.next(first.value).value; })()`. This synchronously builds a valid lag signal, but Both offers the fragment `lag((yield level(\"gain\")), { riseMs: 100 })` as a wire source. Dropping it on another voice copies it into a standalone weight, which fails to compile because it has no generator context. The whole weight is reusable, while the inner fragment requires the generator.",
+   "size": "function",
+   "cause": "source reuse checks bindings but ignores syntax requiring an enclosing context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Arrow parameters can push the whole expression body out of the Flow label",
+   "where": "apps/playground/src/blits/flowSignals.ts:83 (bodyOf)",
+   "severity": "low",
+   "scenario": "Compare weights `(s = { col: Math.floor(0) }) => s.col / 2` and `(s = { col: Math.floor(0) }) => 1`. The nested parentheses defeat the prefix regex, and both labels clip to the same parameter text before either body appears. The parsed arrow bodies would show what each weight does. An unparenthesized Unicode parameter such as `élément` also defeats the regex.",
+   "size": "function",
+   "cause": "arrow summaries strip parameters with a regex instead of using parsed offsets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The Flow diagram shows a patch ease that playback drops",
+   "where": "apps/playground/src/blits/params.ts:37 (patchParams)",
+   "severity": "medium",
+   "scenario": "Use Channel Timing to set a keys patch's ease to ease-in, with glow keys at 0 and 1 and no stop or channel ease. The Flow node lists ease-in as the patch ease, while specOf's keys path passes only easeBy and delayBy to keys, so the patch plays with the default linear interpolation. The shown ease should be the one playback uses.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "line",
+   "cause": "the authored patch-wide ease is omitted from the keys options",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Calling around through an alias hides the pointer input in the flow",
+   "where": "apps/playground/src/blits/flowSignals.ts:235 (Builder.inputs)",
+   "severity": "medium",
+   "scenario": "Use `(s, set) => { const near = around; return near(3)(s, set); }` as a weight. The weight follows the pointer and compilation registers its pointer dependency, but the flow and its channel fold show the expression with no signal input. The equivalent direct call displays an around input.",
+   "size": "function",
+   "cause": "alias fallback recognizes only level",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Pointer-only weights read the current pointer position instead of the recorded one when scrubbing back",
+   "where": "apps/playground/src/blits/expr.ts:116 (compileIn)",
+   "severity": "medium",
+   "scenario": "Pick the editor's “around the pointer” weight, play with the pointer over one dot, move to a distant dot and scrub backward using native seek. The former dot loses the recorded-time glow because the bare signal has no input mark, so blits never records its weight. Inline `(s, set) => around(3)(s, set)` has the same issue: `readsBy` adds a ball for lane invalidation, but the watched ball is also unmarked. History should replay the weight sampled at the earlier pointer position, as it does for level input.",
+   "fix": [
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "pointer ball dependencies lack the input mark used by history",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Rewiring an inline around call can freeze a live radius into a constant",
+   "where": "apps/playground/src/blits/flowSignals.ts:217 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Add a `size` level and use `(s, set) => around(2 + level(\"size\")())(s, set)` as weight. Drag the nested around node's output onto another voice in Both. Wiring copies only the around call, so the destination evaluates the radius once at compilation while the original follows subsequent slider changes. The offered output should preserve live evaluation of the radius or withhold that fragment from wiring.",
+   "size": "function",
+   "cause": "the reuse check tests lexical bindings but ignores evaluation timing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Flow shows span hints on members whose owner ignores them",
+   "where": "apps/playground/src/blits/params.ts:145 (voiceParams)",
+   "severity": "low",
+   "scenario": "Import a composition with a voice held by a regular owner and `hints: { faster: 2, ballast: true }`, as when editing a composition's parent kind in its JSON. Loading accepts the hints and cueing ignores them because the parent is not a span. The flow lists “faster 2×” and “ballast yes” as voice parameters anyway. A nested group has the same problem through `groupParams`.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts"
+   ],
+   "size": "function",
+   "cause": "hint display ignores the parent's kind",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Syntax diagnostics treat carriage-return line endings as one line, so every error is reported on line one",
+   "where": "apps/playground/src/blits/expr.ts:83 (syntaxLineOf)",
+   "severity": "low",
+   "scenario": "A pasted expression uses carriage-return line endings, with `() => {` on line one and `return 1 + ;` on line two. Acorn locates the syntax error on author line two, but the clamp counts just one author line and highlights line one. JavaScript's Unicode line separators produce the same discrepancy.",
+   "size": "line",
+   "cause": "diagnostic line count recognizes only LF",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A patch callback that failed to compile can still offer a draggable signal for wiring",
+   "where": "apps/playground/src/blits/flowSignals.ts:251 (Builder.feed)",
+   "severity": "low",
+   "scenario": "A function patch's sampler is `(lag(level(\"gain\"), { riseMs: 30 }), {})`. Compilation rejects the sampler because it evaluates to an object. The flow still publishes the nested lag call in its code map, so the Both tab offers a drag port for a signal from a rejected sampler. The same rejected expression in a weight leaves its nested lag visible without a drag port.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts"
+   ],
+   "size": "function",
+   "cause": "callback dependency traversal enables reuse without receiving the field's compilation status",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Signal labels show computed option keys as if they were literal keys",
+   "where": "apps/playground/src/blits/flowSignals.ts:123 (argText)",
+   "severity": "low",
+   "scenario": "In `lag(level(\"gain\"), { [\"rise\" + \"Ms\"]: 100 })` the option name evaluates to `riseMs`. The signal node prints `\"rise\" + \"Ms\" 100` as though the expression itself were the key, dropping the brackets that tell the reader to evaluate it.",
+   "size": "function",
+   "cause": "object option labels discard the computed-key marker",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A keyframe easing label can show a long floating-point rounding artifact for an ordinary phase",
+   "where": "apps/playground/src/blits/params.ts:39 (patchParams)",
+   "severity": "low",
+   "scenario": "A keys patch has an ease override on a stop at phase `0.29`. The flow parameter labels it `ease · 28.999999999999996%` even though the authored stop is at 29%. Decimal keyframe phases are accepted by the composition loader and can be entered on the keys timeline.",
+   "size": "line",
+   "cause": "raw binary floating-point product used for a display percentage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A nested span shows two priority settings in the flow even though one overwrites the other",
+   "where": "apps/playground/src/blits/params.ts:149 (groupParams)",
+   "severity": "medium",
+   "scenario": "Set a child span's span priority to `required` and its placement priority in the parent span to `weak`. The diagram displays both as `priority`. In playback `cueAll` overlays the placement hint on the same spec field, and the engine uses `weak` for the child's own budget too. The display and editor should represent the effective priority, or the implementation should allow the two priorities to act independently.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts",
+    "apps/playground/src/app/GroupPanel.tsx",
+    "src/types/voice.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "budget and placement priorities share one runtime property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Level nodes label the configured start value as if it were the live value",
+   "where": "apps/playground/src/blits/params.ts:159 (levelParams)",
+   "severity": "low",
+   "scenario": "Open the pointer-glow preset and move the `mouse` level slider. The player updates the level input and the voice reacts, while Flow and Both still show the authored value as `value`. In Flow the live voice weight can already reflect the slider, so the diagram displays inconsistent values along the same signal chain. The node should show the live value or label the authored value as initial.",
+   "size": "function",
+   "cause": "authored level value has an unqualified label",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Clipping a label can cut a surrogate pair in half, so an emoji shows as an invalid character",
+   "where": "apps/playground/src/blits/params.ts:20 (clip)",
+   "severity": "low",
+   "scenario": "A voice has tags whose joined display starts with 22 ASCII characters followed by an emoji and more text. Clipping the display at 23 UTF-16 code units retains only the emoji's high surrogate before the ellipsis. The user sees a replacement glyph in a tag they entered. Signal labels use the same slicing approach at their 27-unit cutoff.",
+   "fix": [
+    "apps/playground/src/blits/flowSignals.ts"
+   ],
+   "size": "function",
+   "cause": "display truncation can cut through a Unicode character",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 801,
- "reviewAt": "a8db9bad2d27cda9644f3c69419f02e99fcad8b5",
+ "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
  "fixMoves": [
   {
    "run": 118,
    "after": 3,
    "from": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
    "to": "a8db9bad2d27cda9644f3c69419f02e99fcad8b5",
+   "changed": true
+  },
+  {
+   "run": 182,
+   "after": 3,
+   "from": "a8db9bad2d27cda9644f3c69419f02e99fcad8b5",
+   "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": true
   }
  ]

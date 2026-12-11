@@ -41,6 +41,72 @@
    "at": "2026-12-08T00:03:47.931Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4416238,
+   "minutes": 2.0881333333333334,
+   "at": "2026-12-11T19:16:54.711Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.44504699999999997,
+   "minutes": 2.4317333333333333,
+   "at": "2026-12-11T19:19:23.332Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.449903,
+   "minutes": 2.5586333333333333,
+   "at": "2026-12-11T19:21:59.226Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.38276140000000003,
+   "minutes": 1.8542166666666666,
+   "at": "2026-12-11T19:23:52.754Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.38938419999999996,
+   "minutes": 2.25275,
+   "at": "2026-12-11T19:26:10.080Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4291266,
+   "minutes": 2.779716666666667,
+   "at": "2026-12-11T19:57:59.542Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -369,8 +435,14 @@
    "size": "function",
    "cause": "a duration change does not constrain the playhead",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
     "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
@@ -392,7 +464,8 @@
       5
      ]
     }
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D14",
@@ -466,12 +539,20 @@
    "confidence": "sure",
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     8,
+     9
     ]
    },
    "carried": {
@@ -495,12 +576,20 @@
    "confidence": "sure",
    "sightings": [
     1,
-    3
+    3,
+    4,
+    5,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     4,
+     5,
+     8,
+     9
     ]
    },
    "carried": {
@@ -529,8 +618,18 @@
    "size": "design",
    "cause": "dependency links decorate independently stored clip positions",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     8
+    ]
+   },
    "carried": {
     "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
     "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
@@ -544,7 +643,11 @@
       5
      ]
     }
-   }
+   },
+   "firstOccasion": 4,
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+   ]
   },
   {
    "id": "D19",
@@ -558,12 +661,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    6,
+    7,
+    9
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     6,
+     7,
+     9
     ]
    }
   },
@@ -961,11 +1070,357 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Fade-out handles are drawn at the viewport edge for fades that start beyond the visible range",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:23 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Set the Arrangement Controls duration to 1000 ms. Wave's fade-out starts at 2000 ms, but selecting Wave shows a focusable fade-out handle at the right edge of its flat, visible first pass. Dragging it changes the fade beyond the viewport. The fade-out handle should appear when its start is in view.",
+   "size": "line",
+   "cause": "fade visibility ignores the viewport",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The pass handle can be drawn on the wrong side of a visible pass end",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:31 (ClipHandles)",
+   "severity": "low",
+   "scenario": "In Arrangement, reduce Wave to one pass, set fade-out to zero, and extend fade-in to the full 1000 ms. The fades coincide at the visible end and move the pass hit area nine SVG units left of that end. The actual end has no pass drag target, so Alt-dragging from the lower part of the visible right edge initiates a start link through the body instead of an end link.",
+   "size": "function",
+   "cause": "overlap avoidance moves the pass target off its edge",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A voice's own anchored end is announced as a group cut",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:85 (ClipHandles)",
+   "severity": "low",
+   "scenario": "Give a top-level 1000 ms keys voice an end anchor at 300 ms, as in apps/playground/test/score-placed.test.ts. The adapter sets cut.at to 300 and the pass slider announces “cut at 0.30s by its group,” even though this voice has no group. Announce the cutoff without attributing it to a group unless its origin is known.",
+   "size": "line",
+   "cause": "any cutoff is treated as an owner cutoff",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A freeze-after hatch extends past the end of the clip that owns it",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:205 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Place a short keys voice with freeze after inside an owner that ends later, with the viewport extending beyond both. The producer sets clip.cut to the owner's end. When that falls after the clip's own drawn end, cutOf returns undefined and the hatch stretches all the way to the score's right edge. The hatch should stop where the owner releases the voice.",
+   "size": "line",
+   "cause": "the hatch ignores owner cutoffs after the nominal clip end",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Skipped clips still paint their freeze and stagger overlays",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:153 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Give a child under a span a freeze and a stagger, then make the span shed it. placeFrom marks the clip skipped and retains the freeze flags, and the clip can also retain its spread. Expanded lanes still render hatch and spread overlays, suggesting a held frame or subject starts for a clip that was skipped. The skipped row should show only its natural-length outline, as the collapsed lanes do.",
+   "size": "line",
+   "cause": "hatch and spread omit the skipped guard",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The menu offers hatch edits on motion clips, but the score cannot display them",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:35 (menuItems)",
+   "severity": "low",
+   "scenario": "Select a spring voice in the playground and choose Hatch before. The edit writes the freeze setting, but clipOf suppresses all freeze flags on motion patches because the engine ignores freeze for them. Reopening the menu shows No hatch as current. Unsupported hatch actions should be omitted or disabled for those voices.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "the hatch menu has no capability information",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The fade-in slider announces two different lengths for a group-cut clip",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:60 (ClipHandles)",
+   "severity": "low",
+   "scenario": "In Groups, select settle and use End on its fade-in slider to set 900 ms. Move settle right by 100 ms with the body’s ArrowRight shortcut. The cut stays at 4200 ms, so the fade-in handle is drawn at 800 ms and the slider reports a maximum and numeric value of 800 ms, but its value text says 900 ms. Assistive technology should get the effective handle value, with the requested fade identified separately if it is exposed.",
+   "size": "line",
+   "cause": "unclamped fade value text",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A pending clip cannot be selected from its lane",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:98 (ClipLane)",
+   "severity": "medium",
+   "scenario": "In the playground, place a voice after an open-ended voice so its placement is pending. Clicking its “waiting for placement” label bubbles to the score’s background handler and clears the selection. The label also has no keyboard target. The lane should let the user select the waiting voice for inspection, just as the label does when a placed clip has no visible body.",
+   "size": "function",
+   "cause": "pending branch omits label selection",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An open-loop arrow overlaps into the previous lane and blocks part of that lane's fade handle",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:42 (ClipHandles)",
+   "severity": "low",
+   "scenario": "In arrangement Controls, set laneHeight to 16 and duration to 2000, then focus wave’s fade-in slider and press End. Wave’s two fade controls clamp to x=996, so fade-in moves to y=37. Pulse’s 16-unit arrow box spans x=982–998 and y=38–54. It is painted later, so pressing the lower portion of wave’s visible fade handle starts pulse’s end gesture. Each control should receive presses within its visible target.",
+   "size": "function",
+   "cause": "arrow hit box taller than its lane allocation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rewiring the remaining escape from an any-join can leave a cycle in the story",
+   "where": "apps/playground/src/widgets/ScoreLanes/story-edits.ts:25 (editLink)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag wave's right edge to drift's end, then Alt-drag settle's right edge to wave's end. The first edit can resolve through drift's existing alternative of waiting for settle's end. The second edit removes that escape. While checking it, the walk returns false on revisiting wave's end through drift, so drift's any-join appears to have a way out and the story accepts three ends that now wait on one another.",
+   "size": "design",
+   "cause": "a revisited dependency is counted as a resolvable branch",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Expanding the score hides the sampled output of a waiting clip",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:98 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Set a voice to freeze before its cue and anchor its start to a missing name. The waiting-cue case in score-placed.test.ts shows that this anchor leaves the clip pending, and the engine links pending voices that freeze before so they can show their first frame. Once the score has sampled that output, the open lane still returns only the waiting label and discards the supplied trace. The closed lane can draw the same cached trace. The open lane should show the trace alongside the waiting label without drawing an authored body.",
+   "size": "function",
+   "cause": "the pending branch bypasses rendering of the supplied track",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A displaced fade handle is clipped at the bottom of the score",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:29 (ClipHandles)",
+   "severity": "low",
+   "scenario": "In Controls with Arrangement, set duration to 3250 ms, label width to 300, and lane height to 16. Rewind's fade handles project about 6.8 units apart, so its fade-in handle moves down nine units. Its bottom reaches one unit past the score viewport because rewind is the last lane. Both handles should fit within the supported lane height.",
+   "size": "function",
+   "cause": "collision offset is independent of available lane height",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Adding a start anchor to a story clip does not stop the clip from being dragged freely",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:124 (useEdits)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag wave's body onto the end of pulse after ending pulse's loop. The story draws the resulting start anchor, but wave is still announced as unanchored and its body can still be dragged or nudged. A clip whose start is anchored should be locked, as the same story demonstrates with spin and rewind.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+   ],
+   "size": "design",
+   "cause": "link edits never update clip lock state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Keyboard nudge on an anchored clip swallows the arrow key without moving anything",
+   "where": "apps/playground/src/widgets/ScoreLanes/keys.ts:14 (nudge)",
+   "severity": "low",
+   "scenario": "In Arrangement, focus the anchored spin body and press an arrow key. keyEdit calls nudge, which prevents the default action, before dragEdit refuses the locked body move. The key neither moves the clip nor performs the browser's ordinary arrow-key scrolling.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard decoder cancels the event before the caller knows whether it can edit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A single keyboard move can leave the Groups story's cut clip stranded",
+   "where": "apps/playground/src/widgets/ScoreLanes/story-edits.ts:64 (editClips), apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:205 (MEMBERS)",
+   "severity": "medium",
+   "scenario": "Focus settle in Groups and press Shift+Right. Its start moves from 3,300 to 4,300 ms, past the fixture's fixed 4,200 ms cut. Its body and handles disappear, the remaining label only selects or groups it, and the story offers no way to move it back. The edit should preserve a recoverable move target or constrain the move to the clip's playable interval.",
+   "size": "function",
+   "cause": "story commits a move past a fixed cut that removes the move target",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Long clip labels overflow the label column into the time axis at supported label widths",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:119 (ClipLane)",
+   "severity": "low",
+   "scenario": "In Controls, set Label Width to 60 while viewing Arrangement. The rewind label, including its backward suffix, extends well past the label column. SVG text has no clipping or truncation here, so the label paints over the part of the lane reserved for the timeline.",
+   "size": "function",
+   "cause": "lane labels ignore the available column width",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -1032,7 +1487,7 @@
   "after": 5
  },
  "lines": 703,
- "reviewAt": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+ "reviewAt": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
  "fixMoves": [
   {
    "run": 117,
@@ -1040,6 +1495,51 @@
    "from": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
    "to": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
    "changed": true
+  },
+  {
+   "run": 172,
+   "after": 3,
+   "from": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+   "to": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "to": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "to": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "a9269d8a98e42a962f19f4c03f591d0a7c7c55c4",
+   "to": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
+   "changed": true
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
+   "to": "39c1bcc37d7bfbed2bf41e182b24ba9850db8bb9",
+   "changed": false
   }
  ]
 }
