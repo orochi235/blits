@@ -43,4 +43,9 @@ export function stop() {
   undraw();
   remove();
   m.close();
+  for (const { el } of byQuery.values()) {
+    el.style.removeProperty('--tint');
+    el.style.removeProperty('--gain');
+    el.style.removeProperty('--flash');
+  }
 }

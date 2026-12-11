@@ -49,7 +49,7 @@ The ticker sleeps once the colors have landed and nothing pulses, and a change w
 
 Weighting a voice per state by a signal also works, but those voices hold plain patches, and a mix with one live is never inert, so the loop would run for as long as the lights are on the page.
 
-From React, make the mix and subscribe in the same effect, return the unsubscribe from its cleanup, and call `lights.drop(light)` as a light unmounts. [From React](../react/) has the provider.
+From React, make the mix and subscribe in the same effect, return the unsubscribe from its cleanup, call `unwatch.refresh()` after registering a newly mounted light, and call `lights.drop(light)` as a light unmounts. [From React](../react/) has the provider.
 
 A color alone doesn't reach everyone. Put the state in text too, as the demo does, or in the light's accessible name.
 

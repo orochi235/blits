@@ -25,17 +25,39 @@ export function mountLamps(
   m.cue({ patch: pulse, loop: true });
   m.cue({ patch: near });
 
-  const point = (e: PointerEvent) => {
-    const { left, top } = surface.getBoundingClientRect();
-    host.pointer = { x: e.clientX - left, y: e.clientY - top };
-    m.touch(); // something a patch reads changed: ask it again at the next probe
-  };
-  const leave = () => {
-    host.pointer = null;
+  const pointers = new Map<number, { x: number; y: number }>();
+  const aim = () => {
+    if (hasFuture(m)) return;
+    const pointer = [...pointers.values()].at(-1);
+    const box = surface.getBoundingClientRect();
+    const next = pointer && {
+      x: pointer.x - box.left,
+      y: pointer.y - box.top,
+    };
+    const inside = next && next.x >= 0 && next.y >= 0 && next.x < box.width && next.y < box.height;
+    const position = inside ? next : null;
+    if (position?.x === host.pointer?.x && position?.y === host.pointer?.y) return;
+    host.pointer = position;
     m.touch();
   };
+  const point = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    aim();
+  };
+  const leave = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    aim();
+  };
+  const up = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') leave(e);
+  };
   surface.addEventListener('pointermove', point);
+  surface.addEventListener('pointerdown', point);
   surface.addEventListener('pointerleave', leave);
+  surface.addEventListener('pointercancel', leave);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('scroll', aim, true);
 
   let stopped = false;
   const stop = loop(
@@ -55,7 +77,11 @@ export function mountLamps(
     stopped = true;
     stop();
     surface.removeEventListener('pointermove', point);
+    surface.removeEventListener('pointerdown', point);
     surface.removeEventListener('pointerleave', leave);
+    surface.removeEventListener('pointercancel', leave);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('scroll', aim, true);
     m.close();
   };
 }
