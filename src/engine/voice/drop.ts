@@ -1,6 +1,6 @@
 import type { Motions } from '../../values/motion/motions.js';
 import { noteControls, releasing } from '../history/history.js';
-import { Masked } from '../history/seek/store.js';
+import { Masked } from '../history/seek/masked.js';
 import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';

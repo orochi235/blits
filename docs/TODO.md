@@ -156,10 +156,6 @@ Owner tags:
   that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
   lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
   already does, so a seek back finds the frame before it.
-- **[agent] A drop's `Masked` store nests one wrapper per projected stage** (2026-12-09,
-  `core.history.seek.places` D22): `drop` wraps `lastPoses` per stage and `mirror` hands each stage
-  the previous one's store, so a pose lookup recurses once per dropping stage. Flattening it needs a
-  versioned overlay that takes writes without copying per stage (D16 did the read-only case).
 - **[agent] A drop made under a debugger hold behind the tape's end replays as "not on this
   transport"** (2026-12-09, `site.src.live.examples.preview-picks` D29, `site.src.live.examples.threshold-wipe`
   D37): `debug/hold.ts` leaves a host

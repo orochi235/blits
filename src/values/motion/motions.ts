@@ -1,5 +1,6 @@
 import { sameSpace } from '../../engine/fold/vec/memberspace.js';
-import { Filled, Masked, Store } from '../../engine/history/seek/store.js';
+import { Masked } from '../../engine/history/seek/masked.js';
+import { Filled, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';

@@ -73,6 +73,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead projected past many drops reads a subject's last pose in constant depth instead of
+  through one wrapper per dropping stage, which could overflow the stack over tens of thousands of
+  frames.
 - Under `stepMs` with a history store, a subject dropped and read again in one frame keeps both
   lives' step counts for that frame in the store, so a seek back to it restores the later life's
   count instead of losing it.

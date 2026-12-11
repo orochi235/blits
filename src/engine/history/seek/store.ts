@@ -69,36 +69,6 @@ export class Store<K, V> {
   }
 }
 
-/**
- * A store over another, for a copy that must not write the one it reads: what is set or deleted
- * here stays here, and a key deleted here is no longer read from the one under it.
- */
-export class Masked<K, V> extends Store<K, V> {
-  private readonly hidden = new Store<K, true>();
-  private cleared = false;
-
-  constructor(private readonly under: Store<K, V>) {
-    super();
-  }
-
-  override get(key: K): V | undefined {
-    return (
-      super.get(key) ?? (this.cleared || this.hidden.get(key) ? undefined : this.under.get(key))
-    );
-  }
-
-  override delete(key: K): void {
-    super.delete(key);
-    if (!this.cleared) this.hidden.set(key, true);
-  }
-
-  override clear(): void {
-    super.clear();
-    this.hidden.clear();
-    this.cleared = true;
-  }
-}
-
 /** No key held inline. */
 const none: unique symbol = Symbol('none');
 
