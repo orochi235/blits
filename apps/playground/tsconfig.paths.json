@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@pg/*": ["./src/*"],
+      "@brand/*": ["../../brand/*"],
+      "@msb235/blits": ["../../src/index.ts"],
+      "@msb235/blits-panel": ["../../packages/panel/src/index.ts"]
+    }
+  }
+}

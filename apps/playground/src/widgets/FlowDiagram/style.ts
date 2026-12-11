@@ -1,8 +1,8 @@
 import { hueColor } from '@msb235/blits-panel';
 import type { NumberRule } from '@pg/blits/kit';
-import { paramLine } from '@pg/blits/params';
 import { gridHeight, gridUrl, stampUrl } from '@pg/widgets/FoldStamp';
 import {
+  type ClusterRow,
   DEFAULT_PORTS,
   type EdgeStyle,
   type LayoutDirection,
@@ -139,12 +139,11 @@ export function styleOf(n: FlowNode): NodeStyle {
   return toned({ fill: FILL, text: TEXT, stroke }, n.tone);
 }
 
-/** A box's label: weasel's clusters draw one line of title, so its parameters and detail follow
- *  its name on that line. */
-export const boxLabelOf = (b: FlowBox) =>
-  [b.label, b.params ? paramLine(b.params) : '', ...(b.detail?.split('\n') ?? [])]
-    .filter(Boolean)
-    .join(' · ');
+/** The lines under a box's name: its parameters, then each line of its detail. */
+export const boxRowsOf = (b: FlowBox): ClusterRow[] => [
+  ...(b.params ?? []).map(([label, value]): ClusterRow => ({ kind: 'field', label, value })),
+  ...(b.detail ? b.detail.split('\n') : []).map((text): ClusterRow => ({ kind: 'label', text })),
+];
 
 export function boxStyleOf(b: FlowBox): NodeStyle {
   const fill = 'rgba(123, 167, 199, 0.08)';

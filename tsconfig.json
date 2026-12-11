@@ -1,4 +1,5 @@
 {
+  "extends": "@msb235/alpo/tsconfig.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",

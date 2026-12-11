@@ -1,3 +1,4 @@
+import { alpo } from '@msb235/alpo/vite';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { forge } from '@weasel-js/forge/vite';
@@ -10,7 +11,7 @@ export default defineConfig({
   base: './',
   // The two servers run side by side, and a shared cache has each one's rebuild stale the other's.
   ...(stories ? { cacheDir: 'node_modules/.vite-stories' } : {}),
-  plugins: [react(), ...(stories ? forge({ stories: ['src/widgets/**/*.stories.tsx'] }) : [])],
+  plugins: [alpo(), react(), ...(stories ? forge({ stories: ['src/widgets/**/*.stories.tsx'] }) : [])],
   resolve: {
     alias: {
       // Develop against the engine's source; the published package ships dist.

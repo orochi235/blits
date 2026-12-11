@@ -1,4 +1,5 @@
 {
+  "extends": ["./tsconfig.paths.json", "@msb235/alpo/tsconfig.json"],
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -10,13 +11,7 @@
     "resolveJsonModule": true,
     "allowJs": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
-    "paths": {
-      "@pg/*": ["./src/*"],
-      "@brand/*": ["../../brand/*"],
-      "@msb235/blits": ["../../src/index.ts"],
-      "@msb235/blits-panel": ["../../packages/panel/src/index.ts"]
-    }
+    "types": ["vite/client"]
   },
   "include": ["src", "test", "vite.config.ts"]
 }

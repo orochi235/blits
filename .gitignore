@@ -18,3 +18,4 @@ bench/out/
 docs/audits/cache/
 # A Codex session's local permissions, with this machine's paths.
 .codex/
+.alpo.local.json

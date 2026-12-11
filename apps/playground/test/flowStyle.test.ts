@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import {
-  boxLabelOf,
+  boxRowsOf,
   edgeStyleOf,
   FAULT,
   nodePorts,
@@ -47,9 +47,13 @@ describe('FlowDiagram styling', () => {
     );
   });
 
-  it('follows the name of a box with its parameters and detail', () => {
+  it("puts a box's parameters, then its detail, on rows under its name", () => {
     const box = { id: 'g', label: 'g · owner', members: [], params: [['rate', '2×']] as const };
-    expect(boxLabelOf({ ...box, detail: 'x' })).toBe('g · owner · rate 2× · x');
+    expect(boxRowsOf({ ...box, detail: 'x\ny' })).toEqual([
+      { kind: 'field', label: 'rate', value: '2×' },
+      { kind: 'label', text: 'x' },
+      { kind: 'label', text: 'y' },
+    ]);
   });
 
   it('draws a timing edge in a color of its own, met or not', () => {

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { edgesOf } from './edges';
 import { foldOutlineFor, registerFoldOutlines } from './foldOutlines';
 import { labelsOf, withBoxPortLabels } from './portLabels';
-import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
+import { boxRowsOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
 // diagramScene sets text in sans-serif and title bars in Oswald; text paints blank in a family
@@ -155,7 +155,8 @@ function DrawnFlowDiagram({
         edges: edges.specs,
         clusters: [...boxes.values()].map((b) => ({
           id: b.id,
-          label: boxLabelOf(b),
+          label: b.label,
+          rows: boxRowsOf(b),
           members: b.members,
         })),
       },
