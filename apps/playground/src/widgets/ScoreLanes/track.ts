@@ -13,12 +13,16 @@ export function stops(
   colors: readonly string[],
   at: readonly number[],
   length: number,
+  every = Math.max(1, Math.floor(colors.length / 60)),
 ): { at: number; color: string }[] {
   const n = colors.length;
-  const every = Math.max(1, Math.floor(n / 60));
   const out = [];
-  for (let k = 0; k < n; k += every)
-    out.push({ at: xOf(at, length, k), color: colors[k] as string });
+  for (let k = 0; k < n; k += every) {
+    const color = colors[k] as string;
+    if (k > 0 && k + every < n && colors[k - every] === color && colors[k + every] === color)
+      continue;
+    out.push({ at: xOf(at, length, k), color });
+  }
   if (n > 0 && (n - 1) % every !== 0)
     out.push({ at: xOf(at, length, n - 1), color: colors[n - 1] as string });
   return out;

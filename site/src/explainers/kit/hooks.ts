@@ -83,7 +83,10 @@ export function useVisible(ref: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setOn(entry?.isIntersecting ?? true));
+    const io = new IntersectionObserver((entries) => {
+      const latest = entries.at(-1);
+      if (latest) setOn(latest.isIntersecting);
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [ref]);

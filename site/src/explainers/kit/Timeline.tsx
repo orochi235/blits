@@ -48,6 +48,7 @@ export function Timeline({
       tracks.map((tr) => ({
         area: area(tr.weights, tr.at, duration),
         line: tr.values ? curve(spread(tr.values), tr.at, duration) : '',
+        colors: tr.colors && stops(tr.colors, tr.at, duration, 1),
       })),
     [tracks, duration],
   );
@@ -76,6 +77,7 @@ export function Timeline({
       aria-valuenow={Math.round(shown)}
       aria-valuetext={`${(shown / 1000).toFixed(2)} s`}
       onKeyDown={(e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         const by = {
           ArrowLeft: -STEP_MS,
           ArrowDown: -STEP_MS,
@@ -121,7 +123,10 @@ export function Timeline({
         const press = pointer.current;
         if (press === null || press.id !== e.pointerId) return;
         pointer.current = null;
-        if (press.dragging || Math.hypot(e.clientX - press.x, e.clientY - press.y) < TOUCH_SLOP) {
+        if (
+          press.dragging ||
+          Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) < TOUCH_SLOP
+        ) {
           const ms = msAt(e);
           seek(() => ms);
         }
@@ -130,7 +135,8 @@ export function Timeline({
         if (pointer.current?.id === e.pointerId) pointer.current = null;
       }}
       onLostPointerCapture={(e) => {
-        if (pointer.current?.id === e.pointerId) pointer.current = null;
+        if (e.target === e.currentTarget && pointer.current?.id === e.pointerId)
+          pointer.current = null;
       }}
     >
       {tracks.map((tr, i) => {
@@ -158,7 +164,7 @@ export function Timeline({
               {band && tr.colors && (
                 <defs>
                   <linearGradient id={band}>
-                    {stops(tr.colors, tr.at, duration).map((s) => (
+                    {paths[i]?.colors?.map((s) => (
                       <stop key={s.at} offset={s.at} stopColor={s.color} />
                     ))}
                   </linearGradient>

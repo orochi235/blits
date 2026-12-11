@@ -146,6 +146,10 @@ export class Playhead<I, O, C> {
   }
 
   /** Calls `fn` when a debugger seeks the mix, until the function returned. */
+  onWoken(fn: () => void): () => void {
+    return this.player.onWoken(fn);
+  }
+
   onSought(fn: () => void): () => void {
     return this.player.onSought(fn);
   }

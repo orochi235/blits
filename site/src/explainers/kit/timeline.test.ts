@@ -151,3 +151,23 @@ it('seeks only after a horizontal touch drag and stops cleanly when canceled', (
   touch(el, 'pointermove', 60, 50);
   expect(sought).toEqual([250, 400]);
 });
+
+it('keeps a one-frame color change between the surrounding flat runs', () => {
+  const at = Array.from({ length: 121 }, (_, i) => i);
+  const colors = at.map((i) => (i === 31 ? 'blue' : 'red'));
+  expect(stops(colors, at, 120, 1)).toEqual([
+    { at: 0, color: 'red' },
+    { at: 30 / 120, color: 'red' },
+    { at: 31 / 120, color: 'blue' },
+    { at: 32 / 120, color: 'red' },
+    { at: 1, color: 'red' },
+  ]);
+});
+
+it('seeks on a diagonal touch tap inside both slop bounds', () => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 10, 20);
+  touch(el, 'pointermove', 16, 26);
+  touch(el, 'pointerup', 16, 26);
+  expect(sought).toEqual([160]);
+});
