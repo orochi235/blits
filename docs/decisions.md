@@ -115,6 +115,14 @@ DevTools extension's are in their READMEs.
   garbage in, is not a defect. Guards that keep one bad number from hanging the engine, throwing, or
   leaving state wrong after the inputs are sane again stay (a follower holding NaN, the grid's
   non-finite places, NaN as the probe rows' "none").
+- **A pending voice whose rate turns starts from the end its new rate says** (2026-12-11): from 0
+  going forward, from its end going back, since nothing has played that the flip could continue
+  from. A `seek` given at cue keeps its place.
+- **Under a drive held at rate zero, host time is `drive.wall`** (2026-12-11), which moves with
+  syncs, so a voice waiting on a host-time start lands as it would live. Each landing begins a new
+  frame at the held mix time, as a stirred member does, so a seek back finds the frame before it.
+- **The lane cases of "unmet since the seek" (`metSeq`) are dropped** (2026-12-11): they did not
+  reproduce, and every lane read that computes a delta stamps the mark through `remember`.
 
 ## Releases
 

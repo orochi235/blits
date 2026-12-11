@@ -585,7 +585,9 @@ export interface Handle<I = unknown> {
   /**
    * Playback rate now. Setting it changes speed at once; `ramp` eases into a new one. On a voice
    * still pending, a rate or a ramp applies from the voice's start, which stays where it is: at
-   * rate 0 it starts on time and holds its first frame.
+   * rate 0 it starts on time and holds its first frame. Nothing has played yet, so it starts from
+   * the end its rate at the start says: from 0 going forward, from its end going back, unless
+   * its cue gave `seek`.
    */
   rate: number;
   /**

@@ -242,6 +242,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.rate = r;
         voice.lastWay = Math.sign((over > 0 ? from : r) || from || r) || voice.lastWay;
         voice.later = null;
+        // Nothing has played for a flip to carry on from: it starts at the end its rate there says.
+        if (!voice.pendingSeek && !voice.skipped && Number.isFinite(voice.span))
+          voice.anchorElapsed = (voice.ramp?.from ?? r) < 0 ? voice.span : 0;
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again going forward goes.
         if (voice.owner?.fitting && !voice.rateWritten)

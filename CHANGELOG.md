@@ -73,6 +73,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   still starts it. Under `history` a reversed owner now also stays for a child quiet past its passes
   that its clock is running back toward, so an owner cued with children at 0, 300 and 1000 and
   turned back at 350 plays the first again instead of leaving at 300.
+- A pending voice whose rate turns before it starts begins from the end its new rate says, so one
+  cued backward and turned forward plays from 0 instead of going `done` at its start, and the
+  reverse plays back from its end.
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
 - The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or

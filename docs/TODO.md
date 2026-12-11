@@ -96,21 +96,8 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[maintainer] Drop the rest of the "unmet since the seek" (`metSeq`) entry?** (2026-12-11) The
-  store and revive case is fixed (a packed record now keeps the mark). The two lane cases did not
-  reproduce: a spring and a glide, over every subject and naming one, at weight 1 and 0, read first
-  after a seek back at a frame the recorded run did not read, then sought back past that read, gave
-  the same values on lanes as off them, and the record's `metSeq` was stamped either way. Every lane
-  read that computes a delta goes through `host.after`, which calls `remember`; the silent and
-  signal-only reads stamp `probed` alone, as the general path's silent read stamps nothing.
-  Recommendation: drop it.
-- **[maintainer] Which end does a pending voice cued backward start from once its rate turns
-  forward?** (2026-11-24 review pass; confirmed 2026-12-11) `cue({ patch, rate: -1, start: 100 })`
-  then `h.rate = 1` before 100 keeps `anchorElapsed` at the patch's end and `beginless` as fixed at
-  cue, so the voice goes `done` at its start and draws nothing; the docs do not say which is meant.
-  Recommendation: a pending voice takes the end its rate at the start says, so it plays forward
-  from 0, since nothing has played yet that the flip could continue from.
-- **[maintainer] What does host time mean under a drive held at rate zero?** (2026-12-09,
+- **[agent] Land a host-time start under a drive held at rate zero** (decided 2026-12-11, see
+  `docs/decisions.md`; 2026-12-09,
   `core.time.transport.stamps` D18) At its floor, `driven` (`src/engine/time/transport/drive.ts`)
   moves waiting voices only when something stirred them and never advances `transport.u`, while
   the live path lands a voice waiting on a host-time start whenever host time moves, so under a held
