@@ -134,16 +134,30 @@ export class Staggers<I> {
    * The answer a replay gives at its next meeting of `subject`, left for it; with `left`, at the
    * meeting after it next leaves. Undefined where it has none.
    */
-  next(subject: I, left = false): number | undefined {
-    if (!left) {
+  next(subject: I, left = false, at?: number): number | undefined {
+    const queue = this.ahead.get(subject);
+    let from = 0;
+    let past = !left;
+    if (at !== undefined && queue !== undefined) {
+      for (let i = 0; i < queue.length; i++) {
+        const e = queue[i] as Entry<I>;
+        if (isLeaving(e) && e.at <= at) {
+          from = i + 1;
+          past = true;
+        }
+      }
+    }
+    if (from === 0 && !left) {
       const had = this.standing(subject);
       if (had !== undefined) return had;
     }
-    const queue = this.ahead.get(subject);
-    let past = !left;
-    for (const e of queue ?? [])
-      if (isLeaving(e)) past = true;
-      else if (past) return e.delay;
+    for (let i = from; i < (queue?.length ?? 0); i++) {
+      const e = queue?.[i] as Entry<I>;
+      if (isLeaving(e)) {
+        if (at !== undefined) break;
+        past = true;
+      } else if (past) return e.delay;
+    }
     return past ? this.reserved.get(subject)?.delay : undefined;
   }
 

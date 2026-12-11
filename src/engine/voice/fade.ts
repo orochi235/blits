@@ -62,6 +62,7 @@ export function fadeVoice<I, O>(
   if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
   else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
+  if (!bySubject) voice.written = true;
 }
 
 /** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */

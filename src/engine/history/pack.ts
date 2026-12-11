@@ -67,7 +67,7 @@ export function packHeld<I, O>(
     stepped: h.stepped,
     ticks: h.ticks,
     rebuilt: h.rebuilt,
-    kept: kept.length === 0 ? null : kept.map(clone),
+    kept: kept.length === 0 ? null : clone(kept),
   };
   if (h.keepSpans !== undefined || h.unkeptSpans !== undefined) {
     const spans = [...(h.kept?.keys() ?? [])].map((owner) => h.keepSpans?.get(owner) ?? 0);
@@ -127,7 +127,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.copied = p.copied === true;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
-  if (p.kept !== null) h.unkept = p.kept.map(clone);
+  if (p.kept !== null) h.unkept = clone(p.kept);
   h.unkeptSpans = p.keepSpans?.slice();
   if (p.base !== undefined) h.base = clone(p.base);
   if (p.slope !== undefined) h.slope = clone(p.slope);

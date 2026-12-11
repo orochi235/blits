@@ -116,6 +116,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projections preserve an already sampled current frame, each motion stretch's committed bounds,
+  owner weight timing, stagger answers across drops, and subject fades that have since finished.
+  Future from-current cues can use the previous projected stop. Assessment of an exact saved
+  sampler output accounts for the host fields the sampler already read.
+- Paged keeps preserve shared references between owners. Paused mixes age out subject leavings
+  with their retained frames. Replayed and new placements handle unpositioned slots consistently,
+  and callable subjects are weakly keyed.
+
 - A mix that joined on a branch a later host call replaced is taken off the transport by that
   call, instead of staying on it for good, synced every frame with no voices and still counted by
   `drop` and `marks`.

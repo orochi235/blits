@@ -26,17 +26,13 @@ export function sampleThen<I>(
       ? (motions.runThen(subject, cut) ?? motions.freshRun(subject, false))
       : motions.freshRun(subject, false, loan);
   const by = (change: Change) => madeBy(change, cut);
-  const kept = run.stretches
+  // Each committed stretch already contains the law and bounds in force when it was made.
+  const chain = run.stretches
     .map((seg) => stretchThen(seg, by))
     .filter((seg) => seg.change === undefined || by(seg.change));
+  if (chain.length === 0)
+    chain.push(motions.freshRun(subject, false, loan).stretches[0] as Segment);
   const due: Due[] = [];
-  let chain = kept;
-  if (kept.length !== run.stretches.length) {
-    const base = kept[0] ?? motions.freshRun(subject, false).stretches[0];
-    chain = [base as Segment];
-    for (const seg of kept.slice(1))
-      if (seg.change !== undefined && seg.at <= t) due.push({ a: seg.at, change: seg.change });
-  }
   const changes =
     loan === undefined
       ? run.pending

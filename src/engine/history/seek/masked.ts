@@ -1,3 +1,4 @@
+import { lastIndex } from '../sorted.js';
 import { Store } from './store.js';
 
 /** What one view in a line set a key to, `undefined` where it deleted it. */
@@ -39,14 +40,12 @@ export class Masked<K, V> extends Store<K, V> {
     const line = this.line;
     const clear = this.lastClear();
     const list = line.versions.get(key);
-    if (list !== undefined)
-      for (let i = list.length - 1; i >= 0; i--) {
-        const v = list[i] as Version<V>;
-        if (v.at > this.at) continue;
-        if (clear !== undefined && (v.at < clear.at || (v.at === clear.at && v.n < clear.n)))
-          return undefined;
-        return v.value;
-      }
+    const v = list?.[lastIndex(list, this.at, true)];
+    if (v !== undefined) {
+      if (clear !== undefined && (v.at < clear.at || (v.at === clear.at && v.n < clear.n)))
+        return undefined;
+      return v.value;
+    }
     return clear === undefined ? line.under.get(key) : undefined;
   }
 
@@ -71,8 +70,10 @@ export class Masked<K, V> extends Store<K, V> {
       line.versions.set(key, [version]);
       return;
     }
-    let i = list.length;
-    while (i > 0 && (list[i - 1] as Version<V>).at > this.at) i--;
+    const i =
+      this.at >= (list[list.length - 1] as Version<V>).at
+        ? list.length
+        : lastIndex(list, this.at, true) + 1;
     if (i > 0 && (list[i - 1] as Version<V>).at === this.at) list[i - 1] = version;
     else list.splice(i, 0, version);
   }

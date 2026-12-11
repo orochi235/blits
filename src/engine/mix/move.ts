@@ -638,6 +638,14 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
   forgetGone(mix);
 }
 
+/** Expires the history a held sync has aged out without moving its mix. */
+export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
+  const history = mix.opts.history;
+  if (history === undefined) return;
+  expireLeavings(mix, mix.sampled - history.ms, mix.transport.frames.firstAt(mix.sampled));
+  forgetGone(mix);
+}
+
 /** Expires gone voices even on a held frame that had no work to move. */
 export function forgetGone<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;

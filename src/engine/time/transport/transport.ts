@@ -1,4 +1,5 @@
 import { Frames } from '../../history/frames.js';
+import { hasLeavings } from '../../history/leave-expiry.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
 import type { SeekEffects } from '../../history/seek/effects.js';
 import { seek } from '../../history/seek/entry.js';
@@ -21,7 +22,7 @@ import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { forgetGone, waits } from '../../mix/move.js';
+import { forgetHeld, waits } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { expireReleased } from '../../voice/gone/lives.js';
@@ -521,11 +522,16 @@ export class Transport implements TransportApi {
       moveEach(this.members, now, (m) => {
         // A mix whose grid holds its sampling time where it stood keeps this frame's poses.
         const advances = (moved && shows(m, was, now)) || ((lands || !later) && waits(m));
-        if (!advances && still && this.history !== undefined && m.gone.length > 0) {
+        if (
+          !advances &&
+          still &&
+          this.history !== undefined &&
+          (m.gone.length > 0 || hasLeavings(m))
+        ) {
           // The held frame aged out older frames even though this mix's pose did not move.
           m.readDepth++;
           try {
-            forgetGone(m);
+            forgetHeld(m);
           } finally {
             m.endRead();
           }

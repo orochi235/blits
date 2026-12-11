@@ -98,3 +98,22 @@ it('unpacks explicit undefined and restores independent kept values on repeated 
   expect(Object.hasOwn(absent, 'state')).toBe(false);
   expect(unpackHeld(voice, absent).state).toBeUndefined();
 });
+
+it('preserves shared objects across keep owners and independently restored records', () => {
+  const owner = {};
+  const counter = { value: 2 };
+  const held = wholeRecord(null, true, undefined);
+  held.kept = new Map<object, unknown>([[owner, counter]]);
+  held.unkept = [{ counter }];
+  const voice = { patch: {} } as never;
+  const copied = copyHeld(voice, held);
+  expect(copied.kept?.get(owner)).toBe(
+    (copied.unkept?.[0] as { counter: unknown } | undefined)?.counter,
+  );
+  expect(copied.kept?.get(owner)).not.toBe(counter);
+  const packed = packHeld(voice, held);
+  const first = unpackHeld(voice, packed);
+  const second = unpackHeld(voice, packed);
+  expect(first.unkept?.[0]).toBe((first.unkept?.[1] as { counter: unknown } | undefined)?.counter);
+  expect(first.unkept?.[0]).not.toBe(second.unkept?.[0]);
+});

@@ -1,6 +1,6 @@
 import { Grid } from '../../../values/geometry/grid.js';
 import { type Cut, within } from './cut.js';
-import { Store } from './store.js';
+import { isReference, Store } from './store.js';
 
 /** An index held for a subject dropped under history, and the frame and mix time of the drop. */
 interface Parked<I> {
@@ -22,7 +22,7 @@ interface Changes<I> {
 const collected = Symbol('collected placement');
 
 function reference<I>(subject: I): Parked<I>['ref'] {
-  return typeof subject === 'object' && subject !== null ? new WeakRef(subject) : { subject };
+  return isReference(subject) ? new WeakRef(subject) : { subject };
 }
 
 function subjectOf<I>(place: Parked<I>): I | typeof collected {
@@ -138,7 +138,9 @@ export class Places<I> extends Grid {
         this.unplaced.delete(p.i);
         this.release(p.i);
       } else if (reserved === subject || Object.is(reserved, subject)) {
-        return this.replayPlace(subject, p.i);
+        const index = this.replayPlace(subject, p.i);
+        if (this.owned) this.put(index, NaN, NaN, NaN);
+        return index;
       }
     }
     const reused = this.free.pop();
@@ -171,8 +173,10 @@ export class Places<I> extends Grid {
       this.free.splice(free, 1);
       if (this.unpositioned.delete(i)) this.dirty = true;
     }
+    const grows = i >= this.n;
     this.n = Math.max(this.n, i + 1);
     this.room(i + 1);
+    if (grows && !this.owned) this.unpositioned.add(i);
     this.at.set(subject, i);
     this.hold(subject, i);
     this.viewed = null;
@@ -187,7 +191,7 @@ export class Places<I> extends Grid {
   private hold(subject: I, i: number): void {
     const slot = this.slotOf(subject);
     if (slot >= 0) this.numbered(slot, i);
-    const object = typeof subject === 'object' && subject !== null;
+    const object = isReference(subject);
     if (this.refs !== null) this.refs[i] = object ? new WeakRef(subject as object) : subject;
     if (!object) return;
     const token = { i };

@@ -1,4 +1,5 @@
 import { recount } from '../../fold/roles/roster.js';
+import { clonePose } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import { copyBound } from '../../mix/signals/bound.js';
@@ -15,6 +16,7 @@ import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import { reservedDelay } from '../../voice/stagger/delay.js';
 import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
+import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
 
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
@@ -46,11 +48,12 @@ export function copyAhead<I, O>(
       const link = new Link(
         mix as unknown as Mixer<unknown, unknown>,
         v as Voice<unknown, unknown>,
+        c as unknown as Mixer<unknown, unknown>,
       );
       const store = new Along<I, Subject<unknown>>(
         link.line as Store<I, Stand<Subject<unknown>>>,
         link.at,
-        (subject, before, known) => carry(link, subject, c, copy, before, known),
+        (subject, before, known) => carry(link, subject, c, copy, before, known, current),
       );
       const copy: Voice<I, O> = v.copy(store);
       link.made = copy.made;
@@ -69,6 +72,7 @@ export function copyAhead<I, O>(
     undefined,
     current,
   );
+  c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
@@ -163,6 +167,7 @@ class Link implements Asked<unknown> {
   constructor(
     readonly mix: Mixer<unknown, unknown>,
     readonly voice: Voice<unknown, unknown>,
+    readonly copy: Mixer<unknown, unknown>,
   ) {
     this.up = links.get(voice);
     this.live = this.up?.live ?? voice;
@@ -175,7 +180,7 @@ class Link implements Asked<unknown> {
     const live = this.live;
     const h = live.subjects.get(subject) as Subject<unknown> | undefined;
     // A copy meets afresh a subject the live voice holds only once it has left on the way.
-    const next = live.staggers?.next(subject, h?.reaches === true);
+    const next = live.staggers?.next(subject, h?.reaches === true, this.copy.sampled);
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
     return (
@@ -231,6 +236,7 @@ function carry<I, O>(
   copy: Voice<I, O>,
   before: Subject<unknown> | undefined,
   known: boolean,
+  current: boolean,
 ): Subject<unknown> | undefined {
   const mix = link.mix as unknown as Mixer<I, O>;
   const voice = link.voice as unknown as Voice<I, O>;
@@ -255,7 +261,20 @@ function carry<I, O>(
   const probed = live.probed;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (voice.sharing) h.probed = probed;
-  if (voice.patch.step === undefined && probed < c.sampled && probed > h.stepped)
+  if (current && probed === mix.sampled && live.delta !== null) {
+    h.probed = probed;
+    h.delta = clonePose(live.delta);
+    h.deltaWeight = live.deltaWeight;
+    h.steppedFrom = live.steppedFrom;
+    h.phase = live.phase;
+    h.seeks = live.seeks;
+  }
+  if (
+    voice.holding === null &&
+    voice.patch.step === undefined &&
+    probed < c.sampled &&
+    probed > h.stepped
+  )
     h.stepped = probed;
   if (h.reaches && !(h.since <= mix.sampled)) {
     const since = h.since;

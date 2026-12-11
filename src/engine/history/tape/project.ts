@@ -20,7 +20,7 @@ import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
-import { assessHostChanges, doubts } from './doubt.js';
+import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 
@@ -138,6 +138,7 @@ export function projectAll(
     stood = playAhead(transport, c, copies, t, earlier);
   }
   const back = !ahead && kept ? cut : null;
+  const playedThrough = transport.callsAhead ? transport.left?.t : undefined;
   // Read ahead, a motion change made in a sleep counts from `t`, as the next sync, made then, would
   // count it.
   let retimed: Map<object, number> | null = null;
@@ -216,7 +217,11 @@ export function projectAll(
               // Counted as each stop is read, so a read that throws leaves the rest for a retry.
               const at = stages.at;
               for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                fold(at[i] as Mixer<unknown, unknown>, subject);
+                const stage = at[i] as Mixer<unknown, unknown>;
+                const pose = fold(stage, subject);
+                // A replayed cue can still take its base from probes on the recorded run.
+                if (playedThrough === undefined || stage.now > playedThrough)
+                  stage.keep(subject, pose, undefined);
                 stages.met.set(subject, i + 1);
               }
             };
@@ -358,6 +363,7 @@ export function recall<I, O>(
     h.from = h.stepped;
     if (copy !== undefined && snap.at === t && snap.seq === cut.seq && snap.held.delta !== null) {
       h.delta = clone(snap.held.delta);
+      noteSavedSample(h, h.delta);
       const weighed = snap.held.deltaWeight;
       h.deltaWeight = weighed !== undefined && !Number.isNaN(weighed) ? weighed : snap.held.weight;
       h.steppedFrom = snap.held.steppedFrom ?? Number.NaN;

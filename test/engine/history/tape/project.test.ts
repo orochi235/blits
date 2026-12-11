@@ -1068,6 +1068,25 @@ it('counts a projected follower step from the last wake after sleep', () => {
   expect(projected).toBeCloseTo(0.16);
 });
 
+it('starts an upcoming from-current cue from the previous projected stop', () => {
+  const m = mix<Part, { x: number }>(kit({ x: last() }));
+  m.sync(0);
+  m.cue({ patch: patch(1000, (phase) => ({ x: phase * 10 }), { writes: ['x'] }) });
+  m.cue({
+    patch: keys(100, [{ at: 1, delta: { x: 10 } }]),
+    from: 'current',
+    start: 200,
+  });
+  m.announce('mid', { at: 100 });
+  expect(m.probe(a).x).toBe(0);
+  const projected = m.project(200).probe(a).x;
+  m.sync(100);
+  expect(m.probe(a).x).toBe(1);
+  m.sync(200);
+  expect(m.probe(a).x).toBe(1);
+  expect(projected).toBe(1);
+});
+
 it('takes a replayed from-current cue’s base from the live probe history', () => {
   const a = { id: 'sampled' };
   const m = mix<Part, { x: number }>(kit({ x: last() }), {
@@ -1184,6 +1203,27 @@ it('replays a cue anchored after an earlier announcement retained by history', (
   expect(m.project(250).probe(a).x).toBe(3);
 });
 
+it('assesses a saved sampler output as exact without the host field it already read', () => {
+  const owner = {};
+  const host = { value: 10 };
+  const m = mix<Part, Pose, typeof host>(K, { host, history: { ms: 1000, every: 0 } });
+  m.cue({
+    patch: patch<Part, Pose, void, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: ++st.keep(owner, () => ({ n: 0 })).n + st.host.value }),
+      { reads: ['value'], writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const frame = m.seq;
+  expect(m.probe(a).x).toBe(11);
+  m.sync(100);
+  host.value = 20;
+  const projection = m.project({ frame });
+  expect(projection.probe(a).x).toBe(11);
+  expect(projection.assess(a).x).toBe('exact');
+});
+
 it('reads the result a kept-state sampler emitted in the saved frame', () => {
   const owner = {};
   const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 0 } });
@@ -1198,6 +1238,7 @@ it('reads the result a kept-state sampler emitted in the saved frame', () => {
   const first = m.seq;
   const seen = m.probe(a).x;
   expect(seen).toBe(1);
+  expect(m.project(m.now).probe(a).x).toBe(seen);
   m.sync(100);
   expect(m.probe(a).x).toBe(2);
   expect(m.project({ frame: first }).probe(a).x).toBe(seen);
@@ -1344,6 +1385,7 @@ it('keeps a subject fade in an earlier projection after the live fade ends', () 
   m.sync(150);
   expect(m.probe(subject).x).toBe(0);
   expect(midway.probe(subject).x).toBeCloseTo(5);
+  expect(m.project(50).probe(subject).x).toBeCloseTo(5);
 });
 
 it('replays a scored owner’s coast into a follower’s projected start', () => {
