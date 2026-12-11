@@ -49,6 +49,8 @@ const STIRS = ['pointermove', 'pointerdown', 'click', 'input', 'change', 'keydow
 export interface LoopOptions {
   /** False keeps going out of focus, for something that should never stop. Default true. */
   focus?: boolean;
+  /** False when the demo supplies its own redraw for debugger seeks. */
+  seekRedraw?: boolean;
   /**
    * The mixes to settle to rest before stopping as the window loses focus: their voices fade out
    * over `SETTLE`, and rise again as it comes back; a function gives the mixes there are now. Default
@@ -75,10 +77,10 @@ export interface LoopOptions {
  * from where it stood.
  */
 export function loop(
-  m: { rebase(): void; readonly timestamp?: number },
+  m: { rebase(): void; readonly timestamp?: number; onSeek?(fn: () => void): () => void },
   root: Element,
   frame: (now: number) => void,
-  { focus = true, settle, canRise, sleep = true }: LoopOptions = {},
+  { focus = true, seekRedraw = true, settle, canRise, sleep = true }: LoopOptions = {},
 ): () => void {
   const mixes = (): readonly Settles[] =>
     settle === false
@@ -185,6 +187,13 @@ export function loop(
     window.addEventListener('focus', regain);
   }
   const unwatch = watchHeld(root, (h) => change(() => (held = h)));
+  const unseek = m.onSeek?.(() => {
+    if (!seekRedraw || going() || resting) return;
+    request(() => {
+      const time = m.timestamp;
+      if (!going() && !resting && time !== undefined && Number.isFinite(time)) frame(time);
+    });
+  });
   return () => {
     stopped = true;
     unwake();
@@ -193,5 +202,6 @@ export function loop(
     window.removeEventListener('blur', blur);
     window.removeEventListener('focus', regain);
     unwatch();
+    unseek?.();
   };
 }

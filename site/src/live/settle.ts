@@ -45,7 +45,7 @@ export function fadeToRest(
   const latest = performance.now() + 2 * SETTLE;
   const add = (now: number): void => {
     for (const mix of mixes()) {
-      if (mix.reduced || !Number.isFinite(mix.now)) continue;
+      if (mix.reduced || mix.rate === 0 || !Number.isFinite(mix.now)) continue;
       let clock = clocks.get(mix);
       if (clock === undefined) {
         clock = { until: mix.now + SETTLE, synced: now, last: mix.now };
@@ -66,7 +66,7 @@ export function fadeToRest(
   return {
     ends(now) {
       if (now >= latest) return true;
-      if (clocks.size === 0 && mixes().every((mix) => mix.reduced)) return true;
+      if (clocks.size === 0 && mixes().every((mix) => mix.reduced || mix.rate === 0)) return true;
       for (const [mix, clock] of clocks) {
         const then =
           mix.time?.(now) ?? mix.now + Math.max(0, now - clock.synced) * Math.max(0, mix.rate ?? 1);
