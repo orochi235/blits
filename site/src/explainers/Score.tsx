@@ -5,6 +5,7 @@ import { cutEvents } from './score/cut';
 import { choir, primeOn, type Singers, soundWanted } from './score/sing';
 import {
   cutEnd,
+  cutStart,
   K,
   KEYS,
   type Key,
@@ -25,7 +26,9 @@ const CUT_STEP = 50;
 const lastCut = (c: Pick<Config, 'tempo' | 'lag'>) =>
   Math.ceil((cutEnd(c) - FRAME) / CUT_STEP) * CUT_STEP - CUT_STEP;
 
-const controls = (end: number) =>
+const firstCut = (c: Pick<Config, 'tempo' | 'lag'>) => Math.ceil(cutStart(c) / CUT_STEP) * CUT_STEP;
+
+const controls = (start: number, end: number) =>
   f.schema({
     sound: f.boolean(soundWanted()).label(SOUND),
     tempo: f.number(160).range(140, 200).step(5).label('Tempo, beats a minute'),
@@ -36,14 +39,15 @@ const controls = (end: number) =>
     singers: f.enum<Singers>('dogs', ['dogs', 'choir']).label('Chorus sung by'),
     cut: f
       .number(Number.POSITIVE_INFINITY)
-      .range(0, end)
+      .range(start, end)
       .step(CUT_STEP)
       .suffix('ms')
       .endless('never')
       .label('Cut line 2 at'),
   });
 type Config = ReturnType<ReturnType<typeof controls>['defaults']>;
-const config = controls(lastCut({ tempo: 160, lag: 0 }));
+const defaultTiming = { tempo: 160, lag: 0 };
+const config = controls(firstCut(defaultTiming), lastCut(defaultTiming));
 
 function scene(c: Config): Scene<Syllable, Pose, Config> {
   return {
@@ -60,8 +64,10 @@ export default function Score() {
     <Explainer
       scene={scene}
       schema={config}
-      schemaFor={(c) => controls(lastCut(c))}
-      normalize={(c) => (c.cut === Infinity ? c : { ...c, cut: Math.min(c.cut, lastCut(c)) })}
+      schemaFor={(c) => controls(firstCut(c), lastCut(c))}
+      normalize={(c) =>
+        c.cut === Infinity ? c : { ...c, cut: Math.max(firstCut(c), Math.min(c.cut, lastCut(c))) }
+      }
       duration={songMs}
       aspect={0.36}
       caption={

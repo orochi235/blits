@@ -3,7 +3,7 @@ import { f } from '@weasel-js/labkit';
 import { label, lamp, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
-import type { Frame, Scene } from './kit/scene';
+import { FRAME, type Frame, type Scene } from './kit/scene';
 
 /**
  * A time axis across the whole run, with windows shaded and the playhead drawn. The kit's `trace`
@@ -154,6 +154,7 @@ export function CatchUp() {
       schema={catching}
       duration={CATCH}
       aspect={0.9}
+      minHeight={270}
       caption={
         <>
           Each subject counts the seconds its <code>step</code> has been handed, and its dial shows
@@ -235,7 +236,8 @@ const hiding = f.schema({
 type HideConfig = ReturnType<typeof hiding.defaults>;
 
 const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: c.hideAt + c.hideFor });
-export const hideDuration = (c: HideConfig) => Math.max(HIDE, hiddenOf(c).to + VISIBLE_AFTER);
+export const hideDuration = (c: HideConfig) =>
+  Math.max(HIDE, hiddenOf(c).to + VISIBLE_AFTER, HIDDEN_MAX + c.hideFor + FRAME);
 
 export const hideScene =
   (rebase: boolean) =>
@@ -287,7 +289,7 @@ function sweeper(
   ink: Ink,
   pose: Pose | undefined,
   hidden: boolean,
-  over: boolean,
+  state: Frame<typeof tab, Pose>['handles'][number]['state'] | undefined,
   name: string,
 ): void {
   const from = 72;
@@ -302,10 +304,10 @@ function sweeper(
   ctx.stroke();
   const sweep = pose?.sweep;
   if (sweep === undefined || Number.isNaN(sweep)) {
-    if (!hidden)
+    if (!hidden && (state === 'done' || state === 'pending'))
       label(
         ctx,
-        over ? 'The pass is over: no sweep' : 'Waiting for the first frame',
+        state === 'done' ? 'The pass is over: no sweep' : 'Waiting for the first frame',
         (from + to) / 2,
         y - 6,
         ink.soft,
@@ -367,15 +369,14 @@ export default function HideTab() {
         const duration = hideDuration(c);
         const span = hiddenOf(c);
         const lane = Math.max(54, Math.round(size.h * 0.13));
-        const hidden = frame.t >= span.from && frame.t < span.to;
         sweeper(
           ctx,
           size.w,
           lane,
           ink,
           frame.poses[0],
-          hidden,
-          frame.handles[0]?.state === 'done',
+          frame.hidden,
+          frame.handles[0]?.state,
           'Without rebase()',
         );
         ctx.save();
@@ -386,8 +387,8 @@ export default function HideTab() {
           lane,
           ink,
           twin?.poses[0],
-          hidden,
-          twin?.handles[0]?.state === 'done',
+          twin?.hidden ?? false,
+          twin?.handles[0]?.state,
           'With rebase()',
         );
         ctx.restore();
