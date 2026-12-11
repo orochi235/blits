@@ -58,11 +58,18 @@ Owner tags:
   (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
   compile them to shows). klieg is left. Closes
   when each plays its timeline through `play`.
-- **[agent] Turn a subject to face along a keys path** (for SMIL `rotate="auto"` and Lottie's
-  auto-orient in weasel): a keys option naming an angle channel that takes the direction a
-  path-traveling vec track (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes
-  when weasel's SMIL import plays `<animateMotion rotate="auto">` as Chromium does.
-
+- **[maintainer] Name and shape the keys option that turns a subject to face along its path**
+  (for SMIL `rotate="auto"` and Lottie's auto-orient in weasel; questions raised 2026-12-11). The
+  work is a keys option naming an angle channel that takes the direction a path-traveling vec track
+  (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes when weasel's SMIL import
+  plays `<animateMotion rotate="auto">` as Chromium does. Unrecorded API calls: the option's name
+  and shape; which track it follows when a stop list has several vec tracks; the angle's unit;
+  what it shows where the path stands still; and whether 3D (a `quat`) is in. Proposed:
+  `face: { channel: 'rotation', along: 'position', offset?: 0 }`. `along` is required, and
+  `offset` is in the angle's unit, so SMIL's `auto-reverse` is a half turn. The unit is the `turn`
+  the kit's channel vouches (`opts.kit`), else degrees. Where the path stands still it keeps the
+  last direction it had (Chromium's behavior to confirm). 2D only at first, from the tangent of
+  `src/values/motion/key-path.ts`'s curve, which needs adding. Stops that also key `channel` throw.
 - **[maintainer] Retire "a motion voice sought back into a subject's stagger may go `inert`"?**
   (2026-11-23, checked 2026-12-11): not reproduced. A spring or a glide staggered 100 ms (+20 ms a
   subject), read until it landed, then `seek` to 0, 50 or 90 ms, synced at 4 or 16 ms without a
