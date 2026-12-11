@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `quarks-v*` tag with no
 section here.
 
+## Unreleased
+
+### Changed
+
+- **Breaking (types only):** `wire` and `particles` fail to typecheck on a driver whose mix's subject
+  type can't hold an `Emitter`. Such a mix took one before and threw once a patch read a field
+  the emitter doesn't have. A mix of `unknown`, or of a union with `Emitter`, is unchanged.
+
 ## 0.17.16
 
 ### Changed

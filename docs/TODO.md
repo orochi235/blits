@@ -404,12 +404,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   `site/src/explainers/kit/playhead.ts` `sync` seeks the mix each frame by the frame timestamp's
   gap, so the reverse leg keeps its own time. Check it against CLAUDE.md "Demos run on blits": if
   the engine can run a mix backward, play the way back on its `rate`; if not, say why in a comment.
-- **[maintainer] Should companion factories refuse a mix whose subject type can't hold their
-  subject?** (raised 2026-12-11) `tone` D26 and `quarks` D21: `wire` casts a `Sound` or an
-  `Emitter` to the mix's subject type, so a mix typed for other subjects accepts one and a patch
-  reading their fields throws. Recommended: constrain the subject type so it fails to typecheck,
-  in the next batched release. Rule both with `skulkr scour rule` once answered.
-
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 

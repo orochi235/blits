@@ -26,8 +26,7 @@ Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and
 3. **Mike still owes rulings** (recorded nowhere else): core.gpu.runner D39 (give a shader's JS
    `at` a fifth `lag` argument? rec. yes), core.types.mix D50 (make kits reject narrower channels?
    rec. not in 1.x, file for 2.0), core.types.patch D46 (`Cloned` clones map/set entries
-   recursively? rec. yes, patch release), tone D26 with quarks D21 (`Driver` factories fail to typecheck when the
-   subject type can't hold a `Sound` or `Emitter`? rec. yes, next batched release; `docs/TODO.md` entry). Record each when he answers.
+   recursively? rec. yes, patch release). Record each when he answers.
 
 Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
 ambiguous grid is an error (Mike: "error if it introduces ambiguous behavior"); grid is a

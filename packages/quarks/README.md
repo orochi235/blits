@@ -55,7 +55,8 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // pa
   its `emitter` starts untransformed: add it to the scene and place it yourself. For another point
   on the same system, call `at` again.
 - **A host's subject type has to admit the handles**, since an emitter is the mix's subject: use
-  `mix<unknown, …>`, or a union with `Emitter`. Nothing checks this at compile time.
+  `mix<unknown, …>`, or a union with `Emitter`. A factory called on a driver whose mix can't
+  hold one fails to typecheck.
 
 ## Channels
 

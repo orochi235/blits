@@ -4,7 +4,7 @@ import { Authored } from './authored.js';
 import { drainers, register, unregister, wholeCount } from './bursts.js';
 import { Carry, Sum } from './carry.js';
 import type { Emission } from './channels.js';
-import { type Host, type Source, wire } from './source.js';
+import { type Emitter, type Host, type Source, wire } from './source.js';
 
 /** A point in world space, as an object or a tuple. */
 export type Position = { x: number; y: number; z: number } | readonly [number, number, number];
@@ -50,14 +50,23 @@ export interface DriveOptions<O> {
   carry?: 'exact' | 'float';
 }
 
+/**
+ * No more arguments where a mix whose subjects are `I` can hold `S`; otherwise one, so a factory
+ * called on a mix whose subject type excludes what it makes fails to typecheck.
+ */
+type Holds<S, I> = [S] extends [I] ? [] : [mixSubjectTypeCannotHoldThis: S];
+
 export interface Driver<I, O = unknown> {
   /**
    * Wires a system to the mix as a `Source`, whose emitters are each a subject of their own. The
    * system needs `worldSpace: true`, as `attach` does.
    */
-  wire(system: ParticleSystem): Source<I, O>;
+  wire(system: ParticleSystem, ...check: Holds<Emitter<never, never>, I>): Source<I, O>;
   /** `wire(new ParticleSystem({ worldSpace: true, ...options }))`. */
-  particles(options: ConstructorParameters<typeof ParticleSystem>[0]): Source<I, O>;
+  particles(
+    options: ConstructorParameters<typeof ParticleSystem>[0],
+    ...check: Holds<Emitter<never, never>, I>
+  ): Source<I, O>;
   attach(subject: I, system: ParticleSystem, opts: AttachOptions): void;
   detach(subject: I): void;
   /** Emits `n` particles, floored, at the subject on the next write, if it is attached. */
@@ -175,8 +184,9 @@ export function drive<I, O>(
   };
 
   const driver: Driver<I, O> = {
-    wire: (system) => wire(host, system),
-    particles: (options) => wire(host, new ParticleSystem({ worldSpace: true, ...options })),
+    wire: (system, ..._check: unknown[]) => wire(host, system),
+    particles: (options, ..._check: unknown[]) =>
+      wire(host, new ParticleSystem({ worldSpace: true, ...options })),
 
     emitted,
 

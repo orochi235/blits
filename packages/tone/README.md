@@ -48,7 +48,8 @@ tone.write();
 - `wire` needs `kit` passed to `drive`, and throws for a node already wired, for anything not a
   Tone node, and after `cancel`.
 - **A host's subject type has to admit sounds**, since a sound is the mix's subject: use
-  `mix<unknown, …>`, or a union with `Sound`. Nothing checks this at compile time.
+  `mix<unknown, …>`, or a union with `Sound`. A factory called on a driver whose mix can't
+  hold one fails to typecheck.
 
 ### Which parameters a sound drives
 

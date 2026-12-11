@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Changed
+
+- **Breaking (types only):** `wire`, `synth`, `polySynth`, `oscillator` and `noise` fail to typecheck on a driver whose mix's subject
+  type can't hold a `Sound`. Such a mix took one before and threw once a patch read a field
+  the sound doesn't have. A mix of `unknown`, or of a union with `Sound`, is unchanged.
+
 ## 0.12.17
 
 ### Changed

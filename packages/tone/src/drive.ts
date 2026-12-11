@@ -63,20 +63,41 @@ export interface DriveOptions<E = unknown, I = unknown, O = unknown> {
   score?: string;
 }
 
+/**
+ * No more arguments where a mix whose subjects are `I` can hold `S`; otherwise one, so a factory
+ * called on a mix whose subject type excludes what it makes fails to typecheck.
+ */
+type Holds<S, I> = [S] extends [I] ? [] : [mixSubjectTypeCannotHoldThis: S];
+
 export interface Driver<I, O> {
   /**
    * Wires a Tone node to the mix as a `Sound`, its own subject: each of its parameters named by a
    * channel in the kit is driven, moved from the value it had when wired.
    */
-  wire<N extends ToneAudioNode>(node: N): Sound<N, I, O>;
+  wire<N extends ToneAudioNode>(
+    node: N,
+    ...check: Holds<Sound<N, never, never>, I>
+  ): Sound<N, I, O>;
   /** `wire(new Tone.Synth(options))`. */
-  synth(options?: ConstructorParameters<typeof Synth>[0]): Sound<Synth, I, O>;
+  synth(
+    options?: ConstructorParameters<typeof Synth>[0],
+    ...check: Holds<Sound<Synth, never, never>, I>
+  ): Sound<Synth, I, O>;
   /** `wire(new Tone.PolySynth(options))`. */
-  polySynth(options?: ConstructorParameters<typeof PolySynth>[0]): Sound<PolySynth, I, O>;
+  polySynth(
+    options?: ConstructorParameters<typeof PolySynth>[0],
+    ...check: Holds<Sound<PolySynth, never, never>, I>
+  ): Sound<PolySynth, I, O>;
   /** `wire(new Tone.Oscillator(options))`. */
-  oscillator(options?: ConstructorParameters<typeof Oscillator>[0]): Sound<Oscillator, I, O>;
+  oscillator(
+    options?: ConstructorParameters<typeof Oscillator>[0],
+    ...check: Holds<Sound<Oscillator, never, never>, I>
+  ): Sound<Oscillator, I, O>;
   /** `wire(new Tone.Noise(options))`. */
-  noise(options?: ConstructorParameters<typeof Noise>[0]): Sound<Noise, I, O>;
+  noise(
+    options?: ConstructorParameters<typeof Noise>[0],
+    ...check: Holds<Sound<Noise, never, never>, I>
+  ): Sound<Noise, I, O>;
   attach(subject: I, targets: Targets<O>): void;
   /** Unbinds the subject; its targets hold the value they had reached. */
   detach(subject: I): void;
@@ -157,11 +178,11 @@ export function drive<I, O, E = unknown>(
   };
 
   return {
-    wire: (node) => wire(host, node),
-    synth: (options) => createSound(host, () => new Synth(options)),
-    polySynth: (options) => createSound(host, () => new PolySynth(options)),
-    oscillator: (options) => createSound(host, () => new Oscillator(options)),
-    noise: (options) => createSound(host, () => new Noise(options)),
+    wire: (node, ..._check: unknown[]) => wire(host, node),
+    synth: (options, ..._check: unknown[]) => createSound(host, () => new Synth(options)),
+    polySynth: (options, ..._check: unknown[]) => createSound(host, () => new PolySynth(options)),
+    oscillator: (options, ..._check: unknown[]) => createSound(host, () => new Oscillator(options)),
+    noise: (options, ..._check: unknown[]) => createSound(host, () => new Noise(options)),
 
     attach(subject, targets) {
       if (done) throw new Error('blits-tone: that driver is cancelled');

@@ -351,3 +351,17 @@ it('validates the driver before allocating a copy or a shortcut node', async () 
     expect(() => d.oscillator({ type: 'invalid' } as never)).toThrow(/needs a kit/);
   }, false);
 });
+
+it("refuses at compile time to make a sound for a mix whose subject type can't hold one", () => {
+  // Never called: tsc checks these lines, so a @ts-expect-error that stops failing breaks the build.
+  const typed = () => {
+    const spots = drive(mix<{ id: string }, Pose>(K));
+    // @ts-expect-error a mix of `{ id: string }` subjects can't hold a Sound
+    spots.synth();
+    // @ts-expect-error nor one wired by hand
+    spots.wire(new Tone.Gain());
+    const sounds = drive(mix<unknown, Pose>(K));
+    sounds.synth();
+  };
+  expect(typed).toBeTypeOf('function');
+});

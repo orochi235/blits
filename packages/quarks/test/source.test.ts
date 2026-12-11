@@ -10,7 +10,7 @@ import {
 } from 'three.quarks';
 import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, type Emission } from '../src/index.js';
-import { born, hold, system } from './fixtures.js';
+import { born, hold, type Spot, system } from './fixtures.js';
 
 const K = kit<Emission>(channels);
 
@@ -178,4 +178,17 @@ it('detaches all emitters when a source is dropped after its mix', () => {
   expect(() => source.drop()).toThrow();
   expect(detach.mock.calls).toEqual([[a], [b]]);
   expect(() => source.drop()).not.toThrow();
+});
+
+it("refuses at compile time to make a source for a mix whose subject type can't hold an emitter", () => {
+  // Never called: tsc checks these lines, so a @ts-expect-error that stops failing breaks the build.
+  const typed = () => {
+    const spots = drive(mix<Spot, Emission>(K), { kit: K });
+    // @ts-expect-error a mix of Spot subjects can't hold an Emitter
+    spots.wire(system());
+    // @ts-expect-error nor one made from options
+    spots.particles({});
+    drive(mix<unknown, Emission>(K), { kit: K }).wire(system());
+  };
+  expect(typed).toBeTypeOf('function');
 });
