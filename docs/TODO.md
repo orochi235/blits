@@ -404,12 +404,6 @@ built and what is deliberately not offered.
   2026-11-21): their channels are `pose`, `alpha`, `path` and `data`, a weasel UI kit's, not the
   playground's. Weasel's own mixes need a name, or `close()`, to keep off a host's panel.
 
-- **[agent] The playground smoke's "owner fade" and "marks and hits" scenes draw nothing on CI
-  some runs** (2026-12-11): the Smoke workflow failed on `86a07f597`, `4b1416ad0`, `640e84f80` and
-  `a0ec9ebb0` but passed on `a47328162` between them, with "desk drew nothing", "timing drew
-  nothing" and "read back and ahead panel missing" (`apps/playground/scripts/smoke.mjs`). Find
-  whether a scene draws late or the smoke reads too early, and make it reliable.
-
 ## Companions
 
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
