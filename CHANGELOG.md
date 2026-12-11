@@ -79,6 +79,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Under `stepMs`, a record a seek back put back from before play rebuilt it, then rebuilt by a
   handle `seek` before anything read it, sends what it steps again instead of holding back the
   steps play had sent.
+- A read ahead whose copy of a voice let a subject go, asked about that subject after a later copy
+  took it again, answers that the voice has no record of it instead of rebuilding one from the
+  live mix.
 
 ## 1.11.0
 

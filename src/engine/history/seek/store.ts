@@ -141,6 +141,8 @@ export interface Stand<V> {
   until: number;
   /** Whether the copy at `at` deleted the key. */
   gone: boolean;
+  /** Where the key was deleted before a later copy took it again, as first and last copy pairs. */
+  gaps?: number[];
 }
 
 /**
@@ -222,6 +224,7 @@ export class Along<K, V> extends Store<K, V> {
     if (this.backGone?.get(key) === true) return undefined;
     let v = this.back?.get(key);
     if (v !== undefined || (this.at >= e.since && this.at <= e.until)) return v ?? e.value;
+    if (e.gaps !== undefined && within(e.gaps, this.at)) return undefined;
     v = this.make(key, undefined, false);
     if (v !== undefined) this.own().set(key, v);
     return v;
@@ -229,9 +232,19 @@ export class Along<K, V> extends Store<K, V> {
 }
 
 function take<V>(e: Stand<V>, value: V, at: number): void {
+  if (e.gone && e.at < at) {
+    e.gaps ??= [];
+    e.gaps.push(e.at, at - 1);
+  }
   if (value !== e.value || e.until < at - 1) e.since = at;
   e.value = value;
   e.at = at;
   e.until = at;
   e.gone = false;
+}
+
+function within(gaps: readonly number[], at: number): boolean {
+  for (let i = 0; i < gaps.length; i += 2)
+    if (at >= (gaps[i] as number) && at <= (gaps[i + 1] as number)) return true;
+  return false;
 }

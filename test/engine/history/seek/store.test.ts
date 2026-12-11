@@ -104,6 +104,18 @@ describe('Along', () => {
     expect(copies[2]?.get('a')).toBe('y');
   });
 
+  it('answers a deleted key at its copy after a later copy takes the key again', () => {
+    const { copies } = line(4);
+    copies[0]?.set('a', 'x');
+    copies[1]?.delete('a');
+    copies[3]?.set('a', 'y');
+    expect([copies[1]?.get('a'), copies[2]?.get('a'), copies[3]?.get('a')]).toEqual([
+      undefined,
+      undefined,
+      'y',
+    ]);
+  });
+
   it('keeps what a copy behind the line writes to itself', () => {
     const { copies } = line(3);
     copies[2]?.set('a', 'z');

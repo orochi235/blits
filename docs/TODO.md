@@ -141,17 +141,12 @@ Owner tags:
   read that computes a delta goes through `host.after`, which calls `remember`; the silent and
   signal-only reads stamp `probed` alone, as the general path's silent read stamps nothing.
   Recommendation: drop it.
-- **[agent] Unconfirmed suspicions from the 2026-11-24 review pass**, each read from the code, not
-  reproduced; confirm with a failing test before fixing, and drop the line if it does not fail.
-  - `wave` takes `cycles` of `NaN` or `±Infinity`, or a `depth` key set to `undefined`, and writes
-    NaN rather than refusing at cue; `glide` takes bounds with min above max.
-  - A pending voice cued backward and then given `rate = 1` keeps `anchorElapsed` at its end and
-    `beginless` as fixed at cue, so it may end at once; the docs do not say which is meant.
-  - `unpackHeld` (`src/engine/history/pack.ts`) puts a packed record's `kept` array and `state` into the live
-    record uncopied, and `setting.keep` empties `unkept` with `shift()`, so two revives from one
-    descriptor object may share the first's changes.
-  - The `Along` store (`src/engine/history/seek/store.ts`) may lose a delete once a later copy sets that key again, so
-    an earlier copy asked afterwards rebuilds the record from the live mix.
+- **[maintainer] Which end does a pending voice cued backward start from once its rate turns
+  forward?** (2026-11-24 review pass; confirmed 2026-12-11) `cue({ patch, rate: -1, start: 100 })`
+  then `h.rate = 1` before 100 keeps `anchorElapsed` at the patch's end and `beginless` as fixed at
+  cue, so the voice goes `done` at its start and draws nothing; the docs do not say which is meant.
+  Recommendation: a pending voice takes the end its rate at the start says, so it plays forward
+  from 0, since nothing has played yet that the flip could continue from.
 - **[agent] Probe history keeps an object subject alive through a channel value that references it**
   (2026-12-07, `core.lanes.pull.probes` D13): `Probes.other` holds a probe's non-numeric values
   strongly, and `copySample` keeps class instances by identity, so a `last<Model>()` channel whose
