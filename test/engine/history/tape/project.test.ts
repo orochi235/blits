@@ -1072,7 +1072,7 @@ it('counts a projected follower step from the last wake after sleep', () => {
 });
 
 it('starts an upcoming from-current cue from the previous projected stop', () => {
-  const m = mix<Part, { x: number }>(kit({ x: last() }));
+  const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last() }));
   m.sync(0);
   m.cue({ patch: patch(1000, (phase) => ({ x: phase * 10 }), { writes: ['x'] }) });
   m.cue({
