@@ -28,10 +28,7 @@ Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and
    engine-decided, engine-bugs-a, engine-bugs-b, playground, companions-site, speed. Their prompts
    list the entries; the Speed and gpu measurement entries beyond the three in `speed`, and the
    cross-repo ones (the five timeline libraries, magicsmoke's `carry`), were not assigned.
-3. **Mike still owes rulings** (recorded nowhere else): core.gpu.runner D39 (give a shader's JS
-   `at` a fifth `lag` argument? rec. yes), core.types.mix D50 (make kits reject narrower channels?
-   rec. not in 1.x, file for 2.0), core.types.patch D46 (`Cloned` clones map/set entries
-   recursively? rec. yes, patch release). Record each when he answers.
+3. ✅ **Owed rulings recorded** (2026-12-11): D39 and D46 `fix`, D50 filed for 2.0.
 
 Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
 ambiguous grid is an error (Mike: "error if it introduces ambiguous behavior"); grid is a
