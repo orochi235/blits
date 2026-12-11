@@ -373,7 +373,8 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   /**
    * Where its clock starts, ms, as `seek` on its handle sets. Its children play as far in as that
    * puts them. Default 0, cued backward too, since an owner has no end of its own to start from; one
-   * cued at a rate below 0 with no seek runs back from 0, before any child placed on its clock.
+   * cued at a rate below 0 with no seek runs back from 0, before any child placed on its clock,
+   * so its children leave at once and it leaves with them.
    */
   seek?: number;
   /**

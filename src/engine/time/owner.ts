@@ -116,14 +116,70 @@ export function orphan<I, O>(child: Voice<I, O>, now: number): Voice<I, O> | nul
   const h = owner.holding as Holding<Voice<I, O>>;
   const i = h.children.indexOf(child);
   if (i >= 0) h.children.splice(i, 1);
-  return !plays(owner, now) && owner.state !== 'done' ? owner : null;
+  return !keeps(owner, now) && owner.state !== 'done' ? owner : null;
 }
 
-/** Whether an owner holds a child at mix time `now` that is not kept quiet past its passes. */
+/**
+ * Whether an owner holds a child at mix time `now` that is not kept quiet past its passes, nor
+ * waits for a start its owner's clock, running back from at or before it, never reaches.
+ */
 export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
-  for (const child of (owner.holding as Holding<Voice<I, O>>).children)
-    if (!child.quietAt(now)) return true;
+  let back = Number.NaN;
+  for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
+    if (child.state === 'pending') {
+      if (Number.isNaN(back))
+        back =
+          owner.state !== 'pending' && heading(owner, now) < 0
+            ? ownerReading(owner, now)
+            : Infinity;
+      if (!(back <= child.start)) return true;
+    } else if (!child.quietAt(now)) return true;
+  }
   return false;
+}
+
+/**
+ * Whether an owner stays at mix time `now`: it holds a child that plays, or one kept quiet past
+ * its passes whose clock runs back toward its end, which comes back as it reaches it, the mirror
+ * of a child waiting ahead of a clock running forward.
+ */
+export function keeps<I, O>(owner: Voice<I, O>, now: number): boolean {
+  return plays(owner, now) || behind(owner, now);
+}
+
+/** Whether an owner holds a quiet child, at any depth, whose clock runs back toward its end. */
+function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
+  for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
+    if (child.state !== 'live' || child.out?.stays !== true) continue;
+    if (child.holding !== null) {
+      if (behind(child, now)) return true;
+    } else if (
+      !child.skipped &&
+      Number.isFinite(child.span) &&
+      child.elapsedAt(now) > child.span + child.latest &&
+      heading(child, now) < 0
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * The mix time a child still to start leaves at, where its owner's clock runs back and reads
+ * `t`, at or before 0, by `now`: nothing ahead of it starts again. NaN where it still waits.
+ */
+export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number): number {
+  const owner = child.owner;
+  if (
+    owner === null ||
+    owner.state === 'pending' ||
+    child.state !== 'pending' ||
+    t > 0 ||
+    heading(owner, now) >= 0
+  )
+    return Number.NaN;
+  const at = mixTime(owner, 0);
+  return at < now ? at : now;
 }
 
 /**

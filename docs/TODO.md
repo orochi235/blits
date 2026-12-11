@@ -25,7 +25,12 @@ Owner tags:
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
-
+- **[agent] A handle seek right after a mix seek back lands one frame late** (2026-12-11, read
+  from a run, cause not traced): in `test/place-edges.test.ts`'s span fixture (a span turned back
+  at 250, a child cued into it), syncing to 380, `m.seek(350)`, then `s.seek(500)` and `sync(360)`
+  shows the child as if the span read 500 at 360, not 490 (x 25 against 24.29); syncing straight
+  to 350 instead reads 24.29. Either the host call after a seek back is stamped at the next sync
+  rather than the sought frame, or the reading is right and the docs should say so.
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
@@ -68,21 +73,6 @@ Owner tags:
   the kit's channel vouches (`opts.kit`), else degrees. Where the path stands still it keeps the
   last direction it had (Chromium's behavior to confirm). 2D only at first, from the tangent of
   `src/values/motion/key-path.ts`'s curve, which needs adding. Stops that also key `channel` throw.
-- **[agent] An owner running back stays for the quiet children behind its clock** (Mike approved
-  the recommendation below, 2026-12-11: "ok continue with those ideas"). (Raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
-  owner running back leaves, as a finished child does.) A waiting child ahead turns out to be the
-  only thing keeping a reversed owner alive between children. An owner cued with children at 0, 300
-  and 1000 (100 ms each) under history, turned back at 350, leaves at 400, when the child at 300
-  runs back to its start. The child at 0, quiet past its passes, never comes back, though
-  `docs/schema.html` says such a child "comes back as its clock reaches its end". Without the port
-  that happens only when no child waits ahead; with it, every time. In `apps/stress`'s timeline that
-  ends the reel at the first gap after the editor turns it back, and the scenario's later reel
-  seeks and ramps do nothing (13 failures in "the timeline after scrubs, jumps and rate changes").
-  So the port can't land as decided without a call on this. Recommendation: land the port together
-  with the mirror rule in `plays` (`src/engine/time/owner.ts`). Under history, a quiet child whose
-  end is behind a clock running back counts as playing, as a waiting child ahead counts going
-  forward. A reversed owner then leaves where its clock reaches 0 or runs out of children behind
-  it, and the timeline keeps its reel.
 - **[maintainer] Public renames the 2026-11-09 audit asked about** (decided 2026-12-08: new names
   ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a

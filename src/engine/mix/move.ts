@@ -10,7 +10,15 @@ import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
-import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
+import {
+  descendants,
+  type Holding,
+  heading,
+  keeps,
+  leftUnstarted,
+  ownerReading,
+  starts,
+} from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
@@ -256,6 +264,14 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   else {
     if (wait && meetsAt(voice, t, now)) return true;
     if (willStart) begin(mix, voice, now);
+    // Under history a child leaves only with its owner: here, one held by nothing that keeps it.
+    else if (
+      !mix.holdsQuiet ||
+      (voice.owner?.owner === null && !keeps(voice.owner as Voice<I, O>, now))
+    ) {
+      const left = leftUnstarted(voice, t, now);
+      if (!Number.isNaN(left)) retire(mix, voice, left);
+    }
   }
   if (voice.state === 'live' && voice.out === null && voice.turns) {
     const exit = exitBeforeTurn(voice, now);
@@ -293,7 +309,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     const back = heads < 0 || (heads === 0 && voice.directionAt(now) < 0);
     const atStart = !voice.beginless && at <= voice.soonest;
     // An owner run back to its start stays for what it holds, and leaves with its last child.
-    const holds = voice.holding !== null && plays(voice, now);
+    const holds = voice.holding !== null && keeps(voice, now);
     const over = back
       ? atStart && !holds
       : Number.isFinite(voice.span) && at >= voice.span + voice.latest;

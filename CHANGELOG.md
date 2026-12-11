@@ -60,6 +60,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner whose clock runs back lets go of a child still to start: without `history` the child
+  leaves where the owner's clock reaches 0, or with the owner's last child if that is sooner; under
+  `history` it leaves with the owner. It waited for a start the clock was moving away from, so an
+  owner cued backward with a child placed after 0 never left. Turned forward before then, the owner
+  still starts it. Under `history` a reversed owner now also stays for a child quiet past its passes
+  that its clock is running back toward, so an owner cued with children at 0, 300 and 1000 and
+  turned back at 350 plays the first again instead of leaving at 300.
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
 - The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or

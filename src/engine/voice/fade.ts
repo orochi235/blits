@@ -21,10 +21,10 @@ import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import {
   type Holding,
+  keeps,
   mixTime,
   orphan,
   ownerReading,
-  plays,
   starts,
   turnedBack,
 } from '../time/owner.js';
@@ -336,7 +336,7 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;
   const now = nowSoFar(mix);
-  if (plays(owner, now) || lingers(owner, at)) {
+  if (keeps(owner, now) || lingers(owner, at)) {
     if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at);
   } else release(mix, owner, at);
 }
