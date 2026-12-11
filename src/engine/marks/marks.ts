@@ -1,11 +1,13 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { elapsedWith, fadeMsFor } from '../time/clock.js';
+import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import { crossing, originOf } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
+import { type Departed, departedMark } from '../voice/gone/departed.js';
 import type { Voice } from '../voice/voice.js';
 import { arcMark, partEnd } from './arcs.js';
 
@@ -55,6 +57,10 @@ export function markOf<I, O>(
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
+  if (mark === 'in' || !(voiceMarks as readonly string[]).includes(mark)) {
+    const end = voice.spec.anchor?.end;
+    if (cueLayerEnd(end)) return layerMark(mix, end.all, mark);
+  }
   if (mark === 'in') return inOf(mix, voice, start);
   if (mark === 'coast') return coastOf(mix, voice, start);
   if (mark !== 'out' && mark !== 'end') return insideOf(mix, voice, start, mark);
@@ -96,6 +102,37 @@ export function markOf<I, O>(
   if (leaves) return limit(outAt);
   const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
   return limit(outAt === undefined ? undefined : outAt + fadeMsFor(mix, over));
+}
+
+/** When every layer is in, or when the first layer defining a custom mark reaches it. */
+function layerMark<I, O>(
+  mix: Mixer<I, O>,
+  layers: readonly { after: CueLayer }[],
+  mark: MarkName,
+): number | undefined {
+  let last = -Infinity;
+  for (const { after } of layers) {
+    const token = after[cueLayer];
+    const matches = (v: Voice<I, O>) => (v.spec as CueLayer)[cueLayer] === token;
+    const layer = mix.cued.find(matches) ?? mix.gone.find(matches);
+    let departed: Departed | undefined;
+    if (layer === undefined)
+      for (const v of mix.departed.all)
+        if (v[cueLayer] === token) {
+          departed = v;
+          break;
+        }
+    const at =
+      layer === undefined ? departed && departedMark(departed, mark) : markOf(mix, layer, mark);
+    if (mark !== 'in') {
+      const marks = layer?.spec.marks ?? departed?.marks;
+      if (marks !== undefined && Object.hasOwn(marks, mark)) return at;
+    } else {
+      if (at === undefined) return undefined;
+      last = Math.max(last, at);
+    }
+  }
+  return mark === 'in' ? last : undefined;
 }
 
 /**

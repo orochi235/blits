@@ -494,14 +494,15 @@ export function keys<I, O>(
   if (face !== undefined) checkFace(face, snapshot);
   const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
   if (face !== undefined) writes.push(face.channel as keyof O);
-  const made = build(snapshot, writes, duration, opts);
+  const metadata = given(opts);
+  const made = build(snapshot, writes, duration, { ...opts, ease: metadata.ease });
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
     writes,
     kit: opts.kit,
     keys: snapshot,
-    ...given(opts),
+    ...metadata,
     // A copy of the patch carries this `at` with fields of its own, which it is read by.
     at(phase) {
       return sampleKeys(this === p || this?.form !== 'keys' ? made : builtOf(this), phase);
@@ -514,7 +515,7 @@ export function keys<I, O>(
 /** The `keys` options a patch carries as fields, those given only: an absent one adds no key. */
 function given<O>(opts: KeysOptions<O>): Partial<Patch<never, O>> {
   const out: { -readonly [K in keyof Patch<never, O>]?: Patch<never, O>[K] } = {};
-  if (opts.ease !== undefined) out.ease = opts.ease;
+  if (opts.ease !== undefined) out.ease = copySample(opts.ease) as Easing;
   if (opts.easeBy !== undefined) out.easeBy = opts.easeBy;
   if (opts.delayBy !== undefined) out.delayBy = opts.delayBy;
   if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy;

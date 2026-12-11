@@ -78,6 +78,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Named layered show cues preserve distinct names on all layers. The cue's `in` mark follows
+  the last layer to fade in, and custom marks follow the first layer that defines them.
+  Kind cues accept explicitly undefined optional arc fields, and motion layers obey the cue's
+  length even when the cue freezes after.
+- An infinite keyframe patch holds its pose with a finite channel delay. Keyframe patches
+  snapshot their default easing data, and retargeting with Penner easings matches the incoming
+  velocity using the fitted curve's starting slope.
+
 - An owner whose clock runs back lets go of a child still to start: without `history` the child
   leaves where the owner's clock reaches 0, or with the owner's last child if that is sooner; under
   `history` it leaves with the owner. It waited for a start the clock was moving away from, so an

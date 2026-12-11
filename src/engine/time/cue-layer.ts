@@ -13,7 +13,9 @@ export function matchesCueLayer(query: Query, candidate?: object): boolean {
 }
 
 /** Whether this is an internally assembled boundary, which has no public query representation. */
-export function cueLayerEnd(end: Anchor | number | undefined): boolean {
+export function cueLayerEnd(
+  end: Anchor | number | undefined,
+): end is { all: readonly { after: Query & CueLayer }[] } {
   return (
     typeof end === 'object' &&
     end.all !== undefined &&

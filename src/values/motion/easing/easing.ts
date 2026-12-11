@@ -2,7 +2,7 @@ import { clampWeight } from '../../../engine/time/clock.js';
 import { refuse } from '../../../refuse.js';
 import { shared } from '../../../shared.js';
 import type { Easing, LinearPoint } from '../../../types.js';
-import { type PennerName, penner, pennerStarts } from './penner.js';
+import { type PennerName, penner } from './penner.js';
 
 /**
  * The function an easing stands for, a curve on 0..1.
@@ -258,12 +258,7 @@ export function curve(easing: Easing): Curve {
   if (typeof easing === 'function') return easing;
   if (typeof easing === 'string') {
     if (Object.hasOwn(named, easing)) return named[easing as keyof typeof named];
-    if (Object.hasOwn(penner, easing)) {
-      const name = easing as PennerName;
-      const made = curve(penner[name]);
-      starts.set(made, pennerStarts[name]);
-      return made;
-    }
+    if (Object.hasOwn(penner, easing)) return curve(penner[easing as PennerName]);
     throw new Error(`blits: no easing named ${easing}`);
   }
   const held = built.get(easing);

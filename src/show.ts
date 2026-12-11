@@ -113,9 +113,18 @@ const ARC_KEYS = new Set([...BASE, 'enter', 'active', 'exit', 'hold', 'blend']);
 const PIECE_KEYS = new Set(['kind', 'params', 'length', 'ease']);
 
 /** Throws for a key `allowed` lacks, which data written by hand would otherwise lose unread. */
-function known(x: object, allowed: ReadonlySet<string>, where: string, what: string): void {
+function known(
+  x: object,
+  allowed: ReadonlySet<string>,
+  where: string,
+  what: string,
+  alternate?: ReadonlySet<string>,
+): void {
   for (const key of Object.keys(x))
-    if (!allowed.has(key))
+    if (
+      !allowed.has(key) &&
+      !(alternate?.has(key) && (x as Record<string, unknown>)[key] === undefined)
+    )
       throw new Error(`blits: ${where} has "${key}", which ${what} does not take`);
 }
 
@@ -157,7 +166,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
       throw new Error(`blits: ${at} plays kind "${k}", which kinds lacks`);
   };
   if (isKindCue(cue)) {
-    known(cue, KIND_KEYS, where, 'a kind cue');
+    known(cue, KIND_KEYS, where, 'a kind cue', ARC_KEYS);
     kind(cue.kind, where);
     if (cue.length !== undefined && cue.end !== undefined)
       throw new Error(`blits: ${where} takes a length or an end, not both`);
@@ -173,7 +182,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
   // An empty part is no part, as `playArc` plays it.
   if (!PARTS.some((part) => listOf(arc[part])?.length))
     throw new Error(`blits: ${where} names no kind, and no enter, active or exit`);
-  known(cue, ARC_KEYS, where, 'an arc cue');
+  known(cue, ARC_KEYS, where, 'an arc cue', KIND_KEYS);
   for (const part of PARTS)
     listOf(arc[part])?.forEach((piece, i) => {
       const location = `${where}'s ${part} ${i}`;
@@ -204,17 +213,21 @@ function playKind<I, O, H>(
   }
   const layers: Anchor[] = [];
   const namedLayers = cue.name !== undefined && voices.length > 1;
-  const handles = voices.map((v, i) => {
+  const handles = voices.map((v) => {
     const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
     const placement =
-      cue.end === undefined && (freeze === 'after' || freeze === 'both') ? { start } : anchor;
+      v.patch.form !== 'motion' &&
+      cue.end === undefined &&
+      (freeze === 'after' || freeze === 'both')
+        ? { start }
+        : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
     if (namedLayers) {
       const token = Symbol();
       const query: Query & CueLayer = { [cueLayer]: token };
       layers.push({ after: query });
       Object.assign(spec, { [cueLayer]: token });
-      if (i === 0 || spec.name === cue.name) delete spec.name;
+      if (spec.name === cue.name) delete spec.name;
     } else if (cue.name !== undefined) {
       spec.name = cue.name;
     }
