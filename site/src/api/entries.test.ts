@@ -139,16 +139,31 @@ const fixture = vi.hoisted(() => {
       id: 4,
       name: 'Signal',
       kind: 256,
-      comment: category('signal'),
+      comment: { ...category('signal'), summary: [{ kind: 'text', text: 'A voice weight.' }] },
       typeParameters: [{ name: 'I' }],
       signatures: [
         {
           name: 'Signal',
+          comment: { summary: [{ kind: 'text', text: 'Reads the voice settings.' }] },
           parameters: [{ name: 'subject', type: { type: 'reference', name: 'I' } }],
           type: num,
         },
       ],
       children: [{ id: 5, name: 'input', kind: 1024, type: num }],
+    },
+    {
+      id: 13,
+      name: 'Factory',
+      kind: 256,
+      comment: category('mix'),
+      children: [
+        {
+          id: 14,
+          name: 'constructor',
+          kind: 512,
+          signatures: [{ name: 'new Factory', type: { type: 'reference', name: 'Mix' } }],
+        },
+      ],
     },
     {
       // HistoryMiss, a class whose constructor takes documented arguments
@@ -229,6 +244,18 @@ describe('class and interface entries', () => {
     expect(text(named('Signal')?.signature ?? [])).toBe(
       'interface Signal<I> {\n  (subject: I): number;\n}',
     );
+  });
+
+  it('keeps both the interface contract and its call documentation', () => {
+    expect(
+      named('Signal')
+        ?.doc.flat()
+        .map(({ text }) => text),
+    ).toEqual(['A voice weight.', 'Reads the voice settings.']);
+  });
+
+  it('prints an interface construct signature', () => {
+    expect(text(named('Factory')?.signature ?? [])).toBe('interface Factory {\n  new (): Mix;\n}');
   });
 
   it("prints a class's constructor and tables its documented arguments", () => {

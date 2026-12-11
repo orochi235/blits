@@ -1,4 +1,4 @@
-import { type Entry, entries } from './entries';
+import { type Entry, entries, inheritedSources } from './entries';
 import { exports } from './typedoc';
 
 const byName = new Map(entries.map((e) => [e.name, e]));
@@ -15,20 +15,12 @@ for (const n of exports) {
 }
 /** Each inherited member, `Glide.push`, mapped to the row of the member it copies, `Moving.push`. */
 const inherited = new Map<string, { entry: Entry; anchor: string }>();
-// TypeDoc can point to an intermediate copy or list a derived export before its base.
-const sources = new Map<number, number>();
-for (const n of exports)
-  for (const c of n.children ?? []) {
-    const from = c.inheritedFrom?.target;
-    if (from !== undefined) sources.set(c.id, from);
-  }
-
 function inheritedRow(id: number): ReturnType<typeof byId.get> {
   const path = new Set<number>();
   let at = id;
   let hit = byId.get(at);
   while (hit === undefined) {
-    const from = sources.get(at);
+    const from = inheritedSources.get(at);
     if (from === undefined || path.has(at)) return undefined;
     path.add(at);
     at = from;
@@ -40,7 +32,7 @@ function inheritedRow(id: number): ReturnType<typeof byId.get> {
 
 for (const n of exports)
   for (const c of n.children ?? []) {
-    if (!sources.has(c.id)) continue;
+    if (!inheritedSources.has(c.id)) continue;
     const hit = inheritedRow(c.id);
     if (hit !== undefined) inherited.set(`${n.name}.${c.name}`, hit);
   }
@@ -68,7 +60,8 @@ export function resolve(
   code: string,
   owner?: string,
 ): { entry: Entry; anchor: string } | undefined {
-  const text = code.trim().replace(/\(.*\)$/, '');
+  const span = code.trim();
+  const text = /^(\w+(?:\.\w+)?)\s*(?:<[\s\S]*>)?\([\s\S]*\)$/.exec(span)?.[1] ?? span;
   const bare = /^\w+$/.test(text);
   const own = bare && owner ? byName.get(owner) : undefined;
   const mine = own && member(own, text);
