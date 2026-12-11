@@ -418,9 +418,15 @@ built and what is deliberately not offered.
   listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
-- **[agent] blits-rapier: a kinematic goal's weight only switches it on or off**; crossfading
-  goals needs a core channel that blends rest-less values. A seek's catch-up steps read a log the
-  world keeps itself, which can go if blits ever replays recorded host input.
+- **[maintainer] blits-rapier: a kinematic goal's weight only switches it on or off** (rechecked
+  2026-12-11): `goal` and `facing` are `last` channels, and a `last` channel gives the last-cued
+  voice's value even inside a role (two goals at weight 0.5 each in one role read the second's,
+  tried on `main` at 7a61c53b1), so goals can't crossfade. It needs a new public fold rule in the
+  engine: a weighted mean of the voices writing the channel, with no rest, holding where it was
+  when none writes. Recommendation: add that rule beside `last` (its name is yours to pick) and
+  move rapier's `goal` to it, leaving `last` for hosts that want a switch. Separately, a seek's
+  catch-up steps read a log the world keeps itself, which can go if blits ever replays recorded
+  host input.
 - **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
   runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
   the DevTools rebuild to the panel-lockstep release steps.
