@@ -147,13 +147,6 @@ Owner tags:
   cue, so the voice goes `done` at its start and draws nothing; the docs do not say which is meant.
   Recommendation: a pending voice takes the end its rate at the start says, so it plays forward
   from 0, since nothing has played yet that the flip could continue from.
-- **[agent] Probe history keeps an object subject alive through a channel value that references it**
-  (2026-12-07, `core.lanes.pull.probes` D13): `Probes.other` holds a probe's non-numeric values
-  strongly, and `copySample` keeps class instances by identity, so a `last<Model>()` channel whose
-  value is (or points back to) the subject itself pins the subject and its row for good, though
-  object subjects are weakly keyed. Keep those values on the chain head instead, where the subject's
-  weak entry owns them, and measure the probe frame before and after (`bench/README.md`).
-
 - **[agent] A drive held at rate zero never lands a pending voice's host start** (2026-12-09,
   `core.time.transport.stamps` D18): at its floor, `driven` (`src/engine/time/transport/drive.ts`)
   moves waiting voices only when something stirred them and never advances `transport.u`, while the

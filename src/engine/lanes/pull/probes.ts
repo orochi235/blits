@@ -19,7 +19,8 @@ export interface Sample {
  * no poses: one row a subject in one buffer, its number on the subject's chain head, so a probe
  * makes no lookup and allocates nothing for it. Typed arrays a head, or a plain object written by
  * key, cost a 10,000-subject probe frame 30–60% (2026-11-08). A row holds its two frames' times and
- * which half is the latest, then both halves; a value that is not numbers goes in `other`.
+ * which half is the latest, then both halves; a value that is not numbers goes in the head's
+ * `probeOther`.
  */
 export class Probes {
   private readonly names: readonly string[];
@@ -28,7 +29,8 @@ export class Probes {
   private readonly width: number;
   private readonly stride: number;
   private rows = new Float64Array(0);
-  private other: unknown[] = [];
+  /** Handed to a note on a head with no `probeOther`, and given to it where the note kept a value. */
+  private spare: unknown[];
   private count = 0;
   private free: number[] = [];
   private readonly collected = new FinalizationRegistry<{ row: number; epoch: number }>(
@@ -36,8 +38,6 @@ export class Probes {
       if (epoch === this.epoch) this.recycle(row);
     },
   );
-  /** Whether `other` has held a value: until it does, a note leaves it unread. */
-  private odd = false;
   private readonly noter: Noter;
   /** Moved on by a seek: a head noted before then holds a row no longer its own. */
   epoch = 0;
@@ -51,6 +51,11 @@ export class Probes {
     this.width = at[channels.length] as number;
     this.stride = 5 + 2 * this.width;
     this.noter = noterFor(names, at);
+    this.spare = this.unkept();
+  }
+
+  private unkept(): unknown[] {
+    return new Array<unknown>(2 * this.names.length).fill(undefined);
   }
 
   /** Copies a probe's pose into the head's row, over the older half once the frame moves on. */
@@ -72,8 +77,15 @@ export class Probes {
     const half = rows[base + 2] as number;
     rows[base + 3 + half] = order;
     const into = base + 5 + half * this.width;
-    const others = (head.probeRow * 2 + half) * this.names.length;
-    if (this.noter(rows, this.other, into, others, pose, this.odd)) this.odd = true;
+    const own = head.probeOther;
+    const other = own ?? this.spare;
+    if (
+      this.noter(rows, other, into, half * this.names.length, pose, own !== null) &&
+      own === null
+    ) {
+      head.probeOther = other;
+      this.spare = this.unkept();
+    }
   }
 
   /** The head's row, given one first where it has none since the last seek. */
@@ -84,13 +96,12 @@ export class Probes {
       const grown = new Float64Array(Math.max(64, row + 1) * 2 * this.stride);
       grown.set(this.rows);
       this.rows = grown;
-      const want = (grown.length / this.stride) * 2 * this.names.length;
-      for (let i = this.other.length; i < want; i++) this.other.push(undefined);
     }
     this.collected.unregister(head);
     this.collected.register(head, { row, epoch: this.epoch }, head);
     head.probeRow = row;
     head.probeEpoch = this.epoch;
+    head.probeOther = null;
     const base = row * this.stride;
     // A time no frame has, so the note that follows takes the row's first half as its latest.
     this.rows[base] = Number.NaN;
@@ -105,9 +116,12 @@ export class Probes {
     if (row < 0) return;
     this.collected.unregister(from);
     from.probeRow = -1;
+    const other = from.probeOther;
+    from.probeOther = null;
     if (from.probeEpoch !== this.epoch) return;
     to.probeRow = row;
     to.probeEpoch = this.epoch;
+    to.probeOther = other;
     this.collected.register(to, { row, epoch: this.epoch }, to);
   }
 
@@ -116,12 +130,11 @@ export class Probes {
     this.collected.unregister(head);
     if (head.probeEpoch === this.epoch && head.probeRow >= 0) this.recycle(head.probeRow);
     head.probeRow = -1;
+    head.probeOther = null;
   }
 
   private recycle(row: number): void {
     this.free.push(row);
-    const from = row * 2 * this.names.length;
-    this.other.fill(undefined, from, from + 2 * this.names.length);
   }
 
   /** Forgets every row, as a seek makes them stale. */
@@ -129,8 +142,6 @@ export class Probes {
     this.epoch++;
     this.count = 0;
     this.free = [];
-    if (this.odd) this.other.fill(undefined);
-    this.odd = false;
   }
 
   /** The poses noted on a head, latest first, pushed onto `out`; none from before a seek. */
@@ -142,29 +153,30 @@ export class Probes {
     const prevAt = this.rows[base + 1] as number;
     out.push({
       at,
-      pose: this.poseOf(head.probeRow, half),
+      pose: this.poseOf(head, half),
       whole: true,
       order: this.rows[base + 3 + half] ?? 0,
     });
     if (!Number.isNaN(prevAt))
       out.push({
         at: prevAt,
-        pose: this.poseOf(head.probeRow, 1 - half),
+        pose: this.poseOf(head, 1 - half),
         whole: true,
         order: this.rows[base + 4 - half] ?? 0,
       });
   }
 
   /** One half of a row as a pose: a channel with no number and no other value is left out. */
-  private poseOf(row: number, half: number): Record<string, unknown> {
+  private poseOf(head: Subject<unknown>, half: number): Record<string, unknown> {
     const pose = Object.create(null) as Record<string, unknown>;
-    const from0 = row * this.stride + 5 + half * this.width;
-    const others = (row * 2 + half) * this.names.length;
+    const from0 = head.probeRow * this.stride + 5 + half * this.width;
+    const other = head.probeOther;
+    const others = half * this.names.length;
     for (let i = 0; i < this.names.length; i++) {
       const key = this.names[i] as string;
       const from = from0 + (this.layout[i] as number);
       const axes = (this.layout[i + 1] as number) - (this.layout[i] as number);
-      const kept = this.other[others + i];
+      const kept = other?.[others + i];
       if (kept !== undefined) pose[key] = copySample(kept);
       else {
         const v = valueAt(this.rows, from, axes);

@@ -196,6 +196,12 @@ export interface Subject<S> {
    */
   held: unknown[] | null;
   heldEpoch: number;
+  /**
+   * On the first record: its `Probes` row's values that are not numbers, both halves, null until
+   * one is kept. Held here, where the subject's weak entry owns them, so one that refers back to an
+   * object subject does not keep it alive.
+   */
+  probeOther: unknown[] | null;
   /** On the first record: the number lanes index this subject by, -1 without one. */
   slot: number;
   /** A motion voice's number for this subject in its patch, good while `freed` is the patch's own. */

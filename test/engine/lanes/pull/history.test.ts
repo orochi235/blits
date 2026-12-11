@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
 import type { Column } from '../../../../src/engine/lanes/pull/layout.js';
@@ -180,7 +182,7 @@ it.each([true, false])('preserves mixed probe tuples with generated noter %s', (
       ['x'],
       [{ ...last<[number, string]>(), rest: [0, 'idle'] } as Channel<unknown>],
     );
-    const head = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
+    const head = { probeEpoch: -1, probeRow: -1, probeOther: null } as Subject<unknown>;
     probes.note(head, { x: [5, 'active'] }, { sampled: 10 });
     const samples: Parameters<Probes['samples']>[1] = [];
     probes.samples(head, samples);
@@ -192,16 +194,51 @@ it.each([true, false])('preserves mixed probe tuples with generated noter %s', (
 
 it('releases copied nonnumeric probe values on both drop and clear', () => {
   const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
-  const a = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
-  const b = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
+  const a = { probeEpoch: -1, probeRow: -1, probeOther: null } as Subject<unknown>;
+  const b = { probeEpoch: -1, probeRow: -1, probeOther: null } as Subject<unknown>;
   probes.note(a, { x: 'a' }, { sampled: 10 });
   probes.note(b, { x: 'b' }, { sampled: 10 });
-  const internals = probes as unknown as { other: unknown[] };
   probes.release(a);
-  expect(internals.other).not.toContain('a');
-  expect(internals.other).toContain('b');
+  expect(a.probeOther).toBeNull();
+  expect(b.probeOther).toContain('b');
   probes.clear();
-  expect(internals.other).not.toContain('b');
+  probes.note(b, { x: 'c' }, { sampled: 20 });
+  expect(b.probeOther).not.toContain('b');
+});
+
+it('keeps no object subject alive through a probed value that refers back to it', async () => {
+  // A class instance holding a function, which `copySample` keeps by identity.
+  class Model {
+    constructor(readonly id: number) {}
+    readonly name = () => `model ${this.id}`;
+  }
+  type Pose = { x: number; model: Model | undefined };
+  const model = (id: number) => new Model(id);
+  const m = mix<Model, Pose>(kit({ x: sum(), model: last<Model | undefined>() }), {
+    retargets: true,
+  });
+  m.cue({ patch: patch<Model, Pose>(100, (_p, s) => ({ model: s }), { writes: ['model'] }) });
+  const ref = (() => {
+    const s = model(9);
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      m.probe(s, { x: 0, model: undefined });
+    }
+    return new WeakRef(s);
+  })();
+  // Another subject's reads take over what the mix holds of the last call.
+  const other = model(1);
+  for (const t of [48, 64]) {
+    m.sync(t);
+    m.probe(other, { x: 0, model: undefined });
+  }
+  setFlagsFromString('--expose_gc');
+  const gc = runInNewContext('gc') as () => void;
+  for (let i = 0; i < 40 && ref.deref() !== undefined; i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    gc();
+  }
+  expect(ref.deref()).toBeUndefined();
 });
 
 it('keeps queued contiguous rows intact when their slots are reassigned', () => {
@@ -240,7 +277,7 @@ it('recycles collected probe rows only within their own epoch', () => {
   );
   try {
     const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
-    const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
+    const head = () => ({ probeEpoch: -1, probeRow: -1, probeOther: null }) as Subject<unknown>;
     const a = head();
     probes.note(a, { x: 'first' }, { sampled: 1 });
     const first = held[0] as Row;

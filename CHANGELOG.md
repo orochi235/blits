@@ -82,6 +82,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A read ahead whose copy of a voice let a subject go, asked about that subject after a later copy
   took it again, answers that the voice has no record of it instead of rebuilding one from the
   live mix.
+- Under `retargets: true`, a host probing an object subject into its own object no longer keeps
+  that subject alive for good when a channel's value is, or refers back to, the subject itself.
 
 ## 1.11.0
 

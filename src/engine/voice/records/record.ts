@@ -66,6 +66,7 @@ export function wholeRecord(
     probeEpoch: -1,
     held: null,
     heldEpoch: -1,
+    probeOther: null,
     slot: -1,
     run: -1,
     freed: -1,

@@ -12,7 +12,7 @@ import { keys, patch } from '../../../../src/values/motion/patch.js';
 const subject = {};
 const other = {};
 const subjects = [subject, other];
-const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
+const head = () => ({ probeEpoch: -1, probeRow: -1, probeOther: null }) as Subject<unknown>;
 const channel = <T>(value: Channel<T>) => value as Channel<unknown>;
 
 it.each([false, true])('counts repeated angle writes in a role, lanes %s', (lanes) => {
