@@ -455,13 +455,19 @@ built and what is deliberately not offered.
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
   and skips its sync on any frame the main playhead didn't move.
 
-- **[agent] Keep focus-settle fades off the tape** (2026-12-11, `site.src.live.guides.three` D125):
+- **[maintainer] Keep focus-settle fades off the tape** (2026-12-11, `site.src.live.guides.three` D125):
   `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes, which the tape records
   like a reader's edit. A branch made inside a recorded settle fade (seek into it, then click) cuts
   off the recorded rise, and the demo's voices fade out for good; the React stage's `BreatheSwitch`
   also reads the replayed fade as "stopped". A fix decides how a settle rests a mix without taped
   voice writes (a mix-level gain the loop owns, a settle that skips recording, or rising any
   settle-faded voice on a branch) and how the switch then tells its own stop from a settle.
+  Picking the mechanism needs a call (checked 2026-12-11): the engine has no voice or mix write
+  kept off the tape apart from a debugger hold's, so the first two options are new engine API, and
+  the third leaves the tape holding the settle. Recommendation: the first, as a mix weight the host
+  sets that the tape doesn't record (a seek back then shows the mix at full weight, as it played),
+  with the React stage's switch reading its own stop from the voice and the settle from that
+  weight.
 
 - **[maintainer] A `norm` channel has no fold shape** (2026-12-11): the playground's channel nodes
   wear an outline per fold rule (`apps/playground/src/widgets/FlowDiagram/foldOutlines.ts`), but the
