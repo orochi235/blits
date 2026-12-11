@@ -27,6 +27,11 @@ Owner tags:
   the mix's). Ruled (2026-12-11): an ambiguous `grid` is an error. A mix whose `grid` differs from
   its transport's throws at `mix()`, and a non-finite or non-positive `grid` throws; a mix with no
   `grid` inherits the transport's, and mixes on an ungridded transport may each have their own.
+  Ships with docs and demos in the same change: a "Capping the rate vs quantizing the clock"
+  section in the frame-loop guide, with a live demo playing one motion three ways side by side
+  (raw, `ticker({ fps: 12 })`, `grid: 1000 / 12`) under a shared rate slider; a grid control on
+  the Time explainer; a note in the physics guide that `stepMs` defaults to `grid`; and the
+  API reference for `MixOptions.grid`, the transport option, and how `trace`'s `grid` follows it.
 - **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
   2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
   defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
