@@ -119,8 +119,10 @@ describe('an anchor to voices that have left without history', () => {
       run(m, 210, 300);
       return 300;
     };
-    // The child ended at 50.
-    expect(follows(scene, { after: { score: 'music', name: 'beat' }, by: 1000 })[0]).toBe(1050);
+    // The child ended at 50, under history too, though it stayed quiet until its owner left.
+    expect(follows(scene, { after: { score: 'music', name: 'beat' }, by: 1000 })).toEqual([
+      1050, 1050,
+    ]);
   });
 
   it("reads a child's mark on its owner's clock after the owner's rate changes", () => {

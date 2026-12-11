@@ -64,6 +64,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Under history, a child that finished while its owner played on, then left with the owner, ends
+  where its own fade ended, as it does without history, where it used to end at the owner's
+  departure and push an anchor `after` it that much later.
 - A mix without history whose rate changes every frame under a voice that loops forever keeps a
   bounded record of its clock: only the clocks its listed marks and its bookers read, where it kept
   every rate change back to the oldest playing voice's start.

@@ -561,10 +561,15 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   closed(mix, voice, voice.doneAt);
   voice.play(false, voice.doneAt, voice.doneSeq, mix.transport.seekEffects);
   voice.resolve(mix.transport.seekEffects);
-  // An owner takes what it holds with it, and leaves with its last child.
+  // An owner takes what it holds with it, and leaves with its last child; one staying quiet
+  // after its fade left where the fade ended, as it would have without history.
   if (voice.holding !== null)
     for (const child of [...voice.holding.children])
-      if (child.state !== 'done') retire(mix, child, voice.doneAt);
+      if (child.state !== 'done') {
+        const out = child.out;
+        const quiet = out !== null && out.stays === true ? out.at + out.over : Infinity;
+        retire(mix, child, Math.min(voice.doneAt, quiet));
+      }
   if (voice.owner !== null) {
     const span = voice.owner;
     leaving(mix, voice);
