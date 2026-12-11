@@ -32,6 +32,14 @@ const fixture = vi.hoisted(() => {
       comment: category('voice'),
       children: [method(4, 'push', 2)],
     },
+    {
+      id: 10,
+      name: 'Tween',
+      kind: 256,
+      comment: category('voice'),
+      extendedTypes: [{ name: 'Omit', type: 'reference', typeArguments: [{ target: 1 }] }],
+      children: [method(11, 'push', -1), method(12, 'read', -1)],
+    },
     // Channel.scale, and an unrelated export named scale
     {
       id: 5,
@@ -60,6 +68,17 @@ describe('links', () => {
     expect(target('Glide.push')?.anchor).toBe('api-Moving.push');
     expect(resolve('Glide.push')?.anchor).toBe('api-Moving.push');
     expect(hrefForLink(9, 'reference', '/')).toBe('#api-Moving.push');
+  });
+
+  it('links through an Omit base and keeps members without a rendered source', () => {
+    expect(target('Tween.push')?.anchor).toBe('api-Moving.push');
+    expect(target('Tween.read')?.anchor).toBe('api-Tween.read');
+    expect(hrefForLink(12, 'reference', '/')).toBe('#api-Tween.read');
+  });
+
+  it('resolves generic calls to the export or member they invoke', () => {
+    expect(resolve('scale<Dot, { pointer: number }>()')?.anchor).toBe('api-scale');
+    expect(resolve('Channel.scale<Map<A, B>>(v, w)')?.anchor).toBe('api-Channel.scale');
   });
 
   it("resolves a bare name in a member's doc to its owner's member before a same-named export", () => {

@@ -3,9 +3,9 @@ import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { lerpNumber, numericOf } from '../channels.js';
 
 /**
- * How one contribution in a {@link layered} fold lays over those before it: `mix` folds with its
- * neighbors as alternatives, as a role's members do; `replace` covers all that is under it by its
- * weight; `add` adds its value onto it by its weight, covering nothing.
+ * How one contribution in a {@link layered} fold lays over those before it: “mix” folds with its
+ * neighbors as alternatives, as a role's members do; “replace” covers all that is under it by its
+ * weight; “add” adds its value onto it by its weight, covering nothing.
  *
  * @category channel
  */
@@ -30,7 +30,7 @@ export interface LayerFold {
    * Folds `members` contributions, bottom first, into `out` from `at`, one number an axis. Member
    * `m`'s value on axis `a` is `values[a * members + m]`, the weight it gives that axis
    * `weights[a * members + m]`, and its mode `modes[m]`. Where `taken` is given, the share of each
-   * axis the members cover, held to 1, goes into it from `takenAt`: an `add` covers none.
+   * axis the members cover, held to 1, goes into it from `takenAt`: an “add” covers none.
    */
   (
     values: ArrayLike<number>,
@@ -47,9 +47,9 @@ export interface LayerFold {
 /**
  * A fold over an ordered list of contributions to one subject, with no mix and no clock, for
  * layers a host keeps in columns of its own, as Web Animations composites effects. From the
- * channel's rest, bottom first, each run of `mix` members folds as {@link role} folds them, its
- * average reached from what is under it at the weight they hold the axis by; a `replace` member is
- * a run of its own; an `add` member adds its value times its weight, held to 1. A role's members
+ * channel's rest, bottom first, each run of “mix” members folds as {@link role} folds them, its
+ * average reached from what is under it at the weight they hold the axis by; a “replace” member is
+ * a run of its own; an “add” member adds its value times its weight, held to 1. A role's members
  * are alternatives, and every contribution in a layered fold is one where none composites.
  *
  * Takes a `sum` or `angle`, or a `vec` of those, folded axis by axis; an angle's run meets what is

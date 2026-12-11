@@ -18,10 +18,17 @@ const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefi
 const self = (r: Row) => (r.key ? `api-${owner}.${r.key}` : `api-${owner}`);
 ---
 <table role="table" class="api-rows" aria-label={label}>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">Name</th>
+      <th role="columnheader" scope="col">Type</th>
+      <th role="columnheader" scope="col">Description</th>
+    </tr>
+  </thead>
   <tbody role="rowgroup">
     {rows.map((r) => (
       <tr role="row" id={anchor(r)} class={r.deprecated ? 'api-deprecated' : undefined}>
-        <td role="cell" class="api-row-name"><code>{r.name}</code></td>
+        <th scope="row" role="rowheader" class="api-row-name"><code>{r.name}</code></th>
         <td role="cell" class="api-row-type"><code><Sig toks={r.type} here={here} /></code></td>
         <td role="cell" class="api-row-doc">
           <Doc doc={r.doc} here={here} self={self(r)} />

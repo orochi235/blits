@@ -1,4 +1,5 @@
 import {
+  CONSTRUCTOR,
   exported,
   exportedIds,
   type Node,
@@ -80,7 +81,7 @@ export function type(t: Type | undefined): Tok[] {
         p(' }'),
       ];
     case 'query':
-      return [tok('kw', 'typeof'), p(' '), ...type(t.target as Type)];
+      return [tok('kw', 'typeof'), p(' '), ...type(t.queryType)];
     case 'conditional':
       return [
         ...at(t.checkType, 1),
@@ -101,7 +102,7 @@ export function type(t: Type | undefined): Tok[] {
         ...(t.constraint ? [p(' '), tok('kw', 'extends'), p(' '), ...type(t.constraint)] : []),
       ];
     case 'rest':
-      return [p('...'), ...type(t.elementType)];
+      return [p('...'), ...at(t.elementType, 1)];
     case 'optional':
       return [...at(t.elementType, 4), p('?')];
     case 'templateLiteral': {
@@ -155,6 +156,7 @@ function binding(t: Type): number {
     case 'intersection':
       return 2;
     case 'typeOperator':
+    case 'query':
     case 'inferred':
       return 3;
     default:
@@ -183,6 +185,8 @@ function object(d: Node): Tok[] {
   const fields = (d.children ?? []).flatMap((c) => {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
+    if (c.kind === CONSTRUCTOR)
+      return c.signatures?.map((s) => [tok('kw', 'new'), p(' '), ...call(s, 4)]) ?? [];
     if (c.signatures?.length) return c.signatures.map((s) => [tok('param', c.name), ...call(s)]);
     return [[p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)]];
   });

@@ -45,7 +45,11 @@ import Badge from './Badge.astro';
   }
 
   function reveal(hash: string) {
-    const target = document.getElementById(hash.slice(1));
+    let id = hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {}
+    const target = document.getElementById(id);
     if (!target?.closest('.api-entry[hidden]') || !filter) return undefined;
     filter.value = '';
     apply('');
@@ -61,6 +65,7 @@ import Badge from './Badge.astro';
   });
   addEventListener('hashchange', () => reveal(location.hash)?.scrollIntoView());
   document.addEventListener('keydown', (ev) => {
+    if (ev.isComposing) return;
     const typing = ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement
       || (ev.target instanceof HTMLElement && ev.target.isContentEditable);
     if (ev.key === '/' && !typing && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
@@ -117,7 +122,10 @@ import Badge from './Badge.astro';
   let queued = false;
   function mark() {
     queued = false;
-    const top = all.findLast((el) => !el.hidden && el.getBoundingClientRect().top <= 80)
+    const scroll = document.scrollingElement;
+    const end = scroll ? scroll.scrollHeight - scroll.clientHeight : 0;
+    const atEnd = scroll !== null && end > 0 && scroll.scrollTop >= end - 1;
+    const top = all.findLast((el) => !el.hidden && (atEnd || el.getBoundingClientRect().top <= 80))
       ?? all.find((el) => !el.hidden);
     const link = top && links.get(top.id);
     if (link === current) return;
@@ -133,6 +141,7 @@ import Badge from './Badge.astro';
     if (!queued) requestAnimationFrame(mark);
     queued = true;
   }, { passive: true });
+  addEventListener('resize', mark);
   try {
     if (localStorage.getItem('blits-ref-order') === 'az') order('az');
   } catch {}
