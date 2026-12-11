@@ -365,7 +365,7 @@ describe('arcs', () => {
 describe('an arc sought by its handle', () => {
   for (const lanes of [true, false])
     it(`shows the part its seek reached in that frame, as a read back of it does${lanes ? '' : ', without lanes'}`, () => {
-      const KK = kit<{ x: number; k: number }>({ x: sum(), k: last() });
+      const KK = kit<{ x: number; k?: number }>({ x: sum(), k: last() });
       const m = mix<string, { x: number; k: number }>(KK, {
         lanes,
         history: { ms: 1e6, every: 50, tape },

@@ -538,7 +538,7 @@ describe('trace boundaries and fitted segments', () => {
       m.cue({ patch: wave<Part, Pose>(100, { shape: 'square', cycles, depth: { x: 1 } }) });
     }
     const run = m.trace(25, 75).of(a, 'x');
-    expect(run.exact).toBe(false);
+    expect(run.exact).toBe(true);
     expect([along(run, 49), along(run, 50), along(run, 51)]).toEqual([0, -2, 0]);
   });
 

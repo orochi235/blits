@@ -19,7 +19,7 @@ interface Pose {
   c: number;
   p: number[];
   h: number;
-  k: number;
+  k?: number;
 }
 interface Part {
   id: number;

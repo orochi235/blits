@@ -163,11 +163,10 @@ it.each([false, true])(
   (lanes) => {
     const callback = () => 1;
     const entries = new Map([['count', 1]]);
-    type Pose = { data: { entries: Map<string, number>; activate: () => number } };
-    const m = mix<object, Pose>(kit({ data: last<Pose['data']>() }), { lanes }) as Mixer<
-      object,
-      Pose
-    >;
+    type Pose = { data?: { entries: Map<string, number>; activate: () => number } };
+    const m = mix<object, Pose>(kit<Pose>({ data: last<NonNullable<Pose['data']>>() }), {
+      lanes,
+    }) as Mixer<object, Pose>;
     m.sync(0);
     m.cue({
       patch: patch<object, Pose>(1000, () => ({ data: { entries, activate: callback } }), {
@@ -177,13 +176,13 @@ it.each([false, true])(
     });
     m.sync(10);
     const posed = m.probe(subject);
-    expect(posed.data.activate).toBe(callback);
+    expect(posed.data?.activate).toBe(callback);
     entries.set('count', 2);
     const samples: Parameters<Probes['samples']>[1] = [];
     m.probes?.samples(m.chains.get(subject), samples);
     const stored = samples[0]?.pose.data as Pose['data'];
-    expect(stored.entries.get('count')).toBe(1);
-    stored.entries.set('count', 3);
+    expect(stored?.entries.get('count')).toBe(1);
+    stored?.entries.set('count', 3);
     samples.length = 0;
     m.probes?.samples(m.chains.get(subject), samples);
     expect((samples[0]?.pose.data as Pose['data'] | undefined)?.entries.get('count')).toBe(1);

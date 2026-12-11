@@ -1,6 +1,6 @@
 import type { Channel, Kit } from '../../types.js';
 import { checkInkReplacement } from '../../values/color/color.js';
-import { copy, first } from '../mix/debug/clone.js';
+import { copy } from '../mix/debug/clone.js';
 import { checkFold } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
@@ -46,7 +46,7 @@ export function fold<O>(
         foldMean(pose, key, names.indexOf(key), names.length, channel, value, w);
       else if (w >= STOCK_BAND.on) {
         if (channel.kind === 'ink(last)') checkInkReplacement(value);
-        pose[key] = !Object.hasOwn(pose, key) ? first(value) : merged(channel, pose[key], value);
+        pose[key] = copy(!Object.hasOwn(pose, key) ? value : channel.merge(pose[key], value));
       }
     }
   }

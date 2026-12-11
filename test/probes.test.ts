@@ -9,8 +9,8 @@ import { keys, patch } from '../src/values/motion/patch.js';
 interface Pose {
   crawl: number;
   at: number[];
-  tag: string;
-  hue: number;
+  tag?: string;
+  hue?: number;
 }
 const K = kit<Pose>({ crawl: sum(), at: vec(2, sum()), tag: last<string>(), hue: last<number>() });
 // The same channels in another order, whose noter is written out anew.

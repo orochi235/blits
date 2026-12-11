@@ -252,7 +252,7 @@ describe('the mix as a host sees it', () => {
 
   it('a reused out object carries nothing from one subject to the next', () => {
     const m = mix<Part, { gain: number; color?: number }>(
-      kit({ gain: mul(), color: last<number>({ lerp: mixHex }) }),
+      kit<{ gain: number; color?: number }>({ gain: mul(), color: last({ lerp: mixHex }) }),
     );
     const a = { id: 'a' };
     m.cue({

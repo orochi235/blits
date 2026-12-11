@@ -140,7 +140,6 @@ export function traceMix<I, O>(
           return;
         }
         if (a !== from) {
-          if (!same(atKnot, values[values.length - 1] as number, priorError)) exact = false;
           at.push(a);
           values.push(atKnot);
         }

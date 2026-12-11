@@ -11,7 +11,7 @@ it.each([false, true])(
   'keeps the gathered keys values through a nested probe, member %s',
   (role) => {
     type Pose = { v: [number, number]; x: number };
-    const m = mix<Part, Pose>(kit({ v: vec(2, sum()), x: sum() }), { lanes: false });
+    const m = mix<Part, Pose>(kit<Pose>({ v: vec(2, sum()), x: sum() }), { lanes: false });
     m.cue({
       patch: keys<Part, Pose>(1000, [
         { at: 0, delta: { v: [0, 0] } },
@@ -38,7 +38,7 @@ it.each([false, true])(
 );
 
 it('clears axis scratch when another role channel throws in the same probe', () => {
-  type Pose = { v: [number, number]; tag: string };
+  type Pose = { v: [number, number]; tag?: string };
   let whole = 0;
   const base = vec(2, sum());
   const fold = base.fold;
@@ -49,7 +49,7 @@ it('clears axis scratch when another role channel throws in the same probe', () 
     },
   });
   const m = mix<Part, Pose>(
-    kit({
+    kit<Pose>({
       v: base,
       tag: last({
         lerp: () => {
@@ -77,7 +77,7 @@ it.each([false, true])(
   (role) => {
     type Pose = { x: number };
     // An unregistered sum keeps these sharing voices on the general fold path.
-    const m = mix<Part, Pose>(kit({ x: { ...sum() } }), { lanes: true });
+    const m = mix<Part, Pose>(kit<Pose>({ x: { ...sum() } }), { lanes: true });
     const constant = (x: number) => patch<Part, Pose>(0, () => ({ x }), { writes: ['x'] });
     const first = m.cue({ patch: constant(1) });
     m.cue({
@@ -98,10 +98,10 @@ it.each([false, true])(
 );
 
 it('prunes retired role bands on relink and retains the active role’s band', () => {
-  const m = mix<Part, { tag: string }>(kit({ tag: last() }), {
+  const m = mix<Part, { tag?: string }>(kit<{ tag?: string }>({ tag: last() }), {
     lanes: false,
-  }) as Mixer<Part, { tag: string }>;
-  const tag = patch<Part, { tag: string }>(0, () => ({ tag: 'on' }), { writes: ['tag'] });
+  }) as Mixer<Part, { tag?: string }>;
+  const tag = patch<Part, { tag?: string }>(0, () => ({ tag: 'on' }), { writes: ['tag'] });
   m.cue({ patch: tag, role: 'active' });
   m.sync(0);
   for (let i = 0; i < 10; i++) {
@@ -116,7 +116,7 @@ it('prunes retired role bands on relink and retains the active role’s band', (
 
 it('refuses fading a later sharer during role gathering', () => {
   type Pose = { x: number };
-  const m = mix<Part, Pose>(kit({ x: { ...sum() } }), { lanes: true });
+  const m = mix<Part, Pose>(kit<Pose>({ x: { ...sum() } }), { lanes: true });
   m.cue({
     role: 'r',
     patch: patch<Part, Pose>(
@@ -134,8 +134,8 @@ it('refuses fading a later sharer during role gathering', () => {
 });
 
 it('places a role after an ordinary writer while the earlier member is staggered', () => {
-  type Pose = { tag: string };
-  const m = mix<Part, Pose>(kit({ tag: last() }), { lanes: false });
+  type Pose = { tag?: string };
+  const m = mix<Part, Pose>(kit<Pose>({ tag: last() }), { lanes: false });
   const text = (value: string) => patch<Part, Pose>(0, () => ({ tag: value }), { writes: ['tag'] });
   m.cue({ patch: text('early'), role: 'r', stagger: () => 100 });
   m.cue({ patch: text('plain') });
@@ -145,8 +145,8 @@ it('places a role after an ordinary writer while the earlier member is staggered
 });
 
 it('clears a role band for a subject’s gap in a mixed lane and general fold', () => {
-  type Pose = { x: number; y: number; tag: string };
-  const m = mix<Part, Pose>(kit({ x: sum(), y: { ...sum() }, tag: last() }), {
+  type Pose = { x: number; y: number; tag?: string };
+  const m = mix<Part, Pose>(kit<Pose>({ x: sum(), y: { ...sum() }, tag: last() }), {
     lanes: true,
     band: { off: 0.4, on: 0.6 },
   });
@@ -183,7 +183,7 @@ it('keeps the outer vector delta when an earlier channel merge probes another su
       return x + y;
     },
   };
-  const m = mix<Part, Pose>(kit({ x: channel, v: vec(2, sum()) }), { lanes: false });
+  const m = mix<Part, Pose>(kit<Pose>({ x: channel, v: vec(2, sum()) }), { lanes: false });
   m.cue({
     patch: keys<Part, Pose>(1000, [
       { at: 0, delta: { x: 1, v: [0, 0] } },

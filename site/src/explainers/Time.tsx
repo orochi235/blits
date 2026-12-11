@@ -223,7 +223,7 @@ export function CatchUp() {
 // ── Hide the tab ────────────────────────────────────────────────────────────
 
 interface Pose {
-  sweep: number;
+  sweep?: number;
   level: number;
 }
 

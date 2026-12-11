@@ -114,12 +114,12 @@ describe('a voice at weight 0', () => {
     });
 
   it('keeps a keys voice in a role a member, so the role folds at its place', () => {
-    const TAG = kit<{ tag: string }>({ tag: last() });
+    const TAG = kit<{ tag?: string }>({ tag: last() });
     const tag = (v: string) =>
-      patch<Part, { tag: string }>(0, () => ({ tag: v }), { writes: ['tag'] });
-    const m = mix<Part, { tag: string }>(TAG, { lanes: false });
+      patch<Part, { tag?: string }>(0, () => ({ tag: v }), { writes: ['tag'] });
+    const m = mix<Part, { tag?: string }>(TAG, { lanes: false });
     m.cue({
-      patch: keys<Part, { tag: string }>(100, [{ at: 0, delta: { tag: 'a' } }]),
+      patch: keys<Part, { tag?: string }>(100, [{ at: 0, delta: { tag: 'a' } }]),
       role: 'l',
       weight: 0,
     });
@@ -160,7 +160,7 @@ describe.each([
   ['keys', false],
 ] as const)('a channel with no rest, a %s voice with lanes %s', (form, lanes) => {
   it('forgets it was on once its voice falls to weight 0', () => {
-    type T = { tag: string };
+    type T = { tag?: string };
     const TAG = kit<T>({ tag: last() });
     const p =
       form === 'fn'
@@ -187,7 +187,7 @@ describe.each([
 
 describe('a channel with no rest, under the stock band', () => {
   it('passes whole at any weight above 0 and goes at 0', () => {
-    type T = { tag: string };
+    type T = { tag?: string };
     const m = mix<Part, T>(kit<T>({ tag: last() }));
     const h = m.cue({ patch: patch<Part, T>(0, () => ({ tag: 'on' }), { writes: ['tag'] }) });
     const seen: (string | undefined)[] = [];
@@ -202,4 +202,17 @@ describe('a channel with no rest, under the stock band', () => {
     }
     expect(seen).toEqual(['on', undefined, 'on']);
   });
+});
+
+it('keeps the owner signal’s dt when a subject is touched within the sampled frame', () => {
+  const part = { id: 'a' };
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  m.sync(0);
+  const owner = m.owns({ weight: (_subject, setting) => Number(setting.dt > 0) });
+  m.cue({ patch: crawl, owner });
+  m.probe(part);
+  m.sync(10);
+  expect(m.probe(part).crawl).toBe(10);
+  m.touch(part);
+  expect(m.probe(part).crawl).toBe(10);
 });

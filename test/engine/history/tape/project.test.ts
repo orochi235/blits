@@ -866,9 +866,9 @@ it('records changed dates, maps, signed zero, and prototype-named host fields', 
 });
 
 it('lets go of paused host, band, and control records with their frames', () => {
-  type Discrete = { key: string };
+  type Discrete = { key?: string };
   const host = { key: 'start' };
-  const m = mix<Part, Discrete, typeof host>(kit({ key: last() }), {
+  const m = mix<Part, Discrete, typeof host>(kit<Discrete>({ key: last() }), {
     host,
     history: { ms: 40, inputs: true },
   });
@@ -958,9 +958,12 @@ it('requires history to read back with a patch that reads host fields', () => {
 
 it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role %s', (role) => {
   const a = { id: 'a' };
-  const m = mix<Part, { x: number; key: string }>(kit({ x: sum(), key: last() }), {
-    band: { on: 0.6, off: 0.4 },
-  });
+  const m = mix<Part, { x: number; key?: string }>(
+    kit<{ x: number; key?: string }>({ x: sum(), key: last() }),
+    {
+      band: { on: 0.6, off: 0.4 },
+    },
+  );
   m.cue({
     patch: patch(1000, () => ({ key: 'on' }), { writes: ['key'] }),
     weight: level<Part>(0.2),
@@ -1028,7 +1031,7 @@ it('reads ahead inside the callback for a taped frame', () => {
 
 it('carries a role switched on at a mark into the next read-ahead stage', () => {
   const a = { id: 'role' };
-  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+  const m = mix<Part, { key?: string }>(kit<{ key?: string }>({ key: last() }), {
     band: { on: 0.6, off: 0.4 },
   });
   m.sync(0);
@@ -1070,7 +1073,7 @@ it('counts a projected follower step from the last wake after sleep', () => {
 
 it('takes a replayed from-current cue’s base from the live probe history', () => {
   const a = { id: 'sampled' };
-  const m = mix<Part, { x: number }>(kit({ x: last() }), {
+  const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last() }), {
     history: { ms: 1000, tape },
   });
   m.sync(0);
@@ -1088,7 +1091,7 @@ it('takes a replayed from-current cue’s base from the live probe history', () 
   m.seek(100);
   expect(m.probe(a).x).toBe(1);
   expect(shown).toBe(1);
-  expect(m.project(225).probe(a).x).toBeCloseTo(shown);
+  expect(m.project(225).probe(a).x).toBeCloseTo(shown as number);
 });
 
 const a = { id: 'projection subject' };
