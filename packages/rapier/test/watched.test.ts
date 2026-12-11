@@ -78,3 +78,20 @@ it("labels the world, each body and each body's controls, so a debugger's list r
   sim.close();
   own.close();
 });
+
+it('keeps a debugger store off a physics mix that opts out of listing', () => {
+  watched().history = {
+    ms: 100,
+    tape,
+    store: {
+      page() {},
+      cut() {},
+      async load() {
+        return [];
+      },
+    },
+  };
+  const sim = physics(channels2, { rapier: R2, listed: false });
+  expect(sim.mix.tape).toBeUndefined();
+  sim.close();
+});

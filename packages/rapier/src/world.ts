@@ -214,7 +214,7 @@ export function step(
     if (handle !== undefined && g !== undefined) dims.aim(world.getRigidBody(handle), g);
   }
   const pushes = frame?.pushes ?? {};
-  const pushed: number[] = [];
+  const pushed: [number, number[]][] = [];
   for (const k in pushes) {
     const handle = state.handles.get(+k);
     if (handle === undefined) continue;
@@ -222,13 +222,17 @@ export function step(
     const b = world.getRigidBody(handle);
     b.addForce(dims.vector(v), true);
     dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
-    pushed.push(handle);
+    pushed.push([handle, v]);
   }
-  world.step();
-  for (const handle of pushed) {
-    const b = world.getRigidBody(handle);
-    b.resetForces(false);
-    b.resetTorques(false);
+  try {
+    world.step();
+  } finally {
+    for (const [handle, values] of pushed) {
+      const b = world.getRigidBody(handle);
+      const undo = values.map((v) => -v);
+      b.addForce(dims.vector(undo), false);
+      dims.torque(b, dims.n === 2 ? (undo[2] ?? 0) : undo.slice(3), false);
+    }
   }
   finish(state, to);
 }

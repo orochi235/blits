@@ -8,6 +8,14 @@ section here.
 
 ### Fixed
 
+- Automation preserves the curve leading into a seek and steps after a gap. Decibel fitting
+  respects the parameter’s conversion setting and follows the actual excursion of sine curves.
+  Restarting a paused clock keeps the requested audio sampling resolution.
+- Audio targets have one active attachment. Dropping or cancelling a sound leaves replacement
+  automation alone and holds any additional targets attached to the sound’s subject.
+- Sound copies use the source context and carry a loaded Player’s samples. Pass a copy recipe to
+  `wire` for a subclass with a custom constructor.
+
 - A spring, glide, or fling is written as ramps that follow its curve until it settles, on an
   engine whose `mix.trace` knows them (the engine's next release), rather than read every `grid`
   ms. A glide with bounds and an undamped spring still are.

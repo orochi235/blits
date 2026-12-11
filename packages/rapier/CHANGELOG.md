@@ -20,6 +20,15 @@ section here.
 
 ### Fixed
 
+- Replay keeps body keys and restores the fixed-step world on a new branch after seeking before
+  its first cue. Control sampling reads the restored world before advancing the new frame.
+- History keeps the actual sample time of authored poses, pages out expired paused frames, and
+  filters in-flight loads at a seek cut without consuming scoped inputs from other mixes.
+- Wrapped Rapier modules can declare their dimensions. The constructor checks the kit’s pose and
+  control widths. Hand-back preserves the center of mass velocity, and a drive leaves persistent
+  Rapier forces and torques in place.
+- A refused close leaves the world usable. Unlisted physics mixes skip debugger-supplied history.
+
 - Replaying a selected tape branch restores its physics frames when the tape provides only its
   required public methods.
 

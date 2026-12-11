@@ -102,6 +102,21 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
 ): Physics<O, H> {
   const { rapier, gravity, weight, ...rest } = opts;
   const dims = dimsOf(rapier);
+  const rotation = kit.rotation.rest;
+  const torque = kit.torque.rest;
+  if (
+    kit.position.rest?.length !== dims.n ||
+    kit.force.rest?.length !== dims.n ||
+    (dims.n === 2
+      ? typeof rotation !== 'number' || typeof torque !== 'number'
+      : !Array.isArray(rotation) ||
+        rotation.length !== 4 ||
+        !Array.isArray(torque) ||
+        torque.length !== 3)
+  )
+    throw new TypeError(
+      `blits-rapier: the kit must provide ${dims.n}D position, force, rotation and torque`,
+    );
   const g = gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]);
   const stepMs = rest.stepMs ?? 1000 / 60;
   if (!Number.isFinite(stepMs) || stepMs <= 0)
@@ -111,7 +126,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const name = rest.name ?? 'physics';
   const transport = rest.transport;
   // A mix naming no history keeps the one a debugger gives mixes made from now on.
-  const history = transport === undefined ? (rest.history ?? watched().history) : transport.history;
+  const history =
+    transport === undefined
+      ? (rest.history ?? (rest.listed === false ? undefined : watched().history))
+      : transport.history;
   const outer = history?.store;
   if (outer !== undefined && transport !== undefined && !paging.has(outer))
     throw new Error(
@@ -225,6 +243,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     shownOf: (body) => m.probe(body, shown, { role: ROLE }) as unknown as Placed,
   });
   let next = 0;
+  // A nested body cue reuses its voice ID when the enclosing host call plays again.
+  const bodyKeys = new Map<number, number>();
   let startAt = Number.NaN;
   // Where the mix stood before the coming frame, whose pushes stand for the stretch from there.
   let from = Number.NEGATIVE_INFINITY;
@@ -259,7 +279,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const unobserve = observeTape(m.tape, ({ kind }) => {
     if (kind === 'branch') reconcile();
     else if (kind === 'redo') advanced ??= 'tape';
-    else if (kind === 'push') advanced ??= 'host';
+    else if (kind === 'push') advanced = 'host';
   });
   const unseek = m.onSeek((s) => {
     if (closed) return;
@@ -280,10 +300,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const after = list[n];
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
     const held = frames.holdsAt(s.frame);
-    if (held !== undefined) authored.adopt(held, s.at);
+    if (held !== undefined) authored.adopt(held.holds, held.at);
     else if (after !== undefined)
       authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
     stale = m.seq !== readSeq;
+    if (stale && worldVoice !== undefined && m.voices().includes(worldVoice)) read();
   });
   // The frame the world was last read in, and the mix time played by then.
   let readSeq = Number.NaN;
@@ -300,8 +321,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
+  let collecting = false;
   const fresh = () => {
-    if (stale || (m.seq !== readSeq && m.played === readPlayed)) read();
+    if (!collecting && (stale || (m.seq !== readSeq && m.played === readPlayed))) read();
   };
   // Apart from `body`, so the closures a body keeps do not hold its description once the tape lets go.
   const adding =
@@ -317,7 +339,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const step = () => {
     if (closed) return;
     // Cued before the mix has a time, the world would catch up from mix time 0 on its first step.
-    if (worldVoice === undefined) {
+    if (worldVoice === undefined || worldVoice.state === 'done') {
       stepFrom = Number.isNaN(m.now) ? 0 : m.now;
       worldVoice = m.cue({ patch: world, subjects: [WORLD] });
     }
@@ -329,22 +351,27 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     let pushes: Pushes = {};
     let goals: Goals = {};
     // Every body's, since a voice cued on its controls through the mix pushes as one `drive` cues.
-    for (const body of bodies.values()) {
-      const p = m.probe(body.controls, out) as unknown as {
-        force: number[];
-        torque: number | number[];
-        goal?: number[];
-        facing?: number | number[];
-      };
-      const torque = typeof p.torque === 'number' ? [p.torque] : p.torque;
-      if (p.force.some((x) => x !== 0) || torque.some((x) => x !== 0))
-        pushes[body.key] = [...p.force, ...torque];
-      if (p.goal !== undefined || p.facing !== undefined) {
-        const g: Goal = {};
-        if (p.goal !== undefined) g.position = [...p.goal];
-        if (p.facing !== undefined) g.rotation = copyOf(p.facing);
-        goals[body.key] = g;
+    collecting = true;
+    try {
+      for (const body of bodies.values()) {
+        const p = m.probe(body.controls, out) as unknown as {
+          force: number[];
+          torque: number | number[];
+          goal?: number[];
+          facing?: number | number[];
+        };
+        const torque = typeof p.torque === 'number' ? [p.torque] : p.torque;
+        if (p.force.some((x) => x !== 0) || torque.some((x) => x !== 0))
+          pushes[body.key] = [...p.force, ...torque];
+        if (p.goal !== undefined || p.facing !== undefined) {
+          const g: Goal = {};
+          if (p.goal !== undefined) g.position = [...p.goal];
+          if (p.facing !== undefined) g.rotation = copyOf(p.facing);
+          goals[body.key] = g;
+        }
       }
+    } finally {
+      collecting = false;
     }
     if (Number.isNaN(startAt)) startAt = at;
     if (first !== undefined) ({ pushes, goals } = first);
@@ -382,14 +409,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // The frame after logged the holds as they stood before the calls the tape has made again.
     const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
     if (after !== undefined) authored.adopt(after.holds, at);
-    if (history !== undefined) frames.hold(seq, at, authored.holding);
+    if (history !== undefined) {
+      frames.hold(seq, at, authored.holding, m.timestamp);
+      const paused = frames.forgetPaused(at, m.timestamp, history.ms, seq);
+      if (store !== undefined && paused.length > 0) store.page(paused);
+    }
   };
 
   return {
     mix: m,
     role: ROLE,
     body(desc, ...colliders) {
-      const key = next++;
+      const cueId = (m as { readonly nextId?: number }).nextId;
+      const key = (cueId === undefined ? undefined : bodyKeys.get(cueId)) ?? next++;
       call(
         'add body',
         adding(
@@ -416,7 +448,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         },
         drop: () => call('drop body', (at, seq) => ({ at, seq, key, kind: 'drop' })),
       };
-      bodies.set(key, body);
+
       const self = bind(m, body as object);
       const steer = bind(m, controls);
       keys.set(body, `body ${key}`);
@@ -426,6 +458,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         role: ROLE,
         ...(weight === undefined ? {} : { weight }),
       });
+      bodies.set(key, body);
+      bodyKeys.set(body.simulated.id, key);
       return body;
     },
     sync(t) {
@@ -444,6 +478,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     },
     close() {
       if (closed) return;
+      m.close();
       closed = true;
       worlds.free();
       live = seen = undefined;
@@ -452,9 +487,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       unseek();
       unobserve?.();
       bodies.clear();
+      bodyKeys.clear();
       authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);
-      m.close();
     },
   };
 }

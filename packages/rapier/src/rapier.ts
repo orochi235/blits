@@ -9,6 +9,8 @@ export interface RapierVector {
 export interface RapierBody {
   readonly handle: number;
   translation(): RapierVector;
+  /** Local center of mass. Custom wrapper bodies may omit it when the origin is the center. */
+  localCom?(): RapierVector;
   rotation(): number | { x: number; y: number; z: number; w: number };
   addForce(force: RapierVector, wake: boolean): void;
   addTorque(torque: never, wake: boolean): void;
@@ -40,6 +42,8 @@ export interface RapierWorld {
  * them, already initialized. Which one is passed decides the dimensions.
  */
 export interface RapierModule {
+  /** Specify dimensions for a wrapper that does not export Rapier’s vector classes. */
+  dimensions?: 2 | 3;
   World: {
     new (gravity: never): RapierWorld;
     restoreSnapshot(data: Uint8Array): RapierWorld;
@@ -54,7 +58,7 @@ export interface Dims {
   /** An angle in 2D, `[x, y, z, w]` in 3D: what the `rotation` channel holds. */
   rotation(body: RapierBody): number | number[];
   /** Adds `torque`, a number in 2D and three numbers in 3D. */
-  torque(body: RapierBody, torque: number | readonly number[]): void;
+  torque(body: RapierBody, torque: number | readonly number[], wake?: boolean): void;
   /** Puts the body at a pose, moving at the speed it took to get there from `before` over `dt` ms. */
   place(
     body: RapierBody,
@@ -82,6 +86,40 @@ export interface Placed {
 const speed = (now: readonly number[], before: readonly number[] | undefined, dt: number) =>
   now.map((x, i) => (before === undefined || dt <= 0 ? 0 : (x - (before[i] ?? x)) / (dt / 1000)));
 
+/** Rotates a center-of-mass offset into world axes and adds its tangential speed. */
+function centerSpeed(
+  body: RapierBody,
+  pose: Placed,
+  velocity: number[],
+  spin: readonly number[],
+): number[] {
+  const center = body.localCom?.();
+  if (center === undefined) return velocity;
+  const { x, y, z = 0 } = center;
+  if (typeof pose.rotation === 'number') {
+    const c = Math.cos(pose.rotation);
+    const s = Math.sin(pose.rotation);
+    const w = spin[2] as number;
+    velocity[0] = (velocity[0] as number) - w * (x * s + y * c);
+    velocity[1] = (velocity[1] as number) + w * (x * c - y * s);
+  } else {
+    const [qx, qy, qz, qw] = pose.rotation as readonly [number, number, number, number];
+    const axis = [qx, qy, qz];
+    const twice = cross(axis, [x, y, z]).map((v) => 2 * v);
+    const turned = cross(axis, twice);
+    const arm = [x, y, z].map((v, i) => v + qw * (twice[i] as number) + (turned[i] as number));
+    const tangential = cross(spin, arm);
+    for (let i = 0; i < 3; i++) velocity[i] = (velocity[i] as number) + (tangential[i] as number);
+  }
+  return velocity;
+}
+
+function cross(a: readonly number[], b: readonly number[]): number[] {
+  const [x, y, z] = a as readonly [number, number, number];
+  const [u, v, w] = b as readonly [number, number, number];
+  return [y * w - z * v, z * u - x * w, x * v - y * u];
+}
+
 const two: Dims = {
   n: 2,
   vector: (v) => ({ x: v[0] ?? 0, y: v[1] ?? 0 }),
@@ -90,16 +128,19 @@ const two: Dims = {
     return [t.x, t.y];
   },
   rotation: (b) => b.rotation() as number,
-  torque: (b, t) => b.addTorque((typeof t === 'number' ? t : (t[0] ?? 0)) as never, true),
+  torque: (b, t, wake = true) =>
+    b.addTorque((typeof t === 'number' ? t : (t[0] ?? 0)) as never, wake),
   place: (b, now, before, dt, speedAt = now) => {
     const r = now.rotation as number;
     b.setTranslation(two.vector(now.position), true);
     b.setRotation(r as never, true);
-    b.setLinvel(two.vector(speed(speedAt.position, before?.position, dt)), true);
     let turn =
       before === undefined ? 0 : (speedAt.rotation as number) - (before.rotation as number);
     turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
-    b.setAngvel((dt > 0 ? turn / (dt / 1000) : 0) as never, true);
+    const angular = dt > 0 ? turn / (dt / 1000) : 0;
+    const linear = speed(speedAt.position, before?.position, dt);
+    b.setLinvel(two.vector(centerSpeed(b, speedAt, linear, [0, 0, angular])), true);
+    b.setAngvel(angular as never, true);
   },
   aim: (b, goal) => {
     if (goal.position !== undefined) b.setNextKinematicTranslation(two.vector(goal.position));
@@ -118,18 +159,20 @@ const three: Dims = {
     const q = b.rotation() as { x: number; y: number; z: number; w: number };
     return [q.x, q.y, q.z, q.w];
   },
-  torque: (b, t) => b.addTorque(three.vector(typeof t === 'number' ? [0, 0, t] : t) as never, true),
+  torque: (b, t, wake = true) =>
+    b.addTorque(three.vector(typeof t === 'number' ? [0, 0, t] : t) as never, wake),
   place: (b, now, before, dt, speedAt = now) => {
     const [x, y, z, w] = now.rotation as readonly number[];
     b.setTranslation(three.vector(now.position), true);
     b.setRotation({ x, y, z, w } as never, true);
-    b.setLinvel(three.vector(speed(speedAt.position, before?.position, dt)), true);
-    b.setAngvel(
-      three.vector(
-        spin(speedAt.rotation as number[], before?.rotation as number[] | undefined, dt),
-      ) as never,
-      true,
+    const angular = spin(
+      speedAt.rotation as number[],
+      before?.rotation as number[] | undefined,
+      dt,
     );
+    const linear = speed(speedAt.position, before?.position, dt);
+    b.setLinvel(three.vector(centerSpeed(b, speedAt, linear, angular)), true);
+    b.setAngvel(three.vector(angular) as never, true);
   },
   aim: (b, goal) => {
     if (goal.position !== undefined) b.setNextKinematicTranslation(three.vector(goal.position));
@@ -160,5 +203,5 @@ function spin(now: readonly number[], before: readonly number[] | undefined, dt:
 
 /** The 3D build where the module has `Vector3`, else the 2D. */
 export function dimsOf(rapier: RapierModule): Dims {
-  return 'Vector3' in rapier ? three : two;
+  return (rapier.dimensions ?? ('Vector3' in rapier ? 3 : 2)) === 3 ? three : two;
 }
