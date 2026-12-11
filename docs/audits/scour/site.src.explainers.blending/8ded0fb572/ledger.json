@@ -41,6 +41,28 @@
    "at": "2026-12-07T04:46:36.505Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39705140000000005,
+   "minutes": 1.9465666666666668,
+   "at": "2026-12-11T18:33:44.638Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3075698,
+   "minutes": 1.4645000000000001,
+   "at": "2026-12-11T18:35:14.192Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -80,13 +102,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -272,7 +298,130 @@
      3
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Fade records the call one frame before the frame its marker shows",
+   "where": "site/src/explainers/blending/Fade.tsx:54 (fadeScene)",
+   "severity": "medium",
+   "scenario": "Set the fade time to 2600 ms and scrub to the fade marker. Player dispatches this event before syncing the 2600 ms frame, so the handle stamps its default fade time on the previous frame. The envelope has already begun falling at the marker where the call is supposed to occur.",
+   "size": "line",
+   "cause": "pre-sync dispatch for a current-time fade",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Handover's fade and deadline happen before the chart markers that show them",
+   "where": "site/src/explainers/blending/Handover.tsx:60 (handoverScene)",
+   "severity": "medium",
+   "scenario": "Select At rest with the default 2500 ms deadline. The fade at the 1900 ms frame is issued before that frame syncs and is stamped at the preceding mix time. The restless dot can therefore disappear a frame before the plotted 4400 ms deadline. Over 400 ms likewise starts its envelope before the displayed fade time.",
+   "size": "line",
+   "cause": "pre-sync dispatch for a current-time fade",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Retarget's chart labels overlap each other on a narrow screen",
+   "where": "site/src/explainers/blending/Retarget.tsx:124 (Retarget draw)",
+   "severity": "low",
+   "scenario": "Use a 280 CSS pixel viewport with the default 16 px root font and move Cut over at to 0 ms. The canvas is 248 px wide and 114 px tall. The fixed top ruler leaves a 22 px chart, so second voice is drawn at y=94 and Position at y=96, both near the left edge. The labels overlap and become unreadable.",
+   "size": "line",
+   "cause": "fixed ruler space without a minimum stage height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The timeline cursor line is drawn through the event captions",
+   "where": "site/src/explainers/blending/shared.ts:63 (timeline)",
+   "severity": "low",
+   "scenario": "In Fade, scrub just past the fade marker until the cursor reaches the middle of the fade() caption. The cursor extends through the caption's vertical band and is painted after the text, putting a full-height ink stroke through its letters. Caption placement only accounts for collisions with other captions.",
+   "size": "function",
+   "cause": "cursor overlays the annotation area",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A retarget marker placed early in the timeline draws over the chart title",
+   "where": "site/src/explainers/blending/shared.ts:61 (timeline)",
+   "severity": "low",
+   "scenario": "Open Retarget in a 280 px wide viewport and set Cut over at to 0 ms → the stage is about 248 px wide and 114 px high. The Position title starts at x=18 with baseline y=96, while the second voice label starts near x=18 with baseline y=94. The mark label should be legible alongside the title.",
+   "fix": [
+    "site/src/explainers/blending/Retarget.tsx"
+   ],
+   "size": "function",
+   "cause": "marker layout reserves space for other markers only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 578
+ "lines": 578,
+ "reviewAt": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+ "fixMoves": [
+  {
+   "run": 166,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+   "to": "ab494bf55f6396bbaa81e6ba45bf8c69eab6119d",
+   "changed": false
+  }
+ ]
 }

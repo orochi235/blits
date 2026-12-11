@@ -38,6 +38,50 @@
    "at": "2026-12-07T04:56:26.377Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.42199580000000003,
+   "minutes": 2.130866666666667,
+   "at": "2026-12-11T17:35:08.476Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5707166,
+   "minutes": 2.87565,
+   "at": "2026-12-11T17:38:03.050Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.390027,
+   "minutes": 1.8204333333333333,
+   "at": "2026-12-11T17:39:52.849Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5442994,
+   "minutes": 2.6417833333333336,
+   "at": "2026-12-11T17:42:32.498Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -248,13 +292,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     7
     ]
    }
   },
@@ -379,7 +425,253 @@
      3
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Resuming playback replays a syllable that already sounded",
+   "where": "site/src/explainers/score/sing.ts:106 (choir)",
+   "severity": "medium",
+   "scenario": "At the default tempo, play through the count-in hit at mix time 300 ms, pause on that frame, and resume. Hush discards the booker and its hit history. The fresh booker on the 316.7 ms sync sees the hit only 16.7 ms late, within the 30 ms allowance, and sounds the same count-in click again. Resuming should book hits after the paused position without replaying an onset that has passed.",
+   "size": "function",
+   "cause": "fresh booker has no resume boundary",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Resuming inside a cut fade sounds a new syllable from the cut line",
+   "where": "site/src/explainers/score/sing.ts:123 (choir)",
+   "severity": "medium",
+   "scenario": "At the default 160 BPM and zero lag, cut line 2 at 8850 ms and scrub to the frame where mix time is 8900 ms. Resume. The cut's out mark is about 50 ms behind the first resumed sync, outside the booker's 30 ms late window. The third syllable's hit at 8910 ms is only about 7 ms late and precedes the 8986.7 ms end mark, so the booker sounds a full-strength new syllable during the fade. The audio should end the line at its cut, with only the existing notes fading.",
+   "size": "function",
+   "cause": "hit acceptance ignores an out mark already passed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pausing or scrubbing leaves the choir's echo/reverb effects audible",
+   "where": "site/src/explainers/score/sing.ts:106 (choir)",
+   "severity": "medium",
+   "scenario": "Enable sound, play into a loud chord, then pause or drag the playhead backward. Hush cancels bookings and stops the source voices, but their echo and six-second reverb keep sounding through the still-open bus. Closing the attachment mutes that bus, but pausing and scrubbing use only hush and should also settle the audible output.",
+   "size": "function",
+   "cause": "hush only stops sources upstream of the effects",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "site/src/explainers/score/sing.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A cut made before line 2 starts advances the mix but the player's duration stays unchanged",
+   "where": "site/src/explainers/score/song.ts:262 (songMs)",
+   "severity": "medium",
+   "scenario": "At 160 BPM and zero lag, select a 4000 ms cut in the score control. Line 2's planned start is 8160 ms, so songMs subtracts nothing. The cut event still fades the pending line from about 4016.7 ms, and its end mark moves to about 4136.7 ms. The pending answer anchors to that new end and advances the rest of the song, leaving the player running well past the advertised tail. Duration and the scene event should apply the same rule to a cut before the line starts.",
+   "fix": [
+    "site/src/explainers/score/cut.ts",
+    "site/src/explainers/Score.tsx"
+   ],
+   "size": "function",
+   "cause": "duration and event disagree on whether a pending line can be cut",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The chorus ball stops bouncing at phone widths",
+   "where": "site/src/explainers/score/stage.ts:109 (stage)",
+   "severity": "low",
+   "scenario": "At a 375 px canvas width the score's 0.36 aspect gives a 119 px inner stage. The chorus has about 34.1 px of vertical room and a 6.8 px ball radius. With the short fa-la line at 22 px, the resting height uses all 27.3 px left after the radius. The rise is consequently zero even when the voice supplies a lift near 1, so the ball slides horizontally instead of bouncing.",
+   "size": "function",
+   "cause": "resting height consumes the bounce clearance",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A new score can replay the previous score's echo and reverb",
+   "where": "site/src/explainers/score/sing.ts:76 (choir)",
+   "severity": "medium",
+   "scenario": "Change key during playback with Sound on, or switch Sound off and back on during a held note. Closing the old attachment mutes the post-insert fader but leaves the shared inserts and their signal history intact. The replacement immediately unmutes that same fader, so part of the old performance can be heard over the new one. A replacement should start with a clean effects path.",
+   "fix": [
+    "site/src/explainers/score/sing.ts"
+   ],
+   "size": "function",
+   "cause": "effects state shared across attachment lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing the playback rate moves note onsets but leaves note lengths unscaled",
+   "where": "site/src/explainers/score/sing.ts:133 (choir)",
+   "severity": "medium",
+   "scenario": "While the Score is playing, use the debug panel to slow its mix to half rate. The booker follows the new clock for each onset, but `sing` still gets the original tempo's `Note.ms`. A held chord or choir syllable releases far before its corresponding beat or line ends. At a faster rate adjacent notes can overlap beyond their score lengths.",
+   "fix": [
+    "site/src/explainers/score/song.ts",
+    "site/src/explainers/score/instrument.ts"
+   ],
+   "size": "design",
+   "cause": "onset times use the mix clock but note lengths use unscaled audio time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A syllable can light up for the first time after its audio has already been cut",
+   "where": "site/src/explainers/score/song.ts:172 (sung)",
+   "severity": "medium",
+   "scenario": "At the default tempo and lag with Sound on, set the cut to 8650 ms. Line 2's audio begins fading around mix time 8667 ms and the cut stops its already-booked future notes. The second syllable (“else”), due at 8722.5 ms, still lights and takes over the ball during the line's 120 ms visual fade because the patch continues through its later onsets. The fade should dim the syllables sung before the cut without lighting an unsung syllable.",
+   "fix": [
+    "site/src/explainers/score/cut.ts"
+   ],
+   "size": "function",
+   "cause": "fade reduces pose weight without stopping progression through the syllables",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The stage draws upcoming words and chord names in a border color",
+   "where": "site/src/explainers/score/stage.ts:88 (stage)",
+   "severity": "medium",
+   "scenario": "Pause the score at the count-in or scrub to the start of a line on a phone. The upcoming lyrics and chord names are drawn in `--rule` over `--panel`, a contrast ratio below 1.5:1 in both site themes. The responsive layout can also shrink the words below the nominal 22 px. The words readers are meant to follow need readable contrast before they light up.",
+   "fix": [
+    "site/src/explainers/score/stage.ts"
+   ],
+   "size": "line",
+   "cause": "unlit text uses the border color token",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The stage hides active lines when a part overlaps itself",
+   "where": "site/src/explainers/score/stage.ts:41 (lineOf)",
+   "severity": "medium",
+   "scenario": "At the default tempo and lag, set “Cut line 2 at” to 6000 ms. The early fade of the pending line pulls the second chorus forward into the first chorus. When both are singing, the chorus row picks the first matching handle in cue order, so it omits the second chorus's first syllables and ball movement. The timeline should prevent this overlap or the stage should represent the overlapping voices.",
+   "fix": [
+    "site/src/explainers/score/cut.ts",
+    "site/src/explainers/Score.tsx"
+   ],
+   "size": "design",
+   "cause": "one displayed line per part assumes mutually exclusive voice lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
   }
  ],
- "lines": 661
+ "lines": 661,
+ "reviewAt": "69d51fb757800946ff0f91e0d5904eddfa7bce82",
+ "fixMoves": [
+  {
+   "run": 88,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "69d51fb757800946ff0f91e0d5904eddfa7bce82",
+   "changed": true
+  }
+ ]
 }

@@ -1,0 +1,272 @@
+{
+ "run": 362,
+ "areas": [
+  {
+   "area": "site.src.explainers.score",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts",
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts",
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/stage.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/stage.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/song.ts",
+        "site/src/explainers/score/instrument.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D17",
+       "verdict": "not fixed",
+       "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "not fixed",
+       "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "not fixed",
+       "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "not fixed",
+       "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour362-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "tip": "c5f91ae68b9a1aa900f739a0bc7502ba8b636ed4"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 6.3864833333333335,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.blending",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Fade.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Handover.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Retarget.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/Retarget.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/blending/shared.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 7a5292abcc (guided)",
+       "sha": "7a5292abcc"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour362-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "tip": "c5f91ae68b9a1aa900f739a0bc7502ba8b636ed4"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 6.3867666666666665,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T19:08:21.956Z"
+}
