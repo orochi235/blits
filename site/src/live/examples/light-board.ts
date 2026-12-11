@@ -262,19 +262,28 @@ export default gpuDemo((d, ready) => {
     looks = board;
     if (queued.length === 0) board.run();
     for (const pick of queued.splice(0)) pick(board);
+    const paint = () => {
+      relabel();
+      const { selected, running } = board.read();
+      buttons.forEach((b, i) => {
+        b.ariaPressed = String(i === selected);
+      });
+      auto.ariaPressed = String(running);
+      if (show.seq === drawn) return;
+      drawn = show.seq;
+      draw();
+    };
+    d.stops(
+      show.onSeek(() => {
+        drawn = -1;
+        paint();
+      }),
+    );
     d.frame(
       show,
       (now) => {
         show.sync(now);
-        relabel();
-        const { selected, running } = board.read();
-        buttons.forEach((b, i) => {
-          b.ariaPressed = String(i === selected);
-        });
-        auto.ariaPressed = String(running);
-        if (show.seq === drawn) return;
-        drawn = show.seq;
-        draw();
+        paint();
       },
       {
         // Muting while recorded calls are ahead would cut the show where the panel left it.

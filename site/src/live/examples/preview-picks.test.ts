@@ -54,12 +54,15 @@ test('a pick on a replaced branch never shows again, and is let go once out of r
   show.drop(first.mix);
   const third = make(3);
   picks.keep(third);
+  picks.follow();
+  expect(show.has(second.mix)).toBe(false);
+  expect(release.mock.calls.map(([p]) => p)).toEqual([second]);
   for (let t = 40; t <= 300; t += 20) {
     show.sync(t);
     picks.follow();
     expect(draw.mock.lastCall?.[0]).toBe(third);
   }
-  expect(release.mock.calls.map(([p]) => p)).toEqual([first, second]);
+  expect(release.mock.calls.map(([p]) => p)).toEqual([second, first]);
   picks.close();
   expect(release).toHaveBeenLastCalledWith(third);
 });

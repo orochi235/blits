@@ -423,7 +423,6 @@ export default gpuDemo((d, ready) => {
       pairs.push(pick);
       display(pick);
     };
-    refresh = rebuild;
 
     const probe = (m: Mix<Cell, Tint> | undefined, v: View) => {
       CELLS.forEach((c, i) => {
@@ -462,6 +461,11 @@ export default gpuDemo((d, ready) => {
         if (device === null) diffCtx?.putImageData(diff.image, 0, 0);
         readout.textContent = `${(100 * share).toFixed(1).padStart(5)}% of pixels differ between the two`;
       }
+    };
+    refresh = () => {
+      rebuild();
+      sought = true;
+      render();
     };
     d.stops(
       show.onSeek(() => {

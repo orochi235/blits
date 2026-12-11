@@ -90,7 +90,7 @@ export default demo((d) => {
   };
   d.on(canvas, 'click', (e) => {
     prune();
-    if (bursts.size > MAX_CLICKS) return;
+    if ([...bursts].filter((burst) => burst.at <= m.now).length >= MAX_CLICKS) return;
     const box = canvas.getBoundingClientRect();
     const sparks = sparksAt((e.clientX - box.left) / box.width, e.clientY - box.top);
     bursts.add({ sparks, handle: m.cue({ patch: fly, subjects: sparks }), at: m.now });

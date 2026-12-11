@@ -1,4 +1,5 @@
 import type { Mix, Transport } from '@msb235/blits';
+import { hasFuture } from '../loop';
 
 interface Preview {
   // biome-ignore lint/suspicious/noExplicitAny: any mix's preview
@@ -23,10 +24,19 @@ export function previewPicks<P extends Preview>(
     show(pick);
   };
   const follow = () => {
-    const gone = kept.filter((k) => k.until < clock.horizon && !clock.has(k.pick.mix));
+    const replaying = hasFuture(clock);
+    const gone = kept.filter(
+      ({ pick, until }) =>
+        pick !== current &&
+        ((until < clock.horizon && !clock.has(pick.mix)) ||
+          (!replaying && pick.mix.voices().length === 0)),
+    );
     if (gone.length > 0) {
       kept = kept.filter((k) => !gone.includes(k));
-      for (const k of gone) release(k.pick);
+      for (const { pick } of gone) {
+        if (clock.has(pick.mix)) clock.drop(pick.mix);
+        release(pick);
+      }
     }
     const entry = kept.findLast((k) => clock.has(k.pick.mix));
     if (entry !== undefined && entry.pick !== current) display(entry.pick);
