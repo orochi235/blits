@@ -90,6 +90,8 @@ export function playLooks<I, O>(
       const silent =
         look?.start !== undefined && (mix.now <= look.start || phaseOf(look.start) >= HOLD + FADE);
       const instant = voice.state === 'pending' || look?.at === mix.now || silent;
+      // Hold the automatic envelope at its current level while the mix fades it out.
+      if (!instant && look?.start !== undefined) voice.rate = 0;
       voice.fade(instant ? { over: 0 } : undefined);
     }
   };
