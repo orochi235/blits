@@ -1,4 +1,6 @@
 import { madeTo, stampEntry } from '../../history/tape/tape.js';
+import { scoredDrop } from '../../marks/scored.js';
+import { retireTap } from '../../mix/debug/tap.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Made } from './stamps.js';
 import type { Transport } from './transport.js';
@@ -47,4 +49,36 @@ export function joinedHere(t: Transport, mix: Member): boolean {
     if (first !== undefined && first.s.u < j.u) return false;
   }
   return true;
+}
+
+/** Takes `mix` off `t` as a drop does, the host time it left at being `timestamp`. */
+export function takeOff(t: Transport, mix: Member, timestamp: number): void {
+  t.members.splice(t.members.indexOf(mix), 1);
+  scoredDrop(mix);
+  mix.dropped = true;
+  mix.droppedAt = t.now;
+  mix.droppedTimestamp = timestamp;
+  mix.droppedSeq = t.seq;
+  retireTap(mix);
+  mix.unwait();
+}
+
+/**
+ * After a call replaced the tape's future, lets go of each mix that joined on it, which no seek
+ * reaches again: off the transport, with no record of a drop for a seek back to undo.
+ */
+export function dropReplaced(t: Transport): void {
+  let any = false;
+  for (const m of [...t.members]) {
+    if (!joins.has(m) || joinedHere(t, m) || !t.members.includes(m)) continue;
+    takeOff(t, m, t.last);
+    joins.delete(m);
+    any = true;
+    if (m.bookers !== null)
+      for (const b of [...m.bookers]) {
+        if (!m.dropped) break;
+        b.sought();
+      }
+  }
+  if (any && t.members.length === 0 && (t.rate !== 0 || t.ramping !== null)) t.woke();
 }

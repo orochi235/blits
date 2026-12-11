@@ -17,8 +17,7 @@ import {
 import type { AheadRuns } from '../../history/then.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
-import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
-import { retireTap } from '../../mix/debug/tap.js';
+import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -53,7 +52,7 @@ import {
   steer,
   steerable,
 } from './drive.js';
-import { joinedHere, noteJoin } from './joined.js';
+import { joinedHere, noteJoin, takeOff } from './joined.js';
 import { Pace } from './pace.js';
 import { above, held, jumpFrom, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -218,14 +217,7 @@ export class Transport implements TransportApi {
     const m = mix as unknown as Member;
     const i = this.members.indexOf(m);
     if (i < 0) throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
-    this.members.splice(i, 1);
-    scoredDrop(m);
-    m.dropped = true;
-    m.droppedAt = this.now;
-    m.droppedTimestamp = this.replaying ? this.u + this.offset - this.lag : this.last;
-    m.droppedSeq = this.seq;
-    retireTap(m);
-    m.unwait();
+    takeOff(this, m, this.replaying ? this.u + this.offset - this.lag : this.last);
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);
       this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });

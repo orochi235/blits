@@ -3,6 +3,7 @@ import { passDepartures } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
+import { dropReplaced } from '../../time/transport/joined.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { above, held, jumpFrom, type Made, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -225,6 +226,7 @@ export function record(
   );
   if (made !== undefined) t.stamps.register(op, made);
   const evictions = t.stamps.evictions;
+  const cutting = nextStamp(t) !== undefined;
   tape.recordEntry([op], label);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
@@ -232,6 +234,7 @@ export function record(
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
     t.stamps.prune(oldest, oldest === made?.k ? made : second, t.stamps.evictions > evictions);
   recorded?.(tape, id, madeTo(tape));
+  if (cutting) dropReplaced(t);
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */

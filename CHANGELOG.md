@@ -73,6 +73,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix that joined on a branch a later host call replaced is taken off the transport by that
+  call, instead of staying on it for good, synced every frame with no voices and still counted by
+  `drop` and `marks`.
 - A cue whose span's `fit` throws is refused before its voice is made, instead of leaving a voice
   with no handle and no tape entry that later fits still placed. The fit is tried once before the
   voice exists, and the cue's own fit takes that plan where nothing changed between.
