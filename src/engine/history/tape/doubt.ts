@@ -38,8 +38,15 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
   hostChanges.set(copy, changed as HostChange<never>);
 }
 
-/** Per channel, the least sure voice that fed it this frame. */
-export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: Doubt } {
+/**
+ * Per channel, the least sure voice that fed it this frame. `skipped` is a read ahead past frames it
+ * did not play, where a voice leaving at rest may have rested in one of them.
+ */
+export function doubts<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  skipped = false,
+): { [K in keyof O]-?: Doubt } {
   const out = {} as Record<string, Doubt>;
   for (const name of mix.names) out[name] = 'exact';
   const rank = { exact: 0, stepped: 1, held: 2 } as const;
@@ -56,6 +63,10 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
     if (!waiting || !mix.aims(voice, subject)) continue;
     for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   }
+  if (skipped)
+    for (const voice of mix.cued)
+      if (voice.out?.rest === true && voice.state !== 'done' && mix.aims(voice, subject))
+        for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;

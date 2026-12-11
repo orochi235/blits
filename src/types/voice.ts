@@ -516,7 +516,11 @@ export type VoiceFade =
   | {
       /** Only `Mix.mute` accepts this with a rest fade, as the owners' ramp in ms. */
       over?: number;
-      /** Leave per subject when its contribution first comes to rest. */
+      /**
+       * Leave per subject when its contribution first comes to rest. A frame decides it, so a
+       * `project` ahead, which skips the frames between the events it reads at, cannot see the
+       * frame a subject rests on, and calls the voice's channels `held`.
+       */
       at: 'rest';
       /** Ms after which the voice leaves even if a subject has yet to rest. */
       deadline?: number;

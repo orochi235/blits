@@ -231,7 +231,7 @@ export function projectAll(
           read(key, () => {
             warm?.(subject);
             fold(copy, subject);
-            return doubts(copy, subject);
+            return doubts(copy, subject, earlier !== null);
           }),
       };
     },

@@ -32,6 +32,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Changed
 
 - `WatchedFrame.now` is the time the frame sampled at, which a grid rounds.
+- A `project` ahead calls `held` (`Projection.assess`) a channel that a voice faded with
+  `fade({ at: 'rest' })` still writes: the read skips the frames between known events, so it
+  cannot see the one a subject rests and leaves on. It said `exact` before.
 
 ## 1.11.0
 

@@ -54,11 +54,6 @@ Owner tags:
   path-traveling vec track (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes
   when weasel's SMIL import plays `<animateMotion rotate="auto">` as Chromium does.
 
-- **[agent] State that a read ahead cannot see a resting frame it skips** (decided 2026-12-08;
-  replay fuzz programs 98, 630, and 717): keep the limit and state it in the `project` docs and on
-  `VoiceFade.at`. A read ahead reports `held` for channels a voice with `out.rest` could rest on
-  before the read time (`resting()` in `ahead.ts`), and the replay fuzz's ahead check accepts
-  differences on channels that aren't `exact`.
 - **[maintainer] Retire "a motion voice sought back into a subject's stagger may go `inert`"?**
   (2026-11-23, checked 2026-12-11): not reproduced. A spring or a glide staggered 100 ms (+20 ms a
   subject), read until it landed, then `seek` to 0, 50 or 90 ms, synced at 4 or 16 ms without a

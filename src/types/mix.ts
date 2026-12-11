@@ -140,7 +140,8 @@ export interface MixOptions<H = unknown, I = any> {
  * How sure a projection is of one channel. It is `exact` where only the clock and known changes
  * drove it; `stepped` where state was advanced across a gap in one go, which is as good as the
  * patch's step makes it, or a signal's state was read back from a copy; `held` where it depends on
- * input from outside the clock, whose value at that time is not known, so the value it had is held.
+ * input from outside the clock, whose value at that time is not known, so the value it had is held,
+ * or a read ahead skipped frames where a voice leaving at rest may have left.
  * For a fixed-step voice, `exact` assumes the step reads only its interval (`dt`) and state.
  * A step that reads the current weight or elapsed time falls outside that guarantee.
  *
@@ -356,7 +357,10 @@ export interface Mix<I, O, H = unknown> {
    * voice could carry state (a patch that steps, a signal weight) it reads each subject asked about
    * at every known event on the way: each call, and each mark `marks` would list. It throws
    * for the two a copy cannot take: a `drop` of a subject a motion patch holds, and a retarget or
-   * push made before its voice met the subject. Behind it, with {@link MixOptions.history | `history`}, it reads the last frame at or before `time`
+   * push made before its voice met the subject. It reads at those events, not at every frame
+   * between, so it cannot see a frame where a voice fading out at rest (`fade({ at: 'rest' })`)
+   * would have rested and left: {@link Projection.assess | `assess`} calls a channel such a voice
+   * still writes `held`. Behind it, with {@link MixOptions.history | `history`}, it reads the last frame at or before `time`
    * as that frame showed, and throws for a time older than the history reaches. Reduced motion is
    * not recorded, so it reads as `reduce` answers now. On a transport it
    * reads every mix on it together, so anchors across them answer. A `time` that is not a finite

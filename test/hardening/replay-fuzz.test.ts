@@ -42,7 +42,7 @@ async function failures(
   remaps = false,
 ): Promise<string[]> {
   const out: string[] = [];
-  const p = program(seed, { transport, jumps, remaps, noFadeRest: remaps, ...KNOWN });
+  const p = program(seed, { transport, jumps, remaps, ...KNOWN });
   for (const lanes of [true, false]) {
     const mode: Mode = { lanes, transport, store, jump: jumps };
     const { e, rec } = play(p, mode);

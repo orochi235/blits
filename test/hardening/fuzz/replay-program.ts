@@ -223,11 +223,6 @@ export interface GenOpts {
   jumps?: boolean;
   /** Voices and owners cued with a remap of their clocks. */
   remaps?: boolean;
-  /**
-   * No `fade({ at: 'rest' })`, a plain fade in its place: a read ahead cannot see a resting frame
-   * it skips (docs/TODO.md), which programs 3 and 197 of the remap modes meet with no remap in them.
-   */
-  noFadeRest?: boolean;
 }
 
 /** The remaps a voice is cued with: slices forward and back, a curve, a held frame, a scrub. */
@@ -410,8 +405,7 @@ export function program(seed: number, opts: GenOpts): Program {
           );
           let a = r.f();
           if (what === 'fadeSub' && opts.noInstantSubjectFade) a = Math.max(a, 0.5);
-          const call = what === 'fadeRest' && opts.noFadeRest ? 'fade' : what;
-          ops.push({ k: 'h', f, tgt: v.id, what: call, a, b: r.f(), sub: r.i(4) });
+          ops.push({ k: 'h', f, tgt: v.id, what, a, b: r.f(), sub: r.i(4) });
           break;
         }
         case 'mute':

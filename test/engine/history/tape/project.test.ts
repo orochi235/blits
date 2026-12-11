@@ -422,6 +422,18 @@ describe('a read back after a subject came to rest', () => {
     });
 });
 
+it('calls a channel held when a read ahead skips frames a voice fading at rest could leave on', () => {
+  const a = { id: 'a' };
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: patch<Part, Pose>(400, (p) => ({ x: 1 - p }), { writes: ['x'] }) }).fade({
+    at: 'rest',
+  });
+  m.sync(0);
+  m.probe(a);
+  expect(m.project(m.now).assess(a).x).toBe('exact');
+  expect(m.project(300).assess(a)).toEqual({ x: 'held', gain: 'exact' });
+});
+
 describe('a projection retiring a motion voice', () => {
   it('leaves the live patch asking the live voice for its time', () => {
     const run = (project: boolean) => {

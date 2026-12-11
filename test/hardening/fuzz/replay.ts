@@ -38,6 +38,25 @@ function readPoses(
   });
   return out;
 }
+/** Per number `readPoses` gives, whether a projection is less than `exact` sure of its channel. */
+function readLoose(
+  e: Env,
+  into: (m: Mix<Part, Pose>) => { assess(s: Part): Record<string, string> },
+) {
+  const out: boolean[] = [];
+  for (const m of e.ms) {
+    const src = into(m);
+    for (const s of SUBJ) {
+      let d: Record<string, string> = {};
+      try {
+        d = src.assess(s);
+      } catch {}
+      const loose = (k: string) => d[k] !== undefined && d[k] !== 'exact';
+      out.push(loose('x'), loose('g'), loose('h'), loose('k'), loose('p'), loose('p'));
+    }
+  }
+  return out;
+}
 function drainAll(e: Env): string {
   return e.ms
     .map((m) => {
@@ -157,9 +176,10 @@ export function play(p: Program, mode: Mode, upto = p.dts.length): { e: Env; rec
   return { e, rec };
 }
 
-function differs(a: number[] | undefined, b: number[] | undefined): boolean {
+function differs(a: number[] | undefined, b: number[] | undefined, loose?: boolean[]): boolean {
   if (!a || !b || a.length !== b.length) return true;
   for (let i = 0; i < a.length; i++) {
+    if (loose?.[i]) continue;
     const x = a[i] as number;
     const y = b[i] as number;
     if (Number.isNaN(x) !== Number.isNaN(y)) return true;
@@ -258,14 +278,17 @@ async function runIn(
       if (p.ops.some((o) => o.k === 'call' && o.f > k && o.f <= f)) break;
       if (!alone(r, f)) continue;
       let got: number[];
+      let loose: boolean[];
       try {
         if (mode.store) await S.prepare(r.now[f] as number);
         const proj = S.project(r.now[f] as number);
         got = readPoses(e, (m) => proj(m));
+        // A read ahead can't see a frame it skips, where a voice leaving at rest may rest.
+        loose = readLoose(e, (m) => proj(m));
       } catch {
         continue;
       }
-      if (differs(got, r.poses[f]))
+      if (differs(got, r.poses[f], loose))
         return `seek ${k}, project frame ${f}: ${where(got, r.poses[f] as number[])}`;
     }
   }
