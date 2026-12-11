@@ -86,3 +86,4 @@ export interface Frame<I, O> {
 
 /** How many frames of `record` a run keeps: ten seconds. */
 export const HISTORY = 600;
+export const HISTORY_MARGIN = 1000;
