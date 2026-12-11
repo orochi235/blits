@@ -16,11 +16,15 @@ Owner tags:
 
 ## Engine
 
-- **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
-  2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
-  defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
-  under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
-  replace it with a narrower type. Measure before and after per `bench/README.md`.
+- **[agent] Find what else slowed `churn^`, `mixed` and `glowb^` since `6fd784e9a`** (2026-12-08,
+  narrowed 2026-12-11): main reads 1.05-1.35x slower than `6fd784e9a`
+  (`bench/runs/2026-12-11-scour-cost.txt`), but that range is 4,811 commits, not the scour's
+  checks alone. Profiles of both (`churn^`, `tweens^`, `fns-`) put the growth in `Trail.forget`
+  (fixed: `churn^` 0.80x), `drop`'s own time, and `keepProbed`'s extra write, which is a behavior
+  fix. The handoff's candidates (`VoiceSetting` getters, `apply`'s array checks, a follower's `dt`
+  branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
+  behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
+  and `glowb^` over the range with `bench/ab.sh`.
 
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`

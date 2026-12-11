@@ -68,6 +68,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   pose instead of folding again: at 10,000 subjects and a 12/s grid, `keys-` reads 2.3x and `fns-`
   1.5x faster (`bench/runs/2026-12-11-held-poses-ab.txt`). A mix with a voice weighted by an input
   signal that does not report its changes, recorded inputs, or an `around` ball folds every probe.
+- Dropping subjects no longer scans every row `pull` kept for the last two frames: a churning
+  10,000-subject `pull` frame reads 1.25x faster.
 
 ## 1.11.0
 

@@ -14,6 +14,8 @@ interface Pulled<I> {
   data: Float64Array[];
   /** Each subject's position in `list`, made the first time a retarget asks. */
   index: Map<I, number> | null;
+  /** Subjects dropped since this pull was recorded, which no read takes from it. */
+  forgotten: Set<I> | null;
   order: number;
 }
 
@@ -67,6 +69,7 @@ export class Trail<I> {
       for (const p of spare.pulls) {
         p.list.length = 0;
         p.index = null;
+        p.forgotten = null;
       }
       spare.count = 0;
     }
@@ -87,17 +90,21 @@ export class Trail<I> {
         arrays: [],
         data: [],
         index: null,
+        forgotten: null,
         order,
       };
       f.pulls[f.count++] = p;
     }
     p.order = order;
     p.list.length = n;
-    for (let i = 0; i < n; i++) {
-      const subject = list[i] as I;
-      p.list[i] = i < (forgotten?.get(subject) ?? 0) ? FORGOTTEN : subject;
-    }
+    if (forgotten === undefined) for (let i = 0; i < n; i++) p.list[i] = list[i] as I;
+    else
+      for (let i = 0; i < n; i++) {
+        const subject = list[i] as I;
+        p.list[i] = i < (forgotten.get(subject) ?? 0) ? FORGOTTEN : subject;
+      }
     p.index = null;
+    p.forgotten = null;
     p.keys.length = columns.length;
     p.axes.length = columns.length;
     p.arrays.length = columns.length;
@@ -142,12 +149,13 @@ export class Trail<I> {
       call.forgotten ??= new Map();
       call.forgotten.set(subject, call.rows);
     }
+    // Marked, not searched for: a churning host drops subjects by the hundred against long pulls.
     for (const f of [this.now, this.before]) {
       for (let k = 0; k < f.count; k++) {
         const p = f.pulls[k] as Pulled<I>;
-        for (let i = 0; i < p.list.length; i++)
-          if (sameSubject(p.list[i], subject)) p.list[i] = FORGOTTEN;
-        p.index?.delete(subject);
+        if (p.index !== null) p.index.delete(subject);
+        else if (p.forgotten === null) p.forgotten = new Set([subject]);
+        else p.forgotten.add(subject);
       }
     }
   }
@@ -188,7 +196,7 @@ function poseIn<I>(
       p.index = new Map();
       for (let i = 0; i < p.list.length; i++) {
         const subject = p.list[i] as I | typeof FORGOTTEN;
-        if (subject !== FORGOTTEN) p.index.set(subject, i);
+        if (subject !== FORGOTTEN && p.forgotten?.has(subject) !== true) p.index.set(subject, i);
       }
     }
     const i = p.index.get(subject);
