@@ -28,6 +28,13 @@ Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and
    engine-decided, engine-bugs-a, engine-bugs-b, playground, companions-site, speed. Their prompts
    list the entries; the Speed and gpu measurement entries beyond the three in `speed`, and the
    cross-repo ones (the five timeline libraries, magicsmoke's `carry`), were not assigned.
+   **companions-site is merged and its worktree removed** (full fleet suite green after the merge).
+   Mike then took its recommendations (2026-12-11, "take your recs"): `norm` channels wear the
+   `last` funnel (ef88ab069), and two TODO entries became `[agent]` work, each a new engine API
+   whose name is Mike's (propose names first): **"blits-rapier: crossfade kinematic goals through a
+   new fold rule"** and **"Keep focus-settle fades off the tape"**. blinken 89597ee
+   (`MarqueeOptions.history`) is committed in `~/src/blinken`, unreleased and unpushed; the site
+   doesn't need it.
 3. ✅ **Owed rulings recorded** (2026-12-11): D39 and D46 `fix`, D50 filed for 2.0.
 
 Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
@@ -36,8 +43,7 @@ rounding layer, writable like `rate`, steps follow the quantized gap (no `stepMs
 host-call stamps on voices use the quantized time (my call under gogogo — a cue between grid
 points shows from its cell's start; reversing it means exact stamps and a visible jump on handle
 rate writes without history); grid writes after a seek back keep the tape ahead, as rate writes do.
-The site's spin work (14274196a, ba13c4fd6, ebe6b5eec) left two TODO entries, including the logo
-drawing 30 fps while standing on every page but Home (blinken rebases on a >250 ms gap).
+The site's spin work (14274196a, ba13c4fd6, ebe6b5eec) left TODO entries; the logo's are done.
 
 ## The three entries engine-decided filed, approved (2026-12-11, late)
 
