@@ -32,6 +32,11 @@ Owner tags:
   (raw, `ticker({ fps: 12 })`, `grid: 1000 / 12`) under a shared rate slider; a grid control on
   the Time explainer; a note in the physics guide that `stepMs` defaults to `grid`; and the
   API reference for `MixOptions.grid`, the transport option, and how `trace`'s `grid` follows it.
+  The panel lists and respects it in the same change (lockstep release): `MixInfo` carries `grid`
+  and the mix list shows it ("grid 83 ms · 12/s"); a held clock's step button steps one grid
+  interval; the clock readout and plot samples show quantized time, so the panel never displays a
+  time the mix can't stand at. A live grid control waits on whether `grid` is writable at runtime
+  like `rate`; until then the panel only reads it.
 - **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
   2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
   defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
