@@ -156,12 +156,6 @@ Owner tags:
   that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
   lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
   already does, so a seek back finds the frame before it.
-- **[agent] A span fit that throws leaves an already-adopted child with no handle** (2026-12-09,
-  `core.voice.cue` D41): `enter` adds the child to the span and registers it before `refit` calls the
-  host's `fit`, and `cue` makes the handle and tapes the cue only after, so a throwing `fit` leaves a
-  cued voice with a null handle, no tape entry, and a place in later fits. Refuse before the voice
-  exists (a trial fit before adoption) or undo the registrations, as history.unpage D8 and
-  gone.filed D4 did for other host throws. Making the handle first fixes the null but not the tape.
 - **[agent] A mix that joined on a branch a later call replaced stays on the transport for good**
   (2026-12-09, found adding `transport.has`): a seek back does not take off a mix that joined
   after the frame sought, so once a call starts a new branch, that mix is synced every frame with

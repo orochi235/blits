@@ -152,6 +152,28 @@ describe('spans', () => {
     expect(child.elapsed).toBeCloseTo(150);
   });
 
+  it('refuses a cue whose span fit throws, leaving nothing of it behind', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Row, Pose>;
+    m.sync(0);
+    let calls = 0;
+    const s = m.span({
+      duration: 1000,
+      fit: (_span, kids, plan) => {
+        calls++;
+        if (kids.length > 1) throw new Error('two is too many');
+        return plan;
+      },
+    });
+    const before = calls;
+    const first = m.cue({ patch: write(400), owner: s });
+    expect(calls - before).toBe(1);
+    const cued = m.cued.length;
+    expect(() => m.cue({ patch: write(400), owner: s })).toThrow('two is too many');
+    expect(m.cued.length).toBe(cued);
+    m.sync(100);
+    expect(first.elapsed).toBeCloseTo(100);
+  });
+
   it('bounds the clocks kept through repeated fits', () => {
     const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
     m.sync(0);

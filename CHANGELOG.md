@@ -73,6 +73,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A cue whose span's `fit` throws is refused before its voice is made, instead of leaving a voice
+  with no handle and no tape entry that later fits still placed. The fit is tried once before the
+  voice exists, and the cue's own fit takes that plan where nothing changed between.
 - A mix the host drops under a debugger hold, behind a taped drop of the same mix, no longer
   makes stepping or seeking past that drop throw "not on this transport".
 - A read ahead projected past many drops reads a subject's last pose in constant depth instead of
