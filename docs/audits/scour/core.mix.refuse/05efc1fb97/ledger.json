@@ -1,0 +1,760 @@
+{
+ "area": "core.mix.refuse",
+ "commit": "05efc1fb971901655c707d31cdc9e705688e0e94",
+ "files": [
+  "src/engine/mix/gain.ts",
+  "src/engine/mix/held-poses.ts",
+  "src/engine/mix/hosts.ts",
+  "src/engine/mix/probe.ts",
+  "src/engine/mix/refuse.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4722904,
+   "minutes": 2.07775,
+   "at": "2026-12-11T21:13:41.839Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5252216000000001,
+   "minutes": 2.67935,
+   "at": "2026-12-11T21:16:23.511Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4730168,
+   "minutes": 2.132833333333333,
+   "at": "2026-12-11T21:18:33.193Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5520208,
+   "minutes": 2.2211833333333333,
+   "at": "2026-12-11T21:20:48.843Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6296120000000001,
+   "minutes": 3.2285833333333334,
+   "at": "2026-12-11T21:24:05.272Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An owner seek starts a pending child at the exact edge while running backward",
+   "where": "src/engine/mix/hosts.ts:260 (handleHost)",
+   "severity": "medium",
+   "scenario": "On an ordinary owner with a pending child at elapsed 500, turn the owner backward and seek it to exactly 500. The seek calls begin for the child. The regular starts predicate rejects equality on a backward-running owner because the child would leave as it starts. The seek can therefore link and mark a child as begun even though the next tick takes the owner's clock away from its start.",
+   "size": "line",
+   "cause": "seek uses an inclusive comparison in place of the shared start predicate",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D1",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Lanes miss history enabled through a shared transport",
+   "where": "src/engine/mix/hosts.ts:119 (laneHost)",
+   "severity": "medium",
+   "scenario": "Create a history-enabled transport and put a mix with lanes on it. Mixer constructs the lane host before copying transport.history into mix.opts. The host captures keeps as false permanently, so lane fills skip their history hooks, including remember, which stamps when a subject was first met and snapshots its record. Equivalent lanes on a standalone history-enabled mix take those hooks.",
+   "size": "line",
+   "cause": "lane host snapshots history before transport options are inherited",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A nested probe can give a sharing patch's newly kept state to the wrong subject",
+   "where": "src/engine/mix/hosts.ts:206 (stateful)",
+   "severity": "medium",
+   "scenario": "A shareable function patch with no declared state reads subject A, probes B on the same mix, then uses setting.keep to save A's data. The nested probe takes the general path and leaves B as mix.sending.subject, even after returning to A. When the outer read detects the first keep, stateful passes B to unshare, which assigns the shared record to B if B was sighted. A loses its state and B can inherit A's data.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "keeper identity is read from mutable ambient probe state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A handle seek can report an exact rebuild under an input-weighted owner",
+   "where": "src/engine/mix/hosts.ts:191 (seekDoubt)",
+   "severity": "medium",
+   "scenario": "Give a stateful child a fixed step and have its step accumulate setting.weight. Put it under a plain owner weighted by an external level signal, change the level, and seek the child. The rebuild uses the current owner input and cannot reproduce the previous accumulation, but seekDoubt checks only the child's own weight and returns exact. Projection's doubt check already recognizes an input weight on an ancestor.",
+   "size": "design",
+   "cause": "seek doubt ignores input weights inherited from owners",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D4",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An owner's weightOf reads a new subject and returns the current weight instead of the last probed weight",
+   "where": "src/engine/mix/hosts.ts:272 (handleHost.weightOf)",
+   "severity": "medium",
+   "scenario": "Make an owner with a subject signal and a child, probe subject A, then ask the owner for weightOf(B) before B has ever been probed. The owner branch runs the signal for B and returns its value. With a numeric owner weight, changing it after probing A also changes weightOf(A) immediately. The handle contract specifies zero for an unprobed subject and the last probed weight otherwise.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "owner weight diagnostic bypasses probe records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A patch can cancel its mix's booker during a read",
+   "where": "src/engine/mix/hosts.ts:76 (book)",
+   "severity": "medium",
+   "scenario": "Start a booker that has scheduled an upcoming hit and keep the returned `Booker` in a closure. When an active `fn` patch calls `booker.cancel()` during `mix.probe(subject)`, it retracts the scheduled hit, invokes the host's cancellation callback and removes the booker from the mix. A same-mix write inside the patch should throw before any of those effects, as `mix.book()` already does.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "returned booker bypasses the read guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Canceling the last booker can leave retired voices on the mix permanently",
+   "where": "src/engine/mix/hosts.ts:71 (book, unhook)",
+   "severity": "low",
+   "scenario": "On a mix without history, let a cue with hits finish on a sync where the outside clock callback throws, for example because its audio driver has just been disposed. The move prunes the voice into `mix.unbooked` before booking starts. The throw leaves that array uncleared. Cancel the booker and drop the mix from its transport during teardown. Cancel only unhooks the booker, and drop has no booker left to reset the retirement list. A retained reference to the dropped mix therefore retains those finished voices and their records indefinitely. Unhooking the last booker should release the list, which has no remaining consumer.",
+   "size": "line",
+   "cause": "last-booker teardown leaves the retired-hit queue intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A nested probe can make a stateless lane signal look stateful",
+   "where": "src/engine/mix/hosts.ts:142 (laneHost.signal)",
+   "severity": "low",
+   "scenario": "Have a stateless weight signal on a laned keys voice return the value of a probe into a second mix. When that probe first initializes a setting.keep entry in the second mix, the global kept counter changes during the signal call. The outer voice is permanently marked stateful, leaves its lane, and its subsequent handle seek reports stepped even though the voice itself kept no state.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/mix/signals/blend.ts",
+    "src/engine/voice/setting.ts"
+   ],
+   "size": "design",
+   "cause": "stateful detection attributes a global counter change to the current voice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A lane signal that throws after keeping state can stay on its lane",
+   "where": "src/engine/mix/hosts.ts:142 (laneHost.signal)",
+   "severity": "medium",
+   "scenario": "Probe A and B through a laned keys voice whose weight signal initially returns 1. On a later fill, have the signal initialize a counter with setting.keep for A and throw once immediately after initialization. The record retains the counter, but the throw bypasses stateful detection and the retry retrieves the entry without incrementing the global kept counter. B's signal still returns 1. A later fill can advance A's counter while probing only B. The voice should leave its lane once it keeps state.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "stateful detection runs only after a callback returns successfully",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Seeking an owner leaves its weight signal's kept state in place yet seekDoubt reports the rebuild as exact",
+   "where": "src/engine/mix/hosts.ts:216 (seekDoubt)",
+   "severity": "medium",
+   "scenario": "Give an owner a weight signal that uses setting.keep to count reads per subject. Probe a child for several frames, seek the owner back to elapsed 0 with the default rebuild, then probe again. The owner's signal continues from the old counter and seek reports exact when the children are stateless. The default seek is documented to rebuild kept state.",
+   "fix": [
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "design",
+   "cause": "owner weight records bypass kept-state detection and rebuild",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D10",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A lane weight signal can start keeping state without its first history snapshot being saved",
+   "where": "src/engine/mix/hosts.ts:142 (laneHost.signal)",
+   "severity": "medium",
+   "scenario": "In a mix with lanes and history, run a keys voice whose time-driven weight signal starts calling setting.keep after its first frame. Probe through that transition on the lane, then continue until its state changes on the general path. Seeking back to the transition has no snapshot of the new state. The lane's keys path never invokes the patch-call history hook, so the first later general read can become the record's first snapshot and restoring the transition can discard the record.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "history hook covers patch calls but misses lane signal state",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The booker schedules child hits past a parent's known fade end",
+   "where": "src/engine/mix/hosts.ts:69 (book)",
+   "severity": "medium",
+   "scenario": "Give a child of a plain owner a 1,000 ms pass and a hit at 200 ms. At mix time 0 fade the owner out over 100 ms, then sync at 10 ms with a 250 ms booking window. The adapter reports the child's own end, so the booker hands over the hit at 200 ms even though retirement of the owner ends the child at 100 ms. If the next sync comes after 200 ms, the outside clock can already have played the hit before the booker notices retirement.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "booking cutoff ignores ancestor retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A blend ignores a ball moved between probes, even for subjects inside both bounds",
+   "where": "src/engine/mix/hosts.ts:124 (laneHost.signal)",
+   "severity": "medium",
+   "scenario": "Use a ball's `mix.around(ball)` as the selector between two lane-compatible keyframe poses over several plotted subjects. Probe all of them across frames so the blend is filled on lanes. After a filled probe of the center subject, move the ball by half its radius, then probe that subject again in the same frame. The subject is still inside the bound as found for that frame. `ballsStand` invalidates the lane fill, but `laneRead` uses the selector value cached before the ball moved. The pose still gets the center's selector value of 1 where the documented same-frame behavior calls for 0.5 with linear easing.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts",
+    "src/engine/mix/signals/around.ts"
+   ],
+   "size": "function",
+   "cause": "blend cache validity omits the ball state that invalidated the fill",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D41",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Booking on a dropped mix creates a booker that can never run",
+   "where": "src/engine/mix/hosts.ts:43 (book)",
+   "severity": "low",
+   "scenario": "Drop a mix from a transport and then call `mix.book` with a clock and take callback. The call succeeds and stores the booker and callback on the dropped mix, but the transport never visits it on sync. The documented dropped-mix contract disallows further calls, as enforced for `cue` and `announce`.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "line",
+   "cause": "missing attached check on booker registration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D42",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Registering a booker can leave a ticker asleep past its first booking",
+   "where": "src/engine/mix/hosts.ts:74 (book)",
+   "severity": "medium",
+   "scenario": "Announce a future mark on an otherwise idle mix and let the ticker sync once and go to sleep. Register a booker whose lookahead includes the mark. Registration changes neither the mix's wake state nor its inert answer, so the ticker requests no frame and never delivers the mark unless unrelated activity wakes the mix. Future bookable marks need to keep the ticker running until the booker can see them.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "booker registration and outstanding bookings do not participate in ticker liveness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.hosts",
+    "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.move",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D48",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A role probe can return a rest value outside the channel's bounds",
+   "where": "src/engine/mix/probe.ts:81 (roleOf)",
+   "severity": "medium",
+   "scenario": "Use sum({ bounds: [10, 100] }) as in test/rest.test.ts and probe an uncued subject with { role: 'body' }. The role probe returns 0, while the normal probe delivers a rest of 10. Adding an unrelated active role can switch the same missing-role probe to the clamped path.",
+   "size": "function",
+   "cause": "rest-only return bypasses bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Holding a custom class-valued channel aliases the pose returned to the host, so later holds mutate it",
+   "where": "src/engine/mix/held-poses.ts:65 (HeldPoses.hold)",
+   "severity": "medium",
+   "scenario": "Add grid: 100 and lanes: false to the copied Point channel pattern in test/rest.test.ts, with a mutable coordinate and a linked subject. Edit the coordinate on the first probe's returned Point, then probe again within the same grid frame. The cache stored that same Point through the generic copy, so the second probe's channel copy reproduces the host's edit instead of the folded coordinate.",
+   "size": "line",
+   "cause": "cache capture bypasses Channel.copy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/mix/held-poses.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A role probe has side effects: it publishes weights and advances live voice records",
+   "where": "src/engine/mix/probe.ts:83 (roleOf)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue the 'hand' role from test/engine/fold/roles/probe-role.test.ts and sync. Probe the subject only with { role: 'hand' }, then call the role member's handle.weightOf(subject). The side read publishes the member's weight on its live record even though the subject has had no normal probe. A first side read at a new frame also steps stateful patches and can take a live from: 'current' base, including for voices outside the requested role.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts",
+    "src/engine/fold/contribution.ts",
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "design",
+   "cause": "side probe uses the live fold and live contribution records",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Seeking within a grid cell can make the booker replay a hit that falls before the seek destination",
+   "where": "src/engine/mix/hosts.ts:68 (book)",
+   "severity": "medium",
+   "scenario": "On a taped mix with grid: 100, book a voice's hit at 50 ms with a 40 ms late window. After playing past 100 ms, seek back to 75 ms and sync 5 ms later. Book.sought initializes the hit cursor at the sampled time of 0 ms. The next scan can take the 50 ms hit 30 ms late, even though playback resumed at 75 ms and did not cross it.",
+   "size": "line",
+   "cause": "booker uses quantized pose time for the seek cursor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A role-only probe evaluates voices outside the requested role and can throw because of them",
+   "where": "src/engine/mix/probe.ts:83 (roleOf)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue a hand-back role and an unrelated patch that reads host data available only during the normal render pass. Probe the hand-back role before that pass. The role fold evaluates the unrelated patch before it filters role groups, so the unrelated patch can throw and prevent the hand-back pose. Only the requested role's contributions should need evaluation.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "function",
+   "cause": "role selection happens after contribution evaluation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Lowering gain changes a mean's value before gain reaches zero, though a weighted average should be unaffected by a uniform weight scale",
+   "where": "src/engine/mix/gain.ts:15 (setGain)",
+   "severity": "medium",
+   "scenario": "Cue two constant voices writing 0 and 10 to the same numeric `mean()` channel with weights 2 and 1. At gain 1, both effective weights clamp to 1 and the pose reads 5. Set gain to 0.5 and probe again. The weights become 1 and 0.5 because the envelope applies gain before the clamp, so the pose reads about 3.33. The gain contract says the mean holds its value at any positive gain because all weights scale alike.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/hosts.ts",
+    "src/engine/lanes/crowd/crowd.ts",
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/keys/keyfill.ts",
+    "src/engine/lanes/crowd/sample.ts"
+   ],
+   "size": "design",
+   "cause": "gain scales the unclamped weight",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The rest pose returned for a missing role depends on voices in an unrelated role",
+   "where": "src/engine/mix/probe.ts:81 (roleOf)",
+   "severity": "low",
+   "scenario": "Use an opacity channel `mul({ bounds: [0, 0.8] })`, and probe for a role named `hand` that has no voices. With no role voices in the mix, the probe returns the raw rest of 1. Cue a voice in an unrelated role and sync, then request the still-missing `hand` role again. It returns 0.8 because that path clamps the rest. A probe of a missing role should return the same pose regardless of whether an unrelated role is present.",
+   "size": "line",
+   "cause": "the no-role early return bypasses bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Writing gain to a mix that has been dropped from its transport still changes that mix",
+   "where": "src/engine/mix/gain.ts:12 (setGain)",
+   "severity": "medium",
+   "scenario": "Probe an active voice on a mix attached to a shared transport, drop the mix, then write mix.gain = 0.5 through the retained Mix. The setter accepts the write and invalidates the frame, so probes can read a different pose from the one at the drop. Transport.drop promises that the mix takes no more calls and reads as it stood at the drop.",
+   "size": "line",
+   "cause": "missing attachment check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/mix/gain.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A role-only probe moves the tape's before-read boundary, so a read-only query changes later history behavior",
+   "where": "src/engine/mix/probe.ts:12 (probe)",
+   "severity": "medium",
+   "scenario": "Sync a mix with tape, query a role before the first full probe, then write a live handle's weight and take the first full probe. It shows the new weight. A later projection of that numbered frame uses the old weight because the role query set looked and the tape classified the write as after the frame's read. The documented side read should leave the frame's before-read boundary alone.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "line",
+   "cause": "role query marks the live frame as read",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Projected poses leave out the gain applied to the same live frame, so project(t) disagrees with the live pose",
+   "where": "src/engine/mix/gain.ts:14 (setGain)",
+   "severity": "medium",
+   "scenario": "Cue a sustained x = 10 sum patch at weight 1, sync, and set gain to 0.5. A normal probe shows 5, but a projection at the current mix time starts with gain 1 and its probe shows 10. The current gain should apply to sample reads on both paths.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "line",
+   "cause": "projection setup omits the live gain",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.hosts",
+  "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.553246,
+    "minutes": 3.263633333333333,
+    "at": "2026-12-08T21:23:33.574Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.641019,
+    "minutes": 3.81305,
+    "at": "2026-12-08T21:27:29.065Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5608614,
+    "minutes": 3.078666666666667,
+    "at": "2026-12-08T21:30:38.407Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   }
+  ],
+  "after": 3,
+  "lines": 396
+ },
+ "lines": 778
+}
