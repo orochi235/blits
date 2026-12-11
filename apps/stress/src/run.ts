@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createWriteStream, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { claim, prune, type RunName } from '@stress/dirs';
+import { claim, protect, prune, type RunName } from '@stress/dirs';
 import { parse, USAGE, windowFault } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { type PlayOptions, play } from '@stress/play';
@@ -43,12 +43,30 @@ export async function run(o: RunOptions): Promise<string> {
     const window = windowFault(o.window);
     if (window !== null) throw new RangeError(window);
   }
+  const rev = git('rev-parse', 'HEAD')?.trim() ?? null;
+  const dirty = (git('status', '--porcelain')?.trim().length ?? 0) > 0;
   const root = o.root ?? DEFAULT_ROOT;
   mkdirSync(root, { recursive: true });
   prune(root, o.name);
   const started = new Date();
   const dir = claim(root, o, started);
 
+  const unprotect = protect(dir);
+  try {
+    return await capture(o, dir, entry, started, rev, dirty);
+  } finally {
+    unprotect();
+  }
+}
+
+async function capture(
+  o: RunOptions,
+  dir: string,
+  entry: NonNullable<(typeof scenarios)[string]>,
+  started: Date,
+  rev: string | null,
+  dirty: boolean,
+): Promise<string> {
   const records = createRecorder(createWriteStream(join(dir, 'frames.jsonl')), CAP_BYTES, () => {
     if (!o.quiet) console.error('records passed 50 MB; no more written, the run goes on');
   });
@@ -69,8 +87,8 @@ export async function run(o: RunOptions): Promise<string> {
         cpus: cpus().length,
         load: loadavg(),
         node: process.version,
-        rev: git('rev-parse', 'HEAD')?.trim() ?? null,
-        dirty: (git('status', '--porcelain')?.trim().length ?? 0) > 0,
+        rev,
+        dirty,
         started: started.toISOString(),
       },
     });
@@ -91,7 +109,10 @@ export async function run(o: RunOptions): Promise<string> {
     failure ??= { error };
   }
   if (failure) throw failure.error;
-  writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
+  const findingsPath = join(dir, 'findings.json');
+  const temp = `${findingsPath}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(findings, null, 2)}\n`);
+  renameSync(temp, findingsPath);
   if (!o.quiet) {
     for (const x of findings) {
       const label = x.kind === 'fail' && isKnown(x.key) ? `known (${x.key})` : x.kind;

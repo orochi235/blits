@@ -1,4 +1,13 @@
-import { mkdirSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 
 /** What a run directory is named for. */
@@ -22,6 +31,25 @@ export function touch(dir: string): void {
   utimesSync(dir, now, now);
 }
 
+/** Protects a run even while a synchronous final check keeps it from sending a heartbeat. */
+export function protect(dir: string): () => void {
+  const file = join(dir, '.active');
+  writeFileSync(file, JSON.stringify({ host: hostname(), pid: process.pid }));
+  return () => rmSync(file, { force: true });
+}
+
+function active(dir: string): boolean {
+  try {
+    const { host, pid } = JSON.parse(readFileSync(join(dir, '.active'), 'utf8'));
+    if (typeof host !== 'string' || !Number.isSafeInteger(pid) || pid <= 0) return false;
+    if (host !== hostname()) return true;
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
 /** Removes `name`'s runs under `root` past the newest few, leaving any still in flight. */
 export function prune(root: string, name: string): void {
   const mine = new RegExp(
@@ -38,7 +66,7 @@ export function prune(root: string, name: string): void {
     })
     .sort((a, b) => b.t - a.t);
   for (const { d, t } of dirs.slice(KEEP - 1)) {
-    if (now - t < IN_FLIGHT_MS) continue;
+    if (now - t < IN_FLIGHT_MS || active(join(root, d))) continue;
     rmSync(join(root, d), { recursive: true, force: true });
   }
 }

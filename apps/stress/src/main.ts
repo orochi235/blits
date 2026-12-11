@@ -7,6 +7,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const pick = $<HTMLSelectElement>('pick');
 const seedIn = $<HTMLInputElement>('seed');
 const sizeIn = $<HTMLInputElement>('size');
+const restart = $<HTMLButtonElement>('restart');
 const stage = $<HTMLCanvasElement>('stage');
 const readout = $<HTMLOutputElement>('readout');
 const blurb = $<HTMLElement>('blurb');
@@ -74,6 +75,10 @@ function start(resetSize: boolean): void {
     refuse(`seed ${seedIn.value || '(empty)'}: ${seedIn.validationMessage}`);
     return;
   }
+  if (!resetSize && sizeIn.validity.badInput) {
+    refuse(`size: ${sizeIn.validationMessage}`);
+    return;
+  }
   const fault = sizeFault(next, size);
   if (fault !== null) {
     refuse(fault);
@@ -128,25 +133,21 @@ async function tick(now: number): Promise<void> {
     const t0 = performance.now();
     s.step(frame);
     const spent = performance.now() - t0;
-    if (s.verify) {
-      s.read(buffer);
-      s.verify(frame);
-    }
+    s.read(buffer);
+    s.verify?.(frame);
     ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
     if (frame % SHOW_EVERY === 0) show();
     frame++;
     // Completion callbacks can feed the next simulated frame, just as in the headless runner.
     await null;
+    if (s !== live) return;
   }
   // Further behind than one callback catches up (a slow machine, a tab coming back): drop the rest.
-  if (frame <= due) startedAt = now - frame * s.frameMs;
+  if (frame <= due) startedAt = now - (frame - 1) * s.frameMs;
   const { w, h } = fit();
   ctx.clearRect(0, 0, w, h);
   if (s.draw) s.draw(ctx, w, h);
-  else {
-    s.read(buffer);
-    drawGrid(ctx, buffer, w, h, range);
-  }
+  else drawGrid(ctx, buffer, w, h, range);
   if (frame >= frames) replace(settings);
 }
 
@@ -160,8 +161,21 @@ if (debug) {
 }
 
 pick.addEventListener('change', () => start(true));
-$('restart').addEventListener('click', () => start(false));
-seedIn.addEventListener('change', () => start(false));
-sizeIn.addEventListener('change', () => start(false));
+let restarting = false;
+restart.addEventListener('pointerdown', (e) => {
+  if (e.button === 0) restarting = true;
+});
+const released = () => {
+  restarting = false;
+};
+window.addEventListener('pointerup', released);
+window.addEventListener('pointercancel', released);
+window.addEventListener('blur', released);
+restart.addEventListener('click', () => start(false));
+const edited = () => {
+  if (!restarting) start(false);
+};
+seedIn.addEventListener('change', edited);
+sizeIn.addEventListener('change', edited);
 start(true);
 requestAnimationFrame(tick);

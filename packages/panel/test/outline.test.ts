@@ -137,3 +137,21 @@ it('clears only the previous source’s outline when switching pages', async () 
     await act(async () => root.unmount());
   }
 });
+
+it('disarms picking when the floating panel collapses and returns keyboard focus', async () => {
+  const { host, root, sent } = await open(false);
+  const pick = host.querySelector<HTMLButtonElement>('button[title="pick a subject on the page"]');
+  const collapse = host.querySelector<HTMLButtonElement>('button[title="collapse"]');
+  await act(async () => pick?.click());
+  expect(sent.at(-1)).toEqual({ kind: 'arm', on: true });
+  await act(async () => {
+    collapse?.focus();
+    collapse?.click();
+  });
+  expect(sent).toContainEqual({ kind: 'arm', on: false });
+  const pill = host.querySelector<HTMLButtonElement>('button[title="open"]');
+  expect(document.activeElement).toBe(pill);
+  await act(async () => pill?.click());
+  expect(document.activeElement).toBe(host.querySelector('button[title="collapse"]'));
+  await act(async () => root.unmount());
+});

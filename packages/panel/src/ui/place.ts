@@ -91,7 +91,12 @@ export function usePlace() {
     setKept(next);
     keep(next);
   };
-  const move = (open: boolean) => save(open, place.x, place.y, size, view);
+  const move = (open: boolean) => {
+    const next = { ...kept, open };
+    openNow.current = open;
+    setKept(next);
+    keep(next);
+  };
 
   // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
   const dragging = useRef<{ target: HTMLElement; stop(): void } | null>(null);
@@ -101,7 +106,7 @@ export function usePlace() {
   });
   useLayoutEffect(() => () => dragging.current?.stop(), []);
   const drag = (ev: ReactPointerEvent) => {
-    if (dragging.current !== null) return;
+    if (ev.button !== 0 || dragging.current !== null) return;
     if (
       ev.target instanceof Element &&
       ev.target.closest(

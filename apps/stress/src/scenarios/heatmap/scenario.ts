@@ -14,6 +14,8 @@ interface Cell {
 const CELL = kit<Pose>({ value: sum(), heat: ink() });
 const FRAME_MS = 1000 / 60;
 const PER_SIZE = 1000;
+/** Bounds the number of cells and the lane comparison's retained snapshots. */
+export const MAX_HEATMAP_SIZE = 100;
 const HEAT = 5;
 const QUIET_FRAMES = 180;
 const SETTLE = 1e-3;
@@ -78,6 +80,8 @@ function engine({ seed, size, lanes }: MakeOptions) {
 }
 
 export const heatmap: Make = (opts) => {
+  if (!(opts.size > 0 && opts.size <= MAX_HEATMAP_SIZE))
+    throw new RangeError(`heatmap size must be greater than 0 and at most ${MAX_HEATMAP_SIZE}`);
   const on = opts.lanes ?? true;
   const live = engine({ ...opts, lanes: on });
   const { n } = live;
@@ -150,7 +154,8 @@ export const heatmap: Make = (opts) => {
     },
     read: (out) => {
       live.read(out);
-      snap(frame, out);
+      if (opts.browser) view = out;
+      else snap(frame, out);
     },
     stats: () => ({ voices: live.voices(), retargets: live.retargets() }),
     check: () => {
@@ -160,8 +165,10 @@ export const heatmap: Make = (opts) => {
       return [...settled(out), ...twinFindings(out)];
     },
     draw: (ctx, w, h) => {
-      view ??= new Float64Array(n * (1 + HEAT));
-      live.read(view);
+      if (view === undefined || !opts.browser) {
+        view ??= new Float64Array(n * (1 + HEAT));
+        live.read(view);
+      }
       draw(ctx, w, h, n, view.subarray(n), HEAT);
     },
     close: () => live.close(),

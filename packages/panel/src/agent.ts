@@ -64,6 +64,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
+  let holdFrontier = -Infinity;
   /**
    * A hold whose mix closed with no other mix on its clock to keep it, waiting for a mix of the
    * same name to come back before the next frame, as an app's rebuild makes it again.
@@ -121,8 +122,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (hold !== null) {
       const mix = entry?.mix;
       const now = hold.now;
+      if (now > holdFrontier) holdFrontier = now;
       return {
         state: 'held',
+        frontier: holdFrontier,
         rate: hold.rate,
         now,
         grid,
@@ -260,6 +263,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     // Let go of it first: a hold whose free throws is freed all the same.
     const h = hold;
     hold = null;
+    holdFrontier = -Infinity;
     h?.free();
   };
 
@@ -270,6 +274,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       return null;
     }
     hold = next;
+    holdFrontier = -Infinity;
     return next;
   };
 
