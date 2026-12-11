@@ -3,7 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import { none, type Voice } from '../voice/voice.js';
-import { hostOf, markOf, voiceMarks } from './marks.js';
+import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
@@ -47,6 +47,7 @@ export class MarkIndex<I, O> {
   private epoch = 0;
   /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
   private reduced = false;
+  private sampledReduced = false;
 
   /** A voice's times may have moved, and with them its owners', which read their children's. */
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
@@ -110,7 +111,12 @@ export class MarkIndex<I, O> {
    */
   query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
     if (mix.pace !== null && !mix.pace.forward()) return false;
-    this.flush(mix);
+    try {
+      this.flush(mix);
+    } catch (error) {
+      this.reset();
+      throw error;
+    }
     const hits: Hit<I, O>[] = [];
     walk(mix, this.base, lo, hi, hits);
     walk(mix, this.fresh, lo, hi, hits);
@@ -137,8 +143,10 @@ export class MarkIndex<I, O> {
       this.on = true;
       this.all = true;
     }
-    if (mix.reduced !== this.reduced) {
-      this.reduced = mix.reduced;
+    const reduced = mix.reduced;
+    if (reduced !== this.reduced || mix.reducedNow !== this.sampledReduced) {
+      this.reduced = reduced;
+      this.sampledReduced = mix.reducedNow;
       this.reset();
     }
     if (this.all) {
@@ -225,7 +233,7 @@ function one<I, O>(
   rank: number,
   out: Entry<I, O>[],
 ): void {
-  const t = markOf(mix, voice, mark);
+  const t = listedMarkOf(mix, voice, mark);
   if (t === undefined || Number.isNaN(t)) return;
   out.push({ t, voice, mark, rank, token: voice.markToken });
   voice.markCount++;

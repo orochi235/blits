@@ -1,6 +1,6 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { elapsedWith, fadeMsFor } from '../time/clock.js';
+import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import { crossing, originOf } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
@@ -42,6 +42,17 @@ export function hostOf(clock: Clocked, t: number): number {
 /** What the mix clock reads at host time `u`, by the clock in force then. */
 export function readingAt(clock: Clocked, u: number): number {
   return clock.pace === null ? u : clock.pace.reading(u);
+}
+
+/** The published mark list omits cues canceled before they could start. */
+export function listedMarkOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  mark: MarkName,
+): number | undefined {
+  if (mark === 'start' && voice.state === 'done' && !Number.isFinite(voice.begunSeq))
+    return undefined;
+  return markOf(mix, voice, mark);
 }
 
 /** When a voice reaches a mark, mix time, or undefined while nothing has fixed it. */
@@ -86,13 +97,13 @@ export function markOf<I, O>(
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
-  if (mark === 'out') {
-    const done = voice.state === 'done' ? voice.doneAt : Infinity;
-    if (outAt !== undefined && outAt <= Math.min(done, partEnd(mix, voice))) return outAt;
-    return voice.state === 'done' ? voice.doneAt : undefined;
-  }
-  if (voice.state === 'done') return voice.doneAt;
   const part = partEnd(mix, voice);
+  const done = voice.state === 'done' ? voice.doneAt : Infinity;
+  if (mark === 'out') {
+    const at = Math.min(outAt ?? Infinity, done, part);
+    return Number.isFinite(at) ? at : undefined;
+  }
+  if (voice.state === 'done') return Math.min(done, part);
   const limit = (t = Infinity) => {
     const end = Math.min(t, part);
     return Number.isFinite(end) ? end : undefined;
@@ -196,7 +207,7 @@ function insideOf<I, O>(
     (first.ramp?.from ?? first.rate) < 0 &&
     !voice.backs &&
     (voice.owner === null || !turnedBack(voice));
-  const from = turnedForward ? voice.anchorElapsed : elapsedWith(first, local);
+  const from = turnedForward ? lowestBeforeForward(voice) : elapsedWith(first, local);
   const d = voice.duration;
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
@@ -216,6 +227,22 @@ function insideOf<I, O>(
   return Math.max(start, t);
 }
 
+/** The lowest elapsed of the initial backward leg, before later forward rate writes. */
+function lowestBeforeForward<I, O>(voice: Voice<I, O>): number {
+  let low = voice.anchorElapsed;
+  const visit = (clock: Clock, until: number) => {
+    low = Math.min(low, clock.anchorElapsed, elapsedWith(clock, until));
+    const r = clock.ramp;
+    if (r !== null && r.from < 0 && r.to > 0) {
+      const turn = clock.anchorNow + (r.over * -r.from) / (r.to - r.from);
+      if (turn < until) low = Math.min(low, elapsedWith(clock, turn));
+    }
+  };
+  for (const c of voice.clocks ?? []) if (c.rebuilds === voice.rebuilds) visit(c, c.until);
+  visit(voice, voice.anchorNow + (voice.ramp?.over ?? 0));
+  return low;
+}
+
 /**
  * When a voice's last pass ends, mix time: an owner's when its fit ends, or its last child's. None
  * for a voice that never ends its passes, or that leaves, begins to fade, or leaves its arc before
@@ -233,7 +260,14 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
       t = lastChild(mix, h.children, 'coast');
       if (t !== undefined) t = Math.max(t, h.coast);
     }
-  } else t = voice.endsAt();
+  } else {
+    const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+    const end = back ? (voice.beginless ? Infinity : voice.soonest) : voice.span + voice.latest;
+    const reached = Number.isFinite(end)
+      ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
+      : -Infinity;
+    t = Number.isFinite(reached) ? reached : voice.endsAt();
+  }
   if (t === undefined || !Number.isFinite(t)) return undefined;
   t = Math.max(start, t);
   const cut =

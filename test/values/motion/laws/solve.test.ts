@@ -152,3 +152,20 @@ it('finds no landing when undamped axes have no simultaneous settling window', (
   expect(run.at(0, value, velocity)).toBe(false);
   expect([...value]).toEqual([1.2, x]);
 });
+
+it('lands in the first narrow length-settle window of an undamped spring', () => {
+  const run = solveSpring({
+    from: [0],
+    to: [0],
+    velocity: [Math.SQRT2 - 6e-8],
+    stiffness: 1,
+    damping: 0,
+    settle: 1,
+    settleBy: 'length',
+  });
+  const x = new Float64Array(1);
+  const v = new Float64Array(1);
+  expect(run.at(785, x, v)).toBe(false);
+  expect(run.at(250 * Math.PI, x, v)).toBe(true);
+  expect([x[0], v[0]]).toEqual([0, 0]);
+});

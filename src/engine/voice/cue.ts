@@ -68,20 +68,7 @@ export function cue<I, O>(
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
-  const start =
-    anchored || owner?.fitting
-      ? Number.POSITIVE_INFINITY
-      : owner !== null
-        ? (spec.start ?? (local > 0 ? local : 0))
-        : spec.start !== undefined
-          ? mixAt(mix, spec.start - mix.offset)
-          : !Number.isNaN(mix.wokeTo)
-            ? mix.wokeTo
-            : Number.isNaN(mix.sampled)
-              ? 0
-              : dozing(mix)
-                ? Number.POSITIVE_INFINITY
-                : mix.sampled;
+  const start = cueStart(mix, spec, owner, local, anchored);
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
@@ -133,6 +120,29 @@ export function cue<I, O>(
     dropTrial();
     transport.unhush();
   }
+}
+
+/** Where an unplaced cue first sits on its owner's clock (or the mix clock). */
+export function cueStart<I, O>(
+  mix: Mixer<I, O>,
+  spec: Pick<VoiceSpec<I, O>, 'start' | 'anchor'>,
+  owner: Voice<I, O> | null,
+  local: number,
+  anchored = spec.anchor?.start !== undefined || spec.anchor?.in !== undefined,
+): number {
+  return anchored || owner?.fitting
+    ? Number.POSITIVE_INFINITY
+    : owner !== null
+      ? (spec.start ?? (local > 0 ? local : 0))
+      : spec.start !== undefined
+        ? mixAt(mix, spec.start - mix.offset)
+        : !Number.isNaN(mix.wokeTo)
+          ? mix.wokeTo
+          : Number.isNaN(mix.sampled)
+            ? 0
+            : dozing(mix)
+              ? Number.POSITIVE_INFINITY
+              : mix.sampled;
 }
 
 /**

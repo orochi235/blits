@@ -34,7 +34,10 @@ export function landsAfter(
   const r1 = law[2] as number;
   const w2 = form === OVER ? r1 * w0 : w0 * w0;
   const rate = form === OVER ? -(r1 * 0.002 + w0 * 0.002) : 0.004 * (form === UNDER ? r1 : 1) * w0;
-  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
+  if (!(rate > 0)) {
+    const phase = length ? stillLengthPhase(w0, settle, n, y, v) : stillPhase(w0, settle, n, y, v);
+    return Number.isFinite(phase) ? 0 : Number.POSITIVE_INFINITY;
+  }
   const axes = length ? 1 : n;
   let energy = 0;
   for (let i = 0; i < n; i++) energy += w2 * (y[i] as number) ** 2 + (v[i] as number) ** 2;
@@ -107,37 +110,40 @@ export function stillPhase(
   return first;
 }
 
-/**
- * Whether an undamped spring of ω₀² `w2`, `y` from its goal moving at `v`, is ever within `settle`:
- * each axis keeps its energy, and with `length` the squared distance swings between C − R and C + R.
- */
-function everStill(
-  w2: number,
+/** First phase where the two vector lengths of an undamped spring are both within settle. */
+export function stillLengthPhase(
+  w: number,
   settle: number,
-  length: boolean,
   n: number,
   y: ArrayLike<number>,
   v: ArrayLike<number>,
-): boolean {
-  const s2 = settle * settle;
-  const slack = 1 + 1e-12;
-  if (!length) return Number.isFinite(stillPhase(Math.sqrt(w2), settle, n, y, v));
-  let energy = 0;
-  let c = 0;
-  let cos = 0;
-  let sin = 0;
+): number {
+  const speed = settle / w;
+  const unit = Math.max(Math.min(settle, speed), peakOf(y, 0, n), peakOf(v, 0, n) / w);
+  if (unit === 0) return 0;
+  if (!Number.isFinite(unit)) return Infinity;
+  let center = 0;
+  let cosine = 0;
+  let sine = 0;
   for (let i = 0; i < n; i++) {
-    const yi = y[i] as number;
-    const vi = v[i] as number;
-    energy += w2 * yi * yi + vi * vi;
-    c += yi * yi + (vi * vi) / w2;
-    cos += yi * yi - (vi * vi) / w2;
-    sin += (2 * yi * vi) / Math.sqrt(w2);
+    const a = (y[i] as number) / unit;
+    const b = (v[i] as number) / w / unit;
+    center += (a * a + b * b) / 2;
+    cosine += (a * a - b * b) / 2;
+    sine += a * b;
   }
-  const r = Math.hypot(cos, sin) / 2;
-  c /= 2;
-  // Still where the squared distance is at most settle² and leaves the speed within it too.
-  const lo = Math.max(c - r, (energy - s2) / w2);
-  const hi = Math.min(c + r, s2);
-  return lo <= hi * slack;
+  // The position and scaled-speed squares swing in opposite directions around the same center.
+  const low = center - (speed / unit) ** 2;
+  const high = (settle / unit) ** 2 - center;
+  if (low <= cosine && cosine <= high) return 0;
+  const radius = Math.hypot(cosine, sine);
+  if (low > high || low > radius || high < -radius) return Infinity;
+  const angle = Math.atan2(sine, cosine);
+  const wrap = (phase: number) => (phase < 0 ? phase + 2 * Math.PI : phase);
+  return (
+    Math.min(
+      wrap(angle + Math.acos(Math.min(1, high / radius))),
+      wrap(angle - Math.acos(Math.max(-1, low / radius))),
+    ) / 2
+  );
 }

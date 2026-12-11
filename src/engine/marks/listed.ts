@@ -5,7 +5,7 @@ import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
-import { hostOf, markOf, voiceMarks } from './marks.js';
+import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
@@ -129,7 +129,7 @@ function listOne<I, O>(
   hi: number,
   out: Listed[],
 ): void {
-  const m = markOf(mix, voice, mark);
+  const m = listedMarkOf(mix, voice, mark);
   const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
   if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
   out.push({

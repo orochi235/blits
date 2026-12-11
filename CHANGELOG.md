@@ -83,6 +83,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Arc marks keep the reached enter and exit times when a clock changes, include a part's planned
+  handoff and any marks it can reach during a scheduled fade, and stay consistent after arc
+  retirement. Backdated fades use the clock that ran at their start. Releasing a sleeping arc
+  takes effect on its next frame.
+- Mark queries omit a cue canceled before it starts, keep reached marks when its rate changes,
+  and refresh after wake or when a reduced-motion change is sampled.
+- Length-settled undamped springs find their first rest window analytically. Exact bounded glides
+  distinguish hard stops from asymptotic approaches and give the limiting springback pose at
+  infinite time.
+
 - Named layered show cues preserve distinct names on all layers. The cue's `in` mark follows
   the last layer to fade in, and custom marks follow the first layer that defines them.
   Kind cues accept explicitly undefined optional arc fields, and motion layers obey the cue's

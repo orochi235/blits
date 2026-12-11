@@ -2,9 +2,8 @@ import type { ArcHandle, ArcSpec, ArcVoice, OwnerHandle, VoiceSpec } from '../..
 import { remapLength } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
-import { ownerReading } from '../time/owner.js';
-import { mixAt } from '../time/resolve.js';
-import { checkCue, checkPlaced, cue, ownerOf } from '../voice/cue.js';
+import { heading, ownerReading, startsOn } from '../time/owner.js';
+import { checkCue, checkPlaced, cue, cueStart, ownerOf } from '../voice/cue.js';
 import { checkReplaces } from '../voice/replaces.js';
 import { Arc } from './arcs.js';
 
@@ -74,22 +73,11 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   );
   const parent = own.owner === undefined ? null : ownerOf(mix, own.owner);
   const now = parent === null ? mix.sampled : ownerReading(parent, mix.sampled);
-  const start =
-    own.start === undefined
-      ? parent === null
-        ? now
-        : Math.max(0, now)
-      : parent === null
-        ? mixAt(mix, own.start - mix.offset)
-        : own.start;
-  const elapsed = (own.seek ?? 0) + (now - start) * (own.rate ?? 1);
-  const immediate =
-    Number.isFinite(now) &&
-    now >= start &&
-    elapsed >= 0 &&
-    parent?.fitting == null &&
-    own.anchor?.start === undefined &&
-    own.anchor?.in === undefined;
+  const start = cueStart(mix, own, parent, now);
+  const rate = own.rate ?? 1;
+  const elapsed = (own.seek ?? 0) + (now - start) * rate;
+  const immediate = Number.isFinite(now) && startsOn(parent, start, now, mix.sampled);
+  const backward = rate > 0 && parent !== null && heading(parent, mix.sampled, true) < 0;
   const starts = [0, arc.enter, arc.enter + held];
   const children: [VoiceSpec<I, O>, number][] = [];
   parts.forEach((part, p) => {
@@ -103,7 +91,11 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       // The hold, not the patch, says how long the active plays, so it loops unless told otherwise.
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
-      checkReplaces(checkCue(mix, child), immediate && (starts[p] as number) <= elapsed);
+      const at = starts[p] as number;
+      checkReplaces(
+        checkCue(mix, child),
+        immediate && (at < elapsed || (at === elapsed && !backward)),
+      );
       checkPlaced(mix, child, []);
       children.push([child, p]);
     }
