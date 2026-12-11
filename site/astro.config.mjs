@@ -6,7 +6,7 @@ import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
-import { linkExports } from './src/api/prose.ts';
+import { linkExports, wrapTables } from './src/api/prose.ts';
 
 const base = process.env.BLITS_SITE_BASE ?? '/';
 const engine = fileURLToPath(new URL('../src/', import.meta.url));
@@ -53,7 +53,7 @@ export default defineConfig({
   ],
   outDir: process.env.BLITS_SITE_OUT ?? './dist',
   markdown: {
-    processor: satteri({ mdastPlugins: [linkExports(base.replace(/\/?$/, '/'))] }),
+    processor: satteri({ mdastPlugins: [linkExports(base.replace(/\/?$/, '/')), wrapTables] }),
     shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: 'light' },
   },
   server: { host: '::', port: 4880 },

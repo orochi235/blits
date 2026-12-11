@@ -54,6 +54,8 @@
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  white-space: normal;
 }
 
 .live .burst {
@@ -62,7 +64,7 @@
 }
 
 .live-stage:has(.burst) {
-  color: var(--voice-2);
+  color: var(--ink-soft);
 }
 
 .live .switch {
@@ -219,4 +221,16 @@
 
 .live-stage:has(.picker) {
   padding-top: 2.5rem;
+}
+
+
+@media (forced-colors: active) {
+  .live .inks .dot {
+    forced-color-adjust: none;
+  }
+
+  .live .picker-strip button[aria-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
 }

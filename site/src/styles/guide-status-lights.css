@@ -26,3 +26,11 @@
   font: 500 0.8rem var(--mono);
   color: var(--ink-soft);
 }
+
+
+@media (forced-colors: active) {
+  .live .status-light {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
