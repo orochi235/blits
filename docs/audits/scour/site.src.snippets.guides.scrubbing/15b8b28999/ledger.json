@@ -38,6 +38,39 @@
    "at": "2026-12-07T05:42:55.944Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2678714,
+   "minutes": 1.23415,
+   "at": "2026-12-11T18:23:39.196Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2709062,
+   "minutes": 1.2943,
+   "at": "2026-12-11T18:24:58.843Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3066514,
+   "minutes": 0.9269833333333334,
+   "at": "2026-12-11T18:25:55.695Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -193,7 +226,182 @@
      3
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "The projection example's mix has no history, so the debug panel cannot seek it",
+   "where": "site/src/snippets/guides/scrubbing/project.ts:14 (mix setup)",
+   "severity": "low",
+   "scenario": "Run the named cards mix in a page with the debug panel and try to seek it → the mix has no history or tape, so the panel cannot seek it. CLAUDE.md requires example mixes to provide history for the panel even when their own operation can run without it.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/project.ts"
+   ],
+   "size": "line",
+   "cause": "missing mix history",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The scrubber keeps syncing the mix while the thumb is held, so its history keeps aging under the drag",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:27 (frame)",
+   "severity": "medium",
+   "scenario": "With ten seconds of recorded history, press the thumb at its current maximum and hold it still before dragging → pointerdown records the ID but does not stop sync until a changed input arrives. The minimum keeps advancing and can discard the start of the range that was visible when the thumb was grabbed. The range should stay available from pointerdown through release.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "function",
+   "cause": "pause starts only after input changes the value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A stationary pointer click calls endDrag and ends an active keyboard scrub even though focus never changed",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:54 (endDrag)",
+   "severity": "low",
+   "scenario": "Focus the slider, seek back with an arrow key, then click and release its thumb without moving it → pointerup calls resume and the next frame moves the upper bound down to the resumed playhead. The user loses the recorded range available for further forward keyboard scrubbing even though focus never left and the pointer made no edit.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "function",
+   "cause": "pointer release resumes a keyboard-owned pause",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Removing the scrubber leaves its frame loop and window listeners running",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:35 (frame)",
+   "severity": "medium",
+   "scenario": "Install the example in a mounted card view and remove the view while the document stays open → each queued frame schedules another, retaining the detached slider and its mix, and the window handlers remain installed. Reopening the view creates another set. The loop and listeners should end when the view is removed.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "design",
+   "cause": "frame and listener registrations have no teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Removing the transport view leaves both mixes syncing forever",
+   "where": "site/src/snippets/guides/scrubbing/transport.ts:46 (frame)",
+   "severity": "medium",
+   "scenario": "Install the example in a view with the back button, then remove the view while the document stays open → the frame callback continues to schedule itself and retains the transport and both mixes after the view is gone. The scheduled frame should be canceled when the view is torn down.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/transport.ts"
+   ],
+   "size": "design",
+   "cause": "self-scheduling frame has no teardown",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "After the tab is hidden and shown again, both transport mixes jump forward through the whole hidden interval because the clock is not rebased on resume",
+   "where": "site/src/snippets/guides/scrubbing/transport.ts:47 (frame)",
+   "severity": "medium",
+   "scenario": "Switch to another tab during the drop and return several seconds later. The browser suspends animation frames in the background. The next sync counts the whole gap, so the drop and anchored flash may both have finished by the time the tab is visible again. The site's focus policy requires the example to stop and rebase on return, using settle: false to preserve the seek tape.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/transport.ts",
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "function",
+   "cause": "raw animation frame loop omits focus rebasing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "After a tab switch, the scrubber's first sync jumps across the hidden interval and uses up the history window it kept before",
+   "where": "site/src/snippets/guides/scrubbing/seek.ts:29 (frame)",
+   "severity": "medium",
+   "scenario": "With the scrubber playing, leave the tab in the background for over ten seconds and return. The window blur handler exits because held is false, and the first animation frame back syncs across the entire absence. The previous ten seconds of visible playback fall outside the history window, so the slider can no longer reach that action. Under the site's focus policy, the clock should stop and rebase on return.",
+   "fix": [
+    "site/src/snippets/guides/scrubbing/seek.ts"
+   ],
+   "size": "function",
+   "cause": "blur only rebases an active scrub",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 101
+ "lines": 101,
+ "reviewAt": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "fixMoves": [
+  {
+   "run": 173,
+   "after": 3,
+   "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "changed": true
+  }
+ ]
 }

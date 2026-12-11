@@ -1,0 +1,104 @@
+{
+ "run": 350,
+ "areas": [
+  {
+   "area": "site.src.snippets.guides.scrubbing",
+   "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "89790c66b57808913651fde4060f32173333c65e",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/transport.ts",
+        "site/src/snippets/guides/scrubbing/seek.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/scrubbing/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed f3eb0a464a (guided)",
+       "sha": "f3eb0a464a"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed f3eb0a464a (guided)",
+       "sha": "f3eb0a464a"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed f3eb0a464a (guided)",
+       "sha": "f3eb0a464a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed f3eb0a464a (guided)",
+       "sha": "f3eb0a464a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed f3eb0a464a (guided)",
+       "sha": "f3eb0a464a"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour350-site.src.snippets.guides.scrubbing-b1",
+     "verify": {
+      "ok": true,
+      "files": 3,
+      "tip": "f3eb0a464a17f5904fe88bc1c972b92b15d4db39"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 1.7142833333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "89790c66b57808913651fde4060f32173333c65e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T18:57:27.940Z"
+}
