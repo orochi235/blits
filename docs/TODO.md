@@ -433,11 +433,6 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[agent] A playing explainer re-renders React every frame** (2026-12-11): `Explainer.tsx` sets
-  `t` and `frame` state on each animation frame, so the whole explainer, its ledger, timeline and
-  control panel, renders 60 times a second, though only the canvas, the ledger's numbers, and the
-  playhead move. The canvas could draw from the frame loop directly, and the ledger and timeline
-  take the frame from a store they subscribe to.
 
 - **[maintainer] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
   loses the logo's hue** (2026-12-11, `site.src.explainers.Home` D32): `playLogo`

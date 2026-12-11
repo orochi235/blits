@@ -4,6 +4,7 @@ import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toggleOnClick } from './click';
 import { tracksOf } from './courses';
+import { createFrameStore, type FrameStore, useFrame } from './frameStore';
 import {
   useDark,
   useFocused,
@@ -89,11 +90,12 @@ const openOf = (kept: string | null): boolean => kept !== 'closed';
 const keptOpen = (open: boolean): string => (open ? 'open' : 'closed');
 const repeatOf = (kept: string | null): Repeat => REPEATS.find((r) => r === kept) ?? 'boomerang';
 
-/** A frame, and the players that made it. */
+/** A frame, the players that made it, and the time they made it at. */
 interface Shown<I, O, C> {
   by: Players<I, O, C>;
   f: Frame<I, O>;
   other?: Frame<I, O>;
+  t: number;
 }
 
 /** `shown`'s frame settled toward rest by `w`, through its own scene's channels. */
@@ -168,11 +170,11 @@ function ExplainerBody<I, O, C>({
   useEffect(() => {
     if (reduced) setPlaying(false);
   }, [reduced]);
-  const [t, setT] = useState(0);
   // The time last shown, which a new config's players start from.
-  const at = useRef(t);
+  const at = useRef(0);
   // The frame shown, with the players that made it, so it is drawn with their scene and config.
-  const [frame, setFrame] = useState<Shown<I, O, C> | null>(null);
+  // Kept out of React state, so a frame renders only what shows it.
+  const [store] = useState(() => createFrameStore<Shown<I, O, C>>());
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useWidth(canvas, aspect, minHeight);
   const visible = useVisible(canvas);
@@ -182,11 +184,13 @@ function ExplainerBody<I, O, C>({
 
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
-  const show = useCallback((by: Players<I, O, C>, f: Frame<I, O>, other?: Frame<I, O>) => {
-    at.current = by.head.t;
-    setT(by.head.t);
-    setFrame({ by, f, other: other ?? by.twin?.seek(by.head.t) });
-  }, []);
+  const show = useCallback(
+    (by: Players<I, O, C>, f: Frame<I, O>, other?: Frame<I, O>) => {
+      at.current = by.head.t;
+      store.set({ by, f, other: other ?? by.twin?.seek(by.head.t), t: by.head.t });
+    },
+    [store],
+  );
   useEffect(() => {
     if (players) show(players, players.head.seek(at.current));
   }, [players, show]);
@@ -222,7 +226,7 @@ function ExplainerBody<I, O, C>({
       const other = players.twin?.moved();
       if (f) show(players, f, other ?? undefined);
       else if (other)
-        setFrame((current) => (current?.by === players ? { ...current, other } : current));
+        store.update((current) => (current?.by === players ? { ...current, other } : current));
     };
     const request = () => {
       if (id === 0) id = requestAnimationFrame(look);
@@ -234,17 +238,29 @@ function ExplainerBody<I, O, C>({
       for (const off of offs) off?.();
       cancelAnimationFrame(id);
     };
-  }, [players, playing, visible, show]);
+  }, [players, playing, visible, show, store]);
 
-  // Settled once, so the stage and the ledger show the same frame.
-  const view = useMemo(() => frame && settledOf(frame, shown), [frame, shown]);
+  // Settled once a frame, so the stage and the ledger show the same one.
+  const viewOf = useMemo(() => {
+    let last: Shown<I, O, C> | null = null;
+    let view: Frame<I, O> | null = null;
+    return (frame: Shown<I, O, C>): Frame<I, O> => {
+      if (frame !== last) {
+        last = frame;
+        view = settledOf(frame, shown);
+      }
+      return view as Frame<I, O>;
+    };
+  }, [shown]);
 
   const dark = useDark();
   const ratio = usePixelRatio();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dark` changes the colors `readInk` reads.
-  useEffect(() => {
+  const paint = useCallback(() => {
     const el = canvas.current;
-    if (!frame || !view || !el || size.w === 0) return;
+    const frame = store.get();
+    if (!frame || !el || size.w === 0) return;
+    const view = viewOf(frame);
     el.width = Math.round(size.w * ratio);
     el.height = Math.round(size.h * ratio);
     const ctx = el.getContext('2d');
@@ -259,7 +275,11 @@ function ExplainerBody<I, O, C>({
       twinScene &&
       settled(twinScene.kit, other, shown, twinScene.options?.(by.config).band?.off);
     draw(ctx, view, size, readInk(el), by.config, twinView ?? undefined);
-  }, [frame, view, size, draw, shown, dark, ratio]);
+  }, [store, viewOf, size, draw, shown, dark, ratio]);
+  useEffect(() => {
+    paint();
+    return store.subscribe(paint);
+  }, [store, paint]);
 
   // Paused by the window losing focus reads as paused, though it plays again on its own when focus returns.
   const running = playing && focused;
@@ -284,7 +304,6 @@ function ExplainerBody<I, O, C>({
       unclick();
     };
   }, []);
-  const ledger = frame?.by.scene.ledger;
   const toggled = new Set<string>(toggles?.map((g) => g.key));
   const panel = resolved && Object.keys(s.defaults() as object).some((k) => !toggled.has(k));
   return (
@@ -312,16 +331,20 @@ function ExplainerBody<I, O, C>({
           }
         />
       </div>
-      <Timeline
-        open={open}
-        duration={duration}
-        t={t}
-        tracks={tracks}
-        seek={(to) => {
-          setPlaying(false);
-          if (players) show(players, players.head.seek(to(at.current)));
-        }}
-      />
+      <Shows store={store}>
+        {(frame) => (
+          <Timeline
+            open={open}
+            duration={duration}
+            t={frame?.t ?? 0}
+            tracks={tracks}
+            seek={(to) => {
+              setPlaying(false);
+              if (players) show(players, players.head.seek(to(at.current)));
+            }}
+          />
+        )}
+      </Shows>
       <div className="explainer-transport">
         <button type="button" className="tracks-toggle" aria-expanded={open} onClick={toggle}>
           {open ? 'Hide tracks' : 'Show tracks'}
@@ -334,27 +357,40 @@ function ExplainerBody<I, O, C>({
         >
           {REPEAT_SHOWN[repeat].label}
         </button>
-        <output className="explainer-time">{(t / 1000).toFixed(2).padStart(5, ' ')} s</output>
+        <Shows store={store}>
+          {(frame) => (
+            <output className="explainer-time">
+              {((frame?.t ?? 0) / 1000).toFixed(2).padStart(5, ' ')} s
+            </output>
+          )}
+        </Shows>
       </div>
       {caption && <figcaption>{caption}</figcaption>}
       <div className="explainer-panels">
-        {ledger && view && (
-          <Ledger
-            frame={view}
-            channels={ledger.channels}
-            focus={view.subjects.indexOf(ledger.subject(view.subjects))}
-            format={format}
-            toggles={toggles?.map((g) => ({
-              name: g.name,
-              color: g.color,
-              on: switches[g.key] ?? Boolean(config[g.key]),
-              set: (on: boolean) => {
-                setSwitches((current) => ({ ...current, [g.key]: on }));
-                if (players) show(players, players.main.setVoiceEnabled(g.name, on));
-              },
-            }))}
-          />
-        )}
+        <Shows store={store}>
+          {(frame) => {
+            const ledger = frame?.by.scene.ledger;
+            if (!frame || !ledger) return null;
+            const view = viewOf(frame);
+            return (
+              <Ledger
+                frame={view}
+                channels={ledger.channels}
+                focus={view.subjects.indexOf(ledger.subject(view.subjects))}
+                format={format}
+                toggles={toggles?.map((g) => ({
+                  name: g.name,
+                  color: g.color,
+                  on: switches[g.key] ?? Boolean(config[g.key]),
+                  set: (on: boolean) => {
+                    setSwitches((current) => ({ ...current, [g.key]: on }));
+                    if (players) show(players, players.main.setVoiceEnabled(g.name, on));
+                  },
+                }))}
+              />
+            );
+          }}
+        </Shows>
         {panel && (
           <div className="explainer-controls">
             <ControlPanel
@@ -372,4 +408,15 @@ function ExplainerBody<I, O, C>({
       </div>
     </figure>
   );
+}
+
+/** Renders `children` with the store's frame, alone of the explainer, each time it changes. */
+function Shows<T>({
+  store,
+  children,
+}: {
+  store: FrameStore<T>;
+  children: (frame: T | null) => ReactNode;
+}) {
+  return children(useFrame(store));
 }
