@@ -42,6 +42,36 @@ rate writes without history); grid writes after a seek back keep the tape ahead,
 The site's spin work (14274196a, ba13c4fd6, ebe6b5eec) left two TODO entries, including the logo
 drawing 30 fps while standing on every page but Home (blinken rebases on a >250 ms gap).
 
+## The three entries engine-decided filed, approved (2026-12-11, late)
+
+Mike, 2026-12-11, after the engine-decided session filed three `[maintainer]` questions with
+recommendations: "ok continue with those ideas in a new tab". So build each as its
+`docs/TODO.md` entry recommends (now `[agent]`):
+
+1. **Owner running back**: port `b67c2209` (a child still to start leaves under an owner whose clock
+   runs back) *together with* the mirror rule in `plays` (`src/engine/time/owner.ts`): under history
+   a quiet child whose end is behind a clock running back counts as playing. Put new logic in
+   `owner.ts`, not `src/engine/mix/move.ts` (already past 600 lines). The earlier port attempt
+   (in engine-decided, reverted unmerged) put `leftUnstarted(child, t, now)` in `owner.ts` and
+   one call in `visitOne`. Its tests from `b67c2209` go in `test/owner-backward.test.ts`. Then
+   `test/place-edges.test.ts`'s two owner-backward tests and `apps/stress` timeline should pass;
+   rewrite place-edges to reach a waiting child with a mix seek only where the decided behavior
+   says it leaves.
+2. **Re-evaluating seek**: `history: { seek: 'replay' }` beside the default `'restore'`; the cut is
+   the oldest kept call, with the voices cued then copied whole; refuse on a transport and with a
+   `store` at first; `horizon` reads the oldest kept call. Refuse at cue a patch with `step` or a
+   motion; throw on a seek before the oldest kept call. Document on `Mix.seek`. It's a real
+   feature: design the module split before writing.
+3. **Keys `face`**: `face: { channel, along, offset? }` on `KeysOptions`, 2D, angle unit from the
+   kit's vouched `turn` else degrees, keeps the last direction where the path stands still, stops
+   that key `channel` throw; needs a tangent in `src/values/motion/key-path.ts`. Closes when
+   weasel's SMIL import plays `<animateMotion rotate="auto">` as Chromium does (weasel is another
+   repo; confirm Chromium's standstill behavior there).
+
+Each lands as its own commit with a CHANGELOG line and its TODO entry deleted. Tests go to the
+fleet (`onto do --kind test ... -- node_modules/.bin/vitest run <files>`); the hooks refuse local
+suites and local `tsc`.
+
 ## State
 
 - `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-10: engine 1.10.0,

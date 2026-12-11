@@ -38,7 +38,8 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[maintainer] The re-evaluating seek: its option, and what it starts from** (decided 2026-12-08
+- **[agent] The re-evaluating seek, `history: { seek: 'replay' }`** (Mike approved the three
+  recommendations below, 2026-12-11: "ok continue with those ideas"; decided 2026-12-08
   as an opt-in `HistoryOptions` mode whose seek re-reads the mix through the `project` path, keeps
   only the host calls since the last cut, refuses at cue a patch with `step` or a motion, and throws
   on a seek before the oldest kept call; questions raised 2026-12-11 on starting it). Three calls
@@ -58,8 +59,8 @@ Owner tags:
   (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
   compile them to shows). klieg is left. Closes
   when each plays its timeline through `play`.
-- **[maintainer] Name and shape the keys option that turns a subject to face along its path**
-  (for SMIL `rotate="auto"` and Lottie's auto-orient in weasel; questions raised 2026-12-11). The
+- **[agent] The keys option `face` turns a subject to face along its path** (Mike approved the
+  proposal below, 2026-12-11: "ok continue with those ideas"; for SMIL `rotate="auto"` and Lottie's auto-orient in weasel; questions raised 2026-12-11). The
   work is a keys option naming an angle channel that takes the direction a path-traveling vec track
   (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes when weasel's SMIL import
   plays `<animateMotion rotate="auto">` as Chromium does. Unrecorded API calls: the option's name
@@ -90,8 +91,8 @@ Owner tags:
     that fails with that fix taken out.
 
   Recommend deleting all three.
-- **[maintainer] Should an owner running back stay for the quiet children behind its clock?**
-  (2026-12-11, raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
+- **[agent] An owner running back stays for the quiet children behind its clock** (Mike approved
+  the recommendation below, 2026-12-11: "ok continue with those ideas"). (Raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
   owner running back leaves, as a finished child does.) A waiting child ahead turns out to be the
   only thing keeping a reversed owner alive between children. An owner cued with children at 0, 300
   and 1000 (100 ms each) under history, turned back at 350, leaves at 400, when the child at 300
