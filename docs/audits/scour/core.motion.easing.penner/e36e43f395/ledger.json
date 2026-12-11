@@ -68,6 +68,39 @@
    "at": "2026-12-08T19:37:41.834Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3243062,
+   "minutes": 1.4916166666666668,
+   "at": "2026-12-11T19:05:15.297Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3477564,
+   "minutes": 1.1603166666666667,
+   "at": "2026-12-11T19:06:29.502Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.307315,
+   "minutes": 1.4337333333333335,
+   "at": "2026-12-11T19:07:57.285Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -172,16 +205,71 @@
      6
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Penner's starting slopes break velocity matching for fitted curves",
+   "where": "src/values/motion/easing/penner.ts:1118 (pennerStarts)",
+   "severity": "medium",
+   "scenario": "Retarget a moving numeric channel with `keys(500, [{ at: 1, delta: { x: target } }], { ease: 'easeInElastic' })` and `from: 'current'`, using the moving-channel setup in `test/values/motion/keys.test.ts:364`. The fitted curve starts on a straight segment from `[0, 0]` to `[0.001855, 0.134792]`, with a finite positive slope of about 0.01376. The table reports negative infinity, so the keyed read skips the velocity correction entirely. With 20 units left to travel and a prior speed of 0.02 units/ms, the new segment leaves at about 0.00055 units/ms instead of 0.02. Passing `penner.easeInElastic` as data initially applies the correction, but any call to `curve('easeInElastic')` overwrites the slope on the same cached function and changes subsequent retargets using that data.",
+   "fix": [
+    "src/values/motion/easing/easing.ts",
+    "scripts/penner/fit.mjs",
+    "test/values/motion/easing/penner.test.ts"
+   ],
+   "size": "design",
+   "cause": "reference derivatives override fitted derivatives on shared curves",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The easeInBounce fit can reverse a subject's incoming velocity when it is retargeted",
+   "where": "src/values/motion/easing/penner.ts:789 (penner.easeInBounce)",
+   "severity": "medium",
+   "scenario": "Retarget a numeric `keys` cue with `from: 'current'` while the subject moves toward the target at 0.1 units/ms. Put the next key 1,000 units ahead at 500 ms with `easeInBounce`. The first fitted segment has slope `0.006782 / 0.011258`, or about 0.6024. The start table at line 1121 supplies the reference slope 0.6875 to the retarget bend, which subtracts too much. The subject leaves at about −0.070 units/ms and is about 0.065 units behind its starting position after 1 ms. It should leave at the incoming velocity of +0.1 units/ms. Other finite-slope fits, such as `easeOutElastic`, also change the incoming velocity when their fitted slope differs from the reference.",
+   "fix": [
+    "scripts/penner/fit.mjs"
+   ],
+   "size": "function",
+   "cause": "fits do not preserve the finite start derivatives used by retarget correction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 902,
- "reviewAt": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
+ "reviewAt": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
  "fixMoves": [
   {
    "run": 193,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
+   "changed": true
+  },
+  {
+   "run": 282,
+   "after": 6,
+   "from": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
+   "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
    "changed": true
   }
  ]
