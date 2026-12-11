@@ -25,6 +25,16 @@ Owner tags:
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
+- **[maintainer] A host-time start lands late once a drive ends** (2026-12-11, measured): a mix
+  at rate 0.5 cues a voice to start at host 1000, runs back at rate -1 for 40 ms, and is set to
+  rate 0, which ends the drive; the voice starts at host 1140, not 1000. When `driven` ends a drive,
+  host time resumes from the `u` its last seek restored (`transport.offset = transport.last -
+  transport.u`), so the time the drive spent running back is lost. The held-drive ruling
+  (`docs/decisions.md`) counts host time under a drive as `drive.u + drive.wall`; the question is
+  whether that carries past the drive's end. Recommendation: yes. Resume `u` from
+  `drive.u + drive.wall`, stepping it as a rebase holds, so a start lands when host time reaches
+  it. One question for the owner: is it acceptable for frames recorded after the drive to have `u`
+  values ahead of those recorded before it?
 - **[agent] A handle seek right after a mix seek back lands one frame late** (2026-12-11, read
   from a run, cause not traced): in `test/place-edges.test.ts`'s span fixture (a span turned back
   at 250, a child cued into it), syncing to 380, `m.seek(350)`, then `s.seek(500)` and `sync(360)`
