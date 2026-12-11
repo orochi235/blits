@@ -38,11 +38,6 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[agent] Say what range an angle axis answers in** (decided 2026-12-08): angles stay unwrapped,
-  continuous from where the motion started (a tween from 0.75 turn to 0 may answer −0.125). Document
-  that on `angle()` and `vec(axes)`, and that a host comparing or displaying the number wraps it
-  itself.
-
 - **[agent] Add a seek that re-evaluates rather than restores** (decided 2026-12-08): an opt-in
   `HistoryOptions` mode whose seek re-reads the mix through the `project` path and keeps only the
   host calls since the last cut. It refuses at cue a patch with `step` or a motion, and throws on a

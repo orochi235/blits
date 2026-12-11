@@ -162,6 +162,9 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * rather than its numbers. Its rest is its members' rests end to end, and a role folds a wide member
  * whole, each alternative weighed by its weight on that member's first axis.
  *
+ * An angle axis answers unwrapped, as `angle` does: in no fixed range, continuing from where its
+ * motion started. A host that compares or shows it wraps it itself.
+ *
  * @category channel
  */
 export function vec<const A extends readonly (Channel<number> | Channel<number[]>)[]>(

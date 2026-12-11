@@ -42,6 +42,10 @@ export interface AngleOptions {
  * whole number of turns from the value given, and a `glide` turns as far as it is flung. So does
  * a motion on a `vec` of angles, axis by axis.
  *
+ * The values are unwrapped: an angle answers in no fixed range, but continues from where its motion
+ * started, so a tween from 350 to 10 passes 365 and may land on 370. A host that compares the
+ * number or shows it wraps it itself.
+ *
  * @category channel
  */
 export function angle(opts?: AngleOptions): Channel<number> {
