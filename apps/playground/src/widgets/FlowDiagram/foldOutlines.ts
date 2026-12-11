@@ -127,9 +127,13 @@ function outline(rule: Rule): OutlineDef {
   };
 }
 
-/** The outline a channel folding by `rule` wears, or undefined for one without a shape. */
+/**
+ * The outline a channel folding by `rule` wears, or undefined for none. A `norm` channel wears
+ * `last`'s funnel, since one voice at full weight hands over its own value (ruled 2026-12-11).
+ */
 export function foldOutlineFor(rule: NumberRule | undefined): string | undefined {
-  return rule !== undefined && rule !== 'norm' ? `blits:${rule}` : undefined;
+  if (rule === undefined) return undefined;
+  return `blits:${rule === 'norm' ? 'last' : rule}`;
 }
 
 /** Registers every rule's outline; returns the disposers. */

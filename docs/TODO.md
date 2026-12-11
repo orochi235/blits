@@ -406,15 +406,13 @@ built and what is deliberately not offered.
   listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
-- **[maintainer] blits-rapier: a kinematic goal's weight only switches it on or off** (rechecked
-  2026-12-11): `goal` and `facing` are `last` channels, and a `last` channel gives the last-cued
-  voice's value even inside a role (two goals at weight 0.5 each in one role read the second's,
-  tried on `main` at 7a61c53b1), so goals can't crossfade. It needs a new public fold rule in the
-  engine: a weighted mean of the voices writing the channel, with no rest, holding where it was
-  when none writes. Recommendation: add that rule beside `last` (its name is yours to pick) and
-  move rapier's `goal` to it, leaving `last` for hosts that want a switch. Separately, a seek's
-  catch-up steps read a log the world keeps itself, which can go if blits ever replays recorded
-  host input.
+- **[agent] blits-rapier: crossfade kinematic goals through a new fold rule** (decided
+  2026-12-11): add an engine fold rule beside `last` that takes the weighted mean of the voices
+  writing a channel, with no rest, holding where it was when none writes; move rapier's `goal` to
+  it and keep `last` for hosts that want a switch. Today a `last` channel gives the last-cued
+  voice's value even inside a role. The rule's name is Mike's: propose names before building.
+  Separately, a seek's catch-up steps read a log the world keeps itself, which can go if blits
+  ever replays recorded host input.
 - **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
   runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
   the DevTools rebuild to the panel-lockstep release steps.
@@ -448,24 +446,14 @@ built and what is deliberately not offered.
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
   and skips its sync on any frame the main playhead didn't move.
 
-- **[maintainer] Keep focus-settle fades off the tape** (2026-12-11, `site.src.live.guides.three` D125):
-  `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes, which the tape records
-  like a reader's edit. A branch made inside a recorded settle fade (seek into it, then click) cuts
-  off the recorded rise, and the demo's voices fade out for good; the React stage's `BreatheSwitch`
-  also reads the replayed fade as "stopped". A fix decides how a settle rests a mix without taped
-  voice writes (a mix-level gain the loop owns, a settle that skips recording, or rising any
-  settle-faded voice on a branch) and how the switch then tells its own stop from a settle.
-  Picking the mechanism needs a call (checked 2026-12-11): the engine has no voice or mix write
-  kept off the tape apart from a debugger hold's, so the first two options are new engine API, and
-  the third leaves the tape holding the settle. Recommendation: the first, as a mix weight the host
-  sets that the tape doesn't record (a seek back then shows the mix at full weight, as it played),
-  with the React stage's switch reading its own stop from the voice and the settle from that
-  weight.
+- **[agent] Keep focus-settle fades off the tape** (decided 2026-12-11, `site.src.live.guides.three`
+  D125): `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes the tape
+  records like a reader's edit, so a branch made inside a recorded settle fade cuts off the rise
+  and the demo's voices stay out. Add an engine mix weight the host sets that the tape doesn't
+  record (a seek back then shows the mix at full weight, as it played); `fadeToRest` settles
+  through it, and the React stage's `BreatheSwitch` reads its own stop from the voice and the
+  settle from that weight. The API's name is Mike's: propose names before building.
 
-- **[maintainer] A `norm` channel has no fold shape** (2026-12-11): the playground's channel nodes
-  wear an outline per fold rule (`apps/playground/src/widgets/FlowDiagram/foldOutlines.ts`), but the
-  ruling named six rules and `norm`, a weighted average, wasn't among them, so its nodes stay plain
-  cards. Recommendation: the `last` funnel, since one voice at full weight hands over its own value.
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's
   label, `.clearable()` takes only a fixed placeholder, `DiagramView` never reports its first
