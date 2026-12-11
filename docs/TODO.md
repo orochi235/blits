@@ -133,13 +133,14 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[agent] A record's "unmet since the seek" mark (`metSeq`) is lost or kept wrongly in three
-  places** (2026-11-24, read from the code, not reproduced): a record that comes back from a store
-  or a revive, or one a lane reads without going through `remember`, counts as met, so an untimed
-  `to` or `push` the host makes on it after a seek back lands at once instead of at the subject's
-  next read; and a record first read after a seek, then sought back to a frame after that read,
-  still counts as unmet. The last needs the host's reads to differ from the recorded run. One
-  route: carry `metSeq` in the packed record and set it in the lane's read as `remember` does.
+- **[maintainer] Drop the rest of the "unmet since the seek" (`metSeq`) entry?** (2026-12-11) The
+  store and revive case is fixed (a packed record now keeps the mark). The two lane cases did not
+  reproduce: a spring and a glide, over every subject and naming one, at weight 1 and 0, read first
+  after a seek back at a frame the recorded run did not read, then sought back past that read, gave
+  the same values on lanes as off them, and the record's `metSeq` was stamped either way. Every lane
+  read that computes a delta goes through `host.after`, which calls `remember`; the silent and
+  signal-only reads stamp `probed` alone, as the general path's silent read stamps nothing.
+  Recommendation: drop it.
 - **[agent] A record `mix.redone` marks may keep its sent count into a later rebuild where it should
   not** (2026-11-24, reasoned, not reproduced): a seek back past a handle `seek` marks the put-back
   record so its next rebuild keeps the count play sent from. A record so marked that is not read

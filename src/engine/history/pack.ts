@@ -82,7 +82,7 @@ export function packHeld<I, O>(
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
   }
   if (h.copied) p.copied = true;
-  if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
+  if (h.metSeq >= 0) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
   if (h.base !== undefined) p.base = clone(h.base);
   if (h.slope !== undefined) p.slope = clone(h.slope);

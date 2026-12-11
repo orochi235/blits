@@ -71,6 +71,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Dropping subjects no longer scans every row `pull` kept for the last two frames: a churning
   10,000-subject `pull` frame reads 1.25x faster.
 
+### Fixed
+
+- A record a seek back put back from after its subject was first met keeps that mark when its
+  voice is stored and revived, so an untimed `to` or `push` made on it afterward waits for the
+  subject's next read instead of landing at once.
+
 ## 1.11.0
 
 ### Added
