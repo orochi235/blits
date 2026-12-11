@@ -1,0 +1,858 @@
+{
+ "area": "site.src.explainers.kit.scene",
+ "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+ "files": [
+  "site/src/explainers/kit/Ledger.tsx",
+  "site/src/explainers/kit/draw.ts",
+  "site/src/explainers/kit/ink.ts",
+  "site/src/explainers/kit/ledger-rows.ts",
+  "site/src/explainers/kit/players.ts",
+  "site/src/explainers/kit/playhead.ts",
+  "site/src/explainers/kit/scene.ts",
+  "site/src/explainers/kit/settle-ms.ts",
+  "site/src/explainers/kit/settle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.28191279999999996,
+   "minutes": 2.43785,
+   "at": "2026-12-11T17:04:53.050Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2761992,
+   "minutes": 2.8695333333333335,
+   "at": "2026-12-11T17:07:45.728Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23992880000000003,
+   "minutes": 1.8186166666666665,
+   "at": "2026-12-11T17:09:35.442Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Canvas color lookup can return inherited properties instead of CSS colors",
+   "where": "site/src/explainers/kit/ink.ts:41 (readInk)",
+   "severity": "low",
+   "scenario": "Resolve the non-slot color string `constructor` or `__proto__` → the accessor returns an inherited function or object despite its string return type. The accessor promises to pass through every non-slot string.",
+   "size": "line",
+   "cause": "unchecked prototype lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D4",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Switching a voice from the keyboard drops focus from its checkbox",
+   "where": "site/src/explainers/kit/ledger-rows.ts:26 (rows)",
+   "severity": "medium",
+   "scenario": "Tab to Pulse on the Home explainer and press Space → its row changes from a voice-index key to an off-name key. React replaces the focused checkbox, so a second Space cannot turn Pulse back on without refocusing it.",
+   "size": "function",
+   "cause": "switch row identity depends on playback state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Ledger columns can show inherited object members for values a voice never wrote",
+   "where": "site/src/explainers/kit/Ledger.tsx:69 (Ledger)",
+   "severity": "low",
+   "scenario": "Declare a channel named `constructor`, then show a voice that writes another channel → the empty solo pose resolves the inherited Object constructor, so the cell shows a function or passes it to the formatter. An absent channel should show the missing-value placeholder.",
+   "size": "function",
+   "cause": "prototype lookup on pose records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The explainer kit uses an independent demo clock.",
+   "where": "site/src/explainers/kit/scene.ts:3 (FRAME)",
+   "severity": "medium",
+   "scenario": "Open a kit explainer that hides frames or rebases its mix. The kit advances a separate 60 Hz explainer frame counter and exposes separate explainer and mix times, so the time shown and used to schedule events can diverge from the mix clock. CLAUDE.md requires the mix or transport to own demo time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/courses.ts",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "independent frame-based timebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The ledger displays live weights alongside poses faded toward rest.",
+   "where": "site/src/explainers/kit/Ledger.tsx:66 (Ledger)",
+   "severity": "medium",
+   "scenario": "Leave the window while the Home explainer is playing with Pulse active. The settled view scales the solo and folded poses toward rest but keeps the original handles. The ledger still shows Pulse at full weight as its displayed contribution falls to zero. Weight and contribution should describe the same state.",
+   "fix": [
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "displayed weights read from handles outside the settled view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Ledger formatting can call inherited Object methods as formatters",
+   "where": "site/src/explainers/kit/Ledger.tsx:18 (Ledger)",
+   "severity": "low",
+   "scenario": "Give the ledger a channel named toString and pass a format object that customizes another channel. Lookup finds Object.prototype.toString and renders \"[object Undefined]\" instead of formatting the channel value.",
+   "size": "line",
+   "cause": "formatter lookup includes inherited properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D1",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Ledger toggle rows discard additional voices with the same name",
+   "where": "site/src/explainers/kit/Ledger.tsx:93 (rows)",
+   "severity": "low",
+   "scenario": "Cue two distinct voices called Accent and give Accent an enabled switch. Only the first voice gets a row, and both voices are excluded from the ordinary rows, so the folded result includes a contribution the ledger does not itemize.",
+   "size": "function",
+   "cause": "nonunique display name used as a voice identifier",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/Ledger.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D2",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The ledger ignores literal CSS voice colors",
+   "where": "site/src/explainers/kit/Ledger.tsx:54 (Ledger)",
+   "severity": "low",
+   "scenario": "Set a voice color to #e34, which VoiceDef.color documents as valid. Both swatch paths only emit data-color, and the stylesheet recognizes v1 through v5. The swatch shows the default ink color instead of the declared color.",
+   "size": "function",
+   "cause": "swatch styling handles voice slots only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A nonlinear number line draws the rest marker and the bar origin in the wrong place",
+   "where": "site/src/explainers/kit/draw.ts:50 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line from 0 to 10 with rest 2, a placement function that doubles its input, and a row valued at 2. The rest marker and bar origin appear at 2 on the axis, while the same value's dot appears at 4, so a row at rest shows a nonzero bar.",
+   "size": "function",
+   "cause": "the placement transform only applies to row endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A shallow number-line panel overlaps its rows with the axis labels",
+   "where": "site/src/explainers/kit/draw.ts:31 (numberLine)",
+   "severity": "medium",
+   "scenario": "Open State in a 320 px wide viewport. Its number-line section is about 55 px high. Subtracting the fixed 18 px top and 28 px bottom leaves 9 px for two rows, less than the height of even one value label or bar, so the rows overlap. The plot needs row space that accounts for the text and bar sizes.",
+   "fix": [
+    "site/src/explainers/State.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed margins and row marks with no minimum row height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A large number-line domain can freeze the canvas and page",
+   "where": "site/src/explainers/kit/draw.ts:40 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line over a range of one billion numeric units → the helper creates and labels one tick per integer on the UI thread, even though the canvas has room for a handful. On a domain beginning at 2 ** 53 the increment can also stop changing the loop counter. Bound the tick count and choose spacing from the span.",
+   "size": "function",
+   "cause": "unbounded unit-step tick generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D21",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dashed traces lose their dash cadence on sloped series",
+   "where": "site/src/explainers/kit/draw.ts:173 (trace)",
+   "severity": "low",
+   "scenario": "Draw a dashed trace with regularly timed samples and steeply alternating values → each segment starts a new dash pattern whose offset accounts only for horizontal travel. Since the stroke uses distance along each sloping segment, the phase jumps at joins instead of maintaining a continuous cadence.",
+   "size": "function",
+   "cause": "dash phase uses projected time instead of path length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D22",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The explainer player runs on its own clock and computes repeat motion in the frame loop",
+   "where": "site/src/explainers/kit/playhead.ts:81 (Playhead.sync)",
+   "severity": "high",
+   "scenario": "Every running explainer accumulates animation timestamp deltas in the playhead, uses modulo or reflection to compute loop and boomerang positions, and feeds those positions to Player.at. Player.step then synthesizes its own sync timestamp at player.ts:245. CLAUDE.md requires frame sync with the actual timestamp, the mix or transport as the clock, and looping implemented through blits.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "design",
+   "cause": "independent playhead and synthetic host clock",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D14",
+   "claim": "Once playback stops when the debugger-held mix has yet to reach the end",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Hold the mix near the end in the debugger while the explainer plays once. The next animation delta can cross the requested end even though seek follows the held mix and returns a frame before the end. The returned ended flag stops playback on that earlier frame.",
+   "size": "function",
+   "cause": "completion uses the requested step instead of the resulting position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Resuming a loop from an end scrub immediately jumps to the start",
+   "where": "site/src/explainers/kit/playhead.ts:31 (advance)",
+   "severity": "low",
+   "scenario": "Scrub a paused loop to its duration and resume. The first sync has dt=0 and computes duration modulo duration, returning the start frame before any time has passed, despite the documented first sync keeping the current position.",
+   "size": "function",
+   "cause": "modulo wraps the inclusive endpoint on a zero-delta sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A throwing twin factory leaks the newly created main player",
+   "where": "site/src/explainers/kit/players.ts:35 (usePlayers)",
+   "severity": "low",
+   "scenario": "The main player attaches successfully, then the twin factory throws for the current config. The effect never returns a cleanup, leaving the main mix registered and its scene attachment active after React handles the error.",
+   "size": "function",
+   "cause": "setup acquires the main player before installing failure cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D9",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Looping across an unplayed end skips the tail of the scene",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms loop to 980 ms, then deliver a frame 40 ms later. The only request sent to Player is for 20 ms. It seeks backward without ever playing the frames from 980 ms through the boundary, so a scene event due on the final frame never runs on that lap.",
+   "size": "design",
+   "cause": "repeat calculation retains only the destination of a boundary crossing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A debugger seek can leave the playhead outside the timeline bounds.",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Seek the mix past the explainer's duration in the debugger. The returned frame is outside the timeline and moved sets the slider time directly to that value. A seek through Playhead.seek can do the same when it follows a pending debugger seek, even though it clamps the input before calling the player.",
+   "size": "function",
+   "cause": "debugger-derived time bypasses the timeline clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D25",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "ticksFor can return more ticks than its stated maximum",
+   "where": "site/src/explainers/kit/draw.ts:33 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Catch-up explainer, a 256 px number line displaying 0 through 6 requests at most three ticks. The helper uses a step of 2 and draws four ticks (0, 2, 4, 6).",
+   "size": "function",
+   "cause": "step selection counts intervals instead of tick positions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The hidden-tab comparison advances its twin independently of the main score",
+   "where": "site/src/explainers/kit/players.ts:39 (usePlayers)",
+   "severity": "medium",
+   "scenario": "In the Hide Tab explainer with the debug panel open, change the rate of the “without rebase()” mix. The “with rebase()” half keeps advancing at its own rate and can show a different point in the simulated tab gap. The comparison calls for both takes at the same score time, with the difference coming from rebase behavior. The demos also require a shared transport under CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "design",
+   "cause": "independent clocks and playheads for side-by-side takes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Looping restores an older playback rate at the wrap",
+   "where": "site/src/explainers/kit/playhead.ts:113 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Select Loop, let an explainer play through its first few frames at 1×, and change the mix to 2× in the panel midway through the lap. The wrap seeks into a frame recorded at 1×, which restores that rate. The following sync does not reapply 2×, so the new lap starts slower and can then speed up when it replays the old rate change. The selected playback rate should carry through the wrap.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "lap seek omits the rate write required after restoring history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "After a debugger seek, the ledger combines cached poses with weights from a different frame",
+   "where": "site/src/explainers/kit/Ledger.tsx:71 (Ledger)",
+   "severity": "low",
+   "scenario": "In the Voice explainer, move the mix backward with the debugger while the page is unfocused and the requested playback is still on. The explainer holds its previous pose frame while the separate settle animation triggers renders. The ledger reads weightOf from the sought live handle, where the seek clears the probe weight, while its solo and folded cells still show the cached poses. The ledger should show weights and values from the same displayed frame.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "held frames contain live handles instead of sampled ledger weights",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Large negative overshoots clip the State explainer's numeric readout.",
+   "where": "site/src/explainers/kit/draw.ts:127 (numberLine)",
+   "severity": "medium",
+   "scenario": "In State, set the unprobed gap to about 2900 ms and leave maxDt uncapped. The first Euler step back throws the spring far to the right, and the ensuing swing drives it below -100. The readout then needs at least eight characters at 12 px monospace, but starts only 54 px from the canvas edge, cutting off the last digits.",
+   "size": "function",
+   "cause": "fixed right gutter independent of formatted width",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A late frame can advance Once playback past the timeline end.",
+   "where": "site/src/explainers/kit/playhead.ts:101 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Set Catch-up to Once and let a delayed animation frame arrive at 6200 ms after the preceding frame at 5950 ms. The timeline readout clamps to 6.00 s, but the returned frame was probed at about 6200 ms, so the stopwatch values exceed six seconds and the chart playhead is past the endpoint. The final displayed sample should be at the end of the run.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "ended frame uses unclamped live sample",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A delayed wrap can discard the start of the next run before seeking back to it.",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Let the 6000 ms Catch-up explainer reach 5900 ms in Loop mode and stall animation frames for 7.4 s. The next sync takes the mix to 13300 ms before seeking to the wrapped time of 1300 ms. That time is outside the mix's 7000 ms history, so Player falls back to retained state well after the requested position.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "full overshoot advances history before wrap",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The settled Channel ledger can display a product that differs from the product of its displayed factors.",
+   "where": "site/src/explainers/kit/settle.ts:148 (settled)",
+   "severity": "medium",
+   "scenario": "On the Channel explainer, choose mul, set A to 0 and B to 2 at full weight, and start playback near the start of B's cycle. When the window loses focus, halfway through the fade the displayed factors are about 0.5 and 1.5, but the folded readout is 0.5 instead of about 0.75. Scaling an already-folded product toward 1 differs from folding two fading voices, so the explainer's multiplication sign and ledger disagree during the fade.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "pose-level scaling bypasses the per-voice fold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Number-line ticks are drawn at different positions than the values they represent.",
+   "where": "site/src/explainers/kit/draw.ts:85 (numberLine)",
+   "severity": "low",
+   "scenario": "Use the existing draw.test.ts configuration with a 0–10 scale, rest and row value 2, and place(v) = v * 2. The rest marker and dot are drawn at the coordinate for 4 while the tick for 2 stays at the untransformed coordinate. The axis labels should identify the coordinates at which the scale places values.",
+   "size": "function",
+   "cause": "ticks bypass the scale transform",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "After a slow frame, once-mode playback overshoots and shows motion past the slider's end",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Select Once and let a slow browser frame cross the duration by several samples on a scene with continuing motion. Player.sync has already sampled the later time when Playhead.sync clamps its slider and reports ended. The displayed pose and trace remain past the endpoint, while dragging the same slider to its end samples the endpoint.",
+   "size": "function",
+   "cause": "only the playhead number is clamped at completion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D49",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The Time twin player keeps advancing while the main mix is held",
+   "where": "site/src/explainers/kit/players.ts:44 (usePlayers)",
+   "severity": "medium",
+   "scenario": "During the Time comparison, hold the main mix from the debug panel for a second. The main playhead follows the held clock, but Explainer calls sync on the twin's independent playhead with the same wall timestamp. The twin advances, potentially entering or leaving the hidden interval while the main panel is still showing a different score moment. The two transports must stay separate for the rebase demo, but the twin is meant to follow the main score time.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "twin live playback is driven independently instead of following main score time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D52",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A fractional seek moves the slider while the held mix stays where it was",
+   "where": "site/src/explainers/kit/playhead.ts:71 (Playhead.seek)",
+   "severity": "low",
+   "scenario": "Hold a visible mix in the debugger on a sample boundary, allow the player to observe the hold, then drag the slider a few milliseconds forward within the same sample. Player.seek declines to move a held mix and returns the existing frame. Since its sample number equals the requested sample, Playhead.seek accepts the requested fraction and the slider advances despite the transport remaining at its held time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "a matching sample number is treated as proof of a successful fractional seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D55",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A slow sync can leave repeat playback stuck past the end instead of wrapping",
+   "where": "site/src/explainers/kit/playhead.ts:113 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Leave a looping explainer active through a long main-thread stall that advances its mix far enough to expire the start and end of the run from history. Player.sync advances before the wrap is attempted. The requested wrapped position is then older than anything seekKept can restore, so Player.back falls back to a frame already beyond the end. The following ticks repeat the same failed wrap, leaving the slider pinned at the end.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "the outgoing sync can expire the tape needed to wrap",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D56",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A long frame can evict the loop start from the tape before the wrap seeks back to it",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "In loop mode near the end of an explainer, stall the browser main thread for more than the player's one-second history margin. The next sync advances the mix beyond the end before calculating the wrapped time. For a stall long enough that the wrapped target is earlier than the new horizon, the rewind lands on the oldest retained frame instead of the wrapped target. Subsequent wraps can keep landing near or past the end as the horizon advances.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "overshoot committed before the loop boundary is handled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D57",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Number-line tick generation produces more ticks than the requested maximum",
+   "where": "site/src/explainers/kit/draw.ts:34 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Channel explainer with a 296 px stage, the 160 px plot requests at most four ticks over −1 to 3. The helper keeps step 1 and draws five ticks, contrary to its documented limit. The step selection counts intervals instead of tick positions.",
+   "fix": [
+    "site/src/explainers/kit/draw.test.ts"
+   ],
+   "size": "function",
+   "cause": "the tick limit is applied to intervals, with both endpoints included",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D53",
+    "sightings": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.explainers.kit.Ledger",
+  "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.14342960000000002,
+    "minutes": 1.24925,
+    "at": "2026-12-07T14:31:51.794Z",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.15596999999999997,
+    "minutes": 1.9369999999999998,
+    "at": "2026-12-07T14:33:49.094Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2276492,
+    "minutes": 3.324733333333333,
+    "at": "2026-12-07T14:37:09.973Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   }
+  ],
+  "after": 3
+ },
+ "lines": 911
+}
