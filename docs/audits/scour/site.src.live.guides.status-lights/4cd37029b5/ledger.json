@@ -36,6 +36,28 @@
    "at": "2026-12-10T01:48:04.539Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2859626,
+   "minutes": 1.0537166666666666,
+   "at": "2026-12-11T18:04:18.234Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3031338,
+   "minutes": 6.1831,
+   "at": "2026-12-11T18:10:31.252Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -51,16 +73,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5
     ]
    },
    "fix": [
-    "site/src/live/guides/status-lights.ts"
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
    ]
   },
   {
@@ -102,17 +127,22 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
-    "site/src/live/guides/status-lights.ts"
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
    ]
   },
   {
@@ -126,13 +156,20 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4,
+     5
     ]
-   }
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ]
   },
   {
    "id": "D5",
@@ -197,6 +234,52 @@
      1
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Losing focus after a backward seek settles the demo, which branches off the recorded tape and discards the playback ahead",
+   "where": "site/src/live/guides/status-lights.ts:182 (demo setup)",
+   "severity": "medium",
+   "scenario": "Seek back to a point with active voices, resume playback, then switch tabs before playback reaches the later recorded calls. The default loop settles the mix by calling fade on live handles, which writes to the tape and branches away from those later calls. The repository's loop contract calls for settle: false on a demo that seeks back, so it can resume the recorded playback.",
+   "size": "line",
+   "cause": "default blur settling mutates a replaying mix",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Discarding a reply from the tape fabricates a server result instead of leaving the request unanswered",
+   "where": "site/src/live/guides/status-lights.ts:68 (settleReplies)",
+   "severity": "medium",
+   "scenario": "Start a Builds fetch, seek back to before its reply cue, and fetch Inbox to branch the tape. The discarded Builds handle reports done, so the demo writes a successful Builds result and flashes its light immediately (or reports a server error if Replies fail is pressed). The discarded request should be canceled without recording a server outcome.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "size": "design",
+   "cause": "discarded and completed replies share the same settlement path",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -205,5 +288,26 @@
   "occasions": [],
   "after": 0
  },
- "lines": 158
+ "lines": 158,
+ "reviewAt": "a15b8de9ef17fb05bb3cfc0bb468f9fd101c7277",
+ "fixMoves": [
+  {
+   "run": 330,
+   "after": 3,
+   "from": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+   "to": "a15b8de9ef17fb05bb3cfc0bb468f9fd101c7277",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "a15b8de9ef17fb05bb3cfc0bb468f9fd101c7277",
+   "to": "a15b8de9ef17fb05bb3cfc0bb468f9fd101c7277",
+   "changed": false
+  }
+ ]
 }
