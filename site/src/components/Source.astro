@@ -1,32 +1,42 @@
 ---
 import { Code } from 'astro:components';
-import { sourceFiles } from './sourceFiles';
+import { repoPathOf, sourceFiles } from './sourceFiles';
 
-/** An explainer's full source: its own file open, and every file it reaches by a relative import. */
+/**
+ * An explainer's full source: its own file open, and every file it reaches by a relative import or
+ * through `@brand/*` or `@pg/*`.
+ */
 interface Props {
   /** The explainer's file, relative to `src/explainers/`, as `Voice.tsx` or `blending/Fade.tsx`. */
   of: string;
 }
 
-const files = import.meta.glob<string>('../explainers/**/*.{ts,tsx,css}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-const text = (path: string) => files[`../explainers/${path}`];
+const files = import.meta.glob<string>(
+  [
+    '../explainers/**/*.{ts,tsx,css}',
+    '../../../brand/*.{js,ts}',
+    '../../../apps/playground/src/**/*.{ts,tsx,css}',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+// This folder sits beside `src/explainers`, so a path leaving it is the glob's key as it stands.
+const text = (path: string) => files[path.startsWith('../') ? path : `../explainers/${path}`];
 
 const { of } = Astro.props;
 const [own, ...rest] = sourceFiles(of, text);
-const kitFirst = (p: string) => (p.startsWith('kit/') ? 1 : 0);
-const deps = rest.sort((a, b) => kitFirst(a) - kitFirst(b));
-const repo = 'https://github.com/orochi235/blits/blob/main/site/src/explainers';
-const lang = (path: string) => (path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : 'ts');
+// The explainer's own files first, then its kit, then files from outside the site.
+const rank = (p: string) => (p.startsWith('../') ? 2 : p.startsWith('kit/') ? 1 : 0);
+const deps = rest.sort((a, b) => rank(a) - rank(b));
+const repo = 'https://github.com/orochi235/blits/blob/main';
+const name = (path: string) => (path.startsWith('../') ? repoPathOf(path) : path);
+const lang = (path: string) =>
+  path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.js') ? 'js' : 'ts';
 const themes = { light: 'github-light', dark: 'github-dark' } as const;
 ---
 <details class="source" data-pagefind-ignore>
   <summary>Source</summary>
   <div class="source-file">
-    <p class="source-path"><a href={`${repo}/${own}`}>{own}</a></p>
+    <p class="source-path"><a href={`${repo}/${repoPathOf(own)}`}>{own}</a></p>
     <Code code={text(own)} lang={lang(own)} themes={themes} defaultColor="light" />
   </div>
   {deps.length > 0 && (
@@ -34,9 +44,9 @@ const themes = { light: 'github-light', dark: 'github-dark' } as const;
   )}
   {deps.map((d) => (
     <details class="source-file">
-      <summary class="source-path">{d}</summary>
+      <summary class="source-path">{name(d)}</summary>
       <Code code={text(d)} lang={lang(d)} themes={themes} defaultColor="light" />
-      <p class="source-path"><a href={`${repo}/${d}`}>on GitHub</a></p>
+      <p class="source-path"><a href={`${repo}/${repoPathOf(d)}`}>on GitHub</a></p>
     </details>
   ))}
 </details>

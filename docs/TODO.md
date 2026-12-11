@@ -484,10 +484,6 @@ built and what is deliberately not offered.
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
   (`~/src/blinken`), then bumps the site's `@msb235/blinken` pin. The panel lists `logo` as "no history" on every page.
 
-- **[agent] Let explainer source import `@brand/*` and `@pg/*`** (decided 2026-12-08):
-  `sourceFiles` resolves those two through the site tsconfig's paths and throws on any other
-  specifier that isn't a package. Widen `Source.astro`'s glob and GitHub links to match, and replace
-  HANDOFF's trap about explainer imports with that check.
 - **[agent] Shape channel nodes by their fold rule** (decided 2026-12-08, unparked): one
   `registerOutline` per fold rule (`blits:sum`, `mul`, `max`, `min`, `last`, `angle`), each with a
   `path` and `detail` ported from `spikes/fold-shapes/shapes.mjs`, registered in the playground's

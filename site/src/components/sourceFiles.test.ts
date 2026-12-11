@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from './sourceFiles';
+import { ALIASES, repoPathOf, sourceFiles } from './sourceFiles';
 
 describe('source files', () => {
   it('reads actual imports and follows TSX directory entries', () => {
@@ -55,3 +55,31 @@ it.each([
 it('ignores a dynamic import with a computed path', () => {
   expect(sourceFiles('Main.tsx', () => 'import("./" + which);')).toEqual(['Main.tsx']);
 });
+
+it('follows @brand/* and @pg/* through the site tsconfig, and names them from the repository root', () => {
+  const brand = `${ALIASES['@brand/']}hues.js`;
+  const track = `${ALIASES['@pg/']}widgets/track.ts`;
+  const files = new Map([
+    [
+      'kit/Main.tsx',
+      "import { hues } from '@brand/hues.js';\nimport { area } from '@pg/widgets/track';",
+    ],
+    [brand, ''],
+    [track, "import { react } from 'react';\nimport './shared';"],
+    [`${ALIASES['@pg/']}widgets/shared.ts`, ''],
+  ]);
+  const found = sourceFiles('kit/Main.tsx', (name) => files.get(name));
+  expect(found.map(repoPathOf)).toEqual([
+    'site/src/explainers/kit/Main.tsx',
+    'brand/hues.js',
+    'apps/playground/src/widgets/track.ts',
+    'apps/playground/src/widgets/shared.ts',
+  ]);
+});
+
+it.each(['~/helper', '@/helper', '#lib/helper', '/abs/helper'])(
+  'refuses %s, which is neither relative, a package, nor an allowed alias',
+  (spec) => {
+    expect(() => sourceFiles('Main.tsx', () => `import '${spec}';`)).toThrow(/neither relative/);
+  },
+);

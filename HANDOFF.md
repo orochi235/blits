@@ -421,8 +421,9 @@ section): "work your way down the list".
   `onto do --kind test --gui -- sh -c 'npx playwright install chromium && npm run test:gpu'`; any
   node works once it has the full Chromium (passed on msb-uai, 2026-12-08).
   `site/scripts/panel-check.mjs` needs the same, plus a site build.
-- **Explainer source may import only from under `site/src/explainers`**, and blits only as
-  `@msb235/blits`, the alias reaching the public entry alone.
+- **Explainer source imports relatively, through `@brand/*` or `@pg/*`, or from a package**, and blits
+  only as `@msb235/blits`, the alias reaching the public entry alone. `sourceFiles`
+  (`site/src/components/sourceFiles.ts`) throws on anything else, so the site build stops on it.
 - **A stale served vocabulary page has overwritten `docs/vocabulary.picks.json` before.**
   `git diff` it before trusting it. Run semanticore at its `main` HEAD; `0c1df0c` is the last build
   known to render the sheet.
