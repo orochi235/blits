@@ -69,7 +69,7 @@ a:hover {
 }
 
 .skip {
-  position: absolute;
+  position: fixed;
   left: -999px;
 }
 

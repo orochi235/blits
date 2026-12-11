@@ -304,7 +304,7 @@ export async function explainerChecks(browser, base) {
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     const hint = page.locator('.stage-hint').first();
     await hint.waitFor({ state: 'attached' });
-    assert.equal(await style(hint, 'text-overflow'), 'ellipsis');
+    assert.equal(await style(hint, 'overflow-wrap'), 'anywhere');
     assert.ok(
       await page
         .locator('.stage-controls')

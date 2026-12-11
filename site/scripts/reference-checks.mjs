@@ -86,17 +86,20 @@ export async function referenceChecks(browser, root, viewport) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${root}reference/`);
-    const skip = page.locator('.skip');
-    await skip.focus();
-    await page.waitForFunction(() => {
-      const link = document.querySelector('.skip');
-      const box = link?.getBoundingClientRect();
-      return (
-        box &&
-        document.activeElement === link &&
-        document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link
-      );
+    await page.keyboard.press('Tab');
+    const focus = await page.locator('.skip').evaluate((link) => {
+      const box = link.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        focused: document.activeElement === link,
+        onTop: hit === link,
+        actualFocus: document.activeElement?.className,
+        hit: hit?.className,
+        position: getComputedStyle(link).position,
+        box: box.toJSON(),
+      };
     });
+    assert.ok(focus.focused && focus.onTop, JSON.stringify(focus));
     await page.locator('.api-filter').focus();
     await page.keyboard.press('Tab');
     assert.ok(
