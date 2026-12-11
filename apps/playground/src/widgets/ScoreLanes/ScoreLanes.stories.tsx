@@ -125,7 +125,14 @@ function useEdits(initialClips: Clip[], initialLinks: Link[] = []) {
     if (edit.kind === 'link') setLinks((was) => editLink(was, edit));
     else setClips((was) => editClips(was, edit));
   };
-  return { clips, links, onEdit };
+  const anchored = new Set(
+    links.filter((link) => link.from.edge === 'start').map((link) => link.from.clip),
+  );
+  return {
+    clips: clips.map((clip) => (anchored.has(clip.id) ? { ...clip, locked: true } : clip)),
+    links,
+    onEdit,
+  };
 }
 
 function Harness({

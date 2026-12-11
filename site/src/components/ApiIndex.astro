@@ -5,10 +5,12 @@ import { words } from '../nav';
 import Badge from './Badge.astro';
 ---
 <nav class="api-index" aria-label="Exports">
-  <input type="search" class="api-filter" placeholder="Filter  /" aria-label="Filter the exports" />
-  <div class="api-order" role="group" aria-label="Order">
-    <button type="button" data-order="word" aria-pressed="true">By concept</button>
-    <button type="button" data-order="az" aria-pressed="false">A–Z</button>
+  <div class="api-index-controls">
+    <input type="search" class="api-filter" placeholder="Filter  /" aria-label="Filter the exports" />
+    <div class="api-order" role="group" aria-label="Order">
+      <button type="button" data-order="word" aria-pressed="true">By concept</button>
+      <button type="button" data-order="az" aria-pressed="false">A–Z</button>
+    </div>
   </div>
   {words.filter((w) => entriesFor(w.slug).length > 0).map((w) => (
     <div class="api-index-group" data-word={w.slug}>
@@ -27,6 +29,7 @@ import Badge from './Badge.astro';
 
 <script>
   const index = document.querySelector<HTMLElement>('.api-index');
+  const controls = index?.querySelector<HTMLElement>('.api-index-controls');
   const filter = index?.querySelector<HTMLInputElement>('.api-filter');
 
   function apply(q: string) {
@@ -135,7 +138,11 @@ import Badge from './Badge.astro';
     link.setAttribute('aria-current', 'location');
     const box = index?.getBoundingClientRect();
     const at = link.getBoundingClientRect();
-    if (index && box && (at.top < box.top || at.bottom > box.bottom)) index.scrollTop += at.top - box.top - box.height / 2;
+    if (index && box) {
+      const top = Math.max(box.top, controls?.getBoundingClientRect().bottom ?? box.top);
+      if (at.top < top || at.bottom > box.bottom)
+        index.scrollTop += at.top - top - (box.bottom - top) / 2;
+    }
   }
   addEventListener('scroll', () => {
     if (!queued) requestAnimationFrame(mark);

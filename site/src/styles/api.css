@@ -197,6 +197,14 @@ pre.api-sig {
   font-size: 0.85rem;
 }
 
+.api-index-controls {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 0.35rem;
+  background: var(--paper);
+}
+
 .api-filter {
   width: 100%;
   font: 500 0.9rem var(--label);

@@ -10,11 +10,12 @@ interface Props {
   label: string;
   /** The entry the rows belong to, whose name prefixes each member's anchor. */
   owner: string;
+  anchors?: boolean;
 }
-const { rows, here, label, owner } = Astro.props;
+const { rows, here, label, owner, anchors = true } = Astro.props;
 // An overloaded method has a row per overload; only the first carries the anchor.
 const first = (r: Row) => rows.find((x) => x.key === r.key) === r;
-const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
+const anchor = (r: Row) => (anchors && r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
 const self = (r: Row) => (r.key ? `api-${owner}.${r.key}` : `api-${owner}`);
 ---
 <table role="table" class="api-rows" aria-label={label}>
