@@ -42,7 +42,7 @@ export function runnersOf<I>(voices: readonly Voice<I, unknown>[], codes: Channe
   return { host, runners, layout, index };
 }
 
-/** Kernels for recent frames, keyed by the active runners, channels and subject count. */
+/** Kernels for recent frames, keyed by the active runners and channels; any subject count folds on one. */
 export class Kernels {
   /** Resolves once the kernel last asked for has compiled; rejects if it failed. */
   ready: Promise<void> = Promise.resolve();
@@ -61,12 +61,11 @@ export class Kernels {
     voices: Voice<I, unknown>[],
     { host, runners, layout, index }: ReturnType<typeof runnersOf<I>>,
     channels: ReadonlyMap<string, ChannelCode>,
-    n: number,
     codes: ChannelLookup,
     hostable: (voice: Voice<I, unknown>) => boolean,
   ): Selection<I> {
     const names = [...channels.keys()];
-    const key = JSON.stringify([layout.map((r) => r.key), names, n]);
+    const key = JSON.stringify([layout.map((r) => r.key), names]);
     let entry = this.built.get(key);
     if (entry !== undefined) recent(this.built, key, entry);
     else {
@@ -75,8 +74,8 @@ export class Kernels {
       else entry = this.pending.get(key);
     }
     if (entry === undefined) {
-      const made = compile(this.device, key, layout, channels, n, codes);
-      const requested = { ...made, index, channels: new Set(names), n };
+      const made = compile(this.device, key, layout, channels, codes);
+      const requested = { ...made, index, channels: new Set(names) };
       entry = requested;
       this.pending.set(key, requested);
       const finish = () => {
@@ -106,7 +105,7 @@ export class Kernels {
       };
     const candidates: StandIn<I>[] = [];
     for (const r of this.built.values()) {
-      const candidate = standIn(r, voices, runners, names, n, host, hostable);
+      const candidate = standIn(r, voices, runners, names, host, hostable);
       if (candidate !== null) candidates.push(candidate);
     }
     return {
@@ -145,11 +144,11 @@ function recent(entries: Map<string, Pending>, key: string, value: Pending): voi
   if (oldest !== undefined) entries.delete(oldest);
 }
 
-/** More channels, then fewer hosted voices, then a smaller output. */
+/** More channels, then fewer hosted voices, then fewer axes a subject. */
 function rank<I>(a: StandIn<I>, b: StandIn<I>): number {
   return (
     b.channels.size - a.channels.size ||
     a.hosted.size - b.hosted.size ||
-    a.built.kernel.size - b.built.kernel.size
+    a.built.kernel.axes - b.built.kernel.axes
   );
 }

@@ -333,7 +333,6 @@ export class GpuSide<I> {
       e.voices as Voice<I, unknown>[],
       runners,
       channels,
-      n,
       codes,
       (v) => !this.unhostable.has(v) && hostable(v, this.answers),
     );
@@ -480,6 +479,6 @@ export class GpuSide<I> {
     this.met.mark(met);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
-    this.stackWarnings.after(this.device, k.overflow, out);
+    this.stackWarnings.after(this.device, k, this.list.length, out);
   }
 }

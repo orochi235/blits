@@ -44,10 +44,9 @@ export function compile(
   key: string,
   runners: readonly Runner[],
   channels: ReadonlyMap<string, ChannelCode>,
-  n: number,
   types: ReadonlyMap<string, ChannelCode>,
 ): { built: Built; compiled: Promise<void> } {
-  const k = kernel(runners, channels, n, types);
+  const k = kernel(runners, channels, types);
   const built: Built = { kernel: k, pipeline: null, failed: false };
   const module = device.createShaderModule({ code: k.code, label: `blits gpu ${key}` });
   const compiled = device

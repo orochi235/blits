@@ -2,7 +2,7 @@ import { production } from '../warn.js';
 import type { Buffers } from './buffers.js';
 import { layoutOf } from './compile.js';
 import type { Hosted } from './hosted.js';
-import { groupsFor, type Kernel } from './kernel.js';
+import { flagsOffsetOf, groupsFor, type Kernel, offsetOf, sizeOf } from './kernel.js';
 import { type Mirrors, writeRanges } from './mirrors.js';
 import type { Reads } from './reads.js';
 import type { Placement, Regions } from './region.js';
@@ -42,11 +42,11 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
   const f = buf.sized('frame', 16, Usage.UNIFORM | Usage.COPY_DST);
   const out = buf.sized(
     'out',
-    k.size * 4,
+    sizeOf(k, n) * 4,
     Usage.STORAGE | Usage.COPY_SRC | (production() ? 0 : Usage.COPY_DST),
   );
   if (k.overflow !== undefined)
-    dev.queue.writeBuffer(out, k.overflow.offset * 4, new Uint32Array(k.overflow.rules.length));
+    dev.queue.writeBuffer(out, flagsOffsetOf(k, n) * 4, new Uint32Array(k.overflow.rules.length));
   const hadSub = buf.of('persub');
   const persub = buf.sized(
     'persub',
@@ -72,6 +72,11 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
   pass.end();
   dev.queue.submit([enc.finish()]);
   for (const o of k.outputs)
-    outputs.set(o.name, { buffer: out, offset: o.offset * 4, stride: o.axes * 4, axes: o.axes });
+    outputs.set(o.name, {
+      buffer: out,
+      offset: offsetOf(o, n) * 4,
+      stride: o.axes * 4,
+      axes: o.axes,
+    });
   return out;
 }

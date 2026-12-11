@@ -17,7 +17,7 @@ it('reports the pipeline rejection when shader diagnostics are unavailable', asy
   });
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    const { compiled } = compile(device, 'test', [], new Map(), 1, new Map());
+    const { compiled } = compile(device, 'test', [], new Map(), new Map());
     await expect(compiled).rejects.toBe(rejected);
     expect(error).toHaveBeenCalledWith(expect.stringContaining(rejected.message));
   } finally {

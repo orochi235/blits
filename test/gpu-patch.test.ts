@@ -25,7 +25,7 @@ const band = shaderPatch<C, P, { at: number }>(0, {
 const wgslOf = (patch: object) => {
   const descriptor = gpuDescriptor(patch);
   if (descriptor === undefined) throw new Error('no shader descriptor');
-  return kernel([descriptor.runner], new Map(), 1).code;
+  return kernel([descriptor.runner], new Map()).code;
 };
 
 describe('shaderPatch', () => {

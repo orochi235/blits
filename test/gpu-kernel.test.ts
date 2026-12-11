@@ -41,14 +41,14 @@ describe('kernel', () => {
     expect(prefixed('out . y = subject. x + params .k;')).toBe('out.o_y = subject.s_x + params_k;');
   });
 
-  const k = kernel([runnerOf(a), runnerOf(b)], channels, 100);
+  const k = kernel([runnerOf(a), runnerOf(b)], channels);
   it('holds a function and a switch arm per runner', () => {
     expect(k.code).toContain('fn run_0(');
     expect(k.code).toContain('fn run_1(');
     expect(k.code.match(/case 1u/g)).toHaveLength(2);
   });
   it('runs a shader patch beside another kind of runner', () => {
-    const mixed = kernel([runnerOf(a), stub], channels, 100);
+    const mixed = kernel([runnerOf(a), stub], channels);
     expect(mixed.code).toContain('fn run_0(');
     expect(mixed.code).toContain('fn run_1(');
     expect(mixed.code).toContain('case 1u');
@@ -66,7 +66,7 @@ describe('kernel', () => {
       at: () => ({}),
       writes: ['y'],
     });
-    const code = kernel([runnerOf(p)], channels, 1).code;
+    const code = kernel([runnerOf(p)], channels).code;
     expect(code).toContain('blits_table(blits_table_base + 1u, 1u, 1u, f32(0), f32(0))');
     expect(code).toMatch(/blits_shader_\d+_blits_table\(2\.0, 3\.0\)/);
     expect(code).toMatch(/params__gain \* blits_shader_\d+_params_gain\(\)/);
@@ -80,7 +80,7 @@ describe('kernel', () => {
       at: () => ({}),
       writes: ['y'],
     });
-    const code = kernel([runnerOf(p)], channels, 1).code;
+    const code = kernel([runnerOf(p)], channels).code;
     expect(code).toContain('let blits_table_base = blits_base;');
     expect(code).toContain('let params__gain = values[blits_base + 0u];');
     expect(code).toContain('let params_gain = 2.0 * params__gain;');
@@ -103,7 +103,7 @@ describe('kernel', () => {
       at: () => ({ y: 2 }),
       writes: ['y'],
     });
-    const code = kernel([runnerOf(first), runnerOf(second)], channels, 1).code;
+    const code = kernel([runnerOf(first), runnerOf(second)], channels).code;
     expect(code).toMatch(
       /^enable f16;\nrequires readonly_and_readwrite_storage_textures;\ndiagnostic\(off,derivative_uniformity\);\nstruct Subject/,
     );
@@ -127,7 +127,7 @@ describe('kernel', () => {
       ),
     );
     for (const order of [runners, [...runners].reverse()]) {
-      const code = kernel(order, channels, 1).code;
+      const code = kernel(order, channels).code;
       expect(code.match(/^diagnostic.*$/gm)).toEqual([
         'diagnostic(off,derivative_uniformity);',
         'diagnostic(info,custom.rule);',
@@ -149,7 +149,7 @@ describe('kernel', () => {
       at: () => ({}),
       writes: ['y'],
     });
-    const code = kernel([runnerOf(patch)], channels, 1).code;
+    const code = kernel([runnerOf(patch)], channels).code;
     expect(code).toContain('@interpolate(flat)');
     expect(code).toMatch(
       /_f\(1\.0f\) \+ blits_shader_\d+_e3 \+ 1e3 \+ 0x1\.fp\+2 \+ 0x1\.f \+ blits_shader_\d+_base \+ blits_shader_\d+_sub/,
@@ -171,8 +171,8 @@ describe('kernel', () => {
   });
 
   it('gives the same code for the same runner keys', () => {
-    const again = kernel([runnerOf(a), stub], channels, 100);
-    expect(again.code).toBe(kernel([runnerOf(a), stub], channels, 100).code);
+    const again = kernel([runnerOf(a), stub], channels);
+    expect(again.code).toBe(kernel([runnerOf(a), stub], channels).code);
   });
   it('gives every runner the lag of the subject it runs for', () => {
     expect(k.code).toContain(
@@ -205,8 +205,8 @@ describe('kernel', () => {
     const near = spring<{ id: number }, O>('y', { to: (c) => c.id });
     const far = spring<{ id: number }, O>('y', { to: (c) => 10 * c.id, stiffness: 400 });
     expect(runnerOf(near).wgsl).toContain('let t = select(values[k], values[k + 5u], ');
-    expect(kernel([runnerOf(near), stub], channels, 100).code).toBe(
-      kernel([runnerOf(far), stub], channels, 100).code,
+    expect(kernel([runnerOf(near), stub], channels).code).toBe(
+      kernel([runnerOf(far), stub], channels).code,
     );
   });
   it('scopes shader helpers with the same names without renaming member names', () => {
@@ -222,7 +222,7 @@ describe('kernel', () => {
       at: () => ({}),
       writes: ['y'],
     });
-    const mixed = kernel([runnerOf(a), runnerOf(own)], channels, 1).code;
+    const mixed = kernel([runnerOf(a), runnerOf(own)], channels).code;
     expect(new Set(mixed.match(/fn blits_shader_\d+_twice\(/g)).size).toBe(2);
     expect(mixed).toMatch(/struct blits_shader_\d+_Point \{ twice: blits_shader_\d+_Scalar \}/);
     expect(mixed).toMatch(/blits_shader_\d+_Point\(blits_shader_\d+_SCALE\)/);
@@ -237,11 +237,11 @@ describe('kernel', () => {
   });
   it('lays the channels end to end, a subject at a time', () => {
     expect(k.outputs).toEqual([
-      { name: 'y', axes: 1, offset: 0 },
-      { name: 'z', axes: 1, offset: 100 },
-      { name: 'v', axes: 1, offset: 200 },
+      { name: 'y', axes: 1, start: 0 },
+      { name: 'z', axes: 1, start: 1 },
+      { name: 'v', axes: 1, start: 2 },
     ]);
-    expect(k.size).toBe(300);
+    expect(k.axes).toBe(3);
   });
   it('gives every subject the union of the fields, sorted', () => {
     expect(k.fields).toEqual(['w', 'x']);
@@ -299,9 +299,7 @@ describe('WGSL literals', () => {
   });
   it('clamps a channel bounded on one side only to the largest f32 on the other', () => {
     const bounded = new Map([['v', { ...sum, bounds: [0, Infinity] as const }]]);
-    expect(kernel([stub], bounded, 1).code).toContain(
-      'clamp(acc_0[a], 0.0, 3.4028234663852886e+38)',
-    );
+    expect(kernel([stub], bounded).code).toContain('clamp(acc_0[a], 0.0, 3.4028234663852886e+38)');
   });
 
   it('dispatches past one row of workgroups in rows the device takes', () => {

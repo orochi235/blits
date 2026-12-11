@@ -62,6 +62,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
+- The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or
+  shrinks no longer waits on a fresh compile (and folds on a stand-in) at each new count.
 
 ## 1.11.0
 

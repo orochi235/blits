@@ -30,24 +30,34 @@ export function groupsFor(n: number, most = MOST_GROUPS): [number, number] {
 export interface Output {
   readonly name: string;
   readonly axes: number;
-  /** Where the channel's values start, in f32s; each subject's take `axes` from there. */
-  readonly offset: number;
+  /** The axes of the channels before it: its values start at `start × n` f32s over `n` subjects. */
+  readonly start: number;
 }
 
 export interface Overflow {
-  readonly offset: number;
   readonly rules: readonly NonNullable<ChannelCode['ordered']>[];
 }
 
+/** A kernel folds any number of subjects: the count reaches it in `frame.y`. */
 export interface Kernel {
   readonly code: string;
   readonly outputs: readonly Output[];
-  /** f32s the output buffer holds. */
-  readonly size: number;
+  /** f32s each subject takes in the output buffer, before the overflow flags. */
+  readonly axes: number;
+  /** The overflow flags, one u32 a rule, after every subject's values. */
   readonly overflow?: Overflow;
   /** The subject fields, in the order each subject's take them in the subjects buffer. */
   readonly fields: readonly string[];
 }
+
+/** Where `o`'s values start in a fold over `n` subjects, in f32s. */
+export const offsetOf = (o: Output, n: number) => o.start * n;
+
+/** Where `k`'s overflow flags start in a fold over `n` subjects, in f32s. */
+export const flagsOffsetOf = (k: Kernel, n: number) => k.axes * n;
+
+/** The f32s `k`'s output buffer holds in a fold over `n` subjects. */
+export const sizeOf = (k: Kernel, n: number) => k.axes * n + (k.overflow?.rules.length ?? 0);
 
 /** A name WGSL takes as an identifier once prefixed, as `prefixed` and the kernel's structs spell it. */
 export const IDENT = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
@@ -58,15 +68,14 @@ const inputOf = (c: ChannelCode | undefined) => c?.input ?? c?.axes ?? 1;
 const arr = (axes: number, e: string) => (axes === 1 ? `array<f32, 1>(${e})` : e);
 
 /**
- * The compute shader folding `channels` from `runners` for `subjects` subjects: one invocation per
- * subject, taking each voice's clock, reach and fade for that subject, gathering roles in a first
+ * The compute shader folding `channels` from `runners` for as many subjects as `frame.y` says: one
+ * invocation per subject, taking each voice's clock, reach and fade for that subject, gathering roles in a first
  * pass over the table and folding every voice in voice order in a second, a role at the place of
  * its first member showing for the subject.
  */
 export function kernel(
   runners: readonly Runner[],
   channels: ReadonlyMap<string, ChannelCode>,
-  subjects: number,
   /** Every channel a runner may write, folded this frame or not, so each output has its type. */
   types: ReadonlyMap<string, ChannelCode> = channels,
 ): Kernel {
@@ -74,8 +83,8 @@ export function kernel(
   const outputs: Output[] = [];
   let size = 0;
   for (const [name, c] of channels) {
-    outputs.push({ name, axes: c.axes, offset: size });
-    size += c.axes * subjects;
+    outputs.push({ name, axes: c.axes, start: size });
+    size += c.axes;
   }
   const overflow = production()
     ? []
@@ -83,7 +92,7 @@ export function kernel(
         const rule = channels.get(name)?.ordered;
         return rule === undefined ? [] : [{ rule, channel }];
       });
-  const flags = new Map(overflow.map(({ channel }, i) => [channel, size + i]));
+  const flags = new Map(overflow.map(({ channel }, i) => [channel, `${size}u * frame.y + ${i}u`]));
   const atomic = overflow.length > 0;
   const lines: string[] = [];
   const add = (...l: string[]) => lines.push(...l);
@@ -153,7 +162,7 @@ export function kernel(
       '  var acc = into;',
       flag === undefined || code.ordered === undefined
         ? ''
-        : `  if (w > 0.0 && (v[3] > 0.0 || blits_free_tag(v[3])) && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}u], 1u); }`,
+        : `  if (w > 0.0 && (v[3] > 0.0 || blits_free_tag(v[3])) && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}], 1u); }`,
       `  ${code.fold}`,
       '  return acc;',
       '}',
@@ -253,7 +262,7 @@ export function kernel(
     const b = (channels.get(o.name) as ChannelCode).bounds;
     const v =
       b === undefined ? `acc_${c}[a]` : `clamp(acc_${c}[a], ${literal(b[0])}, ${literal(b[1])})`;
-    const at = `${o.offset}u + i * ${o.axes}u + a`;
+    const at = `${o.start}u * frame.y + i * ${o.axes}u + a`;
     const store = atomic ? `atomicStore(&outv[${at}], bitcast<u32>(${v}));` : `outv[${at}] = ${v};`;
     add(`  for (var a = 0u; a < ${o.axes}u; a++) { ${store} }`);
   });
@@ -261,8 +270,8 @@ export function kernel(
   return {
     code: lines.join('\n'),
     outputs,
-    size: size + overflow.length,
+    axes: size,
     fields,
-    ...(atomic ? { overflow: { offset: size, rules: overflow.map(({ rule }) => rule) } } : {}),
+    ...(atomic ? { overflow: { rules: overflow.map(({ rule }) => rule) } } : {}),
   };
 }

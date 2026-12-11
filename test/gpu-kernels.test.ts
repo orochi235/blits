@@ -18,22 +18,25 @@ const voiceWith = (wgsl = 'out.x = 1.0;', fields: Record<string, 'f32'> = {}) =>
     }),
   }) as unknown as Voice<unknown, unknown>;
 
-function choose(kernels: Kernels, voices: Voice<unknown, unknown>[], count: number) {
+function choose(kernels: Kernels, voices: Voice<unknown, unknown>[]) {
   return (
-    kernels.choose(voices, runnersOf(voices, channels), channels, count, channels, () => false)
+    kernels.choose(voices, runnersOf(voices, channels), channels, channels, () => false)
       .choices[0] ?? null
   );
 }
 
+/** A voice whose runner is the `k`th distinct one. */
+const shaped = (k: number) => [voiceWith(`out.x = ${k}.0;`)];
+
 it('tracks readiness of the current kernel even on a pending cache hit', async () => {
   const d = fakeDevice({ compile: 'held' });
   const kernels = new Kernels(d.device, () => {});
-  const voices = [voiceWith()];
-  choose(kernels, voices, 1);
+  const voices = shaped(1);
+  choose(kernels, voices);
   const first = kernels.ready;
-  choose(kernels, voices, 2);
+  choose(kernels, shaped(2));
   expect(kernels.ready).not.toBe(first);
-  choose(kernels, voices, 1);
+  choose(kernels, voices);
   expect(kernels.ready).toBe(first);
   d.compiled();
   await first;
@@ -43,7 +46,7 @@ it('ignores a compile that completes after the kernel cache is cleared', async (
   const d = fakeDevice({ compile: 'held' });
   const changed = vi.fn();
   const kernels = new Kernels(d.device, changed);
-  choose(kernels, [voiceWith()], 1);
+  choose(kernels, [voiceWith()]);
   const stale = kernels.ready;
   kernels.clear();
   d.compiled();
@@ -55,34 +58,34 @@ it('does not recompile a pending kernel after more than eight distinct shapes', 
   const d = fakeDevice({ compile: 'held' });
   const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
   const kernels = new Kernels(d.device, () => {});
-  const voices = [voiceWith()];
-  choose(kernels, voices, 1);
+  const voices = shaped(1);
+  choose(kernels, voices);
   const first = kernels.ready;
-  for (let n = 2; n <= 9; n++) choose(kernels, voices, n);
-  choose(kernels, voices, 1);
+  for (let k = 2; k <= 9; k++) choose(kernels, shaped(k));
+  choose(kernels, voices);
   expect(kernels.ready).toBe(first);
   expect(builds).toHaveBeenCalledTimes(9);
   d.compiled();
   await first;
 });
 
-it('retains only recently used subject counts and runner generations', async () => {
+it('retains only recently used runner generations', async () => {
   const d = fakeDevice();
   const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
   const kernels = new Kernels(d.device, () => {});
-  const first = [voiceWith()];
-  choose(kernels, first, 1);
+  const first = shaped(1);
+  choose(kernels, first);
   await kernels.ready;
-  for (let n = 2; n <= 8; n++) {
-    choose(kernels, first, n);
+  for (let k = 2; k <= 8; k++) {
+    choose(kernels, shaped(k));
     await kernels.ready;
   }
-  choose(kernels, first, 1);
-  choose(kernels, [voiceWith()], 1);
+  choose(kernels, first);
+  choose(kernels, [voiceWith()]);
   await kernels.ready;
-  choose(kernels, first, 1);
+  choose(kernels, first);
   expect(builds).toHaveBeenCalledTimes(9);
-  choose(kernels, first, 2);
+  choose(kernels, shaped(2));
   expect(builds).toHaveBeenCalledTimes(10);
   await kernels.ready;
 });
@@ -102,12 +105,12 @@ it('can compile again after a shader with bad WGSL retires', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
     const kernels = new Kernels(d.device, () => {});
-    choose(kernels, [voiceWith('broken_wgsl')], 1);
+    choose(kernels, [voiceWith('broken_wgsl')]);
     await expect(kernels.ready).rejects.toBe(rejected);
     const live = [voiceWith()];
-    choose(kernels, live, 1);
+    choose(kernels, live);
     await kernels.ready;
-    expect(choose(kernels, live, 1)?.kernel.code).not.toContain('broken_wgsl');
+    expect(choose(kernels, live)?.kernel.code).not.toContain('broken_wgsl');
   } finally {
     error.mockRestore();
   }
@@ -134,17 +137,16 @@ it('keeps the position of a role member whose channel is on the CPU', async () =
   const { host, runners } = runnersOf(voices, channels);
   const d = fakeDevice();
   const kernels = new Kernels(d.device, () => {});
-  choose(kernels, [x], 1);
+  choose(kernels, [x]);
   await kernels.ready;
-  const choice = choose(kernels, [x], 1);
+  const choice = choose(kernels, [x]);
   if (choice === null) throw new Error('no compiled kernel');
   const ready = {
     built: { kernel: choice.kernel, pipeline: choice.pipeline, failed: false },
     index: choice.index,
     channels: new Set(['x']),
-    n: 1,
   };
-  const picked = standIn(ready, voices, runners, ['x', 'y'], 1, host, () => false);
+  const picked = standIn(ready, voices, runners, ['x', 'y'], host, () => false);
   expect(picked?.voices).toEqual(voices);
   expect(picked?.runners).toEqual([ROLE_PLACEHOLDER, runners[1], runners[2]]);
 });
@@ -162,17 +164,16 @@ it('does not charge a stand-in for a hostable voice it leaves on the CPU', async
   const { host, runners } = runnersOf([x, y], channels);
   const d = fakeDevice();
   const kernels = new Kernels(d.device, () => {});
-  choose(kernels, [x], 1);
+  choose(kernels, [x]);
   await kernels.ready;
-  const choice = choose(kernels, [x], 1);
+  const choice = choose(kernels, [x]);
   if (choice === null) throw new Error('no compiled kernel');
   const ready = {
     built: { kernel: choice.kernel, pipeline: choice.pipeline, failed: false },
     index: choice.index,
     channels: new Set(['x']),
-    n: 1,
   };
-  const picked = standIn(ready, [x, y], runners, ['x', 'y'], 1, host, () => true);
+  const picked = standIn(ready, [x, y], runners, ['x', 'y'], host, () => true);
   expect(picked?.voices).toEqual([x]);
   expect(picked?.hosted.size).toBe(0);
 });

@@ -342,6 +342,25 @@ describe('gpu engine', () => {
     warn.mockRestore();
   });
 
+  it('folds a subject list growing each frame on the one kernel', async () => {
+    const d = fakeDevice();
+    const builds = vi.spyOn(d.device, 'createComputePipelineAsync');
+    const cells = [{ x: 0 }];
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+    m.sync(0);
+    m.cue({ patch: wave, loop: true });
+    const side = gpuOf(m);
+    for (let t = 16; t <= 320; t += 16) {
+      side.subjects([...cells], () => ({}));
+      m.sync(t);
+      side.channel('y');
+      await side.ready;
+      expect(side.channel('y')).not.toBeNull();
+      cells.push({ x: cells.length });
+    }
+    expect(builds).toHaveBeenCalledTimes(1);
+  });
+
   it('gives no channel before any subject is registered', () => {
     const g = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: untouched }) });
     g.sync(0);

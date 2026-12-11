@@ -363,10 +363,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   each subject's time worked out on the CPU, and `at` sees no `lag`.
 - **[agent] Lifting "it is parting from subjects"** needs the kernel told which subjects a voice
   faded out of, apart from `Answer.reach`.
-- **[agent] Stop compiling a kernel per subject count** (decided 2026-12-08): the WGSL reads each
-  output's offset from the count in `frame.y`. Take the count out of `Kernels.choose`'s key and out
-  of the stand-in's same-count check, and test that a count growing each frame stays at one kernel.
-
 - **[agent] Unconfirmed gpu suspicions from the 2026-11-24 review pass** (read, not reproduced):
   a subject listed twice in `subjects()` is indexed by its first place in `Answers` and its last in
   `numbering.ts`, so the earlier copy's motion row may go stale; a kernel that fails to compile

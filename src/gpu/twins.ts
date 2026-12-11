@@ -4,7 +4,7 @@ import type { Voice } from '../engine/voice/voice.js';
 import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
 import { type Answers, varies } from './answers.js';
-import type { Kernel, Output } from './kernel.js';
+import { type Kernel, type Output, offsetOf, sizeOf } from './kernel.js';
 import { mapCopy, staging } from './readback.js';
 import type { Runner } from './runner.js';
 import { elapsedOf } from './table.js';
@@ -33,6 +33,8 @@ interface Target {
 /** The CPU's values for a sample of the registered subjects, by their place in the list. */
 export interface Sample {
   readonly picks: readonly number[];
+  /** The subjects the fold covers. */
+  readonly n: number;
   readonly cpu: readonly Record<string, unknown>[];
   readonly fresh: readonly Target[];
   readonly now: number;
@@ -87,7 +89,7 @@ function disagreement(o: Output, got: Float32Array, s: Sample): string | undefin
     const want = s.cpu[j]?.[o.name];
     const wants = typeof want === 'number' ? [want] : Array.isArray(want) ? (want as number[]) : [];
     for (let a = 0; a < o.axes; a++) {
-      const g = got[o.offset + i * o.axes + a] as number;
+      const g = got[offsetOf(o, s.n) + i * o.axes + a] as number;
       const w = wants[a] ?? Number.NaN;
       if (differs(g, w))
         return `the GPU runner writing ${o.name} gives ${g} on the GPU and ${w} on the CPU for subject ${i}; the runner and the patch's JS disagree`;
@@ -104,7 +106,8 @@ function compare(
   pending: Set<GpuBuffer>,
   done: () => void,
 ): void {
-  const read = staging(device, k.size * 4, 'blits gpu twins');
+  const bytes = sizeOf(k, s.n) * 4;
+  const read = staging(device, bytes, 'blits gpu twins');
   pending.add(read);
   const compareMapped = () => {
     const got = new Float32Array(read.getMappedRange());
@@ -121,7 +124,7 @@ function compare(
     }
   };
   try {
-    mapCopy(device, read, [{ from: out, offset: 0, at: 0, bytes: k.size * 4 }], (mapped) => {
+    mapCopy(device, read, [{ from: out, offset: 0, at: 0, bytes }], (mapped) => {
       if (!pending.delete(read)) return;
       try {
         if (mapped) compareMapped();
@@ -186,7 +189,7 @@ export class Twins {
     try {
       const frame = project();
       const cpu = picks.map((i) => ({ ...(frame.probe(list[i] as I) as Record<string, unknown>) }));
-      return { picks, cpu, fresh, now };
+      return { picks, n: list.length, cpu, fresh, now };
     } catch (error) {
       report(fresh, error);
       return null;

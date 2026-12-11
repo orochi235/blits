@@ -18,7 +18,6 @@ export interface Ready {
   /** Each runner's number in this kernel. */
   readonly index: ReadonlyMap<string, number>;
   readonly channels: ReadonlySet<string>;
-  readonly n: number;
 }
 
 /** A frame folded on `Ready`'s kernel while the one for its voices compiles. */
@@ -36,20 +35,17 @@ export interface StandIn<I> {
 /**
  * How a compiled kernel folds this frame's voices: each voice whose runner it has runs on it,
  * each `hostable` one runs through `host`, and every channel any other voice writes, or that the
- * kernel does not fold, stays on the CPU. Null where it folds no channel or has another subject
- * count. Exact for every channel it gives: each folds every voice writing it, in voice order.
+ * kernel does not fold, stays on the CPU. Null where it folds no channel. Exact for every channel it gives: each folds every voice writing it, in voice order.
  */
 export function standIn<I>(
   ready: Ready | null,
   voices: readonly Voice<I, unknown>[],
   runners: readonly Runner[],
   channels: Iterable<string>,
-  n: number,
   host: Runner,
   hostable: (voice: Voice<I, unknown>) => boolean,
 ): StandIn<I> | null {
-  if (ready === null || ready.n !== n || ready.built.pipeline === null || ready.built.failed)
-    return null;
+  if (ready === null || ready.built.pipeline === null || ready.built.failed) return null;
   const kept = new Set<string>();
   const hosted = new Set<Voice<I, unknown>>();
   voices.forEach((v, k) => {
