@@ -96,6 +96,7 @@
 }
 .live .rig-chip-c {
   background: #8a5cf0;
+  color: #101014;
 }
 
 .live .rig-read {
@@ -185,8 +186,8 @@
 
 @media (forced-colors: active) {
   .live .rig-row button[aria-pressed='true'] {
-    outline: 2px solid ButtonText;
-    outline-offset: -3px;
+    border: 3px double ButtonText;
+    padding: calc(0.2rem - 2px) calc(0.55rem - 2px);
   }
 
   .live .mock {

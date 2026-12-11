@@ -55,6 +55,7 @@ export default demo((d) => {
   const panelButton = button('Open the debug panel');
   const read = document.createElement('p');
   read.className = 'rig-read debug-read';
+  read.tabIndex = 0;
   wrap.append(stage, controls, read);
   root.append(wrap);
   d.stops(() => wrap.remove());

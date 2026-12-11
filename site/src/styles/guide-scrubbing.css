@@ -34,8 +34,7 @@
 }
 
 .live .scrub-ghost {
-  border: 2px dashed var(--voice-1);
-  opacity: 0.55;
+  border: 2px dashed var(--ink-soft);
 }
 
 .live .scrub-controls input[type='range'] {

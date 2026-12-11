@@ -155,11 +155,13 @@ function plot(
   ctx.lineWidth = 2;
   ctx.beginPath();
   if (opts.steps !== undefined) {
+    ctx.moveTo(px(0), py(opts.fn(0)));
     for (let i = 0; i < opts.steps; i++) {
       const y = py(opts.fn((i + 0.5) / opts.steps));
-      ctx.moveTo(px(i / opts.steps), y);
+      ctx.lineTo(px(i / opts.steps), y);
       ctx.lineTo(px((i + 1) / opts.steps), y);
     }
+    ctx.lineTo(px(1), py(opts.fn(1)));
   } else {
     const n = Math.max(2, Math.round(box.w));
     ctx.moveTo(px(0), py(opts.fn(0)));
@@ -289,6 +291,7 @@ export default function Patch() {
       schema={config}
       duration={DURATION}
       aspect={0.68}
+      minHeight={300}
       caption={
         <>
           The scrubber is the phase: one pass of both patches. On top, each value drives a puck and
@@ -343,14 +346,14 @@ export default function Patch() {
           fn: (u) => fnPatch.at(u, subject, stub).fn ?? 0,
           color: ink.voice('v1'),
           at: fnAt,
-          value: pose?.fn,
+          value: pose?.fn === undefined ? undefined : fnPatch.at(fnAt, subject, stub).fn,
           title: 'patch(duration, at)',
         });
         plot(ctx, { x: left.x, y: top + pad + rowH, w: left.w, h: rowH }, ink, {
           fn: (u) => kp.at(u, subject, stub).keys ?? 0,
           color: ink.voice('v2'),
           at: keysAt,
-          value: pose?.keys,
+          value: pose?.keys === undefined ? undefined : kp.at(keysAt, subject, stub).keys,
           title: 'keys(duration, stops)',
           steps: c.ease === 'steps' ? 2 * c.count : undefined,
           stops: STOPS.map((s) => ({ at: s.at, value: s.delta.keys })),
