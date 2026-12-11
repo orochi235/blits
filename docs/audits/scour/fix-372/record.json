@@ -1,0 +1,121 @@
+{
+ "run": 372,
+ "areas": [
+  {
+   "area": "site.src.live.examples.retheme",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4f18c6163041496da60b8becc49a6e4f7c691fd5",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/retheme.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/retheme.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/retheme.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/crossfade.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/crossfade.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/inks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 604002a022 (guided)",
+       "sha": "604002a022"
+      },
+      {
+       "id": "D23",
+       "verdict": "not fixed",
+       "line": "[D23] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "not fixed",
+       "line": "[D30] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 604002a022 (guided)",
+       "sha": "604002a022"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 604002a022 (guided)",
+       "sha": "604002a022"
+      },
+      {
+       "id": "D33",
+       "verdict": "not fixed",
+       "line": "[D33] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour372-site.src.live.examples.retheme-b1",
+     "verify": {
+      "ok": true,
+      "files": 4,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "tip": "604002a022bc3685d0829607bd5fa5190ee04147"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 3.6286,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "4f18c6163041496da60b8becc49a6e4f7c691fd5",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:40:31.315Z"
+}

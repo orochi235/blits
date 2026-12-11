@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.live.examples.retheme` (4 files, 44
 `3e9260fb70`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: the next defect would cost about $0.36, over the limit of $0.35 (4× the $0.09 going rate). The next defect should cost about $0.36. `skulkr scour report site.src.live.examples.retheme` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.41. `skulkr scour report site.src.live.examples.retheme` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,8 +32,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        3 |        3.0 |    0.0 |     8.6% |       – |
-| all sources | Chao2     |        12 |       15 |        9.0 |   12.4 |    28.3% |       – |
+| all sources | Chao2     |        12 |       18 |        9.0 |   15.3 |    25.6% |       – |
 
 ## Defects
 
@@ -68,3 +67,9 @@ Each source's column counts the occasions that found the defect.
 | D25 | The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime                | site/src/live/examples/inks.ts:61 (demo setup)                      |     – |     0 | low      |
 | D26 | Crossfading from Cycle to a brand with a nearly opposite hue makes the mock's hue snap mid-transition instead of sweeping smoothly | site/src/live/examples/retheme.ts:18 (THEME)                        |     6 |     2 | medium   |
 | D27 | Pressing the already-selected Cycle option restarts its hue animation instead of leaving it running                                | site/src/live/examples/retheme.ts:156 (pick)                        |     8 |     1 | low      |
+| D28 | Stopping the crossfade demo leaves its dots and switch button mounted                                                              | site/src/live/examples/crossfade.ts:52 (demo setup)                 |     – |     0 | medium   |
+| D29 | A debugger seek on a paused stage leaves the crossfade dots and switch label stale                                                 | site/src/live/examples/crossfade.ts:94 (demo frame)                 |     – |     0 | medium   |
+| D30 | Retheme's settle-on-blur fade cuts off the recorded brand and Disabled changes ahead of a rewind                                   | site/src/live/examples/retheme.ts:211 (demo frame options)          |     – |     0 | medium   |
+| D31 | Stopping the inks demo leaves its swatch grid mounted in the root                                                                  | site/src/live/examples/inks.ts:37 (demo setup)                      |     – |     0 | medium   |
+| D32 | Inks begins its swatch animation partway through, at an offset set by how long the page has been open                              | site/src/live/examples/inks.ts:61 (demo setup)                      |     – |     0 | low      |
+| D33 | The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime                | site/src/live/examples/inks.ts:61 (demo setup)                      |     – |     0 | low      |
