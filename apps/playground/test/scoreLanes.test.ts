@@ -742,12 +742,14 @@ it('keeps a collapsed scrub active across callback updates and ends it when the 
 });
 
 it('does not close the remaining branch of an any-join in the score story', () => {
-  const tight = (from: string, to: string, join?: 'any') => ({
+  const tight = (from: string, to: string) => ({
     from: { clip: from, edge: 'end' as const },
     to: { clip: to, edge: 'end' as const },
-    join,
   });
-  const initial = [tight('drift', 'wave', 'any'), tight('drift', 'settle', 'any')];
+  const initial = [
+    { ...tight('drift', 'wave'), join: 'any' as const },
+    { ...tight('drift', 'settle'), join: 'any' as const },
+  ];
   const linked = editLink(initial, { clip: 'wave', kind: 'link', link: tight('wave', 'drift') });
   expect(linked).toHaveLength(3);
   expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
