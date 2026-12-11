@@ -2,8 +2,9 @@ declare const meshes: Mesh[];
 declare const scene: object;
 declare const camera: object;
 declare const renderer: { render(scene: object, camera: object): void };
-// The instanced field's step, from the next listing.
+// The instanced field's step and teardown, from the next listing.
 declare function drawField(): void;
+declare function stopField(): void;
 
 // ---
 import {
@@ -118,5 +119,6 @@ export function hover(part: Part): () => void {
 export function stop() {
   cancelAnimationFrame(id);
   m.close();
+  stopField();
   for (const part of parts) part.mesh.material.dispose();
 }

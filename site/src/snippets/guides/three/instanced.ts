@@ -62,3 +62,8 @@ export function drawField() {
   // three culls by bounds it worked out once; the wave moves instances past them.
   field.computeBoundingSphere();
 }
+
+// Called from the meshes' `stop()`: the field's mix closes with theirs.
+export function stopField() {
+  f.close();
+}

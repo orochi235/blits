@@ -483,8 +483,6 @@ built and what is deliberately not offered.
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
   (`~/src/blinken`), then bumps the site's `@msb235/blinken` pin. The panel lists `logo` as "no history" on every page.
-- **[agent] The three.js guide listing's `stop()` leaves the field's mix open** (2026-12-07): the
-  field listing's mix `f` isn't exported, so `stop()` closes only the meshes' mix.
 
 - **[agent] Let explainer source import `@brand/*` and `@pg/*`** (decided 2026-12-08):
   `sourceFiles` resolves those two through the site tsconfig's paths and throws on any other
