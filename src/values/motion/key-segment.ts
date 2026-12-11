@@ -30,7 +30,8 @@ export function shifted(track: Track, phase: number, duration: number): number {
 
 /** A phase once a channel's delay of `delay` ms in a duration of `duration` applies. */
 export function shift(delay: number, phase: number, duration: number): number {
-  if (delay === 0 || duration === 0) return phase;
+  if (delay === 0 || duration === 0 || (duration === Infinity && Number.isFinite(delay)))
+    return phase;
   // The channel travels in what is left after its wait, so it lands with the rest at phase 1.
   if (delay >= duration) return phase >= 1 ? 1 : 0;
   return Math.max(0, (phase * duration - delay) / (duration - delay));
