@@ -147,11 +147,15 @@ Owner tags:
   cue, so the voice goes `done` at its start and draws nothing; the docs do not say which is meant.
   Recommendation: a pending voice takes the end its rate at the start says, so it plays forward
   from 0, since nothing has played yet that the flip could continue from.
-- **[agent] A drive held at rate zero never lands a pending voice's host start** (2026-12-09,
-  `core.time.transport.stamps` D18): at its floor, `driven` (`src/engine/time/transport/drive.ts`)
-  moves waiting voices only when something stirred them and never advances `transport.u`, while the
-  live path lands host-time waiters whenever host time moves. Fixing it means deciding what host
-  time means under a drive (`drive.wall` against `u`) and how held steps are stamped on the tape.
+- **[maintainer] What does host time mean under a drive held at rate zero?** (2026-12-09,
+  `core.time.transport.stamps` D18) At its floor, `driven` (`src/engine/time/transport/drive.ts`)
+  moves waiting voices only when something stirred them and never advances `transport.u`, while
+  the live path lands a voice waiting on a host-time start whenever host time moves, so under a held
+  drive that voice never starts. Fixing it needs two calls: whether host time under a drive is
+  `drive.wall` (which keeps moving with syncs) or `u` (which stands still), and how the held steps
+  that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
+  lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
+  already does, so a seek back finds the frame before it.
 - **[agent] A live subject's send page can overwrite an earlier life's row in the same frame**
   (2026-12-09, `core.history.unpage-voice` D15): `logSend` pages `sent` with no `lifeOrder`, outside
   `PagedLives`, so it replaces the row the earlier life's leaving paged under the same key. Merge
