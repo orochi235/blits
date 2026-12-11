@@ -468,6 +468,13 @@ built and what is deliberately not offered.
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
   and skips its sync on any frame the main playhead didn't move.
 
+- **[agent] Keep focus-settle fades off the tape** (2026-12-11, `site.src.live.guides.three` D125):
+  `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes, which the tape records
+  like a reader's edit. A branch made inside a recorded settle fade (seek into it, then click) cuts
+  off the recorded rise, and the demo's voices fade out for good; the React stage's `BreatheSwitch`
+  also reads the replayed fade as "stopped". A fix decides how a settle rests a mix without taped
+  voice writes (a mix-level gain the loop owns, a settle that skips recording, or rising any
+  settle-faded voice on a branch) and how the switch then tells its own stop from a settle.
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
   (`~/src/blinken`), then bumps the site's `@msb235/blinken` pin. The panel lists `logo` as "no history" on every page.
