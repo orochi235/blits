@@ -1,0 +1,167 @@
+{
+ "run": 363,
+ "areas": [
+  {
+   "area": "site.src.explainers.score",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "87de714d4e3dbc019d047b92b9d7cc5049064ee4",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts",
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/cut.ts",
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/sing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 9c3c4b3534 (guided)",
+       "sha": "9c3c4b3534"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 9c3c4b3534 (guided)",
+       "sha": "9c3c4b3534"
+      },
+      {
+       "id": "D25",
+       "verdict": "not fixed",
+       "line": "[D25] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 9c3c4b3534 (guided)",
+       "sha": "9c3c4b3534"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour363-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 4,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "tip": "9c3c4b3534f0acca49db0767a13a952915c7c37d"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 3.4189,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.Signal",
+   "ledgerCommit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "87de714d4e3dbc019d047b92b9d7cc5049064ee4",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/song.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 9c3c4b3534 (guided)",
+       "sha": "9c3c4b3534"
+      },
+      {
+       "id": "D29",
+       "verdict": "not fixed",
+       "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 9c3c4b3534 (guided)",
+       "sha": "9c3c4b3534"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour363-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 4,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "tip": "9c3c4b3534f0acca49db0767a13a952915c7c37d"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 3.41915,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "87de714d4e3dbc019d047b92b9d7cc5049064ee4",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:04:16.704Z"
+}
