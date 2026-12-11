@@ -43,6 +43,105 @@
    "at": "2026-12-07T19:45:38.220Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.38234140000000005,
+   "minutes": 1.7494833333333333,
+   "at": "2026-12-11T17:40:43.778Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.40962260000000006,
+   "minutes": 1.8080166666666666,
+   "at": "2026-12-11T17:42:33.378Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.338493,
+   "minutes": 1.5376333333333334,
+   "at": "2026-12-11T17:44:07.737Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.35360579999999997,
+   "minutes": 1.8362333333333332,
+   "at": "2026-12-11T17:45:59.641Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3326178,
+   "minutes": 1.6183666666666667,
+   "at": "2026-12-11T17:47:38.741Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.332989,
+   "minutes": 1.63795,
+   "at": "2026-12-11T17:49:18.554Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3417614,
+   "minutes": 1.4303166666666667,
+   "at": "2026-12-11T17:50:45.331Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3108814,
+   "minutes": 1.3574833333333332,
+   "at": "2026-12-11T17:52:08.014Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.34038979999999996,
+   "minutes": 1.7270333333333332,
+   "at": "2026-12-11T17:53:53.057Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -178,8 +277,14 @@
    "size": "function",
    "cause": "import rejection has no rendered error state",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
    "carried": {
     "area": "site.src.components.Live",
     "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
@@ -199,7 +304,8 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 5
   },
   {
    "id": "D6",
@@ -841,6 +947,359 @@
      3
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "With reduced motion enabled, a demo startup error is dropped and never shown to the user",
+   "where": "site/src/components/Live.tsx:96 (Live run effect)",
+   "severity": "medium",
+   "scenario": "On the three.js guide with WebGL unavailable, let the demo fail to start and then enable reduced motion while its stage is visible. The effect tears down because `allowed` becomes false. The stop callback removes the WebGL error and clears `data-failed`, while its observer is already disconnected and `failedFile` still names the current demo. The UI therefore leaves an empty stage with just Run again. The observed startup error should stay visible until a retry or a different file replaces it.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "function",
+   "cause": "error message tied to demo teardown while failure state persists",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "If one demo file is paused, the demo that replaces it starts paused too because the pause state is not reset on file change",
+   "where": "site/src/components/Live.tsx:40 (Live)",
+   "severity": "low",
+   "scenario": "In the file replacement sequence exercised by `site/src/components/Live.test.ts`, pause `guides/frame-loop.ts` and rerender the same Live component with `guides/debugging.ts` while reduced motion is off. The new run inherits the old `paused` state and the stage retains `data-held`, so its loop starts held and the control reads Play. The pause should hold the run it was applied to and the replacement file should start with its own playback state.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "function",
+   "cause": "manual hold shared across file identities",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "API code blocks get no Copy button",
+   "where": "site/src/components/CopyCode.astro:49 (code block setup)",
+   "severity": "low",
+   "scenario": "Open the API reference and expand an entry with a code example. Doc.astro emits a plain pre and ApiEntry.astro emits pre.api-sig for signatures. Neither matches pre.astro-code, so these blocks have no Copy action even though the component promises one on every code block.",
+   "fix": [
+    "site/src/components/Doc.astro",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "line",
+   "cause": "selector only matches Shiki output",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    11
+   ],
+   "sources": {
+    "codex": [
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "While a new clipboard request is pending, the previous copy's success message stays on screen",
+   "where": "site/src/components/CopyCode.astro:16 (copyOnClick)",
+   "severity": "low",
+   "scenario": "Copy a code block successfully, copy it again while Copied is visible, and leave the browser's second clipboard permission request pending. The button still reports Copied for the new attempt until the old timer expires or the new attempt settles. Feedback for an earlier click should clear when the next attempt starts.",
+   "size": "line",
+   "cause": "feedback resets only after the clipboard promise settles",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Turning on reduced motion clears a startup error already on screen",
+   "where": "site/src/components/Live.tsx:98 (Live)",
+   "severity": "medium",
+   "scenario": "Open the three.js guide with WebGL unavailable and reduced motion initially off. After the status explains that the demo could not start, enable reduced motion. Because allowed becomes false, the effect cleans up and removes the only visible error, but failedFile still makes Run again the sole control over a blank stage. The error should stay visible until the reader retries.",
+   "size": "function",
+   "cause": "failure message is owned by the run cleanup",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "site/src/components/Live.tsx",
+    "site/src/live/failure.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A GPU demo that recovers on its own stays marked as failed",
+   "where": "site/src/components/Live.tsx:94 (Live)",
+   "severity": "medium",
+   "scenario": "A Threshold wipe startup gets a WebGPU device but canvas initialization throws. gpuDemo still has a device-loss listener. If the device is then lost and the replacement starts successfully, the old scope clears data-failed, but Live ignores the removal. The recovered demo animates with no Pause button or space-bar handler until the reader manually restarts it.",
+   "size": "line",
+   "cause": "failure observer updates state on addition only",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "site/src/components/Live.tsx"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "The debug panel installs history only after the logo mix exists, so that mix has no history",
+   "where": "site/src/components/DebugPanel.astro:32 (panel startup)",
+   "severity": "medium",
+   "scenario": "Load a regular site page directly with ?panel and inspect the logo mix. Rail.astro starts the marquee synchronously with no history option, while DebugPanel waits for a dynamic import before mount sets watched history. On the initial load the panel lists the logo but cannot seek back through it, contrary to the site's requirement that demos can be scrubbed in the panel.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "function",
+   "cause": "history defaults are installed after mix construction",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Returning through browser history can restore the old debug-panel setting",
+   "where": "site/src/components/DebugPanel.astro:6 (panel setup)",
+   "severity": "low",
+   "scenario": "Open the debugging guide without any panel setting, then follow its \"Open the debug panel\" link. Press Back after the panel opens. If the browser restores the original document from its back-forward cache, the original page still has no panel even though it now reads as enabled on a fresh navigation. The script reads the remembered setting only on its initial execution.",
+   "size": "function",
+   "cause": "no reconciliation after back-forward cache restore",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/components/DebugPanel.astro"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Pager disappears on static hosts that serve a route without a trailing slash",
+   "where": "site/src/components/Pager.astro:8 (current-page lookup)",
+   "severity": "low",
+   "scenario": "Request `/guides/react` against the repository's static smoke server. It serves the directory's index without a redirect. Pager generates links with a trailing slash and compares them to the unnormalized pathname, so the navigation disappears when it should show the same neighbors as `/guides/react/`.",
+   "size": "line",
+   "cause": "literal pathname comparison against canonical href",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An explicit directory import can resolve to and show the wrong source file",
+   "where": "site/src/components/sourceFiles.ts:36 (resolve)",
+   "severity": "low",
+   "scenario": "Use the documented Source component on an explainer with `import './widgets/'`, a directory containing `widgets/index.tsx`, and a sibling file `widgets.ts`. The trailing slash selects the directory entry in the app, but the source walker drops it and picks `widgets.ts` before trying `widgets/index.tsx`. The Source section shows the wrong module and misses the directory entry's dependencies.",
+   "size": "function",
+   "cause": "discards explicit directory suffix before extension lookup",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A relative stylesheet import breaks the explainer page's Source section",
+   "where": "site/src/components/Source.astro:11 (source glob)",
+   "severity": "low",
+   "scenario": "Add a normal Vite side-effect import such as `import './plot.css'` to an explainer with a colocated stylesheet, and use the documented Source component for that explainer. The island can import the stylesheet, but the glob excludes it and the source walker throws as if the file were outside the explainer directory. Rendering the page fails instead of showing its source.",
+   "size": "function",
+   "cause": "source glob excludes valid relative dependencies",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Query-suffixed imports of local TypeScript files fail to resolve and break the source panel",
+   "where": "site/src/components/sourceFiles.ts:34 (resolve)",
+   "severity": "medium",
+   "scenario": "An explainer imports a relative TypeScript file as text with Vite's `import example from './example.ts?raw'` → the explainer can load it, but Source looks for a filename ending in `?raw`, fails to find it in the raw-file glob, and aborts page rendering. The listing should follow the underlying `example.ts` file.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "module query treated as part of the filesystem path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Relative imports written as a bare '.' or '..' are not recognized as dependencies, so Source omits those files",
+   "where": "site/src/components/sourceFiles.ts:10 (dependencies)",
+   "severity": "low",
+   "scenario": "A blending explainer importing a sibling export via `from './'` reaches `blending/index.ts`, but the equivalent directory specifier `from '.'` never enters the dependency walk. Source silently omits the barrel and any files reached only through it. The same discrepancy applies to `'..'` versus `'../'` for a parent directory.",
+   "fix": [
+    "site/src/components/sourceFiles.ts"
+   ],
+   "size": "function",
+   "cause": "relative import detection requires a slash",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "When Play fails after a keyboard press, focus is dropped instead of moving to a recovery control",
+   "where": "site/src/components/Live.tsx:138 (Live)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, Tab to Play in Threshold wipe and activate it in a browser that refuses the requested canvas context. When startup records the failure, React removes the focused Play button and separately inserts Run again. The reader loses focus on the demo controls and must navigate to the retry button again. The failure transition should retain focus on the control or transfer it to Run again.",
+   "size": "function",
+   "cause": "failure replaces the focused control without managing focus",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A relative directory import of the explainer root resolves to no file because the root's index is not found",
+   "where": "site/src/components/sourceFiles.ts:37 (resolve)",
+   "severity": "low",
+   "scenario": "Following the documented Source workflow, add an explainer at widgets/Main.tsx that imports a shared export from '../', with that export in src/explainers/index.ts. TypeScript resolves the directory entry, but Source builds the lookup '/index.ts' and throws during page rendering. It should look up 'index.ts' relative to the same root as the other files.",
+   "size": "line",
+   "cause": "unconditional slash before the directory index",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "carried": {
@@ -883,5 +1342,15 @@
   ],
   "after": 3
  },
- "lines": 520
+ "lines": 520,
+ "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "fixMoves": [
+  {
+   "run": 124,
+   "after": 3,
+   "from": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ]
 }
