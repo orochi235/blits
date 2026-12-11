@@ -1214,16 +1214,384 @@
      6
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "The host example never advances the pulse on the mix clock",
+   "where": "site/src/snippets/guides/patch-library/app.ts:15 (module setup)",
+   "severity": "medium",
+   "scenario": "A reader supplies the lamps and follows the example, probing the mix as the pointer moves → touch invalidates the sampled inputs, but there is no frame sync, so the looping pulse stays at phase zero. Each frame should sync the mix with its timestamp before probing.",
+   "size": "function",
+   "cause": "missing frame sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The host example omits history for debugger scrubbing",
+   "where": "site/src/snippets/guides/patch-library/app.ts:14 (module setup)",
+   "severity": "low",
+   "scenario": "A reader runs the named mix and opens the debug panel after it has advanced → the example leaves history to the ambient registry fallback, so an app without that fallback has no tape to scrub. CLAUDE.md requires the example to enable mix history.",
+   "size": "line",
+   "cause": "missing history option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The rendered app listing omits its imports",
+   "where": "site/src/snippets/guides/patch-library/app.ts:5 (module scope)",
+   "severity": "medium",
+   "scenario": "A reader supplies a lamp array and copies the rendered host example → it starts at `interface Pose extends GlowPose` and fails to resolve `GlowPose`, `kit`, `mix`, and the imported patches. The listing should show the imports alongside the example.",
+   "size": "line",
+   "cause": "the listing cutoff hides the imports with the checker-only declaration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Remounting the host example accumulates global pointer listeners",
+   "where": "site/src/snippets/guides/patch-library/app.ts:18 (pointermove callback)",
+   "severity": "medium",
+   "scenario": "A reader uses the setup in a screen that can be mounted and unmounted → every mount registers an anonymous window listener that continues to hold its old host and mix and receives later pointer events. Teardown should remove that mount's listener.",
+   "size": "function",
+   "cause": "global listener has no teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Unmounting from inside the draw callback does not stop the animation, which keeps running after unmount",
+   "where": "site/src/snippets/guides/patch-library/app.ts:32 (mountLamps)",
+   "severity": "medium",
+   "scenario": "A draw callback removes the lamp view and calls the returned cleanup → cleanup cancels the frame already executing, then the callback returns and the loop schedules another frame. The removed lamps can still be drawn and the frame loop retains them after unmount.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional rescheduling after reentrant cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The lamp animation keeps advancing while the page is out of focus instead of settling to rest",
+   "where": "site/src/snippets/guides/patch-library/app.ts:30 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Switch to another tab while the lamps pulse → the loop never fades the voices to rest over 400 ms or rebases on return. When the browser resumes animation frames, the mix counts the gap and the pulse can jump. CLAUDE.md requires the demo focus lifecycle.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts"
+   ],
+   "size": "function",
+   "cause": "raw animation loop bypasses focus settling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Lamps respond to a pointer position before any pointer event has arrived, using a made-up initial position",
+   "where": "site/src/snippets/guides/patch-library/app.ts:13 (mountLamps)",
+   "severity": "low",
+   "scenario": "Mount a lamp at viewport position (50, 0) while the pointer is elsewhere and has not moved since mounting → the proximity patch adds 0.75 glow for the fabricated pointer at (0, 0). The app should wait for a pointer position before adding proximity glow.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts"
+   ],
+   "size": "line",
+   "cause": "origin used as the initial pointer position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Lamps added after mount are drawn but never respond to pointer proximity",
+   "where": "site/src/snippets/guides/patch-library/app.ts:21 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Mount a mutable lamp list, then push a new lamp when the view adds one → the frame loop draws the new lamp with the pulse, but the proximity voice only reaches the identities captured at cue time. Moving the pointer over the new lamp never produces the same response as over the original lamps.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts"
+   ],
+   "size": "function",
+   "cause": "fixed cue membership paired with live draw membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The recorded history leaves out the pointer positions that produced earlier poses, so seeking back cannot rebuild them",
+   "where": "site/src/snippets/guides/patch-library/app.ts:17 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Move the pointer over a lamp, then move it away and inspect the earlier frame with the history-backed projection → the pulse reads at the selected time but the proximity patch uses the current pointer, so the earlier glow is missing. The tape records touch calls but the history needs inputs enabled to capture the pointer values.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts"
+   ],
+   "size": "line",
+   "cause": "history input recording disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Pointer proximity compares viewport-relative pointer coordinates against lamp positions without converting between coordinate spaces, so proximity is wrong when lamps are not in viewport coordinates",
+   "where": "site/src/snippets/guides/patch-library/app.ts:24 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Follow the guide by passing lamps and a draw callback that draws a lamp at (50, 50) in a canvas whose left edge is at viewport x=300. Point directly at the lamp at clientX=350. The near patch sees an x distance of 300 and contributes zero glow at the lamp center. The mount API needs a shared coordinate space for the pointer and lamps, or an explicit viewport-coordinate requirement.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx",
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ],
+   "size": "design",
+   "cause": "undocumented coordinate space for lamp positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "When the drawing surface moves under a still pointer, the glow stays centered on the stale pointer position instead of tracking the pointer's new place relative to the surface",
+   "where": "site/src/snippets/guides/patch-library/app.ts:29 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Move the mouse over a lamp, then scroll the page with the wheel so the surface moves while the mouse stays inside it. The animation keeps using the surface-relative coordinates from the last pointer move, so the proximity glow stays at the old lamp even though a different lamp is now under the pointer.",
+   "size": "function",
+   "cause": "pointer coordinates converted only on pointermove",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A pointer leaving the surface clears the glow even while another pointer is still over it",
+   "where": "site/src/snippets/guides/patch-library/app.ts:33 (mountLamps)",
+   "severity": "low",
+   "scenario": "Leave the mouse hovering over a lamp on a touchscreen laptop, then touch and release the surface with a finger. The touch pointer's pointerleave clears the shared position even though the mouse still hovers over the lamp. The mouse's proximity glow stays off until it moves again.",
+   "size": "function",
+   "cause": "unconditional pointer reset without tracking pointer identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Touching a lamp without dragging never starts the proximity glow",
+   "where": "site/src/snippets/guides/patch-library/app.ts:37 (mountLamps)",
+   "severity": "low",
+   "scenario": "On a touchscreen, press and hold directly over a lamp without moving the contact. The pointerdown supplies the correct coordinates, but the only listener that sets them is pointermove. The pulse keeps playing with zero proximity contribution until the user drags, even though the pointer is already on the lamp.",
+   "size": "line",
+   "cause": "pointer activation is only handled on movement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The published mounting example imports an unpublished site helper",
+   "where": "site/src/snippets/guides/patch-library/app.ts:3 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Follow the guide's instruction to call mountLamps in a host application by copying the two displayed source files and installing the named packages. The app fails module resolution because ../../../live/loop exists only in the docs site's source tree, and the guide provides no implementation or importable module for frameTime, hasFuture, and loop.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx"
+   ],
+   "size": "function",
+   "cause": "the displayed host example depends on a site-private relative import",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D14",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Vitest does not discover the guide's patch assertions",
+   "where": "site/src/snippets/guides/patch-library/check.ts:8 (patch tests)",
+   "severity": "low",
+   "scenario": "Run npm test after changing near's falloff so the pointer at (50, 0) no longer contributes 0.75. The assertion shown in the guide never executes because check.ts does not match the configured site/src/**/*.test.ts pattern and is only loaded as raw listing text. The normal suite should run the published assertions so regressions in the example fail the build.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx"
+   ],
+   "size": "line",
+   "cause": "the test source filename does not match test discovery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D15",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Pointer events arriving while the user scrubs back are host calls that cut off the tape ahead, so later seeks forward land on a new branch",
+   "where": "site/src/snippets/guides/patch-library/app.ts:31 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Record several pointer moves, then use the debug panel to seek back before them. Move the cursor over the lamp surface, or leave the surface while it still owns a hover. Both handlers call `touch()` while the tape is behind its latest entry, so looking around during a scrub forks the tape and a forward seek no longer follows the recorded pointer sequence on the current branch. The snippet already suppresses blur settling in this state to preserve forward playback.",
+   "size": "function",
+   "cause": "live hover writes bypass the recorded-future guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.snippets.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D16",
+    "sightings": [
+     9
+    ]
+   }
   }
  ],
  "lines": 344,
- "reviewAt": "83ccd34e32282b97199d4eea5c6f07fd70ee2c76",
+ "reviewAt": "a7952e53083c47a2f7b29bdc41fad553fc758098",
  "fixMoves": [
   {
    "run": 4,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "83ccd34e32282b97199d4eea5c6f07fd70ee2c76",
+   "changed": true
+  },
+  {
+   "run": 359,
+   "after": 6,
+   "from": "83ccd34e32282b97199d4eea5c6f07fd70ee2c76",
+   "to": "a7952e53083c47a2f7b29bdc41fad553fc758098",
    "changed": true
   }
  ]

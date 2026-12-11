@@ -1062,10 +1062,79 @@
      5
     ]
    }
+  },
+  {
+   "id": "D42",
+   "claim": "The jump-start easing marker shows a jump before the first key has moved",
+   "where": "site/src/explainers/Patch.tsx:366 (Patch)",
+   "severity": "low",
+   "scenario": "Select Steps, one step, and Jump start, then scrub to 0 → the easing marker shows 1 while the Keys marker and puck are at 0. The key evaluator returns the authored stop at the exact boundary and only applies the easing between stops. The easing marker presents the curve result as the sample's easing even where the patch bypasses it.",
+   "fix": [
+    "site/src/explainers/Patch.tsx"
+   ],
+   "size": "function",
+   "cause": "applying the easing to exact stops in the visual readout only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D39",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Patch puck trails vanish for the whole backward half of default playback",
+   "where": "site/src/explainers/Patch.tsx:212 (sampleTrail)",
+   "severity": "low",
+   "scenario": "Let the default Boomerang mode reach the end and play backward. Each decrease in frame time clears the sample list and the current point is sliced out before drawing, so the pucks have no trail throughout the return pass. Continuous reverse playback should leave a trail while discontinuous scrubs clear it.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "reverse playback is treated as a discontinuous seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D43",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Patch puck trails stay lit after the explainer settles to rest instead of fading out",
+   "where": "site/src/explainers/Patch.tsx:266 (rail)",
+   "severity": "low",
+   "scenario": "Switch browser windows while both pucks are moving. The shared explainer settles the live values while it holds the frame time still. The rail keeps drawing the earlier ghosts at their original positions and opacity even after the 400 ms settle completes.",
+   "size": "function",
+   "cause": "ghost opacity and history ignore the settle weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D45",
+    "sightings": [
+     10
+    ]
+   }
   }
  ],
  "lines": 931,
- "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
+ "reviewAt": "573d46f693c0b996978ade47e1770175854b43a4",
  "fixMoves": [
   {
    "run": 63,
@@ -1079,6 +1148,13 @@
    "after": 3,
    "from": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
    "to": "60db08398f1cccedceee73c25953627c7de2f229",
+   "changed": true
+  },
+  {
+   "run": 360,
+   "after": 6,
+   "from": "60db08398f1cccedceee73c25953627c7de2f229",
+   "to": "573d46f693c0b996978ade47e1770175854b43a4",
    "changed": true
   }
  ]
