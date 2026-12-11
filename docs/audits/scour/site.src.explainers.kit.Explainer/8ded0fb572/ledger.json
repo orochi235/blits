@@ -41,6 +41,28 @@
    "at": "2026-12-07T04:41:40.874Z",
    "matcher": "gpt-6.2-sol",
    "findings": 18
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39120260000000007,
+   "minutes": 1.7894333333333334,
+   "at": "2026-12-11T17:42:58.474Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3551746,
+   "minutes": 1.6792333333333334,
+   "at": "2026-12-11T17:44:40.828Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -51,7 +73,9 @@
    "severity": "high",
    "scenario": "Play an explainer, then pause or scrub via its controls. The frame loop integrates browser deltas into React time and computes the loop or reversal there. Play and pause gate that loop while scrubbing passes a synthetic frame target to the player. CLAUDE.md requires the mix or transport to own time and blits to handle playback, repeats, and seeking.",
    "fix": [
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/players.ts"
    ],
    "size": "design",
    "cause": "frame loop owns the playhead",
@@ -60,13 +84,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -77,7 +105,8 @@
    "severity": "medium",
    "scenario": "Open a side-by-side explainer and give the two mixes different clock controls in the panel. Each Player owns its own mix and clock, and canvas redraw asks the second player to catch up to the first player's frame. The twin can follow its own debugger time and show a different instant instead of keeping the shared transport required by CLAUDE.md and promised by the twin prop.",
    "fix": [
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/players.ts"
    ],
    "size": "design",
    "cause": "separate transports coordinated by draw",
@@ -86,13 +115,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -140,6 +171,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D22"
    }
   },
   {
@@ -257,6 +292,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D23"
    }
   },
   {
@@ -276,6 +315,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D9"
    }
   },
   {
@@ -298,6 +341,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D10"
    }
   },
   {
@@ -448,7 +495,8 @@
    "severity": "medium",
    "scenario": "Play a score whose duration falls between two frame samples in Once mode → show(duration) advances Player only to the preceding sample, then the callback stops scheduling. The UI shows the end while the mix stays before the time scheduled for its end mark.",
    "fix": [
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
    ],
    "size": "function",
    "cause": "endpoint rounded down before stopping",
@@ -456,12 +504,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -520,13 +570,19 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D11"
    }
   },
   {
@@ -546,6 +602,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D12"
    }
   },
   {
@@ -587,6 +647,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D24"
    }
   },
   {
@@ -606,8 +670,684 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The focus fade scales rendered poses outside the explainer mixes",
+   "where": "site/src/explainers/kit/settle.ts:89 (settled)",
+   "severity": "medium",
+   "scenario": "Blur an explainer while it plays. The settle mix supplies a scalar, and the frame callback transforms each pose after probing, so the panel's explainer mix still shows the unfaded pose while the canvas fades. Channels without scale, such as last(), stay at full contribution even at rest, where fading an actual voice would let the channel drop out.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "focus settling is post-probe pose arithmetic",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The settle mix stops updating the display once its animation goes idle",
+   "where": "site/src/explainers/kit/settle.ts:75 (useSettle)",
+   "severity": "low",
+   "scenario": "Let a focus fade finish, then seek the named settle mix in the panel to the middle of that fade. The animation callback has stopped and the hook has no wake or seek listener, so shown remains at its old endpoint and the panel seek does not move the display.",
+   "size": "function",
+   "cause": "render updates only during a focus-triggered animation",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D14",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Settling detaches a channel's scale method from its receiver",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "low",
+   "scenario": "Supply a custom channel whose scale method reads this.rest, and blur the explainer. The engine calls channel.scale with its receiver during folding, but settled calls a detached function, so the focus fade throws when it reads this.rest.",
+   "size": "line",
+   "cause": "channel scale method called without its receiver",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D17",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Settling leaves the solo lamps lit",
+   "where": "site/src/explainers/kit/settle.ts:86 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Channels explainer is playing with both voice lamps lit. The folded output fades, but the A and B lamps still draw the original values from frame.alone after the 400 ms settle.",
+   "size": "function",
+   "cause": "settle weights only the folded poses",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D25",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Signal's lamps never settle on window blur",
+   "where": "site/src/explainers/kit/settle.ts:93 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Signal explainer is playing. Its current lamps read the last history sample, which is passed through unchanged, so the lights stay where they stopped instead of fading to rest.",
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "current output is drawn from the historical trace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D26",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Settling ignores the weight threshold of a last channel",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "medium",
+   "scenario": "Select last in the Channels explainer and blur the window with a lit folded lamp. The last channel has no scale function and drops its contribution below the mix's weight threshold. Settle keeps the value even at zero, leaving the lamp lit.",
+   "size": "design",
+   "cause": "manual pose weighting bypasses the channel fold",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D27",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A secondary mouse press scrubs and pauses the explainer",
+   "where": "site/src/explainers/kit/Timeline.tsx:90 (Timeline)",
+   "severity": "medium",
+   "scenario": "Right-click an idle timeline to open the browser context menu → pointerdown captures the mouse and seeks, which also pauses playback. Scrubbing should start with the primary button.",
+   "size": "line",
+   "cause": "missing pointer button check",
+   "confidence": "sure",
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D33",
+   "claim": "The timeline can merge distinct voices that share only a display name",
+   "where": "site/src/explainers/kit/courses.ts:102 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Cue two voices named Accent with different patches and no explicit track → the timeline shows a single maximum-weight band and drops both channel curves. Each voice should have its own track unless the scene assigns both to the same track.",
+   "fix": [
+    "site/src/explainers/kit/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "grouping by display name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Numeric tracks keep an old value across gaps even when a later sample is closer",
+   "where": "site/src/explainers/kit/courses.ts:124 (held)",
+   "severity": "low",
+   "scenario": "A channel writes 0, omits three samples, and then writes 1 → even the sample immediately before 1 is filled with 0, despite the helper's nearest-sample rule. The curve shifts the transition later.",
+   "size": "function",
+   "cause": "forward fill ignores the next sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The timeline playhead and slider value can go past the end after a debugger seek",
+   "where": "site/src/explainers/kit/Timeline.tsx:55 (Timeline)",
+   "severity": "medium",
+   "scenario": "Use the panel to seek a paused explainer past its declared duration → the playhead follows the debugger time and the timeline uses it directly for both CSS and ARIA. The marker can leave the strip and the slider announces a value above its maximum.",
+   "size": "function",
+   "cause": "unbounded display time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Zero-weight voices draw a filled strip as though they contribute",
+   "where": "site/src/explainers/kit/Timeline.tsx:47 (Timeline)",
+   "severity": "low",
+   "scenario": "Set a voice's weight to 0 in the Channel explainer or inspect the Score before a delayed voice enters → the weight area still fills the bottom tenth of its lane. The weight band should collapse to zero at zero weight.",
+   "size": "line",
+   "cause": "positive inset on a baseline-filled area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D7",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The track sampler omits the terminal frame of runs that end between frame ticks",
+   "where": "site/src/explainers/kit/courses.ts:29 (coursesOver)",
+   "severity": "medium",
+   "scenario": "Set a run to 1005 ms with a voice transition at 1002 ms → seeking to End plays the next frame and shows the transition, but the track stops at 1000 ms and never samples it. The track should cover the terminal state that End displays.",
+   "size": "function",
+   "cause": "floor-only sampling disagrees with end seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Voices with a constant color have no color band.",
+   "where": "site/src/explainers/kit/courses.ts:74 (coursesOver)",
+   "severity": "low",
+   "scenario": "Use a single full-weight voice that paints a fixed red color across the entire run. Every sample has the same CSS color, so the course omits both the color channel and the band. A color-only track should display its authored color throughout the run.",
+   "size": "function",
+   "cause": "color detection requires distinct sample strings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Timeline drags map pointer coordinates against a different box from the one used to draw the tracks.",
+   "where": "site/src/explainers/kit/Timeline.tsx:59 (msAt)",
+   "severity": "low",
+   "scenario": "Click exactly at the left or right edge of a track. The wrapper has one-pixel side borders, so its bounding rectangle maps the track's first and last pixels slightly inside the duration. The pointer and drawn time disagree, and clicking the end of the graph can miss the final frame.",
+   "size": "function",
+   "cause": "border-box coordinates used for content-box graphics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Track samples can be plotted at times the player never reached.",
+   "where": "site/src/explainers/kit/courses.ts:41 (coursesOver)",
+   "severity": "medium",
+   "scenario": "A scene event pauses the mix with `mix.rate = 0` midway through the run. Player.at can return the earlier frame when sync leaves the mix there, but the sampler still labels its weights and channels with the requested later time. The timeline draws repeated observations across times at which they were never taken.",
+   "size": "function",
+   "cause": "sample coordinates come from requested time instead of returned frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Timeline gradients can omit the final color of a run",
+   "where": "site/src/explainers/kit/Timeline.tsx:132 (Timeline)",
+   "severity": "low",
+   "scenario": "Pass 122 color samples across a run whose color changes on its last sample → stops uses a stride of two and ends on index 120, so the gradient extends that preceding color to the end instead of showing index 121. This can hide a color-only cue near the end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "gradient decimation does not retain the final sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Long runs can throw while choosing or drawing a numeric channel",
+   "where": "site/src/explainers/kit/courses.ts:65 (coursesOver)",
+   "severity": "low",
+   "scenario": "Build an explainer with a 40-minute run and a sampled numeric channel → the roughly 144,001 samples become individual Math.max and Math.min arguments, exceeding the argument limit in browsers such as Chrome. The timeline should reduce the samples without a variadic call. Timeline also sends the array to spread, which repeats the variadic extrema calls.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded sample arrays are spread into function arguments",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Turning every Home voice off still replays the entire run to draw a placeholder",
+   "where": "site/src/explainers/kit/courses.ts:95 (tracksOf)",
+   "severity": "low",
+   "scenario": "Uncheck the final active Home voice → tracksOf constructs a sampling player and loops across the entire run with no handles before returning a static scrub track. This blocks the render doing work that cannot affect the result.",
+   "size": "line",
+   "cause": "the no-voice shortcut runs after sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Track sampling briefly publishes mixes intended to stay private",
+   "where": "site/src/explainers/kit/courses.ts:31 (coursesOver)",
+   "severity": "low",
+   "scenario": "Change a control with the debug panel subscribed to mix changes → building the new timeline constructs a supposedly unlisted Player, but mix creation synchronously publishes each sampling mix before Player closes it. Debug subscribers receive add and gone notifications for the main sampling mix and every solo, despite the documented guarantee that sampling mixes stay off the list from the start.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "unlisted sampling constructs ordinary registered mixes and then unregisters them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The timeline drag mixes events from different pointers",
+   "where": "site/src/explainers/kit/Timeline.tsx:84 (Timeline)",
+   "severity": "medium",
+   "scenario": "Drag with one finger, then place a second finger on the timeline. The second finger moves the playhead and lifting it clears the shared held flag. The first finger still has capture but can no longer scrub until pressed again. A drag should follow its owning pointer until that pointer ends or loses capture.",
+   "size": "function",
+   "cause": "drag state omits the active pointer ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Announced slider time can exceed the slider maximum at End",
+   "where": "site/src/explainers/kit/Timeline.tsx:70 (Timeline)",
+   "severity": "low",
+   "scenario": "Use a score tempo or chorus delay that produces a duration ending in a fraction of a millisecond greater than one half, then press End. The timeline reports the fractional duration as aria-valuemax but rounds aria-valuenow up past it. The accessible value should remain in the published range.",
+   "size": "line",
+   "cause": "asymmetric rounding of slider value and range",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D9",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Timeline tracks drop explicit CSS voice colors.",
+   "where": "site/src/explainers/kit/Timeline.tsx:111 (Timeline)",
+   "severity": "low",
+   "scenario": "Define a voice with color '#c00', which VoiceDef supports → the timeline sets data-color but the stylesheet only maps v1 through v5 to --track, so its weight and curve use the generic gray. Tracks should preserve explicit colors.",
+   "fix": [
+    "site/src/styles/timeline.css"
+   ],
+   "size": "line",
+   "cause": "track color passed only through slot-based selectors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D24",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The timeline slider fails to support both pairs of arrow keys.",
+   "where": "site/src/explainers/kit/Timeline.tsx:73 (Timeline)",
+   "severity": "low",
+   "scenario": "Focus the Time slider and press ArrowUp or ArrowDown → the page can scroll instead of moving the playhead. A slider should increment on Up and Right, and decrement on Down and Left.",
+   "size": "line",
+   "cause": "key map covers only horizontal arrows",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Explainer",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D25",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A debugger seek on the paused twin leaves the twin's stage showing its old frame",
+   "where": "site/src/explainers/kit/Explainer.tsx:193 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Pause Hide the Tab, then seek its listed “with rebase()” mix in the debugger → the paused RAF checks only the main playhead and the wake subscription also watches only the main mix. The twin is sampled only when the drawing effect runs, so the twin's lamp and trace stay where they were until another action redraws the stage.",
+   "fix": [
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "function",
+   "cause": "no paused invalidation for twin moves",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A paused canvas keeps its old pixel density after the device pixel ratio changes",
+   "where": "site/src/explainers/kit/Explainer.tsx:208 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Pause an explainer and move a browser window with unchanged CSS dimensions from a 1× display to a 2× display → the canvas retains its 1× backing store and looks blurry until a redraw occurs. The draw effect reads devicePixelRatio only when another dependency changes, and useWidth observes CSS content dimensions.",
+   "fix": [
+    "site/src/explainers/kit/hooks.ts"
+   ],
+   "size": "function",
+   "cause": "unobserved device pixel ratio",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A timeline drag can stop short of the pointer's release position",
+   "where": "site/src/explainers/kit/Timeline.tsx:102 (Timeline)",
+   "severity": "low",
+   "scenario": "Flick the timeline toward its end and release when the pointerup coordinates are farther along than the last delivered pointermove → the playhead stays at the last move. The release handler clears the drag without seeking to the release coordinate.",
+   "size": "line",
+   "cause": "release position is discarded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Shift+Space toggles a demo instead of scrolling the page back up",
+   "where": "site/src/explainers/kit/space.ts:23 (onKey)",
+   "severity": "low",
+   "scenario": "While reading a guide with a visible demo and focus on the page body, press Shift+Space → the global shortcut prevents the browser's page-up action and toggles the demo. The modified key should retain its browser scrolling behavior.",
+   "size": "line",
+   "cause": "the shortcut's modifier check omits Shift",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Number-line tick generation produces more ticks than the requested maximum",
+   "where": "site/src/explainers/kit/draw.ts:34 (ticksFor)",
+   "severity": "low",
+   "scenario": "In the Channel explainer with a 296 px stage, the 160 px plot requests at most four ticks over −1 to 3. The helper keeps step 1 and draws five ticks, contrary to its documented limit. The step selection counts intervals instead of tick positions.",
+   "fix": [
+    "site/src/explainers/kit/draw.test.ts"
+   ],
+   "size": "function",
+   "cause": "the tick limit is applied to intervals, with both endpoints included",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D33"
    }
   }
  ],
- "lines": 883
+ "lines": 883,
+ "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "fixMoves": [
+  {
+   "run": 11,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": true
+  }
+ ]
 }

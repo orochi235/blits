@@ -1,0 +1,95 @@
+{
+ "run": 349,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.Explainer",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 4,
+   "batches": [
+    {
+     "n": 1,
+     "on": "df3745e854b6951a39b47cd36252c21e1c9d99f2",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/players.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/hooks.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 9b5937e986 (guided)",
+       "sha": "9b5937e986"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 9b5937e986 (guided)",
+       "sha": "9b5937e986"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 9b5937e986 (guided)",
+       "sha": "9b5937e986"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 9b5937e986 (guided)",
+       "sha": "9b5937e986"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour349-site.src.explainers.kit.Explainer-b1",
+     "verify": {
+      "ok": true,
+      "files": 5,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8,
+       "total": 8
+      },
+      "tip": "9b5937e9864b420042538ba14d51d1864171b98a"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 1.1442833333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "df3745e854b6951a39b47cd36252c21e1c9d99f2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T18:56:31.676Z"
+}
