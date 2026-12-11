@@ -186,7 +186,8 @@ Owner tags:
   the previous one's store, so a pose lookup recurses once per dropping stage. Flattening it needs a
   versioned overlay that takes writes without copying per stage (D16 did the read-only case).
 - **[agent] A drop made under a debugger hold behind the tape's end replays as "not on this
-  transport"** (2026-12-09, `site.src.live.examples.preview-picks` D29): `debug/hold.ts` leaves a host
+  transport"** (2026-12-09, `site.src.live.examples.preview-picks` D29, `site.src.live.examples.threshold-wipe`
+  D37): `debug/hold.ts` leaves a host
   call under such a hold unrecorded, so the recorded drop runs again on replay and throws. Refuse or
   queue the drop under the hold, or make a replayed drop of an absent mix a no-op.
 - **[agent] A span fit that throws leaves an already-adopted child with no handle** (2026-12-09,
@@ -441,16 +442,31 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[maintainer] How should the blend-modes and number-rules large preview follow a rewind?**
-  (2026-12-09, `site.src.live.examples.preview-picks` D20, D21, D23, D26, one cause): `previewPicks`
-  keeps its own list of which mix the transport held at each frame and guesses membership, so a
-  stale pick can shadow the one that played, a closed mix comes back on seek unlisted, and the list
-  grows while paused.
-  - 😇 A public read of which mixes are on the transport (or an event when a seek brings one back)
-    lets the demo show "the pick whose mix is on the transport" with no side list.
-  - 😈 It grows the public engine API.
-  - 😇 Alternatively, one long-lived large mix with each pick a cue needs no new API.
-  - 😈 Its probe then pays for every channel, which the per-pick mix (`blend-modes.ts:251`) avoids.
+- **[maintainer] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
+  loses the logo's hue** (2026-12-11, `site.src.explainers.Home` D32): `playLogo`
+  (`site/src/live/logo.ts`) destroys the sign and makes a new one when `prefers-color-scheme`
+  changes, because blinken fixes a marquee's housing when it is made. Under Home, the new mix joins
+  the shared transport at the current time, so a seek to before that join finds it off the transport
+  (`transport.has` false) and the logo stops following Tint. A fix picks one: (a) blinken changes a
+  marquee's housing in place, so a theme change keeps the mix (a blinken release); (b) the logo
+  notices `!transport.has(m)` after a seek and rebuilds itself at the new position.
+- **[maintainer] Releasing a debugger hold syncs one frame on stale host input** (2026-12-11,
+  `site.src.explainers.kit.player` D60): under a panel hold, `Player.sync` and `Player.step`
+  (`site/src/explainers/kit/player.ts`) skip `scene.beforeSync`, since writing input would put a
+  call on the tape being inspected. On the frame the hold lets go, the mix syncs on the previous
+  input and the new one is written after, so Signal's slew and gate lag a frame while `record`
+  reports the new input. A fix decides how the player learns before syncing that the frame will
+  play: (a) a public engine or panel query for hold state; (b) after a late write, sync again at the
+  same timestamp, confirming a zero-dt sync re-samples signals; (c) record the input in effect at
+  the sync. Settle with it what `record` reports on that frame.
+- **[maintainer] The Time explainer's twin keeps its own clock** (2026-12-11,
+  `site.src.explainers.kit.scene` D20, D29): `Explainer.tsx` syncs the twin's `Playhead` with the
+  same browser timestamp as the main one, so when the panel changes the main mix's rate or holds it,
+  the twin plays on and shows a different moment of the hidden-tab gap. The twin can't share the
+  main mix's `transport()`: a transport rebase moves both, and the "with rebase()" half is the
+  point. A fix picks one: (a) the twin follows the main mix's score time with `twin.seek(head.t)`,
+  undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
+  and skips its sync on any frame the main playhead didn't move.
 
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
