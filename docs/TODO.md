@@ -206,6 +206,10 @@ Owner tags:
   gives a paged mix, past which placements and drops are dropped (`core.history.seek.places` D21);
   `setting<S, H>()` requiring `state` and `host` (`core.testing` D55); contravariant patch subject
   parameters with `cue` generic over a narrower subject type (`core.types.voice` D39).
+- **[waiting] Kits reject a channel narrower than the pose's values, in 2.0** (ruled 2026-12-11,
+  `core.types.mix` D50): a kit accepts a channel whose `merge` arithmetic can't handle the values
+  its pose holds. Tightening `Channel`'s type breaks kits that typecheck today, so it waits for the
+  next major release.
 
 ## Speed
 
