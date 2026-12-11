@@ -37,7 +37,6 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
   `site/vendor/bree` is gone. Pushing `main` deploys the site.
 - **Dark-mode color differs from the vendored copy, and that's accepted** (2026-12-11): the dots draw
   paler than the old vendored logo; Mike compared both and prefers the new look. Nothing to fix.
-- blinken: four shader tests fail against blits `main` and pass on npm blits (blinken `TODO.md`).
 
 ## Perf after 1.10.0 (2026-12-10)
 
