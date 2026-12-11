@@ -10,6 +10,20 @@ import { Arc } from './arcs.js';
 
 /** An arc's parts in the order they play: its enter, its active and its exit. */
 const PARTS = ['enter', 'active', 'exit'] as const;
+const PLACED = [
+  'owner',
+  'start',
+  'anchor',
+  'freeze',
+  'fade',
+  'faster',
+  'slower',
+  'overlap',
+  'ballast',
+  'priority',
+  'earliest',
+  'rank',
+] as const;
 
 /**
  * How long a part lasts: its longest voice's `duration`, or patch duration times passes, Infinity
@@ -86,6 +100,11 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const children: [VoiceSpec<I, O>, number][] = [];
   parts.forEach((part, p) => {
     for (const v of part ?? []) {
+      for (const key of PLACED)
+        if (v[key] !== undefined)
+          throw new Error(
+            `blits: the arc places its ${PARTS[p]} voice, so the part takes no ${key}`,
+          );
       const { duration: _, ...rest } = v;
       const child: VoiceSpec<I, O> = {
         ...(rest as Omit<VoiceSpec<I, O>, 'patch'> & Pick<VoiceSpec<I, O>, 'patch'>),

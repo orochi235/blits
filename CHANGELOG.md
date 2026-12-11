@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Motion channels must accept the full range of interpolated values and match tuple widths.
+  Arc parts reject placement fields that the surrounding arc supplies.
+
 - `Kit<Pose>` requires optional pose fields for replacement channels from `last()` that
   can omit their value. For example, declare `label?: string` when its channel is `last()`.
 

@@ -403,6 +403,9 @@ describe('a show', () => {
       },
     );
     expect(h.cues[0]).toHaveLength(2);
+    expect(m.describe().voices.find((v) => v.name === 'two')?.endLayers).toEqual(
+      h.cues[0]?.map((v) => v.id),
+    );
     expect(at(m, 50)).toEqual([1, 0.5, 0]);
     expect(m.marks(0, 1000).filter((k) => k.name === 'two' && k.mark === 'start')).toHaveLength(1);
   });

@@ -43,17 +43,14 @@ export interface Face {
 }
 
 /** Throws where `face` cannot follow the stops given: see `KeyFace`. */
-export function checkFace<O>(
-  face: KeyFace<O>,
-  stops: readonly { readonly delta: Readonly<Partial<O>> }[],
-): void {
+export function checkFace<O>(face: KeyFace<O>, stops: readonly { readonly delta: object }[]): void {
   const { channel, along, offset } = face;
   if (offset !== undefined && !Number.isFinite(offset))
     refuse('keys', 'face.offset', 'a finite number', offset);
   if (channel === along) refuse('keys', 'face.channel', 'a channel other than face.along', channel);
   let keyed = false;
   for (let i = 0; i < stops.length; i++) {
-    const delta = (stops[i] as { delta: Record<string, unknown> }).delta;
+    const { delta } = stops[i] as { delta: Record<string, unknown> };
     if (Object.hasOwn(delta, channel))
       throw new Error(`blits: keys() stops[${i}] keys ${channel}, which face writes`);
     if (!Object.hasOwn(delta, along)) continue;

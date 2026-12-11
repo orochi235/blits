@@ -64,6 +64,8 @@ export interface OutlineVoice {
   readonly tags: readonly string[];
   /** Where it is placed by anchors or timestamps; undefined for one placed by `start` alone. */
   readonly anchor: Placement | undefined;
+  /** A named layered show cue ends with these voice IDs. */
+  readonly endLayers?: readonly number[];
   /** The earliest time or anchor a span allows this child to start, when given. */
   readonly earliest?: number | Anchor;
   /** The marks it places inside itself, voice ms into a pass, which anchors can name. */

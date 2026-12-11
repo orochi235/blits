@@ -3,7 +3,7 @@ import type { WaveOptions } from '../values/motion/easing/wave.js';
 import type { KeyFace } from '../values/motion/key-face.js';
 import type { KeyHandles, KeyPace } from '../values/motion/key-path.js';
 import type { Kit } from './channel.js';
-import type { Value } from './motion.js';
+import type { Value, Widen } from './motion.js';
 
 /**
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
@@ -53,6 +53,8 @@ export type LinearPoint =
   | readonly [output: number, at: number]
   | readonly [output: number, from: number, to: number];
 
+type KeyValue<V> = V extends readonly number[] ? Readonly<V> : V;
+
 /**
  * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
  * edited through its `keys` would play differently from a copy of it.
@@ -62,13 +64,19 @@ export type LinearPoint =
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
   readonly at: number;
-  readonly delta: Readonly<Partial<O>>;
+  readonly delta: { readonly [K in keyof O]?: KeyValue<O[K]> };
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
    * curve rather than a straight line between stops. See {@link KeyHandles}.
    */
-  readonly handles?: { readonly [K in keyof O]?: KeyHandles };
+  readonly handles?: {
+    readonly [K in keyof O]?: unknown extends O[K]
+      ? KeyHandles
+      : NonNullable<O[K]> extends readonly number[]
+        ? KeyHandles
+        : never;
+  };
 }
 
 /**
@@ -333,9 +341,9 @@ export type PatchState<I, S> = undefined extends S
 export type Velocities<O> = {
   readonly [K in keyof O]?: unknown extends O[K]
     ? Value
-    : Exclude<O[K], undefined> extends number
-      ? number
-      : readonly number[];
+    : NonNullable<O[K]> extends infer V extends Value
+      ? Readonly<Widen<V>>
+      : never;
 };
 
 /**
