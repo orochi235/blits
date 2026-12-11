@@ -396,6 +396,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 
+- **[agent] Split the playground's `Player`** (2026-12-11): `apps/playground/src/blits/player.ts`
+  runs past 600 lines, holding the op log and replay, the seek paths, the live acts, and the
+  picked subject's plots. The op log and replay (`apply`, `remember`, `replay`, `seekBack`) are
+  the natural first module to move out, beside `playerOps.ts`.
 - **[agent] Build a booker with its own clock, and link drags on group headers** (decided
   2026-12-08): `book.clock?: { rate }` with a "jump" button on the Events tab, and header lanes that
   take the clips' Alt-drag and write the group's `anchor`. Remove both lines from the README's "Not

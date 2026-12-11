@@ -4,11 +4,10 @@ import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
-import { valueAt } from './moves';
-import { writePlaces } from './place';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
+import { Staging } from './staging';
 import { noteClock } from './timingClock';
 
 export { type Columns, copied, tryPull } from './playerColumns';
@@ -62,9 +61,7 @@ export class Player {
   // Slider moves outlive a rebuild: a replay plays them at their current value.
   private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
-  // The levels that recorded moves, by name, and the value each was last set to from them, to show.
-  private recorded = new Map<string, Level>();
-  private played = new Map<string, number>();
+  private readonly staging = new Staging();
   private isLive = false;
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
   private at: { x: number; y: number } | null = null;
@@ -249,7 +246,7 @@ export class Player {
 
   /** What each level plays at now: a slider's value, else where its recorded moves put it. */
   levelOf(name: string): number | undefined {
-    return this.slid.get(name) ?? (this.recorded.has(name) ? this.played.get(name) : undefined);
+    return this.slid.get(name) ?? this.staging.playedOf(name);
   }
 
   /** Lets go of a slider's value, so its level plays its recorded moves again. */
@@ -257,8 +254,7 @@ export class Player {
     if (!this.slid.has(name)) return;
     this.slid = new Map(this.slid);
     this.slid.delete(name);
-    this.played.delete(name);
-    this.levelsAt(this.built.transport.now);
+    this.prepare(this.built.transport.now);
     this.shown();
     this.emit();
   }
@@ -374,7 +370,7 @@ export class Player {
     }
     this.slid = slid;
     this.authored = new Map(levels.map((l) => [l.name, l.value]));
-    this.recorded = new Map(levels.filter((l) => l.moves?.length).map((l) => [l.name, l]));
+    this.staging.author(levels);
   }
 
   /** The transport's clock and frame number, which a seek back by `transport.seek` restores. */
@@ -568,7 +564,7 @@ export class Player {
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
-    this.played = new Map();
+    this.staging.reset();
     if (this.at !== null) built.pointer.move(this.at.x, this.at.y);
     this.ops = [];
     this.lastHost = 0;
@@ -596,35 +592,9 @@ export class Player {
     return built;
   }
 
-  /**
-   * Writes where the composition's `place` puts each subject at score ms `t`, ahead of the sync
-   * or seek that reads there, and tells the mixes that read the positions.
-   */
-  private placeAt(t: number): void {
-    const { place, xy, plotted } = this.built;
-    if (place === null || xy === null) return;
-    writePlaces(place, this.subjects, Math.max(0, t), xy);
-    if (plotted) for (const m of this.mixes()) m.moved();
-  }
-
-  /**
-   * Readies the mixes to read score ms `t`: the levels where their recorded moves put them, but
-   * for one a slider holds, and the subjects where `place` puts them.
-   */
+  /** Readies the mixes to read score ms `t`, as `Staging.stage` says. */
   private prepare(t: number): void {
-    this.levelsAt(t);
-    this.placeAt(t);
-  }
-
-  private levelsAt(t: number): void {
-    if (this.recorded.size === 0) return;
-    for (const [name, level] of this.recorded) {
-      if (this.slid.has(name)) continue;
-      // A level's `set` of the value it holds does nothing, so this costs nothing while they stand.
-      const value = valueAt(level, Math.max(0, t));
-      this.played.set(name, value);
-      this.built.levels.get(name)?.set(value);
-    }
+    this.staging.stage(this.built, this.subjects, this.slid, t);
   }
 
   /** Each subject's position in dots, column then row, where the composition places them. */
