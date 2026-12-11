@@ -50,6 +50,10 @@ export default demo((d) => {
   button.type = 'button';
   button.className = 'switch';
   root.append(button);
+  d.stops(() => {
+    row.remove();
+    button.remove();
+  });
 
   // Both loops share a role, so mid-crossfade a dot is a blend of the two, not both stacked.
   const m = mix<Dot, DotPose>(DOT, d.options('crossfade'));
@@ -91,13 +95,17 @@ export default demo((d) => {
   });
 
   const pose: DotPose = { y: 0, scale: 1, color: [0, 0, 0, 0] };
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     label();
     for (const dot of dots) {
       m.probe(dot, pose);
       dot.el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       dot.el.style.background = css(pose.color);
     }
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });
