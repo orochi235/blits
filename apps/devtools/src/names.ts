@@ -14,6 +14,17 @@ export const panelPort = (tab: number) => `panel:${tab}`;
 export const TAB_PORT = 'blits';
 /** The `Symbol.for` key the page script leaves the slot that starts and ends its agent under. */
 export const PAGE_KEY = '@msb235/blits-devtools/page';
+/** The registry protocol of the blits this extension bundles: its `watch/N` key in `src/engine/mix/debug/watch.ts`. */
+export const WATCH = 1;
+/** The highest `watch/N` registry key among `keys` above `WATCH`, or null when none is newer. */
+export function newerWatch(keys: readonly symbol[]): number | null {
+  let top: number | null = null;
+  for (const key of keys) {
+    const n = Number(/^@msb235\/blits\/watch\/(\d+)$/.exec(Symbol.keyFor(key) ?? '')?.[1]);
+    if (n > WATCH && (top === null || n > top)) top = n;
+  }
+  return top;
+}
 /** How often the panel speaks to the worker, ms: an idle worker is stopped after 30 s. */
 export const PING_MS = 20_000;
 

@@ -1,7 +1,7 @@
 // Put into the page's own world when a DevTools panel connects: leaves the slot the worker starts
 // and ends the panel's agent through, and speaks to the relay through window messages.
 import { agent, encode, serve, type Wire } from '@msb235/blits-panel';
-import { PAGE_KEY, TAG } from './names.js';
+import { newerWatch, PAGE_KEY, TAG, WATCH } from './names.js';
 
 const KEY = Symbol.for(PAGE_KEY);
 
@@ -21,6 +21,11 @@ function start(token: string): boolean {
     if (Number(live.token.slice(colon + 1)) > Number(token.slice(colon + 1))) return false;
   }
   live?.end();
+  const newer = newerWatch(Object.getOwnPropertySymbols(globalThis));
+  if (newer !== null)
+    console.warn(
+      `blits DevTools: page runs a newer blits (watch/${newer}, this extension reads watch/${WATCH}); rebuild the extension`,
+    );
   const a = agent();
   const wire: Wire = {
     send: (text) => window.postMessage({ source: TAG, up: text }, '*'),
