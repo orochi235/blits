@@ -42,9 +42,22 @@ light.cue({
   anchor: { start: { after: { score: 'scene', name: 'drop' } } },
 });
 
-// Once a frame, the transport syncs both; seeking it moves both.
+// Once a focused frame, the transport syncs both; seeking it moves both.
+let paused = false;
+window.addEventListener('blur', () => {
+  paused = true;
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) paused = true;
+});
 requestAnimationFrame(function frame(now) {
-  show.sync(now);
+  if (document.hidden || !document.hasFocus()) {
+    paused = true;
+  } else {
+    if (paused) show.rebase();
+    paused = false;
+    show.sync(now);
+  }
   requestAnimationFrame(frame);
 });
 back.addEventListener('click', () => {
