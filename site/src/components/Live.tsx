@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toggleOnClick } from '../explainers/kit/click';
 import { useFocused, useReducedMotion } from '../explainers/kit/hooks';
 import { onSpace } from '../explainers/kit/space';
 import { failDemo } from '../live/failure';
@@ -122,6 +123,12 @@ export default function Live({ of }: { of: string }) {
     const el = figure.current;
     if (el === null || run === null || failed) return;
     return onSpace({ el, toggle });
+  }, [failed, run, toggle]);
+
+  useEffect(() => {
+    const el = root.current;
+    if (el === null || run === null || failed) return;
+    return toggleOnClick(el, toggle);
   }, [failed, run, toggle]);
 
   const playing = allowed && !paused && !failed;

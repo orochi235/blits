@@ -52,15 +52,10 @@ interface Tune {
 /**
  * "Deck the Halls", AABA, as steps of the scale from its tonic: 0 the tonic, 7 an octave up, -1 the
  * step below. In D major an A line runs A G F# E D E F# D and its fa-la E F# G E F# E D C# D; the B
- * line climbs from E, and its fa-la runs up through a G# toward the dominant. The last fa-la comes
- * home from B. Each fa-la is sung with a part a third above.
+ * line climbs from E, and its fa-la runs up through a G# toward the dominant, where the song
+ * stops, its last A line never sung. Each fa-la is sung with a part a third above.
  */
 const A_LINE: Tune = { beats: [1.5, 0.5, 1, 1, 1, 1, 1, 1], steps: [4, 3, 2, 1, 0, 1, 2, 0] };
-/** The last A line, nine syllables: a quick run into "throw", and "trash pit" held across the second bar. */
-const LAST_LINE: Tune = {
-  beats: [0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2, 2],
-  steps: [4, 3, 2, 1, 1, 0, 1, 2, 0],
-};
 const B_LINE: Tune = { beats: [1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1], steps: [1, 2, 3, 1, 2, 3, 4, 2] };
 const A_FA_LA: Tune = {
   beats: [0.5, 0.5, 0.5, 0.5, 1.5, 0.5, 1, 1, 2],
@@ -72,11 +67,6 @@ const B_FA_LA: Tune = {
   steps: [2, 3, 4, 5, 6, 7, 6, 5, 4],
   alter: [0, 1, 0, 0, 0, 0, 0, 0, 0],
   harmony: [4, 5, 6, 7, 8, 9, 8, 7, 6],
-};
-const LAST_FA_LA: Tune = {
-  beats: [0.5, 0.5, 0.5, 0.5, 1.5, 0.5, 1, 1, 2],
-  steps: [5, 5, 5, 5, 4, 3, 2, 1, 0],
-  harmony: [7, 7, 7, 7, 6, 5, 4, 3, 2],
 };
 const COUNT: Tune = { beats: [1, 1, 1, 1], steps: [11, 11, 11, 11] };
 /** The chords under each, by the degree of their root. */
@@ -104,13 +94,6 @@ const PHRASES: Phrase[] = [
     faLa: 'Fa la la, la la la, la la la.',
     answer: B_FA_LA,
     answerChords: ON_DOMINANT,
-  },
-  {
-    ...A,
-    line: LAST_LINE,
-    words: "And I'll throw food in- to your trash pit.",
-    answer: LAST_FA_LA,
-    answerChords: CADENCE,
   },
 ];
 

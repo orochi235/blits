@@ -33,30 +33,10 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The logo on blinken (2026-12-10, evening)
 
-Mike, in order: "the site gets a white FOUC where the dynamic logo draws before it's loaded"; "let's
-fix blinken too. are we using vendored bree instead of blinken?"; "oh holy shit let's kill that and
-use blinken"; "yeah let's release blinken 0.3.0"; then "write a handoff to fix these issues".
-
-- **Done:** the flash was a lost WebGL context, not CSS. Home's shared clock rebuilds the logo's
-  sign, the old sign's destroy loses the context, and Chrome draws a lost-context canvas as a white
-  box until the new sign restores it. `1d24fe404` on `main` makes a rebuilt sign on a fresh canvas
-  over the old one; blinken 0.3.0 (published) hides a canvas while its context is shed, and
-  carries the two fixes the vendored copy had (a sign's `transport`, a layer turned off mid-fade).
-- **Branch `site-blinken` (`d833be555`)** deletes `site/vendor/bree`, pins `@msb235/blinken`
-  0.3.0 exact, and aliases `@msb235/blits/show` in the site and vitest. Site typecheck clean (fleet),
-  logo tests pass, one blits copy in the browser (a blinken sign joined a site transport).
-- **Next, the blocker:** on the branch, in dark mode (`housing: 'none'`), the logo's dots draw near
-  white where the vendored copy drew the hue saturated (headless Chrome, same machine, both WebGL).
-  Suspects, unconfirmed: blinken's `lights: 'over'` path for housings that lay lights over the page
-  (`fffdb50`, `d8533f1` in blinken, `src/render/housing.ts`, the WebGL shaders). Fix it in blinken,
-  check light mode too, release 0.3.1 (Mike said release for 0.3.0 only: ask for 0.3.1), bump the
-  branch's pin, compare the logo side by side with the live site, then merge `site-blinken` to `main`.
-- **Pushing `main` deploys the site.** `git log --oneline @{u}..HEAD` shows what's unpushed; don't
-  push the branch's merge until the colors match.
-- **How it was checked:** dev server `cd site && npx astro dev` (port 4880; stop it after). The flash
-  shows on a 6× CPU-throttled reload of the built site recorded with chrome-devtools'
-  `screencast_start`; the dev server is too slow under throttle, so compare unthrottled there.
-- blinken: four shader tests fail against blits `main` and pass on npm blits (blinken `TODO.md`).
+- **Merged to `main`, unpushed:** the site's logo runs on `@msb235/blinken` 0.3.0 (pinned exact) and
+  `site/vendor/bree` is gone. Pushing `main` deploys the site.
+- **Dark-mode color differs from the vendored copy, and that's accepted** (2026-12-11): the dots draw
+  paler than the old vendored logo; Mike compared both and prefers the new look. Nothing to fix.
 
 ## Perf after 1.10.0 (2026-12-10)
 

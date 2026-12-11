@@ -2,6 +2,7 @@ import { ControlPanel, interstellarTheme, resolveConfigSchema } from '@weasel-js
 import { ThemeProvider } from '@weasel-js/theme/react';
 import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toggleOnClick } from './click';
 import { tracksOf } from './courses';
 import { useDark, useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
 import { type Ink, readInk } from './ink';
@@ -250,7 +251,15 @@ function ExplainerBody<I, O, C>({
   const figure = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = figure.current;
-    return el === null ? undefined : onSpace({ el, toggle: () => latest.current() });
+    if (el === null) return;
+    const toggle = () => latest.current();
+    const stage = el.querySelector<HTMLElement>('.explainer-stage');
+    const unclick = stage === null ? () => {} : toggleOnClick(stage, toggle);
+    const unspace = onSpace({ el, toggle });
+    return () => {
+      unspace();
+      unclick();
+    };
   }, []);
   const ledger = frame?.by.scene.ledger;
   const toggled = new Set<string>(toggles?.map((g) => g.key));
@@ -269,6 +278,7 @@ function ExplainerBody<I, O, C>({
         <canvas
           ref={canvas}
           className={pick ? 'pickable' : undefined}
+          data-clicks={pick ? '' : undefined}
           onClick={
             pick &&
             ((e) => {

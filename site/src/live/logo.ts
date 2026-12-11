@@ -1,4 +1,3 @@
-import { type Handle, level, patch, slew } from '@msb235/blits';
 import {
   createMarquee,
   type EffectSpec,
@@ -7,14 +6,15 @@ import {
   type Scene,
   type Subject,
   type Ticker,
-} from 'bree';
+} from '@msb235/blinken';
+import { type Handle, level, patch, slew } from '@msb235/blits';
 import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
 import { loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
 
 /**
- * The whole wordmark as one glyph, so bree draws it exactly as the brand grid has it, standing on
- * blank rows that moves pass through. bree centers a message with a blank column after it,
+ * The whole wordmark as one glyph, so blinken draws it exactly as the brand grid has it, standing on
+ * blank rows that moves pass through. blinken centers a message with a blank column after it,
  * so the glyph carries one before it to balance, kept by drawing at fixed pitch.
  */
 const FACE: Face = {
@@ -72,7 +72,7 @@ const THERE = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'focu
 const REACH = 5;
 
 /**
- * Plays the wordmark on `canvas` as a bree sign at up to 30 frames a second. Once the page has
+ * Plays the wordmark on `canvas` as a blinken sign at up to 30 frames a second. Once the page has
  * had no input for `IDLE`, it stops drawing at its next standing scene, till there is input again:
  * drawn for good, it would cost a tab left open a share of the GPU. Losing focus, it settles to rest
  * as every demo does, and rises again on focus.

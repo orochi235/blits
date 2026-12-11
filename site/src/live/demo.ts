@@ -1,5 +1,6 @@
 import type { MixOptions } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+import { claimClicks } from '../explainers/kit/click';
 import { failDemo } from './failure';
 import { type LoopOptions, loop } from './loop';
 
@@ -52,6 +53,7 @@ export function demo(
         };
       },
       on: (target, type, fn) => {
+        claimClicks(target, type);
         target.addEventListener(type, fn as EventListener);
         undo.push(() => target.removeEventListener(type, fn as EventListener));
       },

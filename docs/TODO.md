@@ -413,6 +413,12 @@ built and what is deliberately not offered.
   2026-11-21): their channels are `pose`, `alpha`, `path` and `data`, a weasel UI kit's, not the
   playground's. Weasel's own mixes need a name, or `close()`, to keep off a host's panel.
 
+- **[agent] The playground smoke's "owner fade" and "marks and hits" scenes draw nothing on CI
+  some runs** (2026-12-11): the Smoke workflow failed on `86a07f597`, `4b1416ad0`, `640e84f80` and
+  `a0ec9ebb0` but passed on `a47328162` between them, with "desk drew nothing", "timing drew
+  nothing" and "read back and ahead panel missing" (`apps/playground/scripts/smoke.mjs`). Find
+  whether a scene draws late or the smoke reads too early, and make it reliable.
+
 ## Companions
 
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
@@ -448,7 +454,7 @@ built and what is deliberately not offered.
 
 - **[agent] Give the site's logo mix history, so the panel can seek it** (2026-12-07, `site.src.live`
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
-  (`~/src/blinken`), then re-vendors bree. The panel lists `logo` as "no history" on every page.
+  (`~/src/blinken`), then bumps the site's `@msb235/blinken` pin. The panel lists `logo` as "no history" on every page.
 - **[agent] The three.js guide listing's `stop()` leaves the field's mix open** (2026-12-07): the
   field listing's mix `f` isn't exported, so `stop()` closes only the meshes' mix.
 

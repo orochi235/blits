@@ -5,7 +5,7 @@ import { logoAt, shareLogoClock } from '../explainers/hues';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
-// The sign itself is bree's; a stand-in records what the logo asks of it.
+// The sign itself is blinken's; a stand-in records what the logo asks of it.
 const rig = vi.hoisted(() => ({
   signs: [] as {
     layers: [string, boolean | number][];
@@ -27,7 +27,7 @@ const rig = vi.hoisted(() => ({
   near: [] as number[],
 }));
 
-vi.mock('bree', async (load) => {
+vi.mock('@msb235/blinken', async (load) => {
   const { vi } = await import('vitest');
   return {
     ...(await load<object>()),

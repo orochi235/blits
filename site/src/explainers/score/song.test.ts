@@ -73,7 +73,7 @@ describe('the score timeline', () => {
     try {
       const start = p.at(0);
       p.at(songMs(c) - 1500);
-      const last = start.handles[start.voices.findIndex((v) => v.name === 'fa-la 4')];
+      const last = start.handles[start.voices.findIndex((v) => v.name === 'fa-la 3')];
       const end = marks().find((m) => m.voice === last?.id && m.mark === 'end')?.timestamp;
       expect(end).toBeCloseTo(songMs(c) - 1500);
     } finally {
@@ -125,7 +125,7 @@ it.each([Infinity, 8350, 8351])('leaves the full tail after the last end with cu
   );
   try {
     const f = p.at(duration);
-    const last = f.handles[f.voices.findIndex((v) => v.name === 'fa-la 4')];
+    const last = f.handles[f.voices.findIndex((v) => v.name === 'fa-la 3')];
     const end = marks().find((m) => m.mark === 'end' && m.voice === last?.id)?.timestamp;
     expect(end).toBeCloseTo(duration - 1500);
   } finally {

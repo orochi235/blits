@@ -35,11 +35,11 @@ it('keeps the final lead line inside a stage on a 320 px canvas', () => {
     duration: 30000,
   });
   try {
-    const frame = p.at(21000);
+    const frame = p.at(15500);
     const { ctx, texts } = drawing();
     const box = { x: 12, y: 8, w: 296, h: 99.2 };
     stage(ctx, box, ink, frame, c);
-    expect(texts.some(({ text }) => text === "I'll")).toBe(true);
+    expect(texts.some(({ text }) => text === 'bas-')).toBe(true);
     expect(texts.every(({ x, width }) => x + width <= box.x + box.w)).toBe(true);
   } finally {
     p.close();
