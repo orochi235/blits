@@ -76,6 +76,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A pending voice whose rate turns before it starts begins from the end its new rate says, so one
   cued backward and turned forward plays from 0 instead of going `done` at its start, and the
   reverse plays back from its end.
+- A mix that ran back through history and holds there at rate 0 (at the earliest moment history
+  reaches, say) starts a voice cued at a host time once host time reaches it, as a live mix at rate
+  0 does, instead of keeping it waiting until the mix plays forward. The start begins a new frame, so a seek back to the frame before shows it
+  still waiting.
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
 - The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or

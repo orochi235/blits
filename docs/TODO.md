@@ -96,16 +96,6 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[agent] Land a host-time start under a drive held at rate zero** (decided 2026-12-11, see
-  `docs/decisions.md`; 2026-12-09,
-  `core.time.transport.stamps` D18) At its floor, `driven` (`src/engine/time/transport/drive.ts`)
-  moves waiting voices only when something stirred them and never advances `transport.u`, while
-  the live path lands a voice waiting on a host-time start whenever host time moves, so under a held
-  drive that voice never starts. Fixing it needs two calls: whether host time under a drive is
-  `drive.wall` (which keeps moving with syncs) or `u` (which stands still), and how the held steps
-  that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
-  lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
-  already does, so a seek back finds the frame before it.
 - **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys

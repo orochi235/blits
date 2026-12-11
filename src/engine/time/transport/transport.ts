@@ -729,7 +729,7 @@ export class Transport implements TransportApi {
     if (this.drive !== null) return;
     const clock: Clock = { anchorNow: 0, anchorElapsed: t, rate, ramp: null };
     if (ramp !== null) retime(clock, 0, ramp.to, ramp.left);
-    this.drive = { clock, wall: 0 };
+    this.drive = { clock, wall: 0, u: this.u };
   }
 
   /** The number for the next voice or announced mark. */
