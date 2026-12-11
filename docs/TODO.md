@@ -490,9 +490,6 @@ built and what is deliberately not offered.
   `sourceFiles` resolves those two through the site tsconfig's paths and throws on any other
   specifier that isn't a package. Widen `Source.astro`'s glob and GitHub links to match, and replace
   HANDOFF's trap about explainer imports with that check.
-- **[agent] List every public consumer on the built-on page** (decided 2026-12-08): add blinken to
-  the Libraries table and an Apps table with wod in `site/src/pages/built-on.mdx`, and fix the
-  README's stale "v1.4.0" status.
 - **[agent] Shape channel nodes by their fold rule** (decided 2026-12-08, unparked): one
   `registerOutline` per fold rule (`blits:sum`, `mul`, `max`, `min`, `last`, `angle`), each with a
   `path` and `detail` ported from `spikes/fold-shapes/shapes.mjs`, registered in the playground's

@@ -169,7 +169,7 @@ The launcher expects a sibling Skulkr checkout. Set `SKULKR_BIN` to the absolute
 
 ## Status
 
-v1.4.0. magicsmoke runs every fault on it, wod its wheel, tricks and
+Released on npm. magicsmoke runs every fault on it, wod its wheel, tricks and
 transitions, weasel its animator's tweens, and sherpa its seams; astv, blinken, agnew and
 portfolio run on it too. [klieg](https://github.com/orochi235/klieg) composes all three of its
 systems — letter motion, part effects, and the environment a sign is lit by — on a mix each.
