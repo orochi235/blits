@@ -28,6 +28,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and skips its `after` callbacks on frames where no mix's rounded time moved and nothing woke it.
 - `Watched.sampled` reads the time a mix samples at, and `Hold.grid` sets a held transport's grid
   at once, as the hold's own seek does; the host's grid writes wait for `free`, as its rate writes do.
+- `probe(subject, out, { role })` gives one role's blend alone over the rest pose, at the weights
+  the whole fold gives its members, as a side read that keeps nothing for later frames. Rapier's
+  hand-back reads it.
 - `Ticker.close()` ends a ticker for good: it cancels the waiting frame and lets go of every mix,
   `after` callback, and hold. A second call does nothing; `add`, `after`, and `hold` throw after it.
 

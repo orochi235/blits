@@ -168,6 +168,22 @@ export interface Projection<I, O> {
 }
 
 /**
+ * What {@link Mix.probe | `probe`} takes beside its subject and pose.
+ *
+ * @category mix
+ */
+export interface ProbeOptions {
+  /**
+   * Folds only the voices in this role over the rest pose, at the weights the whole fold gives
+   * them, so a host can read one role's blend without the voices outside it: a physics hand-back
+   * placing a body where its role shows it, say. A role no voice plays gives the rest pose. The
+   * read is a side read: it keeps nothing for later frames (the speed `from: 'current'` reads, a
+   * rest, history), and the mix's own `probe` is unchanged by it.
+   */
+  role?: string;
+}
+
+/**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
  * number or a fixed-width array of numbers. Declare the width of a rest-less array channel
  * with `vec(n, last())`.
@@ -326,8 +342,10 @@ export interface Mix<I, O, H = unknown> {
    * next probe. An array in `out` must not also be a delta the probe reads.
    * A channel without a rest is absent if no voice contributes to it. Declare its
    * pose field optional.
+   *
+   * Given {@link ProbeOptions.role | `role`}, it gives that role's blend alone over the rest pose.
    */
-  probe(subject: I, out?: O): O;
+  probe(subject: I, out?: O, opts?: ProbeOptions): O;
   /**
    * A new pose initialized with each channel's rest, in kit order. The mix copies arrays, typed
    * arrays and plain objects. It uses other rest objects as-is unless the channel defines

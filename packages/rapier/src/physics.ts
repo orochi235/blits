@@ -222,7 +222,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     paged: store !== undefined,
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
-    shownOf: (body) => m.probe(body, shown) as unknown as Placed,
+    shownOf: (body) => m.probe(body, shown, { role: ROLE }) as unknown as Placed,
   });
   let next = 0;
   let startAt = Number.NaN;

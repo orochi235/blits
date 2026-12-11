@@ -93,7 +93,7 @@ it('carries the speed of a hold sought back into through every frame of the repl
   expect(carried(28)).toEqual(want.slice(29));
 });
 
-it('hands a body back where it was shown, a voice outside the role included, as the README says', () => {
+it('hands a body back where its role showed it, leaving out a voice outside the role, as the README says', () => {
   const sim = physics<Pose2>(kit<Pose2>(channels2), {
     rapier: R2,
     gravity: [0, 0],
@@ -115,7 +115,7 @@ it('hands a body back where it was shown, a voice outside the role included, as 
   ball.simulated.weight = 1;
   hold.weight = 0;
   for (let f = 11; f <= 30; f++) sim.sync(at(f));
-  expect(shown()).toEqual([4, 2]);
+  expect(shown()).toEqual([4, 1]);
 });
 
 it('holds a body for a voice a tag puts in the role', () => {

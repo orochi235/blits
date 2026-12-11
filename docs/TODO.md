@@ -74,10 +74,6 @@ Owner tags:
     that fails with that fix taken out.
 
   Recommend deleting all three.
-- **[agent] Add a probe of one role's blend alone** (decided 2026-12-08), for rapier's hand-back:
-  `probe(subject, out, { role })` folds only that role's voices, at their full-fold weights. Use it
-  in rapier's `shownOf`, rewrite the rapier README's "count twice" passage, and flip the test that
-  pins it. Ships in a minor.
 - **[maintainer] Should an owner running back stay for the quiet children behind its clock?**
   (2026-12-11, raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
   owner running back leaves, as a finished child does.) A waiting child ahead turns out to be the

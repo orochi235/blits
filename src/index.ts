@@ -100,6 +100,7 @@ export type {
   Placement,
   PlotOptions,
   Probed,
+  ProbeOptions,
   Projection,
   Pulled,
   Query,

@@ -39,6 +39,7 @@ export function foldRoles<I, O>(
   dry: boolean,
   except: number | undefined,
   owed: number,
+  only?: RoleKey,
 ): O {
   const now = this.sampled;
   // A patch reading the pose can fold again from inside this one, so each depth has its own.
@@ -126,8 +127,10 @@ export function foldRoles<I, O>(
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
       head.roles = bands;
     }
-    // Looking up a replacement's base omits a voice and must not change the live role's bands.
-    if (except !== undefined) bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
+    // Looking up a replacement's base omits a voice, and a probe of one role leaves the rest out:
+    // neither may change the live role's bands.
+    if (except !== undefined || only !== undefined)
+      bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
     else {
       for (const [name, on] of bands) {
         if (k.names.includes(name)) continue;
@@ -144,10 +147,15 @@ export function foldRoles<I, O>(
           on.fill(2);
       }
     }
-    const logs = except === undefined && this.opts.history !== undefined && !this.projecting;
+    const logs =
+      except === undefined &&
+      only === undefined &&
+      this.opts.history !== undefined &&
+      !this.projecting;
 
     for (let n = 0; n < k.n; n++) {
       const group = k.groups[n] as number;
+      if (only !== undefined && (group < 0 || k.names[group] !== only)) continue;
       if (group < 0) {
         const weight = k.weights[n] as number;
         if (weight > 0)

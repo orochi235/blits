@@ -1,12 +1,13 @@
-import type { Columns } from '../../types.js';
+import type { Columns, ProbeOptions } from '../../types.js';
 import { laneOwnerWeights } from '../fold/weigh.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
+import type { Subject } from '../subject/subject.js';
 import { readEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
 
-export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
+export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
   this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const kept = reading.kept;
@@ -19,6 +20,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   this.readDepth++;
   try {
     const head = this.linked(subject);
+    if (opts?.role !== undefined) return roleOf(this, subject, out ?? this.pose(), head, opts.role);
     const laned = this.linkedLaned;
     const folded = this.foldWith(subject, out ?? this.pose(), head, laned, false);
     const pose = (
@@ -44,6 +46,33 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     reading.mix = outer;
     if (copies !== null) reading.copies = copies;
   }
+}
+
+/**
+ * One role's blend alone over the rest pose, at the weights the whole fold gives its members, read
+ * through the general path and keeping nothing a probe keeps for later frames.
+ */
+function roleOf<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  out: O,
+  head: Subject<unknown> | null,
+  role: string,
+): O {
+  const rest = mix.foldWith(subject, out, null, false, false);
+  if (head === null || mix.roleVoices === 0) return rest;
+  const chain = head.version === mix.version ? head : mix.chain(subject);
+  const pose = mix.foldRoles(
+    subject,
+    rest as Record<string, unknown>,
+    chain,
+    false,
+    false,
+    undefined,
+    -1,
+    role,
+  );
+  return (mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>)) as O;
 }
 
 export function pull<I, O>(

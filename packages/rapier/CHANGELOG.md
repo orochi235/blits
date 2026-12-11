@@ -4,6 +4,15 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Changed
+
+- A body held by an authored voice in the simulation's role is put where that role shows it, and
+  handed back from there. A voice outside the role no longer counts twice: a body held at `[4, 0]`
+  under a voice adding `[0, 1]` is handed back at `[4, 0]` and shown at `[4, 1]`, where it was
+  handed back at `[4, 1]` and shown at `[4, 2]`. Needs engine 1.12.0, for `probe`'s `role`.
+
 ## 0.7.16
 
 ### Changed
