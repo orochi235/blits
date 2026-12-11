@@ -124,13 +124,13 @@ describe('levelParams and paramLine', () => {
     ]);
   });
 
-  it('gives a level its value and range, and a line of params', () => {
+  it('gives a level its starting value and range, and a line of params', () => {
     const params = levelParams({ name: 'x', value: 0.5, min: 0, max: 1 });
     expect(params).toEqual([
-      ['value', '0.5'],
+      ['start', '0.5'],
       ['range', '0–1'],
     ]);
-    expect(paramLine(params)).toBe('value 0.5 · range 0–1');
+    expect(paramLine(params)).toBe('start 0.5 · range 0–1');
   });
 });
 

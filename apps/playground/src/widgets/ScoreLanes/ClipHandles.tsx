@@ -20,7 +20,8 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
   const cut = cutOf(c);
   const open = !Number.isFinite(end);
   const range = c.pass > 0 && c.stops?.length !== 0 ? endRange(c) : undefined;
-  const outVisible = !open && !cut;
+  const out = outOf(c);
+  const outVisible = !open && !cut && out >= 0 && out <= duration;
   const left = scale.x(0);
   const inView = (time: number) => Math.min(WIDTH - RADIUS, Math.max(left + RADIUS, scale.x(time)));
   const fadeInAt = Math.min(
@@ -28,25 +29,23 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
     Math.max(start, fadeStart(c) + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn'))),
   );
   const fadeInX = Math.min(scale.x(end), inView(fadeInAt));
-  const fadeOutX = inView(outOf(c));
-  const fadeInY = outVisible && Math.abs(fadeOutX - fadeInX) < 2 * RADIUS ? top + 9 : top;
-  const endX = inView(end);
-  const passX =
-    fadeInY !== top && Math.abs(endX - fadeInX) < RADIUS + 3
-      ? fadeInX - left >= 12
-        ? fadeInX - 9
-        : fadeInX + 9
-      : endX;
-  const arrowRight = WIDTH - 18;
+  const fadeOutX = inView(out);
+  const fadeInY =
+    outVisible && Math.abs(fadeOutX - fadeInX) < 2 * RADIUS
+      ? top + Math.min(9, height + RADIUS)
+      : top;
+  const passX = Math.min(WIDTH - 3, Math.max(left + 3, scale.x(end)));
+  const arrowSize = Math.min(GLYPH_PX, height + 8);
+  const arrowRight = WIDTH - arrowSize - 2;
   const arrowX =
-    fadeInX + RADIUS > arrowRight && fadeInX - RADIUS < arrowRight + GLYPH_PX
-      ? fadeInX - RADIUS - GLYPH_PX - 2
+    fadeInX + RADIUS > arrowRight && fadeInX - RADIUS < arrowRight + arrowSize
+      ? fadeInX - RADIUS - arrowSize - 2
       : arrowRight;
-  const arrowAt = `translate(${arrowX} ${top + height / 2 - GLYPH_PX / 2})`;
+  const arrowAt = `translate(${arrowX} ${top + (height - arrowSize) / 2}) scale(${arrowSize / GLYPH_PX})`;
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
     const room = fadeRoom(raw, handle);
     const bounded = Number.isFinite(room);
-    const value = Math.round(c[handle]);
+    const value = Math.round(Math.min(c[handle], room));
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions: both dynamic roles are interactive
       // biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles support the numeric value
@@ -60,7 +59,7 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
         aria-label={`${c.label} fade ${handle === 'fadeIn' ? 'in' : 'out'}`}
         aria-valuemin={0}
         aria-valuemax={bounded ? Math.round(room) : undefined}
-        aria-valuenow={Math.min(value, Math.round(room))}
+        aria-valuenow={value}
         aria-valuetext={`${value} ms`}
         onPointerDown={(e) => actions.onBegin(e, raw, handle)}
         onKeyDown={(e) => actions.onKeyEdit(e, raw, handle)}
@@ -85,7 +84,7 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
             open
               ? undefined
               : cut
-                ? `cut at ${seconds(cut.at)} by its group`
+                ? `cut at ${seconds(cut.at)}`
                 : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
           }
           onPointerDown={(e) => actions.onBegin(e, raw, 'end')}

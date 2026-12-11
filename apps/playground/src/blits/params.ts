@@ -17,10 +17,13 @@ import type { Ease } from './easing';
 export type Param = readonly [label: string, value: string];
 
 const MAX_VALUE = 24;
-const clip = (s: string) => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE - 1)}…` : s);
+export function clipLabel(text: string, width = MAX_VALUE): string {
+  const chars = Array.from(text);
+  return chars.length <= width ? text : `${chars.slice(0, width - 1).join('')}…`;
+}
 const ms = (n: number) => `${n} ms`;
 const easeName = (e: Ease) => (typeof e === 'string' ? e : 'custom');
-const code = (e: Expr) => clip(flatCode(e.code));
+const code = (e: Expr) => clipLabel(flatCode(e.code));
 const placed = (p: Placement[keyof Placement]) =>
   p === undefined ? undefined : typeof p === 'number' ? ms(p) : 'anchored';
 
@@ -36,7 +39,8 @@ function patchParams(p: PatchSource): Param[] {
     out.push(['period', ms(p.period)], ['stops', String(p.stops.length)]);
     if (p.ease !== undefined) out.push(['ease', easeName(p.ease)]);
     for (const stop of p.stops)
-      if (stop.ease !== undefined) out.push([`ease · ${stop.at * 100}%`, easeName(stop.ease)]);
+      if (stop.ease !== undefined)
+        out.push([`ease · ${Number((stop.at * 100).toPrecision(12))}%`, easeName(stop.ease)]);
     for (const [ch, e] of Object.entries(p.easeBy ?? {}))
       if (e) out.push([`ease · ${ch}`, easeName(e)]);
     for (const [ch, d] of Object.entries(p.delayBy ?? {}))
@@ -105,7 +109,7 @@ function hintParams(h: Hints | undefined): Param[] {
 function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] }): Param[] {
   const out: Param[] = [];
   if (x.score !== undefined) out.push(['score', x.score]);
-  if (x.tags?.length) out.push(['tags', clip(x.tags.join(', '))]);
+  if (x.tags?.length) out.push(['tags', clipLabel(x.tags.join(', '))]);
   for (const h of x.hits ?? []) out.push([`hit · ${h.event}`, ms(h.at)]);
   return out;
 }
@@ -136,29 +140,34 @@ function spanParams(s: SpanSettings | undefined): Param[] {
 
 /** Every parameter a voice sets away from its default, the patch's first. Its `stagger`, `target`
  *  and `weight` expressions are steps of their own, and its owner an edge, so none is here. */
-export function voiceParams(v: Voice, blended: boolean): Param[] {
+export function voiceParams(v: Voice, blended: boolean, underSpan = true): Param[] {
   const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v, blended)];
   if (v.stepMs !== undefined) out.push(['step', v.stepMs === 0 ? 'frame gap' : ms(v.stepMs)]);
   if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
   if (v.from !== undefined) out.push(['from', v.from]);
-  return [...out, ...markParams(v.marks), ...hintParams(v.hints), ...scoreParams(v)];
+  return [
+    ...out,
+    ...markParams(v.marks),
+    ...hintParams(underSpan ? v.hints : undefined),
+    ...scoreParams(v),
+  ];
 }
 
 /** Every parameter a group sets away from its default, a span's own first. */
-export function groupParams(g: Group): Param[] {
+export function groupParams(g: Group, underSpan = true): Param[] {
   return [
     ...spanParams(g.span),
     ...clockParams(g),
     ...markParams(g.marks),
-    ...hintParams(g.hints),
+    ...hintParams(underSpan ? g.hints : undefined),
     ...scoreParams(g),
   ];
 }
 
 export function levelParams(l: Level): Param[] {
   return [
-    ['value', String(l.value)],
+    ['start', String(l.value)],
     ['range', `${l.min}–${l.max}`],
   ];
 }

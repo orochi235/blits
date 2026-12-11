@@ -739,3 +739,17 @@ it('keeps a collapsed scrub active across callback updates and ends it when the 
   act(() => updateScore({ open: true }));
   expect(latest.mock.calls).toEqual([[false]]);
 });
+
+it('does not close the remaining branch of an any-join in the score story', () => {
+  const tight = (from: string, to: string, join?: 'any') => ({
+    from: { clip: from, edge: 'end' as const },
+    to: { clip: to, edge: 'end' as const },
+    join,
+  });
+  const initial = [tight('drift', 'wave', 'any'), tight('drift', 'settle', 'any')];
+  const linked = editLink(initial, { clip: 'wave', kind: 'link', link: tight('wave', 'drift') });
+  expect(linked).toHaveLength(3);
+  expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
+    linked,
+  );
+});

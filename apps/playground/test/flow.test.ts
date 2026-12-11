@@ -527,3 +527,32 @@ it('includes conservative level edges for a helper alias in weights and patch ca
     ]),
   );
 });
+
+it('withholds a fragment that would freeze a live pointer radius', () => {
+  const c = comp(
+    [voice({ weight: { code: '(s, set) => around(2 + level("size")())(s, set)' } })],
+    [{ name: 'size', value: 1, min: 0, max: 5 }],
+  );
+  const flow = flowOf(c);
+  const around = flow.nodes.find((n) => n.kind === 'signal' && n.label.startsWith('around'));
+  expect(around).toBeDefined();
+  expect(flow.code.has(around?.id as string)).toBe(false);
+  expect(flow.code.has('expr:voice:v:weight')).toBe(true);
+});
+
+it('keeps drawing when an expression is too deep to analyze', () => {
+  const c = comp([voice({ weight: { code: `s => ${Array(7000).fill('s.col').join(' + ')}` } })]);
+  const result = flowOf(c);
+  expect(result.nodes.find((n) => n.id === 'expr:voice:v:weight')).toMatchObject({
+    faulted: true,
+  });
+  expect(result.edges.some((e) => e.to === 'expr:voice:v:weight')).toBe(false);
+});
+
+it('does not count destructuring assignment keys as level reads', () => {
+  const c = comp(
+    [voice({ weight: { code: 's => { let local; ({ level: local } = s); return local; }' } })],
+    [{ name: 'unused', value: 1, min: 0, max: 2 }],
+  );
+  expect(flowOf(c).edges.some((e) => e.from === 'level:unused')).toBe(false);
+});

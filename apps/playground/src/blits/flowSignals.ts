@@ -10,7 +10,7 @@ import {
 } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
-import { levelParams } from './params';
+import { clipLabel, levelParams } from './params';
 
 const GLOBALS = new Set([
   'Array',
@@ -76,11 +76,35 @@ export const STEPS = ['stagger', 'target', 'weight'] as const;
 
 const MAX_LABEL = 28;
 
-const clip = (s: string) => {
-  const flat = flatCode(s);
-  return flat.length > MAX_LABEL ? `${flat.slice(0, MAX_LABEL - 1)}…` : flat;
-};
-const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
+const clip = (s: string) => clipLabel(flatCode(s), MAX_LABEL);
+
+function bodyOf(parsed: ReturnType<typeof parseExpression>, code: string): string {
+  if (parsed === null) return code;
+  const root = unwrapped(parsed.root);
+  return root.type === 'ArrowFunctionExpression' && isAst(root.body)
+    ? parsed.source.slice(root.body.start, root.body.end)
+    : code;
+}
+
+const STATIC = new Set([
+  'Literal',
+  'ObjectExpression',
+  'ArrayExpression',
+  'Property',
+  'UnaryExpression',
+  'BinaryExpression',
+]);
+
+function stableArgument(at: AstNode): boolean {
+  const node = unwrapped(at);
+  if (node.type === 'Property')
+    return (
+      isAst(node.value) &&
+      stableArgument(node.value) &&
+      (!node.computed || (isAst(node.key) && stableArgument(node.key)))
+    );
+  return STATIC.has(node.type) && Array.from(childrenOf(node)).every(stableArgument);
+}
 
 function calleeOf(n: AstNode): AstNode | null {
   if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
@@ -122,7 +146,7 @@ function argText(n: AstNode, code: string): string {
 
       const key = isAst(p.key) ? code.slice(p.key.start, p.key.end) : '';
       const value = isAst(p.value) ? code.slice(p.value.start, p.value.end) : '';
-      return `${key} ${value}`;
+      return `${p.computed ? `[${key}]` : key} ${value}`;
     })
     .join(', ');
 }
@@ -178,6 +202,7 @@ export class Builder {
     path: string,
     free: ReadonlySet<AstNode>,
     reusable: boolean,
+    whole = false,
   ): string | null {
     const n = unwrapped(at);
     const callee = calleeOf(n);
@@ -204,8 +229,11 @@ export class Builder {
       label: clip(`${op}(${parts.join(', ')})`),
     });
     // A copied call can read the same compiler bindings and globals, but no enclosing locals.
+    const fragment = code.slice(n.start, n.end);
     if (
       reusable &&
+      (op !== 'around' || whole || (n.arguments as AstNode[]).every(stableArgument)) &&
+      parseExpression(fragment) !== null &&
       [...freeReferences(n)].every(
         (x) =>
           x.type === 'Identifier' &&
@@ -213,7 +241,7 @@ export class Builder {
           (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
       )
     )
-      this.code.set(id, code.slice(n.start, n.end));
+      this.code.set(id, fragment);
     for (const input of inputs) this.edge(input, id);
     return id;
   }
@@ -240,6 +268,10 @@ export class Builder {
           const input = this.level(name);
           if (!found.includes(input)) found.push(input);
         }
+      if (n.type === 'Identifier' && n.name === 'around' && free.has(n)) {
+        const input = this.node({ id: 'around:reference', kind: 'signal', label: 'around' });
+        if (!found.includes(input)) found.push(input);
+      }
       for (const child of childrenOf(n)) walk(child);
     };
     walk(root);
@@ -247,32 +279,58 @@ export class Builder {
   }
 
   /** Signal dependencies of a callback that runs in its owner rather than as a separate step. */
-  feed(owner: string, field: string, code: string): void {
+  feed(owner: string, field: string, code: string, failed = false): void {
     const parsed = parseExpression(code);
     if (parsed === null) return;
     const { root, source } = parsed;
-    for (const input of this.inputs(root, source, `${owner}:patch:${field}`, freeReferences(root)))
-      this.edge(input, owner);
+    const path = `${owner}:patch:${field}`;
+    try {
+      for (const input of this.inputs(root, source, path, freeReferences(root), !failed))
+        this.edge(input, owner);
+    } catch {
+      this.discard(path);
+      const node = this.nodes.get(owner);
+      if (node) this.nodes.set(owner, { ...node, faulted: true });
+    }
   }
 
-  /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
+  /** The node of an expression, attached to its voice or owner's flow. */
   field(owner: string, field: (typeof STEPS)[number], expr: Expr, failed = false): string {
     const path = `${owner}:${field}`;
     const parsed = parseExpression(expr.code);
-    const free = parsed ? freeReferences(parsed.root) : new Set<AstNode>();
-    const whole =
-      !failed && parsed && this.signal(parsed.root, parsed.source, `${path}:0`, free, true);
-    if (whole) return whole;
+    let inputs: string[] = [];
+    if (parsed) {
+      try {
+        const free = freeReferences(parsed.root);
+        const whole =
+          !failed && this.signal(parsed.root, parsed.source, `${path}:0`, free, true, true);
+        if (whole) return whole;
+        inputs = this.inputs(parsed.root, parsed.source, `${path}:e`, free, !failed);
+      } catch {
+        this.discard(path);
+        failed = true;
+      }
+    }
     const id = this.node({
       id: `expr:${path}`,
       kind: 'expr',
-      label: clip(bodyOf(expr.code)),
+      label: clip(bodyOf(parsed, expr.code)),
       ...(!parsed || failed ? { faulted: true } : {}),
     });
     if (parsed && !failed && field === 'weight') this.code.set(id, expr.code);
-    if (parsed)
-      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`, free, !failed))
-        this.edge(input, id);
+    for (const input of inputs) this.edge(input, id);
     return id;
+  }
+
+  /** Removes partial signal analysis for one field without touching shared level nodes. */
+  private discard(path: string): void {
+    const starts = `sig:${path}`;
+    for (const id of this.nodes.keys()) {
+      if (!id.startsWith(starts)) continue;
+      this.nodes.delete(id);
+      this.code.delete(id);
+    }
+    for (const [id, edge] of this.edges)
+      if (edge.from.startsWith(starts) || edge.to.startsWith(starts)) this.edges.delete(id);
   }
 }

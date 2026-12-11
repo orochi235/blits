@@ -22,7 +22,7 @@ export function editLink(links: Link[], edit: Extract<ClipEdit, { kind: 'link' }
   function waits(point: Point): boolean {
     const key = pointKey(point);
     if (key === from) return true;
-    if (visiting.has(key)) return false;
+    if (visiting.has(key)) return true;
     visiting.add(key);
     const related = dependencies.get(key) ?? [];
     const reachesSource = (link: Link) => waits(targetOf(link.to));
@@ -63,5 +63,9 @@ function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[
 
 export function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
   if (edit.kind === 'group') return group(clips, edit);
-  return clips.map((clip) => clipEdit(clip, edit));
+  return clips.map((clip) => {
+    if (clip.id === edit.clip && edit.kind === 'move' && clip.cut !== undefined)
+      return clipEdit(clip, { ...edit, start: Math.min(edit.start, clip.cut.at - 1) });
+    return clipEdit(clip, edit);
+  });
 }
