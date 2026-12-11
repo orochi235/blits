@@ -41,6 +41,61 @@
    "at": "2026-12-09T20:04:44.585Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4598886000000001,
+   "minutes": 7.41765,
+   "at": "2026-12-11T18:12:07.088Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4473174,
+   "minutes": 2.3757333333333333,
+   "at": "2026-12-11T18:14:30.886Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3993218,
+   "minutes": 1.9312833333333335,
+   "at": "2026-12-11T18:16:28.619Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3959382,
+   "minutes": 2.1291166666666665,
+   "at": "2026-12-11T18:18:37.007Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4752334,
+   "minutes": 2.5808333333333335,
+   "at": "2026-12-11T18:21:13.057Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -56,10 +111,19 @@
    "fix": [
     "site/src/live/examples/blend-modes.ts",
     "site/src/live/examples/number-rules.ts",
-    "site/src/live/examples/threshold-wipe.ts"
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/play.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
    "carried": {
     "area": "site.src.live.loop",
     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
@@ -81,7 +145,8 @@
       ]
      }
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D2",
@@ -238,10 +303,24 @@
    "cause": "the saved speed ignores externally observed rate changes",
    "confidence": "sure",
    "fix": [
-    "site/src/live/play.ts"
+    "site/src/live/play.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
    "carried": {
     "area": "site.src.live.loop",
     "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
@@ -261,7 +340,8 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 7
   },
   {
    "id": "D7",
@@ -511,17 +591,20 @@
     "site/src/live/examples/stack-order.ts",
     "site/src/live/examples/threshold-wipe.ts",
     "site/src/live/examples/white-balance.ts",
-    "site/src/live/gpu-demo.ts"
+    "site/src/live/gpu-demo.ts",
+    "site/src/live/gpu-grid.ts"
    ],
    "size": "design",
    "cause": "nullable canvas context cast as configured context",
    "confidence": "sure",
    "sightings": [
-    1
+    1,
+    6
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     6
     ]
    },
    "carried": {
@@ -788,12 +871,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5
     ]
    },
    "fix": [
@@ -866,6 +951,220 @@
      3
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "When a demo fails, it removes content that belongs to the host element",
+   "where": "site/src/live/demo.ts:78 (demo)",
+   "severity": "medium",
+   "scenario": "Run the canvas starter in a root that already contains a caption, as the starter tests do for successful runs, on a browser that refuses the 2D canvas context. The setup throws before it adds a canvas. The generic error handler calls failDemo, which replaces all of the root's children and leaves the caption gone even after teardown. Only the demo's registered work and the error message should belong to its lifecycle.",
+   "fix": [
+    "site/src/live/failure.ts"
+   ],
+   "size": "function",
+   "cause": "error rendering replaces the whole host subtree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.loop",
+    "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+    "id": "D54",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Work a demo registers during or after teardown is never disposed and leaks",
+   "where": "site/src/live/demo.ts:54 (demo)",
+   "severity": "medium",
+   "scenario": "A demo queues asynchronous setup that installs a window listener or starts a frame loop once its renderer is ready. The user scrolls away before setup resolves. The delayed callback can still call d.on or d.frame, installing a live resource and appending its disposer after stop emptied the undo list. Further calls to stop return immediately. The same problem occurs if a registered teardown callback registers a disposer while the undo snapshot is being drained.",
+   "size": "function",
+   "cause": "registration remains open after the teardown snapshot",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/demo.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "If the controls scope fails, a GPU renderer that already started keeps running",
+   "where": "site/src/live/gpu-demo.ts:34 (gpuDemo)",
+   "severity": "medium",
+   "scenario": "A GPU demo uses the outer Demo to draw its controls with scope.frame and ready to start a separate renderer. After the renderer starts, a controls-frame error stops the outer scope and replaces the root with a failure notice. The inner frame loop, mixes, and device watcher continue until the host unmounts, even though the renderer's canvas is detached. A later device loss can replace the failure with another run.",
+   "size": "function",
+   "cause": "renderer and device cleanup only propagate from the inner scope to the outer scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "GPU grid validation failures skip the demo's failure report",
+   "where": "site/src/live/gpu-grid.ts:170 (gpuGrid)",
+   "severity": "medium",
+   "scenario": "A demo adds a WGSL body that fails shader validation, for example by misspelling one of the documented c_<name> accessors. WebGPU reports a validation error and returns invalid objects from shader and pipeline creation instead of throwing. gpuGrid returns a renderer that then submits invalid draws, so the live controls keep treating a blank demo as running. Shader and pipeline initialization failures should reach the demo failure path.",
+   "fix": [
+    "site/src/live/gpu-demo.ts",
+    "site/src/live/gpu-grid.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous return assumes WebGPU validation throws",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The failure notice can appear without being announced to screen readers",
+   "where": "site/src/live/failure.ts:6 (failDemo)",
+   "severity": "low",
+   "scenario": "A screen-reader user starts a live demo and setup fails. failDemo creates a new role=status node, fills its text while detached, and inserts the already-populated node. Screen readers that announce only changes to an established status region may stay silent as the demo and its controls disappear. The failure should update a live region that is already present.",
+   "fix": [
+    "site/src/components/Live.tsx"
+   ],
+   "size": "design",
+   "cause": "initial content inserted with the status region",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A frame failure in an already-running demo is reported as a failure to start",
+   "where": "site/src/live/failure.ts:7 (failDemo)",
+   "severity": "low",
+   "scenario": "A demo mounts and draws successfully, then its frame callback throws while redrawing after a control change. demo's frame wrapper tears it down and announces “This demo could not start,” even though startup succeeded. The notice should describe a runtime failure.",
+   "size": "function",
+   "cause": "startup-only wording shared with frame failures",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/demo.ts",
+    "site/src/live/gpu-demo.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Dragging the threshold-wipe slider while the outer demo is paused does not redraw, so the picture stays stale",
+   "where": "site/src/live/play.ts:65 (scrubbed)",
+   "severity": "medium",
+   "scenario": "Use the enclosing Live pause control while threshold-wipe is running, then drag its Sweep slider. scrubbed seeks the sweep handle and moves the thumb, but threshold-wipe supplies no changed callback. Its held loop draws no frames and its transport seek listener does not run for a voice seek, so the picture stays at the old position until the outer demo resumes. Scrubbing should repaint the selected pose while held.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "slider repaint depends on a running frame loop when changed is omitted",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A rejected asynchronous demo setup is not handled, so the demo is not stopped or torn down",
+   "where": "site/src/live/demo.ts:99 (demo)",
+   "severity": "medium",
+   "scenario": "A type-compatible async setup registers a window listener, awaits an asset load, and the load rejects → the returned promise is discarded, so the error bypasses the failure notice and the listener stays active until a separate stop. A failed setup should unwind its registrations and display the error.",
+   "size": "function",
+   "cause": "setup promise discarded",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Repeated immediate device loss keeps remounting the demo indefinitely, with no retry limit",
+   "where": "site/src/live/gpu-demo.ts:43 (gpuDemo)",
+   "severity": "low",
+   "scenario": "The browser keeps returning devices but loses each one immediately, such as during a persistent GPU reset. Each lost promise clears the shared device in gpu-grid.ts, and the registered watcher tears down the demo, mounts it again, and requests another device. The CPU path runs only if a request returns null, so the controls and canvases can be repeatedly destroyed without reaching a working renderer.",
+   "size": "function",
+   "cause": "device loss retries have no fallback condition",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -908,5 +1207,15 @@
   ],
   "after": 3
  },
- "lines": 520
+ "lines": 520,
+ "reviewAt": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+ "fixMoves": [
+  {
+   "run": 300,
+   "after": 3,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+   "changed": true
+  }
+ ]
 }

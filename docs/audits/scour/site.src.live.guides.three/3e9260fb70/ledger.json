@@ -43,6 +43,83 @@
    "at": "2026-12-09T20:09:00.606Z",
    "matcher": "gpt-6.2-sol",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5380234,
+   "minutes": 3.2828166666666667,
+   "at": "2026-12-11T17:48:11.143Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5007878,
+   "minutes": 2.626,
+   "at": "2026-12-11T17:50:50.405Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5110994,
+   "minutes": 3.1990666666666665,
+   "at": "2026-12-11T17:54:03.274Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5105174,
+   "minutes": 3.082316666666667,
+   "at": "2026-12-11T17:57:11.605Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4302894,
+   "minutes": 2.16805,
+   "at": "2026-12-11T17:59:22.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4366454,
+   "minutes": 2.2897,
+   "at": "2026-12-11T18:01:42.067Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4810178,
+   "minutes": 2.7382666666666666,
+   "at": "2026-12-11T18:04:27.985Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -892,8 +969,18 @@
    "fix": [
     "site/src/live/guides/three.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     10
+    ]
+   },
    "carried": {
     "area": "site.src.live.guides.redraw",
     "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
@@ -912,7 +999,8 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D25",
@@ -1204,9 +1292,17 @@
    ],
    "size": "design",
    "cause": "seek suppression outlives historical playback",
-   "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "confidence": "sure",
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   },
    "carried": {
     "area": "site.src.live.guides.redraw",
     "commit": "cf74cabcbb2db31901919c5d8d0b888443777205",
@@ -1215,7 +1311,8 @@
      1,
      2
     ]
-   }
+   },
+   "firstOccasion": 5
   },
   {
    "id": "D36",
@@ -2160,6 +2257,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D1"
    }
   },
   {
@@ -2203,6 +2304,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D2"
    }
   },
   {
@@ -2222,6 +2327,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D3"
    }
   },
   {
@@ -2241,6 +2350,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D4"
    }
   },
   {
@@ -2260,6 +2373,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D5"
    }
   },
   {
@@ -2282,6 +2399,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D6"
    }
   },
   {
@@ -2375,6 +2496,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D7"
    }
   },
   {
@@ -2430,6 +2555,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D8"
    }
   },
   {
@@ -2479,6 +2608,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D9"
    }
   },
   {
@@ -2528,6 +2661,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D10"
    }
   },
   {
@@ -2572,6 +2709,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D11"
    }
   },
   {
@@ -2616,6 +2757,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D12"
    }
   },
   {
@@ -2663,6 +2808,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D13"
    }
   },
   {
@@ -2719,6 +2868,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D14"
    }
   },
   {
@@ -2760,6 +2913,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D15"
    }
   },
   {
@@ -2801,6 +2958,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D16"
    }
   },
   {
@@ -2844,6 +3005,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D17"
    }
   },
   {
@@ -2888,6 +3053,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D18"
    }
   },
   {
@@ -2926,6 +3095,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D19"
    }
   },
   {
@@ -2966,6 +3139,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D20"
    }
   },
   {
@@ -3001,6 +3178,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D21"
    }
   },
   {
@@ -3037,6 +3218,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D22"
    }
   },
   {
@@ -3073,6 +3258,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D23"
    }
   },
   {
@@ -3109,6 +3298,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D24"
    }
   },
   {
@@ -3145,6 +3338,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D25"
    }
   },
   {
@@ -3180,6 +3377,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D26"
    }
   },
   {
@@ -3216,6 +3417,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D27"
    }
   },
   {
@@ -3253,6 +3458,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D28"
    }
   },
   {
@@ -3288,6 +3497,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D29"
    }
   },
   {
@@ -3323,6 +3536,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D30"
    }
   },
   {
@@ -3344,6 +3561,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D31"
    }
   },
   {
@@ -3364,6 +3585,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D32"
    }
   },
   {
@@ -3383,6 +3608,627 @@
     "id": "D34",
     "sightings": [
      3
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.react-stage",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "The panel button can keep offering to open an already mounted panel",
+   "where": "site/src/live/guides/debugging.ts:141 (demo setup)",
+   "severity": "low",
+   "scenario": "Load with the panel enabled on a slow connection. If its async import finishes after the one-second check, the button stays enabled and says Open the debug panel until clicked. The panel is already present and the button should show that as soon as it mounts.",
+   "size": "function",
+   "cause": "a single timeout samples an asynchronous mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D2",
+      "sightings": [
+       1,
+       2
+      ],
+      "from": {
+       "area": "site.src.live.guides.patch-library",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D2",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "The debugging readout clips its weight column on narrow screens.",
+   "where": "site/src/live/guides/debugging.ts:154 (demo frame)",
+   "severity": "medium",
+   "scenario": "Open the guide on a 320 px phone and select a lamp. The fixed-width monospace readout puts the weight column beyond the stage's clipped edge, and the stage has no horizontal scrolling. The selected lamp's weights should remain readable.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "unwrapped readout inside an overflow-hidden stage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D22",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Stopping the debugging demo leaves its lamps and controls in the root",
+   "where": "site/src/live/guides/debugging.ts:59 (demo setup)",
+   "severity": "low",
+   "scenario": "Use the shared live-demo runner contract to mount, stop, and mount again in the same root. The first set of lamps and controls stays visible with its listeners disconnected, and another set is appended. Register removal of the wrapper with the other teardown callbacks.",
+   "size": "line",
+   "cause": "missing wrapper teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D29",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A panel seek while paused leaves the debugging guide's lamps and readout stale",
+   "where": "site/src/live/guides/debugging.ts:146 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let a hop or idle animation play, press the demo's Pause, and then scrub to an earlier pose in the debug panel. The mix seeks, but the paused demo loop has no frame scheduled and the guide has no seek-triggered paint. The lamps, voice rows, and idle button should reflect the sought state while the demo stays paused.",
+   "size": "function",
+   "cause": "painting only from the playback loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.react-stage",
+     "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+     "id": "D30",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "A card's hover target moves beyond the stationary button",
+   "where": "site/src/live/guides/react-stage.tsx:174 (Card)",
+   "severity": "low",
+   "scenario": "Leave the mouse just above a card's stationary button while breathing is on. The translated and scaled span can move under the mouse and count as a pointer entry on the button, even when the pointer never entered the button's box. That cues an additional lift from the hover and changes the hit area again. The button designated as the hit target should keep a stationary hover and click area.",
+   "fix": [
+    "site/src/styles/guide-react.css"
+   ],
+   "size": "line",
+   "cause": "the transformed descendant participates in pointer hit testing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "The hover effect can reappear after the pointer leaves during the focus fade.",
+   "where": "site/src/live/guides/react-stage.tsx:197 (Card onPointerLeave)",
+   "severity": "medium",
+   "scenario": "Hover a card, switch focus to another window without moving the pointer, then move the pointer off the card while the guide is still visible in the unfocused window. The guide's blur settle already put the hover voice in fading, so pointer leave leaves no record that the pointer left. Refocusing via the keyboard lets loop's settle rise the same voice and raise the card indefinitely, although the pointer is elsewhere.",
+   "size": "design",
+   "cause": "focus fade and pointer departure share the same voice state",
+   "confidence": "sure",
+   "sightings": [
+    5,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     9
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 5,
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/settle.ts"
+   ]
+  },
+  {
+   "id": "D112",
+   "claim": "On focus return the Three.js guide hit-tests a stale pointer position recorded before blur, so it can light a mesh the pointer is no longer over",
+   "where": "site/src/live/guides/three.ts:163 (point)",
+   "severity": "low",
+   "scenario": "Hover the leftmost mesh, switch focus to another window without leaving the canvas, and move the pointer to the right half of the still-visible canvas while the other window remains focused. The canvas can receive pointer moves without having window focus. On switching back with the keyboard, the focus handler checks the old coordinates against the canvas, finds that they still belong to it, and resumes hover tracking at the old position until another pointer move. The glow and cursor should follow the new position.",
+   "size": "line",
+   "cause": "the focus guard discards pointer coordinates as well as hover edits",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "The React render counter counts only committed renders, omitting renders that never commit",
+   "where": "site/src/live/guides/react.ts:12 (run)",
+   "severity": "low",
+   "scenario": "Run the guide with the development React build. Its own StrictMode wrapper invokes component render functions twice to detect impurities, but useRendered reports only from a committed effect and explicitly deduplicates the rehearsal. The on-screen count labeled React renders omits those render invocations, undercounting the work the guide purports to compare against drawn frames.",
+   "size": "line",
+   "cause": "a commit count is displayed as a render count",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "While the debug panel holds the mix, the report slider snaps back to the mix's position instead of staying where the user dragged it",
+   "where": "site/src/live/guides/in-order.ts:185 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the report through the debug panel and drag the report's own slider backward. The hold installed by src/engine/mix/debug/hold.ts queues the host's m.seek until the hold is freed. The immediate refresh reads the unchanged mix and puts the thumb back, while releasing the panel hold later applies the old drag.",
+   "size": "design",
+   "cause": "immediate refresh assumes the host seek runs synchronously under a debug hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.redraw",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "The breathing switch treats the temporary fade on window blur as a user stop and flips its state",
+   "where": "site/src/live/guides/react-stage.tsx:267 (BreatheSwitch)",
+   "severity": "low",
+   "scenario": "Leave breathing enabled and switch to another window or tab. The loop fades the breathe voice to settle the demo. On its settling frames, breathingIn returns false for that same voice, so the switch changes to Breathe and unmounts Breathe. Focus rises the settled voice and flips the switch back even though the user never toggled it.",
+   "size": "design",
+   "cause": "temporary focus fade is indistinguishable from the switch's stop",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "The Three guide cues and fades voices from its draw loop, so the frame loop drives motion instead of only syncing, probing and drawing",
+   "where": "site/src/live/guides/three.ts:247 (redraw callback)",
+   "severity": "medium",
+   "scenario": "Leave the pointer stationary near a bobbing mesh's edge. As the mesh crosses the pointer, the draw callback calls `hover()`, which cues or fades a voice after rendering, so merely drawing can edit and record the score. The same paint callback runs on resize and seek redraws. CLAUDE.md requires demo frames to sync, probe, and draw, with voice control outside the rendering path.",
+   "size": "design",
+   "cause": "draw callback owns hover input reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Data loaded shrinks the scrub range even when the debug panel keeps the recording, so the scrubber hides recorded times it could still seek to",
+   "where": "site/src/live/guides/in-order.ts:137 (onLoad)",
+   "severity": "medium",
+   "scenario": "Press Data loaded once, use the debug panel to hold and seek before that press, then press Data loaded in the demo again. The held tape suppresses recording host calls behind its existing future. The handler still resets the slider maximum as though the new announcement replaced that future, so the report hides part of the recording that the panel can still step or seek through.",
+   "size": "function",
+   "cause": "scrubber endpoint assumes an announcement always branches the tape",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.redraw",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "Meshes can snap to a new pose when the spin settles on window blur",
+   "where": "site/src/live/guides/three.ts:42 (spin)",
+   "severity": "medium",
+   "scenario": "Switch focus roughly 200 ms before the four-second spin reaches its half turn. The focus settle fades the still-running spin over 400 ms. At half weight just before the half turn, quaternion weighting yields about +90 degrees. Just after the half turn it takes the other short arc from identity and yields about -90 degrees. The mesh jumps nearly half a revolution during what should be a continuous settle.",
+   "size": "design",
+   "cause": "fading a full-turn quaternion through the short-arc branch cut",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A recorded pointer leave can lower a React card while the pointer is still over it",
+   "where": "site/src/live/guides/react-stage.tsx:178 (Card pointer handlers)",
+   "severity": "medium",
+   "scenario": "Hover Channel, leave it, then use the debug panel to rewind to the fully raised pose before the recorded leave. Put the pointer back on Channel while held. Pointer enter sees the restored live raise and leaves the recording intact. Release the hold and keep the pointer still. The recorded leave fades the raise, but no new pointer enter fires when playback catches up, so the card stays lowered under the pointer until it exits and enters again.",
+   "size": "design",
+   "cause": "hover reconciles on input only and cannot restore a missing raise after replay",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "The Three.js panel picker can branch the tape before it picks",
+   "where": "site/src/live/guides/three.ts:163 (point)",
+   "severity": "medium",
+   "scenario": "Pause the stage with its own Pause button, rewind with a debug hold to a pose with later hover calls still recorded, then release the debug hold while leaving the stage paused. Arm Pick and move onto a different mesh. The canvas pointer-move handler forces a fade or cue and cuts the saved future before the panel intercepts the pick click. Inspecting a historical subject should preserve the recording.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "design",
+   "cause": "the demo treats inspection pointer movement as an animation edit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "In the React stage, restoring focus after a seek made during the blur settle can erase the recorded history",
+   "where": "site/src/live/guides/react-stage.tsx:89 (StageProvider loop setup)",
+   "severity": "medium",
+   "scenario": "Keep breathing enabled, switch focus to detached DevTools, and let the stage settle. While the page is still unfocused, use a debug hold to seek to a frame before blur where the same breathe handle is live, then release the debug hold. Return focus. The loop still holds its pre-seek settle object and calls rise on that live handle. The handle records the call even when already raised, discarding the saved future. The Three.js loop has the same path for its bob, spin, and wave handles.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/settle.ts",
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "design",
+   "cause": "the focus settle retains handles across a seek and writes them on resume",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "During playback, assistive technology gets only fragments of the report's text",
+   "where": "site/src/live/guides/in-order.ts:44 (typed)",
+   "severity": "medium",
+   "scenario": "Pause the report halfway through a heading or scrub to the beginning. The visible span contains only the typed prefix and the span with the remainder has visibility:hidden, so assistive technology sees a partial or empty heading and similarly incomplete paragraphs. The complete report text should remain readable while only its visual reveal changes.",
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ],
+   "size": "function",
+   "cause": "visual masking also hides semantic content",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.redraw",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Moving the pointer off the canvas leaves a glow restored by seeking lit, though moving it off the mesh would fade that glow",
+   "where": "site/src/live/guides/three.ts:170 (leave)",
+   "severity": "medium",
+   "scenario": "Light a mesh, pause the guide, and seek back into the glow with calls still recorded ahead. Move directly from the mesh out of the canvas without an intermediate move inside it. Pointer leave clears the cursor but refuses to edit the glow while there is a future. A pointer move to empty space inside the canvas would fade it immediately under the same conditions. On resuming after the exit, the mesh can keep following the old recorded hover despite the new pointer input.",
+   "size": "function",
+   "cause": "pointer exit uses the passive replay guard",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Drawing only a subset of instances leaves the other instance slots visible at their old transforms",
+   "where": "site/src/live/guides/three-render.ts:82 (drawThree)",
+   "severity": "low",
+   "scenario": "Use the four-slot field with instances [3] or [3, 1] exercised by three-render.test.ts. The loop changes the listed slots but still renders all four. The untouched slots retain their initial identity matrices and produce extra geometry at the field origin. If the field already had matrices for those slots, it draws them at those old positions instead. The bounds and raycaster also include those slots.",
+   "size": "function",
+   "cause": "selected instance IDs do not control which slots are rendered",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "Branching during a recorded focus fade turns breathing off",
+   "where": "site/src/live/guides/react-stage.tsx:279 (BreatheSwitch)",
+   "severity": "medium",
+   "scenario": "With breathing on, blur the window long enough to record part of its settle fade, then focus it so breathing rises. Seek into the recorded fade and click a card before playback reaches the recorded rise. The seek listener treats the focus fade as a user stop and unmounts Breathe. The lift cue cuts off the future rise, so breathing dies on the new branch even though the reader never pressed Stop breathing.",
+   "size": "design",
+   "cause": "a fading voice encodes both a temporary focus settle and the switch's persistent off state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D33",
+    "sightings": [
+     4,
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Moving the pointer back onto a card while the window is unfocused can defeat the card's settle fade",
+   "where": "site/src/live/guides/react-stage.tsx:193 (Card)",
+   "severity": "low",
+   "scenario": "Hover a card and switch keyboard focus to another application while keeping the browser visible. While the browser is still unfocused and its settle fade is running, move the pointer out of the card and back in without clicking. The pointer-enter handler rises the same fading hover handle. The settle routine has already marked that handle as faded and skips it on subsequent frames, so the hover can stay raised while the demo is out of focus.",
+   "size": "function",
+   "cause": "pointer entry reverses the active focus fade",
+   "confidence": "likely",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D34",
+    "sightings": [
+     4,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Seeking to before a hover can leave the card flat while the pointer is still over it",
+   "where": "site/src/live/guides/react-stage.tsx:115 (reconcileHover)",
+   "severity": "low",
+   "scenario": "Hover a card, then use the watched mix to seek before that hover while the pointer stays on the card. Click the card to start a lift and branch the tape. The restored mix lacks a raise and reconciliation skips the hovered card, so once the lift ends the card rests under the pointer until it is exited and entered again. The new branch should reflect the current hover.",
+   "size": "function",
+   "cause": "hover reconciliation removes stale raises but never restores missing ones",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D36",
+    "sightings": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "Refocusing the React demo after a debug seek replaces the recorded future",
+   "where": "site/src/live/guides/react-stage.tsx:93 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Record a focus fade and recovery while breathing. Blur a second time, seek with the detached debug panel to the earlier in-progress fade of that breathing voice, and free the clock. Refocusing uses the second settle's saved handle to rise the restored voice, recording a call that replaces the original recovery and later recorded interactions. The settle selector checks for recorded calls ahead, but the rise predicate does not.",
+   "size": "line",
+   "cause": "resume predicate checks hover departure only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D38",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "Stopping breathing after a panel seek can be missing from the recorded run",
+   "where": "site/src/live/guides/react-stage.tsx:256 (Breathe)",
+   "severity": "medium",
+   "scenario": "Leave the breathing voice running, use the debug panel to seek past a card lift to a point before that lift, and click Stop breathing with the panel still holding the mix. The cleanup fades the voice immediately, but the debugger suppresses recording while the lift is still ahead. Seek away and back and the stop is missing from the tape, so the switch and breathing can return to their active state at the time where the user stopped them.",
+   "size": "function",
+   "cause": "Effect cleanup fades voices directly while a debug hold can mute tape writes.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D44",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Restarting breathing while the debug panel holds playback can leave two looping breathe voices",
+   "where": "site/src/live/guides/react-stage.tsx:253 (Breathe)",
+   "severity": "medium",
+   "scenario": "Stop breathing, wait for the fade to finish, then restart it. Hold the clock in the debug panel, seek into the silent interval before that restart, and click Breathe in the demo. The effect cues a new looping voice immediately, but the panel hold suppresses recording a branch while the old restart is ahead. Free the hold and play through that restart. The tape cues the original voice too, and both keep contributing to the card poses.",
+   "size": "function",
+   "cause": "a direct cue during a rewound panel hold leaves the recorded restart intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D47",
+    "sightings": [
+     11
     ]
    }
   }
@@ -3427,13 +4273,20 @@
   ],
   "after": 3
  },
- "reviewAt": "afc8f771afbb63341ae5dc47ea4606786c6cbb79",
+ "reviewAt": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
  "fixMoves": [
   {
    "run": 203,
    "after": 0,
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "afc8f771afbb63341ae5dc47ea4606786c6cbb79",
+   "changed": true
+  },
+  {
+   "run": 287,
+   "after": 3,
+   "from": "afc8f771afbb63341ae5dc47ea4606786c6cbb79",
+   "to": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
    "changed": true
   }
  ],
