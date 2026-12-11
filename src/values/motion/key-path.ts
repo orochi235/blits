@@ -1,0 +1,213 @@
+import type { Curve } from './easing/easing.js';
+
+/**
+ * A stop's handles on one vector channel: where the curve leaves it toward the next stop (`out`)
+ * and arrives at it from the one before (`in`), each an offset from the stop's own value, as a
+ * path's control points are. A side left out is the stop itself, so a segment with neither
+ * handle runs straight.
+ *
+ * @category patch
+ */
+export interface KeyHandles {
+  readonly in?: readonly number[];
+  readonly out?: readonly number[];
+}
+
+/**
+ * How a vector track's speed is set along its stops: `'stop'` covers the same distance in each
+ * equal share of a segment's time, so its easing alone shapes the speed; `'path'` also ignores the
+ * phases of the stops between the first and last, and travels the whole path at one speed under
+ * the track's easing, as SMIL's `calcMode="paced"` does. Unset, a curved segment moves along its
+ * curve's own parameter, which speeds up where the handles are far apart.
+ *
+ * @category patch
+ */
+export type KeyPace = 'stop' | 'path';
+
+/** Samples of a curved segment's length, at evenly spaced parameters. */
+const SAMPLES = 64;
+
+/** One segment of a path track, into the stop at its index: its two control points where it bends. */
+interface Span {
+  /** The control points, absolute, or null where the segment runs straight. */
+  c1: Float64Array | null;
+  c2: Float64Array | null;
+  /** Its length so far at each of `SAMPLES + 1` evenly spaced parameters; null where it runs straight. */
+  lengths: Float64Array | null;
+  len: number;
+}
+
+/** A vector track's stops as a path, built once at `keys()`. */
+export interface KeyPath {
+  axes: number;
+  /** Per stop of the track, the segment into it; index 0 has none. */
+  spans: (Span | null)[];
+  /** The path's length to each stop. */
+  to: Float64Array;
+  pace: KeyPace | undefined;
+  /** The track's own easing, which a `'path'` pace travels by. */
+  ease: Curve | undefined;
+}
+
+const numbers = (v: unknown, axes: number): v is readonly number[] =>
+  Array.isArray(v) && v.length === axes && v.every((x) => typeof x === 'number');
+
+/**
+ * The path a track's stops make, or null where they are not one: stops of one length of numbers,
+ * with a handle on at least one or a pace given.
+ */
+export function pathOf(
+  values: readonly unknown[],
+  handles: readonly (KeyHandles | undefined)[],
+  pace: KeyPace | undefined,
+  ease: Curve | undefined,
+): KeyPath | null {
+  if (pace === undefined && handles.every((h) => h === undefined)) return null;
+  const first = values[0];
+  if (!Array.isArray(first)) return null;
+  const axes = first.length;
+  if (!values.every((v) => numbers(v, axes))) return null;
+  const spans: (Span | null)[] = [null];
+  const to = new Float64Array(values.length);
+  for (let k = 1; k < values.length; k++) {
+    const a = values[k - 1] as readonly number[];
+    const b = values[k] as readonly number[];
+    const out = handles[k - 1]?.out;
+    const inn = handles[k]?.in;
+    const span =
+      out === undefined && inn === undefined
+        ? straight(a, b)
+        : curved(a, b, offset(a, out, axes), offset(b, inn, axes));
+    spans.push(span);
+    to[k] = (to[k - 1] as number) + span.len;
+  }
+  return { axes, spans, to, pace, ease };
+}
+
+function offset(
+  p: readonly number[],
+  h: readonly number[] | undefined,
+  axes: number,
+): Float64Array {
+  const c = Float64Array.from(p);
+  if (h !== undefined) for (let a = 0; a < axes; a++) c[a] = (c[a] as number) + (h[a] ?? 0);
+  return c;
+}
+
+function straight(a: readonly number[], b: readonly number[]): Span {
+  return { c1: null, c2: null, lengths: null, len: distance(a, b) };
+}
+
+function distance(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) {
+    const d = (b[i] as number) - (a[i] as number);
+    s += d * d;
+  }
+  return Math.sqrt(s);
+}
+
+function curved(
+  a: readonly number[],
+  b: readonly number[],
+  c1: Float64Array,
+  c2: Float64Array,
+): Span {
+  const lengths = new Float64Array(SAMPLES + 1);
+  let prev = Float64Array.from(a);
+  const at = new Float64Array(a.length);
+  for (let i = 1; i <= SAMPLES; i++) {
+    cubic(a, c1, c2, b, i / SAMPLES, at);
+    lengths[i] = (lengths[i - 1] as number) + distance(prev, at);
+    prev = Float64Array.from(at);
+  }
+  return { c1, c2, lengths, len: lengths[SAMPLES] as number };
+}
+
+/** The cubic Bézier from `a` through `c1`, `c2` to `b` at parameter `t`, into `out`. */
+function cubic(
+  a: ArrayLike<number>,
+  c1: ArrayLike<number>,
+  c2: ArrayLike<number>,
+  b: ArrayLike<number>,
+  t: number,
+  out: { [i: number]: number; length: number },
+): void {
+  const s = 1 - t;
+  const w0 = s * s * s;
+  const w1 = 3 * s * s * t;
+  const w2 = 3 * s * t * t;
+  const w3 = t * t * t;
+  for (let i = 0; i < out.length; i++)
+    out[i] =
+      w0 * (a[i] as number) +
+      w1 * (c1[i] as number) +
+      w2 * (c2[i] as number) +
+      w3 * (b[i] as number);
+}
+
+/** The parameter at which a curved span has covered `s` of its length. */
+function paramAt(lengths: Float64Array, s: number): number {
+  if (s <= 0) return 0;
+  const total = lengths[SAMPLES] as number;
+  if (s >= total) return 1;
+  let lo = 0;
+  let hi = SAMPLES;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if ((lengths[mid] as number) <= s) lo = mid;
+    else hi = mid;
+  }
+  const l0 = lengths[lo] as number;
+  const l1 = lengths[hi] as number;
+  return (lo + (l1 > l0 ? (s - l0) / (l1 - l0) : 0)) / SAMPLES;
+}
+
+/**
+ * Where segment `k` of `path`, from `a` to `b`, is `eased` of the way along: by its curve's
+ * parameter, or by its length under a pace.
+ */
+export function alongSpan(
+  path: KeyPath,
+  k: number,
+  a: readonly number[],
+  b: readonly number[],
+  eased: number,
+): number[] {
+  const span = path.spans[k] as Span;
+  const out = new Array<number>(path.axes);
+  if (span.c1 === null || span.c2 === null || span.lengths === null) {
+    for (let i = 0; i < path.axes; i++)
+      out[i] = (a[i] as number) + ((b[i] as number) - (a[i] as number)) * eased;
+    return out;
+  }
+  const t = path.pace === undefined ? eased : paramAt(span.lengths, eased * span.len);
+  cubic(a, span.c1, span.c2, b, t, out);
+  return out;
+}
+
+/**
+ * Where a `'path'`-paced track is at `phase`, its stops `values` from `first` to `last`: the
+ * whole path at one speed under the track's easing.
+ */
+export function alongPath(
+  path: KeyPath,
+  values: readonly unknown[],
+  first: number,
+  last: number,
+  phase: number,
+): number[] {
+  const n = values.length;
+  const u = last > first ? (phase - first) / (last - first) : 1;
+  const clamped = u <= 0 ? 0 : u >= 1 ? 1 : u;
+  const eased = path.ease ? path.ease(clamped) : clamped;
+  const total = path.to[n - 1] as number;
+  const s = eased * total;
+  let k = 1;
+  while (k < n - 1 && (path.to[k] as number) < s) k++;
+  const from = path.to[k - 1] as number;
+  const len = (path.to[k] as number) - from;
+  const a = values[k - 1] as readonly number[];
+  const b = values[k] as readonly number[];
+  return alongSpan(path, k, a, b, len > 0 ? (s - from) / len : 0);
+}

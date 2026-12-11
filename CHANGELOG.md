@@ -12,6 +12,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   its own columns lays them: each run of `LAYER.mix` members folds as `role` folds them, a
   `LAYER.replace` member covers what is under it by its weight, and a `LAYER.add` member adds onto
   it. It takes a `sum` or `angle` channel, or a `vec` of them.
+- Keys on a vector channel can travel a curve. A stop's `handles` give, per channel, the offsets
+  of its `in` and `out` control points, and a segment between two stops runs as the cubic Bézier
+  they make, straight where neither stop has a handle on it. `KeysOptions.pace` sets the speed
+  along the stops: `'stop'` covers equal distance in equal time within each segment, and `'path'`
+  ignores the inner stops' phases and travels the whole path at one speed, as SMIL's
+  `calcMode="paced"` does. Such a voice stays off lanes (`offLane` `'path'`) and off the GPU.
 
 ## 1.10.0
 

@@ -238,6 +238,7 @@ export function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OffLane | und
   if (patchKeeps(patch)) return 'state';
   if (voice.built?.tracks.some((t, i) => t.lerp !== undefined && t.lerp !== voice.lerps[i]))
     return 'lerp';
+  if (voice.built?.tracks.some((t) => t.path !== null)) return 'path';
   return undefined;
 }
 

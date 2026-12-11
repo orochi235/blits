@@ -72,6 +72,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     a.channel < b.channel ? -1 : a.channel > b.channel ? 1 : 0,
   );
   for (const track of tracks) {
+    if (track.path !== null) return { why: `${track.channel} travels a path` };
     const code = channels.get(track.channel);
     if (code === undefined || (code.lerp === undefined && code.lerpAll === undefined))
       return { why: `the GPU cannot interpolate ${track.channel}` };

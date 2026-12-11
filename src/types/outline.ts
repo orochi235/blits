@@ -102,6 +102,7 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  * - `'rest'`: it fades out to rest, `fade({ at: 'rest' })`.
  * - `'axes'`: it weighs a vec's axes apart, by `axes`.
  * - `'lerp'`: a `keys` patch whose `lerpBy` is not the channel's own lerp.
+ * - `'path'`: a `keys` patch with a track that travels a path, by stop handles or a pace.
  * - `'last'`: it writes a `last` channel while playing a motion, in a role (a blend's members
  *   among them), or naming one subject.
  * - `'role'`: it plays a motion in a role, or another member of its role is off lanes, which
@@ -130,6 +131,7 @@ export type OffLane =
   | 'rest'
   | 'axes'
   | 'lerp'
+  | 'path'
   | 'last'
   | 'role'
   | 'calls'

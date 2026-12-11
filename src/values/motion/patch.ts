@@ -13,6 +13,14 @@ import type {
 } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
 import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
+import {
+  alongPath,
+  alongSpan,
+  type KeyHandles,
+  type KeyPace,
+  type KeyPath,
+  pathOf,
+} from './key-path.js';
 
 /**
  * What `patch` takes besides its duration and its function.
@@ -101,6 +109,12 @@ export interface KeysOptions<O> {
   ) => ((a: never, b: never, u: number) => unknown) | undefined;
   /** The channels these stops were written against, which `cue` checks a mix's kit against. */
   kit?: Partial<Kit<O>>;
+  /**
+   * How a track of vectors keeps its speed along its stops, as {@link KeyPace} describes. Set, every
+   * track whose stops are arrays of numbers of one length travels them as a path, curved where a
+   * stop has {@link Keyframe.handles | `handles`} and straight elsewhere.
+   */
+  pace?: KeyPace;
 }
 
 function interpolate(a: unknown, b: unknown, u: number): unknown {
@@ -134,6 +148,8 @@ export interface Track {
   lerp: Lerp | undefined;
   /** The patch kit's lerp for standalone samples. */
   standaloneLerp: Lerp | undefined;
+  /** Where the stops travel a path, curved by their handles or paced: see `KeysOptions.pace`. */
+  path: KeyPath | null;
   /** Where every stop is a plain number lerped straight across: the stops flat, for `readNumber`. */
   numbers: { ats: Float64Array; values: Float64Array; eases: (Curve | undefined)[] } | null;
 }
@@ -156,16 +172,20 @@ function build<O>(
     const own = opts.easeBy?.(name);
     const trackEase = own === undefined ? fallback : curve(own);
     const all: Point[] = [];
+    const handles = new Map<Point, KeyHandles>();
     for (const stop of stops) {
       if (!Object.hasOwn(stop.delta as object, channel)) continue;
       const value = stop.delta[channel];
       if (value === undefined) continue;
-      all.push({
+      const pt: Point = {
         at: stop.at,
         // A copy, so every reader sees the stop as it was built: a lane may hold its numbers.
         value: keyCopy(value),
         ease: stop.ease === undefined ? trackEase : curve(stop.ease),
-      });
+      };
+      const own = stop.handles?.[channel];
+      if (own !== undefined) handles.set(pt, own);
+      all.push(pt);
     }
     all.sort((x, y) => x.at - y.at);
     const tail = all.filter((pt) => pt.at !== 0);
@@ -183,6 +203,15 @@ function build<O>(
       delay: opts.delayBy?.(name) ?? 0,
       lerp,
       standaloneLerp: opts.kit?.[channel]?.lerp as Lerp | undefined,
+      path:
+        lerp === undefined && all.length > 1
+          ? pathOf(
+              all.map((pt) => pt.value),
+              all.map((pt) => handles.get(pt)),
+              opts.pace,
+              trackEase,
+            )
+          : null,
       numbers: plain
         ? {
             ats: Float64Array.from(all, (pt) => pt.at),
@@ -213,6 +242,8 @@ export const seg = {
   first: false,
   len: 0,
   ease: undefined as Curve | undefined,
+  /** The index in the track's `all` of the stop the segment ends at. */
+  k: 0,
 };
 
 /** A track's phase once its channel's own delay applies. */
@@ -317,6 +348,7 @@ export function segment(track: Track, phase: number, base: unknown): number {
   seg.first = lo - 1 < o;
   seg.len = b.at - aAt;
   seg.ease = b.ease;
+  seg.k = lo - o + (o === 0 ? 0 : track.all.length - pts.length);
   return BETWEEN;
 }
 
@@ -369,6 +401,19 @@ function read(
     (by === undefined || by === (lerpNumber as Lerp))
   )
     return readNumber(numbers, phase);
+  const path = track.path;
+  if (path !== null && path.pace === 'path' && base === undefined && slope === undefined) {
+    const all = track.all;
+    const first = (all[0] as Point).at;
+    const last = (all[all.length - 1] as Point).at;
+    return alongPath(
+      path,
+      all.map((pt) => pt.value),
+      first,
+      last,
+      phase,
+    );
+  }
   const found = segment(track, phase, base);
   if (found === NOTHING) return undefined;
   if (found === AT) return seg.a;
@@ -380,7 +425,9 @@ function read(
   const len = seg.len;
   const ease = seg.ease;
   let value: unknown;
-  if (into !== undefined) {
+  if (path !== null && !first) {
+    value = alongSpan(path, seg.k, aValue as number[], bValue as number[], eased);
+  } else if (into !== undefined) {
     value = into(reuse, aValue, bValue, eased);
     lastRead.wrote = value;
   } else {
@@ -537,8 +584,9 @@ export function keys<I, O>(
     const at = (stops[i] as Keyframe<O>).at;
     if (!(at >= 0 && at <= 1)) refuse('keys', `stops[${i}].at`, 'from 0 to 1', at);
   }
-  const snapshot = stops.map(({ at, delta, ease }) => ({
+  const snapshot = stops.map(({ at, delta, ease, handles }) => ({
     at,
+    ...(handles === undefined ? {} : { handles: copySample(handles) as Keyframe<O>['handles'] }),
     delta: Object.fromEntries(
       Object.entries(delta as Record<string, unknown>).map(([name, value]) => [
         name,
@@ -572,5 +620,6 @@ function given<O>(opts: KeysOptions<O>): Partial<Patch<never, O>> {
   if (opts.easeBy !== undefined) out.easeBy = opts.easeBy;
   if (opts.delayBy !== undefined) out.delayBy = opts.delayBy;
   if (opts.lerpBy !== undefined) out.lerpBy = opts.lerpBy;
+  if (opts.pace !== undefined) out.pace = opts.pace;
   return out;
 }

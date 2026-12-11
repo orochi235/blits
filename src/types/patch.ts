@@ -1,5 +1,6 @@
 import type { PennerName } from '../values/motion/easing/penner.js';
 import type { WaveOptions } from '../values/motion/easing/wave.js';
+import type { KeyHandles, KeyPace } from '../values/motion/key-path.js';
 import type { Kit } from './channel.js';
 import type { Value } from './motion.js';
 
@@ -62,6 +63,11 @@ export interface Keyframe<O> {
   readonly at: number;
   readonly delta: Readonly<Partial<O>>;
   readonly ease?: Easing;
+  /**
+   * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
+   * curve rather than a straight line between stops. See {@link KeyHandles}.
+   */
+  readonly handles?: { readonly [K in keyof O]?: KeyHandles };
 }
 
 /**
@@ -280,6 +286,7 @@ export interface Patch<I, O, S = void, H = unknown> {
   lerpBy?(
     channel: `${Exclude<keyof O, symbol>}`,
   ): ((a: never, b: never, u: number) => unknown) | undefined;
+  readonly pace?: KeyPace;
   /**
    * What `wave` took, present on a `wave` patch. If a copy changes which channels have a depth,
    * its `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.

@@ -68,10 +68,10 @@ Owner tags:
   (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
   compile them to shows). klieg is left. Closes
   when each plays its timeline through `play`.
-- **[agent] Make keys on a vector channel travel a curve** (decided 2026-12-08, for Lottie and SMIL
-  motion in weasel): per-stop spatial in and out tangents on vec channels in `Keyframe`, as cubic
-  Bézier segments on a separate branch off the numbers fast path, plus a constant-speed flag on
-  `KeysOptions` that builds an arc-length table at `keys()`. Orientation along the path is a follow-up.
+- **[agent] Turn a subject to face along a keys path** (for SMIL `rotate="auto"` and Lottie's
+  auto-orient in weasel): a keys option naming an angle channel that takes the direction a
+  path-traveling vec track (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes
+  when weasel's SMIL import plays `<animateMotion rotate="auto">` as Chromium does.
 
 - **[agent] State that a read ahead cannot see a resting frame it skips** (decided 2026-12-08;
   replay fuzz programs 98, 630, and 717): keep the limit and state it in the `project` docs and on
