@@ -39,6 +39,28 @@
    "at": "2026-12-07T05:07:13.329Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.31555259999999996,
+   "minutes": 1.3688333333333333,
+   "at": "2026-12-11T18:30:16.377Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3349434,
+   "minutes": 1.7735166666666666,
+   "at": "2026-12-11T18:32:04.161Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -101,15 +123,21 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
-   }
+   },
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts",
+    "site/src/pages/guides/status-lights.mdx"
+   ]
   },
   {
    "id": "D4",
@@ -168,13 +196,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -191,13 +223,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -259,12 +295,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
    }
   },
@@ -307,7 +345,157 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Removing a query leaves its success flash showing on the light after it is reset",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:44 (watchQueries)",
+   "severity": "low",
+   "scenario": "A jobs fetch resolves and flashes its light. A logout or explicit cache clear removes the jobs query before the 500 ms flash ends. The removal handler resets tint and busy state, but the reply flash keeps drawing on the now-unbound light and can carry over to a replacement query on that light. Removing the query should cancel its transient indication.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts"
+   ],
+   "size": "function",
+   "cause": "query removal resets status and pulse only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A server error sent with a clean WebSocket close shows the light as paused instead of errored",
+   "where": "site/src/snippets/guides/status-lights/socket.ts:10 (watchSocket close listener)",
+   "severity": "medium",
+   "scenario": "A connected server sends a close frame with code 1011 for an internal error and the closing handshake completes → the browser can deliver a clean close, and the light turns amber even though the close code reports a server error.",
+   "size": "function",
+   "cause": "close classification uses handshake completion alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Releasing a query mid-fetch can recreate a light that was already dropped",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:16 (watchQueries release)",
+   "severity": "medium",
+   "scenario": "Follow the React guide and call lights.drop when a row unmounts during a fetch, then let the query finish while the watcher stays mounted for other rows. The lookup now returns undefined, but release calls show on the old light, retargeting the tween and recreating mix state for the detached element.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts"
+   ],
+   "size": "design",
+   "cause": "detaching a query uses the same operation as rendering its old light",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A remounted light never shows the state of a query that has already settled",
+   "where": "site/src/snippets/guides/status-lights/queries.ts:38 (watchQueries)",
+   "severity": "medium",
+   "scenario": "Keep the shared watcher mounted while a React row disappears and returns with a new Light for a cached successful query. If the row only displays cache status and does not fetch, changing the light lookup emits no query event. The new light remains pending even though the query has already succeeded.",
+   "size": "design",
+   "cause": "the watcher only discovers light assignments at startup and on cache events",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Two distinct cache queries with the same key share one light and stop each other's busy pulse",
+   "where": "site/src/snippets/guides/status-lights/app.ts:38 (watcher setup)",
+   "severity": "low",
+   "scenario": "Fetch jobs with a per-query custom hash in a shared client that already has a jobs entry under the default hash. Both entries drive the same light. While the custom-hash fetch is still pending, remove the idle default-hash entry from the cache. Its removal turns the light pending and stops the pulse even though the other query is still fetching.",
+   "size": "design",
+   "cause": "the app maps by default key hash while the watcher tracks cache identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Stopping the listing leaves a frozen flash on an element that gets reused",
+   "where": "site/src/snippets/guides/status-lights/app.ts:43 (stop)",
+   "severity": "low",
+   "scenario": "Stop the view during a reply flash while keeping its elements in the DOM, such as when reusing existing nodes for another view. The draw callback is removed before it can clear the flash, so the last inline flash value and the other animation properties stay on the elements.",
+   "size": "function",
+   "cause": "teardown removes the renderer without restoring its inline styles",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 156
+ "lines": 156,
+ "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "fixMoves": [
+  {
+   "run": 129,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": false
+  }
+ ]
 }

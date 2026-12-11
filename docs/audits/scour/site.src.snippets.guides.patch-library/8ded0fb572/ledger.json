@@ -71,6 +71,39 @@
    "at": "2026-12-08T19:41:37.286Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2610398,
+   "minutes": 0.94545,
+   "at": "2026-12-11T18:29:34.097Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.30921659999999995,
+   "minutes": 1.1422166666666667,
+   "at": "2026-12-11T18:30:44.139Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.27389339999999995,
+   "minutes": 0.89845,
+   "at": "2026-12-11T18:31:39.316Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -308,16 +341,149 @@
      6
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "When the drawing surface moves under a still pointer, the glow stays centered on the stale pointer position instead of tracking the pointer's new place relative to the surface",
+   "where": "site/src/snippets/guides/patch-library/app.ts:29 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Move the mouse over a lamp, then scroll the page with the wheel so the surface moves while the mouse stays inside it. The animation keeps using the surface-relative coordinates from the last pointer move, so the proximity glow stays at the old lamp even though a different lamp is now under the pointer.",
+   "size": "function",
+   "cause": "pointer coordinates converted only on pointermove",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A pointer leaving the surface clears the glow even while another pointer is still over it",
+   "where": "site/src/snippets/guides/patch-library/app.ts:33 (mountLamps)",
+   "severity": "low",
+   "scenario": "Leave the mouse hovering over a lamp on a touchscreen laptop, then touch and release the surface with a finger. The touch pointer's pointerleave clears the shared position even though the mouse still hovers over the lamp. The mouse's proximity glow stays off until it moves again.",
+   "size": "function",
+   "cause": "unconditional pointer reset without tracking pointer identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Touching a lamp without dragging never starts the proximity glow",
+   "where": "site/src/snippets/guides/patch-library/app.ts:37 (mountLamps)",
+   "severity": "low",
+   "scenario": "On a touchscreen, press and hold directly over a lamp without moving the contact. The pointerdown supplies the correct coordinates, but the only listener that sets them is pointermove. The pulse keeps playing with zero proximity contribution until the user drags, even though the pointer is already on the lamp.",
+   "size": "line",
+   "cause": "pointer activation is only handled on movement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The published mounting example imports an unpublished site helper",
+   "where": "site/src/snippets/guides/patch-library/app.ts:3 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Follow the guide's instruction to call mountLamps in a host application by copying the two displayed source files and installing the named packages. The app fails module resolution because ../../../live/loop exists only in the docs site's source tree, and the guide provides no implementation or importable module for frameTime, hasFuture, and loop.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx"
+   ],
+   "size": "function",
+   "cause": "the displayed host example depends on a site-private relative import",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Vitest does not discover the guide's patch assertions",
+   "where": "site/src/snippets/guides/patch-library/check.ts:8 (patch tests)",
+   "severity": "low",
+   "scenario": "Run npm test after changing near's falloff so the pointer at (50, 0) no longer contributes 0.75. The assertion shown in the guide never executes because check.ts does not match the configured site/src/**/*.test.ts pattern and is only loaded as raw listing text. The normal suite should run the published assertions so regressions in the example fail the build.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx"
+   ],
+   "size": "line",
+   "cause": "the test source filename does not match test discovery",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pointer events arriving while the user scrubs back are host calls that cut off the tape ahead, so later seeks forward land on a new branch",
+   "where": "site/src/snippets/guides/patch-library/app.ts:31 (mountLamps)",
+   "severity": "medium",
+   "scenario": "Record several pointer moves, then use the debug panel to seek back before them. Move the cursor over the lamp surface, or leave the surface while it still owns a hover. Both handlers call `touch()` while the tape is behind its latest entry, so looking around during a scrub forks the tape and a forward seek no longer follows the recorded pointer sequence on the current branch. The snippet already suppresses blur settling in this state to preserve forward playback.",
+   "size": "function",
+   "cause": "live hover writes bypass the recorded-future guard",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 74,
- "reviewAt": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+ "reviewAt": "0f489620d82319ce3caa97402db8230330e4dbb9",
  "fixMoves": [
   {
    "run": 174,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "changed": true
+  },
+  {
+   "run": 307,
+   "after": 6,
+   "from": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "to": "0f489620d82319ce3caa97402db8230330e4dbb9",
    "changed": true
   }
  ]

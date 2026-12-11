@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.snippets.guides.patch-library` (3 f
 `8ded0fb572`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (5.4%). The next defect should cost about $0.67. `skulkr scour report site.src.snippets.guides.patch-library` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (16.1%). The next defect should cost about $0.35. `skulkr scour report site.src.snippets.guides.patch-library` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        5 |   5 |        9 |   5 |   2 |       13.7 |    4.7 |    26.3% | $0.24 |    $0.06 |     1.3 |
 |   5 | codex  |        4 |   0 |        9 |   1 |   6 |        9.1 |    0.1 |     1.3% | $0.27 |    $0.09 |     1.1 |
 |   6 | codex  |        4 |   1 |       10 |   2 |   3 |       10.6 |    0.6 |     5.4% | $0.26 |    $0.11 |     1.3 |
+|   7 | codex  |        2 |   2 |       12 |   4 |   3 |       14.3 |    2.3 |    12.8% | $0.26 |    $0.11 |     0.9 |
+|   8 | codex  |        5 |   3 |       15 |   5 |   5 |       17.2 |    2.2 |    13.0% | $0.31 |    $0.11 |     1.1 |
+|   9 | codex  |        2 |   1 |       16 |   6 |   4 |       20.0 |    4.0 |    16.1% | $0.27 |    $0.12 |     0.9 |
 
 ## Estimates
 
@@ -29,8 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        6 |        6.3 |    0.3 |    10.3% |       – |
-| all sources | Chao2     |         6 |       10 |        6.0 |    0.6 |     5.4% |       – |
+| codex       | Chao2     |         3 |        6 |        8.0 |    2.0 |    35.6% |       – |
+| all sources | Chao2     |         9 |       16 |        9.0 |    4.0 |    16.1% |       – |
 
 ## Defects
 
@@ -48,3 +51,9 @@ Each source's column counts the occasions that found the defect.
 | D8  | Lamps added after mount are drawn but never respond to pointer proximity                                                                                                                               | site/src/snippets/guides/patch-library/app.ts:21 (mountLamps)           |     4 |     2 | medium   |
 | D9  | The recorded history leaves out the pointer positions that produced earlier poses, so seeking back cannot rebuild them                                                                                 | site/src/snippets/guides/patch-library/app.ts:17 (mountLamps)           |     4 |     3 | medium   |
 | D10 | Pointer proximity compares viewport-relative pointer coordinates against lamp positions without converting between coordinate spaces, so proximity is wrong when lamps are not in viewport coordinates | site/src/snippets/guides/patch-library/app.ts:24 (mountLamps)           |     6 |     1 | medium   |
+| D11 | When the drawing surface moves under a still pointer, the glow stays centered on the stale pointer position instead of tracking the pointer's new place relative to the surface                        | site/src/snippets/guides/patch-library/app.ts:29 (mountLamps)           |     7 |     3 | medium   |
+| D12 | A pointer leaving the surface clears the glow even while another pointer is still over it                                                                                                              | site/src/snippets/guides/patch-library/app.ts:33 (mountLamps)           |     7 |     2 | low      |
+| D13 | Touching a lamp without dragging never starts the proximity glow                                                                                                                                       | site/src/snippets/guides/patch-library/app.ts:37 (mountLamps)           |     8 |     1 | low      |
+| D14 | The published mounting example imports an unpublished site helper                                                                                                                                      | site/src/snippets/guides/patch-library/app.ts:3 (mountLamps)            |     8 |     1 | medium   |
+| D15 | Vitest does not discover the guide's patch assertions                                                                                                                                                  | site/src/snippets/guides/patch-library/check.ts:8 (patch tests)         |     8 |     1 | low      |
+| D16 | Pointer events arriving while the user scrubs back are host calls that cut off the tape ahead, so later seeks forward land on a new branch                                                             | site/src/snippets/guides/patch-library/app.ts:31 (mountLamps)           |     9 |     1 | medium   |
