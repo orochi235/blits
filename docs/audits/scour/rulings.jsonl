@@ -1787,3 +1787,4 @@
 {"area":"core.types.patch","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D50","ruling":"fix","why":"Preserve tuple widths and readonly coordinates, and restrict path handles to vector keyframes.","date":"2026-12-11T23:54:28.378Z"}
 {"area":"core.types.patch","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D51","ruling":"fix","why":"Preserve tuple widths and readonly coordinates, and restrict path handles to vector keyframes.","date":"2026-12-11T23:54:28.378Z"}
 {"area":"core.types.patch","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D56","ruling":"fix","why":"Preserve tuple widths and readonly coordinates, and restrict path handles to vector keyframes.","date":"2026-12-11T23:54:28.378Z"}
+{"area":"core.types.patch","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D54","ruling":"fix","why":"Return a standard typed array type when the clone strips subclass methods.","date":"2026-12-11T23:54:30.735Z"}
