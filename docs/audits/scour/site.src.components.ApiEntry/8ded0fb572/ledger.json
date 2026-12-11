@@ -45,6 +45,50 @@
    "at": "2026-12-07T04:44:35.097Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.8216307999999999,
+   "minutes": 1.77735,
+   "at": "2026-12-11T17:15:33.581Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6249996,
+   "minutes": 1.7316666666666667,
+   "at": "2026-12-11T17:17:18.062Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.9694957999999999,
+   "minutes": 2.534866666666667,
+   "at": "2026-12-11T17:19:50.689Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6815454,
+   "minutes": 2.0568833333333334,
+   "at": "2026-12-11T17:21:54.590Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -340,7 +384,123 @@
      3
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "The `/` filter shortcut never fires on keyboard layouts where typing `/` needs Shift",
+   "where": "site/src/components/ApiIndex.astro:60 (keydown listener)",
+   "severity": "medium",
+   "scenario": "on a German QWERTZ or French AZERTY layout, `/` is typed as Shift+7 or Shift+`:`, so the event arrives with `key === '/'` and `shiftKey === true`. The `!ev.shiftKey` guard rejects it, so the filter the placeholder advertises (\"Filter  /\") never gets focus. The check should drop the Shift test, because `ev.key` already names the produced character.",
+   "size": "line",
+   "cause": "modifier check on a produced character",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A filter value the browser restores into the input is shown but never applied to the list",
+   "where": "site/src/components/ApiIndex.astro:135 (script tail)",
+   "severity": "low",
+   "scenario": "type \"seek\" in the filter, follow a link off the reference page, then come back with Back when the page is not served from the back/forward cache, or reload in Firefox. The browser restores \"seek\" into the `.api-filter` input but fires no `input` event. The script runs `apply` only from `order('az')`, so in By concept order every export stays visible under a box that says \"seek\". The tail should call `apply(filter.value)` unconditionally.",
+   "size": "line",
+   "cause": "initial state not derived from restored input",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Search result titles are inserted into innerHTML without escaping",
+   "where": "site/src/components/Search.astro:79 (input listener)",
+   "severity": "low",
+   "scenario": "Pagefind's `meta.title` is plain text taken from the page, so a title containing `<` or `&` (for example a heading that names a generic like `Voice<T>`) is parsed as markup, and the text is mangled or dropped from the results list. `h.url` is interpolated into the `href` attribute the same way. Only `excerpt` is meant to be HTML.",
+   "size": "line",
+   "cause": "text interpolated into HTML string",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "claude": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Filtering the reference leaves a word section's heading visible when one of its hidden entries has a bulleted doc",
+   "where": "site/src/components/ApiIndex.astro:39 (apply)",
+   "severity": "medium",
+   "scenario": "On /reference/, type a filter that matches no export in the Mix section (e.g. `glide`). `apply` hides every `.api-entry` in it, then decides whether to hide the section with `group.querySelector('li:not([hidden]), .api-entry:not([hidden])')`. The `li:not([hidden])` half was meant for the index's `<li>`s, but it also matches the `<li>`s that Doc.astro renders for bulleted doc lists. `OffLane` (src/types/outline.ts:84, `@category mix`) has such a list, so its `<li>`s are inside a hidden entry but not hidden themselves, and the \"Mix\" `<h2>` stays on screen with nothing under it. Expected: the section is hidden like every other word with no match. Only the index groups should be tested for `li`, and `.page .api` sections only for `.api-entry`.",
+   "fix": [
+    "site/src/components/ApiIndex.astro"
+   ],
+   "size": "line",
+   "cause": "selector meant for index items also matches doc-list items",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The reference index shows empty \"Time\" and \"Role\" word groups on load, which disappear once the filter or order runs",
+   "where": "site/src/components/ApiIndex.astro:13 (word groups markup), :37 (apply)",
+   "severity": "medium",
+   "scenario": "no export carries `@category time` or `@category role` (grep over `src/` finds none), so `entriesFor('time')` and `entriesFor('role')` are empty. The index still renders a `<div class=\"api-index-group\">` with an `<h2>Time</h2>` / `<h2>Role</h2>` and an empty `<ul>` for each, and nothing hides them at load (`apply` is not run unless A–Z is stored). Typing in the filter and clearing it, or toggling A–Z and back to By concept, runs `apply('')`, which hides every group with no visible `li` — so the same empty filter shows the headings on first load and hides them afterward. `ApiEntries` answers the same question the other way (`list.length > 0 &&` renders nothing), so the body has no Time/Role section while the index lists them.",
+   "size": "line",
+   "cause": "empty groups not skipped at render; two paths decide visibility of an empty word",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
   }
  ],
- "lines": 666
+ "lines": 666,
+ "reviewAt": "cb932814fd581d4a0621244c04081030ed621db5",
+ "fixMoves": [
+  {
+   "run": 99,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "cb932814fd581d4a0621244c04081030ed621db5",
+   "changed": true
+  }
+ ]
 }

@@ -74,6 +74,28 @@
    "at": "2026-12-08T19:14:14.431Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 1.0124756,
+   "minutes": 2.2342666666666666,
+   "at": "2026-12-11T17:14:13.869Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4307938,
+   "minutes": 2.0450333333333335,
+   "at": "2026-12-11T17:32:42.732Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -348,7 +370,8 @@
     2,
     3,
     4,
-    6
+    6,
+    8
    ],
    "sources": {
     "codex": [
@@ -356,7 +379,8 @@
      2,
      3,
      4,
-     6
+     6,
+     8
     ]
    },
    "fix": [
@@ -629,13 +653,19 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     8
+    ],
+    "claude": [
+     7
     ]
    }
   },
@@ -843,16 +873,133 @@
      6
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "Readonly fields of an inline-object parameter get rows named with the modifier, e.g. `opts.readonly foo`",
+   "where": "site/src/api/entries.ts:134 (paramsOf)",
+   "severity": "low",
+   "scenario": "an exported function `f(opts: { readonly foo: number })` → `member()` builds the row name as `readonly foo`, and `paramsOf` prefixes it whole, `${x.name}.${r.name}`, so the parameter table shows `opts.readonly foo`. Should be `readonly opts.foo` or `opts.foo` with the modifier kept apart from the path. The `key` stays `opts.foo`, so the anchor is right and only the displayed name is wrong.",
+   "size": "line",
+   "cause": "decorated display name reused as a path segment",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Accessor members are given the type `unknown` and lose their doc comment",
+   "where": "site/src/api/entries.ts:103 (member)",
+   "severity": "low",
+   "scenario": "KIND maps 262144 to `accessor`, so accessors are expected, but TypeDoc stores an accessor's type and comment on `getSignature` or `setSignature`, not on `type`, `signatures` or `comment`. A `get length(): number` on an exported class or interface would get a row typed `unknown` with no doc. No accessor is exported at 03589f2 (grep), so this hits the first time someone adds one.",
+   "fix": [
+    "site/src/api/entries.ts",
+    "site/src/api/schema.ts"
+   ],
+   "size": "function",
+   "cause": "schema lacks getSignature/setSignature",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The signature line-break threshold leaves out the `: ` or ` => ` before the return type, so lines that are too long stay unwrapped",
+   "where": "site/src/api/print.ts:213 (head)",
+   "severity": "low",
+   "scenario": "`head` checks `lead + width(flat) + width(type(s.type)) <= WIDE`, but `call` and `arrow` then add `: ` (2 chars) or ` => ` (4 chars) between them. A signature 70–72 characters wide by that count prints on one line of up to 76 characters, past the 72 that the `WIDE` doc comment promises.",
+   "fix": [
+    "site/src/api/print.ts"
+   ],
+   "size": "function",
+   "cause": "separator width not counted",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A type-parameter reference with the same name as an export is linked to that export",
+   "where": "site/src/api/print.ts:38 (type, case 'reference')",
+   "severity": "low",
+   "scenario": "`tok(exported.has(name) ? 'ref' : 'type', name)` decides by bare name. A generic written `<Value>` or `<Channel>` (both are exports) prints its uses of the type parameter as `ref`, and Sig.astro links them to the exported `Value`/`Channel` entry. The same happens for an external lib type with an export's name. It should check the reference's target or `refersToTypeParameter`, not just the name.",
+   "fix": [
+    "site/src/api/print.ts",
+    "site/src/api/schema.ts"
+   ],
+   "size": "line",
+   "cause": "link decision keyed on name only",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "claude": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A bare cue() link written as the reference documents does not resolve to any target",
+   "where": "site/src/api/links.ts:80 (resolve)",
+   "severity": "low",
+   "scenario": "An author inserts the bare code span `cue()` into a page, following the example in `site/README.md` and the resolver's own comment. The resolver strips the parentheses, finds both `Mix.cue` and `Binding.cue`, and leaves the span unlinked. The documented example needs a qualified name to obey the ambiguity rule.",
+   "fix": [
+    "site/src/api/links.ts",
+    "site/README.md"
+   ],
+   "size": "line",
+   "cause": "example predates a second exported cue method",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "lines": 509,
- "reviewAt": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "reviewAt": "03589f2684f046b64a2a446d703fbd9ec52943cd",
  "fixMoves": [
   {
    "run": 20,
    "after": 3,
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "changed": true
+  },
+  {
+   "run": 271,
+   "after": 6,
+   "from": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "changed": true
   }
  ],
@@ -864,6 +1011,15 @@
    "after": 6,
    "from": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
    "to": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "changed": false
   }
  ]
