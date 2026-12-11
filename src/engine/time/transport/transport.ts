@@ -40,7 +40,7 @@ import {
   retime,
 } from '../clock.js';
 import { checkGrid, GridLine, sampleOf } from '../grid.js';
-import { nextFrameOn, setGrid } from '../grid-set.js';
+import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
 import { pin } from '../place.js';
 import { type Announced, announce, landAnnounced, markedFrom } from './announce.js';
 import { dozing } from './doze.js';
@@ -130,6 +130,8 @@ export class Transport implements TransportApi {
   taped = Number.NEGATIVE_INFINITY;
   /** Its grid settings, which every mix on it samples by; null until it has one. */
   grids: GridLine | null = null;
+  /** Whether a grid the host set after a seek back stands over the tape's: see `GridLine.hold`. */
+  gridsHeld = false;
   /** The rate; null while it has never been set, when mix time is host time. */
   pace: Pace | null = null;
   /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
@@ -373,6 +375,7 @@ export class Transport implements TransportApi {
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
+      if (this.gridsHeld) commitGrids(this);
       this.book();
     } finally {
       this.syncing = false;
@@ -844,8 +847,8 @@ export class Transport implements TransportApi {
   }
 
   /** Sets the grid, its own where `mix` is null, else `mix`'s: see `setGrid`. A debugger's hold defers it. */
-  setGrid(g: number, mix: Member | null): void {
-    setGrid(this, g, mix);
+  setGrid(g: number, mix: Member | null, origin?: number): void {
+    setGrid(this, g, mix, origin);
   }
 
   next(timestamp: number): number {

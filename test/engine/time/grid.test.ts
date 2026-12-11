@@ -121,6 +121,40 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.grid).toBe(50);
     expect(m.probe(dot).x).toBe(200);
   });
+
+  it('a grid write after a seek back keeps the tape ahead, as a rate write does', () => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(200);
+    m.sync(300);
+    m.grid = 100;
+    m.sync(410);
+    m.seek(160);
+    m.grid = 25;
+    expect(m.grid).toBe(25);
+    // The recorded future stands: a seek lands on the grid recorded there.
+    m.seek(230);
+    expect(m.grid).toBe(50);
+    expect(m.probe(dot).x).toBe(200);
+    m.seek(405);
+    expect(m.grid).toBe(100);
+    expect(m.probe(dot).x).toBe(400);
+    m.seek(160);
+    expect(m.grid).toBe(50);
+    // Played on past the last recorded call, the host's grid becomes the mix's own, and is taped.
+    m.grid = 25;
+    expect(xAt(m, 460)).toBe(210);
+    expect(xAt(m, 580)).toBe(310);
+    expect(m.grid).toBe(25);
+    m.seek(250);
+    expect(m.grid).toBe(50);
+    m.seek(330);
+    expect(m.grid).toBe(25);
+    expect(m.probe(dot).x).toBe(310);
+  });
 });
 
 describe('grid errors and transports', () => {

@@ -137,9 +137,9 @@ export function hold(t: Transport): Hold {
       later(() => ramp.call(t, r, over));
     }),
     swap(t, 'rebase', () => later(() => rebase.call(t))),
-    swap(t, 'setGrid', (g: number, m: Any | null) => {
+    swap(t, 'setGrid', (g: number, m: Any | null, origin?: number) => {
       checkGrid(g);
-      later(() => setGrid.call(t, g, m));
+      later(() => setGrid.call(t, g, m, origin));
     }),
     swap(t, 'seek', (to: number | { readonly frame: number }) => {
       const where = pin(to);

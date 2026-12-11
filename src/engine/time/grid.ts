@@ -34,25 +34,55 @@ export function checkGrid(grid: number): void {
  */
 export class GridLine {
   private marks: GridMark[];
+  /**
+   * A setting the host made while recorded calls lay ahead, after a seek back: untaped, it stands
+   * over the recorded ones from its time on, as a drive's rate does, until a seek drops it or the
+   * tape runs out of calls and it is made for real.
+   */
+  private over: GridMark | null;
 
-  constructor(grid: number, marks?: GridMark[]) {
+  constructor(grid: number, marks?: GridMark[], over: GridMark | null = null) {
     this.marks = marks ?? [
       { seq: Number.NEGATIVE_INFINITY, at: Number.NEGATIVE_INFINITY, grid, origin: 0 },
     ];
+    this.over = over;
   }
 
-  /** The setting in force now: the latest one made. */
+  /** The setting in force now: the host's over the tape's, else the latest one made. */
   get current(): GridMark {
-    return this.marks[this.marks.length - 1] as GridMark;
+    return this.over ?? (this.marks[this.marks.length - 1] as GridMark);
   }
 
   /** Whether any setting it still holds is on. */
   get on(): boolean {
-    return this.marks.some((m) => m.grid > 0);
+    return (this.over?.grid ?? 0) > 0 || this.marks.some((m) => m.grid > 0);
+  }
+
+  /** The setting the host made over the tape's, if any. */
+  get held(): GridMark | null {
+    return this.over;
+  }
+
+  /** Sets `grid` from mix time `at` over the tape's settings, without one of its own. */
+  hold(grid: number, at: number, seq: number): void {
+    revision++;
+    this.over = { seq, at, grid, origin: at };
+  }
+
+  /** Takes back the setting made over the tape's, answering it. */
+  release(): GridMark | null {
+    const over = this.over;
+    if (over !== null) {
+      revision++;
+      this.over = null;
+    }
+    return over;
   }
 
   /** The setting in force at mix time `t`; the latest one for NaN, before the first sync. */
   at(t: number): GridMark {
+    const over = this.over;
+    if (over !== null && (Number.isNaN(t) || t >= over.at)) return over;
     const marks = this.marks;
     let i = marks.length - 1;
     if (Number.isNaN(t)) return marks[i] as GridMark;
@@ -60,10 +90,9 @@ export class GridLine {
     return marks[i] as GridMark;
   }
 
-  /** Sets `grid` from mix time `at` in frame `seq`, counting its cells from `at`. */
-  set(grid: number, at: number, seq: number): void {
+  /** Sets `grid` from mix time `at` in frame `seq`, counting its cells from `origin`. */
+  set(grid: number, at: number, seq: number, origin = Number.isNaN(at) ? 0 : at): void {
     revision++;
-    const origin = Number.isNaN(at) ? 0 : at;
     const mark = { seq, at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at, grid, origin };
     const last = this.current;
     // A second write in the same frame at the same time replaces the first.
@@ -91,12 +120,14 @@ export class GridLine {
 
   /** A copy that a projection reads by, which later settings on this one leave alone. */
   copy(): GridLine {
-    return new GridLine(0, [...this.marks]);
+    return new GridLine(0, [...this.marks], this.over);
   }
 
-  /** Every setting held, oldest first. */
+  /** Every setting in force somewhere, oldest first: the host's ends the tape's at its time. */
   all(): readonly GridMark[] {
-    return this.marks;
+    const over = this.over;
+    if (over === null) return this.marks;
+    return [...this.marks.filter((m) => m.at < over.at), over];
   }
 }
 

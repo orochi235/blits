@@ -290,7 +290,10 @@ export interface Mix<I, O, H = unknown> {
    * The grid sampling reads round mix time down onto, in ms; 0 for none. See
    * {@link MixOptions.grid | `MixOptions.grid`}. Writing it sets a new grid from the time the clock
    * stands at, its cells counted from there, and 0 turns it off; the write is a host call the tape
-   * keeps, so a seek back restores the grid in force then. On a shared transport with a grid, the
+   * keeps, so a seek back restores the grid in force then. Made after a seek back, while recorded
+   * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
+   * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
+   * shared transport with a grid, the
    * mix reads the transport's, and writing a different one throws; on one without, the write is
    * this mix's own. Throws for a grid that is not 0 or a finite number above 0.
    */

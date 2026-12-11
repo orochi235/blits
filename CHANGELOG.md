@@ -15,7 +15,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and host timestamps are not rounded. A `step` is handed the gap between rounded times, so 0, one
   grid or several; `stepMs` still steps on its own interval. `mix.grid` and `transport.grid` are
   writable, 0 turning the grid off, and a write is a host call the tape keeps, so a seek back
-  restores the grid in force then. `project`, `trace` and `seek` round by the grid in force at the
+  restores the grid in force then; like a `rate` write, one made after a seek back leaves the
+  recorded calls ahead in place, standing over their grids until a seek or until playback passes
+  the last of them. `project`, `trace` and `seek` round by the grid in force at the
   time they read, and a `trace` given no grid of its own reads a gridded mix's steps exactly. A mix
   on a transport with a grid takes the transport's, and asking for a different one throws; mixes on
   a transport without one may each have their own. A grid that is not 0 or a finite number above
