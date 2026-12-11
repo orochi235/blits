@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Ticked, ticker } from '../../../../src/engine/time/transport/ticker.js';
+import { ticker } from '../../../../src/engine/time/transport/ticker.js';
+import type { Ticked } from '../../../../src/types.js';
 
 /** A stand-in mix on a 100 ms grid that never sleeps, and counts syncs. */
 function gridded(grid = 100) {

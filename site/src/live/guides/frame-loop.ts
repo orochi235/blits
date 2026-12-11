@@ -87,7 +87,7 @@ export default demo((d) => {
   const idle = () => m.inert;
 
   // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
-  const remove = frames.add({
+  frames.add({
     sync(t) {
       if (resting && rest?.ends(t)) {
         resting = false;
@@ -119,7 +119,7 @@ export default demo((d) => {
   };
   const redraw = redraws(m, paint);
   d.stops(redraw.stop);
-  const unafter = frames.after((t) => {
+  frames.after((t) => {
     count++;
     redraw.draw(t);
     state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
@@ -229,8 +229,6 @@ export default demo((d) => {
   d.stops(() => {
     window.clearTimeout(hiding);
     unwake();
-    unafter();
-    remove();
-    frames.stop();
+    frames.close();
   });
 });

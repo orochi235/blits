@@ -104,11 +104,8 @@ export default demo((d) => {
     l.mix.sync(start);
     l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
   }
-  const unadd = frames.add(capped.mix);
-  d.stops(() => {
-    unadd();
-    frames.stop();
-  });
+  frames.add(capped.mix);
+  d.stops(() => frames.close());
 
   const showRate = () => {
     shown.textContent = `${Number(rate.value).toFixed(2)}×`;

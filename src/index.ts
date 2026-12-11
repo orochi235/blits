@@ -40,7 +40,6 @@ export {
   plain,
   shed,
 } from './engine/time/fit.js';
-export type { Ticked, Ticker, TickerOptions } from './engine/time/transport/ticker.js';
 export { ticker } from './engine/time/transport/ticker.js';
 export { transport } from './engine/time/transport/transport.js';
 export type { Binding, BoundSpec } from './engine/voice/bind.js';
@@ -125,6 +124,9 @@ export type {
   TapeMaker,
   TapeOp,
   TapeOptions,
+  Ticked,
+  Ticker,
+  TickerOptions,
   Trace,
   TraceOptions,
   Transport,

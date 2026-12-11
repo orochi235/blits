@@ -28,10 +28,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and skips its `after` callbacks on frames where no mix's rounded time moved and nothing woke it.
 - `Watched.sampled` reads the time a mix samples at, and `Hold.grid` sets a held transport's grid
   at once, as the hold's own seek does; the host's grid writes wait for `free`, as its rate writes do.
+- `Ticker.close()` ends a ticker for good: it cancels the waiting frame and lets go of every mix,
+  `after` callback, and hold. A second call does nothing; `add`, `after`, and `hold` throw after it.
 
 ### Changed
 
 - `WatchedFrame.now` is the time the frame sampled at, which a grid rounds.
+- A mix added to a ticker twice stays until both removes `add` returned are called. The first
+  took it off before.
 - A `project` ahead calls `held` (`Projection.assess`) a channel that a voice faded with
   `fade({ at: 'rest' })` still writes: the read skips the frames between known events, so it
   cannot see the one a subject rests and leaves on. It said `exact` before.

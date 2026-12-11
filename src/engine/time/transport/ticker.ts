@@ -1,79 +1,4 @@
-/**
- * What a ticker runs. A mix, or anything that syncs, sleeps on `inert` and wakes by `onWake`.
- *
- * @category mix
- */
-export interface Ticked {
-  sync(timestamp: number): void;
-  readonly inert: boolean;
-  onWake(fn: () => void): () => void;
-  /**
-   * The host timestamp from `timestamp` on at which it next shows something new; `timestamp`
-   * itself where every frame may. A ticker whose every mix answers later sleeps until the soonest,
-   * as a mix on a {@link MixOptions.grid | `grid`} does. Without it, every frame.
-   */
-  next?(timestamp: number): number;
-}
-
-/**
- * How a ticker paces its frames and reads its clock.
- *
- * @category mix
- */
-export interface TickerOptions {
-  /**
-   * The most frames a second it syncs. Under animation frames it skips a frame that comes sooner
-   * than that, on a grid, so a 60 Hz display capped at 30 runs every other frame. Under a timer it
-   * is the timer's rate, 60 unless given.
-   */
-  fps?: number;
-  /**
-   * Where frames come from. `'frame'` is `requestAnimationFrame`, and `'timer'` is `setTimeout`. By
-   * default animation frames where they exist, and a timer where they don't, as in a worker without
-   * them or in Node.
-   */
-  grain?: 'frame' | 'timer';
-  /**
-   * The clock every mix is synced by. By default an animation frame's own timestamp, or
-   * `performance.now()` under a timer. A worker's `performance.now()` counts from its own origin,
-   * not the page's.
-   */
-  now?: () => number;
-  /** Stands in for `requestAnimationFrame`, as in a test. */
-  raf?: (callback: (timestamp: number) => void) => number;
-  /** Stands in for `cancelAnimationFrame`. */
-  caf?: (id: number) => void;
-}
-
-/**
- * One frame loop that syncs the mixes added to it.
- *
- * @category mix
- */
-export interface Ticker {
-  /**
-   * Syncs `mix` every frame from now on, and wakes the loop on its {@link Ticked.onWake | `onWake`}. Asks for a frame, even
-   * for a mix it already holds. Returns a remove.
-   */
-  add(mix: Ticked): () => void;
-  /** Calls `fn` each frame, after every mix has synced, with the frame's timestamp. Returns an unsubscribe. */
-  after(fn: (timestamp: number) => void): () => void;
-  /** Keeps frames coming whatever the mixes say, until the returned release is called. */
-  hold(): () => void;
-  /**
-   * Cancels the waiting frame, or, called during a frame, the one it would ask for; `wake`, a mix
-   * waking, `hold` or `add` starts the loop again.
-   */
-  stop(): void;
-  /**
-   * Asks for a frame, after which the loop runs or sleeps as the mixes say. A mix changed before
-   * `stop` and not synced since does not wake the loop by itself, since it fires {@link Ticked.onWake | `onWake`} once
-   * between syncs.
-   */
-  wake(): void;
-  /** What the ticker's clock reads now. */
-  now(): number;
-}
+import type { Ticked, Ticker, TickerOptions } from '../../../types.js';
 
 interface Clocks {
   requestAnimationFrame?: (callback: (timestamp: number) => void) => number;
@@ -128,11 +53,15 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const interval = fps === undefined ? 0 : 1000 / fps;
 
   const mixes: Ticked[] = [];
-  /** Each mix's registration, which only the removes `add` handed out for it undo. */
-  const unwakes = new Map<Ticked, { unwake: () => void }>();
+  /** Each mix's registration, and how many of the removes `add` handed out for it are uncalled. */
+  const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
   /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
   const fns: { fn: (timestamp: number) => void }[] = [];
   let holds = 0;
+  let closed = false;
+  const open = (what: string) => {
+    if (closed) throw new Error(`blits: ${what} on a closed ticker`);
+  };
   let pending: unknown = null;
   let last = Number.NaN;
 
@@ -179,6 +108,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     until = Number.NEGATIVE_INFINITY;
   };
   const wake = () => {
+    if (closed) return;
     stopped = false;
     woken = true;
     if (timer !== null) unsleep();
@@ -232,12 +162,14 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     woken = false;
     until = Number.NEGATIVE_INFINITY;
     if (drawn)
-      for (const { fn } of [...fns])
+      for (const { fn } of [...fns]) {
+        if (closed) break;
         try {
           fn(t);
         } catch (err) {
           throwLater(err);
         }
+      }
     // Each awake mix's next frame; one with no grid, or no `next`, needs every frame.
     let at = Number.POSITIVE_INFINITY;
     for (const mix of mixes) {
@@ -256,18 +188,31 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     else if (at < Number.POSITIVE_INFINITY) sleepUntil(at);
   }
 
+  const stop = () => {
+    unsleep();
+    if (pending !== null) cancel(pending as number);
+    pending = null;
+    asked++;
+    stopped = true;
+  };
+
   return {
     add(mix) {
+      open('add');
       let held = unwakes.get(mix);
       if (held === undefined) {
         mixes.push(mix);
-        held = { unwake: mix.onWake(wake) };
+        held = { unwake: mix.onWake(wake), adds: 0 };
         unwakes.set(mix, held);
       }
+      held.adds++;
       wake();
       const mine = held;
+      let removed = false;
       return () => {
-        if (unwakes.get(mix) !== mine) return;
+        if (removed || unwakes.get(mix) !== mine) return;
+        removed = true;
+        if (--mine.adds > 0) return;
         mine.unwake();
         unwakes.delete(mix);
         dues.delete(mix);
@@ -275,6 +220,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       };
     },
     after(fn) {
+      open('after');
       const entry = { fn };
       fns.push(entry);
       return () => {
@@ -283,23 +229,34 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       };
     },
     hold() {
+      open('hold');
       holds++;
       wake();
       let released = false;
       return () => {
-        if (released) return;
+        if (released || closed) return;
         released = true;
         holds--;
       };
     },
-    stop() {
-      unsleep();
-      if (pending !== null) cancel(pending as number);
-      pending = null;
-      asked++;
-      stopped = true;
-    },
+    stop,
     wake,
     now,
+    close() {
+      if (closed) return;
+      stop();
+      closed = true;
+      for (const { unwake } of unwakes.values())
+        try {
+          unwake();
+        } catch (err) {
+          throwLater(err);
+        }
+      unwakes.clear();
+      dues.clear();
+      mixes.length = 0;
+      fns.length = 0;
+      holds = 0;
+    },
   };
 }

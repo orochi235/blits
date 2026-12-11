@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { type Ticked, ticker } from '../../../../src/engine/time/transport/ticker.js';
+import { ticker } from '../../../../src/engine/time/transport/ticker.js';
+import type { Ticked } from '../../../../src/types.js';
 import { keys } from '../../../../src/values/motion/patch.js';
 import { messages, thrownLater } from '../../../later.js';
 

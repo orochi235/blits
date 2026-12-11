@@ -22,7 +22,7 @@ const m = mix<Card, CardPose>(CARD, {
 
 const loop = ticker();
 m.sync(loop.now());
-const remove = loop.add(m);
+loop.add(m);
 
 const pose = m.pose();
 loop.after(() => {
@@ -38,7 +38,6 @@ document.addEventListener('visibilitychange', shown);
 // For the host to call when it unmounts.
 export function stop() {
   document.removeEventListener('visibilitychange', shown);
-  remove();
-  loop.stop();
+  loop.close();
   m.close();
 }

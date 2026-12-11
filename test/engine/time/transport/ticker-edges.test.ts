@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Ticked, ticker } from '../../../../src/engine/time/transport/ticker.js';
+import { ticker } from '../../../../src/engine/time/transport/ticker.js';
+import type { Ticked } from '../../../../src/types.js';
 
 /** A stand-in mix that never sleeps, and counts syncs. */
 function busy() {
@@ -85,6 +86,48 @@ describe('ticker', () => {
     first();
     for (const cb of queued.splice(0)) cb(16);
     expect(a.synced).toEqual([16]);
+  });
+
+  it('keeps a mix added twice until both removes are called', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const a = busy();
+    const one = t.add(a);
+    const two = t.add(a);
+    one();
+    one();
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([16]);
+    two();
+    t.wake();
+    for (const cb of queued.splice(0)) cb(32);
+    expect(a.synced).toEqual([16]);
+  });
+
+  it('closes once: no frame after, every wake let go, and nothing more taken', () => {
+    const queued: ((t: number) => void)[] = [];
+    const cancelled: number[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb), caf: (id) => cancelled.push(id) });
+    let unwoken = 0;
+    const a = { ...busy(), onWake: () => () => unwoken++ };
+    const seen: number[] = [];
+    t.add(a);
+    t.after((at) => seen.push(at));
+    const release = t.hold();
+    t.close();
+    t.close();
+    expect(unwoken).toBe(1);
+    expect(cancelled).toHaveLength(1);
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([]);
+    expect(seen).toEqual([]);
+    release();
+    t.wake();
+    t.stop();
+    expect(queued).toHaveLength(0);
+    expect(() => t.add(busy())).toThrow(/closed ticker/);
+    expect(() => t.after(() => {})).toThrow(/closed ticker/);
+    expect(() => t.hold()).toThrow(/closed ticker/);
   });
 
   it('takes off only the after callback an unsubscribe came from, however often it is called', () => {

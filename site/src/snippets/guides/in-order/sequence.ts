@@ -62,7 +62,7 @@ fetch('/data.json')
     m.announce('loaded');
   })
   .catch(() => {
-    loop.stop();
+    loop.close();
     m.close();
   });
 

@@ -113,11 +113,6 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[agent] Give a ticker a single teardown** (decided 2026-12-08): add an idempotent
-  `Ticker.close()` to `src/engine/time/transport/ticker.ts` that unwakes every mix, clears its fns
-  and holds, and cancels the pending frame; later calls do nothing or throw. Count each `add`
-  separately, so one caller's remover leaves the other's. The site's ticker snippets show `close()`.
-
 - **[agent] A record's "unmet since the seek" mark (`metSeq`) is lost or kept wrongly in three
   places** (2026-11-24, read from the code, not reproduced): a record that comes back from a store
   or a revive, or one a lane reads without going through `remember`, counts as met, so an untimed
