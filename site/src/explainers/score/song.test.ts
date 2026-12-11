@@ -38,12 +38,13 @@ describe('the score timeline', () => {
       { name: 'score cut', duration: songMs(c) },
     );
     try {
-      const before = p.at(9000 - FRAME);
+      const before = p.at(9000 - 2 * FRAME);
       const handles = ['line 2', 'chords 2'].map(
         (name) => before.handles[before.voices.findIndex((v) => v.name === name)],
       );
       expect(handles.map((h) => h?.state)).toEqual(['live', 'live']);
-      const cut = p.at(9000);
+      const cut = p.at(9000 - FRAME);
+      expect(cut.now).toBeCloseTo(9000);
       expect(handles.map((h) => h?.state)).toEqual(['fading', 'fading']);
       for (const handle of handles) {
         expect(
@@ -105,29 +106,51 @@ it('spells chord roots by their scale degree', () => {
   expect(chordName(4, { key: 'A♭', mode: 'major' })).toBe('E♭');
 });
 
-it.each([Infinity, 8350, 8351])('leaves the full tail after the last end with cut %s', (cut) => {
-  const config = { ...c, cut };
-  let marks: () => Marked[] = () => [];
-  const duration = songMs(config);
-  const p = new Player(
-    {
-      kit: K,
-      subjects: () => SUBJECTS,
-      voices,
-      events: cutEvents,
-      attach(m) {
-        marks = readMarks(m);
-        return { close() {} };
+it.each([Infinity, 4000, 8350, 8351, 9000, 11100, 11150])(
+  'leaves the full tail after the last end with cut %s',
+  (cut) => {
+    const config = { ...c, cut };
+    let marks: () => Marked[] = () => [];
+    const duration = songMs(config);
+    const p = new Player(
+      {
+        kit: K,
+        subjects: () => SUBJECTS,
+        voices,
+        events: cutEvents,
+        attach(m) {
+          marks = readMarks(m);
+          return { close() {} };
+        },
       },
-    },
-    config,
-    { name: 'score tail', duration },
-  );
+      config,
+      { name: 'score tail', duration },
+    );
+    try {
+      const f = p.at(duration);
+      const last = f.handles[f.voices.findIndex((v) => v.name === 'fa-la 3')];
+      const end = marks().find((m) => m.mark === 'end' && m.voice === last?.id)?.timestamp;
+      expect(end).toBeCloseTo(duration - 1500);
+    } finally {
+      p.close();
+    }
+  },
+);
+
+it('keeps unsung syllables dark and unbooked during the cut fade', () => {
+  const config = { ...c, cut: 8650 };
+  const p = new Player({ kit: K, subjects: () => SUBJECTS, voices, events: cutEvents }, config, {
+    name: 'score cut syllables',
+    duration: songMs(config),
+  });
   try {
-    const f = p.at(duration);
-    const last = f.handles[f.voices.findIndex((v) => v.name === 'fa-la 3')];
-    const end = marks().find((m) => m.mark === 'end' && m.voice === last?.id)?.timestamp;
-    expect(end).toBeCloseTo(duration - 1500);
+    const frame = p.at(8750);
+    const line = frame.voices.findIndex((v) => v.name === 'line 2');
+    const syllables = frame.subjects.filter((s) => s.id.startsWith('line 2/'));
+    expect(frame.handles[line]?.state).toBe('fading');
+    expect(frame.poses[frame.subjects.indexOf(syllables[0] as Syllable)]?.lit).toBeGreaterThan(0);
+    expect(frame.poses[frame.subjects.indexOf(syllables[1] as Syllable)]?.lit).toBe(0);
+    expect(frame.voices[line]?.spec.hits).toHaveLength(1);
   } finally {
     p.close();
   }
