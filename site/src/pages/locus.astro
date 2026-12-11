@@ -1,18 +1,20 @@
 ---
 // The page was called Locus until 2026-10-26.
+const role = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}role/`;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
-    <script is:inline>
-      location.replace('../role/' + location.search + location.hash);
+    <script define:vars={{ role }}>
+      const hash = location.hash === '#locus' ? '#role' : location.hash;
+      location.replace(role + location.search + hash);
     </script>
-    <noscript><meta http-equiv="refresh" content="0; url=../role/" /></noscript>
+    <noscript><meta http-equiv="refresh" content={`0; url=${role}`} /></noscript>
     <title>Role</title>
   </head>
   <body data-pagefind-ignore="all">
-    <p>A locus is now a role: <a href="../role/">Role</a>.</p>
+    <p>A locus is now a role: <a href={role}>Role</a>.</p>
   </body>
 </html>

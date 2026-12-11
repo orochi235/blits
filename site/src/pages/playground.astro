@@ -17,9 +17,14 @@ import DebugPanel from '../components/DebugPanel.astro';
   </head>
   <body>
     <noscript>
+      <style>.playground-loading { display: none; }</style>
       <p class="playground-fallback">The blits Playground requires JavaScript.</p>
     </noscript>
-    <Playground client:only="react" />
+    <Playground client:only="react">
+      <p slot="fallback" class="playground-fallback playground-loading">
+        Loading the blits Playground. If it stays on this screen, reload the page to try again.
+      </p>
+    </Playground>
     <DebugPanel />
   </body>
 </html>
