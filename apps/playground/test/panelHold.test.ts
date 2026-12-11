@@ -23,7 +23,7 @@ const c = comp([
 ]);
 
 describe("the debug panel's hold across a rebuild", () => {
-  it('is let go with the closed mix, and the score plays on at its own rate', () => {
+  it('passes to the rebuilt mix of the same name, at the rate it held', async () => {
     const p = new Player(
       (listed) => compile(c, subjects, { solos: true, name: 'held', listed }),
       subjects,
@@ -46,7 +46,12 @@ describe("the debug panel's hold across a rebuild", () => {
 
       p.rebuild();
       expect(p.t).toBe(t);
-      expect(last('hold').hold.state).toBe('free');
+      await Promise.resolve();
+      expect(last('hold').hold).toMatchObject({ state: 'held', rate: 0 });
+      expect(last('picked').mix).not.toBe(id);
+      step(p, 5);
+      expect(p.t).toBe(t);
+      a.send({ kind: 'hold', on: false });
       step(p, 5);
       expect(p.t).toBeGreaterThan(t);
     } finally {

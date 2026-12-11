@@ -385,7 +385,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (curId === null && only !== undefined && rest.length === 0) pickMix(only.id);
   };
 
-  /** Puts the hold `rehold` remembers on the mix `entry`, the first of its name to come back. */
+  /** Puts the hold `rehold` remembers on mix `id`, the first of its name to come back. */
   const adopt = (id: number) => {
     const was = rehold;
     const e = byId(id);
