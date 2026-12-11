@@ -16,64 +16,35 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | The naming sheet | `docs/vocabulary.json` (semanticore serves it as a page) |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Next up (2026-12-11, late) — read first
+## Next up (2026-12-11, night) — read first
 
-Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and panel are merged
-(500947b53, full fleet suite green). What remains of that run, in order:
+Mike, 2026-12-11, in order: "can we implement that todo? and any others that are ready? spawn new
+iterm tabs as needed to do it efficiently"; "take your recommendations. do another pass through
+active questions"; "take your recs".
 
-1. ✅ **Documented and demoed `grid`** (`f6989531c`): frame-loop guide section with the live comparison, Time explainer grid control.
-2. ✅ **Triaged the new skulkr defects** (2026-12-11): 13 ruled (10 fix, 2 filed, 1 fixed, rapier D49 and D58 as docs-only fixes). Fix queue now holds quarks, rapier.frames, rapier.physics and site.src.api.
-2b. **Six sessions are working the ready `[agent]` TODO entries** (opened 2026-12-11 at Mike's ask),
-   each in `.worktrees/todo-<name>` on branch `todo/<name>`, fast-forwarding `main` when done:
-   engine-decided, engine-bugs-a, engine-bugs-b, playground, companions-site, speed. Their prompts
-   list the entries; the Speed and gpu measurement entries beyond the three in `speed`, and the
-   cross-repo ones (the five timeline libraries, magicsmoke's `carry`), were not assigned.
-   **companions-site is merged and its worktree removed** (full fleet suite green after the merge).
-   Mike then took its recommendations (2026-12-11, "take your recs"): `norm` channels wear the
-   `last` funnel (ef88ab069), and two TODO entries became `[agent]` work, each a new engine API
-   whose name is Mike's (propose names first): **"blits-rapier: crossfade kinematic goals through a
-   new fold rule"** and **"Keep focus-settle fades off the tape"**. blinken 89597ee
-   (`MarqueeOptions.history`) is committed in `~/src/blinken`, unreleased and unpushed; the site
-   doesn't need it.
-3. ✅ **Owed rulings recorded** (2026-12-11): D39 and D46 `fix`, D50 filed for 2.0.
+Done this session: grid docs and demos (`f6989531c`); 13 new skulkr defects ruled; the companion
+factories fail to typecheck on a mix that can't hold their subject (`3819cd1e3`, tone D26 and
+quarks D21, breaking for types only, in Unreleased); D39 and D46 ruled `fix`, D50 filed for 2.0;
+four TODO questions decided in place (weasel cluster rows yes; logo theme (a); hold release (b);
+Time twin (b)) and the breaking alternatives parked as `[waiting]`.
+
+1. **Six tab sessions are working the ready `[agent]` TODO entries**, each in
+   `.worktrees/todo-<name>` on `todo/<name>`, fast-forwarding `main` when done: engine-decided,
+   engine-bugs-a, engine-bugs-b, playground, companions-site, speed. Check on them with
+   `node ~/.claude-msb/skills/pass-the-baton/baton.mjs successor --since 1797019040000`. Not
+   assigned: the Speed and gpu measurement entries beyond the three in `speed`, and the cross-repo
+   ones (five timeline libraries onto `@msb235/blits/show`, magicsmoke's `carry`).
+2. **Questions still Mike's** (`grep -n '\[maintainer\]' docs/TODO.md`): the tabs file new ones as
+   they go, each with a recommendation; put them to him as a decision list, and on "take your recs"
+   retag each `[agent]` with "Decided <date>: …". Naming ones (the 2026-11-09 renames, span
+   priority D4, blend-modes D7) are discussion, not rulings. Fireworks needs him to listen.
 
 Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
-ambiguous grid is an error (Mike: "error if it introduces ambiguous behavior"); grid is a
-rounding layer, writable like `rate`, steps follow the quantized gap (no `stepMs` coupling);
-host-call stamps on voices use the quantized time (my call under gogogo — a cue between grid
-points shows from its cell's start; reversing it means exact stamps and a visible jump on handle
-rate writes without history); grid writes after a seek back keep the tape ahead, as rate writes do.
-The site's spin work (14274196a, ba13c4fd6, ebe6b5eec) left TODO entries; the logo's are done.
-
-## The three entries engine-decided filed, approved (2026-12-11, late)
-
-Mike, 2026-12-11, after the engine-decided session filed three `[maintainer]` questions with
-recommendations: "ok continue with those ideas in a new tab". So build each as its
-`docs/TODO.md` entry recommends (now `[agent]`):
-
-1. **Owner running back**: port `b67c2209` (a child still to start leaves under an owner whose clock
-   runs back) *together with* the mirror rule in `plays` (`src/engine/time/owner.ts`): under history
-   a quiet child whose end is behind a clock running back counts as playing. Put new logic in
-   `owner.ts`, not `src/engine/mix/move.ts` (already past 600 lines). The earlier port attempt
-   (in engine-decided, reverted unmerged) put `leftUnstarted(child, t, now)` in `owner.ts` and
-   one call in `visitOne`. Its tests from `b67c2209` go in `test/owner-backward.test.ts`. Then
-   `test/place-edges.test.ts`'s two owner-backward tests and `apps/stress` timeline should pass;
-   rewrite place-edges to reach a waiting child with a mix seek only where the decided behavior
-   says it leaves.
-2. **Re-evaluating seek**: `history: { seek: 'replay' }` beside the default `'restore'`; the cut is
-   the oldest kept call, with the voices cued then copied whole; refuse on a transport and with a
-   `store` at first; `horizon` reads the oldest kept call. Refuse at cue a patch with `step` or a
-   motion; throw on a seek before the oldest kept call. Document on `Mix.seek`. It's a real
-   feature: design the module split before writing.
-3. **Keys `face`**: `face: { channel, along, offset? }` on `KeysOptions`, 2D, angle unit from the
-   kit's vouched `turn` else degrees, keeps the last direction where the path stands still, stops
-   that key `channel` throw; needs a tangent in `src/values/motion/key-path.ts`. Closes when
-   weasel's SMIL import plays `<animateMotion rotate="auto">` as Chromium does (weasel is another
-   repo; confirm Chromium's standstill behavior there).
-
-Each lands as its own commit with a CHANGELOG line and its TODO entry deleted. Tests go to the
-fleet (`onto do --kind test ... -- node_modules/.bin/vitest run <files>`); the hooks refuse local
-suites and local `tsc`.
+ambiguous grid is an error; grid is a rounding layer, writable like `rate`, steps follow the
+quantized gap; host-call stamps on voices use the quantized time (a cue between grid points shows
+from its cell's start); grid writes after a seek back keep the tape ahead, as rate writes do. In the
+frame-loop grid demo, the capped lane's rate writes land at its last sync, up to 1/12 s back, so a
+slider drag can put it a little out of step; accepted as what a 12 fps app does.
 
 ## State
 
