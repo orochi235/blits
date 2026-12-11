@@ -23,6 +23,11 @@ Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and
 
 1. ✅ **Documented and demoed `grid`** (`f6989531c`): frame-loop guide section with the live comparison, Time explainer grid control.
 2. ✅ **Triaged the new skulkr defects** (2026-12-11): 13 ruled (10 fix, 2 filed, 1 fixed, rapier D49 and D58 as docs-only fixes). Fix queue now holds quarks, rapier.frames, rapier.physics and site.src.api.
+2b. **Six sessions are working the ready `[agent]` TODO entries** (opened 2026-12-11 at Mike's ask),
+   each in `.worktrees/todo-<name>` on branch `todo/<name>`, fast-forwarding `main` when done:
+   engine-decided, engine-bugs-a, engine-bugs-b, playground, companions-site, speed. Their prompts
+   list the entries; the Speed and gpu measurement entries beyond the three in `speed`, and the
+   cross-repo ones (the five timeline libraries, magicsmoke's `carry`), were not assigned.
 3. **Mike still owes rulings** (recorded nowhere else): core.gpu.runner D39 (give a shader's JS
    `at` a fifth `lag` argument? rec. yes), core.types.mix D50 (make kits reject narrower channels?
    rec. not in 1.x, file for 2.0), core.types.patch D46 (`Cloned` clones map/set entries
