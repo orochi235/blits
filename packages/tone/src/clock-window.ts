@@ -30,5 +30,5 @@ export function mixGrid(
   const first = time(from + step) - time(from);
   const last = time(to) - time(to - step);
   // A window can end at rate zero. Keep that case bounded without losing the slow-end samples.
-  return Math.max(grid / 128, length / 999_998, Math.min(first, last));
+  return Math.max(length / 999_998, Math.min(first, last));
 }

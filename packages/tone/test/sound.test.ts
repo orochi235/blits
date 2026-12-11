@@ -365,3 +365,39 @@ it("refuses at compile time to make a sound for a mix whose subject type can't h
   };
   expect(typed).toBeTypeOf('function');
 });
+
+it('copies a custom constructor through its supplied recipe on the original context', async () => {
+  await offline((_m, d) => {
+    class Bus extends Tone.Gain<'gain'> {
+      readonly label: string;
+      constructor(label: string, context: ReturnType<typeof Tone.getContext>) {
+        super({ gain: 0.5, context });
+        this.label = label.trim();
+      }
+    }
+    const context = Tone.getContext();
+    const original = d.wire(new Bus(' main ', context), {
+      copy: (source) => new Bus(source.label, source.context),
+    });
+    const copied = original.copy();
+    expect(copied.node.label).toBe('main');
+    expect(copied.node.context).toBe(context);
+    expect(copied.node.gain.value).toBeCloseTo(0.5);
+  });
+});
+
+it('copies a loaded player with its sample data', async () => {
+  await offline((_m, d) => {
+    const context = Tone.getContext();
+    const data = context.createBuffer(1, 8, 48000);
+    data.getChannelData(0).set([0, 0.25, 0.5, 0.75, 1]);
+    const source = d.wire(new Tone.Player({ url: data, context, reverse: true }));
+    const copied = source.copy().node;
+    expect(copied.context).toBe(context);
+    expect(copied.loaded).toBe(true);
+    expect(copied.buffer.get()?.getChannelData(0)).toEqual(
+      source.node.buffer.get()?.getChannelData(0),
+    );
+    expect(copied.buffer.get()).not.toBe(source.node.buffer.get());
+  });
+});

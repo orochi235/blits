@@ -37,19 +37,31 @@ export class FrameLog implements Pages {
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
-  private readonly bySeq = new Map<number, { at: number; holds: Holds }>();
+  private readonly bySeq = new Map<number, { at: number; holds: Holds; host: number }>();
 
   constructor(
     readonly name: string,
     private readonly stepAt: (at: number) => number,
   ) {}
 
-  hold(seq: number, at: number, holds: Holds): void {
-    this.bySeq.set(seq, { at, holds });
+  hold(seq: number, at: number, holds: Holds, host = -Infinity): void {
+    this.bySeq.set(seq, { at, holds, host });
   }
 
-  holdsAt(seq: number): Holds | undefined {
-    return this.bySeq.get(seq)?.holds;
+  holdsAt(seq: number): { at: number; holds: Holds } | undefined {
+    return this.bySeq.get(seq);
+  }
+
+  /** A paused run ages in host time while its mix time stands still. */
+  forgetPaused(at: number, host: number, keep: number, newest: number): Paged[] {
+    const records: Paged[] = [];
+    for (const [seq, h] of this.bySeq) {
+      if (h.at !== at || !Number.isFinite(h.host)) continue;
+      if (h.host >= host - keep && !(h.host === host && seq + 32 <= newest)) continue;
+      this.bySeq.delete(seq);
+      records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: h.holds });
+    }
+    return records;
   }
 
   forgetHolds(t: number): Paged[] {
@@ -63,12 +75,12 @@ export class FrameLog implements Pages {
   }
 
   readonly ours = (r: Paged): boolean =>
-    r.mix === this.name && r.stream === 'host' && r.subject === FRAMES;
+    r.mix === this.name && r.stream === 'host' && r.voice === undefined && r.subject === FRAMES;
 
   /** Takes back the frames a store loaded, from the latest at or before `from` on. */
   readonly restore = (records: readonly Paged[], from: number): void => {
     for (const r of records) {
-      if (r.mix !== this.name || r.stream !== 'host') continue;
+      if (r.mix !== this.name || r.stream !== 'host' || r.voice !== undefined) continue;
       if (r.subject === HOLDS) this.hold(r.seq, r.at, r.data as Holds);
       else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
