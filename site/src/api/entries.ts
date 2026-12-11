@@ -134,15 +134,13 @@ function paramsOf(sig: Signature): Row[] {
     const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
     return [
       ...own,
-      ...fields
-        .flatMap(member)
-        .map((r) => ({
-          ...r,
-          name: r.name.startsWith('readonly ')
-            ? `readonly ${x.name}.${r.name.slice(9)}`
-            : `${x.name}.${r.name}`,
-          key: `${x.name}.${r.key}`,
-        })),
+      ...fields.flatMap(member).map((r) => ({
+        ...r,
+        name: r.name.startsWith('readonly ')
+          ? `readonly ${x.name}.${r.name.slice(9)}`
+          : `${x.name}.${r.name}`,
+        key: `${x.name}.${r.key}`,
+      })),
     ];
   });
 }
