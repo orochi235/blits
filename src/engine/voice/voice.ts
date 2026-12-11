@@ -421,6 +421,8 @@ export class Voice<I, O> {
   waking = false;
   /** Changed while its mix slept, in what is marked `waking` or its anchor. */
   dozed = false;
+  /** The frame a sleeping arc was released in, pending its wake. */
+  releaseOnWake: number | undefined;
   /** The anchor a rate change or seek in a sleep set, NaN for none. */
   dozedAt = Number.NaN;
   /** The frame that change was made in. */

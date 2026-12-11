@@ -228,6 +228,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
   voice.take(c);
+  if ((voice.releaseOnWake ?? -Infinity) > seq) voice.releaseOnWake = undefined;
   if (voice.dozedSeq > seq) {
     voice.dozedAt = Number.NaN;
     voice.dozedSeq = 0;

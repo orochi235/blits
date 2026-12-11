@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -118,4 +119,38 @@ it('finds an inner mark when both the voice and its owner run backward', () => {
   const owner = m.owns({ rate: -1, seek: 200 });
   const h = m.cue({ owner, patch: still, start: 200, rate: -1, seek: 100, marks: { hit: 150 } });
   expect(m.marks(0, 400).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp).toBe(50);
+});
+
+it('omits the start of a pending voice canceled before its cue', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: still, start: 100, loop: true });
+  h.fade({ at: 50, over: 0 });
+  m.sync(50);
+  const marks = m.marks(-1, 1000).filter((k) => k.voice === h.id);
+  expect(marks.find((k) => k.mark === 'start')).toBeUndefined();
+  expect(marks.find((k) => k.mark === 'end')?.timestamp).toBe(50);
+});
+
+it('keeps reached marks after another rate write', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: -1,
+    seek: 80,
+    marks: { hit: 50 },
+    freeze: 'after',
+  });
+  const read = (name: string) =>
+    m.marks(-1, 1000).find((k) => k.voice === h.id && k.mark === name)?.timestamp;
+  m.sync(40);
+  h.rate = 1;
+  m.sync(60);
+  expect(read('hit')).toBe(50);
+  h.rate = 2;
+  expect(read('hit')).toBe(50);
+  m.sync(130);
+  h.rate = 0;
+  expect(read('coast')).toBe(80);
 });

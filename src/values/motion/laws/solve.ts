@@ -10,7 +10,7 @@ import {
   velocityFor,
 } from './closed.js';
 import { coastCutoff, coastDistance } from './coast.js';
-import { stillPhase } from './landing-bound.js';
+import { stillLengthPhase, stillPhase } from './landing-bound.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -100,9 +100,10 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   let lands = Number.NaN;
   const landsAt = (): number => {
     if (Number.isNaN(lands)) {
-      if (law[0] === UNDER && law[2] === 0 && by > 0) {
+      if (law[0] === UNDER && law[2] === 0 && by !== 0) {
         const w = law[3] as number;
-        lands = still(0) ? 0 : (stillPhase(w, by, n, y0, v0) / w) * 1000;
+        const phase = by < 0 ? stillLengthPhase : stillPhase;
+        lands = still(0) ? 0 : (phase(w, Math.abs(by), n, y0, v0) / w) * 1000;
       } else lands = landing(still, n, y, v, solved);
     }
     return lands;

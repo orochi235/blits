@@ -1,5 +1,7 @@
 import type { Change } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
+import { release } from '../../marks/arcs.js';
+import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { schedule } from '../../voice/due.js';
 import { reorigin } from '../../voice/records/held.js';
@@ -84,7 +86,14 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
       reorigin(mix, voice, mix.sampled);
     }
   }
-  if (!mix.projecting) schedule(mix, voice);
+  if (voice.releaseOnWake !== undefined) {
+    voice.releaseOnWake = undefined;
+    release(mix, voice, now);
+  }
+  if (!mix.projecting) {
+    scoreTouched(mix, voice);
+    schedule(mix, voice);
+  }
   mix.stir();
   mix.lanes?.refill();
 }

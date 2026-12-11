@@ -218,43 +218,45 @@ function solveBound(
   t: number,
   lo: number | undefined,
   hi: number | undefined,
-): void {
+): boolean {
   const tau = law[2] as number;
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
   const back = over === 0 && backsAtRest(x0, goal, lo, hi);
   if (over === 0 && !back) {
     solveGlide(y0, v0);
-    return;
+    return y0 === 0 && v0 === 0;
   }
   const w0 = law[3] as number;
   if (back || y0 * over > 0) {
     springBack(w0, y0, v0, t);
-    return;
+    return false;
   }
   // e^(−t/τ) where the coast meets the edge: the fraction of its speed it still has there.
   const left = 1 + y0 / (v0 * tau);
   const cross = left > 0 ? -tau * Math.log(left) : Number.POSITIVE_INFINITY;
-  if (t < cross) {
+  if (t < cross || cross === Infinity) {
     const e = timed.e;
     solved.y = y0 + v0 * tau * (1 - e);
     solved.dy = v0 * e;
-    return;
+    return false;
   }
   if (law[4] === STOP) {
     solved.y = 0;
     solved.dy = 0;
-    return;
+    return true;
   }
-  const s = t - cross;
-  const vc = v0 * left;
-  const e = Math.exp(-w0 * s);
-  solved.y = e * vc * s;
-  solved.dy = e * vc * (1 - w0 * s);
+  springBack(w0, 0, v0 * left, t - cross);
+  return false;
 }
 
 /** A critically damped spring of ω₀ `w0` from `y0` off its goal at `v0`, `t` s on. */
 function springBack(w0: number, y0: number, v0: number, t: number): void {
+  if (t === Infinity) {
+    solved.y = 0;
+    solved.dy = 0;
+    return;
+  }
   const e = Math.exp(-w0 * t);
   const b = v0 + w0 * y0;
   const y = e * (y0 + b * t);
@@ -279,20 +281,20 @@ export function reflected(
   x0: number,
   v0: number,
   t: number,
-): void {
+): boolean {
   const wall = v0 > 0 ? hi : lo;
   const left = 1 - (wall - x0) / (v0 * tau);
   const cross = left > 0 ? -tau * Math.log(left) : Infinity;
   if (v0 === 0 || !Number.isFinite(cross) || t < cross) {
     walked.x = v0 === 0 ? x0 : x0 - v0 * tau * Math.expm1(-t / tau);
     walked.v = v0 * Math.exp(-t / tau);
-    return;
+    return v0 === 0;
   }
   const width = hi - lo;
   if (width === 0) {
     walked.x = wall;
     walked.v = 0;
-    return;
+    return true;
   }
   const v = -r * v0 * left;
   const dt = t - cross;
@@ -302,7 +304,7 @@ export function reflected(
   if (distance < width) {
     walked.x = wall + Math.sign(v) * distance;
     walked.v = v * Math.exp(-dt / tau);
-    return;
+    return r === 0;
   }
   if (r === 1) {
     // Perfect reflections fold the unbounded coast into one triangular period.
@@ -310,7 +312,7 @@ export function reflected(
     const back = phase >= width;
     walked.x = wall + Math.sign(v) * (back ? 2 * width - phase : phase);
     walked.v = (back ? -v : v) * Math.exp(-dt / tau);
-    return;
+    return false;
   }
   // A crossing costs width/τ in speed before reflection. At the kth wall the speed is
   // r^k * (speed + cost) - cost, which gives the number of crossings made by dt.
@@ -325,6 +327,7 @@ export function reflected(
   const back = k % 2 === 1;
   walked.x = (back ? (v > 0 ? hi : lo) : wall) + (back ? -1 : 1) * Math.sign(v) * after;
   walked.v = (back ? -v : v) * factor * Math.exp(-dt / tau);
+  return false;
 }
 
 /** Whether a reflecting coast let go at `x0`, past an edge, springs back rather than coasting in. */
@@ -343,15 +346,16 @@ function solveReflect(
   lo: number,
   hi: number,
   t: number,
-): void {
+): boolean {
   const tau = law[2] as number;
   if (backs(tau, lo, hi, x0, v0)) {
     springBack(law[3] as number, x0 - goal, v0, t);
-    return;
+    return false;
   }
-  reflected(tau, law[4] as number, lo, hi, x0, v0, t);
+  const stopped = reflected(tau, law[4] as number, lo, hi, x0, v0, t);
   solved.y = walked.x - goal;
   solved.dy = walked.v;
+  return stopped;
 }
 
 /** Where `closed` keeps each axis's distance and speed to measure them as one length. */
@@ -404,7 +408,7 @@ export function closed(
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
   // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.
-  let still = settle > 0 || law[0] === BOUND;
+  let still = settle > 0 || form === BOUND || form === REFLECT;
   if (length && ys.length < n) {
     ys = new Float64Array(n);
     dys = new Float64Array(n);
@@ -412,8 +416,9 @@ export function closed(
   prepare(law, dt);
   for (let i = 0; i < n; i++) {
     const goal = to[g + i] as number;
-    if (law[0] === BOUND)
-      solveBound(
+    let stopped = false;
+    if (form === BOUND)
+      stopped = solveBound(
         law,
         x0[x + i] as number,
         goal,
@@ -425,14 +430,19 @@ export function closed(
     else if (law[0] === REFLECT) {
       const lo = (edges as ArrayLike<number>)[e + i] as number;
       const hi = (edges as ArrayLike<number>)[e + n + i] as number;
-      solveReflect(law, x0[x + i] as number, goal, v0[v + i] as number, lo, hi, dt);
+      stopped = solveReflect(law, x0[x + i] as number, goal, v0[v + i] as number, lo, hi, dt);
     } else solve(law, (x0[x + i] as number) - goal, v0[v + i] as number, dt);
     xo[i] = goal + solved.y;
     vo[i] = solved.dy;
     if (length) {
       ys[i] = solved.y;
       dys[i] = solved.dy;
-    } else if (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle) still = false;
+    } else if (
+      settle === 0
+        ? !stopped || solved.y !== 0
+        : Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle
+    )
+      still = false;
   }
   if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
   if (measure !== undefined) {
