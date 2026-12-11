@@ -310,15 +310,13 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
-- **[agent] Should weasel's diagram clusters take rows, so the playground's flow boxes can
-  list a group's parameters?** (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9;
-  re-read 2026-12-11) The combined flow diagram writes a group box's title as one line, "g · owner
-  · rate 2×", because weasel's `DataCluster` takes only a one-line `label` (weasel's
-  `packages/diagram/src/dataClusters.ts` measures and draws it as one text). Drawing the
-  parameters as rows under the title needs a new public field in weasel. Recommendation: add
-  `DataCluster.rows?: readonly DataRow[]`, drawn under the label the way a node's `rows` are,
-  release weasel, then have `boxLabelOf` (`apps/playground/src/widgets/FlowDiagram/style.ts`) pass
-  the name as `label` and the parameters and detail as `rows`. Decided 2026-12-11: yes, as recommended.
+- **[maintainer] The flow diagram's box rows wait on a weasel release** (2026-12-07,
+  `apps.playground.blits.flow` D7, guided fix 9; decided and built 2026-12-11) A group box's title
+  reads "g · owner · rate 2×" on one line. weasel `9b5d23cc23` adds `DataCluster.rows` (unreleased),
+  and branch `flow-box-rows` has the playground pass the name as `label` and the parameters and
+  detail as `rows`. It typechecks against weasel's checkout but can't run there: alpo's vite link
+  breaks the page (alpo `docs/TODO.md`). Once a weasel release carries it, bump the pin on that
+  branch, unlink, look at the combined diagram, and merge.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
