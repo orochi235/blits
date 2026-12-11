@@ -342,6 +342,32 @@ describe('history with a store', () => {
     expect(probes(run.m)).toEqual(again.get(704));
   });
 
+  it('finds a paged mark after a seek back to before a later one, announced behind memory, displaced it', () => {
+    const anchored = (resolver: 'last' | 'earliest', store: boolean) => {
+      const m = mix<string, P>(K, {
+        history: store ? { ms: 400, tape, store: memoryStore() } : { ms: 100_000, tape },
+      });
+      for (let t = 0; t <= 1296; t += 16) {
+        m.sync(t);
+        if (t === 96) m.announce('beat', { at: 100 });
+        if (t === 192) m.announce('beat', { at: 200 });
+        // Behind memory as they are made: they page at the next sync, displacing both as ends.
+        if (t === 1200) for (const at of [150, 60, 250]) m.announce('beat', { at });
+      }
+      m.seek(1100);
+      const h = m.cue({
+        patch: ramp(100),
+        subjects: ['a'],
+        anchor: { start: { with: { name: 'beat', resolver }, by: 1000 } },
+      });
+      for (let t = 1312; t <= 1400; t += 16) m.sync(t);
+      return m.marks(-1e9, 1e9).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+    };
+    for (const resolver of ['last', 'earliest'] as const)
+      expect(anchored(resolver, true)).toBe(anchored(resolver, false));
+    expect(anchored('last', true)).toBe((anchored('earliest', true) as number) + 100);
+  });
+
   it('tells the store of a seek back within memory, which can hold a record made after it', () => {
     const store = memoryStore();
     const m = mix<string, P>(K, { history: { ms: 100, every: 50, tape, store } });
