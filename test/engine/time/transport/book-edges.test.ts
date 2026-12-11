@@ -402,3 +402,24 @@ it('applies the booker’s tag filter to voices that retire after a seek', () =>
   sync(240);
   expect(hits()).toEqual([]);
 });
+
+it('leaves past bookings alone when canceled between syncs', () => {
+  let outside = 0;
+  const canceled: number[] = [];
+  const { m, booker, sync } = booked({
+    ahead: 250,
+    clock: () => outside,
+    take: (item, at) => ('hit' in item ? { cancel: () => canceled.push(at) } : undefined),
+  });
+  m.cue({
+    patch: still,
+    hits: [
+      { at: 100, event: 'first' },
+      { at: 200, event: 'second' },
+    ],
+  });
+  sync(0);
+  outside = 120;
+  booker.cancel();
+  expect(canceled).toEqual([200]);
+});

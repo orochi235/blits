@@ -96,6 +96,8 @@ function voicesOf<I, O, H>(
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied a score; use tags to route show voices`,
       );
+    if (voice.duration !== undefined)
+      throw new Error(`blits: ${where}'s kind supplied duration; set its arc piece's length`);
     if (voice.replaces !== undefined)
       throw new Error(
         `blits: ${where}'s kind "${cue.kind}" supplied replaces, which needs an unanchored cue`,

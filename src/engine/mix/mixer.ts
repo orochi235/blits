@@ -88,7 +88,7 @@ import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
 import { call, listen, onSeek } from '../history/tape/onseek.js';
-import { projectAll } from '../history/tape/project.js';
+import { projectAll, projectStopped } from '../history/tape/project.js';
 import { record } from '../history/tape/tape.js';
 import { Lanes } from '../lanes/lanes.js';
 import type { ColumnLayout } from '../lanes/pull/layout.js';
@@ -730,7 +730,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
-    if ('as' in spec) throw new Error('blits: a blend does not page and takes no as descriptor');
+    if ((spec as { as?: unknown }).as !== undefined)
+      throw new Error('blits: a blend does not page and takes no as descriptor');
     const role = `blend:${this.nextId}`;
     const owns = members.map((member) => {
       const own: VoiceSpec<I, O> = {
@@ -849,11 +850,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    const where =
-      this.dropped && at === this.droppedAt && this.transport.history !== undefined
-        ? { frame: this.droppedSeq }
-        : at;
-    return projectAll(this.transport, where).of<I, O, unknown>(this);
+    if (this.dropped && at === this.droppedAt) {
+      if (this.transport.history === undefined) return projectStopped(this, at);
+      return projectAll(this.transport, { frame: this.droppedSeq }).of<I, O, unknown>(this);
+    }
+    return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
 
   trace(from: number, to: number, opts?: TraceOptions): Trace<I, O> {

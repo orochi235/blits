@@ -360,3 +360,15 @@ it.each([true, false])(
     }
   },
 );
+
+it('allows nullable replacement values and refuses a fold hook without a rest', () => {
+  const channel = last<number | null>();
+  const K = kit<{ x?: number | null }>({ x: channel });
+  const p = patch<string, { x?: number | null }>(0, () => ({ x: null }), { writes: ['x'] });
+  const m = mix<string, { x?: number | null }>(K);
+  m.cue({ patch: p });
+  m.sync(0);
+  expect(m.probe('a').x).toBeNull();
+  const invalid = kit<{ x?: number | null }>({ x: { ...channel, fold: (_a, b) => b } });
+  expect(() => mix(invalid).cue({ patch: p })).toThrow(/needs a rest to fold into/);
+});

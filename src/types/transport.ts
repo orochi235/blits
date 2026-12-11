@@ -12,7 +12,8 @@ export interface TransportOptions {
   /**
    * How a seek ahead moves the clock. `'play'` plays the mixes there under the rate, running out
    * any ramp on the way, as a sync to there would; `'jump'` moves there at once, the rate and any
-   * ramp standing as they were, for a transport kept as a clock. Recorded calls on the way are
+   * ramp standing as they were. A bare clock without mixes or history jumps for either setting.
+   * Recorded calls on the way are
    * made either way. With calls still ahead on the tape, after a seek back, one that lands where
    * the recorded run never went plays on by mix time until it has made them, as a rate write there
    * does. Default `'play'`.
@@ -70,8 +71,8 @@ export interface Transport {
   seek(to: number | { readonly frame: number }): void;
   /**
    * Loads from the history {@link HistoryOptions.store | `store`} what a seek or projection to `time` will need. That is, what
-   * `seek(time)` and `project(time)` need where it reaches past memory. Without a store, or within
-   * memory, it loads nothing. What it loads is kept until a seek or read takes it, or until
+   * `seek(time)` and `project(time)` need where it reaches past memory. Without a store, or while the requested time or frame remains
+   * in memory, it loads nothing. An older numbered frame held at the same time may already be paged. What it loads is kept until a seek or read takes it, or until
    * `history.ms` of mix time passes, after which the time needs `prepare` again. Use `{ frame }`
    * to prepare a numbered frame when its time is unknown.
    */
@@ -107,7 +108,8 @@ export interface Transport {
   announce(name: string, opts: AnnounceOptions & { score: string }): void;
   /**
    * Every mark of every mix on it now, and every mark announced on it, earliest first. A dropped
-   * mix's marks are left out, even between times before its drop; `project` reads one back. A range
+   * mix's marks are left out, even between times before its drop. Seek back to restore the mix and
+   * query its marks. A range
    * overlapping compacted announcements throws `HistoryMiss` until that history is prepared.
    */
   marks(from: number, to: number): Marked[];
@@ -134,8 +136,8 @@ export interface Transport {
    */
   readonly inert: boolean;
   /**
-   * Calls `fn` when any mix on it needs frames again after a sync. It fires once until the next
-   * sync.
+   * Calls `fn` when its clock or a mix on it needs frames again after a sync. It fires once until
+   * the next sync.
    */
   onWake(fn: () => void): () => void;
   /**

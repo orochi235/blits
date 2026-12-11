@@ -141,6 +141,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `project(mix.now)` reads a detached mix where it stopped, numeric velocity queries accept the
+  kit's declared key, and `blend` treats an undefined paging descriptor as omitted.
+- Arc parts account for playback rate in their default duration. Show kinds use the piece's
+  `length` for authored arc durations.
+- A booker canceled between frames keeps bookings the outside clock has already played.
+- Debugger clone types describe copied map keys, values and set entries recursively. Optional
+  replacement channels can hold `null`, and a channel with no rest refuses an unused fold hook.
+
 - Projections preserve an already sampled current frame, each motion stretch's committed bounds,
   owner weight timing, stagger answers across drops, and subject fades that have since finished.
   Future from-current cues can use the previous projected stop. Assessment of an exact saved

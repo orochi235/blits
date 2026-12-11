@@ -67,7 +67,7 @@ export interface KindCue extends CueBase {
    * A limit on playback, ms from the cue's start. The scheduled fade out ends there when the
    * voice plays that long, and a patch that ends naturally may finish sooner. At most one of
    * this and `end`, which `play` checks. When a voice freezes after, length is passed to the
-   * factory and does not schedule an end. With neither, a numeric start takes the show's `duration` as its limit
+   * factory and does not schedule an end unless it returns a motion. With neither, a numeric start takes the show's `duration` as its limit
    * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
@@ -75,12 +75,13 @@ export interface KindCue extends CueBase {
   end?: number | Anchor;
   /**
    * The curve its phase runs through, as the voices' {@link VoiceSpec.remap | `remap`} curve.
-   * The patch must support remapping and have a positive finite duration or an explicit window.
+   * A patch without a positive finite duration or an explicit window plays with its phase
+   * unchanged. Motion patches refuse remapping.
    */
   ease?: Ease;
   /**
    * As a voice's {@link VoiceSpec.freeze | `freeze`}. A voice freezing after stays until the show
-   * stops. `play` rejects `end` with either `'after'` or `'both'`.
+   * stops. Motions run to their limit regardless of freeze. `play` rejects `end` with either `'after'` or `'both'`.
    */
   freeze?: 'before' | 'after' | 'both';
 }
@@ -151,6 +152,8 @@ export type KindVoice<I, O, H = unknown> = Omit<
 > & {
   score?: never;
   replaces?: never;
+  /** Set an arc piece’s length on the piece. */
+  duration?: never;
 };
 
 /**

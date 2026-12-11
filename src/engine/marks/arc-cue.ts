@@ -4,6 +4,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
 import { heading, ownerReading, startsOn } from '../time/owner.js';
 import { checkCue, checkPlaced, cue, cueStart, ownerOf } from '../voice/cue.js';
+import { finiteRate } from '../voice/handle.js';
 import { checkReplaces } from '../voice/replaces.js';
 import { Arc } from './arcs.js';
 
@@ -20,7 +21,10 @@ function lengthOf<I, O, H>(part: readonly ArcVoice<I, O, H>[]): number {
     const loop = v.loop;
     const passes = loop === undefined || loop === false ? 1 : loop === true ? Infinity : loop;
     const pass = v.remap === undefined ? v.patch.duration : remapLength(v.remap, v.patch.duration);
-    const own = v.duration ?? spanOf(pass, passes);
+    const rate = v.rate ?? 1;
+    finiteRate(rate);
+    const span = spanOf(pass, passes);
+    const own = v.duration ?? (span === 0 ? 0 : span / Math.abs(rate));
     if (!(own >= 0)) throw new RangeError(`blits: an arc's part lasts 0 ms or more, not ${own}`);
     if (own > most) most = own;
   }
