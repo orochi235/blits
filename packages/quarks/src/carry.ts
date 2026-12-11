@@ -36,20 +36,25 @@ function twoProduct(a: number, b: number): number {
 
 /**
  * Particle-milliseconds owed and not yet emitted, held as `hi + lo` in twice a double's precision,
- * so `rate × dt` summed over any run of frames floors where exact arithmetic would.
+ * so `rate × (played - previous)` summed over any run of frames floors where exact arithmetic would.
  */
 export class Carry {
   private hi = 0;
   private lo = 0;
 
-  add(rate: number, dt: number): void {
+  add(rate: number, previous: number, played: number): void {
+    // Keep the error in the subtraction too, so consecutive clock intervals telescope.
+    const dt = twoSum(played, -previous);
+    const tail = rate * err;
     const p = twoProduct(rate, dt);
-    if (p + this.hi > MAX_OWED) throw tooMany();
     const pe = err;
     const s = twoSum(this.hi, p);
     const se = err;
     const t = twoSum(this.lo, pe);
-    this.set(s, se + t + err);
+    const low = se + t + err + tail;
+    const owed = s + low;
+    if (owed > MAX_OWED || (owed === MAX_OWED && low > owed - s)) throw tooMany();
+    this.set(s, low);
   }
 
   /** Takes the whole particles owed out of the carry and returns how many. */
@@ -84,8 +89,8 @@ export class Carry {
 export class Sum {
   private owed = 0;
 
-  add(rate: number, dt: number): void {
-    const owed = this.owed + rate * (dt / 1000);
+  add(rate: number, previous: number, played: number): void {
+    const owed = this.owed + rate * ((played - previous) / 1000);
     if (owed > Number.MAX_SAFE_INTEGER) throw tooMany();
     this.owed = owed;
   }

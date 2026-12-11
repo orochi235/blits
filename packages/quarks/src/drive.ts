@@ -128,6 +128,7 @@ export function drive<I, O>(
 
   let played = mix.played;
   let applying: Authored | undefined;
+  let writing = false;
 
   const emit = (subject: I, b: Bound<O>, count: number): boolean => {
     const at = typeof b.at === 'function' ? b.at() : b.at;
@@ -170,8 +171,12 @@ export function drive<I, O>(
       b.authored.apply(pose);
       b.system.emit(0, state, matrix);
     } finally {
-      b.authored.restore();
-      applying = undefined;
+      try {
+        b.authored.restore();
+      } finally {
+        applying = undefined;
+        if (systems.get(b.system)?.users === 0) systems.delete(b.system);
+      }
     }
     return true;
   };
@@ -217,9 +222,9 @@ export function drive<I, O>(
       bound.delete(subject);
       if (bound.size === 0 && tag !== undefined) unregister(mix, tag, bound);
       const held = systems.get(b.system);
-      if (held !== undefined && --held.users === 0) {
+      if (held !== undefined && --held.users === 0 && held.authored !== applying) {
         // Captured at every write, they are already back, and the host may have edited them since.
-        if (!live && held.authored !== applying) held.authored.restore();
+        if (!live) held.authored.restore();
         systems.delete(b.system);
       }
     },
@@ -230,71 +235,91 @@ export function drive<I, O>(
     },
 
     write() {
-      emitted.clear();
-      // Moved before the capture, which can throw: a write that fails still owes no time after.
-      const gone = mix.played - played;
-      const dt = gone > 0 ? gone : 0;
-      played = mix.played;
-      if (live) for (const held of systems.values()) held.authored.capture();
-      let failed = false;
-      let first: unknown;
-      const fail = (error: unknown): void => {
-        if (!failed) first = error;
-        failed = true;
-      };
-      const pending = new Map<I, { binding: Bound<O>; count: number }>();
-      for (const [subject, b] of bound) {
-        pending.set(subject, { binding: b, count: b.extra });
-        b.extra = 0;
-      }
-      for (const [subject, frame] of pending) {
-        const b = frame.binding;
-        if (bound.get(subject) !== b) {
-          pending.delete(subject);
-          continue;
+      if (writing) throw new Error('blits-quarks: cannot write during another write');
+      writing = true;
+      try {
+        emitted.clear();
+        // A failed write consumes the interval for all systems, including the ones that fail.
+        const previous = played;
+        const now = mix.played;
+        const dt = now > previous ? now - previous : 0;
+        played = now;
+        let failed = false;
+        let first: unknown;
+        const fail = (error: unknown): void => {
+          if (!failed) first = error;
+          failed = true;
+        };
+        const invalid = new Set<ParticleSystem>();
+        if (live)
+          for (const [system, held] of systems)
+            try {
+              held.authored.capture();
+            } catch (error) {
+              invalid.add(system);
+              fail(error);
+            }
+        const pending = new Map<I, { binding: Bound<O>; count: number }>();
+        for (const [subject, b] of bound) {
+          if (invalid.has(b.system)) continue;
+          pending.set(subject, { binding: b, count: b.extra });
+          b.extra = 0;
         }
-        try {
-          mix.probe(subject, b.pose);
-          const own = typeof b.rate === 'function' ? b.rate() : (b.rate ?? 0);
-          const r = ((b.pose as Partial<Emission>).rate ?? 0) + own;
-          if (Number.isFinite(r * dt) && r * dt > 0) b.carry.add(r, dt);
-          frame.count += b.carry.take();
-        } catch (error) {
-          pending.delete(subject);
-          fail(error);
-        }
-      }
-      if (tag !== undefined) {
-        const others = drainers(mix, tag);
-        for (const sent of mix.drain<Burst | null>(tag)) {
-          const n = wholeCount(sent.event?.count);
-          if (n === 0) continue;
-          const frame = pending.get(sent.subject);
-          if (frame !== undefined) frame.count += n;
-          for (const other of others ?? []) {
-            if (other === bound) continue;
-            const o = other.get(sent.subject);
-            if (o !== undefined) o.extra += n;
+        for (const [subject, frame] of pending) {
+          const b = frame.binding;
+          if (bound.get(subject) !== b) {
+            pending.delete(subject);
+            continue;
+          }
+          try {
+            mix.probe(subject, b.pose);
+            const own = typeof b.rate === 'function' ? b.rate() : (b.rate ?? 0);
+            const r = ((b.pose as Partial<Emission>).rate ?? 0) + own;
+            if (Number.isFinite(r * dt) && r * dt > 0) b.carry.add(r, previous, now);
+            frame.count += b.carry.take();
+          } catch (error) {
+            pending.delete(subject);
+            fail(error);
           }
         }
-      }
-      for (const [subject, { binding: b, count }] of pending) {
-        if (count <= 0 || bound.get(subject) !== b) continue;
-        const before = b.system.particleNum;
-        try {
-          if (!Number.isSafeInteger(count))
-            throw new RangeError(
-              'blits-quarks: a write owes more than a safe integer particle count',
-            );
-          if (emit(subject, b, count)) emitted.set(subject, count);
-        } catch (error) {
-          const born = b.system.particleNum - before;
-          if (born > 0) emitted.set(subject, born);
-          fail(error);
+        if (tag !== undefined) {
+          const others = drainers(mix, tag);
+          for (const sent of mix.drain<Burst | null>(tag)) {
+            const n = wholeCount(sent.event?.count);
+            if (n === 0) continue;
+            const frame = pending.get(sent.subject);
+            const current = bound.get(sent.subject);
+            if (current !== undefined) {
+              if (frame?.binding === current) frame.count += n;
+              else current.extra += n;
+            }
+            for (const other of others ?? []) {
+              if (other === bound) continue;
+              const o = other.get(sent.subject);
+              if (o !== undefined) o.extra += n;
+            }
+          }
         }
+        for (const [subject, { binding: b, count }] of pending) {
+          if (count <= 0 || bound.get(subject) !== b) continue;
+          const before = b.system.particleNum;
+          try {
+            if (!Number.isSafeInteger(count))
+              throw new RangeError(
+                'blits-quarks: a write owes more than a safe integer particle count',
+              );
+            if (emit(subject, b, count)) emitted.set(subject, count);
+          } catch (error) {
+            const born = b.system.particleNum - before;
+            if (born > 0) emitted.set(subject, born);
+            fail(error);
+          }
+        }
+        if (failed) throw first;
+        return emitted;
+      } finally {
+        writing = false;
       }
-      if (failed) throw first;
-      return emitted;
     },
   };
   return driver;
