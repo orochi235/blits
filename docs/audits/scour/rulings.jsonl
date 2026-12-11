@@ -1770,3 +1770,4 @@
 {"area":"site.src.api","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D41","ruling":"fix","why":"Keep each overload’s parameter docs with its signature and render them in that order.","date":"2026-12-11T23:50:32.382Z"}
 {"area":"site.src.api","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D46","ruling":"fix","why":"Use the documented members of exported object constants in both API entries and link lookup.","date":"2026-12-11T23:50:34.241Z"}
 {"area":"site.src.api","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D49","ruling":"fix","why":"Resolve inherited member types against the generic arguments on the documented heritage path.","date":"2026-12-11T23:50:36.186Z"}
+{"area":"site.src.components.ApiEntry","commit":"8ded0fb57200d7f28d64c1e10fbe90ac1a590f49","id":"D20","ruling":"fix","why":"Keep index controls in view while scrolling to the current export.","date":"2026-12-11T23:50:38.134Z"}
