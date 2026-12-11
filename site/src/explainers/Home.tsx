@@ -73,6 +73,17 @@ function scene(): Scene<Swatch, Pose, Config> {
 /** A tint with no coverage leaves the swatch its own color; an ink pose holds its coverage fifth. */
 const tinted = (v: number[] | undefined): v is number[] => v !== undefined && (v[4] ?? 0) > 0;
 
+function describeTint(value: unknown): string {
+  const color = value as number[] | undefined;
+  if (!tinted(color)) return '—';
+  // Report the ink and its coverage, so the reader can lay it over the stage's backdrop.
+  const weight = color[4] as number;
+  const hex = toHex(color.map((component) => component / weight))
+    .toString(16)
+    .padStart(6, '0');
+  return weight < 1 ? `#${hex} · ${Math.round(100 * weight)}%` : `#${hex}`;
+}
+
 export default function Home() {
   return (
     <Explainer
@@ -86,14 +97,7 @@ export default function Home() {
       duration={CYCLE}
       aspect={0.36}
       caption="Five subjects under three voices. Each voice runs on its own clock, and the mix folds whatever is playing into one pose per swatch: its gain, its lift and its color. Switch a voice off in the table and the others carry on."
-      format={{
-        color: (v) =>
-          tinted(v as number[] | undefined)
-            ? `#${toHex(v as number[])
-                .toString(16)
-                .padStart(6, '0')}`
-            : '—',
-      }}
+      format={{ color: describeTint }}
       draw={(ctx, frame, size, ink) => {
         const n = frame.subjects.length;
         const gap = size.w / (n + 1);

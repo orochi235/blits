@@ -1,6 +1,5 @@
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, sum, tween } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
-import { frameTime, hasFuture, loop } from '../../../live/loop';
 import { type GlowHost, type GlowPose, glowChannels, type Lamp, near, pulse } from './glow';
 
 interface Pose extends GlowPose {
@@ -21,13 +20,15 @@ export function mountLamps(
     host,
     history: { ms: 10_000, tape: createHistory, inputs: true },
   });
-  m.sync(frameTime());
+  const start = Number(document.timeline.currentTime ?? performance.now());
+  m.sync(start);
   m.cue({ patch: pulse, loop: true });
   m.cue({ patch: near });
 
   const pointers = new Map<number, { x: number; y: number }>();
   const aim = () => {
-    if (hasFuture(m)) return;
+    const tape = m.tape;
+    if (tape?.timestampAt(tape.undoDepth()) !== undefined) return;
     const pointer = [...pointers.values()].at(-1);
     const box = surface.getBoundingClientRect();
     const next = pointer && {
@@ -59,18 +60,63 @@ export function mountLamps(
   window.addEventListener('pointerup', up);
   window.addEventListener('scroll', aim, true);
 
+  const settle = mix<HTMLElement, { gain: number }>(kit({ gain: sum() }), {
+    name: 'lamps focus',
+    listed: false,
+  });
+  settle.sync(start);
+  let away = !document.hasFocus();
+  const initial = away ? 0 : 1;
+  const gain = tween<HTMLElement, { gain: number }>('gain', {
+    from: initial,
+    to: initial,
+    ms: 400,
+  });
+  settle.cue({ patch: gain, subjects: [surface] });
   let stopped = false;
-  const stop = loop(m, surface, (now) => {
-    m.sync(now);
+  let frameId: number | null = null;
+  const paint = () => {
     for (const lamp of lamps) {
       if (stopped) break;
       draw(lamp, m.probe(lamp));
     }
-  });
+  };
+  const wake = () => {
+    if (stopped || frameId !== null) return;
+    frameId = requestAnimationFrame((now) => {
+      frameId = null;
+      settle.sync(now);
+      m.gain = settle.probe(surface).gain;
+      m.sync(now);
+      paint();
+      if (!away || m.gain > 0) wake();
+    });
+  };
+  const focus = (on: boolean) => {
+    if (away === !on) return;
+    away = !on;
+    if (on) m.rebase();
+    settle.rebase();
+    gain.to(surface, on ? 1 : 0);
+    wake();
+  };
+  const blur = () => focus(false);
+  const regain = () => focus(true);
+  window.addEventListener('blur', blur);
+  window.addEventListener('focus', regain);
+  const unseek = m.onSeek(paint);
+  if (away) {
+    m.gain = 0;
+    paint();
+  } else wake();
   return () => {
     if (stopped) return;
     stopped = true;
-    stop();
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    unseek();
+    window.removeEventListener('blur', blur);
+    window.removeEventListener('focus', regain);
+    settle.close();
     surface.removeEventListener('pointermove', point);
     surface.removeEventListener('pointerdown', point);
     surface.removeEventListener('pointerleave', leave);
