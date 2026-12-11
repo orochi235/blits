@@ -22,18 +22,12 @@ Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and
 (500947b53, full fleet suite green). What remains of that run, in order:
 
 1. ✅ **Documented and demoed `grid`** (`f6989531c`): frame-loop guide section with the live comparison, Time explainer grid control.
-2. **Triage the new skulkr questions** (quarks, rapier.physics, tone and whatever else
-   `node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant blits` lists). Method used all day: pull
-   each defect's full text from `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, have
-   read-only agents propose fix / dismiss / fixed / filed / ask with evidence at HEAD, then record
-   with `skulkr scour rule <area> <ids> <ruling> --why "…" [--in …] --tenant blits` (the
-   `skulkr-rule` skill). A filed ruling needs its `docs/TODO.md` entry committed first. Public API
-   or type changes on the engine or a published companion go to Mike as questions.
+2. ✅ **Triaged the new skulkr defects** (2026-12-11): 14 ruled (10 fix, 2 filed, 1 fixed, rapier D49 and D58 as docs-only fixes). Fix queue now holds quarks, rapier.frames, rapier.physics and site.src.api.
 3. **Mike still owes rulings** (recorded nowhere else): core.gpu.runner D39 (give a shader's JS
    `at` a fifth `lag` argument? rec. yes), core.types.mix D50 (make kits reject narrower channels?
    rec. not in 1.x, file for 2.0), core.types.patch D46 (`Cloned` clones map/set entries
-   recursively? rec. yes, patch release), tone D26 (`Driver` factories fail to typecheck when the
-   subject type can't hold a `Sound`? rec. yes, next batched release). Record each when he answers.
+   recursively? rec. yes, patch release), tone D26 with quarks D21 (`Driver` factories fail to typecheck when the
+   subject type can't hold a `Sound` or `Emitter`? rec. yes, next batched release; `docs/TODO.md` entry). Record each when he answers.
 
 Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
 ambiguous grid is an error (Mike: "error if it introduces ambiguous behavior"); grid is a
