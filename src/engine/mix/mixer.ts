@@ -605,7 +605,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** This mix's own grid settings, on a transport with none; null until it has one. */
   grids: GridLine | null = null;
   private sampledFor = Number.NaN;
-  private sampledIs = Number.NaN;
+  // Begun as null so V8 keeps the field tagged: a double field hands out a fresh box on every
+  // read the getter isn't inlined into, 16 B a probe (`bench/runs/2026-12-11-grid-alloc.txt`).
+  private sampledIs: number | null = null;
   private sampledRev = -1;
   /**
    * The time every sampling read takes: the clock rounded down onto the grid in force, and the
@@ -616,7 +618,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const t = this.dropped ? this.droppedAt : this.transport.now;
     if (this.grids === null && this.transport.grids === null) return t;
     const rev = gridRevision();
-    if (t === this.sampledFor && rev === this.sampledRev) return this.sampledIs;
+    if (t === this.sampledFor && rev === this.sampledRev) return this.sampledIs as number;
     const at = sampleOf(this, t);
     this.sampledFor = t;
     this.sampledIs = at;
