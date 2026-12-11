@@ -394,6 +394,23 @@ export class Player<I, O, C> {
   }
 
   /**
+   * Calls `fn` when something other than this player seeks the clock, as a debugger does while the
+   * explainer is paused. Returns a function that stops listening.
+   */
+  onSought(fn: () => void): () => void {
+    if (this.closed) return () => {};
+    const off = this.clock.onSeek(() => {
+      if (!this.own) fn();
+    });
+    this.cleanup.push(off);
+    return () => {
+      const i = this.cleanup.indexOf(off);
+      if (i >= 0) this.cleanup.splice(i, 1);
+      off();
+    };
+  }
+
+  /**
    * The frame the mix is at, where a debugger moved it since the last frame this player played;
    * null where it is where the player left it.
    */

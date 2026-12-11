@@ -432,6 +432,22 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it("hears a debugger's seek and not its own", () => {
+    const p = new Player(scene, {}, { name: 'player-on-sought', duration: 1000 });
+    let heard = 0;
+    const off = p.onSought(() => heard++);
+    for (let k = 0; k <= 12; k++) p.at(k * FRAME, true);
+    p.at(4 * FRAME);
+    expect(heard).toBe(0);
+    const m = mixOf(p);
+    m.seek(m.now + 100);
+    expect(heard).toBe(1);
+    off();
+    m.seek(m.now + 100);
+    expect(heard).toBe(1);
+    p.close();
+  });
+
   it('traces each live frame at the time its poses were read', () => {
     const traced: Scene<string, Pose, object> = {
       ...scene,

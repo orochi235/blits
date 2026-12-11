@@ -212,18 +212,28 @@ function ExplainerBody<I, O, C>({
 
   useEffect(() => players?.main.onWoken(() => setPlaying(true)), [players]);
 
-  // Paused, nothing plays a frame, so a debugger moving the mix is looked for once a frame instead.
+  // Paused, nothing plays a frame, so a debugger seeking the mix is shown on the frame after.
   useEffect(() => {
     if (!players || playing || !visible) return;
-    let id = requestAnimationFrame(function look() {
+    let id = 0;
+    const look = () => {
+      id = 0;
       const f = players.head.moved();
       const other = players.twin?.moved();
       if (f) show(players, f, other ?? undefined);
       else if (other)
         setFrame((current) => (current?.by === players ? { ...current, other } : current));
-      id = requestAnimationFrame(look);
-    });
-    return () => cancelAnimationFrame(id);
+    };
+    const request = () => {
+      if (id === 0) id = requestAnimationFrame(look);
+    };
+    // Once now, for a move made while it was still playing or out of sight.
+    request();
+    const offs = [players.head.onSought(request), players.twin?.onSought(request)];
+    return () => {
+      for (const off of offs) off?.();
+      cancelAnimationFrame(id);
+    };
   }, [players, playing, visible, show]);
 
   // Settled once, so the stage and the ledger show the same frame.

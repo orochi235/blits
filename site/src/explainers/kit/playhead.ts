@@ -134,6 +134,11 @@ export class Playhead<I, O, C> {
     return f;
   }
 
+  /** Calls `fn` when a debugger seeks the mix, until the function returned. */
+  onSought(fn: () => void): () => void {
+    return this.player.onSought(fn);
+  }
+
   private within(t: number): number {
     return Math.min(this.duration, Math.max(0, t));
   }
