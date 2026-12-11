@@ -1,0 +1,110 @@
+{
+  "what": "Frames requested and main-thread time per second on the docs site, after the spin fixes (14274196a paused explainer listens for seeks; ba13c4fd6 logo stops on Home's still clock). Same method as 2026-12-11-site-spin-before.json: shared headless Chrome (CDP), astro dev server, 1280x800, 3 s windows, machine load average ~30-60 from other agents.",
+  "commit": "ba13c4fd6 (measured on the working tree just before it was committed)",
+  "notes": "/mix/ paused fell to 0 partly because its sample came more than 30 s after load (the playing window ran 12 s under load), past the logo's 30 s idle stop; the explainer's own poll was ~0.1 ms a frame. /guides/frame-loop/ is unchanged: its paused cost is the logo standing alone (see docs/TODO.md).",
+  "runs": [
+    {
+      "at": "2026-12-11T19:30:12.275Z",
+      "page": "home",
+      "path": "/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 4,
+        "rafPerSec": 3.2,
+        "rafCallbackMsPerSec": 315.8,
+        "timeoutsPerSec": 0.7,
+        "mainBusyMsPerSec": 555.4,
+        "animationFrameMsPerSec": 223.1,
+        "paintsPerSec": 0.6
+      },
+      "paused": {
+        "seconds": 3.2,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 12.9,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 161,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0.5
+      }
+    },
+    {
+      "at": "2026-12-11T19:32:53.805Z",
+      "page": "explainer-mix",
+      "path": "/mix/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 12.2,
+        "rafPerSec": 0.7,
+        "rafCallbackMsPerSec": 17.8,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 998.8,
+        "animationFrameMsPerSec": 342.1,
+        "paintsPerSec": 2.9
+      },
+      "paused": {
+        "seconds": 3.4,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 76.3,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3.2,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 41.6,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      }
+    },
+    {
+      "at": "2026-12-11T19:38:30.286Z",
+      "page": "guide-frame-loop",
+      "path": "/guides/frame-loop/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 3,
+        "rafPerSec": 11.8,
+        "rafCallbackMsPerSec": 748.9,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 773.4,
+        "animationFrameMsPerSec": 718.2,
+        "paintsPerSec": 0
+      },
+      "paused": {
+        "seconds": 3.1,
+        "rafPerSec": 13,
+        "rafCallbackMsPerSec": 585.2,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 639.4,
+        "animationFrameMsPerSec": 597.1,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 8.8,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      }
+    }
+  ],
+  "checks": {
+    "home": "Paused: no rAF for 2.5 s, logo mix clock held at 2033 ms; pointer moves off the logo did not wake it; Play resumed it (logo clock 3483 ms 1.5 s later).",
+    "mix": "Paused, a debugger hold seeking the mix back 400 ms moved the explainer (readout 3.03 s -> 2.63 s, canvas redrawn) and it stayed put after."
+  }
+}

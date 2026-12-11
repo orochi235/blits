@@ -1,0 +1,112 @@
+{
+  "what": "Frames requested and main-thread time per second on the docs site, before the spin fixes. Shared headless Chrome (CDP), astro dev server, 1280x800, 3 s windows; machine load average ~60 (other agents), so ms figures are noisy and rAF counts are the steadier signal.",
+  "commit": "500947b53",
+  "fields": {
+    "rafPerSec": "requestAnimationFrame calls per second (injected wrapper)",
+    "rafCallbackMsPerSec": "time inside rAF callbacks per second",
+    "mainBusyMsPerSec": "RunTask time on the page's renderer main thread per second (trace)",
+    "animationFrameMsPerSec": "FireAnimationFrame time per second (trace)"
+  },
+  "runs": [
+    {
+      "at": "2026-12-11T19:23:50.461Z",
+      "page": "home",
+      "path": "/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 3.1,
+        "rafPerSec": 12.3,
+        "rafCallbackMsPerSec": 468.8,
+        "timeoutsPerSec": 0.3,
+        "mainBusyMsPerSec": 942.5,
+        "animationFrameMsPerSec": 451.6,
+        "paintsPerSec": 4.3
+      },
+      "paused": {
+        "seconds": 4.2,
+        "rafPerSec": 9.5,
+        "rafCallbackMsPerSec": 910.9,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 940.4,
+        "animationFrameMsPerSec": 910.3,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 15.6,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      }
+    },
+    {
+      "at": "2026-12-11T19:25:57.274Z",
+      "page": "explainer-mix",
+      "path": "/mix/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 3.8,
+        "rafPerSec": 4.8,
+        "rafCallbackMsPerSec": 256.8,
+        "timeoutsPerSec": 0.5,
+        "mainBusyMsPerSec": 838.3,
+        "animationFrameMsPerSec": 238.3,
+        "paintsPerSec": 1.2
+      },
+      "paused": {
+        "seconds": 3,
+        "rafPerSec": 25.1,
+        "rafCallbackMsPerSec": 569.8,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 605,
+        "animationFrameMsPerSec": 581.3,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3.3,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 34.8,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      }
+    },
+    {
+      "at": "2026-12-11T19:28:34.213Z",
+      "page": "guide-frame-loop",
+      "path": "/guides/frame-loop/",
+      "pausedControls": 1,
+      "playing": {
+        "seconds": 3.4,
+        "rafPerSec": 6.1,
+        "rafCallbackMsPerSec": 824.8,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 919.9,
+        "animationFrameMsPerSec": 852.7,
+        "paintsPerSec": 0
+      },
+      "paused": {
+        "seconds": 3.2,
+        "rafPerSec": 6.3,
+        "rafCallbackMsPerSec": 745.1,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 883.7,
+        "animationFrameMsPerSec": 772.6,
+        "paintsPerSec": 0
+      },
+      "unfocused": {
+        "seconds": 3.3,
+        "rafPerSec": 0,
+        "rafCallbackMsPerSec": 0,
+        "timeoutsPerSec": 0,
+        "mainBusyMsPerSec": 35,
+        "animationFrameMsPerSec": 0,
+        "paintsPerSec": 0
+      }
+    }
+  ],
+  "attribution": "rAF callers while paused (3 s, injected stack sampling): home and /mix/ — the logo's loop (site/src/live/logo.ts via live/loop.ts) took ~95-100 ms a frame, nearly all of it blinken pullChannels folding the sign's mix on the CPU; the paused explainer's per-frame head.moved() poll ran every frame at ~0.1 ms. /guides/frame-loop/ paused — only the logo's loop."
+}

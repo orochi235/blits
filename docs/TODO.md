@@ -452,6 +452,22 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
+- **[agent] The logo draws 30 frames a second while it stands still** (2026-12-11,
+  `bench/runs/2026-12-11-site-spin-*.json`): off Home, `playLogo` (`site/src/live/logo.ts`) draws
+  every frame until 30 s without input, though for most of a standing scene nothing moves (each
+  4 s hue holds for its first 2.8 s). Each frame folds the whole sign on the CPU in blinken's
+  `pullChannels`, 20–100 ms a frame on the dev server under load, so it is most of the site's
+  frame time on every page. Sleeping until the next change can't be done from the site today:
+  blinken takes a frame gap over 250 ms as the page coming back and rebases its own mix, so a
+  timed sleep comes back to the same moment. A fix picks one: (a) the logo plays on a transport
+  of its own, which blinken leaves alone, and sleeps until the next hue sweep or scene; (b) blinken
+  gains a way to sleep a marquee until its next change.
+- **[agent] A playing explainer re-renders React every frame** (2026-12-11): `Explainer.tsx` sets
+  `t` and `frame` state on each animation frame, so the whole explainer, its ledger, timeline and
+  control panel, renders 60 times a second, though only the canvas, the ledger's numbers, and the
+  playhead move. The canvas could draw from the frame loop directly, and the ledger and timeline
+  take the frame from a store they subscribe to.
+
 - **[maintainer] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
   loses the logo's hue** (2026-12-11, `site.src.explainers.Home` D32): `playLogo`
   (`site/src/live/logo.ts`) destroys the sign and makes a new one when `prefers-color-scheme`
