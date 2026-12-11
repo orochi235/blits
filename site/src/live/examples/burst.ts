@@ -1,4 +1,4 @@
-import { type Handle, kit, mix, mul, patch, sum } from '@msb235/blits';
+import { type Handle, kit, mix, patch, sum } from '@msb235/blits';
 import { demo, KEPT } from '../demo';
 import { frameTime } from '../loop';
 
@@ -17,7 +17,7 @@ interface SparkPose {
   alpha: number;
 }
 
-const SPARK = kit<SparkPose>({ dx: sum(), dy: sum(), alpha: mul() });
+const SPARK = kit<SparkPose>({ dx: sum(), dy: sum(), alpha: sum() });
 
 const HEIGHT = 260;
 /** How often a burst goes off by itself, ms of mix time. */

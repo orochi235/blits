@@ -29,7 +29,13 @@ export function linkExports(base: string) {
     inlineCode(node, ctx) {
       let up: ReturnType<typeof ctx.parent> | undefined = ctx.parent(node);
       while (up && up.type !== 'root') {
-        if (up.type === 'link' || up.type === 'linkReference' || up.type === 'heading') return;
+        if (
+          up.type === 'link' ||
+          up.type === 'linkReference' ||
+          up.type === 'heading' ||
+          ((up.type === 'mdxJsxFlowElement' || up.type === 'mdxJsxTextElement') && up.name === 'a')
+        )
+          return;
         up = ctx.parent(up);
       }
       const url = hrefFor(node.value, '', base);

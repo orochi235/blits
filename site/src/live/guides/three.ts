@@ -139,15 +139,9 @@ export default demo((d) => {
   // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
   let focused = document.hasFocus();
-  d.stops(
-    m.onSeek(() => {
-      canvas.classList.remove('three-over');
-    }),
-  );
   const hover = (edit = !hasFuture(show)) => {
     const part =
       !focused || pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
-    canvas.classList.toggle('three-over', part !== undefined);
     if (!edit) return;
     const keep = part === undefined ? undefined : m.voices(tag(part))[0];
     for (const voice of m.voices(glows))
