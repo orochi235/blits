@@ -87,10 +87,16 @@ export class PagedLives {
 
   readonly add = (r: Paged): void => {
     const key = JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]);
-    const row = { at: r.at, data: r.data };
+    const rows = (r.data as { lives?: { at: number; data: unknown }[] } | null)?.lives ?? [
+      { at: r.at, data: r.data },
+    ];
     const group = this.records.get(key);
-    if (group === undefined) this.records.set(key, { first: r, lives: [row] });
-    else group.lives.push(row);
+    if (group === undefined) this.records.set(key, { first: r, lives: [...rows] });
+    // A send row can already carry a life paged with it here.
+    else
+      for (const row of rows)
+        if (!isOrdered(row.data) || !group.lives.some((l) => sameLife(l.data, row.data)))
+          group.lives.push(row);
   };
 
   packed(): Paged[] {
@@ -98,6 +104,10 @@ export class PagedLives {
       lives.length === 1 ? first : { ...first, data: { lives } },
     );
   }
+}
+
+function sameLife(a: unknown, b: unknown): boolean {
+  return isOrdered(a) && isOrdered(b) && a.order === b.order;
 }
 
 /** Expands packed lives while accepting the former single-life record. */

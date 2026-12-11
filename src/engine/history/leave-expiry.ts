@@ -4,7 +4,8 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
-import { type Key, PagedLives, page, pageOut } from './paging.js';
+import { PagedLives, page, pageOut } from './paging.js';
+import { pageSent } from './sent-pages.js';
 
 type Paused = { at: number; seq: number };
 const checks = new WeakMap<object, Map<object, (reach: number, paused?: Paused) => boolean>>();
@@ -26,7 +27,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
         const pages = new PagedLives();
         left.outgoing(reach, paused, (e) => {
           const key = keys.key(e.subject);
-          pageSends(mix, voice, key, e.held, reach, pages.add);
+          pageSends(mix, voice, e.subject, e.held, reach, pages.add);
           pageOut(
             mix,
             'left',
@@ -62,13 +63,13 @@ export function expireLeavings(mix: object, reach: number, paused?: Paused): voi
 export function pageSends<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
-  subject: Key,
+  subject: I,
   held: Subject<unknown> | null | undefined,
   reach: number,
   collect?: (r: Paged) => void,
 ): void {
   const log = held == null ? undefined : mix.sends?.get(held);
-  if (log === undefined) return;
+  if (held == null || log === undefined) return;
   const out = sentRows(log, log[0] === -1 ? 3 : 0, log.length);
-  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.count, reach, held?.lifeOrder, collect);
+  pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach, collect);
 }

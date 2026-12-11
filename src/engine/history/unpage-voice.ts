@@ -228,7 +228,9 @@ function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): 
     if (frame.n !== undefined) back.push(seq, frame.at, frame.n);
   }
   mix.sends ??= new WeakMap();
-  mix.sends.set(held, [...log.slice(0, head), ...back, ...log.slice(head)]);
+  const restored: SendLog = [...log.slice(0, head), ...back, ...log.slice(head)];
+  if (log.lives !== undefined) restored.lives = log.lives;
+  mix.sends.set(held, restored);
 }
 
 function bySubject(records: readonly Paged[]): Map<string | number | undefined, Paged[]> {

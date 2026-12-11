@@ -214,9 +214,11 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   if (mix.sends !== null) {
     const pages = new PagedLives();
     for (const e of voice.left?.all() ?? [])
-      pageSends(mix, voice, keys.key(e.subject), e.held, reach, pages.add);
-    for (const key of voice.keyed ?? [])
-      pageSends(mix, voice, key, voice.subjects.get(keys.subject(key) as I), reach, pages.add);
+      pageSends(mix, voice, e.subject, e.held, reach, pages.add);
+    for (const key of voice.keyed ?? []) {
+      const subject = keys.subject(key) as I;
+      pageSends(mix, voice, subject, voice.subjects.get(subject), reach, pages.add);
+    }
     const records = pages.packed();
     if (records.length > 0) page(mix.transport, records, reach);
   }

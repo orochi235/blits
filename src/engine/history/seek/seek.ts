@@ -185,6 +185,7 @@ function putBack<I, O>(
     const kept: SendLog = h === live ? log : log.slice(0, end);
     kept.length = end;
     kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
+    if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
     if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied) redone = true;
     mix.sends?.set(h, kept);
   }

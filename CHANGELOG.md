@@ -73,6 +73,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Under `stepMs` with a history store, a subject dropped and read again in one frame keeps both
+  lives' step counts for that frame in the store, so a seek back to it restores the later life's
+  count instead of losing it.
 - A record a seek back put back from after its subject was first met keeps that mark when its
   voice is stored and revived, so an untimed `to` or `push` made on it afterward waits for the
   subject's next read instead of landing at once.

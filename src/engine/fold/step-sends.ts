@@ -1,4 +1,4 @@
-import { pageOut } from '../history/paging.js';
+import { type LivesLog, pageSent } from '../history/sent-pages.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
@@ -9,7 +9,7 @@ interface Rebuild {
 }
 
 /** Count triples with the last rebuild before their retained entries. */
-export type SendLog = number[] & { priorRebuild?: Rebuild };
+export type SendLog = LivesLog & { priorRebuild?: Rebuild };
 
 /** Archived counts carry their rebuild even when the store returns only this frame. */
 export interface SentCount {
@@ -67,7 +67,7 @@ export function logSend<I, O>(
   if (cut === head) return;
   if (mix.transport.pager !== null) {
     const out = sentRows(log, head, cut);
-    pageOut(mix, 'sent', voice.id, mix.keys?.key(subject), out, (e) => e.count, reach);
+    pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach);
   }
   const reset = lastRebuild(log, head, cut);
   if (reset >= head) log.priorRebuild = { seq: log[reset] as number, at: log[reset + 1] as number };

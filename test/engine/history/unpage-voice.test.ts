@@ -77,3 +77,45 @@ it('restores the rebuild boundary from one compact sent row', async () => {
   const sends = held === undefined ? undefined : m.sends?.get(held);
   expect(sends?.slice(3, 9)).toEqual([rebuilt, 50, 0, saved.seq, 80, 3]);
 });
+
+it('restores the count of a life that sent in the frame an earlier life of its subject left', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { n: number }>(
+      1000,
+      (_phase, _subject, st) => ({ x: st.state.n }),
+      {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          setting.send(++state.n);
+        },
+        pack: (state) => ({ ...state }),
+        unpack: (data) => ({ ...(data as { n: number }) }),
+      },
+    ),
+  });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const second = m.cued[0]?.subjects.get('a');
+  const sent = second === undefined ? undefined : m.sends?.get(second)?.at(-1);
+  m.drain();
+  const frame = m.seq;
+  for (let at = 60; at <= 200; at += 10) {
+    m.sync(at);
+    m.probe('a');
+    m.drain();
+  }
+  await m.prepare({ frame });
+  m.seek({ frame });
+  const live = m.cued[0]?.subjects.get('a');
+  expect(sent).toBe(5);
+  expect(live === undefined ? undefined : m.resent?.get(live)).toBe(sent);
+});

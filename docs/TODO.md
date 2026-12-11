@@ -156,11 +156,6 @@ Owner tags:
   that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
   lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
   already does, so a seek back finds the frame before it.
-- **[agent] A live subject's send page can overwrite an earlier life's row in the same frame**
-  (2026-12-09, `core.history.unpage-voice` D15): `logSend` pages `sent` with no `lifeOrder`, outside
-  `PagedLives`, so it replaces the row the earlier life's leaving paged under the same key. Merge
-  lives across page writes (hold a frame's multi-life rows until every life has paged, then page the
-  merged `{ lives }` row). Land with or after D16, which changes the same rows.
 - **[agent] A drop's `Masked` store nests one wrapper per projected stage** (2026-12-09,
   `core.history.seek.places` D22): `drop` wraps `lastPoses` per stage and `mirror` hands each stage
   the previous one's store, so a pose lookup recurses once per dropping stage. Flattening it needs a
