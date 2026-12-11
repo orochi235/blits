@@ -63,6 +63,39 @@
    "at": "2026-12-08T19:38:37.995Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3406352,
+   "minutes": 1.35725,
+   "at": "2026-12-11T17:28:24.291Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.274522,
+   "minutes": 1.0475666666666668,
+   "at": "2026-12-11T17:29:28.539Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.27361060000000004,
+   "minutes": 1.0313666666666665,
+   "at": "2026-12-11T17:30:32.254Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -81,7 +114,9 @@
     2,
     3,
     4,
-    5
+    5,
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -89,12 +124,15 @@
      2,
      3,
      4,
-     5
+     5,
+     7,
+     8
     ]
    },
    "fix": [
     "site/src/pages/locus.astro",
-    "site/src/pages/role.mdx"
+    "site/src/pages/role.mdx",
+    "site/astro.config.mjs"
    ]
   },
   {
@@ -215,16 +253,85 @@
      5
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "The inline Locus redirect forwards the old title anchor to a target that does not exist on the destination page",
+   "where": "site/src/pages/locus.astro:10 (inline redirect)",
+   "severity": "low",
+   "scenario": "Open an old bookmark at `/blits/locus/#locus`, which targeted the former page’s `# Locus` heading. The redirect lands at `/blits/role/#locus`, where there is no such anchor. The bookmark should reach the renamed Role heading at `#role`.",
+   "fix": [
+    "site/src/pages/role.mdx"
+   ],
+   "size": "line",
+   "cause": "unchanged fragment after a heading rename",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The slashless Locus URL redirects to a path outside the deployed site base",
+   "where": "site/src/pages/locus.astro:10 (inline redirect, also fallback targets at lines 12 and 16)",
+   "severity": "low",
+   "scenario": "Open `/blits/locus#blend` on the repository’s built-site smoke server with `BLITS_SITE_BASE=/blits/`. Its `fileAt` serves `locus/index.html` directly for the slashless request. The browser resolves `../role/` to `/role/`, which the same server rejects as outside the site base. The bookmark should reach `/blits/role/#blend`.",
+   "size": "line",
+   "cause": "redirect destination assumes a trailing slash",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Playground page stays blank when its client bundle fails to load, even with JavaScript enabled",
+   "where": "site/src/pages/playground.astro:19 (Playground island and fallback)",
+   "severity": "medium",
+   "scenario": "Open Playground with JavaScript enabled when a reload of the app module fails, for example after reconnecting on a flaky connection that interrupted the asset request. The `client:only` island renders no app on the server and the `noscript` message is hidden, so the page shows a blank body with no way to tell it failed. A visible startup fallback should remain available until the app mounts.",
+   "size": "function",
+   "cause": "the fallback only covers disabled JavaScript",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
   }
  ],
  "lines": 125,
- "reviewAt": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+ "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
  "fixMoves": [
   {
    "run": 185,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
+   "changed": true
+  },
+  {
+   "run": 317,
+   "after": 5,
+   "from": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
+   "to": "60db08398f1cccedceee73c25953627c7de2f229",
    "changed": true
   }
  ],

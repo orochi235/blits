@@ -40,6 +40,39 @@
    "at": "2026-12-07T05:08:19.583Z",
    "matcher": "gpt-6.2-sol",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3159018,
+   "minutes": 1.80585,
+   "at": "2026-12-11T18:29:00.468Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3639238,
+   "minutes": 2.11715,
+   "at": "2026-12-11T18:31:09.312Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34316499999999994,
+   "minutes": 2.16295,
+   "at": "2026-12-11T18:33:20.609Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -145,7 +178,11 @@
    },
    "fix": [
     "site/src/styles/rig.css"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D11"
+   }
   },
   {
    "id": "D5",
@@ -245,7 +282,11 @@
    },
    "fix": [
     "site/src/styles/rig.css"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D12"
+   }
   },
   {
    "id": "D9",
@@ -268,7 +309,389 @@
      3
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "The home explainer ledger overflows a narrow page",
+   "where": "site/src/styles/explainer.css:83 (.ledger .num)",
+   "severity": "medium",
+   "scenario": "Open the home explainer with Tint enabled at a 320px viewport. The ledger has 288px of page width, but its five columns must fit the checkbox, swatch and voice name together, the weight and two fixed-decimal values, a seven-character hex color, and 64px of cell padding. The nonwrapping cells set a minimum table width wider than the figure, so the last column overflows the page rather than remaining readable within the explainer.",
+   "fix": [
+    "site/src/styles/explainer.css",
+    "site/src/explainers/kit/Ledger.tsx"
+   ],
+   "size": "function",
+   "cause": "nonwrapping table minimum width without a scroll container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Turning a voice off dims the control used to turn it back on.",
+   "where": "site/src/styles/explainer.css:101 (.ledger tr.gone)",
+   "severity": "medium",
+   "scenario": "Uncheck Pulse in the home explainer and tab back to its checkbox. The 40% row opacity applies to the still-interactive checkbox, its focus outline, and its label. In the light theme the label blends to about #9a9ea4 on #edeff2, roughly 2.3:1. The control and its focus indicator should stay legible while the voice is off.",
+   "size": "line",
+   "cause": "inactive voice styling applied to the entire interactive row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "On mobile, the export index clips the keyboard focus outline around its filter",
+   "where": "site/src/styles/api.css:283 (mobile .api-index)",
+   "severity": "low",
+   "scenario": "At a 390px viewport, press / on the Reference page to focus the export filter. The index is a scroll container with no padding and the filter fills its width at the very top, so the outward focus outline is clipped on the top and both sides. The keyboard focus indicator should remain visible around the input.",
+   "size": "line",
+   "cause": "zero padding around a full-width control inside a scroll container",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "API deprecation labels have too little text contrast in light mode",
+   "where": "site/src/styles/api.css:166 (.api-deprecation p:first-child::before)",
+   "severity": "low",
+   "scenario": "Read the deprecated plot overload or the renamed roles option in the light theme. The small Deprecated label uses #c23d7a on #edeff2 (roughly 4.3:1), below 4.5:1 for normal text, although the stylesheet already defines a darker API accent.",
+   "size": "line",
+   "cause": "deprecation text uses the demo accent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "site/src/styles/api.css"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "The stack-order demo's C chip label has too little contrast",
+   "where": "site/src/styles/rig.css:95 (.live .rig-chip-c)",
+   "severity": "low",
+   "scenario": "Open the stack-order demo and read the C chip in the right-hand cue order. The 12.8px white letter on #8a5cf0 has less than 4.5:1 contrast in either theme, making one of the three reorderable chips harder to identify.",
+   "size": "line",
+   "cause": "white text on a mid-lightness fill",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Burst particles stay under 3:1 contrast in light mode even at full opacity",
+   "where": "site/src/styles/examples.css:63 (.live-stage:has(.burst))",
+   "severity": "low",
+   "scenario": "Run the Burst example in the light theme. The 4px canvas particles read their fill from the stage's computed color, so even fully opaque particles use #b97f06 on the #e3e6ea stage (about 2.75:1), below 3:1 for the meaningful graphic. The fade further reduces the contrast.",
+   "size": "line",
+   "cause": "burst accent lacks contrast against the stage surface",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The Status Lights demo's animated lights disappear in forced-colors mode",
+   "where": "site/src/styles/guide-status-lights.css:16 (.live .status-light)",
+   "severity": "medium",
+   "scenario": "Enable a Windows contrast theme, then fetch a query in the Status Lights guide. Forced colors replaces the lamp's background with the same system canvas color as the stage and suppresses its box shadow. The status text changes, but the lamp and its reply flash disappear even though the demo continues writing tint, gain, and flash.",
+   "size": "line",
+   "cause": "lamp rendering relies entirely on forced background and shadow properties",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "site/src/styles/guide-status-lights.css"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "On narrow screens, the Physics load error overlaps the demo controls",
+   "where": "site/src/styles/examples.css:52 (.live .physics-tidy)",
+   "severity": "low",
+   "scenario": "At a 320px viewport, start the Physics guide demo and let Rapier initialization reject. The disabled Tidy button becomes “Physics could not load” and stays absolutely positioned at the top right. The Play/Pause and Run again group occupies the same strip from the left and overlays part of that message. The entire error should stay readable.",
+   "fix": [
+    "site/src/styles/examples.css",
+    "site/src/live/guides/physics.ts"
+   ],
+   "size": "function",
+   "cause": "unreserved space for an expanded error label in the control strip",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "In forced-colors mode, the Reference sort buttons stop showing which one is selected",
+   "where": "site/src/styles/api.css:223 (.api-order button[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "Use Reference in Windows High Contrast and switch from By concept to A–Z. The pressed state changes in the DOM, but the only visual differences are author text and background colors, which forced colors remaps to the same button colors on both options. The selected order should remain visible after focus moves off the buttons.",
+   "fix": [
+    "site/src/styles/api.css"
+   ],
+   "size": "line",
+   "cause": "selection indicated only by forced colors overrides",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "In forced-colors mode, the Inks demo loses the swatch colors it is comparing",
+   "where": "site/src/styles/examples.css:126 (.live .inks .dot)",
+   "severity": "medium",
+   "scenario": "Open the Inks demo in Windows High Contrast. The four divs receive their animated color() and ink() samples as inline background colors. Forced colors overrides those fills, so the viewer sees matching empty outlines instead of the two color interpolation and overlap results being compared.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "forced colors replaces the rendered samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "In forced-colors mode, the color-mode picker stops showing which thumbnail is selected",
+   "where": "site/src/styles/examples.css:199 (.live .picker-strip button[aria-pressed='true'])",
+   "severity": "low",
+   "scenario": "In Windows High Contrast, choose multiply in the blend-modes gallery and move focus to the scrubber. The selected thumbnail's blue border and the unselected thumbnails' transparent borders are forced to button border colors. The tile selection should remain visible independently of focus.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "line",
+   "cause": "selection indicated only by border color",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "In forced-colors mode, rig buttons stop showing that they are pressed",
+   "where": "site/src/styles/rig.css:64 (.live .rig-row button[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "In Windows High Contrast, toggle Replies fail or Offline on the status-light guide and move focus to Fetch. The pressed and idle styles differ only in border and background colors, which are forced to the same system button colors. The current setting should be visible before another fetch.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "pressed indication depends on forced colors overrides",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.styles.rig",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Safari can stop exposing the API rows as a table in the mobile layout",
+   "where": "site/src/styles/api.css:292 (.api-rows mobile layout)",
+   "severity": "medium",
+   "scenario": "Use VoiceOver in Safari at a narrow viewport and navigate the Transport member table on Reference or the benchmark table on Engine. The mobile rules replace the native CSS table display with block layout. Safari can remove the affected native table roles from the accessibility tree, so table navigation and row or column context available at wider widths disappear.",
+   "fix": [
+    "site/src/styles/api.css",
+    "site/src/styles/site.css",
+    "site/src/components/Rows.astro"
+   ],
+   "size": "design",
+   "cause": "responsive layout replaces semantic table display",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Safari can stop exposing page tables as tables in the mobile layout",
+   "where": "site/src/styles/site.css:205 (.page > table mobile layout)",
+   "severity": "medium",
+   "scenario": "Use VoiceOver in Safari at a narrow viewport and navigate the Transport member table on Reference or the benchmark table on Engine. The mobile rules replace the native CSS table display with block layout. Safari can remove the affected native table roles from the accessibility tree, so table navigation and row or column context available at wider widths disappear.",
+   "fix": [
+    "site/src/styles/api.css",
+    "site/src/styles/site.css",
+    "site/src/components/Rows.astro",
+    "site/src/layouts/Page.astro"
+   ],
+   "size": "design",
+   "cause": "responsive layout replaces semantic table display",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "At narrow widths, wrapped demo controls cover the first result row",
+   "where": "site/src/styles/site.css:252 (--stage-control-room, .stage-control)",
+   "severity": "medium",
+   "scenario": "At 320 CSS px, play the Status lights guide demo and switch focus away. Live.tsx shows Pause, Run again, and the Paused — focus to resume hint. The hint wraps below the buttons inside the absolute controls, but the stage reserves only one fixed-height strip. The wrapped hint crosses into the first status row instead of having its own space.",
+   "fix": [
+    "site/src/styles/site.css",
+    "site/src/styles/live.css",
+    "site/src/styles/examples.css",
+    "site/src/components/Live.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed clearance for an absolutely positioned wrapping control group",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
   }
  ],
- "lines": 994
+ "lines": 994,
+ "reviewAt": "dd91f608cbc3eebc3c82756227e7b0c3c1432eb0",
+ "fixMoves": [
+  {
+   "run": 158,
+   "after": 3,
+   "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "to": "dd91f608cbc3eebc3c82756227e7b0c3c1432eb0",
+   "changed": true
+  }
+ ]
 }
