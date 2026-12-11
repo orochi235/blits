@@ -83,6 +83,7 @@ export default demo((d) => {
   // The page's Pause button.
   let held = isHeld(root);
   let rebase = true;
+  let catchingUp = false;
 
   const playing = () => !away && !held && hiding === 0;
   const running = () => resting || playing();
@@ -92,6 +93,7 @@ export default demo((d) => {
     sync(t) {
       ended = rest?.at(t) === true;
       m.sync(t);
+      catchingUp = false;
     },
     get inert() {
       return idle();
@@ -102,9 +104,10 @@ export default demo((d) => {
       }),
   });
 
+  const canCue = () => playing() && hiding === 0 && m.voices('trip').length === 0;
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
-    cue.disabled = state === 'awake' || state === 'paused' || hiding !== 0;
+    cue.disabled = !canCue();
     hide.disabled = hiding !== 0;
     catchUp.disabled = pickUp.disabled = hiding !== 0;
     catchUp.ariaPressed = String(!rebase);
@@ -136,10 +139,14 @@ export default demo((d) => {
     show();
   });
 
-  d.on(cue, 'click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
+  const cueTrip = () => m.cue({ patch: trip, subjects: [bar], name: 'trip', tags: ['trip'] });
+  d.on(cue, 'click', () => {
+    if (canCue()) cueTrip();
+  });
   d.on(hide, 'click', () => {
     frames.stop();
     state = 'hidden';
+    catchingUp = !rebase && !away && !held;
     hiding = window.setTimeout(() => {
       hiding = 0;
       if (!away && !held) {
@@ -162,10 +169,9 @@ export default demo((d) => {
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
-    else if (!rebase) {
-      const now = frameTime();
-      m.sync(now);
-      redraw.draw(now);
+    if (catchingUp) {
+      catchingUp = false;
+      m.sync(frameTime());
     }
     show();
   };
@@ -174,7 +180,7 @@ export default demo((d) => {
     if (started) return;
     started = true;
     m.sync(frameTime());
-    m.cue({ patch: trip, subjects: [bar], name: 'trip' });
+    cueTrip();
   };
   const going = () => {
     if (away || held) return;
@@ -182,7 +188,10 @@ export default demo((d) => {
     if (!started) start();
     m.rebase();
     if (hiding === 0) frames.wake();
-    else if (!rebase) m.sync(frameTime());
+    else if (!rebase) {
+      m.sync(frameTime());
+      catchingUp = true;
+    }
   };
   // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
@@ -201,9 +210,11 @@ export default demo((d) => {
     if (!away) return;
     away = false;
     if (resting && !held) {
-      // Still settling, so frames still come: the gain rises from where the settle has it.
+      // The browser may have suspended the pending settle frame during blur.
       resting = false;
+      m.rebase();
       rest?.rise(frameTime());
+      frames.wake();
     } else going();
   };
   const hold = (now: boolean) => {

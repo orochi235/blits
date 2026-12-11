@@ -201,13 +201,13 @@ it('syncs a hidden Catch up trip up to the pause and rebases on resume', () => {
   const before = x();
   vi.advanceTimersByTime(600);
   setHeld(root, true);
-  const paused = x();
-  expect(paused).toBeGreaterThan(before);
+  expect(x()).toBe(before);
   vi.advanceTimersByTime(1000);
-  expect(x()).toBe(paused);
+  expect(x()).toBe(before);
   setHeld(root, false);
   vi.advanceTimersByTime(48);
-  expect(x()).toBeCloseTo(paused, 1);
+  expect(x()).toBeGreaterThan(before);
+  expect(x()).toBeLessThan(0.9);
 });
 
 it('idles under a stationary panel hold before a recorded trip', () => {
@@ -234,4 +234,24 @@ it('idles under a stationary panel hold before a recorded trip', () => {
   } finally {
     hold.free();
   }
+});
+
+it('keeps the hidden Catch up gap when Pause preempts the first returning frame', () => {
+  stop = run(root);
+  press('Catch up');
+  vi.advanceTimersByTime(500);
+  press('Hide');
+  const before = x();
+  const suspend = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+  try {
+    vi.advanceTimersByTime(1505);
+    setHeld(root, true);
+    expect(x()).toBe(before);
+  } finally {
+    suspend.mockRestore();
+  }
+  vi.advanceTimersByTime(1000);
+  setHeld(root, false);
+  vi.advanceTimersByTime(48);
+  expect(x()).toBeGreaterThan(0.99);
 });

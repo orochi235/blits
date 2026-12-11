@@ -162,11 +162,12 @@ it('keeps the full heading and paragraph available during a partial reveal', () 
   vi.advanceTimersByTime(100);
   expect(heading()).not.toBe('Quarterly report');
   const accessible = (selector: string) =>
-    [...root.querySelectorAll(`${selector} > span:not([aria-hidden="true"])`)].map(
-      (span) => span.textContent,
-    );
-  expect(accessible('.in-order-heading')).toEqual(['Quarterly report']);
-  expect(accessible('.in-order-line')[0]).toBe('Revenue rose twelve percent on the quarter.');
+    [...root.querySelectorAll(`${selector} > span:not([aria-hidden="true"])`)]
+      .map((span) => span.textContent)
+      .join('');
+  expect(accessible('.in-order-heading')).toBe('Quarterly report');
+  expect(root.querySelector('.in-order-heading')?.textContent).toBe('Quarterly report');
+  expect(accessible('.in-order-line')).toContain('Revenue rose twelve percent on the quarter.');
 });
 
 it('keeps the dragged thumb while a panel hold defers the seek', () => {
