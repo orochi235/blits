@@ -64,6 +64,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `from: 'current'` takeover on a number channel with a lerp of its own, such as a copy of
+  `angle()` with a new `lerp`, departs at the speed that lerp gives, so a subject that crossed 180°
+  just before it no longer swings the long way round.
 - A span with `freeze: 'after'` settles its `played` at its `coast`, as the docs say, where it never
   settled while its frozen children kept it on.
 - Under history, a child that finished while its owner played on, then left with the owner, ends

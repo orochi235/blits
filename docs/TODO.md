@@ -64,12 +64,6 @@ Owner tags:
   `VoiceFade.at`. A read ahead reports `held` for channels a voice with `out.rest` could rest on
   before the read time (`resting()` in `ahead.ts`), and the replay fuzz's ahead check accepts
   differences on channels that aren't `exact`.
-- **[agent] A retarget's departure speed across the wrap on an angle channel blits did not make**
-  (2026-11-23): `slopeFor` takes the short way only on a channel vouched with a `turn`. A
-  `{ ...angle(), lerp }` copy wraps its pose through the copied `scale`, so a subject crossing
-  180° just before a `from: 'current'` takeover reads a speed of about −360° per frame, and the
-  voice swings the long way (rotation.test's takeover from 153° on such a channel). One route:
-  read the speed through the channel's own lerp, which knows the short way.
 - **[agent] A motion voice sought back into a subject's stagger may go `inert` before the subject
   is read again** (2026-11-23, unconfirmed whether it is a bug): after a handle `seek` sends a
   record back before its start, `inert` reads true about 12 ms after the delay runs out, though no

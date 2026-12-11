@@ -256,10 +256,12 @@ describe.each([true, false])('a retarget from a turning subject, lanes %s', (lan
     const channel = { ...angle(), lerp } as Channel<unknown>;
     const same = (d: number) => d;
     const plain = takeover(channel, same, same as (v: unknown) => number, 53);
-    // From 160° the stop is written past 180°, in the next turn.
-    takeover(channel, same, same as (v: unknown) => number, 160).forEach((d, i) => {
-      expect(d, `read ${i}`).toBeCloseTo(plain[i] as number, 6);
-    });
+    // From 153° the subject crosses 180° just before the takeover; from 160° the stop is written
+    // past it, in the next turn.
+    for (const base of [153, 160])
+      takeover(channel, same, same as (v: unknown) => number, base).forEach((d, i) => {
+        expect(d, `from ${base}, read ${i}`).toBeCloseTo(plain[i] as number, 6);
+      });
   });
 });
 

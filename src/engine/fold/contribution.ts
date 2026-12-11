@@ -27,7 +27,7 @@ import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.
 import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
 
-import { numericGeometry } from './channels.js';
+import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { logSend } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
@@ -677,8 +677,7 @@ export function slopeFor<I, O>(
     const a = earlier.pose[key];
     const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {
-      const turn = numericGeometry(this.kit[key] as Channel<unknown>)?.turn;
-      const d = turn === undefined ? b - a : shortWay(b - a, turn);
+      const d = stepBetween(this.kit[key] as Channel<unknown>, a, b);
       if (still(a, a + d)) continue;
       slope[key] = d / dt;
       moving = true;
@@ -703,6 +702,20 @@ export function slopeFor<I, O>(
     }
   }
   return moving ? slope : undefined;
+}
+
+/**
+ * How far a number channel moved from `a` to `b`: the short way round on one vouched with a turn,
+ * and on any other with a lerp of its own, as far as that lerp goes, so a copied angle's goes the
+ * short way too.
+ */
+function stepBetween(channel: Channel<unknown>, a: number, b: number): number {
+  const turn = numericGeometry(channel)?.turn;
+  if (turn !== undefined) return shortWay(b - a, turn);
+  const lerp = channel.lerp;
+  if (lerp === undefined || endsKept(lerp)) return b - a;
+  const far = lerp(a, b, 1);
+  return typeof far === 'number' && Number.isFinite(far) ? far - a : b - a;
 }
 
 export function isRest<I, O>(
