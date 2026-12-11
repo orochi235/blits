@@ -92,3 +92,8 @@
     border: 2px solid ButtonText;
   }
 }
+
+/* A stage a click pauses and resumes; see explainers/kit/click.ts. */
+[data-click-toggles] {
+  cursor: pointer;
+}
