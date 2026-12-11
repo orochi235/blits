@@ -54,8 +54,11 @@ export function markOf<I, O>(
   // A mark is known only while every clock above it is fixed.
   const start = startOf(voice, true);
   if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
-  if (mark === 'start')
-    return voice.state === 'done' && !Number.isFinite(voice.begunSeq) ? undefined : start;
+  if (mark === 'start') {
+    // A historyless departure's planned start still serves anchors naming the retired cue.
+    const canceled = voice.state === 'done' && !Number.isFinite(voice.begunSeq);
+    return canceled && mix.opts.history !== undefined ? undefined : start;
+  }
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
   if (mark === 'in' || !(voiceMarks as readonly string[]).includes(mark)) {
