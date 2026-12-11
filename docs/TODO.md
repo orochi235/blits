@@ -400,10 +400,6 @@ built and what is deliberately not offered.
   runs past 600 lines, holding the op log and replay, the seek paths, the live acts, and the
   picked subject's plots. The op log and replay (`apply`, `remember`, `replay`, `seekBack`) are
   the natural first module to move out, beside `playerOps.ts`.
-- **[agent] Build a booker with its own clock, and link drags on group headers** (decided
-  2026-12-08): `book.clock?: { rate }` with a "jump" button on the Events tab, and header lanes that
-  take the clips' Alt-drag and write the group's `anchor`. Remove both lines from the README's "Not
-  in this version".
 - **[agent] Keep the debug panel's hold across a playground rebuild** (decided 2026-12-08): on
   `gone`, the panel agent remembers the held mix's name, rate, and hold, and adopts the first mix of
   that name registered before the next frame. Flip `apps/playground/test/panelHold.test.ts`. Ships

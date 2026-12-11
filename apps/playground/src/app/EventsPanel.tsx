@@ -1,7 +1,7 @@
 import type { Marked } from '@msb235/blits';
 import type { Composition } from '@pg/blits/composition';
-import { withAhead } from '@pg/blits/edit';
-import { AHEAD } from '@pg/blits/events';
+import { withAhead, withBookClock } from '@pg/blits/edit';
+import { AHEAD, JUMP } from '@pg/blits/events';
 import type { Player } from '@pg/blits/player';
 import { ControlPanel, f, resolveConfigSchema } from '@weasel-js/labkit';
 import { Button, DataGrid, type DataGridColumn, PropertyRow } from '@weasel-js/ui';
@@ -29,6 +29,19 @@ const BOOKER = resolveConfigSchema(
       .step(10)
       .describe(docOf('BookOptions.ahead') ?? '')
       .render(fieldRow({ layout: 'inline', name: 'book ahead in ms' })),
+    own: f
+      .boolean(false)
+      .label('own clock')
+      .describe("Books on a clock of the booker's own, which runs at its rate and can jump")
+      .render(fieldRow({ layout: 'inline', name: 'book on a clock of its own' })),
+    rate: f
+      .number(1)
+      .label('clock rate')
+      .suffix('×')
+      .step(0.01)
+      .showIf((c) => c.own === true)
+      .render(fieldRow({ layout: 'inline', name: "the booker's clock rate" })),
+    jump: f.custom('jump', null).showIf((c) => c.own === true),
     name: f
       .string('beat')
       .label('announce')
@@ -172,6 +185,8 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
     }
     // blits' default is kept as no value, so a composition goes on following it.
     if (path === 'ahead') onComp(withAhead(comp, value === AHEAD ? undefined : (value as number)));
+    if (path === 'own') onComp(withBookClock(comp, value === true ? 1 : undefined));
+    if (path === 'rate') onComp(withBookClock(comp, value as number));
   };
   const draft = useDraft(write);
   return (
@@ -183,10 +198,30 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           pack="one-up"
           layout="inline"
           schema={BOOKER}
-          config={{ tag: events.tag ?? '', ahead: comp.book?.ahead ?? AHEAD, name, live }}
+          config={{
+            tag: events.tag ?? '',
+            ahead: comp.book?.ahead ?? AHEAD,
+            own: comp.book?.clock !== undefined,
+            rate: comp.book?.clock?.rate ?? 1,
+            name,
+            live,
+          }}
           setConfig={write}
           draftConfig={draft}
           renderers={{
+            jump: () => (
+              <PropertyRow group layout="inline" label="">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    events.jump();
+                    onActed();
+                  }}
+                >
+                  jump {JUMP} ms
+                </Button>
+              </PropertyRow>
+            ),
             now: () => (
               <PropertyRow group layout="inline" label="">
                 <Button
@@ -220,6 +255,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
       />
       <h3 className={s.heading} title={docOf('Mix.book')}>
         booked · mix.book, {built.ahead} ms ahead
+        {built.bookRate === null ? '' : `, on its own clock at ${built.bookRate}×`}
       </h3>
       <Table
         label="booked"

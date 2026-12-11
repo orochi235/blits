@@ -1,4 +1,4 @@
-import type { Mark, SpanHandle } from '@msb235/blits';
+import type { Mark, Placement, SpanHandle } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
 import { itemQueryFor, losesAnchor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
@@ -15,7 +15,7 @@ import {
   windowStopsOf,
 } from './clip';
 import type { Built } from './compile';
-import { type Composition, isMotion, type Voice } from './composition';
+import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { scopeOf } from './expr';
 import { ancestorsOf, rowsOf, underSpan } from './groups';
 import { without } from './keyed';
@@ -172,28 +172,39 @@ function edited(
       if (isMotion(v.patch) || edit.hatch === freezeOf(v)) return v;
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
-      if (
-        edit.link.from.mark !== undefined ||
-        edit.link.to.mark !== undefined ||
-        edit.link.join !== undefined
-      )
-        return v;
-      const to = c.voices.find((x) => x.id === edit.link.to.clip);
-      if (!to) return v;
-      if (cued && !cued(v.id)) return v;
-      const query = itemQueryFor(c, v, to, cued);
-      if (query === undefined) return v;
-      if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
+      const anchor = linkedAnchor(c, v, edit.link, cued);
+      if (anchor === null) return v;
       // A blend's members share one anchor, so one naming a member would wait on itself.
-      if (to.role === v.role && blendOf(c, v)) return v;
-      const [mark, other]: [Mark, Mark] =
-        edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
-      const anchor = waitOn(v.anchor, edit.link.from.edge, query, edit.link.to.edge);
-      const same = sameJson(anchor[mark], v.anchor?.[mark]);
-      if (same && v.anchor?.[other] === undefined) return v;
-      return waitsOnSelf(c, v, anchor, cued) ? v : { ...v, anchor };
+      const to = c.voices.find((x) => x.id === edit.link.to.clip);
+      if (to && to.role === v.role && blendOf(c, v)) return v;
+      return { ...v, anchor };
     }
   }
+}
+
+/**
+ * The placement `x`, a voice or a group, takes from a link dragged off its edge onto another
+ * voice's or group's, or null where the link changes nothing or blits could not resolve it.
+ */
+function linkedAnchor(
+  c: Composition,
+  x: Voice | Group,
+  link: Extract<ClipEdit, { kind: 'link' }>['link'],
+  cued?: (id: string) => boolean,
+): Placement | null {
+  if (link.from.mark !== undefined || link.to.mark !== undefined || link.join !== undefined)
+    return null;
+  const to = [...c.voices, ...(c.groups ?? [])].find((y) => y.id === link.to.clip);
+  if (!to || to.id === x.id) return null;
+  if (cued && !cued(x.id)) return null;
+  const query = itemQueryFor(c, x, to, cued);
+  if (query === undefined) return null;
+  if (link.from.edge === 'start' && underSpan(c, x.id)) return null;
+  const [mark, other]: [Mark, Mark] = link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
+  const anchor = waitOn(x.anchor, link.from.edge, query, link.to.edge);
+  const same = sameJson(anchor[mark], x.anchor?.[mark]);
+  if (same && x.anchor?.[other] === undefined) return null;
+  return waitsOnSelf(c, x, anchor, cued) ? null : anchor;
 }
 
 /**
@@ -244,6 +255,14 @@ export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Compos
     edit.kind === 'link' && built
       ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
       : undefined;
+  const group = edit.kind === 'link' ? c.groups?.find((g) => g.id === edit.clip) : undefined;
+  if (group && edit.kind === 'link') {
+    const anchor = linkedAnchor(c, group, edit.link, cued);
+    if (anchor === null) return c;
+    const groups = c.groups?.map((g) => (g.id === group.id ? { ...g, anchor } : g));
+    const next = { ...c, ...(groups ? { groups } : {}) };
+    return waitsOnSelfIn(c, next, cued) ? c : next;
+  }
   let changed = false;
   const voices = c.voices.map((v) => {
     if (v.id !== edit.clip) return v;

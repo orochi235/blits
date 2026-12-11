@@ -187,6 +187,28 @@ describe('clipsOf', () => {
     };
     expect(applyEdit(d, edit)).toBe(d);
   });
+  it('a link from a group header writes the group anchor, and a voice links to a group', () => {
+    const d = comp([v({ id: 'a' }), v({ id: 'b', owner: 'g' })], [group({ id: 'g' })]);
+    const fromGroup = applyEdit(d, {
+      clip: 'g',
+      kind: 'link',
+      link: { from: { clip: 'g', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
+    });
+    expect(fromGroup.groups?.[0]?.anchor).toEqual({ start: { after: 'a' } });
+    const toGroup = applyEdit(d, {
+      clip: 'a',
+      kind: 'link',
+      link: { from: { clip: 'a', edge: 'start' }, to: { clip: 'g', edge: 'end' } },
+    });
+    expect(toGroup.voices[0]?.anchor).toEqual({ start: { after: 'g' } });
+    // Its own child cannot place it: the group would wait on itself.
+    const onChild: ClipEdit = {
+      clip: 'g',
+      kind: 'link',
+      link: { from: { clip: 'g', edge: 'start' }, to: { clip: 'b', edge: 'end' } },
+    };
+    expect(applyEdit(d, onChild)).toBe(d);
+  });
   it('a join anchor links from each voice it waits on, all or any', () => {
     const d = {
       ...c,

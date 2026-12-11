@@ -45,6 +45,8 @@ export interface Built {
   errors: FieldError[];
   /** How far ahead the player's booker reads, ms: the composition's `book.ahead`, or `AHEAD`. */
   ahead: number;
+  /** How fast the booker's own clock runs against the host's: `book.clock.rate`, or null for the host's. */
+  bookRate: number | null;
   /** Numbers per subject in a `pull` color column: five for an averaging `ink`, else four. */
   colorAxes: number;
   /** The stage's pointer, which every `around` circle in every mix follows. */
@@ -152,6 +154,7 @@ export function compile(
     faults,
     errors,
     ahead: c.book?.ahead ?? AHEAD,
+    bookRate: c.book?.clock?.rate ?? null,
     colorAxes: colorAxesOf(kit.color.rest),
     pointer,
     scope: full.scope,

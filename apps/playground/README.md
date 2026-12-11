@@ -77,7 +77,7 @@ interface Composition {
   blends?: Record<string, Expr>;         // by role: the signal `mix.blend` splits; see Blends
   announced?: { name: string; at: number; score?: string; tags?: string[] }[];  // `mix.announce`
   mix?: { stepMs?: number | 'off'; maxDt?: number; reduce?: boolean; lanes?: boolean };
-  book?: { ahead?: number };             // how far ahead the Events tab's booker reads, ms
+  book?: { ahead?: number; clock?: { rate: number } };  // the Events tab's booker: read-ahead, ms, and its own clock
   rules?: Partial<Rules>;                // each channel's fold rule, where it differs from the default
   place?: Expr;                          // `(s, t) => [x, y]`: where a subject stands, in dots; see below
 }
@@ -154,6 +154,11 @@ strikes one out when blits takes the booking back; and what `mix.drain` returns 
 An fn patch sends with `set.send(event)` in its `at` or `step`. Each list keeps its newest 200,
 and starts over when the mixes are rebuilt. With a tag set, the booker and the drain take only
 voices and groups carrying it, and the rest of what was sent is drained and thrown away.
+
+`book.clock` gives the booker a clock of its own in place of the host's, as an audio clock is:
+it runs `rate` times the host's (above 0, up to 4), and the Events tab's "jump" button moves it
+500 ms on, as a suspended audio context comes back late, past the 50 ms at which blits' booker
+starts over from the clock's reading. The booked list's times are on that clock.
 
 ## Blends
 
@@ -269,7 +274,7 @@ header, and its members sit under it, indented one step per depth.
 | thin bar under it      | stagger spread, first to last | none; `stagger` is an expression                         |
 | hatched extension      | `freeze`                      | the clip's menu                                          |
 | shared color bracket   | `role`; "· blend" after the label where `mix.blend` cues it | drag a lane label onto another's, or the clip's menu |
-| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end) onto another clip, which takes the nearer of its edges: its end for `after`, its start for `with`; the voice panel for the rest |
+| dashed link            | `anchor`, where it names one voice or group, from a voice or a group header | Alt-drag from the body (the start) or the right edge (the end), or from a group header's bar (its nearer edge), onto another clip or header, which takes the nearer of its edges: its end for `after`, its start for `with`; the voice panel for the rest |
 | dotted link, close dots | an `all`: one link from each voice it waits on | the voice panel; an Alt-drag from the edge replaces the join |
 | dotted link, wide dots | an `any`, or a query by `tag`, `writes` or a `resolver`: one link from each voice it could wait on | the voice panel; an Alt-drag from the edge replaces it |
 | notch on the top edge  | a hit, every pass             | the voice panel                                          |
@@ -519,8 +524,6 @@ the typecheck, the tests and the smoke run.
 ## Not in this version
 
 - A rate below 0 on a span, which blits refuses at its cue.
-- A booker with a clock other than the player's own.
-- Dragging a link from or onto a group header: header lanes take no link drags.
 
 ## Chosen while building
 

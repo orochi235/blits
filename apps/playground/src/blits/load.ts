@@ -6,6 +6,7 @@ import {
   type Level,
   MAX_AHEAD,
   MAX_ANNOUNCED,
+  MAX_CLOCK_RATE,
   MAX_COLS,
   MAX_GROUPS,
   MAX_HITS,
@@ -228,7 +229,9 @@ const mixSettings = (v: unknown) =>
   opt(v.lanes, (x) => typeof x === 'boolean');
 
 const bookSettings = (v: unknown) =>
-  obj(v) && opt(v.ahead, (x) => num(x) && x >= 0 && x <= MAX_AHEAD);
+  obj(v) &&
+  opt(v.ahead, (x) => num(x) && x >= 0 && x <= MAX_AHEAD) &&
+  opt(v.clock, (c) => obj(c) && num(c.rate) && c.rate > 0 && c.rate <= MAX_CLOCK_RATE);
 
 const bounds = (v: unknown) =>
   Array.isArray(v) && v.length === 2 && v.every(num) && (v[0] as number) < (v[1] as number);

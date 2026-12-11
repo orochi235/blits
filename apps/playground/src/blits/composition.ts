@@ -180,6 +180,11 @@ export interface MixSettings {
 export interface BookSettings {
   /** How far ahead of the host clock it books, ms, from 0 to `MAX_AHEAD`. */
   ahead?: number;
+  /**
+   * A clock of its own to book on in place of the host's, running `rate` times as fast, above 0 and
+   * up to `MAX_CLOCK_RATE`, as an audio clock drifts from the display's.
+   */
+  clock?: { rate: number };
 }
 
 export interface Composition {
@@ -247,6 +252,8 @@ export const MAX_HITS = 32;
 export const MAX_MARKS = 8;
 export const MAX_TAGS = 8;
 export const MAX_AHEAD = 5000;
+/** The fastest a booker's own clock runs against the host's. */
+export const MAX_CLOCK_RATE = 4;
 /** The longest `place` code, characters. */
 export const MAX_PLACE = 2000;
 /** The most moves one level records. */

@@ -1,7 +1,7 @@
 import { type PointerEvent, type RefObject, useState } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
-import type { Clip, ClipEdit, Edge } from './index';
+import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
 export type Drag = { pointerId: number } & (
@@ -14,6 +14,8 @@ export type Drag = { pointerId: number } & (
 export interface GestureOptions {
   svg: RefObject<SVGSVGElement | null>;
   clips: readonly Clip[];
+  /** Group lanes, which a link can be dragged from or dropped onto. */
+  headers?: readonly Header[];
   scale: Scale;
   duration: number;
   height: number;
@@ -66,6 +68,18 @@ export function useGesture(o: GestureOptions) {
       });
     else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x });
   };
+  /** An Alt-press on a group's bar: a link from its nearer edge, which writes the group's anchor. */
+  const beginHeaderLink = (e: PointerEvent, header: Header) => {
+    e.stopPropagation();
+    if (!primary(e) || drag || header.pending) return;
+    o.onSelect(header.id);
+    capture(e);
+    const p = local(e);
+    const t = scale.t(p.x);
+    const end = Math.min(header.end, duration);
+    const edge: Edge = Number.isFinite(end) && end - t < t - header.start ? 'end' : 'start';
+    setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
+  };
   const beginScrub = (e: PointerEvent) => {
     e.stopPropagation();
     if (!primary(e) || drag) return;
@@ -102,15 +116,21 @@ export function useGesture(o: GestureOptions) {
       const p = local(e);
       const lane = laneAt(p.y);
       const t = scale.t(p.x);
-      const hit = clips.find(
+      const spans = [
+        ...clips.map((c) => ({ id: c.id, lane: c.lane, start: c.start, end: shownEnd(c) })),
+        ...(o.headers ?? [])
+          .filter((h) => !h.pending)
+          .map((h) => ({ id: h.id, lane: h.lane, start: h.start, end: h.end })),
+      ];
+      const hit = spans.find(
         (c) =>
           c.lane === lane &&
           c.id !== drag.link.clip &&
           t >= c.start &&
-          t <= Math.min(shownEnd(c), duration),
+          t <= Math.min(c.end, duration),
       );
       if (hit) {
-        const edge: Edge = t - hit.start < Math.min(shownEnd(hit), duration) - t ? 'start' : 'end';
+        const edge: Edge = t - hit.start < Math.min(hit.end, duration) - t ? 'start' : 'end';
         o.onEdit({
           clip: drag.link.clip,
           kind: 'link',
@@ -148,6 +168,7 @@ export function useGesture(o: GestureOptions) {
     begin,
     beginScrub,
     beginGroup,
+    beginHeaderLink,
     onMove,
     onUp,
     reset,

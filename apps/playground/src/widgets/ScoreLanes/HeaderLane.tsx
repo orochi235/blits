@@ -28,6 +28,8 @@ export interface HeaderLaneProps {
   ahead: string;
   onSelect(id: string): void;
   onFold?(id: string, folded: boolean): void;
+  /** An Alt-press on its bar, which starts a link from the group's edge. */
+  onLink?(e: PointerEvent, header: Header): void;
 }
 
 /** A group's lane: its fold button and label, a bar over its extent with its fades, and a span's budget. */
@@ -128,7 +130,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           tabIndex={0}
           aria-current={selected}
           aria-label={label}
-          onPointerDown={select}
+          onPointerDown={(e) => (e.altKey && p.onLink ? p.onLink(e, hd) : select(e))}
           onKeyDown={(e) => key(e, () => p.onSelect(hd.id))}
         />
       )}

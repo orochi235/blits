@@ -4,6 +4,8 @@ import type { Subject } from './stage';
 
 /** How far ahead of the host clock the playground books, ms, unless the composition says. */
 export const AHEAD = 100;
+/** How far the booker's own clock's "jump" moves it, ms: past the 50 ms at which a booker starts over. */
+export const JUMP = 500;
 /** The most entries each list keeps; the oldest go first. */
 export const MAX_EVENTS = 200;
 
@@ -30,14 +32,20 @@ export class EventLog {
   booked: Booked[] = [];
   sent: Sent<Subject>[] = [];
   private booker: Booker | null = null;
+  // How far the jumps have moved the booker's own clock, ms; it outlives a rebuild, as a real clock would.
+  private jumped = 0;
 
-  /** Starts over on a new build, booking against `clock`, the host's. */
-  attach(built: Built, clock: () => number): void {
+  /**
+   * Starts over on a new build, booking against `host`, the host's clock, or on a clock of the
+   * booker's own where the composition sets one: `book.clock.rate` times the host's, plus its jumps.
+   */
+  attach(built: Built, host: () => number): void {
     this.booker?.cancel();
     this.booked = [];
     this.sent = [];
+    const rate = built.bookRate;
     this.booker = built.mix.book({
-      clock,
+      clock: rate === null ? host : () => host() * rate + this.jumped,
       ahead: built.ahead,
       late: Number.POSITIVE_INFINITY,
       ...(this.tag !== undefined ? { tag: this.tag } : {}),
@@ -59,6 +67,11 @@ export class EventLog {
     if (this.tag === tag) return;
     this.tag = tag;
     this.attach(built, clock);
+  }
+
+  /** Moves the booker's own clock `ms` ahead, as a suspended audio context comes back later. */
+  jump(ms = JUMP): void {
+    this.jumped += ms;
   }
 
   /** Cancels every booking still ahead and books nothing more, for a player done with. */

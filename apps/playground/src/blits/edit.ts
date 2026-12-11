@@ -2,6 +2,7 @@ import {
   type Composition,
   type Level,
   MAX_AHEAD,
+  MAX_CLOCK_RATE,
   MAX_COLS,
   MAX_GROUPS,
   MAX_LENGTH,
@@ -122,8 +123,28 @@ export function withAhead(c: Composition, ms: number | undefined): Composition {
   if (ms !== undefined && !Number.isFinite(ms)) return c;
   const ahead = ms === undefined ? undefined : Math.min(Math.max(Math.round(ms), 0), MAX_AHEAD);
   if (ahead === c.book?.ahead) return c;
+  return withBook(c, { ...c.book, ahead });
+}
+
+/**
+ * The composition with the booker on a clock of its own at `rate` times the host's, held to
+ * (0, MAX_CLOCK_RATE], or on the host's for undefined; a non-number changes nothing.
+ */
+export function withBookClock(c: Composition, rate: number | undefined): Composition {
+  if (rate !== undefined && !(Number.isFinite(rate) && rate > 0)) return c;
+  const held = rate === undefined ? undefined : Math.min(rate, MAX_CLOCK_RATE);
+  if (held === c.book?.clock?.rate) return c;
+  return withBook(c, { ...c.book, clock: held === undefined ? undefined : { rate: held } });
+}
+
+/** The composition with `book`, its unset fields left out, and no `book` where none is set. */
+function withBook(c: Composition, book: { ahead?: number; clock?: { rate: number } | undefined }) {
   const { book: _book, ...rest } = c;
-  return ahead === undefined ? rest : { ...c, book: { ahead } };
+  const kept = {
+    ...(book.ahead !== undefined ? { ahead: book.ahead } : {}),
+    ...(book.clock !== undefined ? { clock: book.clock } : {}),
+  };
+  return Object.keys(kept).length === 0 ? rest : { ...rest, book: kept };
 }
 
 /** The levels with a fresh `level N` from 0 to 1 added, or unchanged at `MAX_LEVELS`. */

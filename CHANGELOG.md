@@ -38,6 +38,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subject off its grid place over time: `around` reads where it is, and the stage draws it there.
 - The playground records level moves: with the transport's record switch on, a slider dragged
   while the score plays saves its moves into the level, and playback plays them back.
+- The playground's booker can run on a clock of its own (`book.clock.rate`), with a "jump" button
+  on the Events tab, and the score's Alt-drag links start from and land on group headers, writing
+  a group's anchor.
 
 ### Changed
 

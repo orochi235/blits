@@ -12,6 +12,7 @@ import {
 } from '@pg/blits/anchor';
 import { compile } from '@pg/blits/compile';
 import type { Composition, PatchSource } from '@pg/blits/composition';
+import { JUMP } from '@pg/blits/events';
 import { load } from '@pg/blits/load';
 import { placedOf } from '@pg/blits/placed';
 import { Player } from '@pg/blits/player';
@@ -250,6 +251,19 @@ describe('the event log', () => {
     expect(hits.map((b) => Math.round(b.when))).toEqual([200, 600, 1000, 1400]);
     expect(p.events.booked.some((b) => !('hit' in b.item) && b.item.mark === 'coast')).toBe(true);
     expect(p.built.errors).toEqual([]);
+  });
+
+  it('books on a clock of its own, which a jump moves on', () => {
+    const own = { ...marksHits, book: { clock: { rate: 1 } } };
+    const subs = subjectsOf(own.stage);
+    const p = new Player(() => compile(own, subs, { listed: false }), subs, {
+      levels: own.levels,
+    });
+    playTo(p, 300);
+    p.events.jump();
+    playTo(p, 1200);
+    const hits = p.events.booked.filter((b) => 'hit' in b.item && !b.canceled);
+    expect(hits.map((b) => Math.round(b.when))).toEqual([200, 600 + JUMP, 1000 + JUMP]);
   });
 
   it('drains what a patch sent, and by tag only that tag', () => {

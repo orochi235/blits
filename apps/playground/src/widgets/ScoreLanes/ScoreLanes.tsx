@@ -56,6 +56,7 @@ function Lanes(props: ScoreLanesProps) {
   const g = useGesture({
     svg,
     clips,
+    headers,
     scale,
     duration,
     height,
@@ -236,6 +237,7 @@ function Lanes(props: ScoreLanesProps) {
           ahead={ahead}
           onSelect={onSelect}
           onFold={props.onFold}
+          onLink={g.beginHeaderLink}
         />
       ))}
       {links.map((l) => {
