@@ -46,6 +46,10 @@ from its cell's start); grid writes after a seek back keep the tape ahead, as ra
 frame-loop grid demo, the capped lane's rate writes land at its last sync, up to 1/12 s back, so a
 slider drag can put it a little out of step; accepted as what a 12 fps app does.
 
+The re-evaluating seek (`history: { seek: 'replay' }`, approved 2026-12-11) is unbuilt: its
+`docs/TODO.md` entry says why (nothing in the engine makes a copy live again) and lays out the
+`history/replay/` modules. It wants a session of its own.
+
 ## State
 
 - `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-10: engine 1.10.0,

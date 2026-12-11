@@ -40,20 +40,25 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[agent] The re-evaluating seek, `history: { seek: 'replay' }`** (Mike approved the three
-  recommendations below, 2026-12-11: "ok continue with those ideas"; decided 2026-12-08
-  as an opt-in `HistoryOptions` mode whose seek re-reads the mix through the `project` path, keeps
-  only the host calls since the last cut, refuses at cue a patch with `step` or a motion, and throws
-  on a seek before the oldest kept call; questions raised 2026-12-11 on starting it). Three calls
-  are missing. (1) The option's name and shape; I'd take `history: { seek: 'replay' }` beside the
-  default `'restore'`. (2) What "the last cut" is. Read from the live mix, the `project` path only
-  reads back what `project` without history reads: no owner, anchor, or handle write
-  (`Mix.project`'s docs). Handle writes are host calls, which the mode is meant to keep. Replaying
-  the kept calls forward, as a read ahead does, needs the mix as it stood at the cut, which is the
-  restore machinery the mode was meant to skip. I'd take the cut to be the oldest kept call, with
-  the voices cued then copied whole, so memory holds one copy and the calls since. (3) Whether it
-  runs on a transport and with a `store`, and what `horizon` reads; I'd refuse both at first and
-  have `horizon` read the oldest kept call.
+- **[agent] The re-evaluating seek, `history: { seek: 'replay' }`** (unbuilt; Mike approved the
+  shape 2026-12-11: "ok continue with those ideas"; decided 2026-12-08 as an opt-in
+  `HistoryOptions` mode). The calls, all made: `seek: 'replay'` beside the default `'restore'`; the
+  cut is the oldest kept call, with the voices cued then copied whole, so memory holds one copy and
+  the calls since; a seek re-reads from the cut by playing those calls forward; refused on a
+  transport and with a `store` at first; `horizon` reads the oldest kept call; `cue` refuses a
+  patch with `step` or a motion; a seek before the oldest kept call throws; documented on
+  `Mix.seek`. Why it is unbuilt (read 2026-12-11): nothing in the engine turns a copy back into the
+  live mix. A read ahead (`history/tape/project.ts`, `copyAhead` in `tape/copy.ts`) copies voices
+  into a read-only mix whose records read through the live one (`Along` stores), and a seek back
+  (`history/seek/seek.ts`, `restoreVoice`, `park`) rebuilds the live voice objects in place from the
+  per-frame records this mode is meant to skip. The work is that missing piece, in its own
+  `history/replay/` modules: `cut.ts` takes the cut (each cued voice copied with records of its own,
+  plus what a seek back now rebuilds from history: chains, lanes, the due queue, the marks index,
+  owners' `Holding`, places, bookers) and moves it forward as `ms` lets calls go, by playing the
+  copy to the new cut on a transport of its own; `seek.ts` puts the cut's state into the live
+  voices by id (the host's handles hold those objects), parks the rest as a seek back does,
+  `tape.goto`s the cut and plays the calls up to `t` with `replay`; `refuse.ts` holds the cue,
+  transport, and store refusals. Size it as its own session.
 - **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
   x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
   `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
