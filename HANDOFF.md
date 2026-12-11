@@ -16,6 +16,37 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | The naming sheet | `docs/vocabulary.json` (semanticore serves it as a page) |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## Next up (2026-12-11, late) — read first
+
+Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and panel are merged
+(500947b53, full fleet suite green). What remains of that run, in order:
+
+1. **Document and demo `grid`** — the `docs/TODO.md` entry "Document and demo `grid`" is the spec:
+   a "Capping the rate vs quantizing the clock" section in the frame-loop guide with a live raw /
+   `ticker({ fps: 12 })` / `grid: 1000 / 12` comparison under one rate slider, and a grid control
+   on the Time explainer. Follow CLAUDE.md "Demos run on blits"; check it with `?panel`.
+2. **Triage the new skulkr questions** (quarks, rapier.physics, tone and whatever else
+   `node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant blits` lists). Method used all day: pull
+   each defect's full text from `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, have
+   read-only agents propose fix / dismiss / fixed / filed / ask with evidence at HEAD, then record
+   with `skulkr scour rule <area> <ids> <ruling> --why "…" [--in …] --tenant blits` (the
+   `skulkr-rule` skill). A filed ruling needs its `docs/TODO.md` entry committed first. Public API
+   or type changes on the engine or a published companion go to Mike as questions.
+3. **Mike still owes rulings** (recorded nowhere else): core.gpu.runner D39 (give a shader's JS
+   `at` a fifth `lag` argument? rec. yes), core.types.mix D50 (make kits reject narrower channels?
+   rec. not in 1.x, file for 2.0), core.types.patch D46 (`Cloned` clones map/set entries
+   recursively? rec. yes, patch release), tone D26 (`Driver` factories fail to typecheck when the
+   subject type can't hold a `Sound`? rec. yes, next batched release). Record each when he answers.
+
+Decisions from 2026-12-11 not in the code: `grid` was named over `snap`/`frames`/`quantize`; an
+ambiguous grid is an error (Mike: "error if it introduces ambiguous behavior"); grid is a
+rounding layer, writable like `rate`, steps follow the quantized gap (no `stepMs` coupling);
+host-call stamps on voices use the quantized time (my call under gogogo — a cue between grid
+points shows from its cell's start; reversing it means exact stamps and a visible jump on handle
+rate writes without history); grid writes after a seek back keep the tape ahead, as rate writes do.
+The site's spin work (14274196a, ba13c4fd6, ebe6b5eec) left two TODO entries, including the logo
+drawing 30 fps while standing on every page but Home (blinken rebases on a >250 ms gap).
+
 ## State
 
 - `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-10: engine 1.10.0,
