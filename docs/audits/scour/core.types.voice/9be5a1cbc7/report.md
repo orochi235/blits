@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.types.voice` (2 files, 835 lines) at th
 `9be5a1cbc7`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.24. `skulkr scour report core.types.voice` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.26. `skulkr scour report core.types.voice` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -92,3 +92,14 @@ Each source's column counts the occasions that found the defect.
 | D45 | A cue can give both an anchor and an explicit start time, and the explicit timestamp is silently thrown away | src/types/voice.ts:275 (VoiceSpec.anchor)       |    12 |     1 | low      |
 | D46 | The owner remap type allows the window to be left out, though every owner needs one                          | src/types/voice.ts:384 (OwnerSpec.remap)        |    13 |     1 | low      |
 | D47 | A fade backdated to before now on an already-live voice starts later than its declared time                  | src/types/voice.ts:500 (VoiceFade)              |    14 |     1 | low      |
+| D48 | Trace accepts numeric channel keys that its lookup rejects                                                   | src/types/trace.ts:65 (NumberChannel)           |     – |     0 | low      |
+| D49 | Approximate trace documentation promises uniform point spacing                                               | src/types/trace.ts:50 (Run.exact)               |     – |     0 | low      |
+| D50 | The trace grid limit is documented in points but enforced in intervals.                                      | src/types/trace.ts:9 (TraceOptions.grid)        |     – |     0 | low      |
+| D51 | An exact trace can omit a jump at the end of its window                                                      | src/types/trace.ts:47 (Run.exact)               |     – |     0 | medium   |
+| D52 | Exact traces erase small jumps inside the window                                                             | src/types/trace.ts:47 (Run.exact)               |     – |     0 | low      |
+| D53 | Run's interpolation instructions leave out bends, so a reader interpolates traces wrongly                    | src/types/trace.ts:37 (Run)                     |     – |     0 | low      |
+| D54 | A sampled trace draws a slope into a known jump at the window end                                            | src/types/trace.ts:39 (Run)                     |     – |     0 | medium   |
+| D55 | A trace covering a single timestamp marks an exact sample as approximate                                     | src/types/trace.ts:53 (Run.exact)               |     – |     0 | medium   |
+| D56 | Trace can mix cached values from before a touch with fresh values from after it in one result                | src/types/trace.ts:73 (Trace)                   |     – |     0 | medium   |
+| D57 | The trace point format gives a left-continuous jump the wrong value at the jump time                         | src/types/trace.ts:39 (Run)                     |     – |     0 | medium   |
+| D58 | A pair of square waves yields an exactly representable trace that is marked inexact                          | src/types/trace.ts:56 (Run.exact)               |     – |     0 | low      |

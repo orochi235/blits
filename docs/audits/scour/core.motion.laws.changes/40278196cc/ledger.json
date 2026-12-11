@@ -748,6 +748,68 @@
      6
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "An ink member disables motion spaces for its entire vector",
+   "where": "src/values/motion/laws/spaces.ts:111 (spaceOf)",
+   "severity": "medium",
+   "scenario": "Put ink() and quat() in vec([ink(), quat()]) and cue a spring from one valid nine-number pose to another. The ink member has five stored axes but resolves to four-axis HUE, so spaceOfMembers returns undefined for the whole vector. The spring then interpolates the quaternion components on straight axes. Halfway between [0, 0, 0, 1] and [0, 0, 1, 0] that can produce [0, 0, 0.5, 0.5], which is not a unit rotation, and the ink member also loses hue interpolation.",
+   "fix": [
+    "src/values/color/lch.ts",
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "standalone ink patch arity reused as packed member arity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D4",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.motion.laws",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.motion.laws.closed",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D4",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A cached nested vector space can drop its contribution to length settling when the space is copied",
+   "where": "src/values/motion/laws/spaces.ts:132 (spaceOf)",
+   "severity": "low",
+   "scenario": "With two installed copies of blits, use copy A to cue a motion on an inner `vec(quat(), sum())`, populating the shared space cache. Then use copy B to cue a length-settled spring on `vec(inner, sum())` with the quaternion unchanged, each scalar 0.8 from its goal, zero initial velocity and settle 1. Copy B reads A's cached inner space but its own member-space table cannot flatten that space. The nested solver ignores the parent's residual accumulator and settles independently. The parent sees only its outer scalar's residual and snaps at release, although the joint distance is about 1.13 and exceeds settle. Constructing both spaces in one copy includes both residuals.",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "size": "design",
+   "cause": "shared space cache paired with copy-local decomposition metadata",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws.closed",
+    "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+    "id": "D38",
+    "sightings": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "carried": {
@@ -757,13 +819,20 @@
   "after": 0
  },
  "lines": 610,
- "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "reviewAt": "98696809d569ec8614b6a763c5ff7551b1a55662",
  "fixMoves": [
   {
    "run": 131,
    "after": 3,
    "from": "40278196cc4d1066ca580ffd18559976ec9301ae",
    "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  },
+  {
+   "run": 244,
+   "after": 7,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "98696809d569ec8614b6a763c5ff7551b1a55662",
    "changed": true
   }
  ]

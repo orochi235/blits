@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.motion.laws.changes` (3 files, 610 line
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (8.1%). The next defect should cost about $0.84. `skulkr scour report core.motion.laws.changes` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.90. `skulkr scour report core.motion.laws.changes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,7 +30,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |       10 |       11.5 |    1.5 |    12.6% |       – |
 | all sources | Chao2     |         7 |       15 |        7.0 |    1.1 |     8.1% |       – |
 
 ## Defects
@@ -65,3 +64,5 @@ Each source's column counts the occasions that found the defect.
 | D24 | A probe made before the wake time starts a sleeping retarget on a new subject too early                     | src/values/motion/laws/changes.ts:72 (change)         |     5 |     1 | medium   |
 | D25 | When the voice seeks back to a point between two sleeping sets, projection runs them in reverse order       | src/values/motion/laws/chain.ts:67 (dueBy)            |     5 |     2 | medium   |
 | D26 | An explicit motion read makes a first-read change due before the point where the live run would release it  | src/values/motion/laws/chain.ts:63 (dueBy)            |     6 |     1 | medium   |
+| D27 | An ink member disables motion spaces for its entire vector                                                  | src/values/motion/laws/spaces.ts:111 (spaceOf)        |     – |     0 | medium   |
+| D28 | A cached nested vector space can drop its contribution to length settling when the space is copied          | src/values/motion/laws/spaces.ts:132 (spaceOf)        |     – |     0 | low      |

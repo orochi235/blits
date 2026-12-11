@@ -1,0 +1,230 @@
+{
+ "run": 375,
+ "areas": [
+  {
+   "area": "core.fold.channels",
+   "ledgerCommit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/subject.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour375-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 396,
+       "total": 396
+      },
+      "tip": "f6a8b948075425b846dc344bdd74719eca7e4db7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 12.865783333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.fold.fold",
+   "ledgerCommit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts",
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/mix/debug/clone.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour375-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 396,
+       "total": 396
+      },
+      "tip": "f6a8b948075425b846dc344bdd74719eca7e4db7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 12.866033333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.types.voice",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts",
+        "test/engine/trace/trace.test.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/trace/trace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "not fixed",
+       "line": "[D57] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour375-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 396,
+       "total": 396
+      },
+      "tip": "f6a8b948075425b846dc344bdd74719eca7e4db7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 12.8664,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.changes",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 38fd7ff28c (guided)",
+       "sha": "38fd7ff28c"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour375-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 396,
+       "total": 396
+      },
+      "tip": "f6a8b948075425b846dc344bdd74719eca7e4db7"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 12.86675,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:51:19.132Z"
+}
