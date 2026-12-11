@@ -483,9 +483,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   resent: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * The records a seek put back from a copy kept before play rebuilt them by the moment sought: the
-   * rebuild their first read makes is play's again, so `resent`'s count stands through it.
+   * rebuild their first read makes is play's again, so `resent`'s count stands through it; by the
+   * voice's `jumps` as that seek left them, as a handle seek before that read makes the rebuild its own.
    */
-  redone: WeakSet<Subject<unknown>> | null = null;
+  redone: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * Under history, by record, each frame its `stepMs` steps sent in, as that frame's number, its
    * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a count of

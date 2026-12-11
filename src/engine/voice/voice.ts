@@ -267,6 +267,8 @@ export class Voice<I, O> {
   get jumps(): number {
     return this.seeks - this.touches;
   }
+  /** `jumps` as the mix's latest seek back left it, which a record it puts back later is marked with. */
+  seekJumps = 0;
   /** Seeks that rebuild state; a record stamped with fewer makes its state again before stepping. */
   rebuilds = 0;
   /** A handle seek while waiting also sets the frame held before starting. */

@@ -76,6 +76,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A record a seek back put back from after its subject was first met keeps that mark when its
   voice is stored and revived, so an untimed `to` or `push` made on it afterward waits for the
   subject's next read instead of landing at once.
+- Under `stepMs`, a record a seek back put back from before play rebuilt it, then rebuilt by a
+  handle `seek` before anything read it, sends what it steps again instead of holding back the
+  steps play had sent.
 
 ## 1.11.0
 

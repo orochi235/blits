@@ -141,12 +141,6 @@ Owner tags:
   read that computes a delta goes through `host.after`, which calls `remember`; the silent and
   signal-only reads stamp `probed` alone, as the general path's silent read stamps nothing.
   Recommendation: drop it.
-- **[agent] A record `mix.redone` marks may keep its sent count into a later rebuild where it should
-  not** (2026-11-24, reasoned, not reproduced): a seek back past a handle `seek` marks the put-back
-  record so its next rebuild keeps the count play sent from. A record so marked that is not read
-  before a new handle seek (one at rest until a rise, say) carries the mark into that seek's
-  rebuild, so steps play would send again are held back. One route: clear the mark at the next
-  handle seek on the voice, read or not.
 - **[agent] Unconfirmed suspicions from the 2026-11-24 review pass**, each read from the code, not
   reproduced; confirm with a failing test before fixing, and drop the line if it does not fail.
   - `wave` takes `cycles` of `NaN` or `±Infinity`, or a `depth` key set to `undefined`, and writes

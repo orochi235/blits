@@ -391,6 +391,37 @@ describe('seek', () => {
     });
 
   for (const lanes of [true, false])
+    it(`sends what a record put back steps after a handle seek made before its first read (lanes ${lanes})`, () => {
+      const sender = patch<Part, Pose, { n: number }>(0, () => ({}), {
+        writes: [],
+        state: () => ({ n: 0 }),
+        step: (st, _dt, _s, setting) => {
+          st.n++;
+          if (st.n % 4 === 0) setting.send(st.n);
+        },
+      });
+      const m = mix<Part, Pose>(K, { history: { ms: 1e6, every: 1000, tape }, stepMs: 8, lanes });
+      let h: Handle<Part> | undefined;
+      for (const t of every(0, 368, 16)) {
+        m.sync(t);
+        if (t === 0) h = m.cue({ patch: sender, subjects: [a] });
+        if (t === 64) h?.seek(200);
+        m.probe(a);
+      }
+      m.drain();
+      // Put back from before play's rebuild at 64, then sought to its start before any read.
+      m.seek({ frame: 6 });
+      h?.seek(0);
+      const sent: unknown[] = [];
+      for (const t of every(384, 448, 16)) {
+        m.sync(t);
+        m.probe(a);
+        sent.push(...m.drain().map((e) => e.event));
+      }
+      expect(sent).toEqual([4, 8]);
+    });
+
+  for (const lanes of [true, false])
     it(`puts back a record faded at rest still at rest, so it steps where play's rose (lanes ${lanes})`, () => {
       // At rest on `a` only, so the voice lives on through `b`.
       const sender = patch<Part, Pose, { n: number }>(0, (_p, s) => ({ gain: s === a ? 1 : 0.5 }), {

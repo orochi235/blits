@@ -77,7 +77,7 @@ function restore<I, O>(
     bandsAt(h, bandLog, at.seq);
     if (h.metSeq > at.seq) h.metSeq = Number.POSITIVE_INFINITY;
     if (!(h.since <= t)) origin(mix, voice, h);
-    putBack(mix, h, live, at.seq, Number.POSITIVE_INFINITY);
+    putBack(mix, voice, h, live, at.seq, Number.POSITIVE_INFINITY);
     return h;
   }
   // A seek back to just before now finds its copy among the newest, looked at before searching.
@@ -115,7 +115,7 @@ function restore<I, O>(
   bandsAt(h, bandLog, at.seq);
   // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
   if (!(h.since <= snap.at)) origin(mix, voice, h);
-  putBack(mix, h, live, at.seq, snap.seq);
+  putBack(mix, voice, h, live, at.seq, snap.seq);
   // The record a seek replaces, stepped on from this copy with nothing since rebuilding or moving
   // its start, holds the copy's state at its own `ticks`, which a probe there need not step to.
   const was = mine && ticks > h.ticks && since === h.since && rebuilt === h.rebuilt;
@@ -165,6 +165,7 @@ function lastSent(log: readonly number[] | undefined): number {
  */
 function putBack<I, O>(
   mix: Mixer<I, O>,
+  voice: Voice<I, O>,
   h: Subject<unknown>,
   live: Subject<unknown>,
   seq: number,
@@ -190,8 +191,8 @@ function putBack<I, O>(
   if (mix.resent === null) mix.resent = new WeakMap();
   mix.resent.set(h, sent);
   if (redone) {
-    mix.redone ??= new WeakSet();
-    mix.redone.add(h);
+    mix.redone ??= new WeakMap();
+    mix.redone.set(h, voice.seekJumps);
   } else mix.redone?.delete(h);
 }
 
@@ -249,6 +250,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.unreached = null;
   voice.unreachedBits = null;
   voice.seeks++;
+  voice.seekJumps = voice.jumps;
   voice.spares = null;
   const left = voice.left?.all() ?? [];
   fadesThen(voice, voice.left?.after(cut) ?? [], cut);
