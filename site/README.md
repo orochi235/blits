@@ -85,7 +85,7 @@ inline-object parameters, print as a table. The reference page adds `ApiIndex`: 
 word in a pinned column, with a filter box (`/` focuses it) that narrows the index and the entries.
 
 A code span that names an export links to its entry, in doc comments and in page prose alike:
-`Mix`, `cue()`, `Mix.cue`, or `mix.cue` for an instance, which reaches the member's row. A bare
+`Mix`, `Mix.cue()`, `Mix.cue`, or `mix.cue` for an instance, which reaches the member's row. A bare
 member name links too where it can't be mistaken: in a doc comment, a member of the entry being
 documented; anywhere, a method only one export has. A name several exports share, like `seek` or
 `history`, takes an explicit link naming its owner: ``{@link Mix.seek | `seek`}`` in a doc comment,

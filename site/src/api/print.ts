@@ -1,5 +1,6 @@
 import {
   exported,
+  exportedIds,
   type Node,
   type Param,
   type Signature,
@@ -36,7 +37,12 @@ export function type(t: Type | undefined): Tok[] {
       const args = t.typeArguments?.length
         ? [p('<'), ...join(t.typeArguments.map(type), ', '), p('>')]
         : [];
-      return [tok(exported.has(name) ? 'ref' : 'type', name), ...args];
+      const linked =
+        !t.refersToTypeParameter &&
+        typeof t.target === 'number' &&
+        exportedIds.has(t.target) &&
+        exported.has(name);
+      return [tok(linked ? 'ref' : 'type', name), ...args];
     }
     case 'union':
       return join(
@@ -208,21 +214,23 @@ function param(x: Param): Tok[] {
 }
 
 /** `<T>(a: A, b: B)`, broken one parameter per line when `lead` plus the flat form runs wide. */
-export function head(s: Signature, lead = 0): Tok[] {
+export function head(s: Signature, lead = 0, suffix = 0): Tok[] {
   const ps = (s.parameters ?? []).map(param);
   const flat = [...generics(s.typeParameters), p('('), ...join(ps, ', '), p(')')];
-  if (ps.length < 2 || lead + width(flat) + width(type(s.type)) <= WIDE) return flat;
+  if (ps.length < 2 || lead + width(flat) + suffix <= WIDE) return flat;
   return [...generics(s.typeParameters), p('(\n  '), ...join(ps, ',\n  '), p(',\n)')];
 }
 
 /** A method's call shape: `(a: A): R`. */
 export function call(s: Signature, lead = 0): Tok[] {
-  return [...head(s, lead), p(': '), ...type(s.type)];
+  const result = [p(': '), ...type(s.type)];
+  return [...head(s, lead, width(result)), ...result];
 }
 
 /** A function type: `(a: A) => R`. */
 export function arrow(s: Signature): Tok[] {
-  return [...head(s), p(' => '), ...type(s.type)];
+  const result = [p(' => '), ...type(s.type)];
+  return [...head(s, 0, width(result)), ...result];
 }
 
 /** A type alias's body, one union arm per line when it runs wide. */

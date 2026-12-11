@@ -69,13 +69,26 @@
       if (found === null || request !== revision) return;
       const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
       if (request !== revision) return;
-      show(
-        hits.length === 0
-          ? '<p class="note">Nothing found.</p>'
-          : `<ol>${hits
-              .map((h) => `<li><a href="${h.url}">${h.meta.title ?? h.url}</a><p>${h.excerpt}</p></li>`)
-              .join('')}</ol>`,
-      );
+      if (hits.length === 0) {
+        show('<p class="note">Nothing found.</p>');
+        return;
+      }
+      if (!out) return;
+      const list = document.createElement('ol');
+      for (const hit of hits) {
+        const url = new URL(hit.url, location.href);
+        if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) continue;
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.textContent = hit.meta.title ?? hit.url;
+        const excerpt = document.createElement('p');
+        excerpt.innerHTML = hit.excerpt;
+        item.append(link, excerpt);
+        list.append(item);
+      }
+      out.replaceChildren(list);
+      out.hidden = false;
     } catch {
       if (request === revision) show(unavailable);
     }

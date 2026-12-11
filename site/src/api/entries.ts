@@ -97,6 +97,11 @@ function member(c: Node): Row[] {
     deprecated: deprecated(comment),
     deprecation: deprecation(comment),
   });
+  const accessor = c.getSignature ?? c.setSignature;
+  if (accessor) {
+    const value = c.getSignature?.type ?? c.setSignature?.parameters?.[0]?.type;
+    return [row(accessor.comment ?? c.comment, typeOf(value), false)];
+  }
   if (!c.signatures?.length) return [row(c.comment, typeOf(c.type), false)];
   return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true));
 }
@@ -131,7 +136,13 @@ function paramsOf(sig: Signature): Row[] {
       ...own,
       ...fields
         .flatMap(member)
-        .map((r) => ({ ...r, name: `${x.name}.${r.name}`, key: `${x.name}.${r.key}` })),
+        .map((r) => ({
+          ...r,
+          name: r.name.startsWith('readonly ')
+            ? `readonly ${x.name}.${r.name.slice(9)}`
+            : `${x.name}.${r.name}`,
+          key: `${x.name}.${r.key}`,
+        })),
     ];
   });
 }
