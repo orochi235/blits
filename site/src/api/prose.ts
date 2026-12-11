@@ -37,3 +37,16 @@ export function linkExports(base: string) {
     },
   });
 }
+
+/** Keep prose tables semantic while allowing them to scroll on small screens. */
+export const wrapTables = defineMdastPlugin({
+  name: 'wrap-tables',
+  table(node, ctx) {
+    ctx.wrapNode(node, {
+      type: 'mdxJsxFlowElement',
+      name: 'div',
+      attributes: [{ type: 'mdxJsxAttribute', name: 'className', value: 'table-scroll' }],
+      children: [],
+    });
+  },
+});

@@ -166,7 +166,7 @@ pre.api-sig {
 .api-deprecation p:first-child::before {
   content: "Deprecated: ";
   font-weight: 600;
-  color: var(--voice-3);
+  color: var(--ink);
 }
 
 /* The reference page: the export index in a column of its own, pinned while the entries scroll. */
@@ -284,7 +284,7 @@ pre.api-sig {
     position: static;
     max-height: 18rem;
     margin: 0;
-    padding: 0;
+    padding: 0.25rem;
   }
 }
 
@@ -322,4 +322,13 @@ a.api-link {
 .api-rows tr:target,
 .api-entry:target > h3 {
   background: color-mix(in srgb, var(--focus) 12%, transparent);
+}
+
+
+@media (forced-colors: active) {
+  .api-order button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

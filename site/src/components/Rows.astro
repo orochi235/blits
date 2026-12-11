@@ -17,13 +17,13 @@ const first = (r: Row) => rows.find((x) => x.key === r.key) === r;
 const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
 const self = (r: Row) => (r.key ? `api-${owner}.${r.key}` : `api-${owner}`);
 ---
-<table class="api-rows" aria-label={label}>
-  <tbody>
+<table role="table" class="api-rows" aria-label={label}>
+  <tbody role="rowgroup">
     {rows.map((r) => (
-      <tr id={anchor(r)} class={r.deprecated ? 'api-deprecated' : undefined}>
-        <td class="api-row-name"><code>{r.name}</code></td>
-        <td class="api-row-type"><code><Sig toks={r.type} here={here} /></code></td>
-        <td class="api-row-doc">
+      <tr role="row" id={anchor(r)} class={r.deprecated ? 'api-deprecated' : undefined}>
+        <td role="cell" class="api-row-name"><code>{r.name}</code></td>
+        <td role="cell" class="api-row-type"><code><Sig toks={r.type} here={here} /></code></td>
+        <td role="cell" class="api-row-doc">
           <Doc doc={r.doc} here={here} self={self(r)} />
           {r.deprecation.length > 0 && <div class="api-deprecation"><Doc doc={r.deprecation} here={here} self={self(r)} /></div>}
         </td>

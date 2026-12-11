@@ -103,8 +103,9 @@ a:hover {
   max-width: 40rem;
 }
 
-.page > table {
+.page > .table-scroll {
   max-width: 48rem;
+  overflow-x: auto;
 }
 
 h1,
@@ -201,11 +202,6 @@ pre code {
   .page {
     padding: 1.5rem 1rem 4rem;
     border-left: none;
-  }
-  .page > table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
   }
   h1 {
     font-size: 2rem;
