@@ -76,6 +76,8 @@ export interface Frame<I, O> {
   /** Per voice, the ledger subject's pose with that voice alone in the mix. */
   alone: O[];
   handles: Handle[];
+  /** Each voice’s sampled weight for the ledger subject. */
+  weights: number[];
   /** What `record` returned, oldest first, one entry per frame. */
   history: { t: number; values: number[] }[];
   /** How much of a settled frame the explainer displays. Live frames have weight 1. */
@@ -86,3 +88,4 @@ export interface Frame<I, O> {
 
 /** How many frames of `record` a run keeps: ten seconds. */
 export const HISTORY = 600;
+export const HISTORY_MARGIN = 1000;

@@ -20,6 +20,7 @@ it('shows settled weights beside settled values and ignores inherited channels',
     voices: [{ name: 'Voice', color: 'v1', spec: {} as never }],
     alone: [{ x: 4 }],
     handles: [{ weightOf } as never],
+    weights: [0.8],
     history: [],
     hidden: false,
   };
@@ -44,7 +45,7 @@ it('shows settled weights beside settled values and ignores inherited channels',
     ]);
     expect(el.querySelector('tfoot td:last-child')?.textContent).toBe('—');
     expect(format).not.toHaveBeenCalled();
-    expect(frame.handles[0]?.weightOf('subject')).toBe(0.8);
+    expect(weightOf).not.toHaveBeenCalled();
   } finally {
     act(() => root.unmount());
   }

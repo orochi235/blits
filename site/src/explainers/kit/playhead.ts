@@ -1,5 +1,5 @@
 import type { Player } from './player';
-import { FRAME, type Frame } from './scene';
+import { FRAME, type Frame, HISTORY_MARGIN } from './scene';
 
 /** At the end, play back to the start, start over from it, or stop there. */
 export type Repeat = 'boomerang' | 'loop' | 'once';
@@ -47,6 +47,7 @@ export class Playhead<I, O, C> {
   private time = 0;
   private way: 1 | -1 = 1;
   /** The last frame timestamp while walking backward over the tape. */
+  private syncedAt: number | null = null;
   private reversingAt: number | null = null;
 
   constructor(
@@ -61,18 +62,16 @@ export class Playhead<I, O, C> {
 
   /** Jumps to `to`, held within the run, and returns the frame there. */
   seek(to: number): Frame<I, O> {
+    return this.seekTo(to, false);
+  }
+
+  private seekTo(to: number, preserveRate: boolean): Frame<I, O> {
     const t = this.within(to);
-    // An end between two frames plays to the later, so the mix reaches the `end` it announces.
+    // An end between two frames plays to the later, so the mix reaches the end mark.
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
-    const f = this.player.seek(ask);
-    // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
-    // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
-    const on = Math.floor(ask / FRAME + 1e-6) * FRAME;
-    this.time =
-      Math.abs(f.t - on) > 1e-6
-        ? this.within(f.t + Math.min(Math.max(0, t - on), FRAME * 0.99))
-        : t;
-    return f;
+    const reached = this.player.seek(ask, preserveRate);
+    this.time = Math.abs(reached.t - ask) < 1e-6 ? t : this.within(reached.t);
+    return reached.frame;
   }
 
   /**
@@ -80,6 +79,12 @@ export class Playhead<I, O, C> {
    * `repeat`. A loop's wrap and a boomerang's way back seek back on the mix's tape.
    */
   sync(now: number, repeat: Repeat): { frame: Frame<I, O>; ended: boolean } {
+    const gap = this.syncedAt !== null && now - this.syncedAt > HISTORY_MARGIN;
+    this.syncedAt = now;
+    if (gap) {
+      this.reversingAt = null;
+      this.player.halt();
+    }
     if (repeat === 'boomerang' && this.way === -1) {
       const dt = this.reversingAt === null ? 0 : Math.max(0, now - this.reversingAt);
       const step = advance(this.time, dt, -1, this.duration, repeat);
@@ -101,7 +106,7 @@ export class Playhead<I, O, C> {
       (previous === this.duration && t === this.duration)
     )
       return { frame: live.frame, ended: repeat === 'once' && this.time >= this.duration };
-    if (repeat === 'once') return { frame: live.frame, ended: true };
+    if (repeat === 'once') return { frame: this.seekTo(this.duration, true), ended: true };
 
     const over = t - this.duration;
     const step =
@@ -110,13 +115,14 @@ export class Playhead<I, O, C> {
         : advance(this.duration, over, -1, this.duration, repeat);
     this.way = step.way;
     this.reversingAt = this.way === -1 ? now : null;
-    const frame = this.seek(step.t);
+    const frame = this.seekTo(step.t, repeat === 'loop');
     if (this.way === 1) this.player.sync(now);
     return { frame, ended: false };
   }
 
   /** Stops counting time, so the next sync starts from where it stands, and hushes the scene. */
   pause(): void {
+    this.syncedAt = null;
     this.reversingAt = null;
     this.player.halt();
   }

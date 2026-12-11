@@ -8,6 +8,7 @@ import {
   FRAME,
   type Frame,
   HISTORY,
+  HISTORY_MARGIN,
   type Scene,
   type SceneEvent,
   type VoiceDef,
@@ -112,7 +113,7 @@ export class Player<I, O, C> {
     this.end = listed ? opts.duration : null;
     this.unmarked = listed;
     const history = listed
-      ? { ms: opts.duration + 1000, every: FRAME, inputs: true, tape: createHistory }
+      ? { ms: opts.duration + HISTORY_MARGIN, every: FRAME, inputs: true, tape: createHistory }
       : undefined;
     const shared = scene.ledger ? transport({ history }) : undefined;
     const options = {
@@ -219,13 +220,27 @@ export class Player<I, O, C> {
   }
 
   /** Seeks to a visible score time, including the fraction between samples. */
-  seek(t: number): Frame<I, O> {
+  seek(t: number, preserveRate = false): { frame: Frame<I, O>; t: number } {
+    const m = this.main.mix;
+    const rate = m.rate;
+    try {
+      return this.seekFrame(t);
+    } finally {
+      if (preserveRate && m.rate !== rate) m.rate = rate;
+    }
+  }
+
+  private seekFrame(t: number): { frame: Frame<I, O>; t: number } {
     const frame = this.at(t);
     const kept = this.nows[this.k];
     const m = this.main.mix;
-    if (this.hidden || this.held || kept === undefined || frameOf(t) !== this.k) return frame;
+    if (this.hidden || this.held || kept === undefined || frameOf(t) !== this.k) {
+      return { frame, t: kept ? m.now - kept.lead : frame.t };
+    }
     const to = kept.lead + t;
-    if (to < m.horizon || Math.abs(m.now - to) <= 1e-6) return frame;
+    if (to < m.horizon || Math.abs(m.now - to) <= 1e-6) {
+      return { frame, t: m.now - kept.lead };
+    }
     this.own = true;
     try {
       this.clock.seek(to);
@@ -240,7 +255,9 @@ export class Player<I, O, C> {
         if (this.history.at(-1)?.k === this.k) this.history.pop();
         this.keep(frame.t, now, t);
       }
-      return this.frame();
+      const reached = this.nows[this.k];
+      const next = this.frame();
+      return { frame: next, t: reached ? m.now - reached.lead : next.t };
     } finally {
       this.own = false;
     }
@@ -392,6 +409,10 @@ export class Player<I, O, C> {
   }
 
   private frame(): Frame<I, O> {
+    const ledger = this.scene.ledger;
+    const weights = ledger
+      ? this.main.handles.map((h) => h.weightOf(ledger.subject(this.subjects)))
+      : [];
     return {
       t: Math.max(0, this.k) * FRAME,
       now: this.main.mix.now,
@@ -401,6 +422,7 @@ export class Player<I, O, C> {
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
+      weights,
       history: this.history.slice(-Math.max(HISTORY, Math.ceil((this.end ?? 0) / FRAME) + 1)),
       hidden: this.hidden,
     };
