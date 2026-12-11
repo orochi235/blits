@@ -4,6 +4,7 @@ import { checkSeek } from '../../history/seek/seek.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
+import { checkGrid } from '../../time/grid.js';
 import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -36,6 +37,7 @@ export function hold(t: Transport): Hold {
   const rebase = p.rebase as Transport['rebase'];
   const sync = p.sync as Transport['sync'];
   const seekT = p.seek as Transport['seek'];
+  const setGrid = p.setGrid as Transport['setGrid'];
   const queue: (() => void)[] = [];
   const pending = t.takeDozedRamp();
   if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
@@ -135,6 +137,10 @@ export function hold(t: Transport): Hold {
       later(() => ramp.call(t, r, over));
     }),
     swap(t, 'rebase', () => later(() => rebase.call(t))),
+    swap(t, 'setGrid', (g: number, m: Any | null, origin?: number) => {
+      checkGrid(g);
+      later(() => setGrid.call(t, g, m, origin));
+    }),
     swap(t, 'seek', (to: number | { readonly frame: number }) => {
       const where = pin(to);
       later(() => seekT.call(t, where()));
@@ -243,6 +249,13 @@ export function hold(t: Transport): Hold {
       if (freed) return;
       seekHeld(to);
       ageEach(t);
+    },
+    get grid() {
+      return t.grid;
+    },
+    set grid(g: number) {
+      live();
+      hushed(() => t.setGrid(g, null));
     },
     step(ms) {
       live();

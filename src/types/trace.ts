@@ -6,7 +6,9 @@
 export interface TraceOptions {
   /**
    * Sampling interval for a run that cannot be known exactly, in ms of mix time. Default 5.
-   * A window and grid giving more than a million points are refused.
+   * A window and grid giving more than a million points are refused. On a mix with a
+   * `grid` (see `MixOptions.grid`), a trace given none reads on the mix's grid instead: each run
+   * is the steps the mix shows, a point at each boundary where the value changes, and exact.
    */
   grid?: number;
   /**

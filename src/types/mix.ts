@@ -63,6 +63,21 @@ export interface MixOptions<H = unknown, I = any> {
    */
   stepMs?: number;
   /**
+   * Quantizes what the mix shows, in ms of mix time: every sampling read ({@link Mix.probe | `probe`},
+   * `pull`, {@link Patch.at | `at`}, signals, {@link Patch.step | `step`}s and `setting.timestamp`)
+   * takes the clock rounded down onto a grid of this many ms, counted from where the grid was set:
+   * from 0 for a grid given here. `1000 / 12` shows 12 poses a second on any display. The clock
+   * itself stays exact, so `now`, `time`, `when`, `seek`, the tape and host timestamps are not
+   * rounded. A `step` is handed the gap between rounded times, 0 (no step), one grid, or several;
+   * `stepMs` still steps on its own interval, at the rounded time. A frame whose rounded time has
+   * not moved reuses its poses, and `project`, `trace` and `seek` round by the grid in force at the
+   * time they read. Writable later as {@link Mix.grid | `grid`}. 0 or unset is no grid. On a
+   * {@link MixOptions.transport | `transport`} with a grid, the mix takes the transport's, and a
+   * different one throws; on one without, each mix may have its own. Throws for a grid that is not
+   * 0 or a finite number above 0.
+   */
+  grid?: number;
+  /**
    * What the mix remembers so {@link Mix.project | `project`} and {@link Mix.seek | `seek`} can read back. {@link HistoryOptions.ms | `ms`} is how far back {@link Mix.project | `project`}
    * may read, in ms of mix time, and {@link HistoryOptions.every | `every`} how often a stateful voice's state is kept per subject
    * on the way, in ms (default 200). Within it the mix remembers what it cued, every change a
@@ -271,6 +286,24 @@ export interface Mix<I, O, H = unknown> {
    * the last sync. Null once it has ended, and for a rate set at once.
    */
   readonly ramping: { readonly to: number; readonly left: number } | null;
+  /**
+   * The grid sampling reads round mix time down onto, in ms; 0 for none. See
+   * {@link MixOptions.grid | `MixOptions.grid`}. Writing it sets a new grid from the time the clock
+   * stands at, its cells counted from there, and 0 turns it off; the write is a host call the tape
+   * keeps, so a seek back restores the grid in force then. Made after a seek back, while recorded
+   * calls lie ahead, it keeps them as a `rate` write does: it stands over the recorded grids until a
+   * seek, and once the mix plays past the last recorded call it is the mix's own and taped. On a
+   * shared transport with a grid, the
+   * mix reads the transport's, and writing a different one throws; on one without, the write is
+   * this mix's own. Throws for a grid that is not 0 or a finite number above 0.
+   */
+  grid: number;
+  /**
+   * The host timestamp, from `timestamp` on, at which the mix next samples a new time: the next
+   * boundary on its grid, `timestamp` itself with no grid, and Infinity where its clock never gets
+   * there. A frame loop sleeps until it, as `ticker` does.
+   */
+  next(timestamp: number): number;
   /**
    * The mix time at host `timestamp`. Past timestamps use the recorded pace where retained;
    * future timestamps use the rate and ramp in force at the last sync. `rebase` and `seek`

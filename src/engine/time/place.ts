@@ -36,7 +36,7 @@ export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void
  * Puts each pending voice's start, given in host time, where the mix's rate puts it at mix time
  * `now`, default the mix's.
  */
-export function repin<I, O>(mix: Mixer<I, O>, now = mix.now): void {
+export function repin<I, O>(mix: Mixer<I, O>, now = mix.sampled): void {
   const pins = mix.pins as Map<Voice<I, O>, number>;
   for (const [voice, u] of pins) {
     if (voice.state !== 'pending') pins.delete(voice);
@@ -52,7 +52,7 @@ export function startAt<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   start: number,
-  now = mix.now,
+  now = mix.sampled,
 ): boolean {
   if (start === voice.start) return false;
   voice.start = start;

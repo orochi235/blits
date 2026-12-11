@@ -11,6 +11,8 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
+import { sampleOf } from '../../time/grid.js';
+import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
@@ -326,6 +328,8 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     if (f.seq === transport.seq) return { at: t, frame: f.seq, back: false };
     frame = f;
   }
+  // A grid the host set over the tape's gives way to the one recorded where it lands.
+  if (transport.gridsHeld && !transport.driving) dropGrids(transport);
   // The clock the host gave it, which a seek that leaves the recorded run drives on at.
   const rate = transport.rate;
   const ramping = transport.ramping;
@@ -501,9 +505,12 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
     transport.pace = null;
     transport.pacedSeq = Number.POSITIVE_INFINITY;
   } else transport.pace?.cut(u, seq);
+  // The tape makes a grid set after the frame again, as it does a rate.
+  transport.grids?.cut(seq);
+  for (const m of transport.members) m.grids?.cut(seq);
   transport.u = u;
   transport.now = t;
-  for (const m of transport.members) back(m, t, seq, frame.at < t);
+  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t);
   passDepartures(transport.members, t);
   cut(transport, seq);
 }

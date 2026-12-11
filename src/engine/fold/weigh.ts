@@ -66,7 +66,7 @@ export function primeLaned<I, O>(
   held: Subject<unknown>,
   arg: Float64Array,
 ): void {
-  const now = this.now;
+  const now = this.sampled;
   const setting = voice.setting;
   if (setting.mark !== arg[Arg.MARK]) markSetting(setting, now, arg);
   if (voice.patch.step === undefined && held.probed < now) held.stepped = held.probed;
@@ -127,7 +127,7 @@ export function fadeOf<I, O>(
 export function ownedBy<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
   return ownersWeight(
     voice,
-    this.now,
+    this.sampled,
     this.reducedNow,
     (o) => this.ownerBase(o, subject),
     (o, weight) => {
@@ -146,7 +146,7 @@ export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: numbe
       : voice.holding.children.some(read);
   for (const owner of mix.owners)
     if (typeof owner.spec.weight !== 'function' && read(owner))
-      mix.held(owner, subject, -1).weight = ownWeight(owner, mix.now, mix.reducedNow, () => 1);
+      mix.held(owner, subject, -1).weight = ownWeight(owner, mix.sampled, mix.reducedNow, () => 1);
 }
 
 const ownerInputs = new WeakMap<Subject<unknown>, number>();
@@ -156,7 +156,7 @@ const ownerInputs = new WeakMap<Subject<unknown>, number>();
  * no fold links, in `phase`, with the frame it was read in `probed`.
  */
 export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: I): number {
-  const now = this.now;
+  const now = this.sampled;
   const held = this.held(owner, subject, -1);
   if (held.rebuilt !== owner.rebuilds) {
     held.rebuilt = owner.rebuilds;

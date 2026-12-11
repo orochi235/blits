@@ -47,7 +47,7 @@ export function staggerMet<I, O>(
   const delay = kept.take(subject) ?? had ?? ask(mix, voice, subject);
   kept.give(
     subject,
-    mix.now,
+    mix.sampled,
     mix.transport.seq,
     delay,
     mix.transport.memoryFrom(),
@@ -79,7 +79,7 @@ export function delayAhead<I, O>(
   if (into !== null)
     into.hold(
       subject,
-      mix.now,
+      mix.sampled,
       mix.transport.seq,
       delay,
       mix.transport.memoryFrom(),

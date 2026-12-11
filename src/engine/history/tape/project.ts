@@ -4,6 +4,7 @@ import { clone } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
+import { sampleOf } from '../../time/grid.js';
 import { motionWakeAt } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
@@ -27,6 +28,7 @@ import { hostAt } from './tape.js';
 export function projectStopped<I, O>(mix: Mixer<I, O>, at: number): Projection<I, O> {
   const stopped = new Transport(undefined, true);
   stopped.now = at;
+  stopped.grids = mix.transport.grids?.copy() ?? null;
   stopped.u = at;
   stopped.seq = mix.transport.seq;
   return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>).of<I, O, unknown>(mix);
@@ -85,6 +87,7 @@ export function projectAll(
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.
   c.seq = ahead ? transport.seq : cut.seq;
   c.now = ahead ? transport.now : t;
+  c.grids = transport.grids?.copy() ?? null;
   c.pace =
     pace === null || !within(cut, transport.pacedSeq)
       ? null
@@ -107,6 +110,7 @@ export function projectAll(
         ...mix.opts,
         history: undefined,
         lanes: false,
+        grid: undefined,
         transport: c,
       },
       null,
@@ -114,9 +118,11 @@ export function projectAll(
     standIn(mix, copy);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
+    // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
+    const sampled = sampleOf(copy, t);
     if (ahead) copyAhead(mix, copy, stopped === undefined, t === transport.now);
-    else if (kept) copyBack(mix, copy, t, cut);
-    else copyStanding(mix, copy, t, cut);
+    else if (kept) copyBack(mix, copy, sampled, cut);
+    else copyStanding(mix, copy, sampled, cut);
   }
   if (originals !== undefined)
     for (const [original, source] of originals) {

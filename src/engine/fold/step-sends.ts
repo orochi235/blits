@@ -53,7 +53,7 @@ export function logSend<I, O>(
     log[log.length - 1] = n;
     return;
   }
-  log.push(seq, mix.now, n);
+  log.push(seq, mix.sampled, n);
   trimHeldFrames(log, mix);
   // The latest frame before memory's reach stays, for a seek to a frame between it and the next;
   // those before it give way to a mark, frame -1 and then the first frame it sent in, before which
@@ -76,16 +76,16 @@ export function logSend<I, O>(
 
 /** Keeps the final seed before the surviving frames at a time the mix was paused. */
 function trimHeldFrames<I, O>(log: number[], mix: Mixer<I, O>): void {
-  const first = mix.transport.frames.firstAt(mix.now);
+  const first = mix.transport.frames.firstAt(mix.sampled);
   if (first === undefined) return;
   const head = log[0] === -1 ? 3 : 0;
   let i = log.length - 3;
-  while (i >= head && log[i + 1] === mix.now && (log[i] as number) >= first.seq) i -= 3;
-  if (i < head || log[i + 1] !== mix.now) return;
+  while (i >= head && log[i + 1] === mix.sampled && (log[i] as number) >= first.seq) i -= 3;
+  if (i < head || log[i + 1] !== mix.sampled) return;
   const seed = log[i] as number;
   while (i > head && log[i - 3] === seed) i -= 3;
   let before = i;
-  while (before > head && log[before - 2] === mix.now) before -= 3;
+  while (before > head && log[before - 2] === mix.sampled) before -= 3;
   if (before < i) {
     const rebuild = lastRebuild(log, before, i);
     if (rebuild < before) log.splice(before, i - before);

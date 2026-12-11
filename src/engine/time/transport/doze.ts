@@ -81,7 +81,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
             }
           }
       }
-      reorigin(mix, voice, mix.now);
+      reorigin(mix, voice, mix.sampled);
     }
   }
   if (!mix.projecting) schedule(mix, voice);
@@ -106,7 +106,7 @@ export function motionWakeAt<I, O>(
 export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   const woke = mix.woke;
   if (woke !== null) {
-    woke.at = mix.now;
+    woke.at = mix.sampled;
     mix.woke = null;
   }
   const list = mix.dozed;
@@ -116,7 +116,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     d.change.wokeSeq = mix.transport.seq;
     if (d.change.taped !== undefined) d.change.taped.wokeSeq = d.change.wokeSeq;
     const v = cuedById(mix, d.id);
-    const at = v === undefined ? undefined : motionWakeAt(d, v, mix.now);
+    const at = v === undefined ? undefined : motionWakeAt(d, v, mix.sampled);
     if (at === undefined) {
       d.change.dozing = false;
       continue;

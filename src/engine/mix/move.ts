@@ -8,6 +8,7 @@ import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
+import { sampleOf } from '../time/grid.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
@@ -55,12 +56,14 @@ export function move<I, O>(mix: Mixer<I, O>, now: number): void {
   }
 }
 
-function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
-  if (Number.isNaN(mix.now)) {
+function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
+  // The time the mix samples at, which a grid rounds; the clock itself is set exact.
+  const now = sampleOf(mix, clock);
+  if (Number.isNaN(mix.sampled)) {
     early(mix, now);
     stampAnnounced(mix.transport);
   }
-  mix.now = now;
+  mix.now = clock;
   mix.looked = false;
   if (mix.unshared) {
     mix.unshared = false;
@@ -607,9 +610,9 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
-    const paused = mix.transport.frames.firstAt(mix.now);
+    const paused = mix.transport.frames.firstAt(mix.sampled);
     if (mix.transport.pager === null) mix.places?.prune(mix.transport.keepsFrom(), paused);
-    const reach = mix.now - history.ms;
+    const reach = mix.sampled - history.ms;
     expireLeavings(mix, reach, paused);
     pruneHostTouches(mix, reach);
     for (const voice of mix.cued) trimMeetings(mix, voice);
@@ -622,7 +625,7 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
 export function forgetGone<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history === undefined || mix.gone.length === 0) return;
-  if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);
+  if (mix.transport.pager !== null) expireGone(mix, mix.sampled - history.ms, pageVoice);
   else expireGone(mix, mix.transport.keepsFrom());
 }
 

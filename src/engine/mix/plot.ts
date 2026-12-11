@@ -59,8 +59,8 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   if (existing !== undefined) return existing;
   const i = places.place(subject);
   this.placeRevision++;
-  if (this.opts.history !== undefined && !Number.isNaN(this.now)) {
-    places.notePlace(subject, i, { seq: this.seq, t: this.now, early: beforeRead(this) });
+  if (this.opts.history !== undefined && !Number.isNaN(this.sampled)) {
+    places.notePlace(subject, i, { seq: this.seq, t: this.sampled, early: beforeRead(this) });
     record(this, 'place', (stage) => {
       const target = stage.mix(this);
       if (target === undefined) return;
@@ -69,7 +69,11 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       if (target.projecting) target.places = to.withPlace(subject, i);
       else {
         const index = to.replayPlace(subject, i);
-        to.notePlace(subject, index, { seq: target.seq, t: target.now, early: beforeRead(target) });
+        to.notePlace(subject, index, {
+          seq: target.seq,
+          t: target.sampled,
+          early: beforeRead(target),
+        });
       }
       target.placeRevision++;
       target.lanes?.refill();

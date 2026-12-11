@@ -169,7 +169,8 @@ export function leaveVoice<I, O>(
 ): void {
   if (held !== undefined || voice.parted?.has(subject) !== true)
     leave(mix, voice, subject, held, departing);
-  else leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.now), departing);
+  else
+    leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.sampled), departing);
 }
 
 /**
@@ -317,7 +318,7 @@ export function beginFade<I, O>(
   else mix.lanes?.refill();
   if (voice.out.waking) doze(mix, voice);
   const end = from + over;
-  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.now >= end))) {
+  if (opts.at !== 'rest' && (over === 0 || (opts.authored && mix.sampled >= end))) {
     if (opts.stays) stay(mix, voice, end);
     else if (voice.arc !== null) retireArc(mix, voice, end);
     else retire(mix, voice, end);
@@ -395,7 +396,7 @@ export function beginRise<I, O>(
   const from = clampWeight(left);
   // A voice faded before its start waits for it again, as a seek back finds it.
   const waiting =
-    Number.isNaN(mix.now) ||
+    Number.isNaN(mix.sampled) ||
     !starts(voice, voice.owner === null ? at : ownerReading(voice.owner, at), at);
   voice.out = null;
   voice.outAt = Number.POSITIVE_INFINITY;
@@ -448,7 +449,7 @@ export function beginRise<I, O>(
   }
   if (waiting) changed(mix, voice);
   // One faded before its start and raised after it begins now, as it would have unfaded.
-  else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.now);
+  else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.sampled);
   noted(mix, voice);
   if (waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();

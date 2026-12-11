@@ -236,7 +236,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   }
   due = Math.min(due, voice.outAt);
   if (voice.state === 'frozen') {
-    const at = Number.isNaN(mix.now) ? Number.NaN : voice.elapsedAt(mix.now);
+    const at = Number.isNaN(mix.sampled) ? Number.NaN : voice.elapsedAt(mix.sampled);
     // Frozen at its start, having run back to it, it stays while its rate is never above 0,
     // until a handle or a subject staggered ahead of every other moves it.
     const r = voice.ramp;
@@ -245,7 +245,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     // Frozen at its end, it goes live again once its clock is back before it: by a seek, by a
     // subject staggered later than any before, or by running back, which is checked each frame
     // while it can.
-    if (voice.rate <= 0 || !ended(voice, mix.now)) return Number.NEGATIVE_INFINITY;
+    if (voice.rate <= 0 || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
   if (voice.state === 'live') due = Math.min(due, voice.endsAt());

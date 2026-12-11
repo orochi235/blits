@@ -288,7 +288,7 @@ function recordFrame(
     const ctl = ctlOf(mix.transport);
     t.frame = {
       seq,
-      now: mix.now,
+      now: mix.sampled,
       timestamp: mix.dropped ? mix.timestamp : (ctl.hostTimestamp ?? mix.timestamp),
       probed: [],
       pulled: [],

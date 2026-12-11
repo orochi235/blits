@@ -32,7 +32,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   const places = mix.places as Places<I>;
   const voice = b.voice;
   const signal = voice.spec.weight as (subject: I, setting: Setting<unknown, unknown>) => number;
-  const now = mix.now;
+  const now = mix.sampled;
   const state = new Map<object, unknown>();
   const setting = {
     timestamp: now,

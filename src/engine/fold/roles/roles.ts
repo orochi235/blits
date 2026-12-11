@@ -40,7 +40,7 @@ export function foldRoles<I, O>(
   except: number | undefined,
   owed: number,
 ): O {
-  const now = this.now;
+  const now = this.sampled;
   // A patch reading the pose can fold again from inside this one, so each depth has its own.
   let k = this.roleScratch[this.roleDepth];
   if (k === undefined) {

@@ -60,11 +60,11 @@ export function contributes<I>(
   return picks.some((i) => {
     if (!reaches(reach, i)) return false;
     const delay = delays?.[i] ?? 0;
-    if (Number.isNaN(elapsedOf(voice, mix.now, delay))) return false;
+    if (Number.isNaN(elapsedOf(voice, mix.sampled, delay))) return false;
     const fade =
       delays === null
         ? weighs.faded
-        : mix.envelope(voice, mix.now, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
+        : mix.envelope(voice, mix.sampled, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
           weighs.owned;
     return weighed(reads?.[i] ?? weighs.base, fade, 1) > 0;
   });
@@ -160,9 +160,9 @@ export class Twins {
     weighs: (index: number, picks: readonly number[]) => boolean,
     project: () => Projection<I, unknown>,
   ): Sample | null {
-    if (this.closed || production() || !Number.isFinite(mix.now)) return null;
+    if (this.closed || production() || !Number.isFinite(mix.sampled)) return null;
     const picks = picksOf(list.length);
-    const now = mix.now;
+    const now = mix.sampled;
     const fresh: Target[] = [];
     const included = new Set<Runner>();
     for (const [i, runner] of runners.entries()) {

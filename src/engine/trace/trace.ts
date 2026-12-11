@@ -3,8 +3,10 @@ import { currentScalar } from '../fold/channels.js';
 import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
+import { boundariesIn } from '../time/grid.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
+import { stepRun } from './trace-steps.js';
 import { timeRounding } from './trace-time.js';
 
 /**
@@ -35,7 +37,10 @@ export function traceMix<I, O>(
     throw new RangeError(
       `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
     );
-  const known = knowable(mix, from);
+  // On a grid the mix holds each pose for a cell, so a trace asked for no grid of its own reads
+  // the steps exactly; one given a grid samples on it, as the plan knows nothing of the cells.
+  const steps = boundariesIn(mix, from, to, MAX_POINTS);
+  const known = steps === null && knowable(mix, from);
   const poses = new Store<I, Map<number, O>>();
   const plans = new Store<I, Plan>();
   const firsts: NonNullable<typeof reading.traceRuns> = new Map();
@@ -87,6 +92,10 @@ export function traceMix<I, O>(
       if (from === to) {
         const once = { at: [from], value: [value(from)], exact: true };
         return bending ? { ...once, bends: [] } : once;
+      }
+      if (steps !== null && opts.grid === undefined) {
+        const stepped = stepRun(from, to, steps, value);
+        return bending ? { ...stepped, bends: [] } : stepped;
       }
 
       let plan = plans.get(subject);

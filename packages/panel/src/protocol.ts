@@ -11,6 +11,8 @@ export interface MixInfo {
   channels: string[];
   /** What history the mix keeps; null for none. */
   history: { ms: number; tape: boolean; added: boolean } | null;
+  /** The grid its sampling time rounds onto, ms; 0 for none. Older agents omit this. */
+  grid?: number;
 }
 
 export interface SubjectInfo {
@@ -77,6 +79,10 @@ export interface HoldInfo {
   reach: number;
   /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
   seek?: number;
+  /** The picked mix's grid, ms; 0 for none. Older agents omit this. */
+  grid?: number;
+  /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
+  shown?: number;
   /** Whether a held clock can step forward. Older agents omit this. */
   canStep?: boolean;
   /** The most recently answered viewer seek. Null when the agent has no viewer to report. */
@@ -103,6 +109,8 @@ export type Command =
   | { kind: 'hold'; on: boolean }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
+  /** Sets the picked mix's grid, ms; 0 turns it off. */
+  | { kind: 'grid'; grid: number }
   /** `seq` numbers the seek, and `viewer` lets its sender recognize the acknowledgment. */
   | { kind: 'seek'; to: number; seq?: number; viewer?: string }
   | { kind: 'arm'; on: boolean }

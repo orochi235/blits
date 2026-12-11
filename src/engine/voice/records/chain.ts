@@ -191,7 +191,7 @@ export function aims<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I): b
   if (voice.parted?.has(subject)) return false;
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
   if (held !== undefined) return held.reaches;
-  return !unreached(voice, slotOf(this, subject)) && aimsAt(this, voice, subject, this.now);
+  return !unreached(voice, slotOf(this, subject)) && aimsAt(this, voice, subject, this.sampled);
 }
 
 /** As `aims` at mix time `now`, counting a subject as faded out only by frame `seq`. */

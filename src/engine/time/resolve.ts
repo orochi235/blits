@@ -16,7 +16,7 @@ import { markAt } from './transport/pace.js';
 
 /** What a voice's own owner's clock reads now: the mix clock for a voice no owner holds. */
 export function localNow<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
-  return voice.owner === null ? mix.now : ownerReading(voice.owner, mix.now);
+  return voice.owner === null ? mix.sampled : ownerReading(voice.owner, mix.sampled);
 }
 
 /** Mix time at host time `u`, for something pinned there; Infinity while the mix may never get there. */
@@ -115,13 +115,13 @@ function answer<I, O>(
   const picked = pickMark(mix, query, mark, self);
   const t = picked.answer();
   if (t === undefined || t === null || t === Infinity) {
-    const now = Number.isNaN(mix.now) ? -Infinity : localNow(mix, self);
-    const lower = o !== null && heading(o, mix.now, true) < 0 ? -Infinity : now + by;
+    const now = Number.isNaN(mix.sampled) ? -Infinity : localNow(mix, self);
+    const lower = o !== null && heading(o, mix.sampled, true) < 0 ? -Infinity : now + by;
     return { time: t, lower };
   }
   if (o === null) return { time: t + by };
   // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
-  let local = !picked.sibling && t < mix.now ? ownerReadingAt(o, t) : ownerReading(o, t);
+  let local = !picked.sibling && t < mix.sampled ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
     if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined))
       return { time: before };
@@ -131,8 +131,8 @@ function answer<I, O>(
   const floor =
     !picked.sibling &&
     Number.isFinite(t) &&
-    heading(o, mix.now, true) === 0 &&
-    local + by === ownerReading(o, mix.now)
+    heading(o, mix.sampled, true) === 0 &&
+    local + by === ownerReading(o, mix.sampled)
       ? t
       : undefined;
   return { time: local + by, ...(floor === undefined ? {} : { floor }) };

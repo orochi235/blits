@@ -57,12 +57,12 @@ export function keep<I, O>(
   if (rec === undefined)
     this.lastPoses.set(subject, {
       pose: kept,
-      at: this.now,
+      at: this.sampled,
       order: ++this.sampleOrder,
       prev: undefined,
       prevAt: Number.NaN,
     });
-  else if (rec.at === this.now) {
+  else if (rec.at === this.sampled) {
     rec.pose = kept;
     rec.order = ++this.sampleOrder;
   } else {
@@ -71,7 +71,7 @@ export function keep<I, O>(
     rec.prevOrder = rec.order ?? 0;
     rec.order = ++this.sampleOrder;
     rec.pose = kept;
-    rec.at = this.now;
+    rec.at = this.sampled;
   }
 }
 
@@ -133,7 +133,7 @@ function pullBatch<I, O>(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
   const lanes = nested ? null : mix.lanes;
-  const now = mix.now;
+  const now = mix.sampled;
   const overlapping = overlaps(columns, size);
   const whole = lanes !== null && !mix.wantsPose && !overlapping;
   // A nested pull must not replace the outer pull's partial pose, head cache or lane queue.
@@ -241,7 +241,7 @@ function readAll<I, O>(
 ): void {
   const { was, heads, slots, scratch, size, nested } = batch;
   const lanes = nested ? null : mix.lanes;
-  const now = mix.now;
+  const now = mix.sampled;
   const version = mix.version;
   const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.

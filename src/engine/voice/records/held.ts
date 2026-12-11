@@ -93,7 +93,7 @@ export function held<I, O>(
     | Subject<unknown>
     | undefined;
   if (held !== undefined) return held;
-  const now = this.now;
+  const now = this.sampled;
   const reaches = aimsAt(this, voice, subject, now);
   if (!reaches) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
@@ -301,7 +301,7 @@ export function sinceOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, delay: numb
  * read it, as `since` is, not where they would by their controls now.
  */
 export function shownOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, since: number): number {
-  return shownFrom(voice, since, startedAt(voice, this.now));
+  return shownFrom(voice, since, startedAt(voice, this.sampled));
 }
 
 /** As `shownOf`, for a caller with no mix at hand, or one that worked out `startedAt` already. */

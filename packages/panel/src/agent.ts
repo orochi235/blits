@@ -97,11 +97,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     release: e.release,
     channels: [...e.channels],
     history: e.history === undefined ? null : { ...e.history },
+    grid: gridOf(e),
   });
-  const sendMixes = () => emit({ kind: 'mixes', mixes: entries().map(mixInfo) });
+  // A mix from a release before grids reads none.
+  const gridOf = (e: Watched): number => (e.mix as { grid?: number }).grid ?? 0;
+  /** The grid each listed mix was last sent with, so a change resends the list. */
+  let gridsSent = '';
+  const sendMixes = () => {
+    const mixes = entries().map(mixInfo);
+    gridsSent = JSON.stringify(mixes.map((m) => m.grid));
+    emit({ kind: 'mixes', mixes });
+  };
 
   const holdInfo = (): HoldInfo => {
     const entry = current();
+    const grid = entry === null ? 0 : gridOf(entry);
     if (hold !== null) {
       const mix = entry?.mix;
       const now = hold.now;
@@ -109,6 +119,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         state: 'held',
         rate: hold.rate,
         now,
+        grid,
+        shown: entry?.sampled ?? now,
         canStep:
           Number.isFinite(now) &&
           (mix === undefined ||
@@ -125,12 +137,17 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       state: entry?.held ? 'elsewhere' : 'free',
       rate: 1,
       now,
+      grid,
+      shown: entry?.sampled ?? now,
       reach: now,
       seek: sought,
       seekAck,
     };
   };
-  const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
+  const sendHold = () => {
+    if (JSON.stringify(entries().map(gridOf)) !== gridsSent) sendMixes();
+    emit({ kind: 'hold', hold: holdInfo() });
+  };
 
   const voices = (): VoiceInfo[] => {
     const e = current();
@@ -320,6 +337,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       case 'step':
         try {
           hold?.step(c.ms);
+        } catch {}
+        sendHold();
+        return;
+      case 'grid':
+        try {
+          if (hold !== null) hold.grid = c.grid;
+          else {
+            const m = current()?.mix as { grid?: number } | undefined;
+            if (m !== undefined && 'grid' in m) m.grid = c.grid;
+          }
         } catch {}
         sendHold();
         return;

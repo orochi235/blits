@@ -123,7 +123,7 @@ export function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const arc = voice.arc;
   if (arc === null) throw new Error('blits: release ends an arc’s hold, and this is no arc');
   if (voice.state === 'done' || voice.state === 'fading') return;
-  const local = ownerReading(voice, mix.now);
+  const local = ownerReading(voice, mix.sampled);
   const lead = arc.exit > 0 && !mix.reduced ? arc.blend / 2 : 0;
   const at = Math.max(arc.enter, local + lead);
   if (!(at < arc.enter + voice.hold)) return;
@@ -226,7 +226,7 @@ export function arcMark<I, O>(
   const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
   if (mark === 'in') {
     const reached = at(arc.enter, true);
-    const entered = reached !== undefined && reached <= mix.now ? reached : at(arc.enter);
+    const entered = reached !== undefined && reached <= mix.sampled ? reached : at(arc.enter);
     if (entered === undefined) return undefined;
     const t = Math.max(entered, fullIn(mix, voice, start));
     const end = at(arcEnd(voice)) ?? Infinity;

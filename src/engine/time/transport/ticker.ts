@@ -7,6 +7,12 @@ export interface Ticked {
   sync(timestamp: number): void;
   readonly inert: boolean;
   onWake(fn: () => void): () => void;
+  /**
+   * The host timestamp from `timestamp` on at which it next shows something new; `timestamp`
+   * itself where every frame may. A ticker whose every mix answers later sleeps until the soonest,
+   * as a mix on a {@link MixOptions.grid | `grid`} does. Without it, every frame.
+   */
+  next?(timestamp: number): number;
 }
 
 /**
@@ -85,8 +91,23 @@ export function throwLater(err: unknown): void {
   });
 }
 
+/** A mix's `next`, where one that throws counts as needing every frame. */
+function nextOf(mix: Ticked, t: number): number {
+  try {
+    return (mix.next as (timestamp: number) => number)(t);
+  } catch (err) {
+    throwLater(err);
+    return t;
+  }
+}
+
 /** Slack under the interval that still counts as due, for a display whose frames jitter. */
 const SLACK = 1;
+/**
+ * How long before a mix's next boundary a ticker sleeping on animation frames wakes its timer, ms:
+ * a timer runs late by a few ms, and the frame after it lands on the display's next refresh.
+ */
+const LEAD = 20;
 
 /**
  * One frame loop for any number of mixes. It runs while a mix would still change or something
@@ -146,15 +167,47 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   };
   // Set by `stop`, so a stop made inside a frame keeps that frame from asking for the next.
   let stopped = false;
+  // While every mix it runs waits on a grid: the host time the soonest needs a frame, and the
+  // timer sleeping toward it.
+  let until = Number.NEGATIVE_INFINITY;
+  let timer: unknown = null;
+  // Something woke the loop since the last frame, so the next one syncs and tells `after`.
+  let woken = true;
+  const unsleep = () => {
+    if (timer !== null) g.clearTimeout(timer);
+    timer = null;
+    until = Number.NEGATIVE_INFINITY;
+  };
   const wake = () => {
     stopped = false;
+    woken = true;
+    if (timer !== null) unsleep();
     schedule();
   };
-
+  /** Sleeps until host time `at`: a timer to just before it, then a frame. */
+  const sleepUntil = (at: number) => {
+    until = at;
+    const wait = at - now() - (byFrame ? LEAD : 0);
+    if (wait <= 0) {
+      schedule();
+      return;
+    }
+    timer = g.setTimeout(() => {
+      timer = null;
+      schedule();
+    }, wait);
+  };
+  /** Per mix, the host time it next shows something new, as it answered after the last frame. */
+  const dues = new Map<Ticked, number>();
   function frame(stamp: number) {
     pending = null;
     // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
     const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
+    // Short of the boundary it sleeps toward, with nothing woken, a frame shows nothing new.
+    if (!woken && holds === 0 && t < until - SLACK) {
+      ask();
+      return;
+    }
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
     // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again,
     // and so does a clock that went back.
@@ -173,13 +226,34 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       } catch (err) {
         throwLater(err);
       }
-    for (const { fn } of [...fns])
-      try {
-        fn(t);
-      } catch (err) {
-        throwLater(err);
-      }
-    if (!stopped && (holds > 0 || mixes.some((mix) => !mix.inert))) schedule();
+    // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new.
+    let drawn = woken;
+    for (const mix of mixes) if (!(t < (dues.get(mix) ?? t) - SLACK)) drawn = true;
+    woken = false;
+    until = Number.NEGATIVE_INFINITY;
+    if (drawn)
+      for (const { fn } of [...fns])
+        try {
+          fn(t);
+        } catch (err) {
+          throwLater(err);
+        }
+    // Each awake mix's next frame; one with no grid, or no `next`, needs every frame.
+    let at = Number.POSITIVE_INFINITY;
+    for (const mix of mixes) {
+      const due = mix.inert
+        ? Number.POSITIVE_INFINITY
+        : mix.next === undefined
+          ? t
+          : nextOf(mix, t);
+      dues.set(mix, due);
+      if (due < at) at = due;
+      // One mix needing every frame decides it: the rest are not asked, as before grids.
+      if (!(at > t)) break;
+    }
+    if (stopped) return;
+    if (holds > 0 || !(at > t)) schedule();
+    else if (at < Number.POSITIVE_INFINITY) sleepUntil(at);
   }
 
   return {
@@ -196,6 +270,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         if (unwakes.get(mix) !== mine) return;
         mine.unwake();
         unwakes.delete(mix);
+        dues.delete(mix);
         mixes.splice(mixes.indexOf(mix), 1);
       };
     },
@@ -218,6 +293,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       };
     },
     stop() {
+      unsleep();
       if (pending !== null) cancel(pending as number);
       pending = null;
       asked++;

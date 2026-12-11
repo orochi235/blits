@@ -173,7 +173,7 @@ export class Hosted<I> {
   ): Float32Array | null {
     const stride = layout.stride;
     const out = new Float32Array(list.length * stride);
-    const now = mix.now;
+    const now = mix.sampled;
     const elapsed = elapsedOf(voice, now);
     if (Number.isNaN(elapsed)) return out;
     const { duration, passes } = voice;

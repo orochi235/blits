@@ -1,12 +1,12 @@
 import { type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
-import { Clock, RateSelect, useScrub } from './Clock.js';
+import { Clock, GridSelect, RateSelect, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
 import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
-import { clockText } from './time.js';
+import { clockText, gridText } from './time.js';
 
 /** Matches the two lowercase Greek sigmas and composed or decomposed accents. */
 const folded = (label: string) => label.normalize('NFC').toLowerCase().replaceAll('ς', 'σ');
@@ -103,7 +103,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         <button type="button" title="open" onClick={() => move(true)}>
           ⤢
         </button>
-        <span className="bp-time">{clockText(s.hold.now)}</span>
+        <span className="bp-time">{clockText(s.hold.shown ?? s.hold.now)}</span>
       </div>
     );
 
@@ -127,19 +127,20 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           <option value="">pick a mix</option>
           {s.mixes.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name}
+              {m.grid ? `${m.name} · ${gridText(m.grid)}` : m.name}
             </option>
           ))}
         </select>
         {clock}
         <RateSelect hold={s.hold} send={send} />
+        <GridSelect hold={s.hold} mix={mix !== undefined} send={send} />
         {bar}
         {!docked && (
           <button type="button" title="collapse" onClick={() => move(false)}>
             ⤡
           </button>
         )}
-        <span className="bp-time">{clockText(s.hold.now)}</span>
+        <span className="bp-time">{clockText(s.hold.shown ?? s.hold.now)}</span>
       </div>
       {mix !== undefined && <Notes mix={mix} hold={s.hold} />}
       <div className="bp-body">
@@ -149,7 +150,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           drawn={s.drawn}
           voices={s.voices}
           marks={s.marks}
-          playhead={s.hold.now}
+          playhead={s.hold.shown ?? s.hold.now}
           picked={s.subject !== null}
           mix={mix !== undefined}
         />

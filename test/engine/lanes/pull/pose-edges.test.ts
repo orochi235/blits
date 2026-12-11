@@ -197,9 +197,9 @@ it('keeps present NaNs and distinguishes absent from empty channels in adjacent 
   );
   const a = head();
   const b = head();
-  probes.note(a, { x: 1, v: [1, 2], empty: [] }, { now: 10 });
-  probes.note(b, { x: 2, v: [2, 3] }, { now: 10 });
-  probes.note(a, { x: NaN, v: [NaN, 7] }, { now: 20 });
+  probes.note(a, { x: 1, v: [1, 2], empty: [] }, { sampled: 10 });
+  probes.note(b, { x: 2, v: [2, 3] }, { sampled: 10 });
+  probes.note(a, { x: NaN, v: [NaN, 7] }, { sampled: 20 });
   const first: Parameters<Probes['samples']>[1] = [];
   const second: Parameters<Probes['samples']>[1] = [];
   probes.samples(a, first);

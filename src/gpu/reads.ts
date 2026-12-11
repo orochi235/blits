@@ -328,7 +328,7 @@ export class Reads<I> {
     list: readonly I[],
     reach: Uint32Array | null,
   ): void {
-    const now = mix.now;
+    const now = mix.sampled;
     const { values, precise } = held;
     const elapsed = elapsedOf(voice, now);
     if (Number.isNaN(elapsed)) {
@@ -371,7 +371,7 @@ export class Reads<I> {
     reach: Uint32Array | null,
     delays: Float64Array | null,
   ): void {
-    const now = mix.now;
+    const now = mix.sampled;
     const n = list.length;
     const steps = held.steps ?? new Float64Array(n).fill(held.stepped);
     const probes = held.probes ?? new Float64Array(n).fill(held.probed);

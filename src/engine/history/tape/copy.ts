@@ -25,6 +25,7 @@ export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   copy.holdsQuiet = mix.holdsQuiet;
   copy.share = mix.share;
   copy.places = mix.places;
+  copy.grids = mix.grids?.copy() ?? null;
 }
 
 /**
@@ -254,8 +255,9 @@ function carry<I, O>(
   const probed = live.probed;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
   if (voice.sharing) h.probed = probed;
-  if (voice.patch.step === undefined && probed < c.now && probed > h.stepped) h.stepped = probed;
-  if (h.reaches && !(h.since <= mix.now)) {
+  if (voice.patch.step === undefined && probed < c.sampled && probed > h.stepped)
+    h.stepped = probed;
+  if (h.reaches && !(h.since <= mix.sampled)) {
     const since = h.since;
     originate(c, copy, h);
     if (h.stepped === since || h.stepped > h.since) h.stepped = h.since;

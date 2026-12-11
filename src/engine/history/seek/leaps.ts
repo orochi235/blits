@@ -13,7 +13,7 @@ export function leap<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): void {
     if (v.state === 'pending') pending.push(v);
   });
   const leaps = surviving(mix, owner);
-  leaps.push({ seq: mix.transport.seq, at: mix.now, pending });
+  leaps.push({ seq: mix.transport.seq, at: mix.sampled, pending });
   owner.leaps = leaps;
 }
 

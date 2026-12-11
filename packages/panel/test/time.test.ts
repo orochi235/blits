@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockText } from '../src/ui/time.js';
+import { clockText, gridText } from '../src/ui/time.js';
 
 describe('clockText', () => {
   it('reads seconds under a minute', () => {
@@ -17,5 +17,14 @@ describe('clockText', () => {
   it('marks a reading that is not a time', () => {
     expect(clockText(Number.NaN)).toBe('—');
     expect(clockText(-1500)).toBe('-1.50s');
+  });
+});
+
+describe('gridText', () => {
+  it('names a grid in ms and per second, and none as nothing', () => {
+    expect(gridText(1000 / 12)).toBe('grid 83 ms · 12/s');
+    expect(gridText(40)).toBe('grid 40 ms · 25/s');
+    expect(gridText(0)).toBe('');
+    expect(gridText(undefined)).toBe('');
   });
 });

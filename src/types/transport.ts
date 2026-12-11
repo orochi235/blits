@@ -18,6 +18,12 @@ export interface TransportOptions {
    * does. Default `'play'`.
    */
   seek?: 'play' | 'jump';
+  /**
+   * The grid every mix on it samples by, in ms of mix time; see
+   * {@link MixOptions.grid | `MixOptions.grid`}. 0 or unset is none, and then each mix may have
+   * its own.
+   */
+  grid?: number;
 }
 
 /**
@@ -49,6 +55,13 @@ export interface Transport {
   ramp(rate: number, over: number): void;
   /** As `Mix.ramping`. */
   readonly ramping: { readonly to: number; readonly left: number } | null;
+  /**
+   * As `Mix.grid`, for every mix on it. Setting a grid that differs from one a mix on it set for
+   * itself throws; 0 turns it off, and each mix's own grid applies again.
+   */
+  grid: number;
+  /** As `Mix.next`: the soonest any mix on it needs. */
+  next(timestamp: number): number;
   /**
    * As `Mix.seek`, for every mix on it at once. Back, each mix restores itself; forward, the one
    * tape plays every mix's calls again in the order they were made, so an anchor across mixes

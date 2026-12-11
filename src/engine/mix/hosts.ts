@@ -65,7 +65,7 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
       return mix.offset;
     },
     get now() {
-      return mix.now;
+      return mix.sampled;
     },
     hostOf: (t) => hostOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
@@ -139,10 +139,10 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     slotOf: (subject) => slotOf(mix, subject),
     envelope: (voice, since) =>
       voice.owner === null
-        ? mix.envelope(voice, mix.now, since)
-        : mix.envelope(voice, mix.now, since) *
-          ownersWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
-    parting: (voice, subject) => mix.parting(voice, subject, mix.now),
+        ? mix.envelope(voice, mix.sampled, since)
+        : mix.envelope(voice, mix.sampled, since) *
+          ownersWeight(voice, mix.sampled, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
+    parting: (voice, subject) => mix.parting(voice, subject, mix.sampled),
     ready: (voice, subject, held) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
       mix.primeLaned(voice, held, arg);
@@ -164,7 +164,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       let base = 0;
       let based = false;
       try {
-        base = mix.base(voice, subject, mix.now, held, slot);
+        base = mix.base(voice, subject, mix.sampled, held, slot);
         based = true;
         arg[Arg.WEIGHT] = base * voice.weight;
       } finally {
@@ -176,7 +176,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       }
     },
     horizon: (voice, delay) => {
-      if (voice.motion !== undefined) reading.horizon = mix.horizonFor(voice, delay, mix.now);
+      if (voice.motion !== undefined) reading.horizon = mix.horizonFor(voice, delay, mix.sampled);
     },
     keeps: mix.opts.history !== undefined,
     after: (voice, subject, held) => remember(mix, voice, subject, held),
@@ -212,7 +212,8 @@ export function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OffLane | und
   // A lane reads a clock that runs straight; a remap bends it, here or in an owner above.
   if (remapped(voice)) return 'remap';
   // Waiting to start, a voice shows the frame it will start on, which no fill reads its clock for.
-  if ((voice.freezesBefore || voice.state === 'fading') && voice.unstarted(mix.now)) return 'wait';
+  if ((voice.freezesBefore || voice.state === 'fading') && voice.unstarted(mix.sampled))
+    return 'wait';
   // A fill takes a time before 0 as before a subject's start, which no time is for this voice.
   if (voice.beginless || voice.out?.back === true) return 'back';
   // A fill weighs a voice's owners once for every subject, which a signal on one would not be.
@@ -283,17 +284,17 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
   >();
   const restoreClock = (voice: Voice<I, O>): void => {
     if (voice.owner !== null && (voice.earlier !== null || voice.later !== null))
-      restoreFitClock(mix, voice, mix.now);
+      restoreFitClock(mix, voice, mix.sampled);
   };
   return {
-    mixNow: () => mix.now,
+    mixNow: () => mix.sampled,
     restoreClock,
     prepareClock: (voice) => {
       const sleep = slept.get(voice);
       slept.delete(voice);
       if (
         sleep !== undefined &&
-        mix.now === sleep.frame &&
+        mix.sampled === sleep.frame &&
         mix.wokeTo === sleep.wake &&
         voice.anchorNow === sleep.moved
       ) {
@@ -305,7 +306,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       restoreClock(voice);
     },
     nowFor: (voice) => {
-      if (Number.isNaN(mix.now)) return voice.start;
+      if (Number.isNaN(mix.sampled)) return voice.start;
       const local = localNow(mix, voice);
       return Number.isFinite(local) ? local : voice.start;
     },
@@ -320,15 +321,15 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       const anchored = voice.anchorNow === anchor;
       doze(mix, voice);
       if (anchored && !Number.isNaN(mix.wokeTo) && voice.anchorNow !== anchor)
-        slept.set(voice, { frame: mix.now, wake: mix.wokeTo, anchor, moved: voice.anchorNow });
+        slept.set(voice, { frame: mix.sampled, wake: mix.wokeTo, anchor, moved: voice.anchorNow });
     },
     changed: (voice) => {
       mix.frame = nextFrame();
-      reorigin(mix, voice, mix.now);
+      reorigin(mix, voice, mix.sampled);
       // Its children's marks read its clock, so they move with it.
       if (voice.holding !== null)
         descendants(voice, (v) => {
-          reorigin(mix, v, mix.now);
+          reorigin(mix, v, mix.sampled);
         });
       mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
@@ -345,7 +346,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       let doubt = seekDoubt(mix, voice, rebuild);
       if (voice.holding !== null)
         descendants(voice, (v) => {
-          if (v.earlier !== null || v.later !== null) restoreFitClock(mix, v, mix.now);
+          if (v.earlier !== null || v.later !== null) restoreFitClock(mix, v, mix.sampled);
           v.seeks++;
           if (rebuild) v.rebuilds++;
           const d = seekDoubt(mix, v, rebuild);
@@ -355,11 +356,11 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
           const owner = v.owner as Voice<I, O>;
           if (
             v.state === 'pending' &&
-            !Number.isNaN(mix.now) &&
+            !Number.isNaN(mix.sampled) &&
             owner.fitting === null &&
-            starts(v, ownerReading(owner, mix.now), mix.now)
+            starts(v, ownerReading(owner, mix.sampled), mix.sampled)
           )
-            begin(mix, v, mix.now);
+            begin(mix, v, mix.sampled);
           schedule(mix, v);
         });
       return doubt;
@@ -390,7 +391,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     landed: (voice) => {
       mix.readDepth++;
       try {
-        return landed(mix, voice, mix.now);
+        return landed(mix, voice, mix.sampled);
       } finally {
         mix.endRead();
       }
@@ -398,7 +399,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     landsIn: (voice) => {
       mix.readDepth++;
       try {
-        return landsIn(mix, voice, mix.now);
+        return landsIn(mix, voice, mix.sampled);
       } finally {
         mix.endRead();
       }

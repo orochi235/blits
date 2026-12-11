@@ -348,9 +348,9 @@ export class Timings {
     if (answer.delays === null && answer.reach === null) return undefined;
     let b = this.by.get(v);
     if (b === undefined || b.answer !== answer || b.seeks !== v.seeks) {
-      b = new Block(m, v, answer, mix.now);
+      b = new Block(m, v, answer, mix.sampled);
       this.by.set(v, b);
-    } else b.follow(mix.now, mix.reducedNow);
+    } else b.follow(mix.sampled, mix.reducedNow);
     return b;
   }
 

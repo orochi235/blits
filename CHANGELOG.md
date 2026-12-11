@@ -4,6 +4,35 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Added
+
+- `grid` quantizes what a mix shows: a `MixOptions.grid` (or `TransportOptions.grid`) of `ms`
+  rounds every sampling read (`probe`, `pull`, a patch's `at`, signals, `step`s and
+  `setting.timestamp`) down onto a grid of that many ms of mix time, so `grid: 1000 / 12` shows
+  12 poses a second on any display. The clock stays exact: `now`, `time`, `when`, `seek`, the tape
+  and host timestamps are not rounded. A `step` is handed the gap between rounded times, so 0, one
+  grid or several; `stepMs` still steps on its own interval. `mix.grid` and `transport.grid` are
+  writable, 0 turning the grid off, and a write is a host call the tape keeps, so a seek back
+  restores the grid in force then; like a `rate` write, one made after a seek back leaves the
+  recorded calls ahead in place, standing over their grids until a seek or until playback passes
+  the last of them. `project`, `trace` and `seek` round by the grid in force at the
+  time they read, and a `trace` given no grid of its own reads a gridded mix's steps exactly. A mix
+  on a transport with a grid takes the transport's, and asking for a different one throws; mixes on
+  a transport without one may each have their own. A grid that is not 0 or a finite number above
+  0 throws.
+- `mix.next(timestamp)` and `transport.next(timestamp)` give the host timestamp at which the mix
+  next samples a new time, and `Ticked.next` lets a ticker ask it: a `ticker` whose every awake mix
+  is on a grid sleeps on a timer until the soonest boundary instead of running every display frame,
+  and skips its `after` callbacks on frames where no mix's rounded time moved and nothing woke it.
+- `Watched.sampled` reads the time a mix samples at, and `Hold.grid` sets a held transport's grid
+  at once, as the hold's own seek does; the host's grid writes wait for `free`, as its rate writes do.
+
+### Changed
+
+- `WatchedFrame.now` is the time the frame sampled at, which a grid rounds.
+
 ## 1.11.0
 
 ### Added

@@ -170,7 +170,7 @@ function insideOf<I, O>(
   const elapsed = pass === 0 ? at : pass * d + at;
   let t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (turnedForward) {
-    const reached = crossing(voice, elapsed, -Infinity, mix.now, 1, true);
+    const reached = crossing(voice, elapsed, -Infinity, mix.sampled, 1, true);
     t = Number.isFinite(reached) ? reached : voice.timeAt(elapsed);
   }
   if (!Number.isFinite(t)) return undefined;

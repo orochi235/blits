@@ -12,3 +12,16 @@ export function clockText(ms: number): string {
   const s = secs.toFixed(2).padStart(5, '0');
   return hours === 0 ? `${sign}${mins}:${s}` : `${sign}${hours}:${two(mins)}:${s}`;
 }
+
+/** A rate per second with at most two decimals and no trailing zeros. */
+const perSecond = (ms: number) => String(Number((1000 / ms).toFixed(2)));
+
+/** A grid as the mix list names it: `grid 83 ms · 12/s`; empty for none. */
+export function gridText(ms: number | undefined): string {
+  return ms === undefined || !(ms > 0) ? '' : `grid ${Math.round(ms)} ms · ${perSecond(ms)}/s`;
+}
+
+/** A grid as its menu names it: `12/s`, or `no grid`. */
+export function gridOption(ms: number): string {
+  return ms > 0 ? `${perSecond(ms)}/s` : 'no grid';
+}

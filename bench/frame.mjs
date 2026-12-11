@@ -406,6 +406,8 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
       lanes: !off,
       // RETARGETS=1 keeps each probed subject's last two poses, as `retargets: true` asks.
       ...(process.env.RETARGETS === '1' ? { retargets: true } : {}),
+      // GRID=<ms> rounds the mix's sampling time onto a grid, so most frames hold their poses.
+      ...(process.env.GRID !== undefined ? { grid: Number(process.env.GRID) } : {}),
     },
   );
   if (unwatched) {
