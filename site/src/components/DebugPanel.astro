@@ -4,18 +4,17 @@
 <script>
   const KEY = 'blits-site:panel';
   const param = new URLSearchParams(location.search).get('panel');
-  let on = false;
-  if (param === null) {
+  let wanted = false;
+  let dispose: (() => void) | undefined;
+  let failure: HTMLElement | undefined;
+  let request = 0;
+  const remembered = () => {
     try {
-      on = localStorage.getItem(KEY) === 'on';
-    } catch {}
-  } else {
-    on = param !== 'off';
-    try {
-      if (on) localStorage.setItem(KEY, 'on');
-      else localStorage.removeItem(KEY);
-    } catch {}
-  }
+      return localStorage.getItem(KEY) === 'on';
+    } catch {
+      return wanted;
+    }
+  };
   // The dev server compiles the panel for React's fast refresh, which needs the preamble that
   // @astrojs/react writes only into pages with a React island.
   const preamble = async () => {
@@ -28,17 +27,43 @@
     w.$RefreshSig$ = () => (type: unknown) => type;
     w.__vite_plugin_react_preamble_installed__ = true;
   };
-  if (on)
+  const show = (on: boolean) => {
+    if (on === wanted) return;
+    wanted = on;
+    const generation = ++request;
+    if (!on) {
+      dispose?.();
+      dispose = undefined;
+      failure?.remove();
+      failure = undefined;
+      return;
+    }
     void preamble()
       .then(() => import('@msb235/blits-panel'))
-      .then(({ mount }) => mount())
+      .then(({ mount }) => {
+        if (request === generation) dispose = mount();
+      })
       .catch(() => {
-        const note = document.createElement('p');
-        note.className = 'debug-panel-error';
-        note.setAttribute('role', 'status');
-        note.textContent = 'The debug panel could not load.';
-        document.body.append(note);
+        if (request !== generation) return;
+        failure = document.createElement('p');
+        failure.className = 'debug-panel-error';
+        failure.setAttribute('role', 'status');
+        failure.textContent = 'The debug panel could not load.';
+        document.body.append(failure);
       });
+  };
+  if (param === null) show(remembered());
+  else {
+    const on = param !== 'off';
+    try {
+      if (on) localStorage.setItem(KEY, 'on');
+      else localStorage.removeItem(KEY);
+    } catch {}
+    show(on);
+  }
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) show(remembered());
+  });
 </script>
 
 <style is:global>

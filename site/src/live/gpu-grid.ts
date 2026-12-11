@@ -86,6 +86,8 @@ export interface Grid {
 
 type Buf = ReturnType<GpuDevice['createBuffer']>;
 interface Raw {
+  pushErrorScope(filter: 'validation'): void;
+  popErrorScope(): Promise<{ message: string } | null>;
   createRenderPipeline(desc: unknown): unknown;
   createBindGroupLayout(desc: unknown): unknown;
   createPipelineLayout(desc: unknown): unknown;
@@ -121,7 +123,8 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
     configure(c: unknown): void;
     unconfigure(): void;
     getCurrentTexture(): { createView(): unknown };
-  };
+  } | null;
+  if (ctx === null) throw new Error('the browser could not provide a WebGPU canvas context.');
   const format = nav().gpu?.getPreferredCanvasFormat() ?? 'bgra8unorm';
   ctx.configure({ device, format, alphaMode: 'opaque' });
   canvas.width = cols;
@@ -167,30 +170,52 @@ ${decls}
   const metaData = new Uint32Array(4 + 4 * Math.max(1, channels.length));
   metaData[0] = cols;
   const meta = device.createBuffer({ size: metaData.byteLength, usage: 0x40 | 0x08 });
-  const module = device.createShaderModule({ code, label: 'gpu grid' });
-  // An explicit layout: 'auto' would drop the binding of a channel the body never reads.
-  const FRAGMENT = 2;
-  const layout = raw.createBindGroupLayout({
-    entries: [
-      { binding: 0, visibility: FRAGMENT, buffer: { type: 'uniform' } },
-      ...[0, ...channels.map((_, k) => k + 1)].map((k) => ({
-        binding: 1 + k,
-        visibility: FRAGMENT,
-        buffer: { type: 'read-only-storage' },
-      })),
-    ],
-  });
-  const pipeline = raw.createRenderPipeline({
-    layout: raw.createPipelineLayout({ bindGroupLayouts: [layout] }),
-    vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format }] },
-    primitive: { topology: 'triangle-list' },
-  });
+  let layout: unknown;
+  let pipeline: unknown;
+  let validation: Error | undefined;
+  raw.pushErrorScope('validation');
+  try {
+    const module = device.createShaderModule({ code, label: 'gpu grid' });
+    // An explicit layout: 'auto' would drop the binding of a channel the body never reads.
+    const FRAGMENT = 2;
+    layout = raw.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: FRAGMENT, buffer: { type: 'uniform' } },
+        ...[0, ...channels.map((_, k) => k + 1)].map((k) => ({
+          binding: 1 + k,
+          visibility: FRAGMENT,
+          buffer: { type: 'read-only-storage' },
+        })),
+      ],
+    });
+    pipeline = raw.createRenderPipeline({
+      layout: raw.createPipelineLayout({ bindGroupLayouts: [layout] }),
+      vertex: { module, entryPoint: 'vs' },
+      fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    });
+  } catch (error) {
+    ctx.unconfigure();
+    baseBuf.destroy();
+    meta.destroy();
+    for (const f of fallbacks) f.buf.destroy();
+    throw error;
+  } finally {
+    void raw.popErrorScope().then(
+      (error) => {
+        if (error) validation = new Error(`gpuGrid: ${error.message}`);
+      },
+      (error: unknown) => {
+        validation = error instanceof Error ? error : new Error(String(error));
+      },
+    );
+  }
 
   let destroyed = false;
   return {
     draw() {
       if (destroyed) return;
+      if (validation) throw validation;
       // Channels the GPU gives back are filled per fill, so each cell is probed once a fill.
       const off = new Map<Fill, { name: string; out: Float32Array }[]>();
       const sources: Buf[] = channels.map((c, k) => {

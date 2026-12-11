@@ -19,6 +19,8 @@ function fakeDevice() {
     queue: { writeBuffer() {}, submit() {} },
     createBuffer: () => ({ destroy() {} }),
     createShaderModule: () => ({}),
+    pushErrorScope() {},
+    popErrorScope: async () => null,
     createBindGroupLayout: () => ({}),
     createPipelineLayout: () => ({}),
     createRenderPipeline: () => ({}),
@@ -260,4 +262,39 @@ it('rejects a stack shader name not declared by the grid', async () => {
     }),
   ).toThrow('no grid channel has alias tint');
   expect(context).not.toHaveBeenCalled();
+});
+
+it('surfaces an asynchronous pipeline validation error on the next draw', async () => {
+  const { gpuGrid } = await import('./gpu-grid');
+  const canvas = document.createElement('canvas');
+  vi.spyOn(canvas, 'getContext').mockReturnValue({ configure() {}, unconfigure() {} } as never);
+  const pushErrorScope = vi.fn();
+  const device = {
+    pushErrorScope,
+    popErrorScope: async () => ({ message: 'unknown grid channel' }),
+    createBuffer: () => ({ destroy() {} }),
+    createShaderModule() {},
+    createBindGroupLayout() {},
+    createPipelineLayout() {},
+    createRenderPipeline() {},
+    queue: { writeBuffer() {} },
+  } as unknown as GpuDevice;
+  const grid = gpuGrid({
+    canvas,
+    cols: 1,
+    rows: 1,
+    device,
+    side: {} as GpuSide<null>,
+    channels: [],
+    bases: [],
+    body: 'shown = missing;',
+    cpu() {},
+  });
+  try {
+    expect(pushErrorScope).toHaveBeenCalledWith('validation');
+    await Promise.resolve();
+    expect(() => grid.draw()).toThrow('unknown grid channel');
+  } finally {
+    grid.destroy();
+  }
 });
