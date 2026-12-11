@@ -1061,6 +1061,102 @@
      5
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "Stopping the burst demo leaves its canvas mounted",
+   "where": "site/src/live/examples/burst.ts:67 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the mounted demo while keeping its root, then mount it again in that root. The old canvas stays visible alongside the new one. The canvas also stays behind when setup returns after a null 2D context.",
+   "size": "line",
+   "cause": "canvas removal never registered with demo teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D51",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A debugger seek on a paused stage leaves the bursts and canvas showing the old time",
+   "where": "site/src/live/examples/burst.ts:100 (demo frame)",
+   "severity": "medium",
+   "scenario": "Let a burst become visible, pause with the stage's Pause button, then seek in the debug panel to before it began. The mix seeks but the canvas keeps displaying the old sparks until the stage resumes. The only paint is in the frame loop that the stage has stopped.",
+   "size": "function",
+   "cause": "no paint listener on mix seeks",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D53",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Bursts whose sparks have already faded still count toward the burst limit, so rapid clicks stop spawning new bursts",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "low",
+   "scenario": "Click 33 times within ten seconds, including after the earliest 1.2-second bursts have ended → the 33rd click is silently ignored until the first burst ages beyond the history window. The documented click-to-burst interaction should keep working when earlier bursts are no longer playing.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "function",
+   "cause": "the click limit counts historical voices as active bursts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D55",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Burst fails silently, with no error shown, when the canvas context is unavailable",
+   "where": "site/src/live/examples/burst.ts:69 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount in a browser that returns null for the 2D context → the stage shows a blank canvas and still offers playback controls. The demo's failure handler never runs, so the user gets no unavailable status.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "line",
+   "cause": "silent return from canvas setup failure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D60",
+    "sightings": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1103,13 +1199,20 @@
   "after": 3
  },
  "lines": 958,
- "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "reviewAt": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
  "fixMoves": [
   {
    "run": 288,
    "after": 3,
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+   "changed": true
+  },
+  {
+   "run": 354,
+   "after": 5,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
    "changed": true
   }
  ],
