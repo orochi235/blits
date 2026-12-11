@@ -4,7 +4,7 @@ declare const PART: Kit<Pose>;
 declare const part: Part;
 
 // ---
-import { mix, watched } from '@msb235/blits';
+import { mix, patch, watched } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 
 interface Part {
@@ -22,6 +22,10 @@ const m = mix<Part, Pose>(PART, {
   labelOf: (p: Part) => `letter ${p.id}`,
   history: { ms: 10_000, tape: createHistory },
 });
+
+m.sync(performance.now());
+m.cue({ patch: patch<Part, Pose>(0, () => ({ y: 12 }), { writes: ['y'] }), subjects: [part] });
+m.probe(part);
 
 // Every voice still in the mix, and what each gives one subject.
 for (const h of m.voices()) {

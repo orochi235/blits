@@ -2,9 +2,8 @@ declare const meshes: Mesh[];
 declare const scene: object;
 declare const camera: object;
 declare const renderer: { render(scene: object, camera: object): void };
-// The instanced field's step and teardown, from the next listing.
-declare function drawField(): void;
-declare function stopField(): void;
+declare const field: Parameters<typeof makeField>[1];
+declare const grid: Parameters<typeof makeField>[2];
 
 // ---
 import {
@@ -22,6 +21,7 @@ import {
   vec,
 } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+import { makeField } from './instanced';
 
 // The parts of three's Mesh this uses, so the site needn't depend on three.
 interface Mesh {
@@ -41,6 +41,8 @@ interface Part {
   mesh: Mesh;
   home: Vec<3>;
   index: number;
+  material: Material;
+  original: Material;
 }
 
 interface Pose {
@@ -75,8 +77,10 @@ const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
 // The tint is written to the material, so each part takes its own: one the meshes shared would
 // show whichever part wrote last.
 const parts: Part[] = meshes.map((mesh, index) => {
-  mesh.material = mesh.material.clone();
-  return { mesh, home: [index * 1.5, 0, 0], index };
+  const original = mesh.material;
+  const material = original.clone();
+  mesh.material = material;
+  return { mesh, home: [index * 1.5, 0, 0], index, material, original };
 });
 
 // One clock for this mix and the field's in the next listing, which the debug panel can pause
@@ -86,12 +90,14 @@ export const show = transport({ history: { ms: 10_000, tape: createHistory } });
 const m = mix<Part, Pose>(PART, { name: 'meshes', transport: show });
 // Synced before the first cue, so the stagger plays out from now and not from when the page loaded.
 show.sync(performance.now());
+const instances = makeField(show, field, grid);
 m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150 });
 m.cue({ patch: spin, loop: true });
 
 // One pose object for every part: probe writes its arrays in place, so copy them out at once.
 const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
 
+let stopped = false;
 function frame(now: number) {
   show.sync(now);
   for (const part of parts) {
@@ -101,11 +107,11 @@ function frame(now: number) {
     const [qx, qy, qz, qw] = pose.turn;
     part.mesh.quaternion.set(qx, qy, qz, qw);
     part.mesh.scale.setScalar(pose.size);
-    part.mesh.material.color.setHex(toHex(pose.tint, 0x8899aa));
+    part.material.color.setHex(toHex(pose.tint, 0x8899aa));
   }
-  drawField();
+  instances.draw();
   renderer.render(scene, camera);
-  id = requestAnimationFrame(frame);
+  if (!stopped) id = requestAnimationFrame(frame);
 }
 let id = requestAnimationFrame(frame);
 
@@ -117,8 +123,15 @@ export function hover(part: Part): () => void {
 
 // For the host to call before it disposes the scene: no frame draws the parts or the field again.
 export function stop() {
+  if (stopped) return;
+  stopped = true;
   cancelAnimationFrame(id);
+  show.drop(m);
+  show.drop(instances.mix);
   m.close();
-  stopField();
-  for (const part of parts) part.mesh.material.dispose();
+  instances.mix.close();
+  for (const part of parts) {
+    if (part.mesh.material === part.material) part.mesh.material = part.original;
+    part.material.dispose();
+  }
 }
