@@ -16,7 +16,7 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
     <canvas aria-hidden="true"></canvas>
   </a>
   <p class="meta">
-    <a href={link('changelog')}>v{pkg.version}</a>
+    <a href={link('changelog')} aria-current={current('changelog')}>v{pkg.version}</a>
   </p>
   <Search />
   <ul class="group">
@@ -55,9 +55,15 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
   const mark = document.querySelector<HTMLElement>('.rail .mark');
   const canvas = mark?.querySelector('canvas');
   if (mark && canvas) {
+    mark.addEventListener('webglcontextlost', () => {
+      mark.classList.remove('lit');
+      mark.classList.add('failed');
+    }, { capture: true });
     try {
-      playLogo(canvas);
-      mark.classList.add('lit');
+      playLogo(canvas, () => {
+        mark.classList.remove('failed');
+        mark.classList.add('lit');
+      });
     } catch (e) {
       mark.classList.add('failed');
       throw e;
@@ -71,6 +77,7 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
     font: 500 0.95rem / 1.4 var(--label);
     font-stretch: 87.5%;
     position: sticky;
+    z-index: 2;
     top: 0;
     align-self: start;
     height: 100vh;
@@ -237,7 +244,8 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
     text-decoration: none;
   }
 
-  .meta a:hover {
+  .meta a:hover,
+  .meta a[aria-current='page'] {
     color: var(--ink);
   }
 
