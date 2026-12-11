@@ -228,6 +228,6 @@ export default demo((d) => {
       if (!held) m.sync(now);
       redraw.draw(now);
     },
-    { settle: false },
+    { settle: false, seekRedraw: false },
   );
 });

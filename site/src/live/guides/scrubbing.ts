@@ -126,6 +126,6 @@ export default demo((d) => {
       latest = m.now;
       redraw.draw(now);
     },
-    { settle: false },
+    { settle: false, seekRedraw: false },
   );
 });
