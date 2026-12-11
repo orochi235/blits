@@ -72,3 +72,19 @@ describe('a rate change without history', () => {
     expect(m.marks(40, 60).map((k) => k.mark)).not.toContain('start');
   });
 });
+
+describe('a rate change every frame without history', () => {
+  it('keeps a bounded log under a voice that loops forever, and its start where it was', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: still, loop: true });
+    for (let f = 1; f <= 500; f++) {
+      m.sync(f * 16);
+      m.rate = f % 2 === 0 ? 1 : 2;
+    }
+    const log = (m as unknown as { pace: { log: unknown[] } }).pace.log;
+    expect(log.length).toBeLessThan(10);
+    const start = m.marks(-1, 1);
+    expect(start.map((k) => k.mark)).toContain('start');
+  });
+});

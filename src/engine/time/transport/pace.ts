@@ -11,6 +11,7 @@ import {
   reversed,
   timeWith,
 } from '../clock.js';
+import type { Marked } from './announce.js';
 
 /**
  * The mix time of an announced mark, seen from host time `now`: the time it was fixed at where a
@@ -41,7 +42,7 @@ function whole(log: readonly Paced[], n: number): number {
  * A mix's own rate, as a clock: mix time as a function of host time, which here means the host's
  * timestamp less what `rebase` took out. Each entry is the clock from the host time it took effect,
  * oldest first, and the last is in force; under `history` the entries a read back may reach are
- * kept, and without it those back to the earliest mark the mix still lists. Entries are never changed once logged, so a copy of the log
+ * kept, and without it the ones a mark still listed reads. Entries are never changed once logged, so a copy of the log
  * stays as it was.
  */
 export class Pace {
@@ -158,17 +159,10 @@ export class Pace {
 
   /**
    * Sets the rate from host time `u`, in frame `seq`, at once or over `over` host ms, the way a
-   * handle sets a voice's. Lets go of the entries a read no longer reaches: those over before mix
-   * time `reach`.
+   * handle sets a voice's. Lets go of the entries a read no longer reaches: under history those
+   * over before mix time `reach`, and without it all but those `marked` names.
    */
-  change(
-    u: number,
-    rate: number,
-    over: number,
-    reach: number,
-    seq: number,
-    markHost = Infinity,
-  ): void {
+  change(u: number, rate: number, over: number, reach: number, seq: number, marked?: Marked): void {
     const was = this.clock;
     const next = { ...was, seq };
     if (Number.isNaN(u) || this.waiting) {
@@ -183,7 +177,35 @@ export class Pace {
     const log = this.log;
     if (was.anchorNow < u || (this.keeps && was.anchorNow === u && was.seq < seq)) log.push(next);
     else log[log.length - 1] = next;
-    this.shed(reach, this.firstKept(reach, markHost));
+    if (marked === undefined) this.shed(reach);
+    else this.thin(marked);
+  }
+
+  /**
+   * Keeps the clocks from the one in force at `marked.from` on, and of those before, only the ones
+   * each mark reads: the clock `timeOf` lands on for a mark's mix time, with the one after it, which
+   * it checks for a jump, and the clock `reading` lands on for a host time.
+   */
+  private thin(marked: Marked): void {
+    const log = this.log;
+    const first = this.firstKept(marked.from);
+    if (first === 0) return;
+    const keep = new Uint8Array(first);
+    for (const t of marked.times) {
+      let i = 0;
+      while (i + 1 < log.length && t > (log[i + 1] as Paced).anchorElapsed) i++;
+      if (i < first) keep[i] = 1;
+      if (i + 1 < first) keep[i + 1] = 1;
+    }
+    for (const u of marked.hosts) {
+      let i = log.length - 1;
+      while (i > 0 && (log[i] as Paced).anchorNow > u) i--;
+      if (i < first) keep[i] = 1;
+    }
+    let n = 0;
+    for (let i = 0; i < log.length; i++)
+      if (i >= first || keep[i] === 1) log[n++] = log[i] as Paced;
+    log.length = n;
   }
 
   /**
@@ -211,11 +233,11 @@ export class Pace {
     else this.log[this.log.length - 1] = next;
   }
 
-  private firstKept(reach: number, markHost = Infinity): number {
+  private firstKept(reach: number): number {
     let drop = 0;
     for (let i = 1; i < this.log.length; i++) {
       const next = this.log[i] as Paced;
-      if (!(next.anchorElapsed <= reach && next.anchorNow <= markHost)) break;
+      if (!(next.anchorElapsed <= reach)) break;
       drop++;
     }
     return drop;

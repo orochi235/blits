@@ -1,4 +1,5 @@
 import { record } from '../../history/tape/tape.js';
+import { markOf, voiceMarks } from '../../marks/marks.js';
 import { startOf } from '../place.js';
 import { markAt } from './pace.js';
 import type { Transport } from './transport.js';
@@ -76,22 +77,44 @@ export function landAnnounced(transport: Transport, now: number, reach: number):
   });
 }
 
+/** What a clock change without history keeps of a mix's earlier clocks. */
+export interface Marked {
+  /** Every clock from the one in force at this mix time on: now, or as far back as a booker reads. */
+  from: number;
+  /** Mix times of marks still listed at or behind `from`, each keeping the clock in force there. */
+  times: number[];
+  /** Host times of announced marks at or behind `from`, each keeping the clock in force there. */
+  hosts: number[];
+}
+
 /**
- * The earliest mix time a mark still listed falls at, no later than `now`: the start of a voice
- * still in a mix on `transport`, or a mark announced on it. A clock change keeps the clocks back
- * to there without history, so those marks keep their host times.
+ * The marks a clock change keeps the clocks for without history, so they keep their host times:
+ * those of a voice still in a mix on `transport`, and those announced on it, at mix time `now`.
  */
-export function markedFrom(transport: Transport, now: number): number {
-  let from = now;
+export function keptMarks(transport: Transport, now: number): Marked {
+  let late = 0;
   for (const m of transport.members)
-    for (const v of m.cued)
-      if (v.state !== 'done') {
-        const s = startOf(v);
-        if (s < from) from = s;
-      }
-  for (const a of transport.announced) {
-    const t = markAt(transport.pace, a, transport.u);
-    if (t < from) from = t;
-  }
-  return from;
+    if (m.bookers !== null)
+      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
+  const pace = transport.pace;
+  let from = now;
+  if (late > 0 && pace !== null) from = Math.min(from, pace.reading(transport.u - late));
+  const times: number[] = [];
+  for (const m of transport.members)
+    for (const v of m.cued) {
+      if (v.state === 'done' || !(startOf(v) <= from)) continue;
+      for (const mark of voiceMarks) behind(markOf(m, v, mark), from, times);
+      const inner = v.spec.marks;
+      if (inner !== undefined)
+        for (const mark of Object.keys(inner)) behind(markOf(m, v, mark), from, times);
+    }
+  const hosts: number[] = [];
+  for (const a of transport.announced)
+    if (a.t === undefined && !Number.isNaN(a.at) && markAt(pace, a, transport.u) <= from)
+      hosts.push(a.at);
+  return { from, times, hosts };
+}
+
+function behind(t: number | undefined, from: number, out: number[]): void {
+  if (t !== undefined && t <= from) out.push(t);
 }

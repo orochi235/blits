@@ -42,7 +42,7 @@ import {
 import { checkGrid, GridLine, sampleOf } from '../grid.js';
 import { commitGrids, nextFrameOn, setGrid } from '../grid-set.js';
 import { pin } from '../place.js';
-import { type Announced, announce, landAnnounced, markedFrom } from './announce.js';
+import { type Announced, announce, keptMarks, landAnnounced } from './announce.js';
 import { dozing } from './doze.js';
 import {
   type Drive,
@@ -911,12 +911,17 @@ export class Transport implements TransportApi {
   rampPaced(rate: number, over: number): void {
     // The latest rate stands over one the host asked for in a sleep.
     if (!this.replaying) this.dozedRamp = null;
-    const reach = this.history === undefined ? markedFrom(this, this.now) : this.keepsFrom();
-    let markHost = Infinity;
+    const pace = this.paced();
     if (this.history === undefined)
-      for (const mark of this.announced)
-        if (mark.t === undefined && mark.at < markHost) markHost = mark.at;
-    this.paced().change(this.u, rate, over, reach, this.seq, markHost);
+      pace.change(
+        this.u,
+        rate,
+        over,
+        Number.NEGATIVE_INFINITY,
+        this.seq,
+        keptMarks(this, this.now),
+      );
+    else pace.change(this.u, rate, over, this.keepsFrom(), this.seq);
     this.hushed++;
     try {
       for (const m of this.members) m.stir();

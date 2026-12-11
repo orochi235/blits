@@ -64,6 +64,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix without history whose rate changes every frame under a voice that loops forever keeps a
+  bounded record of its clock: only the clocks its listed marks and its bookers read, where it kept
+  every rate change back to the oldest playing voice's start.
 - `handle.fade` rejects an explicit `over` with `at: 'rest'`. `mix.mute` still accepts it to set the owners' ramp.
 
 - Sleeping motion changes take effect at the waking sync. Traces skip unstamped writes, exclude uncertain wake times from exact plans, and leave unseen subjects out of live caches.

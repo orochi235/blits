@@ -29,9 +29,6 @@ Owner tags:
   under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
   replace it with a narrower type. Measure before and after per `bench/README.md`.
 
-- **[agent] A mix without history keeps every clock change back to its oldest live voice's start**
-  (2026-12-07, `core.time.transport.book` D8, guided fix 19): a voice that loops forever while the
-  rate changes every frame keeps that list growing, so D8's memory bound holds only for finite voices.
 - **[agent] An anchor after a departed owner's child lands later under history** (2026-12-07,
   found by guided fix 29): `{ after: { score: 'music', name: 'beat' }, by: 1000 }` to a child that
   ended at 50 after its owner left answers 1050 without history but 1200 with it. The departed
