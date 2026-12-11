@@ -1790,3 +1790,4 @@
 {"area":"core.types.patch","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D54","ruling":"fix","why":"Return a standard typed array type when the clone strips subclass methods.","date":"2026-12-11T23:54:30.735Z"}
 {"area":"core.types.place","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D45","ruling":"fix","why":"Express arc-authored placement and freeze as forbidden fields and reject defined values at runtime.","date":"2026-12-11T23:54:32.881Z"}
 {"area":"core.types.place","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D49","ruling":"fix","why":"Express arc-authored placement and freeze as forbidden fields and reject defined values at runtime.","date":"2026-12-11T23:54:32.881Z"}
+{"area":"core.types.place","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D46","ruling":"fix","why":"Include the layered cue’s dependencies as resolvable outline queries.","date":"2026-12-11T23:54:34.974Z"}
