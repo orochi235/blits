@@ -180,6 +180,32 @@ describe('where an explainer run stands', () => {
     p.close();
   });
 
+  it("plays a boomerang's way back on the mix's rate, then forward again from the start", () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-way-back', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    try {
+      const m = mixOf(p);
+      for (let now = 0; now <= 1000; now += FRAME) head.sync(now, 'boomerang');
+      // It turns on the end's own frame.
+      head.sync(1100, 'boomerang');
+      expect(m.rate).toBe(-1);
+      expect(head.t).toBeCloseTo(1000, 0);
+      head.sync(1300, 'boomerang');
+      expect(head.t).toBeCloseTo(800, 0);
+      // A debugger's rate reaches the way back.
+      m.rate = -2;
+      head.sync(1400, 'boomerang');
+      expect(head.t).toBeCloseTo(600, 0);
+      head.sync(1700, 'boomerang');
+      expect(head.t).toBe(0);
+      expect(m.rate).toBe(1);
+      head.sync(1800, 'boomerang');
+      expect(head.t).toBeCloseTo(100, 0);
+    } finally {
+      p.close();
+    }
+  });
+
   it('keeps once playback running when the debugger holds it before the end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-held-end', duration: 1000 });
     const head = new Playhead(p, 1000);

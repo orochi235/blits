@@ -393,11 +393,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   - `site.src.live.examples.blend-modes` D7 (decided 2026-12-08: add it; name to choose): the CPU
     white-balance path rounds to 8 bits before dividing, so a channel can differ from WebGPU by one
     step. Add an engine function that lays a color over an unrounded one; it needs a name.
-- **[agent] An explainer's boomerang plays back by host time, not the mix's clock** (2026-12-11,
-  seen ruling `site.src.explainers.kit.Explainer` D54): on the way back,
-  `site/src/explainers/kit/playhead.ts` `sync` seeks the mix each frame by the frame timestamp's
-  gap, so the reverse leg keeps its own time. Check it against CLAUDE.md "Demos run on blits": if
-  the engine can run a mix backward, play the way back on its `rate`; if not, say why in a comment.
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 

@@ -46,9 +46,10 @@ export function advance(
 export class Playhead<I, O, C> {
   private time = 0;
   private way: 1 | -1 = 1;
-  /** The last frame timestamp while walking backward over the tape. */
+  /** The last frame timestamp synced, null while paused. */
   private syncedAt: number | null = null;
-  private reversingAt: number | null = null;
+  /** The rate a boomerang plays forward at, which its way back runs at the negative of. */
+  private forward = 1;
 
   constructor(
     private readonly player: Player<I, O, C>,
@@ -76,26 +77,33 @@ export class Playhead<I, O, C> {
 
   /**
    * Plays on to frame timestamp `now`, as far as the time since the last sync, however long, under
-   * `repeat`. A loop's wrap and a boomerang's way back seek back on the mix's tape.
+   * `repeat`. A loop's wrap seeks back on the mix's tape; a boomerang's way back runs the mix at
+   * the negative of its rate, which replays its tape backward, so a debugger's rate and hold reach
+   * it there too.
    */
   sync(now: number, repeat: Repeat): { frame: Frame<I, O>; ended: boolean } {
     const gap = this.syncedAt !== null && now - this.syncedAt > HISTORY_MARGIN;
     this.syncedAt = now;
-    if (gap) {
-      this.reversingAt = null;
-      this.player.halt();
+    if (gap) this.player.halt();
+    if (this.way === -1 && repeat !== 'boomerang') {
+      // Asked to stop turning back, it plays on forward from where it stands.
+      this.way = 1;
+      this.player.turn(this.forward);
     }
-    if (repeat === 'boomerang' && this.way === -1) {
-      const dt = this.reversingAt === null ? 0 : Math.max(0, now - this.reversingAt);
-      const step = advance(this.time, dt, -1, this.duration, repeat);
-      this.way = step.way;
-      this.reversingAt = this.way === -1 ? now : null;
-      const frame = this.seek(step.t);
-      if (this.way === 1) this.player.sync(now);
+    if (this.way === -1) {
+      const back = this.player.reverse(now);
+      if (back.t > 0 && this.player.rate < 0) {
+        this.time = this.within(back.t);
+        return { frame: back.frame, ended: false };
+      }
+      // At the start, or where the tape ran out, it turns forward from the start.
+      this.way = 1;
+      const frame = this.seek(0);
+      this.player.turn(this.forward);
+      this.player.sync(now);
       return { frame, ended: false };
     }
 
-    this.way = 1;
     const live = this.player.sync(now);
     const previous = this.time;
     const t = Math.abs(live.t - this.duration) < 1e-6 ? this.duration : live.t;
@@ -114,16 +122,19 @@ export class Playhead<I, O, C> {
         ? { t: over % this.duration, way: 1 as const }
         : advance(this.duration, over, -1, this.duration, repeat);
     this.way = step.way;
-    this.reversingAt = this.way === -1 ? now : null;
+    const rate = this.player.rate;
     const frame = this.seekTo(step.t, repeat === 'loop');
     if (this.way === 1) this.player.sync(now);
+    else {
+      this.forward = Math.abs(rate) || 1;
+      this.player.turn(-this.forward);
+    }
     return { frame, ended: false };
   }
 
   /** Stops counting time, so the next sync starts from where it stands, and hushes the scene. */
   pause(): void {
     this.syncedAt = null;
-    this.reversingAt = null;
     this.player.halt();
   }
 

@@ -370,6 +370,43 @@ export class Player<I, O, C> {
     }
   }
 
+  /** The main mix's rate: below 0 while it plays back over its tape. */
+  get rate(): number {
+    return this.main.mix.rate;
+  }
+
+  /** Writes the main mix's rate, as a boomerang turning round does. */
+  turn(rate: number): void {
+    this.own = true;
+    try {
+      this.main.mix.rate = rate;
+    } finally {
+      this.own = false;
+    }
+  }
+
+  /**
+   * Plays the mix to frame timestamp `now` at its rate below 0: the mix replays its tape backward,
+   * and the frame shown follows where its clock reads. The scene gets no input on the way back,
+   * which would branch the tape there.
+   */
+  reverse(now: number): { frame: Frame<I, O>; t: number } {
+    const m = this.main.mix;
+    this.own = true;
+    try {
+      this.attached?.moving?.(false);
+      if (this.needsRebase) this.clock.rebase();
+      this.needsRebase = false;
+      this.clock.sync(now);
+      this.lastRaf = now;
+      this.sampleAt = now;
+      this.follow(m.now);
+    } finally {
+      this.own = false;
+    }
+    return { frame: this.frame(), t: Math.max(0, m.now - (this.nows[this.k]?.lead ?? 0)) };
+  }
+
   /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
   halt(): void {
     this.needsRebase = true;
