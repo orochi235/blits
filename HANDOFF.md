@@ -27,6 +27,10 @@ factories fail to typecheck on a mix that can't hold their subject (`3819cd1e3`,
 quarks D21, breaking for types only, in Unreleased); D39 and D46 ruled `fix`, D50 filed for 2.0;
 four TODO questions decided in place (weasel cluster rows yes; logo theme (a); hold release (b);
 Time twin (b)) and the breaking alternatives parked as `[waiting]`.
+Also merged (2026-12-11): the two engine APIs companions-site asked for, under Mike's names:
+`mean()` (`2f9bda0dc`; rapier's `goal` and `facing` use it) and `mix.gain` (`2bd228532`; the
+site's focus settle ramps it, so a settle no longer touches the tape). Not checked in a browser:
+the worktree's dev server wouldn't start, so the demos' settle is covered only by happy-dom tests.
 
 1. **Six tab sessions are working the ready `[agent]` TODO entries**, each in
    `.worktrees/todo-<name>` on `todo/<name>`, fast-forwarding `main` when done: engine-decided,
