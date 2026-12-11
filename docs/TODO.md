@@ -91,7 +91,8 @@ Owner tags:
   it ignores the option, so the outside voice counts twice again. The floor can't rise before that
   engine is on npm, since rapier's devDependency pins the published engine and `scripts/release.mjs`
   raises only the devDependency. At that release, set `peerDependencies["@msb235/blits"]` in
-  `packages/rapier/package.json` to its version.
+  `packages/rapier/package.json` to its version. Rapier now also imports `mean`, added in the same
+  unreleased engine, so on an older engine it fails at import rather than degrading.
 - **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
   them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
   for the next major. What goes then:
@@ -122,6 +123,11 @@ Owner tags:
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
+
+- **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes
+  for `'kind'`, since lanes vouch only stock numeric ops. A lane needs a running weight per subject
+  and slot beside its value, and `pull`'s copy-out the NaN for an unwritten one that `last` uses.
+  Measure a crossfade of `vec(2, mean())` goals at 10,000 subjects against `vec(2, sum())`.
 
 - **[agent] Measure what `metSeq`, `bandLog` and `mix.sends` cost** (2026-11-24): the review
   pass added a field and a band-change log to every record, and a per-record send log under
@@ -315,13 +321,8 @@ built and what is deliberately not offered.
   listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
-- **[agent] blits-rapier: crossfade kinematic goals through a new fold rule** (decided
-  2026-12-11): add an engine fold rule beside `last` that takes the weighted mean of the voices
-  writing a channel, with no rest, holding where it was when none writes; move rapier's `goal` to
-  it and keep `last` for hosts that want a switch. Today a `last` channel gives the last-cued
-  voice's value even inside a role. The rule's name is Mike's: propose names before building.
-  Separately, a seek's catch-up steps read a log the world keeps itself, which can go if blits
-  ever replays recorded host input.
+- **[waiting] blits-rapier: a seek's catch-up steps read a log the world keeps itself** (2026-12-11):
+  it can go if blits ever replays recorded host input.
 - **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
   runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
   the DevTools rebuild to the panel-lockstep release steps.

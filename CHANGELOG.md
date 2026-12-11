@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `mean()`, a channel with no rest whose value is the weighted mean of the voices writing it: two at
+  weight 0.5 give the point halfway between, one alone gives its own value at any weight above 0,
+  and a pose omits it while no voice writes it. A crossfade between two voices travels from one
+  value to the other, where `last` switches. `mean({ lerp })` averages any value through its lerp,
+  and `vec(n, mean())` a point; a `vec` that mixes means with other rules throws. It folds the same
+  in a role and in `fold`, and doesn't run on lanes yet. Exported type `MeanOptions`.
 - `mix.trace` knows a `spring`, `glide`, or `fling` with no retarget or push to come: it gives
   each stretch as its two ends and a bend up to the time the motion is first found within its
   `settle`, and a line holding its target after, rather than reading it on the grid. A glide with

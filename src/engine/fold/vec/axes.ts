@@ -1,6 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
+import { isMean } from '../mean.js';
 import type { RoleScratch } from '../roles/role.js';
 import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -217,7 +218,7 @@ function resolveMembers<I, O>(
       if (!(w > 0)) continue;
       const part = m.array ? memberValue({ of: m.of, at, axes: m.axes }, v) : (v[at] ?? fill);
       const total = sum + w;
-      if (rest === undefined) {
+      if (rest === undefined && !isMean(m.of)) {
         if (w >= heaviest) {
           heaviest = w;
           acc = part;

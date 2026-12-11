@@ -166,3 +166,15 @@ it('turns a 3D facing keyed at more than unit length through the true midpoint',
     expect((mid[i] as number) / n).toBeCloseTo(x, 9);
   });
 });
+
+it('moves a kinematic body to the weighted mean of the goals its voices write', () => {
+  const sim = make2();
+  const box = sim.body(R2.RigidBodyDesc.kinematicPositionBased(), R2.ColliderDesc.cuboid(0.5, 0.5));
+  box.drive({ patch: hold<K2>({ goal: [0, 0], facing: 0 }), weight: 0.25 });
+  box.drive({ patch: hold<K2>({ goal: [4, 2], facing: 0.4 }), weight: 0.75 });
+  for (let f = 0; f <= 5; f++) sim.sync(at(f));
+  const p = pose2(sim, box);
+  expect(p.position[0]).toBeCloseTo(3, 5);
+  expect(p.position[1]).toBeCloseTo(1.5, 5);
+  expect(p.rotation).toBeCloseTo(0.3, 5);
+});

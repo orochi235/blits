@@ -8,6 +8,10 @@ section here.
 
 ### Changed
 
+- `goal` and `facing` are the engine's new `mean` channels, where they were `last`: voices writing
+  one count by their weight, so a crossfade between two goals moves a kinematic body from one to the
+  other, where the last cued voice's goal won outright. Needs the engine release that adds `mean`.
+
 - A body held by an authored voice in the simulation's role is put where that role shows it, and
   handed back from there. A voice outside the role no longer counts twice: a body held at `[4, 0]`
   under a voice adding `[0, 1]` is handed back at `[4, 0]` and shown at `[4, 1]`, where it was

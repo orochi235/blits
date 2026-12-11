@@ -14,6 +14,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
+import { isMean, markMean } from '../mean.js';
 import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
@@ -99,6 +100,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
       },
       [member],
     );
+  if (isMean(member)) markMean(channel as Channel<unknown>);
   pointwise.set(channel, arithmeticOf(channel));
   return channel as Channel<unknown> as Channel<Vec<N>>;
 }
@@ -190,8 +192,14 @@ export function vec(
   of?: Channel<number>,
 ): Channel<number[]> {
   if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
-  for (const m of n) if (arrayMember(m as Channel<unknown>)) return vecWide(n);
-  return vecNarrow(n as readonly Channel<number>[]);
+  const means = n.filter((m) => isMean(m as Channel<unknown>)).length;
+  if (means > 0 && means < n.length)
+    throw new Error('blits: a vec with a mean member takes means on every axis');
+  const channel = n.some((m) => arrayMember(m as Channel<unknown>))
+    ? vecWide(n)
+    : vecNarrow(n as readonly Channel<number>[]);
+  if (means > 0) markMean(channel as Channel<unknown>);
+  return channel;
 }
 
 /** `vec(axes)` where every member is one number: a channel of one number an axis. */

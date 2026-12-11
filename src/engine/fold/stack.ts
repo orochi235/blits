@@ -4,6 +4,7 @@ import { copy, first } from '../mix/debug/clone.js';
 import { checkFold } from './blank.js';
 import { namesOf, STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
+import { foldMean, isMean } from './mean.js';
 
 /**
  * Folds deltas into one pose by a kit's arithmetic, with no mix and no clock. It folds them in
@@ -41,6 +42,8 @@ export function fold<O>(
         pose[key] = channel.fold
           ? channel.fold(pose[key], value, w)
           : merged(channel, pose[key], channel.scale(value, w));
+      else if (isMean(channel))
+        foldMean(pose, key, names.indexOf(key), names.length, channel, value, w);
       else if (w >= STOCK_BAND.on) {
         if (channel.kind === 'ink(last)') checkInkReplacement(value);
         pose[key] = !Object.hasOwn(pose, key) ? first(value) : merged(channel, pose[key], value);

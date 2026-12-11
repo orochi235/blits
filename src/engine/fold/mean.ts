@@ -1,0 +1,87 @@
+import { shared } from '../../shared.js';
+import type { Channel } from '../../types.js';
+import { first } from '../mix/debug/clone.js';
+import { keepsEnds, lerpNumber } from './channels.js';
+
+/**
+ * What `mean` takes.
+ *
+ * @category channel
+ */
+export interface MeanOptions<V> {
+  /** How to interpolate between two values; the mean is taken through it. Default: a number's. */
+  lerp?: (a: V, b: V, u: number) => V;
+}
+
+const means = shared<object, Channel<unknown>['lerp']>('mean@1');
+
+/**
+ * A channel whose value is the weighted mean of the voices writing it, with no rest: two voices
+ * at weight 0.5 give the point halfway between their values, and one voice alone, at any weight
+ * above 0, gives its own. So a crossfade between two voices travels from one value to the other,
+ * and a voice fading out alone holds its value until it stops. With no voice writing it, a pose
+ * omits this channel, and the host keeps what it last had. Declare its pose field optional. The
+ * mean is taken through `lerp`, a number's by default; pass one for any other value. For goals and
+ * targets that should blend rather than switch; `last` switches.
+ *
+ * @category channel
+ */
+export function mean(): Channel<number>;
+export function mean<V>(opts: MeanOptions<V>): Channel<V>;
+export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
+  const lerp = opts?.lerp ?? (lerpNumber as unknown as (a: V, b: V, u: number) => V);
+  if (opts?.lerp === undefined) keepsEnds(lerp);
+  const channel: Channel<V> = {
+    kind: opts?.lerp === undefined ? 'mean' : undefined,
+    merge: (_a, b) => b,
+    lerp,
+  };
+  markMean(channel as Channel<unknown>);
+  return channel;
+}
+
+/** Records that `channel` folds as a mean, as `vec` does for one whose every member does. */
+export function markMean(channel: Channel<unknown>): void {
+  means.set(channel, channel.lerp);
+}
+
+/** Whether `channel` folds as a mean: `mean` made it, or a `vec` of means, its `lerp` unchanged. */
+export function isMean(channel: Channel<unknown>): boolean {
+  const lerp = means.get(channel);
+  return lerp !== undefined && lerp === channel.lerp;
+}
+
+/** A pose's weight taken so far by each mean channel, by slot; valid where the pose holds a value. */
+const taken = new WeakMap<object, Float64Array>();
+
+/**
+ * Folds `value` at weight `w` into the mean `channel` holds at `key` in `pose`: the first writer's
+ * value, then each next one lerped toward by its share of the weight so far. `slot` and `slots`
+ * number the channel among the pose's channels.
+ */
+export function foldMean(
+  pose: Record<string, unknown>,
+  key: string,
+  slot: number,
+  slots: number,
+  channel: Channel<unknown>,
+  value: unknown,
+  w: number,
+): void {
+  let weights = taken.get(pose);
+  if (weights === undefined || weights.length < slots) {
+    weights = new Float64Array(slots);
+    taken.set(pose, weights);
+  }
+  const was = pose[key];
+  if (was === undefined) {
+    weights[slot] = w;
+    pose[key] = first(value);
+    return;
+  }
+  const total = (weights[slot] as number) + w;
+  weights[slot] = total;
+  const r = channel.lerp(was, value, w / total);
+  // A lerp that hands back `value` itself would leave the patch's own array in the pose.
+  pose[key] = r === value ? first(r) : r;
+}

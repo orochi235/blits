@@ -9,6 +9,7 @@ import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { merged, shareAfter, unband } from '../fold.js';
+import { foldMean } from '../mean.js';
 import { foldTaken } from '../vec/axes.js';
 import { keepDelta, roleScratch } from './role.js';
 
@@ -205,6 +206,10 @@ export function foldRoles<I, O>(
           pose[key] = channel.fold
             ? channel.fold(pose[key], value, w)
             : merged(channel, pose[key], channel.scale(value, w));
+          continue;
+        }
+        if (this.means[slot]) {
+          foldMean(pose, key, slot, this.names.length, channel, value, w);
           continue;
         }
         if (on === undefined) {

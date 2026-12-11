@@ -22,6 +22,8 @@ Every stock channel but `last` has a **rest**: the value that changes nothing. I
 
 `last` has no rest, so there is nothing to fade toward. A weight can only switch it on or off: by default it is on while the weight is above 0. A mix's [`band`](MixOptions.band) sets two thresholds instead, on above one and off below the other, so a weight hovering between them doesn't flicker.
 
+`mean` has no rest either, but its weights count: the voices writing it average by weight, so two at 0.5 land halfway between their values, and a crossfade from one voice to another travels from one value to the other. One voice alone gives its own value at any weight above 0. With no voice writing it, the field is absent and the host keeps what it had, which suits a goal or a target. `vec(2, mean())` averages a point; `mean({ lerp })` averages anything with a lerp.
+
 A **kit** names the channels one kind of pose is made of:
 
 ```ts

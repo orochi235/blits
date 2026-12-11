@@ -30,7 +30,7 @@ function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): string | undefined {
     spec.role === undefined &&
     !((voice.fade.in ?? 0) > 0) &&
     !((voice.fade.out ?? 0) > 0);
-  if (!steady && voice.slots.some((s) => mix.channels[s]?.rest === undefined))
+  if (!steady && voice.slots.some((s) => mix.channels[s]?.rest === undefined && !mix.means[s]))
     return 'it writes a channel with no rest at a weight that moves';
   return undefined;
 }
