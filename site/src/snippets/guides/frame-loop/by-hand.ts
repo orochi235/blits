@@ -18,25 +18,41 @@ const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), {
 
 // The frame asked for, or undefined while the loop sleeps.
 let frame: number | undefined;
+let stopped = false;
+const request = () => {
+  if (!stopped && !document.hidden) frame ??= requestAnimationFrame(tick);
+};
 
 function tick(now: number) {
   frame = undefined;
+  if (stopped || document.hidden) return;
   try {
     m.sync(now);
     draw();
   } finally {
     // A frame that throws still asks for the next, as `ticker` does.
-    if (!m.inert) frame = requestAnimationFrame(tick);
+    if (!m.inert) request();
   }
 }
 
-const unwake = m.onWake(() => {
-  frame ??= requestAnimationFrame(tick);
-});
-frame = requestAnimationFrame(tick);
+const unwake = m.onWake(request);
+const visibility = () => {
+  if (document.hidden) {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+  } else {
+    m.rebase();
+    request();
+  }
+};
+document.addEventListener('visibilitychange', visibility);
+request();
 
 // For the host to call when it unmounts: no frame waits, and no cue can wake the loop again.
 export function stop() {
+  if (stopped) return;
+  stopped = true;
+  document.removeEventListener('visibilitychange', visibility);
   unwake();
   if (frame !== undefined) cancelAnimationFrame(frame);
   frame = undefined;
