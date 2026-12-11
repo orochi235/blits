@@ -70,7 +70,7 @@ export class Playhead<I, O, C> {
     // An end between two frames plays to the later, so the mix reaches the end mark.
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
     const reached = this.player.seek(ask, preserveRate);
-    this.time = this.within(reached.t);
+    this.time = Math.abs(reached.t - ask) < 1e-6 ? t : this.within(reached.t);
     return reached.frame;
   }
 
