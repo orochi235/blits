@@ -248,7 +248,7 @@ describe('keys', () => {
 
 describe('keyed stops interpolate through the channel', () => {
   interface Lit {
-    color: number;
+    color?: number;
     angle: number;
   }
   // Takes the short way round: 0.1 and 2π − 0.1 meet at 0, not at π.

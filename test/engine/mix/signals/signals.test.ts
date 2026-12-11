@@ -18,7 +18,7 @@ import { patch } from '../../../../src/values/motion/patch.js';
 interface Pose {
   gain: number;
   crawl: number;
-  color: number;
+  color?: number;
 }
 const PART = kit<Pose>({ gain: mul(), crawl: sum(), color: last<number>({ lerp: mixHex }) });
 interface Part {

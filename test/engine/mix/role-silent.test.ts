@@ -16,10 +16,13 @@ const a: S = { id: 'a' };
 describe('a band switched off by a frame at weight 0 stays off between off and on', () => {
   for (const lanes of [true, false])
     test(`with a role voice elsewhere in the mix, lanes ${lanes}`, () => {
-      const m = mix<S, { tag: string; g: number }>(kit({ tag: last<string>(), g: sum() }), {
-        band: { on: 0.5, off: 0.2 },
-        lanes,
-      });
+      const m = mix<S, { tag?: string; g: number }>(
+        kit<{ tag?: string; g: number }>({ tag: last<string>(), g: sum() }),
+        {
+          band: { on: 0.5, off: 0.2 },
+          lanes,
+        },
+      );
       const k = level<S>(1);
       m.cue({ patch: patch(0, () => ({ tag: 'on' }), { writes: ['tag'] }), weight: k });
       // Only its presence matters: it sends every fold of the mix down `foldRoles`.
@@ -40,7 +43,7 @@ describe('a band switched off by a frame at weight 0 stays off between off and o
   // needs a member with a delta. A keys member reads at weight 0 and passes; an fn member does not.
   for (const lanes of [true, false])
     test(`an fn role member, lanes ${lanes}`, () => {
-      const m = mix<S, { tag: string }>(kit({ tag: last<string>() }), {
+      const m = mix<S, { tag?: string }>(kit<{ tag?: string }>({ tag: last<string>() }), {
         band: { on: 0.5, off: 0.2 },
         lanes,
       });
@@ -67,11 +70,11 @@ describe('a role folds at its first member’s place whatever the members’ for
   for (const lanes of [true, false])
     test(`lanes ${lanes}`, () => {
       const read = (form: 'fn' | 'keys') => {
-        const m = mix<S, { t: string }>(kit({ t: last<string>() }), { lanes });
+        const m = mix<S, { t?: string }>(kit<{ t?: string }>({ t: last<string>() }), { lanes });
         const w = (v: string) =>
           form === 'fn'
-            ? patch<S, { t: string }>(0, () => ({ t: v }), { writes: ['t'] })
-            : keys<S, { t: string }>(1000, [{ at: 0, delta: { t: v } }]);
+            ? patch<S, { t?: string }>(0, () => ({ t: v }), { writes: ['t'] })
+            : keys<S, { t?: string }>(1000, [{ at: 0, delta: { t: v } }]);
         m.cue({ patch: w('A'), role: 'r', weight: 0, loop: true });
         m.cue({ patch: w('B'), loop: true });
         m.cue({ patch: w('C'), role: 'r', loop: true });
@@ -93,8 +96,8 @@ test('a role ignores a NaN weight when folding its healthy member', () => {
 });
 
 test('a role unlatches an omitted channel even when another channel still contributes', () => {
-  type Pose = { x: number; tag: string };
-  const m = mix<S, Pose>(kit({ x: sum(), tag: last() }), {
+  type Pose = { x: number; tag?: string };
+  const m = mix<S, Pose>(kit<Pose>({ x: sum(), tag: last() }), {
     lanes: false,
     band: { on: 0.7, off: 0.3 },
   });
@@ -121,8 +124,8 @@ test('a role unlatches an omitted channel even when another channel still contri
 });
 
 test('a bounded member fading at rest keeps its place ahead of an outside override', () => {
-  type Pose = { tag: string };
-  const m = mix<S, Pose>(kit({ tag: last() }), { lanes: false });
+  type Pose = { tag?: string };
+  const m = mix<S, Pose>(kit<Pose>({ tag: last() }), { lanes: false });
   const b = { id: 'b' };
   m.plot([a, b], Float64Array.of(0, 0, 1, 0));
   let inside = true;

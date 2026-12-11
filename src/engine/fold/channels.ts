@@ -1,6 +1,6 @@
 import { refuse } from '../../refuse.js';
 import { shared } from '../../shared.js';
-import type { Channel, Kit } from '../../types.js';
+import type { Channel, Kit, Replacement } from '../../types.js';
 
 /** The band a mix switches a rest-less channel's contribution across where its options name none. */
 export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
@@ -381,14 +381,7 @@ export interface LastOptions<V> {
   lerp?: (a: V, b: V, u: number) => V;
 }
 
-declare const replacement: unique symbol;
-
-/**
- * A replacement channel returned by `last`. Its type does not declare a stored vector width.
- *
- * @category channel
- */
-export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+export type { Replacement } from '../../types/channel.js';
 
 /**
  * A channel for a value with no arithmetic, such as a string or a choice: of the voices writing

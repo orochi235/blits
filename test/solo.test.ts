@@ -9,7 +9,7 @@ interface Pose {
   gain: number;
   crawl: number;
   dark: number;
-  color: number;
+  color?: number;
   position: number[];
 }
 const PART = kit<Pose>({

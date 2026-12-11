@@ -106,7 +106,7 @@ it('reads a contribution field a delta inherits in standalone, general, and lane
 });
 
 it('copies the first and later typed-array deltas before clamping', () => {
-  const channels = kit<{ x: Float32Array }>({ x: { ...last<Float32Array>(), bounds: [0, 1] } });
+  const channels = kit<{ x?: Float32Array }>({ x: { ...last<Float32Array>(), bounds: [0, 1] } });
   const first = Float32Array.of(2);
   const next = Float32Array.of(3);
   const pose = fold(channels, [{ x: first }]);
@@ -117,15 +117,15 @@ it('copies the first and later typed-array deltas before clamping', () => {
 });
 
 it('clamps typed arrays to representable values on the inside of fractional bounds', () => {
-  const channels = kit<{ float: Float32Array; int: Int16Array }>({
+  const channels = kit<{ float?: Float32Array; int?: Int16Array }>({
     float: { ...last<Float32Array>(), bounds: [-0.1, 0.1] },
     int: { ...last<Int16Array>(), bounds: [0.5, 2.5] },
   });
   const pose = fold(channels, [{ float: Float32Array.of(-1, 1), int: Int16Array.of(0, 3) }]);
-  expect(pose.float[0]).toBeGreaterThanOrEqual(-0.1);
-  expect(pose.float[0]).toBeCloseTo(-0.1);
-  expect(pose.float[1]).toBeLessThanOrEqual(0.1);
-  expect(pose.float[1]).toBeCloseTo(0.1);
+  expect(pose.float?.[0]).toBeGreaterThanOrEqual(-0.1);
+  expect(pose.float?.[0]).toBeCloseTo(-0.1);
+  expect(pose.float?.[1]).toBeLessThanOrEqual(0.1);
+  expect(pose.float?.[1]).toBeCloseTo(0.1);
   expect(pose.int).toEqual(Int16Array.of(1, 2));
 });
 
@@ -164,7 +164,7 @@ it('preserves a small nonzero factor at full weight, with and without lanes', ()
 });
 
 it('refuses fractional bounds with no representable integer value', () => {
-  const channels = kit<{ x: Int16Array }>({
+  const channels = kit<{ x?: Int16Array }>({
     x: { ...last<Int16Array>(), bounds: [0.25, 0.75] },
   });
   const input = Int16Array.of(0);
@@ -207,17 +207,17 @@ it('folds through a canonical merge array without writing into it', () => {
   const zero = [0, 0];
   const channel = last<number[]>();
   channel.merge = (a, b) => (a[0] === 0 && b[0] === 0 ? zero : b);
-  const k = kit({ p: channel });
+  const k = kit<{ p?: number[] }>({ p: channel });
   expect(fold(k, [{ p: [0, 0] }, { p: [0, 0] }, { p: [1, 2] }])).toEqual({ p: [1, 2] });
   expect(zero).toEqual([0, 0]);
 });
 
 it.each([1, 2])('keeps nested delta arrays independent with %s contribution(s)', (count) => {
-  const k = kit({ points: last<number[][]>() });
+  const k = kit<{ points?: number[][] }>({ points: last() });
   const points = [[4, 6]];
   const deltas = Array.from({ length: count }, () => ({ points }));
   const standalone = fold(k, deltas);
-  (standalone.points[0] as number[])[0] = -1;
+  ((standalone.points as number[][])[0] as number[])[0] = -1;
   expect(points).toEqual([[4, 6]]);
   const m = mix<string, { points: number[][] }>(k, { lanes: false });
   for (const delta of deltas) m.cue({ patch: patch(0, () => delta, { writes: ['points'] }) });
@@ -302,7 +302,7 @@ it('preserves named array fields on a selected merge result', () => {
 });
 
 it('clamps signed and unsigned bigint arrays within storable bounds', () => {
-  type Pose = { x: BigInt64Array; y: BigUint64Array };
+  type Pose = { x?: BigInt64Array; y?: BigUint64Array };
   const channels = kit<Pose>({
     x: { ...last<BigInt64Array>(), bounds: [-2.5, 10.5] },
     y: { ...last<BigUint64Array>(), bounds: [0.25, Infinity] },
@@ -319,8 +319,29 @@ it('clamps signed and unsigned bigint arrays within storable bounds', () => {
   expect(m.probe('a')).toEqual(expected);
   expect(input.x[0]).toBe(-10n);
   expect(input.y[0]).toBe(0n);
-  const unfit = kit({ x: { ...last<BigInt64Array>(), bounds: [0.25, 0.75] } });
+  const unfit = kit<{ x?: BigInt64Array }>({
+    x: { ...last<BigInt64Array>(), bounds: [0.25, 0.75] },
+  });
   expect(() => fold(unfit, [{ x: BigInt64Array.of(0n) }])).toThrow(
     /no value this typed array can store/,
   );
+});
+
+it('keeps a replacement object’s nested arrays independent of both input deltas', () => {
+  const channels = kit<{ route?: { points: number[] } }>({ route: last() });
+  const first = { route: { points: [1, 2] } };
+  const lastDelta = { route: { points: [3, 4] } };
+  const single = fold(channels, [first]);
+  (single.route?.points as number[])[0] = 10;
+  const combined = fold(channels, [first, lastDelta]);
+  (combined.route?.points as number[])[0] = 20;
+  expect(first.route.points).toEqual([1, 2]);
+  expect(lastDelta.route.points).toEqual([3, 4]);
+});
+
+it('allows last only where its field can be absent', () => {
+  // @ts-expect-error: a replacement can omit its value.
+  kit<{ title: string }>({ title: last<string>() });
+  const optional = kit<{ title?: string }>({ title: last<string>() });
+  expect(fold(optional, [{ title: 'ready' }], [0])).toEqual({});
 });

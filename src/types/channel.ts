@@ -46,6 +46,15 @@ export interface Channel<V> {
   copy?(v: V): V;
 }
 
+declare const replacement: unique symbol;
+
+/**
+ * A replacement channel returned by `last`. Its type does not declare a stored vector width.
+ *
+ * @category channel
+ */
+export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+
 /**
  * Every channel a mix's subjects have, by name: the shape of a pose, with each value's arithmetic.
  * Make one with `kit`.
@@ -53,5 +62,10 @@ export interface Channel<V> {
  * @category channel
  */
 export type Kit<O> = {
-  readonly [K in keyof O]-?: K extends symbol ? never : Channel<NonNullable<O[K]>>;
+  readonly [K in keyof O]-?: K extends symbol
+    ? never
+    : Record<never, never> extends Pick<O, K>
+      ? Channel<NonNullable<O[K]>>
+      : Channel<NonNullable<O[K]>> &
+          ({ readonly [replacement]?: never } | { readonly rest: NonNullable<O[K]> });
 };

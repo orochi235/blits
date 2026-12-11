@@ -20,9 +20,9 @@ import {
 import type { Ball, Circle, Easing, Handle, Signal } from '../../../../src/types.js';
 
 type Dot = { seed: number; x: number; y: number };
-type Pose = { gain: number; color: number | undefined };
+type Pose = { gain: number; color?: number };
 
-const K = kit({ gain: mul(), color: last({ lerp: mixHex }) });
+const K = kit<Pose>({ gain: mul(), color: last({ lerp: mixHex }) });
 const SIDE = 20;
 
 const flicker = () =>

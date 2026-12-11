@@ -212,7 +212,7 @@ it('keeps no object subject alive through a probed value that refers back to it'
     constructor(readonly id: number) {}
     readonly name = () => `model ${this.id}`;
   }
-  type Pose = { x: number; model: Model | undefined };
+  type Pose = { x: number; model?: Model };
   const model = (id: number) => new Model(id);
   const m = mix<Model, Pose>(kit<Pose>({ x: sum(), model: last<Model>() }), {
     retargets: true,

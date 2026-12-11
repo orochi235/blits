@@ -45,7 +45,7 @@ describe('a timestamp that is not finite', () => {
 
 // Two kits that never fold together, as astv's flights and text runs.
 interface Flight {
-  u: number;
+  u?: number;
 }
 interface Row {
   chars: number;

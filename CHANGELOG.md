@@ -6,6 +6,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- `Kit<Pose>` requires optional pose fields for replacement channels from `last()` that
+  can omit their value. For example, declare `label?: string` when its channel is `last()`.
+
 ### Added
 
 - `mix.gain`, a multiplier from 0 to 1 on every voice's weight that the host sets and the mix
@@ -103,6 +108,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A voice cued at a host time starts on time after a mix runs back and plays on again. Host time
   used to resume from the moment the run back sought to, so the start came late by however long the
   mix had run back.
+- A same-frame owner weight refresh keeps the original catch-up interval, and a lane handing a
+  weight to the general fold checks for input changes since the sample.
+- Standalone folds copy nested arrays in replacement values. Traces mark representable isolated
+  knot values as exact, and installed copies share the decomposition of nested vector spaces.
+
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
 - Shader patches pass the subject's stagger to their CPU callback and guard bound values against

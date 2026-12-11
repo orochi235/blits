@@ -20,8 +20,13 @@ import type { Handle, Mix } from '../../../../src/types.js';
 
 type Dot = { seed: number; x: number; y: number };
 
-const K = kit({ gain: mul(), dark: max(), position: vec(3, sum()), color: last({ lerp: mixHex }) });
-type Pose = { gain: number; dark: number; position: number[]; color: number | undefined };
+const K = kit<Pose>({
+  gain: mul(),
+  dark: max(),
+  position: vec(3, sum()),
+  color: last({ lerp: mixHex }),
+});
+type Pose = { gain: number; dark: number; position: number[]; color?: number };
 
 const SIDE = 20;
 const R = 4;

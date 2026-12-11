@@ -12,7 +12,7 @@ interface Pose {
   gain: number;
   crawl: number;
   dark: number;
-  color: number;
+  color?: number;
   position: number[];
 }
 const PART = kit<Pose>({
@@ -1056,7 +1056,7 @@ describe.each([true, false])('a channel only some role members write, lanes %s',
 
 describe.each([true, false])('a last() channel in a role, lanes %s', (lanes) => {
   interface Named {
-    word: string;
+    word?: string;
     gain: number;
   }
   const K = kit<Named>({ word: last<string>(), gain: mul() });

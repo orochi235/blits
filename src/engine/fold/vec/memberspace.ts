@@ -1,3 +1,4 @@
+import { shared } from '../../../shared.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import {
   COAST,
@@ -23,7 +24,7 @@ interface Stretch {
   space: Space | null;
 }
 
-const stretches = new WeakMap<Space, readonly Stretch[]>();
+const stretches = shared<Space, readonly Stretch[]>('member-stretches@1');
 
 /** Stock vector channels can build two equivalent spaces over the same member solvers. */
 export function sameSpace(x: Space | null, y: Space | null): boolean {
