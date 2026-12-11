@@ -1416,3 +1416,16 @@ it('replays a scored owner’s coast into a follower’s projected start', () =>
   expect(m.project(450).probe(subject).x).toBe(0);
   expect(m.project(500).probe(subject).x).toBe(10);
 });
+
+it('projects a detached mix at the same pose as its last probe without history', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  const a = { id: 'a' };
+  t.sync(0);
+  m.cue({ patch: wave });
+  t.sync(50);
+  t.drop(m);
+  t.sync(100);
+  expect(m.project(m.now).probe(a)).toEqual(m.probe(a));
+  expect(m.probe(a).x).toBeGreaterThan(0);
+});

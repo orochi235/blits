@@ -203,7 +203,7 @@ export interface BookedHit<E = unknown, I = unknown> {
 export interface BookOptions<E = unknown, I = unknown> {
   /**
    * The outside clock, in ms. It is `audio.currentTime * 1000`, `performance.now()`, or whatever
-   * the host schedules against. Read once a sync. The mix maps its host time onto it by an offset
+   * the host schedules against. Read once a sync and on cancellation. The mix maps its host time onto it by an offset
    * that folds in 5% of each frame's difference, and starts over from the clock's own reading on a
    * jump past 50 ms, such as a suspended context or a hidden tab.
    */

@@ -24,7 +24,9 @@ export interface ArcVoice<I, O, H = unknown>
   > {
   /**
    * How long the part holds the arc, ms on the arc's clock. The default is the pass length after
-   * {@link VoiceSpec.remap | `remap`} times its passes. This excludes stagger, so a part whose
+   * {@link VoiceSpec.remap | `remap`} times its passes, divided by the absolute playback rate.
+   * A paused voice with a nonzero span needs an explicit duration for a finite part.
+   * This excludes stagger, so a part whose
    * last subject lands later can give its own duration.
    */
   duration?: number;
@@ -45,6 +47,8 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I
  * @category score
  */
 export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
+  /** Initial playback rate, zero or positive. Change the handle’s rate to reverse an arc. */
+  rate?: number;
   /** Remap individual parts rather than the arc's own clock. */
   remap?: never;
   /** The arc holds its parts at their edges. */

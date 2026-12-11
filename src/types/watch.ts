@@ -4,20 +4,21 @@ import type { Sent } from './patch.js';
 import type { Ball, Finder, Handle } from './voice.js';
 
 /**
- * Every mix made on the page, for a debugger. It is shared by every copy of blits loaded, so a
+ * Every listed mix made on the page, for a debugger. It is shared by every copy of blits loaded, so a
  * mix one copy made is listed by another. `watched()` returns it.
  *
  * @category mix
  */
 export interface Registry {
-  /** The mixes still alive, in the order they were made. */
+  /** The mixes still alive and listed, in the order they were made. */
   entries(): Watched[];
   /** Hears each mix made and each mix closed or collected. Returns an unsubscribe. */
   on(fn: (change: RegistryChange) => void): () => void;
   /**
    * The history new mixes keep when they name none, so a debugger present before the page's mixes
    * can scrub them. It applies to a mix made from now on whose options name no history and no
-   * transport, and to a transport made from now on whose options name no history; a mix on a
+   * transport and permits listing, and to a transport made from now on whose options name no
+   * history. A mix on a
    * transport keeps whatever history that transport was made with. Undefined by default.
    */
   history: HistoryOptions | undefined;
@@ -96,7 +97,7 @@ export interface Watched<I = unknown, O = unknown> {
    */
   hold(): Hold;
   /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
-  readonly held: boolean;
+  readonly held?: boolean;
 }
 
 /**
@@ -171,19 +172,25 @@ export interface Probed<I, O> {
  */
 export type Cloned<T> = T extends (...args: never[]) => unknown
   ? never
-  : T extends
-        | ArrayBufferView
-        | ArrayBuffer
-        | Date
-        | RegExp
-        | ReadonlyMap<unknown, unknown>
-        | ReadonlySet<unknown>
-    ? T
-    : T extends readonly unknown[]
-      ? { [K in keyof T]: Cloned<T[K]> }
-      : T extends object
-        ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Cloned<T[K]> }
-        : T;
+  : T extends Map<infer K, infer V>
+    ? Map<Cloned<K>, Cloned<V>>
+    : T extends ReadonlyMap<infer K, infer V>
+      ? ReadonlyMap<Cloned<K>, Cloned<V>>
+      : T extends Set<infer V>
+        ? Set<Cloned<V>>
+        : T extends ReadonlySet<infer V>
+          ? ReadonlySet<Cloned<V>>
+          : T extends ArrayBufferView | ArrayBuffer | Date | RegExp
+            ? T
+            : T extends readonly unknown[]
+              ? { [K in keyof T]: Cloned<T[K]> }
+              : T extends object
+                ? {
+                    [K in keyof T as T[K] extends (...args: never[]) => unknown
+                      ? never
+                      : K]: Cloned<T[K]>;
+                  }
+                : T;
 
 /**
  * One pull a watched frame recorded.

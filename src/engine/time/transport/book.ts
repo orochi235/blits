@@ -195,9 +195,18 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;
-    for (const b of this.marked.values()) if (upcoming(b, this.last)) retract(b);
-    for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (upcoming(b, this.last)) retract(b);
+    let outside = this.reads;
+    try {
+      const read = this.opts.clock();
+      if (Number.isFinite(read)) outside = read;
+    } catch {
+      // A failed outside clock still permits teardown against its last reading.
+    }
+    const retractAhead = (b: Booking) => {
+      if (upcoming(b, this.last) && b.at > outside) retract(b);
+    };
+    for (const b of this.marked.values()) retractAhead(b);
+    for (const t of this.tracks.values()) for (const b of t.booked.values()) retractAhead(b);
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);

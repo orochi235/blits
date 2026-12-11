@@ -434,3 +434,13 @@ describe('an arc sought by its handle', () => {
         expect(m.probe('a').x).toBeCloseTo(shown, 9);
       });
 });
+
+it('measures a part’s default duration on the arc clock', () => {
+  const m = make();
+  m.arc({
+    enter: { patch: part('a', 200), rate: 0.5 },
+    active: { patch: part('b', 100) },
+  });
+  expect(at(m, 300)).toEqual([1, 0, 0]);
+  expect(at(m, 400)).toEqual([0, 1, 0]);
+});
