@@ -67,6 +67,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D13"
    }
   },
   {
@@ -109,6 +113,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D14"
    }
   },
   {
@@ -162,6 +170,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D15"
    }
   },
   {
@@ -188,6 +200,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D16"
    }
   },
   {
@@ -218,6 +234,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D17"
    }
   },
   {
@@ -244,6 +264,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D18"
    }
   },
   {
@@ -264,6 +288,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D19"
    }
   },
   {
@@ -287,6 +315,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D20"
    }
   },
   {
@@ -308,6 +340,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D21"
    }
   },
   {
@@ -328,6 +364,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D22"
    }
   },
   {
@@ -491,6 +531,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D23"
    }
   },
   {
@@ -565,6 +609,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D24"
    }
   },
   {
@@ -584,6 +632,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D25"
    }
   },
   {
@@ -672,6 +724,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D26"
    }
   },
   {
@@ -812,6 +868,33 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.ink",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The paused slider rounds a debugger seek down to a sample boundary, so it shows a different position from the mix",
+   "where": "site/src/explainers/kit/playhead.ts:127 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Pause an explainer and use the debugger to seek to 505 ms into a run. The player reads the pose and reports the mix at 505 ms, but the slider shows 500 ms because it takes the time label of the sample slot. A seek from the explainer slider to the same position preserves 505 ms.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "sample time substituted for exact clock position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.player",
+    "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+    "id": "D63",
+    "sightings": [
+     7
+    ]
    }
   }
  ],
@@ -854,5 +937,15 @@
   ],
   "after": 3
  },
- "lines": 911
+ "lines": 911,
+ "reviewAt": "89790c66b57808913651fde4060f32173333c65e",
+ "fixMoves": [
+  {
+   "run": 346,
+   "after": 3,
+   "from": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+   "to": "89790c66b57808913651fde4060f32173333c65e",
+   "changed": true
+  }
+ ]
 }
