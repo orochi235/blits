@@ -83,14 +83,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
-- `project(mix.now)` reads a detached mix where it stopped, numeric velocity queries accept the
-  kit's declared key, and `blend` treats an undefined paging descriptor as omitted.
-- Arc parts account for playback rate in their default duration. Show kinds use the piece's
-  `length` for authored arc durations.
-- A booker canceled between frames keeps bookings the outside clock has already played.
-- Debugger clone types describe copied map keys, values and set entries recursively. Optional
-  replacement channels can hold `null`, and a channel with no rest refuses an unused fold hook.
-
 - Named layered show cues preserve distinct names on all layers. The cue's `in` mark follows
   the last layer to fade in, and custom marks follow the first layer that defines them.
   Kind cues accept explicitly undefined optional arc fields, and motion layers obey the cue's
@@ -138,6 +130,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   10,000-subject `pull` frame reads 1.25x faster.
 
 ### Fixed
+
+- `project(mix.now)` reads a detached mix where it stopped, numeric velocity queries accept the
+  kit's declared key, and `blend` treats an undefined paging descriptor as omitted.
+- Arc parts account for playback rate in their default duration. Show kinds use the piece's
+  `length` for authored arc durations.
+- A booker canceled between frames keeps bookings the outside clock has already played.
+- Debugger clone types describe copied map keys, values and set entries recursively. Optional
+  replacement channels can hold `null`, and a channel with no rest refuses an unused fold hook.
 
 - Projections preserve an already sampled current frame, each motion stretch's committed bounds,
   owner weight timing, stagger answers across drops, and subject fades that have since finished.

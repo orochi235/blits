@@ -411,7 +411,13 @@ it('leaves past bookings alone when canceled between syncs', () => {
     clock: () => outside,
     take: (item, at) => ('hit' in item ? { cancel: () => canceled.push(at) } : undefined),
   });
-  m.cue({ patch: still, hits: [{ at: 100, event: 'first' }, { at: 200, event: 'second' }] });
+  m.cue({
+    patch: still,
+    hits: [
+      { at: 100, event: 'first' },
+      { at: 200, event: 'second' },
+    ],
+  });
   sync(0);
   outside = 120;
   booker.cancel();
