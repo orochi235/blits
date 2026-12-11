@@ -1,5 +1,6 @@
 import type { Curve } from '../../../values/motion/easing/easing.js';
-import { type Built, fraction, locate, shift } from '../../../values/motion/patch.js';
+import { fraction, locate, shift } from '../../../values/motion/key-segment.js';
+import type { Built } from '../../../values/motion/patch.js';
 import { foldAxes, foldNumber, lerpNumber, type Numeric } from '../../fold/channels.js';
 
 /** What a keys row folds into: a laned channel's arithmetic, axes, rest and values. */

@@ -1,14 +1,6 @@
 import { rested } from '../../../values/geometry/turns.js';
-import {
-  AT,
-  NOTHING,
-  readKeys,
-  type Scratch,
-  seg,
-  segment,
-  shifted,
-  type Track,
-} from '../../../values/motion/patch.js';
+import { AT, NOTHING, seg, segment, shifted } from '../../../values/motion/key-segment.js';
+import { readKeys, type Scratch, type Track } from '../../../values/motion/patch.js';
 import { foldNumber, lerpNumber } from '../../fold/channels.js';
 import { unband } from '../../fold/fold.js';
 import { snapBalls } from '../../mix/signals/around.js';
