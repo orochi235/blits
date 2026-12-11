@@ -80,12 +80,15 @@ export async function explainerChecks(browser, base) {
     await visit('engine/');
     const benchmark = page.getByRole('table').filter({ hasText: 'CPU drawing' });
     assert.ok(
-      await benchmark.evaluate(
-        (table) =>
+      await benchmark.evaluate((table) => {
+        const scroll = table.closest('.table-scroll');
+        return (
           document.documentElement.scrollWidth === innerWidth &&
-          table.scrollWidth > table.clientWidth &&
-          getComputedStyle(table).overflowX === 'auto',
-      ),
+          scroll !== null &&
+          scroll.scrollWidth > scroll.clientWidth &&
+          getComputedStyle(scroll).overflowX === 'auto'
+        );
+      }),
       'the wide benchmark scrolls within the phone viewport',
     );
 
