@@ -9,16 +9,17 @@ const audio = vi.hoisted(() => {
   const stop = vi.fn();
   const play = vi.fn(() => ({ stop }));
   const mute = vi.fn();
+  const clear = vi.fn();
   const unlock = vi.fn(async () => {
     state.running = true;
   });
-  return { state, stop, play, mute, unlock };
+  return { state, stop, play, mute, clear, unlock };
 });
 
 vi.mock('@weasel-js/audio', () => ({
   createAudioEngine: () => ({
     context: {},
-    bus: () => ({ inserts: { add() {} }, setGain() {}, mute: audio.mute }),
+    bus: () => ({ inserts: { add() {}, clear: audio.clear }, setGain() {}, mute: audio.mute }),
     now: () => audio.state.now,
     state: () => (audio.state.running ? 'running' : 'suspended'),
     unlock: audio.unlock,
@@ -105,10 +106,12 @@ it('rebooks the first hit after a quiet jump and cancels pending notes on pause'
 });
 
 it('mutes the audio bus after its inserts when sound is turned off', () => {
-  const { close } = one();
+  const { attachment, close } = one();
+  attachment.moving?.(true);
   expect(audio.mute).toHaveBeenLastCalledWith(false);
   close();
   expect(audio.mute).toHaveBeenLastCalledWith(true);
+  expect(audio.clear).toHaveBeenCalledOnce();
 });
 
 it('unlocks saved sound from a keyboard gesture outside the checkbox', () => {
@@ -117,4 +120,20 @@ it('unlocks saved sound from a keyboard gesture outside the checkbox', () => {
   primeOn('Sound');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
   expect(audio.unlock).toHaveBeenCalledOnce();
+});
+
+it('does not replay the hit on the frame where playback paused', () => {
+  const { attachment, sync, close } = one();
+  try {
+    attachment.moving?.(true);
+    sync(0);
+    sync(300);
+    expect(audio.play).toHaveBeenCalledOnce();
+    attachment.moving?.(false);
+    attachment.moving?.(true);
+    sync(315);
+    expect(audio.play).toHaveBeenCalledOnce();
+  } finally {
+    close();
+  }
 });
