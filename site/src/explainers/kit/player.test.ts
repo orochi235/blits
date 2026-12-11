@@ -914,3 +914,39 @@ it('uses a scrub placeholder without building a player for an empty scene', () =
     { name: '', color: '', at: [0, 1000], weights: [1, 1] },
   ]);
 });
+
+it('runs both phases of hidden events on the first visible frame', () => {
+  const ran: string[] = [];
+  const p = new Player(
+    {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+      events: () => [
+        { at: 300, run: () => ran.push('before') },
+        { at: 300, afterSync: true, run: () => ran.push('after') },
+      ],
+    },
+    {},
+    { name: 'events hidden together', duration: 500 },
+  );
+  try {
+    expect(p.at(350).hidden).toBe(true);
+    expect(ran).toEqual([]);
+    expect(p.at(400).hidden).toBe(false);
+    expect(ran).toEqual(['before', 'after']);
+  } finally {
+    p.close();
+  }
+});
+
+it('keeps the exact time of a paused debugger seek between sample slots', () => {
+  const p = new Player(scene, {}, { name: 'fractional debugger landing', duration: 1000 });
+  try {
+    const origin = p.at(0).now;
+    p.at(600);
+    mixOf(p).seek(origin + 505);
+    expect(p.moved()?.t).toBeCloseTo(505);
+  } finally {
+    p.close();
+  }
+});

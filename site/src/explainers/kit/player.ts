@@ -300,16 +300,17 @@ export class Player<I, O, C> {
       if (!anchored) this.attached?.moving?.(true);
       const held = this.held;
       const reached = this.reached;
-      const ran = advances && !held && this.due(k, reached, false);
       this.k = k;
-      if (!held) this.reached = Math.max(reached, k);
       // A debugger waking the mix can hold or step it while the scene models missing frames.
       if (!held && this.hiddenAt(k)) {
+        this.sampleAt = timestamp;
         if (!this.hidden || this.history.at(-1)?.k !== k) this.keep(t);
         this.hidden = true;
         return { frame: this.frame(), t: Math.max(t, planned) };
       }
       this.hidden = false;
+      const previousFrame = previous?.k ?? -1;
+      const ran = advances && !held && this.due(k, previousFrame, reached, false);
       const was = m.now;
       if (!held) this.scene.beforeSync?.(t, this.config);
       if (anchored) this.clock.rebase();
@@ -331,9 +332,9 @@ export class Player<I, O, C> {
       if (accepted && advances) {
         if (held) {
           this.scene.beforeSync?.(t, this.config);
-          this.due(k, reached, false);
+          this.due(k, previousFrame, reached, false);
         }
-        if (this.due(k, reached, true)) this.seqs[k] = m.seq;
+        if (this.due(k, previousFrame, reached, true, nextLead)) this.seqs[k] = m.seq;
         this.reached = Math.max(this.reached, k);
       }
       this.placeEnd(k, timestamp + (this.end ?? 0) - (now - nextLead));
@@ -459,7 +460,9 @@ export class Player<I, O, C> {
     if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
     this.attached?.moving?.(false);
     this.follow(now);
-    return this.frame();
+    const frame = this.frame();
+    const lead = this.nows[this.k]?.lead;
+    return lead === undefined ? frame : { ...frame, t: this.timeAt(now, lead, frame.t) };
   }
 
   private frame(): Frame<I, O> {
@@ -488,9 +491,7 @@ export class Player<I, O, C> {
     const t = k * FRAME;
     const held = this.held;
     const previous = this.reached;
-    const ran = !held && this.due(k, previous, false);
     this.k = k;
-    if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
     this.sampleAt += FRAME;
     if (this.hiddenAt(k)) {
@@ -500,6 +501,8 @@ export class Player<I, O, C> {
     }
     this.hidden = false;
     const before = this.lastNow(k - 1);
+    const previousFrame = before?.k ?? -1;
+    const ran = !held && this.due(k, previousFrame, previous, false);
     const was = this.main.mix.now;
     if (!held) this.scene.beforeSync?.(t, this.config);
     this.clock.sync(this.sampleAt);
@@ -515,9 +518,9 @@ export class Player<I, O, C> {
       // When the clock is released, run the events the held frame could not accept.
       if (held) {
         this.scene.beforeSync?.(t, this.config);
-        this.due(k, previous, false);
+        this.due(k, previousFrame, previous, false);
       }
-      if (this.due(k, previous, true)) this.seqs[k] = this.main.mix.seq;
+      if (this.due(k, previousFrame, previous, true, lead)) this.seqs[k] = this.main.mix.seq;
       this.reached = Math.max(this.reached, k);
     }
     // The tape replays the mark where a seek back went before it; announced again only where a
@@ -547,19 +550,18 @@ export class Player<I, O, C> {
    * never; that bound is the top an earlier frame used, so none runs twice. On a frame played
    * before, the tape replays the rest, and only those it does not keep run again.
    */
-  private due(k: number, previous: number, afterSync: boolean): boolean {
+  private due(k: number, previous: number, reached: number, afterSync: boolean, lead = 0): boolean {
     const t = k * FRAME;
-    const first = k > previous;
-    const from = (first ? previous : k - 1) * FRAME;
+
     let ran = false;
     for (const e of this.events) {
-      if (Boolean(e.afterSync) !== afterSync || e.at <= from || e.at > t || !(first || e.replays))
-        continue;
+      const from = (e.replays ? Math.min(previous, reached) : reached) * FRAME;
+      if (Boolean(e.afterSync) !== afterSync || e.at <= from || e.at > t) continue;
       ran = true;
-      e.run(this.main.mix, this.main.handles);
+      e.run(this.main.mix, this.main.handles, undefined, lead + e.at);
       this.solos.forEach((solo, i) => {
         const only = this.main.handles.map((_, j) => (j === i ? solo.handles[0] : inert));
-        e.run(solo.mix, only as Handle[], i);
+        e.run(solo.mix, only as Handle[], i, lead + e.at);
       });
     }
     return ran;
@@ -584,9 +586,11 @@ export class Player<I, O, C> {
    */
   private follow(now: number): false {
     let lead = 0;
-    for (let j = this.nows.length - 1; j >= 0; j--) {
+    const seq = this.main.mix.seq;
+    for (let j = this.seqs.length - 1; j >= 0; j--) {
       const kept = this.nows[j];
-      if (kept !== undefined && kept.now <= now + 0.5) {
+      const saved = this.seqs[j];
+      if (saved !== undefined && saved <= seq && kept !== undefined && kept.now <= now + 0.5) {
         lead = kept.lead;
         break;
       }
@@ -617,7 +621,7 @@ export class Player<I, O, C> {
       this.nows[k] = { now, lead };
       this.seqs[k] = this.main.mix.seq;
       this.read(t, true);
-      this.keep(t);
+      this.keep(t, now, this.timeAt(now, lead, t));
     }
     return false;
   }
@@ -657,8 +661,18 @@ export class Player<I, O, C> {
       this.fresh(k);
       return;
     }
+    if (last.k < k && !this.hidden) {
+      const t = k * FRAME;
+      this.clock.seek(last.lead + t);
+      this.nows[k] = { now: main.now, lead: last.lead };
+      this.seqs[k] = main.seq;
+      this.sampleAt = main.timestamp;
+      this.read(t, true);
+      this.keep(t);
+      return;
+    }
     this.read(last.k * FRAME, true);
-    // The frames between were hidden: the trace held what the last synced frame showed.
+    // At hidden frames, the trace holds what the last synced frame showed.
     for (let j = last.k + 1; j <= k; j++) this.keep(j * FRAME);
   }
 
@@ -737,6 +751,11 @@ export class Player<I, O, C> {
         this.alone[i] = source.probe(focus, {} as O);
       });
     }
+  }
+
+  private timeAt(now: number, lead: number, frame: number): number {
+    const t = Math.max(0, now - lead);
+    return Math.abs(t - frame) < 1e-6 ? frame : t;
   }
 
   private keep(t: number, now = this.main.mix.now, at = t): void {

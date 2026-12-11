@@ -18,8 +18,9 @@ export interface SceneEvent<I, O> {
   /**
    * Runs against the main mix with `solo` undefined, then against each voice's solo mix with its
    * index; there `handles` holds that voice's handle at its own index and inert ones elsewhere.
+   * For an after-sync event, `at` is its scheduled mix time even if the accepting frame is later.
    */
-  run(mix: Mix<I, O>, handles: Handle[], solo?: number): void;
+  run(mix: Mix<I, O>, handles: Handle[], solo: number | undefined, at: number): void;
   /**
    * True for a call the mix's tape does not keep, such as `rebase()`, so it runs again each time a
    * replay after a seek back passes `at`.
