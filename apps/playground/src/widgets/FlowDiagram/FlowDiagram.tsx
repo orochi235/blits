@@ -11,6 +11,7 @@ import {
 } from '@weasel-js/diagram';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
+import { foldOutlineFor, registerFoldOutlines } from './foldOutlines';
 import { labelsOf, withBoxPortLabels } from './portLabels';
 import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
@@ -21,6 +22,7 @@ const releases = [
   registerCanvasFont('sans-serif'),
   registerCanvasFont('Oswald'),
   registerOutline('card', roundRectOutline(5)),
+  ...registerFoldOutlines(registerOutline),
 ];
 import.meta.hot?.dispose(() => {
   for (const release of releases) release();
@@ -139,8 +141,10 @@ function DrawnFlowDiagram({
           const labels = portLabel && labelsOf(n.id, portLabel);
           const folded = collapsed.has(n.id);
           const ports = nodePorts(n, direction, folded);
+          const outline = n.kind === 'channel' && !folded ? foldOutlineFor(n.stamp) : undefined;
           return {
             id: n.id,
+            ...(outline ? { outline } : {}),
             rows: rowsOf(n, ports === undefined),
             ...(ports ? { ports } : {}),
             ...(labels ? { portLabels: labels } : {}),

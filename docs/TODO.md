@@ -484,10 +484,10 @@ built and what is deliberately not offered.
   D8, guided fix 28): the ruling adds `history` to `MarqueeOptions` upstream in blinken
   (`~/src/blinken`), then bumps the site's `@msb235/blinken` pin. The panel lists `logo` as "no history" on every page.
 
-- **[agent] Shape channel nodes by their fold rule** (decided 2026-12-08, unparked): one
-  `registerOutline` per fold rule (`blits:sum`, `mul`, `max`, `min`, `last`, `angle`), each with a
-  `path` and `detail` ported from `spikes/fold-shapes/shapes.mjs`, registered in the playground's
-  FlowDiagram. Then delete the spike.
+- **[maintainer] A `norm` channel has no fold shape** (2026-12-11): the playground's channel nodes
+  wear an outline per fold rule (`apps/playground/src/widgets/FlowDiagram/foldOutlines.ts`), but the
+  ruling named six rules and `norm`, a weighted average, wasn't among them, so its nodes stay plain
+  cards. Recommendation: the `last` funnel, since one voice at full weight hands over its own value.
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's
   label, `.clearable()` takes only a fixed placeholder, `DiagramView` never reports its first
