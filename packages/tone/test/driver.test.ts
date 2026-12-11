@@ -312,7 +312,7 @@ it('preserves the forward part of a rate reversal', () => {
 });
 
 it('holds missing numeric values and steps when a channel resumes', () => {
-  const m = mix<string, Level>(kit({ x: last<number>() }));
+  const m = mix<string, { x?: number }>(kit<{ x?: number }>({ x: last<number>() }));
   m.cue({ patch: patch(30, () => ({ x: 100 }), { writes: ['x'] }) });
   m.cue({ patch: patch(30, () => ({ x: 200 }), { writes: ['x'] }), start: 70 });
   const d = drive(m, { clock: () => 0, ahead: 90, grid: 5 });
