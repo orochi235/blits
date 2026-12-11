@@ -5,6 +5,7 @@ description: Run a mix from one frame loop that sleeps when nothing moves, wakes
 ---
 import Listing from '../../components/Listing.astro';
 import Live from '../../components/Live.tsx';
+import '../../styles/guide-frame-loop.css';
 
 # The frame loop and hidden tabs
 
@@ -23,6 +24,21 @@ Below, a ticker runs one mix. Once the trip ends, the mix is inert and the frame
 A mix is **inert** when another frame would change no pose: every voice is done, frozen at a steady weight, or a motion that has landed. A voice that loops for good is never inert, so a page with one never sleeps. A steady weight is a number, or a signal built on `level`s and `input`s that report their changes, once any `slew` or `lag` over them has landed (in a mix with history, a signal with a `slew`, `lag` or `gate` in it never counts); setting the level or touching the input wakes the loop.
 
 `ticker` takes [`fps`](TickerOptions.fps) to cap the frame rate, and `grain: 'timer'` to run on `setTimeout` where there are no animation frames, as in a worker. [`hold()`](Ticker.hold) keeps frames coming whatever the mixes say, until you call the release it returns.
+
+## Capping the rate vs quantizing the clock
+
+There are two ways to make motion step at 12 poses a second instead of moving on every frame, and they answer to different clocks.
+
+- **`ticker({ fps: 12 })`** syncs at most 12 times a second of wall time. Between syncs the mix holds still, so the page skips frames' work, but every sync shows the mix at its exact time.
+- **[`grid: 1000 / 12`](MixOptions.grid)** in the mix's options rounds the time every probe, signal and patch reads down to a twelfth of a second of *mix* time. The loop still syncs every frame; a frame whose rounded time has not moved reuses its poses, and a ticker running only gridded mixes sleeps until the next grid line.
+
+At rate 1 the two look alike. Drag the rate below and they part: at half speed the capped lane still shows 12 new poses a second, each a smaller step, while the gridded lane shows 6, each a whole twelfth of mix time apart, as a film played slower does. The raw lane is synced every frame for comparison.
+
+<Live client:only="react" of="guides/frame-loop-grid.ts" />
+
+The grid is a rounding layer, not a second clock. [`now`](Mix.now), a voice's `start`, [`seek`](Mix.seek) and the tape stay exact, and a voice cued between grid lines shows from the start of its cell. [`grid`](Mix.grid) is writable like [`rate`](Mix.rate), each new grid counted from the time it was set, and 0 turns it off. A [`stepMs`](MixOptions.stepMs) still steps on its own interval, at the rounded time.
+
+Use `fps` to spend fewer frames; use `grid` when the steps are the look, as in a sprite sheet or stop motion, and should keep their spacing in mix time whatever the frame rate or the rate.
 
 ## Or write the loop yourself
 

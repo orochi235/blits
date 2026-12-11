@@ -1,0 +1,5 @@
+/* The frame-loop guide's grid demo: the rate readout keeps its width as the digits change. */
+.live .grid-rate {
+  min-width: 5ch;
+  text-align: end;
+}

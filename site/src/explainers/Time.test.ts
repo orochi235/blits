@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Player } from './kit/player';
-import { hideDuration, hideScene } from './Time';
+import { catchUpScene, hideDuration, hideScene } from './Time';
 
 it('advances only the plain sweep when the tab is hidden right after the first frame', () => {
   const config = { hideAt: 0, hideFor: 2500 };
@@ -31,4 +31,21 @@ it('shows the entire longest hide and leaves time to see the return', () => {
   } finally {
     player.close();
   }
+});
+
+it('ticks the catch-up dials once a grid cell when a grid is set', () => {
+  const read = (grid: number) => {
+    const config = { away: 2200, grid };
+    const player = new Player(catchUpScene(config), config, {
+      duration: 6000,
+      name: `grid ${grid}`,
+    });
+    try {
+      return player.at(1250).poses[0]?.value;
+    } finally {
+      player.close();
+    }
+  };
+  expect(read(0)).toBeCloseTo(1.25, 1);
+  expect(read(500)).toBeCloseTo(1, 5);
 });

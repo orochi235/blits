@@ -56,6 +56,7 @@ const catching = f.schema({
     .step(100)
     .suffix('ms')
     .label('B unprobed for'),
+  grid: f.number(0).range(0, 1000).step(50).suffix('ms').label('Grid (0 is off)'),
 });
 type CatchConfig = ReturnType<typeof catching.defaults>;
 
@@ -77,10 +78,11 @@ const tally = patch<Subject, Tally, Count>(
   },
 );
 
-function catchUpScene(c: CatchConfig): Scene<Subject, Tally, CatchConfig> {
+export function catchUpScene(c: CatchConfig): Scene<Subject, Tally, CatchConfig> {
   const away = awayOf(c);
   return {
     kit: makeKit<Tally>({ value: sum() }),
+    options: () => ({ grid: c.grid }),
     subjects: () => counters,
     voices: () => [{ name: 'Seconds', color: 'v1', spec: { patch: tally } }],
     probing: (t, s) => s !== left || t < away.from || t >= away.to,
@@ -160,7 +162,8 @@ export function CatchUp() {
           Each subject counts the seconds its <code>step</code> has been handed, and its dial shows
           the count: one turn is 6 s. B goes unprobed in the shaded stretch, so its hand holds
           still; the next probe hands it the whole gap in one step, and the hand jumps by as much as
-          it missed.
+          it missed. Set a grid and every hand ticks once a cell: each step is handed a whole cell,
+          or nothing on a frame whose rounded time has not moved.
         </>
       }
       draw={(ctx, frame, size, ink, cfg) => {

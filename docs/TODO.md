@@ -16,9 +16,6 @@ Owner tags:
 
 ## Engine
 
-- **[agent] Document and demo `grid`** (engine and panel built 2026-12-11 on branch `grid`): a
-  frame-loop guide section ("Capping the rate vs quantizing the clock") with a live raw /
-  `fps: 12` / `grid: 1000 / 12` comparison, and a grid control on the Time explainer.
 - **[agent] Reuse poses off the lanes on a frame a grid holds** (2026-12-11): a gridded mix skips
   moving on a frame whose sampled time holds, and its lanes serve the last fill, but a probe off
   the lanes folds again: `keys-` and `fns-` gain nothing on a 12/s grid

@@ -31,6 +31,8 @@ A voice's clock is the mix time since its start times its own rate: `(timestamp 
 
 **[`dt`](Setting.dt) is worked out, never passed in.** It's the time since this subject last advanced. For a subject probed every frame that is one frame. For a subject nobody asked about for two seconds, it is two seconds, handed over in one step. That is what B does above: it stops while unprobed, then catches up by its whole gap the moment it is probed again. [Patch state](../state/) covers what that means for a patch that integrates.
 
+A [`grid`](MixOptions.grid) in the mix's options rounds the time every read takes down onto cells of that many ms of mix time, while the clock itself stays exact. A step is then handed a whole cell at a time, or nothing on a frame still inside the last one: set one above and the hands tick. [The frame loop](../guides/frame-loop/#capping-the-rate-vs-quantizing-the-clock) compares it with capping the frame rate.
+
 ## Time away
 
 <HideTab client:only="react" />
@@ -55,5 +57,5 @@ A handle's [`weight`](Handle.weight), [`rate`](Handle.rate), and [`fade`](Handle
 Nothing is filed under time on its own. The members that carry it live on [Mix](../mix/):
 
 - [`Mix`](../mix/#api-Mix): [`sync`](Mix.sync), [`rebase`](Mix.rebase) and [`probe`](Mix.probe).
-- [`MixOptions`](../mix/#api-MixOptions): [`maxDt`](MixOptions.maxDt), and [`reduce`](MixOptions.reduce), which hands every step a [`dt`](Setting.dt) of Infinity.
+- [`MixOptions`](../mix/#api-MixOptions): [`maxDt`](MixOptions.maxDt), [`grid`](MixOptions.grid), and [`reduce`](MixOptions.reduce), which hands every step a [`dt`](Setting.dt) of Infinity.
 - [`Setting`](../state/#api-Setting): [`timestamp`](Setting.timestamp), [`dt`](Setting.dt) and [`elapsed`](Setting.elapsed), as a patch reads them.
