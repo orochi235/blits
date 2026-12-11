@@ -11,7 +11,6 @@ export function nudge(e: KeyboardEvent): number | null {
         ? -1
         : 0;
   if (!dir) return null;
-  e.preventDefault();
   return dir * (e.shiftKey ? 1000 : 100);
 }
 

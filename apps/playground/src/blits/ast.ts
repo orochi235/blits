@@ -41,7 +41,9 @@ export function flatCode(code: string): string {
   let end = 0;
   try {
     for (const token of tokenizer(code, { ecmaVersion: 'latest' })) {
-      flat += code.slice(end, token.start).replace(/\s+/g, ' ');
+      flat += code
+        .slice(end, token.start)
+        .replace(/\s+/g, (gap) => (/[\r\n\u2028\u2029]/.test(gap) ? '\n' : ' '));
       flat += code.slice(token.start, token.end);
       end = token.end;
     }

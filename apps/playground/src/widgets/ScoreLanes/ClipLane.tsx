@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { type KeyboardEvent, type PointerEvent, useId } from 'react';
 import { ClipHandles } from './ClipHandles';
 import { type Handle, hatchOf } from './drag';
 import {
@@ -95,29 +95,35 @@ export function ClipLane(p: ClipLaneProps) {
   const { raw, clip: c, scale, duration, labelW, hatchMask } = p;
   const top = p.laneTop + 4;
   const h = p.laneH - 12;
-  if (c.pending)
-    return (
-      <text className={s.label} x={6 + INDENT * (c.depth ?? 0)} y={top + h / 2 + 4}>
-        {c.label} · waiting for placement
-      </text>
-    );
+  const labelClip = `score-label-${useId().replace(/[^\w-]/g, '')}`;
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));
   const end = Math.min(shownEnd(c), duration);
   const fill = hueColor(c.hue);
   const factor = factorText(c.factor);
-  const points = clipPolygon(c, scale, top, h, duration);
+  const points = c.pending ? undefined : clipPolygon(c, scale, top, h, duration);
   // Over its own track the body's outline only repeats the track's edges: it shows on hover,
   // focus or selection, and the passes shrink to ticks along the top.
   const track = c.skipped ? undefined : p.track;
   const tracked = track !== undefined;
-  const label = `${c.label}${factor && ` at ${factor}`}, starts ${seconds(c.start)}${c.skipped ? ', skipped' : c.locked ? ', anchored' : ''}`;
+  const label = c.pending
+    ? `${c.label}, waiting for placement`
+    : `${c.label}${factor && ` at ${factor}`}, starts ${seconds(c.start)}${c.skipped ? ', skipped' : c.locked ? ', anchored' : ''}`;
+  const drawable = !c.skipped && !c.pending;
+  const hatchEnd = Math.min(c.cut?.at ?? duration, duration);
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   return (
     <g className={classes.filter(Boolean).join(' ')}>
+      <defs>
+        <clipPath id={labelClip}>
+          <rect x={0} y={p.laneTop} width={labelW} height={p.laneH} />
+        </clipPath>
+      </defs>
+      <title>{label}</title>
       {/* The label is the keyboard selection target when the clip body is outside the viewport. */}
       <text
         className={s.label}
+        clipPath={`url(#${labelClip})`}
         x={6 + INDENT * (c.depth ?? 0)}
         y={top + h / 2 + 4}
         role={points ? undefined : 'button'}
@@ -135,6 +141,7 @@ export function ClipLane(p: ClipLaneProps) {
         }
       >
         {c.label}
+        {c.pending && ' · waiting for placement'}
         {factor && <tspan className={s.factor}> {factor}</tspan>}
         {track?.channel && <tspan className={s.channel}> {track.channel}</tspan>}
       </text>
@@ -150,7 +157,7 @@ export function ClipLane(p: ClipLaneProps) {
         ahead={p.ahead}
         duration={duration}
       />
-      {c.freezeBefore && bodyStart(c) > 0 && (
+      {drawable && c.freezeBefore && bodyStart(c) > 0 && (
         <rect
           className={s.hatch}
           x={labelW}
@@ -177,7 +184,7 @@ export function ClipLane(p: ClipLaneProps) {
           onKeyDown={(e) => p.onKeyBody(e, raw)}
         />
       )}
-      {!c.skipped &&
+      {drawable &&
         passLines(c, duration).map((t) => (
           <line
             key={t}
@@ -188,11 +195,11 @@ export function ClipLane(p: ClipLaneProps) {
             y2={tracked ? top + PASS_TICK : top + h}
           />
         ))}
-      {!c.skipped && <ClipTicks clip={c} scale={scale} top={top} duration={duration} />}
-      {!c.skipped && c.inner && (
+      {drawable && <ClipTicks clip={c} scale={scale} top={top} duration={duration} />}
+      {drawable && c.inner && (
         <InnerMarks marks={c.inner} scale={scale} top={top} h={h} duration={duration} />
       )}
-      {c.spread > 0 && (
+      {drawable && c.spread > 0 && (
         <rect
           className={s.spread}
           x={scale.x(c.start + (c.spreadAt ?? 0))}
@@ -202,19 +209,19 @@ export function ClipLane(p: ClipLaneProps) {
           fill={fill}
         />
       )}
-      {c.freezeAfter && !open && !cut && end < duration && (
+      {drawable && c.freezeAfter && !open && !cut && end < hatchEnd && (
         <rect
           className={s.hatch}
           x={Math.max(labelW, scale.x(end))}
           y={top}
-          width={WIDTH - Math.max(labelW, scale.x(end))}
+          width={scale.x(hatchEnd) - Math.max(labelW, scale.x(end))}
           height={h}
           fill={fill}
           mask={hatchMask}
         />
       )}
-      {!c.skipped && <ClipHandles {...p} top={top} height={h} />}
-      {p.selected && !c.skipped && (
+      {drawable && <ClipHandles {...p} top={top} height={h} />}
+      {p.selected && drawable && (
         <foreignObject
           x={Math.max(0, p.menuRight - MENU_W)}
           y={top - 2}

@@ -588,7 +588,8 @@ it('keeps the open-loop arrow away from an editable fade near the edge', () => {
   const transform = inner?.getAttribute('transform');
   const arrowX = Number(transform?.match(/translate\(([^ ]+)/)?.[1]);
   const fade = control(svg, 'a fade in');
-  expect(arrowX + 16).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
+  const scale = Number(transform?.match(/scale\(([^)]+)\)/)?.[1] ?? 1);
+  expect(arrowX + 16 * scale).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
 });
 
 it('shows a passive continuation arrow for an open loop without stops', () => {
@@ -738,4 +739,20 @@ it('keeps a collapsed scrub active across callback updates and ends it when the 
   expect(latest).not.toHaveBeenCalled();
   act(() => updateScore({ open: true }));
   expect(latest.mock.calls).toEqual([[false]]);
+});
+
+it('does not close the remaining branch of an any-join in the score story', () => {
+  const tight = (from: string, to: string) => ({
+    from: { clip: from, edge: 'end' as const },
+    to: { clip: to, edge: 'end' as const },
+  });
+  const initial = [
+    { ...tight('drift', 'wave'), join: 'any' as const },
+    { ...tight('drift', 'settle'), join: 'any' as const },
+  ];
+  const linked = editLink(initial, { clip: 'wave', kind: 'link', link: tight('wave', 'drift') });
+  expect(linked).toHaveLength(3);
+  expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
+    linked,
+  );
 });
