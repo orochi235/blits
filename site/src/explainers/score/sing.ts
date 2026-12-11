@@ -13,15 +13,12 @@ import { type Note, OUT, type Pose, type Syllable } from './song';
 export type { Singers } from './instrument';
 
 let shared: AudioEngine | null = null;
+let impulse: AudioBuffer | undefined;
 
 /** One engine for the page, its bus run through a long echo and a cathedral of reverb. */
 function engine(): AudioEngine {
   if (shared) return shared;
   const e = createAudioEngine({ buses: ['choir'] });
-  const inserts = e.bus('choir').inserts;
-  inserts.add(createDelayEffect(e.context, { time: 420, feedback: 0.25, mix: 0.18 }));
-  const impulse = impulseResponse(e.context, 6, { decayDb: 60 });
-  inserts.add(createReverbEffect(e.context, { impulse, mix: 0.65 }));
   e.bus('choir').setGain(0.8);
   shared = e;
   return e;
@@ -77,7 +74,7 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
   const e = engine();
   if (e.state() !== 'running') void e.unlock().catch(() => undefined);
   const bus = e.bus('choir');
-  bus.mute(false);
+  bus.mute(true);
   const sounding = new Map<number, Set<Voice>>();
   const cuts = new Set<() => void>();
   let booker: ReturnType<typeof m.book> | undefined;
@@ -104,6 +101,8 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
   };
 
   const hush = () => {
+    bus.mute(true);
+    bus.inserts.clear();
     booker?.cancel();
     booker = undefined;
     for (const cancel of cuts) cancel();
@@ -116,6 +115,11 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
       if (closed) return;
       if (!on) hush();
       else if (!booker && e.state() === 'running') {
+        const resumedAt = m.timestamp;
+        bus.inserts.add(createDelayEffect(e.context, { time: 420, feedback: 0.25, mix: 0.18 }));
+        impulse ??= impulseResponse(e.context, 6, { decayDb: 60 });
+        bus.inserts.add(createReverbEffect(e.context, { impulse, mix: 0.65 }));
+        bus.mute(false);
         booker = m.book<Note>({
           clock: () => e.now(),
           ahead: 150,
@@ -125,12 +129,22 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
               return item.mark === 'out' && item.voice !== undefined
                 ? stopAt(item.voice, when)
                 : undefined;
+            if (item.timestamp <= resumedAt) return undefined;
             const id = item.voice;
+            const rate = m.rate * (m.voices().find((voice) => voice.id === id)?.rate ?? 1);
+            if (!(rate > 0)) return undefined;
             const group = sounding.get(id) ?? new Set<Voice>();
             const quiet = () => {
               if (sounding.get(id) === group) sounding.delete(id);
             };
-            const notes = sing(e, item.event, when, group, singers, quiet);
+            const notes = sing(
+              e,
+              { ...item.event, ms: item.event.ms / rate },
+              when,
+              group,
+              singers,
+              quiet,
+            );
             if (group.size > 0) sounding.set(id, group);
             else quiet();
             return {
@@ -144,7 +158,6 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
     },
     close() {
       closed = true;
-      bus.mute(true);
       hush();
     },
   };

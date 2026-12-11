@@ -85,7 +85,7 @@ export function stage(
     set.forEach(({ s, x, w }, i) => {
       const lit = pose.get(s)?.lit ?? 0;
       ctx.globalAlpha = 1;
-      ctx.fillStyle = ink.rule;
+      ctx.fillStyle = ink.soft;
       ctx.fillText(text(s), x, y);
       if (lit <= 0.001) return;
       ctx.globalAlpha = Math.min(1, lit);
@@ -106,7 +106,7 @@ export function stage(
     if (ball && part !== 'chords') {
       const { from, to, p, lift, lit } = ball as Ball;
       const radius = Math.min(7, room / 5);
-      const rest = Math.min(30, 22 * scale + radius + 2, room - radius);
+      const rest = Math.min(30, 22 * scale + radius + 2, (room - radius) * 0.72);
       const rise = Math.min(22, room - radius - rest) * lift;
       const x = Math.min(box.x + box.w - radius, Math.max(box.x + radius, from + (to - from) * p));
       ctx.globalAlpha = Math.min(1, lit);
