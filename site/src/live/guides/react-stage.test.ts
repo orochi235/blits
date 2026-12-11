@@ -146,7 +146,9 @@ it('settles a hovered card on blur while its hit area remains hovered', async ()
   const hover = entry().mix.voices('hover Channel')[0];
   expect(hover?.state).toBe('live');
   await act(async () => window.dispatchEvent(new Event('blur')));
-  expect(hover?.state).toBe('fading');
+  await advance(500);
+  expect(entry().mix.gain).toBe(0);
+  expect(hover?.state).toBe('live');
 });
 
 it('reaches a recorded breathing restart across a silent gap', async () => {
@@ -192,11 +194,7 @@ it('does not toggle breathing during a focus settle', async () => {
   const button = host.querySelector('.switch') as HTMLButtonElement;
   await act(async () => window.dispatchEvent(new Event('blur')));
   await advance(300);
-  expect(
-    entry()
-      .mix.voices('breathe')
-      .some((voice) => voice.state === 'fading'),
-  ).toBe(true);
+  expect(entry().mix.gain).toBeLessThan(1);
   expect(button.textContent).toBe('Stop breathing');
   await act(async () => window.dispatchEvent(new Event('focus')));
   await advance(300);
@@ -211,7 +209,7 @@ it('does not restore a hover that ended during a focus settle', async () => {
   const hover = entry().mix.voices('hover Channel')[0];
   expect(hover?.state).toBe('live');
   await act(async () => window.dispatchEvent(new Event('blur')));
-  expect(hover?.state).toBe('fading');
+  expect(hover?.state).toBe('live');
   await act(async () => target.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })));
   await act(async () => window.dispatchEvent(new Event('focus')));
   await advance(500);

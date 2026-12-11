@@ -1,6 +1,6 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime, hasFuture, isHeld, watchHeld } from '../loop';
+import { frameTime, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
 import { redraws } from './redraw';
 
@@ -71,9 +71,11 @@ export default demo((d) => {
   const m = mix<Bar, BarPose>(BAR, d.options('frame-loop', { reduce: () => reduced.matches }));
   d.closes(m);
   const frames = ticker();
-  // The settle that faded the trip as the window lost focus, and whether it is still under way.
+  // The settle turning the mix's gain down or back up, whether it is turning down, and whether
+  // this frame ended its ramp.
   let rest: Settling | undefined;
   let resting = false;
+  let ended = false;
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
   let hiding = 0;
@@ -86,13 +88,10 @@ export default demo((d) => {
   const running = () => resting || playing();
   const idle = () => m.inert;
 
-  // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
   frames.add({
     sync(t) {
-      if (resting && rest?.ends(t)) {
-        resting = false;
-        frames.stop();
-      } else m.sync(t);
+      ended = rest?.at(t) === true;
+      m.sync(t);
     },
     get inert() {
       return idle();
@@ -124,10 +123,12 @@ export default demo((d) => {
     redraw.draw(t);
     state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
     show();
-    if (resting && rest?.over(t)) {
+    if (!ended) return;
+    ended = false;
+    if (resting) {
       resting = false;
       frames.stop();
-    }
+    } else rest = undefined;
   });
   const unwake = m.onWake(() => {
     if (!playing()) return;
@@ -177,8 +178,7 @@ export default demo((d) => {
   };
   const going = () => {
     if (away || held) return;
-    rest?.rise();
-    rest = undefined;
+    rest?.rise(frameTime());
     if (!started) start();
     m.rebase();
     if (hiding === 0) frames.wake();
@@ -189,10 +189,11 @@ export default demo((d) => {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || idle() || reduced.matches || hasFuture(m)) stopped();
+    if (hiding !== 0 || idle() || reduced.matches) stopped();
     else {
       resting = true;
-      rest = fadeToRest(() => [m], frameTime());
+      if (rest === undefined) rest = fadeToRest(() => [m], frameTime());
+      else rest.fall(frameTime());
       frames.wake();
     }
   };
@@ -200,10 +201,9 @@ export default demo((d) => {
     if (!away) return;
     away = false;
     if (resting && !held) {
-      // Still settling, so frames still come: the trip rises from where the fade has it.
+      // Still settling, so frames still come: the gain rises from where the settle has it.
       resting = false;
-      rest?.rise();
-      rest = undefined;
+      rest?.rise(frameTime());
     } else going();
   };
   const hold = (now: boolean) => {

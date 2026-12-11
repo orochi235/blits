@@ -166,6 +166,7 @@ export default demo((d) => {
           sim.sync(now);
           redraw.draw(now);
         },
+        // A settle's gain would weaken the pushes the world integrates, and change where it ends up.
         { sleep: false, settle: false },
       );
     })

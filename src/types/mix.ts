@@ -304,6 +304,17 @@ export interface Mix<I, O, H = unknown> {
    */
   readonly ramping: { readonly to: number; readonly left: number } | null;
   /**
+   * A multiplier on every voice's weight, from 0 to 1; default 1. The host sets it, as a frame
+   * loop settling a demo when its page loses focus does, and the mix keeps no record of it: the
+   * tape doesn't take the write, a seek doesn't restore or reset it, and a write made after a seek
+   * back leaves the recorded calls ahead in place. So a seek back into a stretch played at a lower
+   * gain shows it at the gain standing now. It takes effect at the next read, on every path, and a
+   * patch's {@link Setting.weight | `weight`} includes it. A `mean` channel's voices all scale
+   * alike, so it holds its value until the gain reaches 0; a `last` channel switches off where its
+   * band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
+   */
+  gain: number;
+  /**
    * The grid sampling reads round mix time down onto, in ms; 0 for none. See
    * {@link MixOptions.grid | `MixOptions.grid`}. Writing it sets a new grid from the time the clock
    * stands at, its cells counted from there, and 0 turns it off; the write is a host call the tape

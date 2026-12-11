@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `mix.gain`, a multiplier from 0 to 1 on every voice's weight that the host sets and the mix
+  keeps no record of: the tape doesn't take the write, a seek neither restores nor resets it, and a
+  write made after a seek back leaves the recorded calls ahead in place. It reaches every path
+  (the general fold, lanes and crowds, the gpu engine's rows, `trace`), and a patch's
+  `setting.weight` includes it. For a frame loop that settles a page losing focus without touching
+  its voices.
 - `mean()`, a channel with no rest whose value is the weighted mean of the voices writing it: two at
   weight 0.5 give the point halfway between, one alone gives its own value at any weight above 0,
   and a pose omits it while no voice writes it. A crossfade between two voices travels from one

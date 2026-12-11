@@ -18,9 +18,9 @@ debug panel and shows readers code they shouldn't write.
   resume, as `site/src/live/loop.ts` does on blur. A seek back restores the rate recorded then, and
   any host call made after a seek back other than a `rate` write cuts off the tape ahead, so every
   later seek forward lands on the new branch. `sequence.ts` scrubs this way.
-- **Losing focus, `loop()` settles a demo to rest before it stops:** its voices fade out over
-  400 ms and rise again on focus. A demo on a transport passes its mixes as `settle`, and one that
-  seeks back passes `settle: false`, since the fade would cut off the tape ahead.
+- **Losing focus, `loop()` settles a demo to rest before it stops:** it turns each mix's `gain`
+  down over 400 ms and back up on focus. The tape doesn't record a gain, so a demo that seeks back
+  settles too. A demo on a transport passes its mixes as `settle`.
 - **Name every mix** (`{ name }`), so the debug panel lists it.
 - **Motion is voices, not frame-loop math.** Looping, easing, fades, crossfades, and ordering are
   cues, weights, `loop`, and roles. The frame loop syncs, probes, and draws, and nothing more.

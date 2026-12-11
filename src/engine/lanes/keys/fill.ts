@@ -258,6 +258,7 @@ export function reset<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
   // With no fade in or out the envelope is 1 for every subject, which is what it would return.
   // The uneased progress says whether every subject finished its fade, even if the curve hits 1 early.
   lane.flat =
+    this.host.gain() === 1 &&
     voice.out === null &&
     voice.back === null &&
     voice.owner === null &&

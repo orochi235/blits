@@ -130,6 +130,7 @@ import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
+import { setGain } from './gain.js';
 import type { HeldPoses } from './held-poses.js';
 import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
@@ -266,6 +267,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   reducedNow = false;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
+  /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */
+  gained = 1;
   /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   reorigined: ((voice: Voice<I, O>, now: number) => void) | null = null;
   /**
@@ -630,6 +633,12 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.sampledIs = at;
     this.sampledRev = rev;
     return at;
+  }
+  get gain(): number {
+    return this.gained;
+  }
+  set gain(g: number) {
+    setGain(this, g);
   }
   get grid(): number {
     return gridOf(this);

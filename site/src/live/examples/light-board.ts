@@ -286,11 +286,7 @@ export default gpuDemo((d, ready) => {
         paint();
       },
       {
-        // Muting while recorded calls are ahead would cut the show where the panel left it.
-        settle: () => {
-          const tape = show.tape;
-          return tape?.timestampAt(tape.undoDepth()) === undefined ? [m] : [];
-        },
+        settle: [m],
         sleep: false,
       },
     );

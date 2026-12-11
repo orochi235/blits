@@ -113,14 +113,14 @@ export function horizonFor<I, O>(
     : elapsedRange(voice, now - history.ms, now)[0] - delay;
 }
 
-/** The ramp a voice's own fade envelope applies this frame, 0..1. */
+/** The ramp a voice's own fade envelope applies this frame, times the mix's gain, 0..1. */
 export function fadeOf<I, O>(
   this: Mixer<I, O>,
   voice: Voice<I, O>,
   now: number,
   since: number,
 ): number {
-  return voiceEnvelope(voice, this.reducedNow, now, since);
+  return voiceEnvelope(voice, this.reducedNow, now, since) * this.gained;
 }
 
 /** What every owner above a voice multiplies into its weight for a subject this frame. */

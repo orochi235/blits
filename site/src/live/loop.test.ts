@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { kit, mix, patch, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loop, setHeld } from './loop';
+import { hasFuture, loop, setHeld } from './loop';
 
 interface Dot {
   i: number;
@@ -162,14 +163,40 @@ it('discards time spent blurred before the next frame', () => {
   m.close();
 });
 
-it('restores voices when stopped during a blur fade', () => {
+it('puts the gain back when stopped during a settle', () => {
   const { m, h } = looping();
   const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
   step(16);
   blur();
-  expect(h.state).toBe('fading');
-  stop();
+  step(116);
+  expect(m.gain).toBeCloseTo(0.75, 9);
   expect(h.state).toBe('live');
+  stop();
+  expect(m.gain).toBe(1);
+  m.close();
+});
+
+it('settles after a seek back without cutting the calls recorded ahead', () => {
+  const m = mix<Dot, { x: number }>(DOT, {
+    name: 'taped settle',
+    history: { ms: Number.POSITIVE_INFINITY, tape: createHistory },
+  });
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  step(16);
+  step(3000);
+  // Recorded well past where the settle and the rise below carry the clock from 100.
+  m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true });
+  step(4000);
+  m.seek(100);
+  expect(hasFuture(m)).toBe(true);
+  blur();
+  for (const t of [4016, 4200, 4500]) step(t);
+  expect(m.gain).toBe(0);
+  regain();
+  for (const t of [4516, 4700, 5000]) step(t);
+  expect(m.gain).toBe(1);
+  expect(hasFuture(m)).toBe(true);
+  stop();
   m.close();
 });
 
@@ -187,15 +214,15 @@ it('keeps voices alive when blur disables a reduced-motion loop', () => {
   m.close();
 });
 
-it('checks where an accelerating mix would land before drawing a blur frame', () => {
+it('settles on frame time whatever the rate does', () => {
   const { m, h } = looping();
   const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
   step(16);
   m.ramp(10, 100);
   blur();
   step(116);
-  expect(m.now).toBe(16);
-  expect(h.state).toBe('fading');
+  expect(m.gain).toBeCloseTo(0.75, 9);
+  expect(h.state).toBe('live');
   stop();
   m.close();
 });
@@ -206,7 +233,8 @@ it('can settle when blur lands before the first sync', () => {
   const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
   blur();
   expect(() => step(16)).not.toThrow();
-  expect(h.state).toBe('fading');
+  expect(m.gain).toBeLessThan(1);
+  expect(h.state).toBe('live');
   stop();
   m.close();
 });

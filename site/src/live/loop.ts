@@ -1,4 +1,4 @@
-import type { Handle, Transport } from '@msb235/blits';
+import type { Transport } from '@msb235/blits';
 import { fadeToRest, type Settles, type Settling, settles } from './settle';
 
 /** Sent to a live demo's root to pause it (`detail: true`) or resume it (`detail: false`). */
@@ -52,14 +52,11 @@ export interface LoopOptions {
   /** False when the demo supplies its own redraw for debugger seeks. */
   seekRedraw?: boolean;
   /**
-   * The mixes to settle to rest before stopping as the window loses focus: their voices fade out
-   * over `SETTLE`, and rise again as it comes back; a function gives the mixes there are now. Default
-   * the clock itself where it is a mix;
-   * false stops at once, for a demo that seeks back, where a fade would cut off its tape ahead.
+   * The mixes to settle to rest before stopping as the window loses focus: their gain falls to 0
+   * over `SETTLE`, and rises again as it comes back; a function gives the mixes there are now.
+   * Default the clock itself where it is a mix; false stops at once.
    */
   settle?: readonly Settles[] | (() => readonly Settles[]) | false;
-  /** Which settled voices can rise when playback resumes. Defaults to every voice. */
-  canRise?: (voice: Handle<never>) => boolean;
   /**
    * False keeps frames coming while the clock and the mixes it settles are inert, for a demo whose
    * frames do more than sync and draw, as one that cues from them does. A function checks whether
@@ -80,7 +77,7 @@ export function loop(
   m: { rebase(): void; readonly timestamp?: number; onSeek?(fn: () => void): () => void },
   root: Element,
   frame: (now: number) => void,
-  { focus = true, seekRedraw = true, settle, canRise, sleep = true }: LoopOptions = {},
+  { focus = true, seekRedraw = true, settle, sleep = true }: LoopOptions = {},
 ): () => void {
   const mixes = (): readonly Settles[] =>
     settle === false
@@ -90,7 +87,7 @@ export function loop(
         : (settle ?? (settles(m) ? [m] : []));
   let away = focus && !document.hasFocus();
   let held = isHeld(root);
-  // The last settle, whose voices rise again, and whether it is still under way.
+  // The settle falling or rising, and whether it is falling: frames come until it ends.
   let rest: Settling | undefined;
   let resting = false;
   const going = () => !away && !held;
@@ -133,16 +130,14 @@ export function loop(
   };
   const tick = (now: number) => {
     if (!going() && !resting) return;
-    if (resting && rest?.ends(now)) {
-      resting = false;
-      return;
-    }
+    const ended = rest?.at(now) === true;
     frame(now);
     if (stopped) return;
-    if (resting && rest?.over(now)) {
+    if (ended && resting) {
       resting = false;
       return;
     }
+    if (ended) rest = undefined;
     // Paused by the frame itself, whose own request `change` could not cancel.
     if (!going() && !resting) return;
     if (id === null && going() && doze()) return;
@@ -155,22 +150,19 @@ export function loop(
       const time = m.timestamp;
       frame(held && time !== undefined && Number.isFinite(time) ? time : now);
     });
-  const rise = () => {
-    rest?.rise();
-    rest = undefined;
-  };
   const change = (fn: () => void) => {
     const was = going();
     fn();
     if (was && !going()) {
       unwake();
       if (away && !held && mixes().length > 0) {
-        rest = fadeToRest(mixes, frameTime(), canRise);
+        if (rest === undefined) rest = fadeToRest(mixes, frameTime());
+        else rest.fall(frameTime());
         resting = true;
         request();
       } else clear();
     } else if (!was && going()) {
-      rise();
+      rest?.rise(frameTime());
       resting = false;
       m.rebase();
       clear();
@@ -198,7 +190,8 @@ export function loop(
     stopped = true;
     unwake();
     clear();
-    rise();
+    rest?.clear();
+    rest = undefined;
     window.removeEventListener('blur', blur);
     window.removeEventListener('focus', regain);
     unwatch();

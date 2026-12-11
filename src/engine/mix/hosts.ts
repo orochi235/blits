@@ -142,6 +142,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         ? mix.envelope(voice, mix.sampled, since)
         : mix.envelope(voice, mix.sampled, since) *
           ownersWeight(voice, mix.sampled, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
+    gain: () => mix.gained,
     parting: (voice, subject) => mix.parting(voice, subject, mix.sampled),
     ready: (voice, subject, held) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;

@@ -66,7 +66,9 @@ export function rowClock<I, O>(
   // and where it reads a per-subject weight, that too, clamping after both.
   const w =
     (slot.weights === undefined ? weigh.base : 1) *
-    (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) * weigh.owned);
+    (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) *
+      weigh.owned *
+      mix.gained);
   rows[o + Col.FADE_IN] = fadeIn;
   if (fading) {
     flags |= Flag.FADE;

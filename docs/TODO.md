@@ -356,14 +356,6 @@ built and what is deliberately not offered.
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
   and skips its sync on any frame the main playhead didn't move. Decided 2026-12-11: (b).
 
-- **[agent] Keep focus-settle fades off the tape** (decided 2026-12-11, `site.src.live.guides.three`
-  D125): `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes the tape
-  records like a reader's edit, so a branch made inside a recorded settle fade cuts off the rise
-  and the demo's voices stay out. Add an engine mix weight the host sets that the tape doesn't
-  record (a seek back then shows the mix at full weight, as it played); `fadeToRest` settles
-  through it, and the React stage's `BreatheSwitch` reads its own stop from the voice and the
-  settle from that weight. The API's name is Mike's: propose names before building.
-
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's
   label, `.clearable()` takes only a fixed placeholder, `DiagramView` never reports its first

@@ -60,18 +60,13 @@ export function mountLamps(
   window.addEventListener('scroll', aim, true);
 
   let stopped = false;
-  const stop = loop(
-    m,
-    surface,
-    (now) => {
-      m.sync(now);
-      for (const lamp of lamps) {
-        if (stopped) break;
-        draw(lamp, m.probe(lamp));
-      }
-    },
-    { settle: () => (hasFuture(m) ? [] : [m]) },
-  );
+  const stop = loop(m, surface, (now) => {
+    m.sync(now);
+    for (const lamp of lamps) {
+      if (stopped) break;
+      draw(lamp, m.probe(lamp));
+    }
+  });
   return () => {
     if (stopped) return;
     stopped = true;

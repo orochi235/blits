@@ -255,24 +255,12 @@ export default demo((d) => {
   resize.observe(canvas);
   d.stops(() => resize.disconnect());
   d.stops(watchPixelRatio(redraw.request));
-  const meshesAtRest = {
-    get now() {
-      return m.now;
-    },
-    get rate() {
-      return m.rate;
-    },
-    voices() {
-      const hovered = new Set(m.voices(glows));
-      return m.voices().filter((h) => !hovered.has(h));
-    },
-  };
   d.frame(
     show,
     (now) => {
       show.sync(now);
       redraw.draw(now);
     },
-    { settle: () => (hasFuture(show) ? [] : [meshesAtRest, f]) },
+    { settle: [m, f] },
   );
 });

@@ -15,6 +15,7 @@ const rig = vi.hoisted(() => ({
     destroyed: boolean;
     clock?: Transport;
     sought?: number;
+    mix?: { gain: number };
     voices: {
       owner: unknown;
       state: string;
@@ -62,16 +63,19 @@ vi.mock('@msb235/blinken', async (load) => {
         sign.voices.push(h);
         return h;
       };
+      const mix = {
+        now: 0,
+        gain: 1,
+        rebase() {},
+        cue: voice,
+        owns: () => ({}),
+        plot() {},
+        around: () => () => 1,
+        voices: () => sign.voices,
+      };
+      sign.mix = mix;
       return {
-        mix: {
-          now: 0,
-          rebase() {},
-          cue: voice,
-          owns: () => ({}),
-          plot() {},
-          around: () => () => 1,
-          voices: () => sign.voices,
-        },
+        mix,
         board: { cols: 2, rows: 1, margin: 0, dots: [{ kind: 'dot', x: 0, y: 0 }] },
         setLayer: (name: string, on: boolean | number) => sign.layers.push([name, on]),
         setProgram() {},
@@ -204,15 +208,17 @@ describe('the logo', () => {
     vi.advanceTimersByTime(100);
     vi.mocked(document.hasFocus).mockReturnValue(false);
     window.dispatchEvent(new Event('blur'));
-    const hues = last().voices[0] as {
-      fade: ReturnType<typeof vi.fn>;
-      rise: ReturnType<typeof vi.fn>;
-    };
-    expect(hues.fade).toHaveBeenCalledWith({ over: SETTLE });
+    vi.advanceTimersByTime(SETTLE / 2);
+    const gain = last().mix?.gain ?? 1;
+    expect(gain).toBeLessThan(1);
+    expect(gain).toBeGreaterThan(0);
     vi.advanceTimersByTime(1000);
+    expect(last().mix?.gain).toBe(0);
     vi.mocked(document.hasFocus).mockReturnValue(true);
     window.dispatchEvent(new Event('focus'));
-    expect(hues.rise).toHaveBeenCalledWith({ over: SETTLE });
+    vi.advanceTimersByTime(1000);
+    expect(last().mix?.gain).toBe(1);
+    expect(last().voices[0]?.fade).not.toHaveBeenCalled();
   });
 });
 

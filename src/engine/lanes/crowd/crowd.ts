@@ -324,7 +324,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     let f = hot[h + Hot.FLAGS] as number;
     if (p > first && bare(f)) break;
     if (data[p * Row.STRIDE + Row.SAMPLED] === Sampled.BARE) unbare(c, p);
-    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p);
+    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.host.gain());
     if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
@@ -506,8 +506,11 @@ export function row<I, O>(
   this.call(voice, c.chans, rec, slot);
 }
 
-/** Copies what a fill reads of a crowd row's voice into `hot`; returns the row's flags. */
-function copyVoice<I, O>(c: Crowd<I, O>, p: number): number {
+/**
+ * Copies what a fill reads of a crowd row's voice into `hot`, its weight times the mix's `gain`;
+ * returns the row's flags.
+ */
+function copyVoice<I, O>(c: Crowd<I, O>, p: number, gain: number): number {
   const v = c.voices[p] as Voice<I, O>;
   const h = p * c.stride;
   let f =
@@ -534,7 +537,7 @@ function copyVoice<I, O>(c: Crowd<I, O>, p: number): number {
   c.hot[h + Hot.NOW] = v.anchorNow;
   c.hot[h + Hot.ELAPSED] = v.anchorElapsed;
   c.hot[h + Hot.RATE] = v.rate;
-  c.hot[h + Hot.WEIGHT] = clampWeight(v.weight);
+  c.hot[h + Hot.WEIGHT] = clampWeight(v.weight * gain);
   c.hot[h + Hot.SEEKS] = v.seeks;
   c.hot[h + Hot.FLAGS] = f;
   return f;

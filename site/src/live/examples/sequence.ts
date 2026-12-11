@@ -170,6 +170,6 @@ export default demo((d) => {
       }
       draw();
     },
-    { settle: false, sleep: false },
+    { sleep: false },
   );
 });
