@@ -64,6 +64,7 @@ export function drawThree({
   const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
   const offset = new Float64Array(instances.length * 3);
   const size = new Float64Array(instances.length);
+  const drawn = new Set(instances);
 
   return () => {
     if (!(canvas.clientWidth > 0)) return;
@@ -79,7 +80,6 @@ export function drawThree({
 
     dots.pull(instances, { offset, size });
     const out = field.instanceMatrix.array;
-    const drawn = new Set(instances);
     for (let slot = 0; slot < field.count; slot++) {
       if (drawn.has(slot)) continue;
       const offset = 16 * slot;

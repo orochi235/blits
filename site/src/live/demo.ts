@@ -37,6 +37,7 @@ export function demo(
   report = failDemo,
 ): (root: HTMLElement) => () => void {
   return (root) => {
+    const existing = new Set(root.childNodes);
     const undo: (() => void)[] = [];
     let stopped = false;
     let clearFailure: (() => void) | undefined;
@@ -70,6 +71,7 @@ export function demo(
       },
       frame: (clock, frame, opts) => {
         if (stopped) return;
+        let drew = false;
         register(
           loop(
             clock,
@@ -77,8 +79,9 @@ export function demo(
             (now) => {
               try {
                 frame(now);
+                drew = true;
               } catch (err) {
-                fail(err, 'running');
+                fail(err, drew ? 'running' : 'startup');
               }
             },
             opts,
@@ -100,6 +103,9 @@ export function demo(
       if (stopped) return;
       stop();
       console.error(err);
+      for (const child of [...root.childNodes]) {
+        if (!existing.has(child)) child.remove();
+      }
       clearFailure = report(root, err, phase);
     };
     try {
