@@ -59,7 +59,7 @@ const member = (entry: Entry, key: string) =>
     : inherited.get(`${entry.name}.${key}`);
 
 /**
- * What a code span names, if it names an export: `Mix`, `cue()`, `Mix.cue`, or `mix.cue` for an
+ * What a code span names, if it names an export: `Mix`, `Mix.cue()`, `Mix.cue`, or `mix.cue` for an
  * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, ahead
  * of an export by that name, then as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
  * in a doc comment, ``[`seek`](Mix.seek)`` on a page.

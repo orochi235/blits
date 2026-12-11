@@ -20,6 +20,7 @@ export interface Type {
   elementType?: Type;
   target?: Type | number | { qualifiedName?: string };
   typeArguments?: Type[];
+  refersToTypeParameter?: boolean;
   operator?: string;
   declaration?: Node;
   objectType?: Type;
@@ -73,6 +74,8 @@ export interface Node {
   children?: Node[];
   signatures?: Signature[];
   indexSignatures?: Signature[];
+  getSignature?: Signature;
+  setSignature?: Signature;
   type?: Type;
   typeParameters?: TypeParam[];
   extendedTypes?: Type[];
