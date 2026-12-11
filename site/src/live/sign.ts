@@ -1,5 +1,5 @@
 import { compose } from '@brand/glyphs.js';
-import { marginOf } from 'bree';
+import { marginOf } from '@msb235/blinken';
 import { GREEN } from '../explainers/hues';
 
 export const WORD = compose('blits');
@@ -11,17 +11,17 @@ export const WORD = compose('blits');
 export const ABOVE = 3;
 export const BELOW = 13;
 
-/** The blank dots the logo keeps round its message, and the empty frame bree keeps round its dots. */
+/** The blank dots the logo keeps round its message, and the empty frame blinken keeps round its dots. */
 const PAD = marginOf(false);
 const FRAME = marginOf(false);
 
-/** The sign's dots, as bree is asked for them: the word's glyph and a blank column after it, padded. */
+/** The sign's dots, as blinken is asked for them: the word's glyph and a blank column after it, padded. */
 export const SIGN = {
   cols: WORD.cols + 2 + 2 * PAD,
   rows: ABOVE + WORD.rows + BELOW + 2 * PAD,
 } as const;
 
-/** bree's housing and its sockets, and a dot's diameter in pitches: render/bloom-params, render/lights. */
+/** blinken's housing and its sockets, and a dot's diameter in pitches: render/bloom-params, render/lights. */
 const HOUSING = '#0d0a08';
 const SOCKET = '#21150f';
 const LAMP = 0.72;
