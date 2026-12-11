@@ -136,14 +136,14 @@ Owner tags:
   that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
   lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
   already does, so a seek back finds the frame before it.
-- **[maintainer] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
+- **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
   once the target reaches ES2023 (`core.history.paging` D34); counting a subject positioned through
   the host's array plus `moved()` as placed (`core.history.seek.places` D18); a horizon the host
   gives a paged mix, past which placements and drops are dropped (`core.history.seek.places` D21);
   `setting<S, H>()` requiring `state` and `host` (`core.testing` D55); contravariant patch subject
-  parameters with `cue` generic over a narrower subject type (`core.types.voice` D39).
+  parameters with `cue` generic over a narrower subject type (`core.types.voice` D39). Parked for the next major release (decided 2026-12-11).
 - **[waiting] Kits reject a channel narrower than the pose's values, in 2.0** (ruled 2026-12-11,
   `core.types.mix` D50): a kit accepts a channel whose `merge` arithmetic can't handle the values
   its pose holds. Tightening `Channel`'s type breaks kits that typecheck today, so it waits for the
@@ -310,7 +310,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
-- **[maintainer] Should weasel's diagram clusters take rows, so the playground's flow boxes can
+- **[agent] Should weasel's diagram clusters take rows, so the playground's flow boxes can
   list a group's parameters?** (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9;
   re-read 2026-12-11) The combined flow diagram writes a group box's title as one line, "g · owner
   · rate 2×", because weasel's `DataCluster` takes only a one-line `label` (weasel's
@@ -318,7 +318,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   parameters as rows under the title needs a new public field in weasel. Recommendation: add
   `DataCluster.rows?: readonly DataRow[]`, drawn under the label the way a node's `rows` are,
   release weasel, then have `boxLabelOf` (`apps/playground/src/widgets/FlowDiagram/style.ts`) pass
-  the name as `label` and the parameters and detail as `rows`.
+  the name as `label` and the parameters and detail as `rows`. Decided 2026-12-11: yes, as recommended.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
@@ -361,15 +361,15 @@ built and what is deliberately not offered.
 ## Site and diagrams
 
 
-- **[maintainer] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
+- **[agent] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
   loses the logo's hue** (2026-12-11, `site.src.explainers.Home` D32): `playLogo`
   (`site/src/live/logo.ts`) destroys the sign and makes a new one when `prefers-color-scheme`
   changes, because blinken fixes a marquee's housing when it is made. Under Home, the new mix joins
   the shared transport at the current time, so a seek to before that join finds it off the transport
   (`transport.has` false) and the logo stops following Tint. A fix picks one: (a) blinken changes a
   marquee's housing in place, so a theme change keeps the mix (a blinken release); (b) the logo
-  notices `!transport.has(m)` after a seek and rebuilds itself at the new position.
-- **[maintainer] Releasing a debugger hold syncs one frame on stale host input** (2026-12-11,
+  notices `!transport.has(m)` after a seek and rebuilds itself at the new position. Decided 2026-12-11: (a), a blinken release.
+- **[agent] Releasing a debugger hold syncs one frame on stale host input** (2026-12-11,
   `site.src.explainers.kit.player` D60): under a panel hold, `Player.sync` and `Player.step`
   (`site/src/explainers/kit/player.ts`) skip `scene.beforeSync`, since writing input would put a
   call on the tape being inspected. On the frame the hold lets go, the mix syncs on the previous
@@ -377,15 +377,15 @@ built and what is deliberately not offered.
   reports the new input. A fix decides how the player learns before syncing that the frame will
   play: (a) a public engine or panel query for hold state; (b) after a late write, sync again at the
   same timestamp, confirming a zero-dt sync re-samples signals; (c) record the input in effect at
-  the sync. Settle with it what `record` reports on that frame.
-- **[maintainer] The Time explainer's twin keeps its own clock** (2026-12-11,
+  the sync. Settle with it what `record` reports on that frame. Decided 2026-12-11: (b), once a zero-dt sync is confirmed to re-sample signals; fall back to asking if it doesn't.
+- **[agent] The Time explainer's twin keeps its own clock** (2026-12-11,
   `site.src.explainers.kit.scene` D20, D29): `Explainer.tsx` syncs the twin's `Playhead` with the
   same browser timestamp as the main one, so when the panel changes the main mix's rate or holds it,
   the twin plays on and shows a different moment of the hidden-tab gap. The twin can't share the
   main mix's `transport()`: a transport rebase moves both, and the "with rebase()" half is the
   point. A fix picks one: (a) the twin follows the main mix's score time with `twin.seek(head.t)`,
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
-  and skips its sync on any frame the main playhead didn't move.
+  and skips its sync on any frame the main playhead didn't move. Decided 2026-12-11: (b).
 
 - **[agent] Keep focus-settle fades off the tape** (decided 2026-12-11, `site.src.live.guides.three`
   D125): `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes the tape
