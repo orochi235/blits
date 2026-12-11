@@ -1,4 +1,3 @@
-import { type Handle, level, patch, slew } from '@msb235/blits';
 import {
   createMarquee,
   type EffectSpec,
@@ -8,6 +7,7 @@ import {
   type Subject,
   type Ticker,
 } from '@msb235/blinken';
+import { type Handle, level, patch, slew } from '@msb235/blits';
 import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
 import { loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
