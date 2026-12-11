@@ -24,6 +24,7 @@ export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
   copy.slot = mix.slot;
   standsFor(copy, mix);
   copy.projecting = true;
+  copy.gained = mix.gained;
   copy.holdsQuiet = mix.holdsQuiet;
   copy.share = mix.share;
   copy.places = mix.places;

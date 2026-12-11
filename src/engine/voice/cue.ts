@@ -212,7 +212,7 @@ export function roleOf<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): VoiceSpe
       throw new Error(
         `blits: a voice plays one role, not both role ${spec.role} and locus ${spec.locus}; locus is role's old name`,
       );
-    warnOnce(mix, 'locus is renamed role; cue the voice with role');
+    warnOnce(mix, 'locus is renamed role; cue the voice with role', 'locus');
     const { locus, ...rest } = spec;
     spec = { ...rest, role: locus };
   }

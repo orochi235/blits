@@ -10,6 +10,7 @@ export function setGain<I, O>(mix: Mixer<I, O>, g: number): void {
   if (!(g >= 0 && g <= 1))
     throw new RangeError(`blits: a mix's gain is a number from 0 to 1, not ${g}`);
   refuseInRead(mix, 'set the gain');
+  mix.attached();
   if (g === mix.gained) return;
   mix.gained = g;
   mix.frame = nextFrame();

@@ -41,6 +41,7 @@ export function foldRoles<I, O>(
   except: number | undefined,
   owed: number,
   only?: RoleKey,
+  weights?: Map<number, number>,
 ): O {
   const now = this.sampled;
   // A patch reading the pose can fold again from inside this one, so each depth has its own.
@@ -72,6 +73,7 @@ export function foldRoles<I, O>(
       if (voice === null || rec === null) continue;
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
+      if (only !== undefined && roleKey(voice) !== only) continue;
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
@@ -120,6 +122,10 @@ export function foldRoles<I, O>(
       k.weights[n] = role === undefined ? this.w : 0;
       k.groups[n] = group;
     }
+
+    if (weights !== undefined)
+      for (let m = 0; m < k.m; m++)
+        weights.set((k.mVoices[m] as Voice<I, O>).id, k.mWeights[m] as number);
 
     let bands = head.roles;
     if (bands === null) {

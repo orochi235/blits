@@ -1,4 +1,4 @@
-import type { Mix, Projection, TransportProjection } from '../../../types.js';
+import type { Mix, ProbeOptions, Projection, TransportProjection } from '../../../types.js';
 import { recount } from '../../fold/roles/roster.js';
 import { clone } from '../../mix/debug/clone.js';
 import { Mixer } from '../../mix/mixer.js';
@@ -25,13 +25,21 @@ import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
-export function projectStopped<I, O>(mix: Mixer<I, O>, at: number): Projection<I, O> {
+export function projectStopped<I, O>(
+  mix: Mixer<I, O>,
+  at: number,
+  options?: ProbeOptions,
+): Projection<I, O> {
   const stopped = new Transport(undefined, true);
   stopped.now = at;
   stopped.grids = mix.transport.grids?.copy() ?? null;
   stopped.u = at;
   stopped.seq = mix.transport.seq;
-  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>).of<I, O, unknown>(mix);
+  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>, undefined, options).of<
+    I,
+    O,
+    unknown
+  >(mix);
 }
 
 /**
@@ -44,6 +52,7 @@ export function projectAll(
   at: number | { readonly frame: number },
   stopped?: Mixer<unknown, unknown>,
   originals?: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
+  options?: ProbeOptions,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -171,7 +180,7 @@ export function projectAll(
     reading.aheadRuns = copy.transport.aheadRuns;
     reading.copies = byStage.get(copy.transport) ?? copies;
     try {
-      return copy.fold(subject, out);
+      return options === undefined ? copy.fold(subject, out) : copy.probe(subject, out, options);
     } finally {
       reading.mix = outer;
       reading.kept = kept;

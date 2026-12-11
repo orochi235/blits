@@ -235,12 +235,14 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const bodies = new Map<number, Body<O, H>>();
   const out = m.pose();
   const shown = m.pose();
+  const roleWeights = new Map<number, number>();
   const authored = new Authored<Body<O, H>>({
     keep,
     paged: store !== undefined,
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
-    shownOf: (body) => m.probe(body, shown, { role: ROLE }) as unknown as Placed,
+    shownOf: (body) => m.probe(body, shown, { role: ROLE, roleWeights }) as unknown as Placed,
+    weightOf: (voice) => roleWeights.get(voice.id) ?? 0,
   });
   let next = 0;
   // A nested body cue reuses its voice ID when the enclosing host call plays again.

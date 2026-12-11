@@ -1,5 +1,6 @@
 import type { Columns, ProbeOptions } from '../../types.js';
 import { laneOwnerWeights } from '../fold/weigh.js';
+import { projectAll, projectStopped } from '../history/tape/project.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
 import { readEarly } from './debug/early-reads.js';
@@ -9,7 +10,17 @@ import { reading } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
-  this.looked = true;
+  if (opts?.role !== undefined) opts.roleWeights?.clear();
+  if (opts?.role !== undefined && !this.projecting) {
+    const at = this.now;
+    if (Number.isNaN(at) || this.roleVoices === 0)
+      return roleOf(this, subject, out ?? this.pose(), null, opts.role);
+    const projection = this.dropped
+      ? projectStopped(this, at, opts)
+      : projectAll(this.transport, at, undefined, undefined, opts).of<I, O, unknown>(this);
+    return projection.probe(subject, out);
+  }
+  if (opts?.role === undefined) this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
   const kept = reading.kept;
   const outer = reading.mix;
@@ -27,7 +38,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   this.readDepth++;
   try {
     const head = this.linked(subject);
-    if (opts?.role !== undefined) return roleOf(this, subject, out ?? this.pose(), head, opts.role);
+    if (opts?.role !== undefined)
+      return roleOf(this, subject, out ?? this.pose(), head, opts.role, opts.roleWeights);
     let pose: O;
     if (holds && this.heldPoses === null) this.heldPoses = new HeldPoses();
     // Lanes serve a laned subject's held frame from their last fill already.
@@ -76,20 +88,24 @@ function roleOf<I, O>(
   out: O,
   head: Subject<unknown> | null,
   role: string,
+  weights?: Map<number, number>,
 ): O {
   const rest = mix.foldWith(subject, out, null, false, false);
-  if (head === null || mix.roleVoices === 0) return rest;
-  const chain = head.version === mix.version ? head : mix.chain(subject);
-  const pose = mix.foldRoles(
-    subject,
-    rest as Record<string, unknown>,
-    chain,
-    false,
-    false,
-    undefined,
-    -1,
-    role,
-  );
+  const chain = head === null || head.version === mix.version ? head : mix.chain(subject);
+  const pose =
+    chain === null || mix.roleVoices === 0
+      ? rest
+      : mix.foldRoles(
+          subject,
+          rest as Record<string, unknown>,
+          chain,
+          false,
+          false,
+          undefined,
+          -1,
+          role,
+          weights,
+        );
   return (mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>)) as O;
 }
 

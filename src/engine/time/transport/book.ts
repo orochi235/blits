@@ -28,6 +28,8 @@ export interface BookHost<I, O> {
   readonly offset: number;
   /** The mix clock at the last sync. */
   readonly now: number;
+  /** The exact clock before grid rounding, used when seeking. */
+  readonly seekTime: number;
   /** The host timestamp the mix clock reads mix time `t` at; Infinity where it never will. */
   hostOf(t: number): number;
   /** What the mix clock reads at host timestamp `timestamp`. */
@@ -229,11 +231,11 @@ export class Book<I, O> implements Booker {
     const host = this.host;
     this.floor = host.timestamp - host.offset;
     host.unretire();
-    this.prev = host.now;
+    this.prev = host.seekTime;
     for (const voice of host.voices) {
       if (voice.state === 'done') continue;
       const t = this.track(voice);
-      if (t !== undefined) t.seenTo = voice.elapsedAt(host.now);
+      if (t !== undefined) t.seenTo = voice.elapsedAt(host.seekTime);
     }
   }
 

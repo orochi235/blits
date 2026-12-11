@@ -84,8 +84,8 @@ export interface CheckOptions<I, O, H = unknown> {
 
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It reads
- * `at` across its phase, twice from fresh state, after the steps and with the timestamp running on
- * from the last step's (at phase 0 alone for a patch without a finite pass), and checks that it writes only its `writes`, gives
+ * `at` across its phase in the next full pass after the steps, twice from fresh state. A patch
+ * without a finite pass stays at phase zero as elapsed time advances. It checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
  * that `step` lands the same from the same start, that `clone` gives back an equal state of its
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
@@ -193,8 +193,17 @@ export function checkPatch<I, O, S = void, H = unknown>(
     return { state, start, base, kept };
   };
 
-  const phases =
-    patch.duration > 0 && Number.isFinite(patch.duration) ? [0, 0.25, 0.5, 0.75, 1] : [0];
+  const stepped = steps * tick;
+  const finite = patch.duration > 0 && Number.isFinite(patch.duration);
+  const pass = finite && patch.step !== undefined ? Math.ceil(stepped / patch.duration) : 0;
+  const samplesAt: [number, number][] = finite
+    ? [0, 0.25, 0.5, 0.75, 1].map((phase) => [phase, (pass + phase) * patch.duration])
+    : patch.step === undefined && stepped > 0
+      ? [
+          [0, 0],
+          [0, stepped],
+        ]
+      : [[0, stepped]];
   const motion = motionOf<I>(patch);
   const keyed =
     patch.form === 'keys' && patch.keys ? attempt('keys()', () => builtOf(patch)) : undefined;
@@ -218,11 +227,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
       )
         return failed;
     const arrays: Parameters<typeof readKeys>[7] = [];
-    const samples = phases.map((phase) => {
-      const elapsed = phase === 0 ? 0 : phase * patch.duration;
-      const timestamp = steps * tick + elapsed;
-      const owners = [...r.kept.keys()];
-      const start = snapshot([r.state, ...r.kept.values()]);
+    const start = snapshot([r.state, ...r.kept.values()]);
+    const owners = keepOwners(r.kept, r.state);
+    const samples = samplesAt.map(([phase, elapsed]) => {
+      const timestamp = elapsed;
       const delta = attempt('at()', () =>
         observed(() => {
           if (scratch !== undefined) {
@@ -231,7 +239,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
           }
           if (keyed !== undefined)
             return readKeys(keyed, phase, {}, undefined, lerps, undefined, intos, arrays);
-          return patch.at(phase, subject, { ...r.base, timestamp, elapsed });
+          return patch.at(phase, subject, { ...r.base, timestamp, elapsed, pass });
         }),
       );
       let value: unknown = delta;
@@ -241,43 +249,47 @@ export function checkPatch<I, O, S = void, H = unknown>(
         else {
           // Compare the returned values. The mix checks for-in keys too and never reads the
           // identity of the prototype that happens to supply them.
-          const keys = new Set(Reflect.ownKeys(delta));
-          for (const key in delta) keys.add(key);
-          for (const key of keys) if (!writes.has(key)) stray.add(key);
+          for (const key in delta) if (!writes.has(key)) stray.add(key);
+          for (const key of Object.getOwnPropertySymbols(delta)) {
+            if (Object.prototype.propertyIsEnumerable.call(delta, key) && !writes.has(key))
+              stray.add(key);
+          }
           value = attempt('at()', () =>
             observed(() => {
               const fields: Record<PropertyKey, unknown> = Object.create(null);
-              for (const key of keys) fields[key] = (delta as Record<PropertyKey, unknown>)[key];
+              for (const key of writes) {
+                if (key in delta) fields[key] = (delta as Record<PropertyKey, unknown>)[key];
+              }
               return snapshot(fields);
             }),
           );
         }
       }
-      return { owners, start, delta: value };
+      return value;
     });
-    return { samples, kept: r.kept };
+    return { samples, start, owners, state: r.state, kept: r.kept };
   };
   const first = read();
   const second = read();
   for (const key of stray) note(`at() writes ${String(key)}, which is not in writes`);
   if (first !== failed && second !== failed) {
     if (
-      first.samples.some(({ owners, start, delta }, i) => {
-        const other = second.samples[i];
-        return (
-          other !== undefined &&
-          sameOwners(owners, other.owners) &&
-          equal(start, other.start) &&
-          !equal(delta, other.delta)
-        );
-      })
+      sameOwners(first.owners, second.owners) &&
+      equal(first.start, second.start) &&
+      first.samples.some((delta, i) => !equal(delta, second.samples[i]))
     )
       note('at() gives a different delta for the same phase, subject and state');
-    const shared = sharedIn([...second.kept.values()], [...first.kept.values()], 'kept');
+    const firstKept = [...first.kept.values()];
+    const secondKept = [...second.kept.values()];
+    const shared =
+      sharedIn(secondKept, [first.state, ...firstKept], 'kept') ??
+      sharedIn(firstKept, second.state, 'kept');
     if (shared !== undefined) note(`setting.keep() shares mutable ${shared} between records`);
   }
   const checked = new Map<object, Set<unknown>>();
-  const checkKept = (kept: Map<object, unknown>) => {
+  const checkKept = (kept: Map<object, unknown>, state: S) => {
+    if (sharedIn([...kept.values()], state, 'kept') !== undefined)
+      note('setting.keep() values share state that history stores separately');
     for (const [owner, value] of kept) {
       let seen = checked.get(owner);
       if (seen === undefined) {
@@ -289,29 +301,57 @@ export function checkPatch<I, O, S = void, H = unknown>(
       checkDefault(value, note, attempt, true);
     }
   };
-  if (first !== failed) checkKept(first.kept);
-  if (second !== failed) checkKept(second.kept);
+  if (first !== failed) checkKept(first.kept, first.state);
+  if (second !== failed) checkKept(second.kept, second.state);
 
   if (patch.step || patch.state) {
     const step = patch.step !== undefined && steps > 0;
     const a = run(step);
     // Copy the first landing before the second run can change anything they share.
     const landed = a === failed || !step ? failed : snapshot([a.state, ...a.kept.values()]);
-    const owners = a === failed ? [] : [...a.kept.keys()];
+    const owners = a === failed ? [] : keepOwners(a.kept, a.state);
     const b = step ? run(true) : a;
     if (a !== failed && landed !== failed && b !== failed && equal(a.start, b.start)) {
-      if (!sameOwners(owners, [...b.kept.keys()]) || !equal(landed, [b.state, ...b.kept.values()]))
+      if (
+        !sameOwners(owners, keepOwners(b.kept, b.state)) ||
+        !equal(landed, [b.state, ...b.kept.values()])
+      )
         note('step() lands somewhere else from the same start and steps');
     }
-    if (a !== failed) {
-      checkKept(a.kept);
-      if (patch.clone)
-        checkClone(patch.clone.bind(patch), patch.pack?.bind(patch), a.state, note, attempt);
-      else checkDefault(a.state, note, attempt);
+    if (step && a !== failed && b !== failed) {
+      const shared = sharedIn(b.state, a.state, 'state');
+      if (shared !== undefined && !problems.some((p) => p.startsWith('state() hands')))
+        note(`step() leaves records sharing mutable ${shared}`);
     }
-    if (b !== failed && b !== a) checkKept(b.kept);
-    if (b !== failed && patch.pack && patch.unpack)
-      checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), b.state, note, attempt);
+    if (a !== failed) {
+      checkKept(a.kept, a.state);
+      if (patch.clone) {
+        const baseline = patch.pack === undefined ? failed : run();
+        checkClone(
+          patch.clone.bind(patch),
+          patch.pack?.bind(patch),
+          a.state,
+          baseline === failed ? failed : baseline.state,
+          note,
+          attempt,
+        );
+      } else checkDefault(a.state, note, attempt);
+    }
+    if (b !== failed && b !== a) checkKept(b.kept, b.state);
+    if (patch.pack && patch.unpack) {
+      const serialize = b === a && patch.clone !== undefined ? run() : b;
+      if (serialize !== failed)
+        checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), serialize.state, note, attempt);
+    }
+    if (step) {
+      const initial = attempt('state()', fresh);
+      if (initial !== failed) {
+        if (patch.clone === undefined) checkDefault(initial, note, attempt);
+        else checkClone(patch.clone.bind(patch), undefined, initial, failed, note, attempt);
+        if (patch.pack && patch.unpack)
+          checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), initial, note, attempt);
+      }
+    }
   }
   if ((patch.pack === undefined) !== (patch.unpack === undefined))
     note('pack and unpack come as a pair');
@@ -323,7 +363,11 @@ export function checkPatch<I, O, S = void, H = unknown>(
 const failed: unique symbol = Symbol('failed');
 type Attempt = <T>(what: string, f: () => T) => T | typeof failed;
 
-const sameOwners = (a: readonly object[], b: readonly object[]): boolean =>
+const stateOwner = Symbol();
+const keepOwners = (kept: Map<object, unknown>, state: unknown) =>
+  [...kept.keys()].map((owner) => (owner === state ? stateOwner : owner));
+
+const sameOwners = (a: readonly unknown[], b: readonly unknown[]): boolean =>
   a.length === b.length && a.every((owner, i) => owner === b[i]);
 
 function checkDefault(
@@ -361,39 +405,96 @@ function packState<S>(
   note: (problem: string) => void,
   attempt: Attempt,
 ): unknown {
-  const was = snapshot(state);
+  const origins = new WeakMap<object, object>();
+  const was = snapshot(state, origins);
   const data = attempt(label, () => pack(state));
-  if (!equal(state, was, true)) note('pack() changed the state it was given');
+  if (!equal(state, was, true, origins)) note('pack() changed the state it was given');
   return data;
+}
+
+/** Retain the fields stable across two encodings of the same state. */
+function matchesPacked(a: unknown, b: unknown, actual: unknown): boolean {
+  const pending = [[a, b, actual]];
+  const visited = new Set<object>();
+  const plain = (v: unknown): v is Record<PropertyKey, unknown> =>
+    typeof v === 'object' &&
+    v !== null &&
+    (Array.isArray(v) ||
+      Object.getPrototypeOf(v) === Object.prototype ||
+      Object.getPrototypeOf(v) === null);
+  while (pending.length > 0) {
+    const [x, y, z] = pending.pop() as unknown[];
+    if (!plain(x)) {
+      if (equal(x, y) && !equal(x, z)) return false;
+      continue;
+    }
+    if (visited.has(x)) continue;
+    visited.add(x);
+    if (!plain(y)) continue;
+    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
+      if (!Array.isArray(z) || z.length !== x.length) return false;
+    }
+    for (const key of Reflect.ownKeys(x)) {
+      if (!Object.hasOwn(y, key)) continue;
+      if ((!plain(z) || !Object.hasOwn(z, key)) && equal(x[key], y[key])) return false;
+      pending.push([x[key], y[key], plain(z) ? z[key] : undefined]);
+    }
+  }
+  return true;
 }
 
 function checkClone<S>(
   clone: (state: S) => S,
   pack: ((state: S) => unknown) | undefined,
   state: S,
+  baseline: S | typeof failed,
   note: (problem: string) => void,
   attempt: Attempt,
 ): void {
+  // Read private fields from an independent matching record, before the clone can change them.
   const was = snapshot(state);
+  const origins = new WeakMap<object, object>();
+  const identities = snapshot(state, origins);
+  const packedBefore = () => {
+    if (pack === undefined || baseline === failed || !equal(baseline, was, true)) return null;
+    const start = snapshot(baseline);
+    const first = packState(pack, baseline, 'pack()', note, attempt);
+    if (first === failed || !equal(start, baseline, true)) return null;
+    const firstCopy = snapshot(first);
+    const second = packState(pack, baseline, 'pack()', note, attempt);
+    return second === failed || !equal(start, baseline, true)
+      ? null
+      : [firstCopy, snapshot(second)];
+  };
+  const packed = packedBefore();
   const c = attempt('clone()', () => clone(state));
-  if (!equal(state, was, true)) note('clone() changed the state it was given');
+  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
   if (c === failed) return;
-  if (!equal(c, was)) note('clone() gives a state unequal to the one it was given');
-  else if (typeof state === 'object' && state !== null && c === state)
+  if (!equal(c, was, true)) {
+    note('clone() gives a state unequal to the one it was given');
+    return;
+  }
+  if (typeof state === 'object' && state !== null && c === state) {
     note('clone() hands back the state itself, not a copy');
-  else {
-    const at = sharedIn(c, state, 'state');
-    if (at !== undefined)
-      note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
-    else if (pack) {
-      const packed = packState(pack, state, 'pack()', note, attempt);
-      if (packed !== failed) {
-        const original = snapshot(packed);
-        const copied = packState(pack, c, 'pack(clone())', note, attempt);
-        if (copied !== failed && !equal(original, copied))
-          note('clone() gives a state with different packed data');
-      }
-    }
+    return;
+  }
+  const at = sharedIn(c, state, 'state');
+  if (at !== undefined) {
+    note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
+    return;
+  }
+  const other = attempt('clone()', () => clone(state));
+  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
+  if (other !== failed && sharedIn(other, c, 'state') !== undefined)
+    note('clone() shares mutable state between copies');
+  if (pack !== undefined && packed !== null) {
+    const [first, stable] = packed;
+    const live = packState(pack, state, 'pack()', note, attempt);
+    if (live !== failed && !matchesPacked(first, stable, live))
+      note('clone() changed the state it was given');
+    const copy = packState(pack, c, 'pack(clone())', note, attempt);
+    if (copy !== failed && !matchesPacked(first, stable, copy))
+      note('clone() gives a state with different packed data');
   }
 }
 
@@ -417,8 +518,13 @@ function checkPack<S>(
     return;
   }
   const stored = snapshot(kept);
+  const repeated = packState(pack, state, 'pack()', note, attempt);
+  const stable =
+    repeated === failed ? failed : attempt('structuredClone(pack())', () => roundTrip(repeated));
   const live = sharedIn(kept, state, 'stored data');
   if (live !== undefined) note(`pack() leaves ${live} sharing mutable storage with live state`);
+  else if (stable !== failed && sharedIn(kept, stable, 'stored data') !== undefined)
+    note('pack() shares mutable stored data between encodings');
   const back = attempt('unpack()', () => unpack(kept));
   if (back === failed) return;
   const restored = snapshot(back);
@@ -426,14 +532,14 @@ function checkPack<S>(
     const repacked = packState(pack, value, 'pack(unpack())', note, attempt);
     if (repacked === failed) return false;
     const copy = attempt('structuredClone(pack(unpack()))', () => roundTrip(repacked));
-    return copy !== failed && !equal(stored, copy);
+    return copy !== failed && stable !== failed && !matchesPacked(stored, stable, copy);
   };
-  const changed = equal(restored, was) && changedData(back);
+  const changed = equal(restored, was, true) && changedData(back);
   const other = attempt('unpack()', () => unpack(again));
   if (
-    !equal(restored, was) ||
+    !equal(restored, was, true) ||
     changed ||
-    (other !== failed && (!equal(other, was) || changedData(other)))
+    (other !== failed && (!equal(other, was, true) || changedData(other)))
   )
     note('unpack(pack(state)) through structuredClone gives another state');
   const shared =

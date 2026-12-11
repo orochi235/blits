@@ -252,17 +252,27 @@ export function equal(
 ): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
-  const eq = (x: unknown, y: unknown): boolean => {
-    if (!reference(x) || !reference(y)) return Object.is(x, y);
-    if (origins === undefined && (typeof x === 'function' || typeof y === 'function'))
-      return Object.is(x, y);
+  const pending: [unknown, unknown][] = [[a, b]];
+  while (pending.length > 0) {
+    const [x, y] = pending.pop() as [unknown, unknown];
+    if (!reference(x) || !reference(y)) {
+      if (!Object.is(x, y)) return false;
+      continue;
+    }
+    if (origins === undefined && (typeof x === 'function' || typeof y === 'function')) {
+      if (!Object.is(x, y)) return false;
+      continue;
+    }
     if (origins !== undefined && origins.get(y) !== x) return false;
     const paired = ab.get(x);
-    if (paired !== undefined) return paired === y;
+    if (paired !== undefined) {
+      if (paired !== y) return false;
+      continue;
+    }
     if (ba.has(y)) return false;
     ab.set(x, y);
     ba.set(y, x);
-    if (x === y) return true;
+    if (x === y) continue;
     if (descriptors && Object.isExtensible(x) !== Object.isExtensible(y)) return false;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
     const kind = brand(x);
@@ -288,13 +298,8 @@ export function equal(
       if (!ArrayBuffer.isView(y)) return false;
       const a = viewOf(x);
       const b = viewOf(y);
-      if (
-        a.name !== b.name ||
-        a.offset !== b.offset ||
-        a.length !== b.length ||
-        !eq(a.buffer, b.buffer)
-      )
-        return false;
+      if (a.name !== b.name || a.offset !== b.offset || a.length !== b.length) return false;
+      pending.push([a.buffer, b.buffer]);
     } else if (ArrayBuffer.isView(y)) return false;
     if (kind === '[object Map]' || kind === '[object Set]') {
       const size = kind === '[object Map]' ? mapSize : setSize;
@@ -303,7 +308,7 @@ export function equal(
       const yi = entries.call(y);
       for (const [xk, xv] of entries.call(x)) {
         const [yk, yv] = yi.next().value as [unknown, unknown];
-        if (!eq(xk, yk) || !eq(xv, yv)) return false;
+        pending.push([xk, yk], [xv, yv]);
       }
     }
     if (Array.isArray(x)) {
@@ -328,12 +333,11 @@ export function equal(
           dx.writable !== dy.writable)
       )
         return false;
-      if ('value' in dx ? !eq(dx.value, dy.value) : dx.get !== dy.get || dx.set !== dy.set)
-        return false;
+      if ('value' in dx) pending.push([dx.value, dy.value]);
+      else if (dx.get !== dy.get || dx.set !== dy.set) return false;
     }
-    return true;
-  };
-  return eq(a, b);
+  }
+  return true;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -431,18 +435,29 @@ function sameStorage(a: object, b: object): boolean {
 export function sharedIn(copy: unknown, source: unknown, name: string): string | undefined {
   const theirs = new Set<object>();
   const buffers: object[] = [];
-  const reach = (x: unknown) => {
-    if (!reference(x) || theirs.has(x)) return;
+  const reachable = [source];
+  while (reachable.length > 0) {
+    const x = reachable.pop();
+    if (!reference(x) || theirs.has(x)) continue;
     theirs.add(x);
     if (brand(x) === '[object SharedArrayBuffer]') buffers.push(x);
-    for (const [part] of partsOf(x, '')) reach(part);
-  };
-  reach(source);
+    for (const [part] of partsOf(x, '')) reachable.push(part);
+  }
   const met = new Set<object>();
-  const walk = (x: unknown, at: string): string | undefined => {
-    if (!reference(x)) return undefined;
+  const root = function* (): Generator<[unknown, string]> {
+    yield [copy, name];
+  };
+  const path = [root()];
+  while (path.length > 0) {
+    const next = path[path.length - 1]?.next();
+    if (next === undefined || next.done) {
+      path.pop();
+      continue;
+    }
+    const [x, at] = next.value;
+    if (!reference(x)) continue;
     if (theirs.has(x) && (typeof x === 'function' ? mutableCallable(x) : !inert(x))) return at;
-    if (met.has(x)) return undefined;
+    if (met.has(x)) continue;
     met.add(x);
     if (
       buffers.length > 0 &&
@@ -450,11 +465,7 @@ export function sharedIn(copy: unknown, source: unknown, name: string): string |
       buffers.some((source) => sameStorage(source, x))
     )
       return at;
-    for (const [part, path] of partsOf(x, at)) {
-      const found = walk(part, path);
-      if (found !== undefined) return found;
-    }
-    return undefined;
-  };
-  return walk(copy, name);
+    path.push(partsOf(x, at));
+  }
+  return undefined;
 }

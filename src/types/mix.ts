@@ -182,6 +182,8 @@ export interface ProbeOptions {
    * rest, history), and the mix's own `probe` is unchanged by it.
    */
   role?: string;
+  /** Optional output for a role read. It receives the contributing weights by voice ID. */
+  roleWeights?: Map<number, number>;
 }
 
 /**

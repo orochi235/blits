@@ -152,3 +152,28 @@ test('a bounded member fading at rest keeps its place ahead of an outside overri
   m.sync(16);
   expect(m.probe(a).tag).toBe('B');
 });
+
+test('reads a role without evaluating unrelated patches or publishing live weights', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  const playing = m.cue({
+    patch: patch<string, { x: number }>(0, () => ({ x: 3 }), { writes: ['x'] }),
+    role: 'edge',
+    subjects: ['x'],
+  });
+  m.cue({
+    patch: patch<string, { x: number }>(
+      0,
+      () => {
+        throw new Error('unrelated');
+      },
+      { writes: ['x'] },
+    ),
+    role: 'other',
+    subjects: ['x'],
+  });
+  m.sync(0);
+  const weights = new Map<number, number>();
+  expect(m.probe('x', undefined, { role: 'edge', roleWeights: weights })).toEqual({ x: 3 });
+  expect(weights.get(playing.id)).toBe(1);
+  expect(playing.weightOf('x')).toBe(0);
+});

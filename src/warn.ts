@@ -10,13 +10,19 @@ export function production(): boolean {
   }
 }
 
-const warned = new WeakSet<object>();
+const warned = new WeakMap<object, Set<string>>();
 const errored = new WeakSet<object>();
 
-/** Warns outside production, once for each `about`. */
-export function warnOnce(about: object, message: string): void {
-  if (warned.has(about) || production()) return;
-  warned.add(about);
+/** Warns outside production, once for each object and warning kind. */
+export function warnOnce(about: object, message: string, kind = ''): void {
+  if (production()) return;
+  let kinds = warned.get(about);
+  if (kinds === undefined) {
+    kinds = new Set();
+    warned.set(about, kinds);
+  }
+  if (kinds.has(kind)) return;
+  kinds.add(kind);
   console.warn(`blits: ${message}`);
 }
 

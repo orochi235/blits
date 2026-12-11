@@ -62,7 +62,8 @@ export class HeldPoses {
         overwrite(was, v, v.length)
       )
         continue;
-      kept[i] = v === undefined ? undefined : copy(v);
+      const channel = mix.channels[i] as Channel<unknown>;
+      kept[i] = v === undefined ? undefined : channel.copy ? channel.copy(v) : copy(v);
     }
     head.heldEpoch = epoch;
   }
