@@ -121,6 +121,9 @@ DevTools extension's are in their READMEs.
 - **Under a drive held at rate zero, host time is `drive.wall`** (2026-12-11), which moves with
   syncs, so a voice waiting on a host-time start lands as it would live. Each landing begins a new
   frame at the held mix time, as a stirred member does, so a seek back finds the frame before it.
+- **Host time goes on past a drive's end** (2026-12-11): when a drive ends, `u` resumes at the host
+  time the drive reached, the mix clock held across the gap, so a host-time start lands on time.
+  Frames recorded after the drive have `u` values ahead of the ones its seeks restored.
 - **The lane cases of "unmet since the seek" (`metSeq`) are dropped** (2026-12-11): they did not
   reproduce, and every lane read that computes a delta stamps the mark through `remember`.
 

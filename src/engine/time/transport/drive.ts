@@ -76,7 +76,14 @@ export function driven(transport: Transport, timestamp: number): void {
   const rate = rateWith(c, drive.wall);
   if (steady && rate >= 0 && !transport.callsAhead) {
     transport.drive = null;
-    // Its syncs moved the clock by seeks, if at all, so the host reads on from where it stands now.
+    // Host time went on under the drive while its seeks set `u` back; it resumes where host time
+    // stands, the clock held across the gap, so a start pinned to host time lands on time.
+    const from = transport.u;
+    const host = drive.u + drive.wall;
+    if (host > from) {
+      transport.u = host;
+      transport.fix(transport.now, from);
+    }
     transport.offset = transport.last - transport.u;
     // A ramp the mix's own clock has under way would carry on from here, so it is replaced too.
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)

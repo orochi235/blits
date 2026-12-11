@@ -148,3 +148,20 @@ it('lands a start given in host time once host time reaches it, held at rate 0',
   m.seek({ frame: before });
   expect(h.state).toBe('pending');
 });
+
+it('lands a start given in host time on time after the drive ends', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  m.sync(20);
+  const h = m.cue({ patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]), start: 1000 });
+  for (let u = 40; u <= 300; u += 20) m.sync(u);
+  m.rate = -1;
+  m.sync(340);
+  // Rate 0 with no call ahead ends the drive; host time goes on from where it stands.
+  m.rate = 0;
+  for (let u = 360; u < 1000; u += 20) m.sync(u);
+  expect(h.state).toBe('pending');
+  m.sync(1000);
+  expect(h.state).toBe('live');
+});
