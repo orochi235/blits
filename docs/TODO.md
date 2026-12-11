@@ -78,10 +78,21 @@ Owner tags:
   `probe(subject, out, { role })` folds only that role's voices, at their full-fold weights. Use it
   in rapier's `shownOf`, rewrite the rapier README's "count twice" passage, and flip the test that
   pins it. Ships in a minor.
-- **[agent] A child still to start under an owner whose clock runs back leaves** (decided
-  2026-12-08), as a finished child does. Port the reverted `b67c2209` by hand, rewrite the
-  place-edges test and the stress case to reach the child with a mix seek, and add a `CHANGELOG.md`
-  entry.
+- **[maintainer] Should an owner running back stay for the quiet children behind its clock?**
+  (2026-12-11, raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
+  owner running back leaves, as a finished child does.) A waiting child ahead turns out to be the
+  only thing keeping a reversed owner alive between children. An owner cued with children at 0, 300
+  and 1000 (100 ms each) under history, turned back at 350, leaves at 400, when the child at 300
+  runs back to its start. The child at 0, quiet past its passes, never comes back, though
+  `docs/schema.html` says such a child "comes back as its clock reaches its end". Without the port
+  that happens only when no child waits ahead; with it, every time. In `apps/stress`'s timeline that
+  ends the reel at the first gap after the editor turns it back, and the scenario's later reel
+  seeks and ramps do nothing (13 failures in "the timeline after scrubs, jumps and rate changes").
+  So the port can't land as decided without a call on this. Recommendation: land the port together
+  with the mirror rule in `plays` (`src/engine/time/owner.ts`). Under history, a quiet child whose
+  end is behind a clock running back counts as playing, as a waiting child ahead counts going
+  forward. A reversed owner then leaves where its clock reaches 0 or runs out of children behind
+  it, and the timeline keeps its reel.
 - **[maintainer] Public renames the 2026-11-09 audit asked about** (decided 2026-12-08: new names
   ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a
