@@ -43,6 +43,39 @@
    "at": "2026-12-07T04:27:13.756Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3368602,
+   "minutes": 2.16975,
+   "at": "2026-12-11T18:35:41.029Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.43425420000000003,
+   "minutes": 2.3773500000000003,
+   "at": "2026-12-11T18:38:05.180Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5075514,
+   "minutes": 2.6582833333333333,
+   "at": "2026-12-11T18:40:46.021Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -111,17 +144,20 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
-    "packages/panel/src/wire.ts"
+    "packages/panel/src/wire.ts",
+    "packages/panel/test/wire.test.ts"
    ]
   },
   {
@@ -195,7 +231,11 @@
    },
    "fix": [
     "packages/panel/src/pose.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D22"
+   }
   },
   {
    "id": "D7",
@@ -221,7 +261,11 @@
    },
    "fix": [
     "packages/panel/src/pose.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D23"
+   }
   },
   {
    "id": "D8",
@@ -240,6 +284,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D24"
    }
   },
   {
@@ -379,18 +427,25 @@
    "scenario": "On a mix with tape history at rate 1, sync from 0 to 1000 with an announced mark at host time 500, then set the rate to -1 at 1000. The lower mix-time bound maps to a future host timestamp under the reverse drive, so the query starts at host time 1000 and never sees the retained mark at 500. The mark should remain at mix time 500.",
    "fix": [
     "src/engine/mix/mixer.ts",
-    "src/engine/time/transport/transport.ts"
+    "src/engine/time/transport/transport.ts",
+    "packages/panel/test/marks.test.ts"
    ],
    "size": "design",
    "cause": "using the current drive inverse for the historical search bound",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -449,8 +504,226 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Calling a stale unsubscribe removes a newer subscription made with the same callback",
+   "where": "packages/panel/src/wire.ts:87 (wireSource)",
+   "severity": "low",
+   "scenario": "Subscribe a callback, call its cleanup, subscribe the same callback again, then call the first cleanup again. The new subscription loses all subsequent events. The old cleanup should only release the original registration.",
+   "size": "function",
+   "cause": "Cleanup identifies registrations only by callback identity.",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Replaying the cached state to a new subscriber can overwrite a newer event that arrived while it was subscribing",
+   "where": "packages/panel/src/wire.ts:82 (wireSource)",
+   "severity": "medium",
+   "scenario": "With an existing subscriber and cached circles state off, add a subscriber that sends `{ kind: 'circles', on: true }` when it receives its initial mixes event. On the synchronous wire used by the repository tests it receives circles on immediately, then the copied replay delivers circles off. Its last circles event should reflect the current state.",
+   "size": "function",
+   "cause": "The new listener receives live events while replaying a fixed snapshot.",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/panel/test/wire.test.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Pulling a one-component vector that has no kind changes its plot key",
+   "where": "packages/panel/src/pose.ts:114 (pulledPose)",
+   "severity": "low",
+   "scenario": "Use `vec(1, custom)` where the custom numeric channel supplies a rest and omits its optional kind. A probe of channel `position` yields an array and plots `position[0]`. Pulling the same channel into a numeric buffer gives width one and an undefined kind, so the panel plots the same component as `position`. Alternating the host read method splits one component's history across two plots.",
+   "fix": [
+    "packages/panel/src/pose.ts",
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts",
+    "packages/panel/test/agent.test.ts"
+   ],
+   "size": "design",
+   "cause": "Pulled pose shape is inferred from the optional kind label and width.",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A synchronous reply can reach later wire subscribers before the event that triggered it",
+   "where": "packages/panel/src/wire.ts:69 (wireSource)",
+   "severity": "medium",
+   "scenario": "On the synchronous wire used by the repository tests, attach two subscribers. When the first sees circles on, have it send circles off immediately, for example to enforce its current preference. The second receives off during the nested delivery, then receives on when the original delivery resumes. It should receive on followed by off, matching both the connection's event order and the current setting.",
+   "size": "function",
+   "cause": "Nested deliveries run before the current broadcast finishes.",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/panel/test/wire.test.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Pulling only some channels leaves the plots of the other channels empty",
+   "where": "packages/panel/src/pose.ts:119 (pulledPose)",
+   "severity": "medium",
+   "scenario": "A mix has numeric x and opacity channels. Its renderer uses the documented optional-column API to pull only x for the picked subject every frame. The pulled pose contains x alone, and sampleOf treats it as a complete host pose and skips reading the mix. The sampled opacity is missing even while an opacity voice is playing. The panel promises plots for the picked subject's channels.",
+   "fix": [
+    "packages/panel/src/samples.ts"
+   ],
+   "size": "function",
+   "cause": "partial column data treated as a whole pose",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Panels loaded from separate bundles release or restore each other's history incorrectly",
+   "where": "packages/panel/src/mount.tsx:20 (takeHistory)",
+   "severity": "low",
+   "scenario": "Two independently bundled widgets each call mount() in one page. The shared watched registry gets the first panel's 10-second default. The second bundle sees the value but cannot see its ownership, so disposing the first clears history while the second is still mounted. If the second instead mounts with history: 5000, disposing the first and then the second restores the first panel's 10-second object after both are gone.",
+   "size": "design",
+   "cause": "module-local ownership for a page-wide default",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/panel/test/mount.test.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "An armed panel intercepts clicks meant for another mounted panel",
+   "where": "packages/panel/src/mount.tsx:92 (mount)",
+   "severity": "low",
+   "scenario": "Mount two panels and arm subject picking in the first. Click a control on the second panel. The first panel's document capture handler checks only its own shadow host, treats the second panel's control as a page click, stops propagation before the control handles it, and disarms or picks a subject underneath. Controls belonging to either debugger should remain usable during picking.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "excluding only one debugger host from document-wide picking",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Pulling a pose turns an absent color into a transparent color sample instead of leaving it absent",
+   "where": "packages/panel/src/pose.ts:113 (pulledPose)",
+   "severity": "low",
+   "scenario": "Pull a color(last()) column before any voice writes that subject's color. Mix.pull documents an all-NaN row for an absent channel. The panel stores the row as a color and css converts its missing coverage to a transparent swatch. A probe of the same subject omits the color. A pull-only subject can therefore get a color strip before it ever has a color, and the strip cannot distinguish absence from a genuinely transparent sample.",
+   "fix": [
+    "packages/panel/test/agent.test.ts"
+   ],
+   "size": "function",
+   "cause": "the pull absence sentinel is decoded as a pose",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "panel.agent",
+    "id": "D28"
    }
   }
  ],
- "lines": 476
+ "lines": 476,
+ "reviewAt": "d5c7c251742f9ee7eb204f411d667479d6bf62d6",
+ "fixMoves": [
+  {
+   "run": 69,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "d5c7c251742f9ee7eb204f411d667479d6bf62d6",
+   "changed": true
+  }
+ ]
 }
