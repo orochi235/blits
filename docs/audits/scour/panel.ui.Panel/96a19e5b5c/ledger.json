@@ -41,6 +41,61 @@
    "at": "2026-12-07T17:22:45.136Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.386263,
+   "minutes": 1.8315833333333333,
+   "at": "2026-12-11T19:10:27.081Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3535046,
+   "minutes": 1.5171166666666667,
+   "at": "2026-12-11T19:12:00.059Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.32083419999999996,
+   "minutes": 2.0667,
+   "at": "2026-12-11T19:14:09.613Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3661618,
+   "minutes": 1.99135,
+   "at": "2026-12-11T19:16:10.465Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34706299999999995,
+   "minutes": 1.7017333333333333,
+   "at": "2026-12-11T19:17:55.008Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -836,6 +891,487 @@
      3
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "A long mix name can push toolbar controls outside the panel",
+   "where": "packages/panel/src/ui/panel.css:42 (.bp-bar)",
+   "severity": "medium",
+   "scenario": "Register a mix with a long descriptive name and open the floating panel at its supported 360-pixel width. The native mix select keeps its automatic minimum width based on its options, alongside the scrubber's 80-pixel minimum and the other controls. The panel clips overflow, leaving controls such as collapse offscreen with no horizontal scrollbar.",
+   "size": "function",
+   "cause": "unbounded select minimum in a clipped flex toolbar",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui.Plots",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D10",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "panel.ui",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "panel.ui.Plots",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D10",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The fixed sidebar can consume the entire width of a docked panel",
+   "where": "packages/panel/src/ui/panel.css:106 (.bp-side)",
+   "severity": "medium",
+   "scenario": "Dock the panel in a 200-pixel-wide pane. The sidebar alone requires 213 pixels including its padding and border. The plot pane starts beyond the parent's clipping edge, and its own scrollbar cannot make it reachable.",
+   "size": "function",
+   "cause": "sidebar cannot shrink with its docked container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui.Plots",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "panel.ui.Plots",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D11",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The floating window can open with its collapse control and resize grip offscreen",
+   "where": "packages/panel/src/ui/panel.css:30 (.bp-window)",
+   "severity": "medium",
+   "scenario": "Open the floating panel at its default left offset of 16 px in a 375 px viewport → its initial width is 640 px, so the right edge and resize grip are offscreen, along with the trailing toolbar controls. Moving it left stops at x = 0. The floating window should open with its frame and controls reachable on the current viewport.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "floating dimensions and saved position are not bounded together",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui.Plots",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "panel.ui.Plots",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D15",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Switching mixes that share a held transport drops the forward end of the scrub range",
+   "where": "packages/panel/src/ui/Panel.tsx:59 (Panel)",
+   "severity": "medium",
+   "scenario": "Hold mix A at 900 ms, scrub back to 400 ms, then select mix B on the same transport. The agent keeps the same hold and reports 400 ms, but the panel has discarded 900 ms and now caps forward scrubbing at 400 ms. The same held transport can still seek back to 900 ms and the panel should offer it.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/ui/state.ts",
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "design",
+   "cause": "scrub frontier follows the picked mix instead of the hold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Right and middle mouse buttons start a drag of the floating panel",
+   "where": "packages/panel/src/ui/place.ts:103 (usePlace)",
+   "severity": "low",
+   "scenario": "Press the right mouse button on the pill name or free space in the window bar and move while it is down. The panel captures that pointer, moves, and persists the new coordinates. A secondary-button gesture should leave the panel where it was. A middle-button gesture also starts a drag.",
+   "size": "line",
+   "cause": "no pointer button check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Opening the pill mid-drag ends the drag in progress",
+   "where": "packages/panel/src/ui/place.ts:100 (usePlace)",
+   "severity": "low",
+   "scenario": "Start dragging the pill by its name. While the pointer is still down, tab to the open button and activate it from the keyboard. The window replaces the pill and the layout effect removes the active drag listeners. Further movement by the same pointer leaves the window stranded. The existing mid-drag open and viewport-resize case in packages/panel/test/place.test.ts expects the window to keep following that pointer.",
+   "size": "design",
+   "cause": "drag ownership tied to the replaced pill element",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Hovering a subject row shows no outline while page picking is armed",
+   "where": "packages/panel/src/ui/Side.tsx:81 (Side)",
+   "severity": "medium",
+   "scenario": "In the floating panel, arm page picking and move the mouse onto a subject row, then move within the same row. The row sends an outline on pointer entry, but the armed page picker's capture-phase pointermove clears it on every move inside the panel. Because the row only requests its outline on entry, the subject stays unoutlined while the pointer is still hovering its row.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "page picking and row hover clear the same outline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "One viewer can clear an outline that another viewer is showing for its active subject",
+   "where": "packages/panel/src/ui/Side.tsx:16 (useOutline)",
+   "severity": "low",
+   "scenario": "Mount two panels on the same source, as in the two-viewer scrub test. Hover a subject in the first panel, then hover a subject in the second panel with another pointer or dispatch a collapse or unmount of the first panel while the second still owns the outline. The first panel still remembers its own outline and sends a global clear on cleanup, erasing the second panel’s outline until its pointer re-enters a row.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "outline clears carry no viewer identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Collapsing a window that was clamped to the viewport loses the pill's saved position",
+   "where": "packages/panel/src/ui/place.ts:94 (usePlace)",
+   "severity": "medium",
+   "scenario": "Drag the pill to the bottom right and open it. The larger window is clamped inward while the saved position still points to the pill’s corner. Collapse it and the window’s clamped coordinates overwrite the saved position. The pill reappears at the inward window coordinates instead of returning to the position where it was placed. The same loss occurs when toggling while the viewport is temporarily smaller.",
+   "size": "function",
+   "cause": "toggling persists the projected position",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/panel/src/ui/place.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "When a seek is lost, the scrubber stays pinned to a time the page never reached",
+   "where": "packages/panel/src/ui/Clock.tsx:34 (useScrub)",
+   "severity": "medium",
+   "scenario": "In DevTools, drag the range while its runtime port is temporarily disconnected. The link can silently drop the command. On reconnect to the same held mix, the agent sends its previous acknowledgment and keeps sending ordinary held readings. The panel retains the unacknowledgeable optimistic value indefinitely, so the scrub thumb and clock disagree even after the connection has recovered.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx",
+    "apps/devtools/src/link.ts",
+    "apps/devtools/src/panel.tsx"
+   ],
+   "size": "design",
+   "cause": "pending seek has no recovery after delivery loss",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "History shorter than half a second is shown as zero seconds",
+   "where": "packages/panel/src/ui/Panel.tsx:170 (Notes)",
+   "severity": "low",
+   "scenario": "Mount the panel with 400 ms of history or pick a mix configured with 400 ms and a tape. The note says “history: 0 s” even though the scrubber can reach back into the retained 400 ms.",
+   "size": "line",
+   "cause": "history duration is rounded to whole seconds",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Case-insensitive subject filtering misses common German labels, such as those with ß, because it does not apply full case folding",
+   "where": "packages/panel/src/ui/Panel.tsx:12 (folded)",
+   "severity": "low",
+   "scenario": "A mix’s documented labelOf callback returns “Straße”. Searching for “STRASSE”, its conventional all-caps spelling, produces no match. The filter lowercases the query to “strasse” and the label to “straße” without folding the sharp S.",
+   "size": "function",
+   "cause": "lowercasing is used as Unicode case folding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "The case-insensitive subject filter misses Turkish labels with dotted or dotless I (İ/ı), because folding does not account for Turkish casing",
+   "where": "packages/panel/src/ui/Panel.tsx:12 (folded)",
+   "severity": "low",
+   "scenario": "A subject is labeled “İzmir” and the user types “izmir”. Default lowercasing puts a combining dot after the first i in the label, so the lowercase query fails the substring test even though it spells the same name in Turkish.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "locale-independent fold with a literal substring comparison",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Unmounting the panel while page picking is armed does not disarm the picker, so the page's next click is still intercepted",
+   "where": "packages/panel/src/ui/Panel.tsx:81 (Panel subscription cleanup)",
+   "severity": "medium",
+   "scenario": "A host renders the exported docked Panel with a longer-lived agent, clicks “pick”, and hides the tab by unmounting the Panel while retaining the agent for reopening. The panel only unsubscribes. The agent's capture listeners stay armed, so the next click on the inspected page is prevented and its propagation stopped even though the picker UI is gone.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "viewer cleanup does not cancel its armed page picker",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The no-history and no-tape notes contradict the held playback rate control",
+   "where": "packages/panel/src/ui/Panel.tsx:163 (Notes)",
+   "severity": "low",
+   "scenario": "Inspect a normally syncing mix created before the panel with no history, hold it, and select ×0.5. The agent sets the hold rate and the clock advances with each host sync, while the note says it only pauses and steps forward. The note should explain that scrubbing is unavailable while continuous held playback remains available.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "line",
+   "cause": "history warning describes unrelated clock controls as unavailable",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Keyboard focus leaves the panel when it opens or collapses",
+   "where": "packages/panel/src/ui/Panel.tsx:104 (Panel)",
+   "severity": "low",
+   "scenario": "Tab to the pill's open button and activate it with Enter. React removes the focused button when it replaces the pill contents with the window, and no window control takes focus. Activating collapse from the keyboard likewise removes the focused control without returning focus to the pill.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "mode changes remove the active button without managing focus",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Collapsing the window hides the armed picker while it still intercepts page clicks",
+   "where": "packages/panel/src/ui/Panel.tsx:138 (Panel)",
+   "severity": "medium",
+   "scenario": "Open the floating panel, press ◎ pick, then collapse the window. The pill hides the active pick control and collapse sends no disarm command. The next click on an ordinary page button outside the pill is prevented and consumed by the picker's document listener, even when the button belongs to no mix.",
+   "size": "function",
+   "cause": "collapsing hides the picker without ending its active mode",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A hovered row's outline stays at the subject's old position while the subject animates",
+   "where": "packages/panel/src/ui/Side.tsx:81 (Side)",
+   "severity": "low",
+   "scenario": "Hover a subject row for an animated DOM element and leave the pointer on that row while the mix plays. The enter handler sends one outline command, and the agent reads one bounding rectangle into a fixed-position box. When the element moves, the box keeps highlighting the original screen coordinates until the pointer leaves and reenters.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "design",
+   "cause": "hover sends a one-time geometry update",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Right-to-left hosts reverse plan label anchors without reversing their positions",
+   "where": "packages/panel/src/ui/panel.css:1 (:host)",
+   "severity": "low",
+   "scenario": "Mount the panel on an Arabic page with html dir=\"rtl\". The shadow host's all reset leaves direction inherited. At the left edge of the plan, a track label at x=4 uses its right edge as the SVG text anchor and extends left of the scrolling plot area. Mark labels likewise extend left of the space reserved for them by ticksFor.",
+   "fix": [
+    "packages/panel/src/ui/Plan.tsx"
+   ],
+   "size": "function",
+   "cause": "inherited direction changes SVG text anchoring while the axis stays left-to-right",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui.Plots",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D35",
+    "sightings": [
+     5,
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -844,5 +1380,15 @@
   "occasions": [],
   "after": 0
  },
- "lines": 600
+ "lines": 600,
+ "reviewAt": "4a3f316f8932ae8e5576d2d57d361143ab5f9306",
+ "fixMoves": [
+  {
+   "run": 54,
+   "after": 3,
+   "from": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "to": "4a3f316f8932ae8e5576d2d57d361143ab5f9306",
+   "changed": true
+  }
+ ]
 }

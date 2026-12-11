@@ -46,6 +46,61 @@
    "at": "2026-12-07T17:37:58.239Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.35185099999999997,
+   "minutes": 1.9080833333333334,
+   "at": "2026-12-11T19:18:17.571Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3109898,
+   "minutes": 1.1324166666666666,
+   "at": "2026-12-11T19:19:27.354Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3979358,
+   "minutes": 1.8531666666666666,
+   "at": "2026-12-11T19:21:21.027Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.316527,
+   "minutes": 1.2025666666666668,
+   "at": "2026-12-11T19:22:34.637Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.29900419999999994,
+   "minutes": 1.3625833333333335,
+   "at": "2026-12-11T19:23:59.241Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -147,12 +202,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     7
     ]
    },
    "carried": {
@@ -495,6 +552,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.stress.grid",
+    "id": "D5"
    }
   },
   {
@@ -551,6 +612,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.stress.grid",
+    "id": "D6"
    }
   },
   {
@@ -820,6 +885,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.stress.grid",
+    "id": "D7"
    }
   },
   {
@@ -1193,6 +1262,360 @@
      3
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "Recorder backpressure waits forever if the stream closes before draining",
+   "where": "apps/stress/src/records.ts:36 (createRecorder.drain)",
+   "severity": "medium",
+   "scenario": "A caller fills a slow Writable past its high-water mark and awaits drain(), then cancels the sink with destroy() without an error → the sink emits close without drain or error, leaving the promise pending. The waiter should reject on premature close.",
+   "size": "function",
+   "cause": "waits only for drain or error",
+   "confidence": "sure",
+   "fix": [
+    "apps/stress/test/records.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Recorder leaves write errors unhandled when the queue stays below the high-water mark",
+   "where": "apps/stress/src/records.ts:36 (createRecorder.drain)",
+   "severity": "medium",
+   "scenario": "A windowed run writes its small header to a file on a full filesystem, then yields for backpressure with the queue below the high-water mark → drain() returns without attaching an error handler and the asynchronous write error can terminate the process before end() attaches finished(). The run should receive the stream failure and execute its cleanup.",
+   "size": "function",
+   "cause": "stream errors observed only while waiting for drain or end",
+   "confidence": "sure",
+   "fix": [
+    "apps/stress/test/records.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A small recording cap can be exceeded by the cap marker alone",
+   "where": "apps/stress/src/records.ts:28 (createRecorder.write)",
+   "severity": "low",
+   "scenario": "A caller sets a ten-byte cap and writes its first record → the recorder writes the 13-byte default cap marker even though its documented byte limit includes the marker. It should keep output within the cap or reject a cap too small to support its marker.",
+   "size": "function",
+   "cause": "reserved marker space never checked against the cap",
+   "confidence": "sure",
+   "fix": [
+    "apps/stress/test/records.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Recorder writes invalid JSON lines for undefined records",
+   "where": "apps/stress/src/records.ts:24 (createRecorder.write)",
+   "severity": "low",
+   "scenario": "A caller passes an optional lookup result that is undefined to write(), whose declared input is unknown → interpolation writes the literal line undefined, which JSON.parse rejects. The recorder should reject the value or encode it as valid JSON before writing.",
+   "size": "line",
+   "cause": "unchecked JSON.stringify result",
+   "confidence": "sure",
+   "fix": [
+    "apps/stress/test/records.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Ending a recorder leaves completion listeners attached",
+   "where": "apps/stress/src/records.ts:40 (createRecorder.end)",
+   "severity": "low",
+   "scenario": "A caller retains a completed sink to inspect it and calls end() again from a separate cleanup path → each finished() call leaves another set of event listeners attached to that sink after settling. Repeated calls accumulate listeners and can trigger a listener-limit warning. Completion should remove its listeners.",
+   "size": "line",
+   "cause": "finished defaults to retaining listeners after settlement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress.records",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Digest throws away a capture's readable timings when its last record is only partly written",
+   "where": "apps/stress/src/digest.ts:41 (digest)",
+   "severity": "medium",
+   "scenario": "Stop a long per-frame capture while its last JSONL write is in progress, or digest it while that write is still in progress. The valid header and all complete timing rows are present, but parsing the partial final row throws before the incomplete-capture check. Digest should report the complete rows and mark the capture incomplete.",
+   "size": "function",
+   "cause": "Parses the entire file before checking for an interrupted capture",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/stress/src/digest.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "The registry's size check passes heatmap sizes that cannot be built",
+   "where": "apps/stress/src/registry.ts:17 (sizeFault)",
+   "severity": "medium",
+   "scenario": "Run `npm run stress -- heatmap --size 5000000 --frames 1`, for example by adding zeros to the default size. The positive size passes validation and the CLI prunes and opens a capture, but heatmap tries to create an array of five billion cells and throws an invalid array length error. Refuse an unconstructible workload before pruning or opening a capture, as with an oversized feed.",
+   "size": "function",
+   "cause": "No heatmap size limit despite size-proportional array allocation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A malformed size edit in the browser silently starts the run at the default size",
+   "where": "apps/stress/src/main.ts:65 (start)",
+   "severity": "medium",
+   "scenario": "Edit the size of a running heatmap to an incomplete exponent such as `1e` in a browser that permits that edit, then leave the field or press Restart. The number input exposes an empty value with `validity.badInput` set. Start treats it as an intentionally cleared field, restarts at size 5, and overwrites the edit. Invalid input should leave the current run playing and show the validation error.",
+   "size": "function",
+   "cause": "Defaulting on an empty value before checking the number input's validity",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/stress/src/main.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Pruning can delete a capture while that run's final check is still running",
+   "where": "apps/stress/src/run.ts:79 (run)",
+   "severity": "medium",
+   "scenario": "Run a long heatmap soak whose lanes comparison takes more than ten minutes, then start another heatmap run in the same root after at least four newer heatmap captures. The comparison replays the workload synchronously after play stops touching the directory. The new invocation can prune the still-active directory, leaving the first invocation unable to publish findings and losing its recorded timings. Protect the active directory through finalization.",
+   "fix": [
+    "apps/stress/src/dirs.ts",
+    "apps/stress/src/play.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "The in-flight heartbeat covers frame playback only",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A partly written findings file makes digest treat the capture as complete",
+   "where": "apps/stress/src/digest.ts:48 (digest)",
+   "severity": "low",
+   "scenario": "Interrupt a run during its final `findings.json` write, after the timing stream has finished. An empty or partial findings file can remain. Digest reports normal timings with no incomplete-capture notice because that path exists, even though the findings cannot be read. The completion check should require a successfully published findings file.",
+   "fix": [
+    "apps/stress/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "Direct final-file write combined with an existence-only completion check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Capped windowed captures report the end of the first omitted window as the cutoff",
+   "where": "apps/stress/src/play.ts:68 (play)",
+   "severity": "low",
+   "scenario": "When the cap rejects a window covering frames 2000–2099, none of those timings are recorded. The marker and digest report frame 2099 as the cutoff, although the first missing frame is 2000. Per-frame captures report the first missing frame.",
+   "size": "line",
+   "cause": "passing the window end as the omitted frame",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Browser catch-up skips the stateful heatmap read on intermediate frames",
+   "where": "apps/stress/src/main.ts:131 (tick)",
+   "severity": "medium",
+   "scenario": "Run the heatmap at 30 Hz or let one animation callback arrive late. Catch-up steps two or more workload frames, but heatmap has no verify callback, so only the last frame gets a pull through draw. The headless runner pulls after every step. Pull can commit due motion changes on this history-free mix, so the same seed and frame count no longer exercise the same sequence of spring reads and commits.",
+   "size": "function",
+   "cause": "per-frame reads are gated on verification",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A custom output directory inside the source tree makes a clean tree record as dirty",
+   "where": "apps/stress/src/run.ts:73 (run)",
+   "severity": "low",
+   "scenario": "From a clean checkout, run `npm run stress -- idle --root local-captures` with that directory unignored. The stream can create `frames.jsonl` before the Git status snapshot, so the runner records `dirty: true` based on its own output even though it started from clean sources. Whether the first run reports this can depend on when the asynchronous open completes.",
+   "size": "function",
+   "cause": "provenance sampled after opening the capture",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Clicking Restart after editing a field starts the workload twice",
+   "where": "apps/stress/src/main.ts:163 (event listeners)",
+   "severity": "low",
+   "scenario": "Edit the seed or size, then click Restart while that input still has focus. The input change starts the updated run when the field loses focus. The button click then creates the same run again and immediately closes the first replacement. With a large workload the same click pays setup twice.",
+   "size": "function",
+   "cause": "change and click independently start runs on one gesture",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Catch-up rebases playback to a frame it never stepped",
+   "where": "apps/stress/src/main.ts:142 (tick)",
+   "severity": "low",
+   "scenario": "Resume a backgrounded kiosk tab and let the callback hit the four-step catch-up limit. The loop leaves frame pointing to the next unstepped index, and the rebase makes that index due at the current callback time. At the next callback one scenario frame later, two steps are due instead of one, advancing playback one frame past the cadence of the last drawn state.",
+   "size": "line",
+   "cause": "rebase uses the next frame instead of the last stepped frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -1202,13 +1625,20 @@
   "after": 0
  },
  "lines": 774,
- "reviewAt": "20b13a38535eea669621e025f9f5de6b527cb59e",
+ "reviewAt": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
  "fixMoves": [
   {
    "run": 49,
    "after": 3,
    "from": "5ffda086374efb4b3272abffcdfc46a1169116ec",
    "to": "20b13a38535eea669621e025f9f5de6b527cb59e",
+   "changed": true
+  },
+  {
+   "run": 186,
+   "after": 3,
+   "from": "20b13a38535eea669621e025f9f5de6b527cb59e",
+   "to": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
    "changed": true
   }
  ]
