@@ -317,7 +317,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   roused(): void {
     this.unwait();
     for (const v of this.cued)
-      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now, this);
+      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.sampled, this);
   }
 
   /** Something a host call changed while the mix slept waits for the next sync to count from. */

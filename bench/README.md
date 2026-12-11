@@ -53,6 +53,15 @@ the machine being used.
   `bench/stopmaps.mjs` counts the Maps, WeakMaps and Sets a stop and a steady frame touch, by caller,
   and `bench/stopextra.mjs` times a stop with extra subject-keyed maps of its own (`EXTRA=k`), the
   most that folding one of the mix's away could save.
+- `bench/grid.sh <rounds> [rows...]` runs `frame.mjs` rows with no grid and on a 12-a-second
+  `grid` (`GRID=<ms>` in `frame.mjs`), interleaved; at 60 Hz four frames in five hold their
+  sampled time and skip moving the mix. On teitou, 2026-12-11, five rounds
+  (`runs/2026-12-11-grid-hold.txt`), medians: `keys` 10,000×3 1.80 → 1.42 ms a frame (0.79×),
+  `tweens^` 10,000 0.35 → 0.24 (0.69×), while the off-lane rows `keys-` (1.00×) and `fns-` (0.96×)
+  fold every probe again. The branch with no grid against main (`runs/2026-12-11-grid-vs-main.txt`)
+  read 0.85–1.04× a row, geometric mean 0.96. `bench/ticker-wakes.mjs [seconds]` counts a ticker's
+  animation frames, syncs and `after` calls over one looping voice on a simulated 60 Hz display: in
+  10 s, 601 each with no grid, 241 frames and 121 syncs at 12/s, 121 and 61 at 6/s.
 - `bench/wakes.sh <rounds> <out.jsonl>` times `marks(last, now)` a frame over 10,000 silent timer
   voices with nothing due (`idle`), and with one re-armed by a `seek` each frame (`rearm`), on the
   tree without its uncommitted `src` diff and with it; send it with `--ref $(git rev-parse HEAD)`.

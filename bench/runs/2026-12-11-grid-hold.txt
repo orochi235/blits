@@ -1,0 +1,82 @@
+# teitou, onto do --quiet --max-cores 1: bench/grid.sh 5 keys:10000 keys-:10000:3 tweens^:10000 fns-:10000:1 (grid branch at 3d6f30b87)
+studio  chosen: 3.6 cores free, 14.7G available (grid.sh: no past runs)
+== round 1/5 grid none
+ 1/1  keys       N= 10000 V=3     1.803 ms/frame     60 ns/subject·voice  p50    1.821  p99    2.097  worst    2.269  first    26.2 ms  gc    3    0.7 ms     185.0 kB/frame
+== round 1/5 grid none
+ 1/1  keys-      N= 10000 V=3     7.517 ms/frame    251 ns/subject·voice  p50    7.481  p99    8.111  worst    8.297  first    32.0 ms  gc   50   16.2 ms    4241.0 kB/frame
+== round 1/5 grid none
+ 1/1  tweens^    N= 10000 V=1     0.351 ms/frame     35 ns/subject·voice  p50    0.335  p99    0.419  worst    3.460  first    84.0 ms  gc    1    3.0 ms      99.9 kB/frame
+== round 1/5 grid none
+ 1/1  fns-       N= 10000 V=1     3.059 ms/frame    306 ns/subject·voice  p50    2.998  p99    3.634  worst    3.742  first    27.0 ms  gc   14    5.6 ms    1501.6 kB/frame
+== round 1/5 grid 83.33333333333333
+ 1/1  keys       N= 10000 V=3     1.419 ms/frame     47 ns/subject·voice  p50    1.278  p99    2.129  worst    2.234  first    24.6 ms  gc    6    0.7 ms     370.9 kB/frame
+== round 1/5 grid 83.33333333333333
+ 1/1  keys-      N= 10000 V=3     7.632 ms/frame    254 ns/subject·voice  p50    7.671  p99    8.850  worst   10.117  first    25.4 ms  gc   41   13.4 ms    3527.7 kB/frame
+== round 1/5 grid 83.33333333333333
+ 1/1  tweens^    N= 10000 V=1     0.267 ms/frame     27 ns/subject·voice  p50    0.211  p99    0.548  worst    2.993  first    84.2 ms  gc    1    3.8 ms      51.0 kB/frame
+== round 1/5 grid 83.33333333333333
+ 1/1  fns-       N= 10000 V=1     2.754 ms/frame    275 ns/subject·voice  p50    2.682  p99    3.410  worst    4.161  first    30.9 ms  gc    4    2.6 ms     461.8 kB/frame
+== round 2/5 grid 83.33333333333333
+ 1/1  keys       N= 10000 V=3     1.455 ms/frame     48 ns/subject·voice  p50    1.320  p99    2.374  worst    2.667  first    24.6 ms  gc    6    0.8 ms     364.2 kB/frame
+== round 2/5 grid 83.33333333333333
+ 1/1  keys-      N= 10000 V=3     7.423 ms/frame    247 ns/subject·voice  p50    7.425  p99    9.346  worst    9.873  first    25.6 ms  gc   41   13.3 ms    3520.9 kB/frame
+== round 2/5 grid 83.33333333333333
+ 1/1  tweens^    N= 10000 V=1     0.240 ms/frame     24 ns/subject·voice  p50    0.198  p99    0.504  worst    0.526  first    93.7 ms  gc    1    3.6 ms      56.0 kB/frame
+== round 2/5 grid 83.33333333333333
+ 1/1  fns-       N= 10000 V=1     2.813 ms/frame    281 ns/subject·voice  p50    2.711  p99    3.790  worst    4.954  first    24.9 ms  gc    4    3.3 ms     465.3 kB/frame
+== round 2/5 grid none
+ 1/1  keys       N= 10000 V=3     1.885 ms/frame     63 ns/subject·voice  p50    1.860  p99    2.294  worst    2.699  first    27.8 ms  gc    3    0.7 ms     189.9 kB/frame
+== round 2/5 grid none
+ 1/1  keys-      N= 10000 V=3     7.624 ms/frame    254 ns/subject·voice  p50    7.538  p99    8.706  worst   11.028  first    32.4 ms  gc   52   19.7 ms    4241.1 kB/frame
+== round 2/5 grid none
+ 1/1  tweens^    N= 10000 V=1     0.375 ms/frame     37 ns/subject·voice  p50    0.352  p99    0.440  worst    3.996  first    82.4 ms  gc    1    3.6 ms     118.7 kB/frame
+== round 2/5 grid none
+ 1/1  fns-       N= 10000 V=1     3.257 ms/frame    326 ns/subject·voice  p50    3.072  p99    4.798  worst    6.566  first    28.4 ms  gc   14    5.6 ms    1495.9 kB/frame
+== round 3/5 grid none
+ 1/1  keys       N= 10000 V=3     1.872 ms/frame     62 ns/subject·voice  p50    1.849  p99    2.091  worst    2.446  first    25.3 ms  gc    3    0.7 ms     184.4 kB/frame
+== round 3/5 grid none
+ 1/1  keys-      N= 10000 V=3     7.953 ms/frame    265 ns/subject·voice  p50    7.932  p99    8.703  worst    8.906  first    32.0 ms  gc   55   18.9 ms    4709.9 kB/frame
+== round 3/5 grid none
+ 1/1  tweens^    N= 10000 V=1     0.372 ms/frame     37 ns/subject·voice  p50    0.344  p99    0.445  worst    4.024  first    84.1 ms  gc    1    3.7 ms     114.7 kB/frame
+== round 3/5 grid none
+ 1/1  fns-       N= 10000 V=1     2.835 ms/frame    284 ns/subject·voice  p50    2.775  p99    3.530  worst    3.645  first    27.7 ms  gc   14    5.7 ms    1497.9 kB/frame
+== round 3/5 grid 83.33333333333333
+ 1/1  keys       N= 10000 V=3     1.432 ms/frame     48 ns/subject·voice  p50    1.271  p99    2.232  worst    2.328  first    25.2 ms  gc    6    0.7 ms     361.9 kB/frame
+== round 3/5 grid 83.33333333333333
+ 1/1  keys-      N= 10000 V=3     7.542 ms/frame    251 ns/subject·voice  p50    7.619  p99    8.673  worst    9.749  first    25.5 ms  gc   51   22.0 ms    3514.2 kB/frame
+== round 3/5 grid 83.33333333333333
+ 1/1  tweens^    N= 10000 V=1     0.210 ms/frame     21 ns/subject·voice  p50    0.171  p99    0.435  worst    0.513  first    86.1 ms  gc    0    0.0 ms      51.3 kB/frame
+== round 3/5 grid 83.33333333333333
+ 1/1  fns-       N= 10000 V=1     2.820 ms/frame    282 ns/subject·voice  p50    2.723  p99    3.539  worst    4.590  first    26.6 ms  gc    4    2.7 ms     461.8 kB/frame
+== round 4/5 grid 83.33333333333333
+ 1/1  keys       N= 10000 V=3     1.419 ms/frame     47 ns/subject·voice  p50    1.271  p99    2.173  worst    2.231  first    25.6 ms  gc    6    0.9 ms     366.4 kB/frame
+== round 4/5 grid 83.33333333333333
+ 1/1  keys-      N= 10000 V=3     7.626 ms/frame    254 ns/subject·voice  p50    7.684  p99    9.171  worst    9.911  first    26.5 ms  gc   41   14.4 ms    3518.4 kB/frame
+== round 4/5 grid 83.33333333333333
+ 1/1  tweens^    N= 10000 V=1     0.242 ms/frame     24 ns/subject·voice  p50    0.199  p99    0.471  worst    0.587  first    84.5 ms  gc    1    3.5 ms      52.4 kB/frame
+== round 4/5 grid 83.33333333333333
+ 1/1  fns-       N= 10000 V=1     2.625 ms/frame    262 ns/subject·voice  p50    2.562  p99    3.276  worst    4.632  first    24.4 ms  gc    4    3.3 ms     457.4 kB/frame
+== round 4/5 grid none
+ 1/1  keys       N= 10000 V=3     1.783 ms/frame     59 ns/subject·voice  p50    1.779  p99    2.121  worst    2.287  first    25.7 ms  gc    3    0.7 ms     180.8 kB/frame
+== round 4/5 grid none
+ 1/1  keys-      N= 10000 V=3     7.468 ms/frame    249 ns/subject·voice  p50    7.439  p99    8.361  worst    8.505  first    31.2 ms  gc   55   18.3 ms    4712.4 kB/frame
+== round 4/5 grid none
+ 1/1  tweens^    N= 10000 V=1     0.333 ms/frame     33 ns/subject·voice  p50    0.326  p99    0.360  worst    1.432  first    82.9 ms  gc    1    1.1 ms     105.1 kB/frame
+== round 4/5 grid none
+ 1/1  fns-       N= 10000 V=1     2.856 ms/frame    286 ns/subject·voice  p50    2.802  p99    3.366  worst    3.745  first    26.1 ms  gc   14    5.3 ms    1503.5 kB/frame
+== round 5/5 grid none
+ 1/1  keys       N= 10000 V=3     1.620 ms/frame     54 ns/subject·voice  p50    1.591  p99    1.940  worst    1.997  first    24.6 ms  gc    3    0.6 ms     180.4 kB/frame
+== round 5/5 grid none
+ 1/1  keys-      N= 10000 V=3     7.410 ms/frame    247 ns/subject·voice  p50    7.353  p99    8.115  worst    8.370  first    31.6 ms  gc   55   17.6 ms    4707.3 kB/frame
+== round 5/5 grid none
+ 1/1  tweens^    N= 10000 V=1     0.344 ms/frame     34 ns/subject·voice  p50    0.339  p99    0.386  worst    1.489  first    84.9 ms  gc    1    1.1 ms     111.2 kB/frame
+== round 5/5 grid none
+ 1/1  fns-       N= 10000 V=1     2.788 ms/frame    279 ns/subject·voice  p50    2.727  p99    3.411  worst    3.602  first    24.5 ms  gc   14    6.0 ms    1503.0 kB/frame
+== round 5/5 grid 83.33333333333333
+ 1/1  keys       N= 10000 V=3     1.297 ms/frame     43 ns/subject·voice  p50    1.131  p99    2.141  worst    2.245  first    25.1 ms  gc   10    5.5 ms     364.3 kB/frame
+== round 5/5 grid 83.33333333333333
+ 1/1  keys-      N= 10000 V=3     7.212 ms/frame    240 ns/subject·voice  p50    7.221  p99    8.485  worst    9.706  first    26.1 ms  gc   41   13.8 ms    3520.9 kB/frame
+== round 5/5 grid 83.33333333333333
+ 1/1  tweens^    N= 10000 V=1     0.246 ms/frame     25 ns/subject·voice  p50    0.203  p99    0.522  worst    0.554  first    84.3 ms  gc    1    3.6 ms      52.9 kB/frame
+== round 5/5 grid 83.33333333333333
+ 1/1  fns-       N= 10000 V=1     2.664 ms/frame    266 ns/subject·voice  p50    2.571  p99    3.291  worst    4.327  first    26.4 ms  gc    4    2.6 ms     457.3 kB/frame
