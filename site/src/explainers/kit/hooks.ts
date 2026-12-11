@@ -24,6 +24,26 @@ export const useReducedMotion = (): boolean => useMedia('(prefers-reduced-motion
 /** Whether the page is dark, which a canvas reading the site's colors redraws for. */
 export const useDark = (): boolean => useMedia('(prefers-color-scheme: dark)');
 
+const pixelRatio = () => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
+
+export function usePixelRatio(): number {
+  const ratio = useSyncExternalStore(subscribeToPixelRatio, pixelRatio, () => 1);
+  return ratio;
+}
+
+function subscribeToPixelRatio(changed: () => void): () => void {
+  if (typeof matchMedia === 'undefined') return () => undefined;
+  let query = matchMedia(`(resolution: ${pixelRatio()}dppx)`);
+  const update = () => {
+    query.removeEventListener('change', update);
+    query = matchMedia(`(resolution: ${pixelRatio()}dppx)`);
+    query.addEventListener('change', update);
+    changed();
+  };
+  query.addEventListener('change', update);
+  return () => query.removeEventListener('change', update);
+}
+
 /** A stage, its controls, and its caption fit a window about 800 px tall together. */
 const MAX_STAGE_H = 400;
 

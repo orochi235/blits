@@ -20,7 +20,7 @@ function shown(el: Element): number {
 
 function onKey(event: KeyboardEvent): void {
   if (event.key !== ' ' || event.defaultPrevented) return;
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   const at = event.target;
   if (at instanceof Element && at.closest(OWNS_SPACE)) return;
   if (at instanceof HTMLElement && at.isContentEditable) return;

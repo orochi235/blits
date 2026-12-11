@@ -4,7 +4,14 @@ import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toggleOnClick } from './click';
 import { tracksOf } from './courses';
-import { useDark, useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
+import {
+  useDark,
+  useFocused,
+  usePixelRatio,
+  useReducedMotion,
+  useVisible,
+  useWidth,
+} from './hooks';
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
 import { type Players, usePlayers } from './players';
@@ -210,7 +217,10 @@ function ExplainerBody<I, O, C>({
     if (!players || playing || !visible) return;
     let id = requestAnimationFrame(function look() {
       const f = players.head.moved();
-      if (f) show(players, f);
+      const other = players.twin?.moved();
+      if (f) show(players, f, other ?? undefined);
+      else if (other)
+        setFrame((current) => (current?.by === players ? { ...current, other } : current));
       id = requestAnimationFrame(look);
     });
     return () => cancelAnimationFrame(id);
@@ -220,11 +230,11 @@ function ExplainerBody<I, O, C>({
   const view = useMemo(() => frame && settledOf(frame, shown), [frame, shown]);
 
   const dark = useDark();
+  const ratio = usePixelRatio();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dark` changes the colors `readInk` reads.
   useEffect(() => {
     const el = canvas.current;
     if (!frame || !view || !el || size.w === 0) return;
-    const ratio = window.devicePixelRatio || 1;
     el.width = Math.round(size.w * ratio);
     el.height = Math.round(size.h * ratio);
     const ctx = el.getContext('2d');
@@ -239,7 +249,7 @@ function ExplainerBody<I, O, C>({
       twinScene &&
       settled(twinScene.kit, other, shown, twinScene.options?.(by.config).band?.off);
     draw(ctx, view, size, readInk(el), by.config, twinView ?? undefined);
-  }, [frame, view, size, draw, shown, dark]);
+  }, [frame, view, size, draw, shown, dark, ratio]);
 
   // Paused by the window losing focus reads as paused, though it plays again on its own when focus returns.
   const running = playing && focused;

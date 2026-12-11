@@ -81,7 +81,8 @@ it('ignores secondary presses and maps the edges of the drawn track', () => {
   expect(sought).toEqual([]);
   pointer(el, 'pointerdown', 2, 1);
   pointer(el, 'pointermove', 2, 99);
-  expect(sought).toEqual([0, 1000]);
+  pointer(el, 'pointerup', 2, 50);
+  expect(sought).toEqual([0, 1000, 500]);
   expect(graph.querySelector('.timeline-area')?.getAttribute('d')).toMatch(
     /^M0\.00000,1\.000 L1\.00000,1\.000/,
   );
