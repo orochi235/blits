@@ -75,7 +75,7 @@ export interface LoopOptions {
  * from where it stood.
  */
 export function loop(
-  m: { rebase(): void; readonly timestamp?: number },
+  m: { rebase(): void; readonly timestamp?: number; onSeek?(fn: () => void): () => void },
   root: Element,
   frame: (now: number) => void,
   { focus = true, settle, canRise, sleep = true }: LoopOptions = {},
@@ -185,6 +185,13 @@ export function loop(
     window.addEventListener('focus', regain);
   }
   const unwatch = watchHeld(root, (h) => change(() => (held = h)));
+  const unseek = m.onSeek?.(() => {
+    if (going() || resting) return;
+    request(() => {
+      const time = m.timestamp;
+      if (!going() && !resting && time !== undefined && Number.isFinite(time)) frame(time);
+    });
+  });
   return () => {
     stopped = true;
     unwake();
@@ -193,5 +200,6 @@ export function loop(
     window.removeEventListener('blur', blur);
     window.removeEventListener('focus', regain);
     unwatch();
+    unseek?.();
   };
 }

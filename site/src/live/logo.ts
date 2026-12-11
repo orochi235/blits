@@ -173,7 +173,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     let focused = host.matches(':focus');
     const lit = () => {
       sign.setLayer('rainbow', !calm.matches && (pointed || focused));
-      near.set(pointed ? 1 : 0);
+      near.set(pointed && !calm.matches ? 1 : 0);
     };
     const hovers = (
       [

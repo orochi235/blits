@@ -1,6 +1,6 @@
 import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
+import { frameTime, hasFuture } from '../loop';
 import { redraws } from './redraw';
 
 interface Part {
@@ -138,11 +138,14 @@ export default demo((d) => {
     freeze: 'after',
   });
 
+  const debug = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, m));
   let far = start;
   const onLoad = () => {
-    if (load.disabled) return;
+    if (load.disabled || debug?.held) return;
     m.announce('loaded');
-    far = m.now;
+    if (!hasFuture(m)) far = m.now;
     scrub.max = String(far);
     // Its shine starts at the next sync; until then the button says it is done.
     load.disabled = true;
@@ -175,9 +178,6 @@ export default demo((d) => {
   };
 
   let held = false;
-  const debug = watched()
-    .entries()
-    .find((entry) => Object.is(entry.mix, m));
   const earliest = () => Math.max(start, m.horizon);
   const refresh = () => {
     far = Math.max(far, m.now);
@@ -202,18 +202,17 @@ export default demo((d) => {
   };
   let pointer: number | undefined;
   d.on(scrub, 'pointerdown', (event) => {
-    if (event.button === 0 && pointer === undefined) pointer = event.pointerId;
+    if (event.button !== 0 || pointer !== undefined) return;
+    pointer = event.pointerId;
+    held = true;
   });
   const end = (event: PointerEvent) => {
-    if (pointer !== undefined && event.pointerId !== pointer) return;
-    if (pointer === undefined && event.type === 'pointerup') return;
+    if (event.pointerId !== pointer) return;
     pointer = undefined;
     onRelease();
   };
   d.on(scrub, 'input', onInput);
-  d.on(scrub, 'change', () => {
-    if (pointer === undefined) onRelease();
-  });
+  d.on(scrub, 'lostpointercapture', end);
   d.on(window, 'pointerup', end);
   d.on(window, 'pointercancel', end);
   const blur = () => {
