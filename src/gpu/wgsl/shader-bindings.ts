@@ -1,4 +1,12 @@
-import { callArgs, declaredVariable, memberReceiver, prefixed, wgslTokens } from './source.js';
+import {
+  callArgs,
+  declaredVariable,
+  memberReceiver,
+  prefixed,
+  trimWgsl,
+  wgslSpace,
+  wgslTokens,
+} from './source.js';
 
 interface PlacedTable {
   name: string;
@@ -19,7 +27,10 @@ function withTables(
   lookup: string,
 ): string {
   if (tables.length === 0) return wgsl;
-  const call = /(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)\s*\(/gu;
+  const call = new RegExp(
+    String.raw`(?<!\p{XID_Continue})table_([_\p{XID_Start}][_\p{XID_Continue}]*)${wgslSpace}*\(`,
+    'gu',
+  );
   let out = '';
   let last = 0;
   for (let m = call.exec(wgsl); m !== null; m = call.exec(wgsl)) {
@@ -55,7 +66,9 @@ function checkHelpers(
 ): void {
   if (params.length === 0 && tables.length === 0) return;
   const tokens = wgslTokens(helpers).map(([word]) => word);
-  const ownTables = new Set(tokens.filter((_, i) => tokens[i - 1] === 'fn'));
+  const ownTables = new Set(
+    tokens.filter((_, i) => ['fn', 'struct', 'alias'].includes(tokens[i - 1] ?? '')),
+  );
   const tableCalls = new Set(tables.map(({ name }) => `table_${name}`));
   let depth = 0;
   const moduleParams = tokens.some((word, i) => {
@@ -136,7 +149,7 @@ export function shaderBindings(
   if (tables.length > 0) declarations.push(`let ${base} = blits_base;`);
   const bind = (scoped: string) =>
     [...declarations, withTables(prefixed(scoped, prefix), tables, base, lookup)].join(' ');
-  if (helpers.trim() !== '') return { bind, table };
+  if (trimWgsl(helpers) !== '') return { bind, table };
   const bound = bind(body);
   return { bind: () => bound, table };
 }

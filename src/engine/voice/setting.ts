@@ -114,6 +114,11 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
     Object.defineProperties(this, TIMES);
   }
 
+  /** The stagger of the subject whose patch or signal is being read. */
+  get lag(): number {
+    return this.voice.keepOn?.delay ?? 0;
+  }
+
   get keep(): Setting['keep'] {
     if (this.kept === null) this.kept = keeping(this.voice);
     return this.kept;

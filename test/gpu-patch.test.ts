@@ -285,3 +285,55 @@ it('rounds scalar bindings before at() uses them to read tables or compare sampl
   }).with({ column: 0.6 / 0.2, gain: 0.1, grid: [0.1, 1, 2, 3] });
   expect(patch.at(0, { x: 0 }, undefined as never)).toEqual({ y: 3 });
 });
+
+it.each([false, true])('passes the stagger to the CPU shader callback with lanes %s', (lanes) => {
+  const p = shaderPatch<C, P>(100, {
+    wgsl: 'out.y = lag;',
+    at: (_phase, _subject, _setting, _params, lag) => ({ y: lag }),
+    writes: ['y'],
+  });
+  const m = mix<C, P>(kit({ y: sum() }), { lanes });
+  const subject = { x: 1 };
+  m.sync(0);
+  m.cue({ patch: p, stagger: () => 25 });
+  m.sync(50);
+  expect(m.probe(subject).y).toBe(25);
+});
+
+it('refuses to mutate CPU shader bindings', () => {
+  const changes = [
+    (bound: { gain: number }) => {
+      bound.gain = 1;
+    },
+    (bound: { gain: number }) => Object.defineProperty(bound, 'gain', { value: 1 }),
+    (bound: { gain: number }) => Reflect.deleteProperty(bound, 'gain'),
+  ];
+  for (const change of changes) {
+    const p = shaderPatch<C, P, { gain: number }>(0, {
+      params: { gain: 'f32' },
+      wgsl: 'out.y = params.gain;',
+      at: (_phase, _subject, _setting, params) => {
+        change(params);
+        return { y: params.gain };
+      },
+      writes: ['y'],
+    }).with({ gain: 2 });
+    expect(() => p.at(0, { x: 1 }, {} as never)).toThrow(/cannot change the bound parameter gain/);
+  }
+});
+
+it('binds WGSL whitespace, table arguments, and helper types without renaming inputs', () => {
+  const p = shaderPatch<C, P, Record<string, number>, 'grid'>(0, {
+    helpers:
+      '\u200eenable\u200ff16; alias table_grid = vec2f; struct subject { x: f32, } fn point() -> vec2f { return table_grid(0.0, 0.0); }',
+    wgsl: 'let vec2 = phase; let p = array<subject, 1>(subject(2.0)); out.y = p[0].x + table_grid\u200e(vec2 < 0.5, point().y,\u200e);',
+    tables: { grid: { width: 1, height: 1 } },
+    at: () => ({ y: 2 }),
+    writes: ['y'],
+  });
+  const code = wgslOf(p);
+  expect(code).toMatch(/^\s*enable f16;/);
+  expect(code).toMatch(/array<blits_shader_\d+_subject, 1>\(/);
+  expect(code).toMatch(/return blits_shader_\d+_table_grid\(0\.0, 0\.0\)/);
+  expect(code).toContain('f32(vec2 < 0.5)');
+});

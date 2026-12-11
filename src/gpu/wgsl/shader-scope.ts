@@ -1,4 +1,11 @@
-import { declaredVariable, memberReceiver, wgslTokens } from './source.js';
+import {
+  declaredVariable,
+  memberReceiver,
+  templateClose,
+  trimWgsl,
+  wgslSpace,
+  wgslTokens,
+} from './source.js';
 
 const IDENTIFIER = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 const declarations = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
@@ -17,20 +24,23 @@ export function shaderDirectives(src: string): {
   directives: (string | Diagnostic)[];
   declarations: string;
 } {
-  const pattern = /\s*(?:(enable|requires)\s+([^;]+)|diagnostic\s*\(([^;]*)\))\s*;/y;
+  const pattern = new RegExp(
+    String.raw`${wgslSpace}*(?:(enable|requires)${wgslSpace}+([^;]+)|diagnostic${wgslSpace}*\(([^;]*)\))${wgslSpace}*;`,
+    'y',
+  );
   const directives: (string | Diagnostic)[] = [];
   let end = 0;
   for (let match = pattern.exec(src); match !== null; match = pattern.exec(src)) {
     end = pattern.lastIndex;
     if (match[3] !== undefined) {
-      const args = match[3].replace(/\s+/g, '').replace(/,$/, '');
+      const args = match[3].replace(new RegExp(wgslSpace, 'g'), '').replace(/,$/, '');
       const [level, rule, ...extra] = args.split(',');
       const severity = SEVERITIES.find((value) => value === level);
       if (rule && severity !== undefined && extra.length === 0) directives.push({ rule, severity });
       else directives.push(`diagnostic(${args});`);
     } else {
       for (const feature of (match[2] ?? '').split(',')) {
-        const name = feature.trim();
+        const name = trimWgsl(feature);
         if (name !== '') directives.push(`${match[1]} ${name};`);
       }
     }
@@ -72,10 +82,16 @@ export function shaderScope(src: string, stem: string, programs: readonly string
     let keywordArgs = false;
     const words = ts.map(([word]) => word);
     const paramReceivers = new Set<number>();
+    const types = new Set<number>();
     if (body)
       for (let i = 0; i < words.length; i++) {
         const receiver = memberReceiver(words, i);
         if (receiver?.owner === 'params') paramReceivers.add(receiver.nameAt);
+        if (words[i] !== '<') continue;
+        const close = templateClose(words, i);
+        const typed = words[i - 2] === ':' || words[i - 2] === '>' || types.has(i);
+        if (close >= 0 && (typed || words[close + 1] === '('))
+          for (let t = i + 1; t < close; t++) types.add(t);
       }
     for (const [i, match] of ts.entries()) {
       const token = match[0] as string;
@@ -93,7 +109,9 @@ export function shaderScope(src: string, stem: string, programs: readonly string
         keywordArgs ||
         (body && next === '(' && tables?.has(token)) ||
         (structure && next === ':') ||
-        (body && ((inputs.has(token) && next !== '(' && previous !== ':') || paramReceivers.has(i)))
+        (body &&
+          ((inputs.has(token) && next !== '(' && previous !== ':' && !types.has(i)) ||
+            paramReceivers.has(i)))
       )
         continue;
       const at = match.index as number;
