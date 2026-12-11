@@ -91,6 +91,8 @@ export default function Live({ of }: { of: string }) {
       stop = run(el);
     } catch (error) {
       console.error(error);
+      // The stage owns the output from this run, including partial startup output.
+      el.replaceChildren();
       stop = failDemo(el, error);
     }
     setFailedFile('failed' in el.dataset ? of : null);

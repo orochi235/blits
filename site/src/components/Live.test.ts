@@ -187,7 +187,7 @@ it('clears partial startup output, announces the failure, and retries successful
   await loaded();
   show(true);
   expect(stage().querySelector('canvas')).toBeNull();
-  expect(stage().querySelector('[role=status]')?.textContent).toContain('canvas unavailable');
+  expect(stage().querySelector('[role=alert]')?.textContent).toContain('canvas unavailable');
   act(() => window.dispatchEvent(new Event('blur')));
   expect(host.textContent).not.toContain('focus to resume');
   expect(Array.from(host.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Run again']);
@@ -195,7 +195,7 @@ it('clears partial startup output, announces the failure, and retries successful
   expect(button().textContent).toBe('Run again');
   startup.fail = false;
   act(() => button().click());
-  expect(stage().querySelector('[role=status]')).toBeNull();
+  expect(stage().querySelector('[role=alert]')).toBeNull();
   expect(stage().querySelector('canvas')).not.toBeNull();
   expect(button().textContent).toBe('Pause');
 });

@@ -33,13 +33,25 @@ export interface Demo {
 
 /** A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all. */
 export function demo(
-  setup: (d: Demo) => void,
+  setup: (d: Demo) => void | PromiseLike<void>,
   report = failDemo,
 ): (root: HTMLElement) => () => void {
   return (root) => {
+    const existing = new Set(root.childNodes);
     const undo: (() => void)[] = [];
     let stopped = false;
     let clearFailure: (() => void) | undefined;
+    const dispose = (fn: () => void) => {
+      try {
+        fn();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    const register = (fn: () => void) => {
+      if (stopped) dispose(fn);
+      else undo.push(fn);
+    };
     const history = (ms = KEPT) => ({ ms, tape: createHistory });
     const d: Demo = {
       root,
@@ -55,18 +67,21 @@ export function demo(
       on: (target, type, fn) => {
         claimClicks(target, type);
         target.addEventListener(type, fn as EventListener);
-        undo.push(() => target.removeEventListener(type, fn as EventListener));
+        register(() => target.removeEventListener(type, fn as EventListener));
       },
       frame: (clock, frame, opts) => {
-        undo.push(
+        if (stopped) return;
+        let drew = false;
+        register(
           loop(
             clock,
             root,
             (now) => {
               try {
                 frame(now);
+                drew = true;
               } catch (err) {
-                fail(err);
+                fail(err, drew ? 'running' : 'startup');
               }
             },
             opts,
@@ -74,31 +89,27 @@ export function demo(
         );
       },
       closes: (...mixes) => {
-        for (const m of mixes) undo.push(() => m.close());
+        for (const m of mixes) register(() => m.close());
       },
-      stops: (fn) => {
-        undo.push(fn);
-      },
+      stops: register,
     };
     // One undo that throws is reported, and the rest still run.
     const stop = () => {
       if (stopped) return;
       stopped = true;
-      for (const fn of undo.splice(0).reverse())
-        try {
-          fn();
-        } catch (err) {
-          console.error(err);
-        }
+      for (const fn of undo.splice(0).reverse()) dispose(fn);
     };
-    const fail = (err: unknown) => {
+    const fail = (err: unknown, phase: 'startup' | 'running' = 'startup') => {
       if (stopped) return;
       stop();
       console.error(err);
-      clearFailure = report(root, err);
+      for (const child of [...root.childNodes]) {
+        if (!existing.has(child)) child.remove();
+      }
+      clearFailure = report(root, err, phase);
     };
     try {
-      setup(d);
+      void Promise.resolve(setup(d)).catch((err) => fail(err));
     } catch (err) {
       // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
       fail(err);

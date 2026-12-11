@@ -26,6 +26,7 @@ function onDeviceLost(device: GpuDevice, restart: () => void): () => void {
 export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void) {
   return (root: HTMLElement) => {
     let stop = () => {};
+    let losses = 0;
     const mount = () => {
       let mounted = true;
       let ready = false;
@@ -34,23 +35,25 @@ export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void)
       const stopScope = demo((scope) => {
         scope.stops(() => {
           mounted = false;
+          stopDraw();
         });
         setup(scope, (start) => {
           if (!mounted || ready) return;
           ready = true;
-          void gpuDevice().then((device) => {
+          void (losses < 2 ? gpuDevice() : Promise.resolve(null)).then((device) => {
             if (!mounted) return;
             if (device !== null)
               unwatch = onDeviceLost(device, () => {
+                losses++;
                 stop();
                 mount();
               });
             stopDraw = demo(
               (d) => start(device, d),
-              (stage, error) => {
+              (stage, error, phase) => {
                 // Clean up the controls as well. The device watcher can still try a fresh mount.
                 stopScope();
-                return failDemo(stage, error);
+                return failDemo(stage, error, phase);
               },
             )(root);
           });

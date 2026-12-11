@@ -74,14 +74,14 @@ export async function componentChecks(browser, base) {
     await page.goto(`${base}guides/three/`);
     const live = page.locator('.live').first();
     await live.scrollIntoViewIfNeeded();
-    await live.getByRole('status').filter({ hasText: 'This demo could not start' }).waitFor();
+    await live.getByRole('alert').filter({ hasText: 'This demo could not start' }).waitFor();
     assert.equal(await live.getByRole('button', { name: 'Pause' }).count(), 0);
     assert.equal(await live.getByText('focus to resume').count(), 0);
     const attempts = await page.evaluate(() => window.webglAttempts);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await live.getByRole('button', { name: 'Run again' }).click();
     await page.waitForFunction((before) => window.webglAttempts > before, attempts);
-    await live.getByRole('status').filter({ hasText: 'This demo could not start' }).waitFor();
+    await live.getByRole('alert').filter({ hasText: 'This demo could not start' }).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

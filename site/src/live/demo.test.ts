@@ -19,7 +19,7 @@ describe('a live demo whose setup throws', () => {
     const stop = run(root);
     expect(undone).toEqual(['canvas']);
     expect(root.querySelector('canvas')).toBeNull();
-    expect(root.querySelector('[role=status]')?.textContent).toContain('no WebGL');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('no WebGL');
     expect(root.dataset.failed).toBe('');
     stop();
     expect(undone).toEqual(['canvas']);
@@ -79,7 +79,7 @@ it('unwinds a failed first draw and leaves a notice until stopped', () => {
     expect(draw).toHaveBeenCalledOnce();
     expect(closed).toHaveBeenCalledOnce();
     expect(error).toHaveBeenCalledOnce();
-    expect(root.querySelector('[role=status]')?.textContent).toContain('no canvas');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('no canvas');
   } finally {
     stop();
     undo();
