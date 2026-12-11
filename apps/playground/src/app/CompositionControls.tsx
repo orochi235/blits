@@ -9,9 +9,11 @@ import {
   tuneLevel,
   withLength,
   withLevels,
+  withPlace,
   withStage,
   withTitle,
 } from '@pg/blits/edit';
+import { ExprInput } from '@pg/widgets/ExprInput';
 import {
   type ConfigEntry,
   ControlPanel,
@@ -94,7 +96,12 @@ export interface CompProps {
 
 // A ControlPanel's `as('bar')` group draws a field that commits on Enter as a whole stacked row, so the
 // header's and the stage's few fields are drawn as the same property rows, side by side.
-export function StageControls({ comp, onChange }: CompProps) {
+/** Where the stage places its subjects, `(s, t) => [x, y]` in dots; `error` is what compile said of it. */
+export function StageControls({
+  comp,
+  onChange,
+  placeError = null,
+}: CompProps & { placeError?: string | null }) {
   const burst = useBurst();
   const { stage } = comp;
   const set = (next: Composition['stage']) => onChange(withStage(comp, next));
@@ -142,6 +149,13 @@ export function StageControls({ comp, onChange }: CompProps) {
           onChange={(t: string) => set(lettersOf(t))}
         />
       )}
+      <ExprInput
+        label="place"
+        placeholder="(s, t) => [s.col, s.row]"
+        value={comp.place?.code ?? ''}
+        error={placeError}
+        onCommit={(code) => onChange(withPlace(comp, code))}
+      />
     </div>
   );
 }

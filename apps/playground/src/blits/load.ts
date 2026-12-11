@@ -12,6 +12,7 @@ import {
   MAX_LENGTH,
   MAX_LEVELS,
   MAX_MARKS,
+  MAX_PLACE,
   MAX_ROWS,
   MAX_TAGS,
   MAX_TEXT,
@@ -264,6 +265,8 @@ export function load(raw: unknown): Composition | null {
   )
     return null;
   if (!opt(raw.blends, (b) => obj(b) && Object.values(b).every(expr))) return null;
+  if (!opt(raw.place, (p) => expr(p) && ((p as Rec).code as string).length <= MAX_PLACE))
+    return null;
   const { levels, voices } = raw;
   if (!Array.isArray(levels) || levels.length > MAX_LEVELS || !Array.from(levels).every(level))
     return null;

@@ -6,6 +6,7 @@ import {
   MAX_GROUPS,
   MAX_LENGTH,
   MAX_LEVELS,
+  MAX_PLACE,
   MAX_ROWS,
   MAX_TEXT,
   type StageSpec,
@@ -75,6 +76,20 @@ export function withLevels(c: Composition, levels: readonly Level[]): Compositio
 /** The composition titled `title`; the same title changes nothing. */
 export const withTitle = (c: Composition, title: string): Composition =>
   title === c.title ? c : { ...c, title };
+
+/**
+ * The composition placing its subjects by `code`, or on their grid places for blank code; code
+ * longer than `MAX_PLACE` changes nothing.
+ */
+export function withPlace(c: Composition, code: string): Composition {
+  if (code.length > MAX_PLACE) return c;
+  if (code.trim() === '') {
+    if (c.place === undefined) return c;
+    const { place: _, ...rest } = c;
+    return rest;
+  }
+  return code === c.place?.code ? c : { ...c, place: { code } };
+}
 
 /**
  * The composition with the booker reading `ms` ahead, in whole ms held to 0..MAX_AHEAD; undefined

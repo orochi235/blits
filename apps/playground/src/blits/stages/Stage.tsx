@@ -18,6 +18,8 @@ export interface StageProps {
   onAccent?(color: string): void;
   /** The pointer moved over the stage, to (`x`, `y`) in dots. */
   onPoint?(x: number, y: number): void;
+  /** Where the composition's `place` puts each subject, in dots, column then row; written in place. */
+  places?: Float64Array | null;
 }
 
 interface Box {
@@ -50,6 +52,7 @@ export function Stage({
   onPick,
   onAccent,
   onPoint,
+  places = null,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -95,9 +98,10 @@ export function Stage({
     if (el.width !== pw) el.width = pw;
     if (el.height !== ph) el.height = ph;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (stage.kind === 'dots') drawDots(ctx, stage, columns, w, h, picked, palette, colorAxes);
-    else drawLetters(ctx, subjects, columns, w, h, picked, palette, colorAxes);
-  }, [stage, subjects, columns, colorAxes, frame, picked, box]);
+    if (stage.kind === 'dots')
+      drawDots(ctx, stage, columns, w, h, picked, palette, colorAxes, places);
+    else drawLetters(ctx, subjects, columns, w, h, picked, palette, colorAxes, places);
+  }, [stage, subjects, columns, colorAxes, frame, picked, box, places]);
 
   const point = (e: PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -117,7 +121,7 @@ export function Stage({
       onPointerMove={point}
       onPointerDown={(e) => {
         const { x, y, w, h } = point(e);
-        onPick(pickAt(stage, subjects, x, y, w, h));
+        onPick(pickAt(stage, subjects, x, y, w, h, places));
       }}
     />
   );

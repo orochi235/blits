@@ -16,6 +16,7 @@ import { AHEAD } from './events';
 import { type Faults, type Scope, scopeOf } from './expr';
 import { FRAME } from './frame';
 import { colorAxesOf, kitOf, type Mixed } from './kit';
+import { compilePlace, type Placing } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
 import type { FieldError } from './spec';
 import type { Subject } from './stage';
@@ -50,6 +51,12 @@ export interface Built {
   pointer: Pointer;
   /** What the full mix's expressions read: the levels, and its `around`. */
   scope: Scope;
+  /** The composition's `place`, where it has one that compiles. */
+  place: Placing | null;
+  /** Each subject's position in dots, which every mix is `plot`ted on where `plotted`. */
+  xy: Float64Array | null;
+  /** Whether the mixes read `xy`, so a write to it needs their `moved`. */
+  plotted: boolean;
 }
 
 /** History kept past the composition's length, ms, so a seek to its end never falls short. */
@@ -82,7 +89,11 @@ export function compile(
 
   const pointer = Pointer.centerOf(c.stage);
   const bounded = usesAround(c);
-  const xy = bounded ? xyOf(subjects) : null;
+  const placed = c.place ? compilePlace(c.place, scope) : null;
+  if (placed && 'error' in placed)
+    errors.push({ voice: null, field: 'place', error: placed.error, line: placed.line });
+  const place = placed && 'fn' in placed ? placed : null;
+  const xy = bounded || place ? xyOf(subjects) : null;
 
   // History lets the player seek back with blits' own `seek` rather than replaying from 0.
   const clock = transport({ history: { ms: c.length + HISTORY_SLACK, inputs: true, tape } });
@@ -99,7 +110,7 @@ export function compile(
       transport: clock,
       ...(opts.listed === false ? { listed: false } : {}),
     });
-    if (xy !== null) m.plot(subjects, xy);
+    if (bounded && xy !== null) m.plot(subjects, xy);
     const own = only === null ? c : soloScoresOf(c, only, used, soloScores);
     for (const a of own.announced ?? []) {
       const { name, tags, ...opts } = a;
@@ -144,6 +155,9 @@ export function compile(
     colorAxes: colorAxesOf(kit.color.rest),
     pointer,
     scope: full.scope,
+    place,
+    xy,
+    plotted: bounded,
   };
   return built;
 }

@@ -79,8 +79,17 @@ interface Composition {
   mix?: { stepMs?: number | 'off'; maxDt?: number; reduce?: boolean; lanes?: boolean };
   book?: { ahead?: number };             // how far ahead the Events tab's booker reads, ms
   rules?: Partial<Rules>;                // each channel's fold rule, where it differs from the default
+  place?: Expr;                          // `(s, t) => [x, y]`: where a subject stands, in dots; see below
 }
 ```
+
+`place` moves subjects off their grid places: given a subject and the score's ms, it answers the
+column and row it stands at, fractions and places off the stage included, such as
+`(s, t) => [s.col + Math.sin(t / 500), s.row]`. The Player writes each subject's place into the
+array the mixes are `plot`ted on and calls `moved()` before every sync and seek, so `around` reads
+where a dot is now; the stage draws `offset` from it, and picks by it. An answer other than two
+finite numbers keeps the subject's grid place. The stage bar edits it; `load` refuses code longer
+than `MAX_PLACE` characters.
 
 `mix` holds the `MixOptions` every mix of the composition is made with; the Voice tab's mix panel
 edits them. Unset, `stepMs` is one frame and the rest are blits' defaults.
@@ -433,7 +442,7 @@ owner or a span; deleting a group moves what it held up to its parent.
   blits exposes no per-voice contribution, and the playground does not reach inside for one. The
   Player records the picked subject's history as it steps, so a plot never replays anything.
 - **The pointer.** A composition whose code calls `around` plots every subject at its column and
-  row, so `around`'s radius is in dots, and its circles follow the pointer over the stage; a move
+  row, or where `place` puts it, so `around`'s radius is in dots, and its circles follow the pointer over the stage; a move
   while paused reads the frame shown again (`touch`, then `pull`). A weight that is `around(...)`
   itself is handed to blits unwrapped, so its voice is bounded; wrapped in another signal it plays
   unbounded, to the same values. `around` is not an input signal, so a scrub back reads it with the

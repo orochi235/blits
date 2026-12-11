@@ -189,6 +189,11 @@ export interface Composition {
   book?: BookSettings;
   /** Each channel's fold rule, where it differs from `DEFAULT_RULES`. */
   rules?: Partial<Rules>;
+  /**
+   * `(s, t) => [x, y]`: where subject `s` stands at score ms `t`, in dots (column, then row), in
+   * place of its grid place. `around` reads it, and the stage draws `offset` from it.
+   */
+  place?: Expr;
 }
 
 /** A patch that moves one channel toward a target rather than playing a fixed pass. */
@@ -234,3 +239,5 @@ export const MAX_HITS = 32;
 export const MAX_MARKS = 8;
 export const MAX_TAGS = 8;
 export const MAX_AHEAD = 5000;
+/** The longest `place` code, characters. */
+export const MAX_PLACE = 2000;

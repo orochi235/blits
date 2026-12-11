@@ -236,7 +236,15 @@ export function App() {
           panels={panels}
           stage={
             <section className={s.stage} aria-label="stage">
-              <StageControls comp={comp} onChange={set} />
+              <StageControls
+                comp={comp}
+                onChange={set}
+                placeError={
+                  player.built.errors.find((e) => e.field === 'place')?.error ??
+                  player.built.place?.faults.first ??
+                  null
+                }
+              />
               <Stage
                 stage={comp.stage}
                 subjects={subjects}
@@ -250,6 +258,7 @@ export function App() {
                   player.point(x, y);
                   tick();
                 }}
+                places={player.places}
               />
             </section>
           }

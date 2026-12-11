@@ -396,9 +396,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 
-- **[agent] Let a dot move beyond its grid place** (decided 2026-12-08): an optional, capped
-  `place?: Expr` on `Composition`, checked in `load`. The Player writes `xy` and calls `moved()`
-  before each sync and seek, and the stage draws place plus `offset`.
 - **[agent] Record level moves** (decided 2026-12-08): an optional, capped `moves` field on `Level`,
   and a record switch on the transport, one undo step per drag. The Player sets levels from the
   moves before each sync.

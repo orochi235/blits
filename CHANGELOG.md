@@ -34,6 +34,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Ticker.close()` ends a ticker for good: it cancels the waiting frame and lets go of every mix,
   `after` callback, and hold. A second call does nothing; `add`, `after`, and `hold` throw after it.
 
+- The playground's compositions take a `place`, `(s, t) => [x, y]` in dots, that moves each
+  subject off its grid place over time: `around` reads where it is, and the stage draws it there.
+
 ### Changed
 
 - `WatchedFrame.now` is the time the frame sampled at, which a grid rounds.

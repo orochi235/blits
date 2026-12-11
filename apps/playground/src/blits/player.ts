@@ -4,6 +4,7 @@ import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import { COLOR_AXES, type Mixed } from './kit';
+import { writePlaces } from './place';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
@@ -377,6 +378,7 @@ export class Player {
       this.rebased = false;
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
+      this.placeAt(Number.isNaN(expect) ? transport.time(op.at) : expect);
       transport.sync(op.at);
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
@@ -385,6 +387,7 @@ export class Player {
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       this.anchorHost(op.at);
+      this.placeAt(op.to);
       if (transport.now !== op.to) transport.seek(op.to);
       this.follows = true;
       held = this.lastNow === transport.now;
@@ -397,14 +400,19 @@ export class Player {
       if (op.at !== undefined) this.anchorHost(op.at);
       const before = transport.now;
       beforeRate = transport.rate;
+      this.placeAt(op.to);
       try {
         transport.seek(op.to);
       } catch (err) {
+        this.placeAt(before);
         if (err instanceof RangeError) return false;
         throw err;
       }
       // A debugger holding the transport can defer this seek until its release.
-      if (op.to !== before && transport.now === before) return true;
+      if (op.to !== before && transport.now === before) {
+        this.placeAt(before);
+        return true;
+      }
       this.lastNow = transport.now;
     }
     if (held) coalesceHold(this.ops, transport.now);
@@ -488,12 +496,17 @@ export class Player {
     const { transport } = this.built;
     const before = transport.now;
     const rate = transport.rate;
+    this.placeAt(t);
     try {
       transport.seek(t);
     } catch {
+      this.placeAt(before);
       return false;
     }
-    if (t !== before && transport.now === before) return true;
+    if (t !== before && transport.now === before) {
+      this.placeAt(before);
+      return true;
+    }
     this.cutOps(t);
     this.remember({ kind: 'seek', to: t, at: this.lastHost });
     this.rememberSeekRate(rate);
@@ -552,12 +565,29 @@ export class Player {
           if (!this.isListed || this.built !== built) return;
           const { seq, now } = built.transport;
           if (this.shownSeq === seq && this.shownNow === now) return;
+          this.placeAt(now);
           this.shown();
           this.emit();
         });
       });
     }
     return built;
+  }
+
+  /**
+   * Writes where the composition's `place` puts each subject at score ms `t`, ahead of the sync
+   * or seek that reads there, and tells the mixes that read the positions.
+   */
+  private placeAt(t: number): void {
+    const { place, xy, plotted } = this.built;
+    if (place === null || xy === null) return;
+    writePlaces(place, this.subjects, Math.max(0, t), xy);
+    if (plotted) for (const m of this.mixes()) m.moved();
+  }
+
+  /** Each subject's position in dots, column then row, where the composition places them. */
+  get places(): Float64Array | null {
+    return this.built.place ? this.built.xy : null;
   }
 
   private mixes(): Mix<Subject, Mixed>[] {
