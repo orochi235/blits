@@ -371,10 +371,15 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
-- **[agent] The combined flow diagram puts a group's parameters on its cluster's one label line**
-  (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9): `boxLabelOf` writes "g · owner ·
-  rate 2×" because weasel's `DataCluster` takes only a one-line `label`. Drawing the parameters and
-  detail as rows under it needs a cluster-rows feature in weasel first.
+- **[maintainer] Should weasel's diagram clusters take rows, so the playground's flow boxes can
+  list a group's parameters?** (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9;
+  re-read 2026-12-11) The combined flow diagram writes a group box's title as one line, "g · owner
+  · rate 2×", because weasel's `DataCluster` takes only a one-line `label` (weasel's
+  `packages/diagram/src/dataClusters.ts` measures and draws it as one text). Drawing the
+  parameters as rows under the title needs a new public field in weasel. Recommendation: add
+  `DataCluster.rows?: readonly DataRow[]`, drawn under the label the way a node's `rows` are,
+  release weasel, then have `boxLabelOf` (`apps/playground/src/widgets/FlowDiagram/style.ts`) pass
+  the name as `label` and the parameters and detail as `rows`.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
