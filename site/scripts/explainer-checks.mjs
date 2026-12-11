@@ -241,7 +241,7 @@ export async function explainerChecks(browser, base) {
     await page.waitForFunction(
       () => document.querySelector('.rig-row button[aria-pressed="true"]')?.textContent === 'Teal',
     );
-    assert.equal(await style(teal, 'outline-style'), 'solid');
+    assert.equal(await style(teal, 'border-top-style'), 'double');
     await page.waitForFunction(
       (before) =>
         getComputedStyle(document.querySelector('.mock-primary')).backgroundColor !== before,

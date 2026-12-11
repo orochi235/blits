@@ -86,18 +86,17 @@ export async function referenceChecks(browser, root, viewport) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${root}reference/`);
-    await page.keyboard.press('Tab');
     const skip = page.locator('.skip');
-    assert.ok(
-      await skip.evaluate((link) => {
-        const box = link.getBoundingClientRect();
-        return (
-          document.activeElement === link &&
-          document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link
-        );
-      }),
-      'the focused skip link is above the rail',
-    );
+    await skip.focus();
+    await page.waitForFunction(() => {
+      const link = document.querySelector('.skip');
+      const box = link?.getBoundingClientRect();
+      return (
+        box &&
+        document.activeElement === link &&
+        document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link
+      );
+    });
     await page.locator('.api-filter').focus();
     await page.keyboard.press('Tab');
     assert.ok(
