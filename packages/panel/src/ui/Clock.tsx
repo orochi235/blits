@@ -1,8 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Command, HoldInfo, Source } from '../protocol.js';
+import { gridOption } from './time.js';
 
 const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
 const STEP_MS = 1000 / 60;
+/** The grids the menu offers, ms: none, then 30, 24, 12, 8 and 6 a second. */
+const GRIDS = [0, 1000 / 30, 1000 / 24, 1000 / 12, 1000 / 8, 1000 / 6];
 
 export interface Scrub {
   /** The latest time the held clock has reached, which a seek forward can return to. */
@@ -91,8 +94,8 @@ export function Clock({
       <button
         type="button"
         disabled={!timed || hold.canStep === false}
-        title="step one frame"
-        onClick={() => send({ kind: 'step', ms: STEP_MS })}
+        title={(hold.grid ?? 0) > 0 ? 'step one grid interval' : 'step one frame'}
+        onClick={() => send({ kind: 'step', ms: stepOf(hold) })}
       >
         ⏭
       </button>
@@ -135,6 +138,47 @@ export function RateSelect({ hold, send }: { hold: HoldInfo; send: (c: Command) 
       {ratesWith(hold.rate).map((r) => (
         <option key={r} value={r}>
           ×{r}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** What a step moves the held clock: one grid interval on a grid, else one 60 Hz frame. */
+export function stepOf(hold: HoldInfo): number {
+  const grid = hold.grid ?? 0;
+  return grid > 0 ? grid : STEP_MS;
+}
+
+/** The grids the menu offers: the presets, and the mix's own where it is none of them. */
+export function gridsWith(grid: number): number[] {
+  return GRIDS.includes(grid) || !Number.isFinite(grid)
+    ? GRIDS
+    : [...GRIDS, grid].sort((a, b) => a - b);
+}
+
+/** The picked mix's grid, beside the rate. */
+export function GridSelect({
+  hold,
+  mix,
+  send,
+}: {
+  hold: HoldInfo;
+  /** Whether a mix is picked whose agent knows grids. */
+  mix: boolean;
+  send: (c: Command) => void;
+}) {
+  const grid = hold.grid ?? 0;
+  return (
+    <select
+      aria-label="grid"
+      disabled={!mix || hold.grid === undefined}
+      value={grid}
+      onChange={(e) => send({ kind: 'grid', grid: Number(e.currentTarget.value) })}
+    >
+      {gridsWith(grid).map((g) => (
+        <option key={g} value={g}>
+          {gridOption(g)}
         </option>
       ))}
     </select>

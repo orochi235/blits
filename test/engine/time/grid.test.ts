@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum, transport } from '../../../src/index.js';
-import type { MixOptions } from '../../../src/types.js';
+import { kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
+import type { MixOptions, Watched } from '../../../src/types.js';
 
 type Dot = { id: number };
 type Pose = { x: number };
@@ -168,5 +168,24 @@ describe('grid errors and transports', () => {
     expect(m.next(40)).toBe(65);
     m.grid = 0;
     expect(m.next(40)).toBe(40);
+  });
+});
+
+describe('grid under a debugger', () => {
+  it("a hold defers the host's grid write to its free, sets its own at once, and reads sampled time", () => {
+    const m = made({ history: { ms: 10_000, tape } });
+    m.sync(0);
+    m.sync(130);
+    const e = watched()
+      .entries()
+      .find((x) => x.mix === (m as unknown)) as Watched<Dot, Pose>;
+    expect(e.sampled).toBe(100);
+    const h = e.hold();
+    m.grid = 50;
+    expect(m.grid).toBe(100);
+    h.grid = 25;
+    expect(m.grid).toBe(25);
+    h.free();
+    expect(m.grid).toBe(50);
   });
 });

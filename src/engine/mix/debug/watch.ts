@@ -149,6 +149,9 @@ export function register(mix: Any): void {
     get reach() {
       return mix.dropped && transport.history === undefined ? mix.now : reachOf(transport, false);
     },
+    get sampled() {
+      return mix.sampled;
+    },
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind),
     voice: (handle) => {

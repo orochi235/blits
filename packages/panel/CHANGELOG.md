@@ -6,6 +6,14 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Added
+
+- A gridded mix shows its grid in the mix list (`grid 83 ms · 12/s`), and a grid menu beside the
+  rate menu sets the picked mix's grid. A held clock's step moves one grid interval on a grid, and
+  the clock readout, playhead and plotted samples read the rounded time the mix samples at.
+
 ## 1.11.0
 
 ### Changed

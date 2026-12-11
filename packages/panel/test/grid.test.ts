@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
+import { afterEach, describe, expect, it } from 'vitest';
+import { agent } from '../src/agent.js';
+import type { Event } from '../src/protocol.js';
+import { stepOf } from '../src/ui/Clock.js';
+
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+/** x reads the voice's elapsed ms. */
+const clock = patch<unknown, Pose>(100_000, (p) => ({ x: p * 100_000 }), { writes: ['x'] });
+
+const disposers: (() => void)[] = [];
+afterEach(() => {
+  for (const d of disposers.splice(0)) d();
+});
+
+function setup() {
+  const a = agent();
+  disposers.push(() => a.dispose());
+  const events: Event[] = [];
+  a.subscribe((e) => events.push(e));
+  const last = <K extends Event['kind']>(kind: K) =>
+    [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
+  return { a, events, last };
+}
+
+describe('the panel over a gridded mix', () => {
+  it('lists the grid, reads the clock and samples at the rounded time, and sets the grid', () => {
+    const m = mix<unknown, Pose>(K, { name: 'grid-a', grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock, start: 0, subjects: ['s'] });
+    const { a, last, events } = setup();
+    const info = last('mixes')?.mixes.find((x) => x.name === 'grid-a');
+    expect(info?.grid).toBe(100);
+    a.send({ kind: 'mix', id: info?.id as number });
+    a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+    m.sync(0);
+    m.probe('s');
+    m.sync(130);
+    m.probe('s');
+    m.sync(160);
+    const samples = events.flatMap((e) => (e.kind === 'samples' ? e.samples : []));
+    expect(samples.map((s) => s.now)).toEqual([0, 100]);
+    const hold = last('hold')?.hold;
+    expect([hold?.now, hold?.shown, hold?.grid]).toEqual([130, 100, 100]);
+
+    a.send({ kind: 'grid', grid: 50 });
+    expect(m.grid).toBe(50);
+    expect(last('mixes')?.mixes.find((x) => x.name === 'grid-a')?.grid).toBe(50);
+
+    // Held, a step moves one grid interval.
+    a.send({ kind: 'hold', on: true });
+    const held = last('hold')?.hold;
+    expect(held?.state).toBe('held');
+    expect(stepOf(held as NonNullable<typeof held>)).toBe(50);
+    a.send({ kind: 'step', ms: 50 });
+    // The grid of 50 was set at 160, so its cells count from there.
+    expect(last('hold')?.hold.shown).toBe(210);
+    a.send({ kind: 'hold', on: false });
+  });
+});

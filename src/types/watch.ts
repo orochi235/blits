@@ -48,6 +48,11 @@ export interface Watched<I = unknown, O = unknown> {
   readonly history: WatchedHistory | undefined;
   /** The earliest mix time in recorded history, or `mix.now` when no history reaches back. */
   readonly reach: number;
+  /**
+   * The time the mix samples at: `mix.now` rounded down onto its {@link Mix.grid | `grid`}, and
+   * `mix.now` itself with none.
+   */
+  readonly sampled: number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
   /** Each channel's `kind`, in kit order, undefined for a channel with none. */
@@ -131,7 +136,7 @@ export interface WatchedVoice {
  */
 export interface WatchedFrame<I, O> {
   seq: number;
-  /** The mix clock the frame stood at. */
+  /** The time the frame sampled at: the mix clock, rounded down onto its grid where it has one. */
   now: number;
   /** Host time: the host's timestamp at the frame's sync. */
   timestamp: number;
@@ -226,6 +231,11 @@ export interface Hold {
    * when the underlying clock cannot advance that far, as when its own rate is 0.
    */
   step(ms: number): void;
+  /**
+   * The held transport's grid, as `Transport.grid` reads it. Written here, it is set at once, as
+   * the hold's own seek is, and kept off the tape; the host's grid writes wait for `free`.
+   */
+  grid: number;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the
    * mix, and its clock calls made meanwhile are made, in order. A call made while the tape holds

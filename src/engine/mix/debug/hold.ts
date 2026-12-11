@@ -250,6 +250,13 @@ export function hold(t: Transport): Hold {
       seekHeld(to);
       ageEach(t);
     },
+    get grid() {
+      return t.grid;
+    },
+    set grid(g: number) {
+      live();
+      hushed(() => t.setGrid(g, null));
+    },
     step(ms) {
       live();
       if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
