@@ -90,8 +90,11 @@ interface Shown<I, O, C> {
 }
 
 /** `shown`'s frame settled toward rest by `w`, through its own scene's channels. */
-const settledOf = <I, O, C>({ by, f }: Shown<I, O, C>, w: number): Frame<I, O> =>
-  settled(by.scene.kit, f, w, by.scene.options?.(by.config).band?.off);
+const settledOf = <I, O, C>({ by, f }: Shown<I, O, C>, w: number): Frame<I, O> => {
+  const { ledger } = by.scene;
+  const focus = ledger ? f.subjects.indexOf(ledger.subject(f.subjects)) : -1;
+  return settled(by.scene.kit, f, w, by.scene.options?.(by.config).band?.off, focus);
+};
 
 const noConfig = { defaults: () => ({}) } as unknown as Schema<never>;
 
