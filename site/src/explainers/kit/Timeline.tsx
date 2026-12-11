@@ -121,7 +121,7 @@ export function Timeline({
         const press = pointer.current;
         if (press === null || press.id !== e.pointerId) return;
         pointer.current = null;
-        if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) < TOUCH_SLOP) {
+        if (press.dragging || Math.hypot(e.clientX - press.x, e.clientY - press.y) < TOUCH_SLOP) {
           const ms = msAt(e);
           seek(() => ms);
         }
