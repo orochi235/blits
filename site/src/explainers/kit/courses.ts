@@ -26,6 +26,7 @@ export function coursesOver<I, O, C>(
   config: C,
   duration: number,
   name: string,
+  muted?: ReadonlySet<string>,
 ): Course[] {
   const voices = scene.voices(config);
   if (voices.length === 0) return [];
@@ -67,9 +68,10 @@ export function coursesOver<I, O, C>(
     player.close();
   }
   return voices.map((voice, i) => {
+    if (muted?.has(voice.name)) return { at, weights: at.map(() => 0) };
     let best: { channel: string; values: number[]; range: number } | undefined;
     channels.forEach((c, j) => {
-      const row = held(values[i]?.[j]);
+      const row = held(values[i]?.[j], at);
       if (!row) return;
       const [lo, hi] = extrema(row);
       const range = hi - lo;
@@ -83,7 +85,9 @@ export function coursesOver<I, O, C>(
     } else {
       const paints = (c: keyof O & string, j: number) =>
         voice.spec.patch.writes.includes(c) && colors[i]?.[j]?.some((v) => v !== undefined);
-      const varying = tinted.findIndex((c, j) => paints(c, j) && new Set(colors[i]?.[j]).size > 1);
+      const varying = tinted.findIndex(
+        (c, j) => paints(c, j) && new Set(colors[i]?.[j]?.filter((v) => v !== undefined)).size > 1,
+      );
       const j = varying < 0 ? tinted.findIndex(paints) : varying;
       const tint = colors[i]?.[j];
       if (tint) {
@@ -104,11 +108,12 @@ export function tracksOf<I, O, C>(
   config: C,
   duration: number,
   name: string,
+  muted?: ReadonlySet<string>,
 ): Track[] {
   const voices = scene.voices(config);
   // A scene that cues its voices from events still needs something to scrub along.
   if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
-  const courses = coursesOver(scene, config, duration, name);
+  const courses = coursesOver(scene, config, duration, name, muted);
   const byTrack = new Map<string | number, Track>();
   voices.forEach((v, i) => {
     const course = courses[i] ?? { at: [], weights: [] };
@@ -136,7 +141,7 @@ export function tracksOf<I, O, C>(
  * `row` with each sample the voice wrote nothing at holding the nearest value it did write, before
  * or after; undefined where it wrote none at all.
  */
-function held(row: (number | undefined)[] | null | undefined): number[] | undefined {
+function held(row: (number | undefined)[] | null | undefined, at: number[]): number[] | undefined {
   if (!row) return undefined;
   const first = row.findIndex((v) => v !== undefined);
   if (first < 0) return undefined;
@@ -149,7 +154,9 @@ function held(row: (number | undefined)[] | null | undefined): number[] | undefi
       do next++;
       while (next < row.length && row[next] === undefined);
     }
-    out[i] = (next < row.length && next - i < i - previous ? row[next] : row[previous]) as number;
+    const t = at[i] as number;
+    const closer = next < row.length && (at[next] as number) - t < t - (at[previous] as number);
+    out[i] = (closer ? row[next] : row[previous]) as number;
   }
   return out;
 }

@@ -87,7 +87,8 @@
   color: var(--ink-soft);
 }
 
-.timeline-band {
+.timeline-ahead .timeline-band {
+  clip-path: inset(0 0 0 calc(var(--at, 0) * 100%));
   opacity: 0.45;
 }
 

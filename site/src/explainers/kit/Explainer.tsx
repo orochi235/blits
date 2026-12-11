@@ -153,10 +153,12 @@ function ExplainerBody<I, O, C>({
     { main: name, twin: `${page}: ${names?.twin ?? 'twin'}` },
     twin,
   );
-  const tracks = useMemo(
-    () => tracksOf(built, config, duration, `${name}: tracks`),
-    [built, config, duration, name],
-  );
+  const tracks = useMemo(() => {
+    const muted = new Set(
+      toggles?.filter((g) => !(switches[g.key] ?? Boolean(config[g.key]))).map((g) => g.name),
+    );
+    return tracksOf(built, config, duration, `${name}: tracks`, muted);
+  }, [built, config, duration, name, switches, toggles]);
 
   const [open, setOpen] = usePref(TRACKS_KEY, openOf, keptOpen);
   const toggle = () => setOpen(!open);
@@ -214,19 +216,32 @@ function ExplainerBody<I, O, C>({
     };
   }, [players, playing, visible, focused, repeat, show]);
 
-  useEffect(() => players?.main.onWoken(() => setPlaying(true)), [players]);
+  useEffect(() => {
+    if (!players) return;
+    const wake = () => setPlaying(true);
+    const main = players.head.onWoken(wake);
+    const twin = players.twin?.onWoken(wake);
+    return () => {
+      main();
+      twin?.();
+    };
+  }, [players]);
 
   // Paused, nothing plays a frame, so a debugger seeking the mix is shown on the frame after.
   useEffect(() => {
-    if (!players || playing || !visible) return;
+    if (!players || !visible || (playing && focused)) return;
     let id = 0;
     const look = () => {
       id = 0;
       const f = players.head.moved();
       const other = players.twin?.moved();
-      if (f) show(players, f, other ?? undefined);
-      else if (other)
-        store.update((current) => (current?.by === players ? { ...current, other } : current));
+      if (!f && !other) return;
+      if (f) at.current = players.head.t;
+      store.update((current) =>
+        current?.by === players
+          ? { ...current, f: f ?? current.f, other: other ?? current.other, t: players.head.t }
+          : current,
+      );
     };
     const request = () => {
       if (id === 0) id = requestAnimationFrame(look);
@@ -238,7 +253,7 @@ function ExplainerBody<I, O, C>({
       for (const off of offs) off?.();
       cancelAnimationFrame(id);
     };
-  }, [players, playing, visible, show, store]);
+  }, [players, playing, visible, focused, store]);
 
   // Settled once a frame, so the stage and the ledger show the same one.
   const viewOf = useMemo(() => {

@@ -62,8 +62,8 @@ export function numberLine(
     place?: (v: number) => number;
   },
 ): void {
-  const left = 72;
-  const right = size.w - 64;
+  const left = Math.min(72, size.w * 0.36);
+  const right = size.w - Math.min(64, size.w * 0.32);
   const top = LINE_TOP;
   const bottom = size.h - LINE_BOTTOM;
   const x = (v: number) => left + ((v - opts.from) / (opts.to - opts.from)) * (right - left);
@@ -79,12 +79,13 @@ export function numberLine(
   ctx.font = MONO;
   ctx.textAlign = 'center';
   ctx.lineWidth = 1;
-  for (const v of ticksFor(
-    opts.from,
-    opts.to,
-    Math.max(2, Math.floor((right - left) / TICK_GAP)),
-  )) {
-    const at = xOf(v);
+  const ticks = ticksFor(opts.from, opts.to, Math.max(2, Math.floor((right - left) / TICK_GAP)))
+    .map((v) => ({ v, at: xOf(v) }))
+    .sort((a, b) => a.at - b.at);
+  let previous = -Infinity;
+  for (const { v, at } of ticks) {
+    if (at - previous < TICK_GAP) continue;
+    previous = at;
     ctx.beginPath();
     ctx.moveTo(at + 0.5, top);
     ctx.lineTo(at + 0.5, bottom);
@@ -194,6 +195,7 @@ export function trace(
   ctx.beginPath();
   ctx.rect(box.x, box.y, box.w, box.h);
   ctx.clip();
+  const cap = ctx.lineCap;
   for (const s of series) {
     ctx.strokeStyle = s.color;
     ctx.lineWidth = s.width ?? 2;
@@ -219,12 +221,15 @@ export function trace(
       piece.lineTo(px(t), py(v));
       const dx = Math.abs(px(t) - px(prev[0]));
       const along = dx > 0 ? Math.hypot(dx, py(v) - py(prev[1])) / dx : 1;
+      // Rounded caps join the paint through bends inside an uninterrupted dash.
+      ctx.lineCap = 'round';
       ctx.setLineDash(dash.map((d) => d * along));
       ctx.lineDashOffset = (prev[0] / opts.span) * box.w * along;
       ctx.stroke(piece);
     });
     ctx.setLineDash([]);
     ctx.lineDashOffset = 0;
+    ctx.lineCap = cap;
     ctx.stroke(solid);
   }
   ctx.setLineDash([]);
@@ -272,7 +277,8 @@ export function lamp(
   ctx.fillStyle = color;
   // A shadow glows in the lamp's own color; a gradient to 'transparent' grays out on light paper.
   ctx.shadowColor = color;
-  ctx.shadowBlur = lit > 0 ? r * (1.6 + over) * lit : 0;
+  const { a, b } = ctx.getTransform();
+  ctx.shadowBlur = lit > 0 ? r * (1.6 + over) * lit * Math.hypot(a, b) : 0;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();

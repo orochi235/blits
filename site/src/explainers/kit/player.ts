@@ -123,7 +123,7 @@ export class Player<I, O, C> {
     this.voices = scene.voices(config);
     this.subjects = scene.subjects(config);
     const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
-      const m = mix<I, O>(scene.kit, { ...options, name });
+      const m = mix<I, O>(scene.kit, { ...options, name, listed });
       this.cleanup.push(() => m.close());
       return { mix: m, handles: voices.map((v) => m.cue({ name: v.name, ...v.spec })) };
     };
