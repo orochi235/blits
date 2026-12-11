@@ -46,6 +46,39 @@
    "at": "2026-12-09T20:07:02.282Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2923806,
+   "minutes": 1.4087333333333334,
+   "at": "2026-12-11T17:59:08.512Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3365302,
+   "minutes": 1.7295666666666665,
+   "at": "2026-12-11T18:00:54.023Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3562626,
+   "minutes": 2.1021833333333335,
+   "at": "2026-12-11T18:03:01.757Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -112,13 +145,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    },
    "carried": {
@@ -561,6 +596,262 @@
      2
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Debugging lamps lose their keyboard focus ring in forced-colors mode",
+   "where": "site/src/styles/guide-debugging.css:41 (.live .debug-lamp)",
+   "severity": "medium",
+   "scenario": "Enable forced colors and Tab to lamp D in the Debugging guide. The lamp never receives a glow cue, so the higher-specificity outline rule overrides the site's focus-visible outline with a zero-width outline. Keyboard focus should remain visible independently of the animation.",
+   "size": "line",
+   "cause": "glow and keyboard focus share the same outline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Scrubbing ghosts have too little contrast to reliably show the future position",
+   "where": "site/src/styles/guide-scrubbing.css:36 (.live .scrub-ghost)",
+   "severity": "low",
+   "scenario": "In the Scrubbing guide, watch a dot with its ghost separated against the stage background. Compositing the dashed border at 55% opacity gives about 2.10:1 contrast in light mode and 2.70:1 in dark mode, below 3:1 for the graphic that conveys the future position.",
+   "size": "line",
+   "cause": "opacity reduces contrast on both stage palettes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The live demo's resume instruction is cut off on mobile-width stages",
+   "where": "site/src/styles/live.css:79 (.stage-hint)",
+   "severity": "low",
+   "scenario": "Start a demo in a 320px-wide viewport, then move focus away from the window. The Pause and Run again buttons keep their widths, leaving the status about 85px in the control row. The nowrap ellipsis hides the instruction to focus the window to resume.",
+   "size": "design",
+   "cause": "a single fixed-height controls row gives the status only leftover width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Pressed rig buttons lose their distinct keyboard focus ring in forced-colors mode",
+   "where": "site/src/styles/rig.css:187 (.live .rig-row button[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "In forced colors, activate a Patch library fault toggle with Space, then Tab away and back. The pressed selector wins over the site-wide focus selector for both outline and offset, so the toggle looks the same while focused and unfocused.",
+   "size": "line",
+   "cause": "pressed state overrides the keyboard focus outline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The stack-order C chip's label has insufficient contrast",
+   "where": "site/src/styles/rig.css:97 (.live .rig-chip-c)",
+   "severity": "low",
+   "scenario": "Open Stack order and read the C chip in the right-hand order row. Its 0.8rem white letter on #8a5cf0 has a contrast ratio of about 4.31:1, below 4.5:1 for text of that size.",
+   "size": "line",
+   "cause": "white text on the violet chip",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The debugging guide's readout clips its weight column inside a scroll area that keyboard users cannot scroll",
+   "where": "site/src/styles/guide-debugging.css:29 (.live .rig-read.debug-read)",
+   "severity": "medium",
+   "scenario": "On a narrow page in a browser that requires tabindex to keyboard-focus a scroll container, such as Safari, the fixed-width voice table extends past the readout. The weight column is at the right end. The readout is a plain paragraph with no focusable descendants, so a keyboard-only reader cannot scroll it to see that column.",
+   "fix": [
+    "site/src/live/guides/debugging.ts"
+   ],
+   "size": "line",
+   "cause": "nonfocusable horizontal scroll container",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The nine introductory dots are squeezed into ovals on phone widths",
+   "where": "site/src/styles/live.css:29 (.live .dots)",
+   "severity": "low",
+   "scenario": "Open the introductory DOM demo at a 375 CSS pixel viewport. It renders nine dots with eight gaps, while the gap formula reserves space for six gaps and at most eight dots. The gaps reach 20px each at that width, so flexbox shrinks the buttons to about 18px wide while keeping their 24px height.",
+   "size": "line",
+   "cause": "gap calculation assumes a shorter row",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The playback overlay sits over the physics demo and intercepts clicks meant for its Tidy button",
+   "where": "site/src/styles/live.css:54 (.stage-controls)",
+   "severity": "medium",
+   "scenario": "Open the Physics guide and click the center of Tidy after the demo loads. The playback overlay spans the stage at the same vertical position and has z-index 1, so its empty area to the right of Run again sits over Tidy and catches the click. The exposed Tidy button should receive clicks across its face.",
+   "size": "line",
+   "cause": "The full-width overlay receives pointer events in its empty area.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "In forced colors the color and ink demo's four swatches render in one system color, so their colors can't be told apart",
+   "where": "site/src/styles/live.css:88 (forced-colors .live .dot)",
+   "severity": "medium",
+   "scenario": "With Windows contrast mode on, run the color() and ink() comparison on the Channels page. The swatches draw their results only through inline backgrounds, which forced colors replaces with the same system background. Four outlined circles remain, so the reader cannot see the grayed versus vivid purple that the example demonstrates.",
+   "size": "line",
+   "cause": "The forced-colors rule keeps the swatch outlines but leaves the data-bearing fills subject to palette substitution.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "In forced colors the play and pause glyphs take a system color that can match the button face, so they blend in",
+   "where": "site/src/styles/glyph.css:20 (forced-colors [data-glyph]::before)",
+   "severity": "low",
+   "scenario": "Open a live demo with a light Windows contrast theme. The button uses the system ButtonText and ButtonFace colors, while its pseudo-element opts out and resolves currentColor from the inherited authored light --paper text color. The play triangle or pause bars have little contrast on the light button face and should use the same system foreground as the label.",
+   "size": "line",
+   "cause": "The glyph opts out of forced colors without assigning a system foreground.",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The stack-order demo's C chip label has too little contrast",
+   "where": "site/src/styles/rig.css:95 (.live .rig-chip-c)",
+   "severity": "low",
+   "scenario": "Open the stack-order demo and read the C chip in the right-hand cue order. The 12.8px white letter on #8a5cf0 has less than 4.5:1 contrast in either theme, making one of the three reorderable chips harder to identify.",
+   "size": "line",
+   "cause": "white text on a mid-lightness fill",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D14",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "In forced-colors mode, rig buttons stop showing that they are pressed",
+   "where": "site/src/styles/rig.css:64 (.live .rig-row button[aria-pressed='true'])",
+   "severity": "medium",
+   "scenario": "In Windows High Contrast, toggle Replies fail or Offline on the status-light guide and move focus to Fetch. The pressed and idle styles differ only in border and background colors, which are forced to the same system button colors. The current setting should be visible before another fetch.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "pressed indication depends on forced colors overrides",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D21",
+    "sightings": [
+     5,
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -602,5 +893,15 @@
   ],
   "after": 3
  },
- "lines": 647
+ "lines": 647,
+ "reviewAt": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+ "fixMoves": [
+  {
+   "run": 299,
+   "after": 3,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+   "changed": true
+  }
+ ]
 }

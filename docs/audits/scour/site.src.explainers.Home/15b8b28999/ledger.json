@@ -41,6 +41,39 @@
    "at": "2026-12-07T05:39:58.803Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5817498,
+   "minutes": 2.7458666666666667,
+   "at": "2026-12-11T17:52:36.598Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48046,
+   "minutes": 2.8474166666666667,
+   "at": "2026-12-11T17:55:29.878Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43731699999999996,
+   "minutes": 2.12775,
+   "at": "2026-12-11T17:57:38.404Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -141,16 +174,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     5
     ]
    },
    "fix": [
-    "site/src/explainers/Mix.tsx"
+    "site/src/explainers/Mix.tsx",
+    "site/src/explainers/kit/player.ts"
    ],
    "movedTo": {
     "area": "site.src.explainers.Time",
@@ -213,7 +249,7 @@
    "id": "D7",
    "claim": "The comparison lamp disagrees with the live mix at the same weight",
    "where": "site/src/explainers/Role.tsx:106 (Role draw)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Choose Max and gain 1, then pause when B's weight is 0.4875. The sampled comparison reads 0.520 without the role, from the sample at 0.48. Switch off Same role at that playhead and the live lamp reads about 0.513. The hollow marker can also sit off the displayed sloping curve at that weight.",
    "size": "function",
    "cause": "nearest-sample lookup for a continuously varying weight",
@@ -222,13 +258,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
    },
    "fix": [
@@ -686,16 +724,361 @@
      3
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "The patch trail records artificial positions from the focus fade",
+   "where": "site/src/explainers/Patch.tsx:312 (Patch)",
+   "severity": "low",
+   "scenario": "Blur the window while either puck is away from zero, let the focus fade settle, then resume. The draw callback records the faded pose as a travel sample at the same time, overwriting the genuine sample. The puck can leave a ghost at a position its patch never read at that time. The trail should retain the sampled patch position while the focus transition changes its appearance.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "settled display poses used as trajectory samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D25",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The step easing plot leaves out the final jump when Jump is set to end",
+   "where": "site/src/explainers/Patch.tsx:157 (plot)",
+   "severity": "low",
+   "scenario": "Select Steps, set the count to 1 and Jump to end. The easing curve is drawn as a flat line at zero across the entire box, though at phase 1 the easing returns 1. At the middle keyframe the live marker can appear at 1 with no curve or endpoint mark there. The graph should show the endpoint of the easing it teaches.",
+   "size": "function",
+   "cause": "interval midpoint sampling omits endpoint values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D26",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Patch's function markers move off their curves while the focus fade runs",
+   "where": "site/src/explainers/Patch.tsx:342 (Patch)",
+   "severity": "low",
+   "scenario": "Let either puck reach a nonzero value and switch focus while the explainer plays. The kit fades the displayed pose toward rest at a fixed phase, so the marker moves vertically away from its function even though the function's value at that phase has not changed. The puck and lamp should show the faded result, and the function plot should mark the value of the function it draws.",
+   "size": "line",
+   "cause": "settled pose used as raw patch sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D32",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Puck trails sample once per screen refresh, so they show refresh history instead of the voice's recent motion",
+   "where": "site/src/explainers/Patch.tsx:204 (sampleTrail)",
+   "severity": "medium",
+   "scenario": "Play the same segment on a 60 Hz and a 30 Hz display, or scrub directly to its end. The ten ghosts cover about 167 ms at 60 Hz and up to 300 ms at 30 Hz. A direct scrub clears the tail and reverse boomerang playback never accumulates one. The trail should come from the patch's recent motion on the mix or voice timeline.",
+   "size": "function",
+   "cause": "draw-time sample queue drives the trail",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D36",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Patch plots lose their drawing area on ordinary narrow screens",
+   "where": "site/src/explainers/Patch.tsx:338 (Patch draw)",
+   "severity": "medium",
+   "scenario": "At a 240 px stage width the 0.68 aspect gives 163 px of height. The two main plots get roughly 14 px each, with titles drawn at y + 18, and the easing plot is only 41 px wide. The captions and plots should remain readable on a narrow viewport.",
+   "size": "function",
+   "cause": "fixed rail height and side-by-side plots without a narrow layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Time",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D37",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Scrubbing to before a logo rebuild leaves the logo out of step with the mix",
+   "where": "site/src/explainers/Home.tsx:68 (scene.attach)",
+   "severity": "medium",
+   "scenario": "Play Home for several seconds, switch the OS light/dark theme, then scrub Home to the start. The theme change destroys the logo mix and cues a fresh hue voice at the current shared transport time. Home still has its original Tint voice on the tape. The earlier part of the transport has no cue for the new logo hue voice, so scrubbing there no longer makes the logo follow Tint as the home page promises.",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "copying the phase into a replacement cue whose lifetime starts mid-score",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The color ledger and the swatch composite partial Tint over different backgrounds, so they disagree",
+   "where": "site/src/explainers/Home.tsx:92 (Home)",
+   "severity": "low",
+   "scenario": "Blur the window during playback so the explainer settles. With Tint partially faded, the ledger hex composites the tint over black, while the swatch uses CSS alpha over the stage background. On the light theme a fading color darkens in the ledger while it approaches the light background on the stage.",
+   "size": "function",
+   "cause": "different compositing backgrounds for the same color value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The Voice graph shows full weight while its dots settle to rest",
+   "where": "site/src/explainers/Voice.tsx:125 (Voice draw)",
+   "severity": "low",
+   "scenario": "Blur the window while the first dot is at full envelope. The held pose settles to zero and the dot becomes dim, but the graph at the playhead still ends at full weight. It should show the current displayed weight at the cursor while preserving the earlier history.",
+   "size": "function",
+   "cause": "trace uses unscaled history for its current sample",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Configured fades start on the frame that crosses the marker, not at the marker time",
+   "where": "site/src/explainers/Mix.tsx:184 (scene.events)",
+   "severity": "medium",
+   "scenario": "Set “Mute at” to 6.5 seconds and play on a display whose next frame arrives at 6.52 seconds. The fade is anchored at that frame and runs until 8.02 seconds, past the 8-second run. Scrubbing directly to End samples the exact event time and finishes the fade by End instead. The same mismatch makes Voice's live fade start to the right of its dashed marker.",
+   "fix": [
+    "site/src/explainers/Voice.tsx"
+   ],
+   "size": "function",
+   "cause": "scheduled event uses the accepting frame's time as its fade anchor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Time",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Role's stage annotations overlap the plot on narrow phones",
+   "where": "site/src/explainers/Role.tsx:137 (Role draw)",
+   "severity": "low",
+   "scenario": "On a 320-pixel-wide viewport, the page padding leaves roughly 288 pixels for the stage. The “each writes” baseline is near y=86, while the plot starts at y=84 and x=56. That label spans the plot's left border, and the top output-lamp labels have baselines around y=9, clipping the tops of glyphs. The labels need enough space within the canvas and above the plot.",
+   "size": "function",
+   "cause": "fixed text offsets inside a proportional stage with no minimum height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Role's caption promises a flare or dip for Sum, which Sum does not produce",
+   "where": "site/src/explainers/Role.tsx:102 (Role)",
+   "severity": "low",
+   "scenario": "Choose Sum at the default gain of 0.06. Independent voices contribute 0.06 × (1 − k) and 0.06 × k, so the gain stays at 0.06 throughout the handover. The graph correctly labels the curves “the same either way,” but the caption still tells the reader to expect a flare or dip.",
+   "size": "line",
+   "cause": "unconditional description of channel-dependent behavior",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Role builds a new mix and rewrites it on every draw",
+   "where": "site/src/explainers/Role.tsx:108 (Role draw)",
+   "severity": "medium",
+   "scenario": "Play the handover or scrub it repeatedly. Each redraw creates a new mix, syncs it at 0, changes two voice weights from the displayed progress, probes it and closes it. The comparison animation should run on the explainer's transport through voices that the debugger can pause and seek, as required by CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "design",
+   "cause": "live comparison synthesized by the renderer",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "On blur, Role settles only one of its two result lamps",
+   "where": "site/src/explainers/Role.tsx:107 (Role draw)",
+   "severity": "medium",
+   "scenario": "Blur the window halfway through the default handover. The active result lamp and its plot dot move toward the channel rest through the settled pose, while the comparison lamp and plot dot keep their original values. Switching Same role changes which lamp settles, even though both show the same held instant and should follow the same settle behavior.",
+   "size": "function",
+   "cause": "comparison value bypasses the held-frame fade",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "After a backward scrub to a fractional time, Signal still shows the old host level",
+   "where": "site/src/explainers/Signal.tsx:73 (Signal draw)",
+   "severity": "medium",
+   "scenario": "Play the Steps input past 2 seconds, then scrub directly back to 1.025 seconds. The engine seeks to the earlier input, but the player replaces that frame's history sample by calling signalScene's record callback without calling beforeSync. The callback's closed-over written value still holds 0.9 from after 2 seconds, so the gray trace and Level lamp show 0.9 where the recorded host input was 0.5.",
+   "fix": [
+    "site/src/explainers/signal/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "seek-time recording reads a value outside the tape",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Signal",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Voice's fade marker can appear before the fade call actually happens",
+   "where": "site/src/explainers/Voice.tsx:141 (Voice draw)",
+   "severity": "low",
+   "scenario": "Play the default run with a busy browser that skips from 4450 ms to 4600 ms. The marker stays at 4500 ms, but the event runs after the 4600 ms sync and starts fading from m.now, so the weights are still at their pre-fade levels past the mark. The caption identifies the mark as where fade() is called.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "marker uses requested time while the call uses arrival time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "lines": 931,
- "reviewAt": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+ "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
  "fixMoves": [
   {
    "run": 63,
    "after": 3,
    "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
    "to": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "changed": true
+  },
+  {
+   "run": 318,
+   "after": 3,
+   "from": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "to": "60db08398f1cccedceee73c25953627c7de2f229",
    "changed": true
   }
  ]
