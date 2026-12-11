@@ -41,6 +41,39 @@
    "at": "2026-12-10T03:05:16.449Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.38279620000000003,
+   "minutes": 2.559,
+   "at": "2026-12-11T18:55:03.189Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.411725,
+   "minutes": 2.48105,
+   "at": "2026-12-11T18:57:34.451Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43745860000000003,
+   "minutes": 2.828733333333333,
+   "at": "2026-12-11T19:00:25.861Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -146,12 +179,16 @@
    ],
    "sightings": [
     1,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     5,
+     6
     ]
    },
    "carried": {
@@ -315,8 +352,14 @@
    "size": "function",
    "cause": "the stored release position is reconstructed from a rounded displacement at zero elapsed",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "core.gpu.wgsl.closed",
     "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
@@ -330,7 +373,8 @@
       8
      ]
     }
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D10",
@@ -622,12 +666,14 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4
     ]
    },
    "carried": {
@@ -894,6 +940,123 @@
      3
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Helper types named like runner inputs are not resolved when they appear inside array type declarations",
+   "where": "src/gpu/wgsl/shader-scope.ts:96 (shaderScope)",
+   "severity": "medium",
+   "scenario": "Give a shaderPatch the helper `struct subject { x: f32, }` and body `let p = array<subject, 1>(subject(2.0)); out.x = p[0].x;`. The helper declaration and the inner struct constructor are prefixed. The type argument of array stays `subject` because it follows an angle bracket, leaving the GPU compiler without a type there. The shader should write 2.",
+   "size": "function",
+   "cause": "runner input exemption also covers uses in template type arguments",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Valid WGSL whitespace around a table call stops the call from being matched and bound to the table",
+   "where": "src/gpu/wgsl/shader-bindings.ts:22 (withTables)",
+   "severity": "low",
+   "scenario": "Paste a directional left-to-right mark (U+200E) between `table_grid` and `(` in the documented table call. WGSL treats that character as whitespace, but JavaScript's regex whitespace class does not. The call is emitted unresolved and the pipeline fails to compile. In a call ending with a trailing comma followed by the same mark, callArgs sees a spurious third argument because it skips the mark while tokenizing but retains it while trimming the final slice.",
+   "fix": [
+    "src/gpu/wgsl/source.ts",
+    "src/gpu/wgsl/shader-scope.ts"
+   ],
+   "size": "design",
+   "cause": "table parsing mixes WGSL token boundaries with JavaScript whitespace rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Valid WGSL whitespace in a directive stops it from being recognized and hoisted, leaving module directives after declarations",
+   "where": "src/gpu/wgsl/shader-scope.ts:20 (shaderDirectives)",
+   "severity": "low",
+   "scenario": "Supply shader helpers beginning with `enable f16;` preceded by a directional left-to-right mark (U+200E). This is whitespace in WGSL, so the directive is valid at the head of the authored source. The hoister stops immediately and the directive stays in the helpers, which the kernel emits after its own declarations. The compiler rejects the resulting module.",
+   "size": "design",
+   "cause": "directive hoisting uses JavaScript whitespace rules",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/shader-scope.ts",
+    "src/gpu/wgsl/source.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A local variable named vec2 makes a table-call coordinate comparison parse as an unclosed template, so the call is rejected",
+   "where": "src/gpu/wgsl/source.ts:54 (callArgs)",
+   "severity": "medium",
+   "scenario": "A shaderPatch with a grid table uses `let vec2 = phase; out.v = table_grid(vec2 < 0.5, 0);` to choose one of two columns. The local can shadow the predeclared type name. The parser treats the comparison's `<` as opening type arguments, misses the outer closing parenthesis, and throws during shaderPatch construction. It should pass the comparison through as the first coordinate, converted to f32 by the existing table rewrite.",
+   "size": "function",
+   "cause": "template recognition uses the preceding spelling alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Helpers are rejected when they use an authored type constructor whose name matches a table name",
+   "where": "src/gpu/wgsl/shader-bindings.ts:58 (checkHelpers)",
+   "severity": "low",
+   "scenario": "Declare a table named `grid` and helpers `alias table_grid = vec2f; fn point() -> vec2f { return table_grid(1.0, 0.0); }`. Use `point()` for the coordinates of a body-level table lookup. The helper calls its own type constructor, but construction throws that `table_grid` is readable only in the shader body. An authored struct constructor with that name fails the same way.",
+   "size": "function",
+   "cause": "helper validation recognizes function declarations but omits type constructors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -937,13 +1100,20 @@
   "after": 3
  },
  "lines": 568,
- "reviewAt": "3d983e404583b1eef6bec6472c24b6d04b16a449",
+ "reviewAt": "3de91cf0fc0a757a538e937225bda44a78b8df09",
  "fixMoves": [
   {
    "run": 339,
    "after": 3,
    "from": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
    "to": "3d983e404583b1eef6bec6472c24b6d04b16a449",
+   "changed": true
+  },
+  {
+   "run": 344,
+   "after": 3,
+   "from": "3d983e404583b1eef6bec6472c24b6d04b16a449",
+   "to": "3de91cf0fc0a757a538e937225bda44a78b8df09",
    "changed": true
   }
  ]

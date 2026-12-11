@@ -1,0 +1,182 @@
+{
+ "run": 376,
+ "areas": [
+  {
+   "area": "core.gpu.wgsl.source",
+   "ledgerCommit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/source.ts",
+        "src/gpu/wgsl/shader-scope.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/shader-scope.ts",
+        "src/gpu/wgsl/source.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/shader-scope.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/source.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/shader-bindings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour376-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "6e7bbedcd3f5711f0beb9fce0ed3099f2eedf92f"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 4.601133333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.runner",
+   "ledgerCommit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts",
+        "src/engine/fold/contribution.ts",
+        "src/gpu/hosted.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/source.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      },
+      {
+       "id": "D37",
+       "verdict": "not fixed",
+       "line": "[D37] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 6e7bbedcd3 (guided)",
+       "sha": "6e7bbedcd3"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour376-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "6e7bbedcd3f5711f0beb9fce0ed3099f2eedf92f"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 4.601283333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:57:44.713Z"
+}
