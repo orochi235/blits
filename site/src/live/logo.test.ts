@@ -283,7 +283,7 @@ it('paints the first frame even if it arrives after the idle cutoff', () => {
 it('joins Home’s transport and aligns the hue once without seeking on each frame', () => {
   const clock = transport();
   clock.sync(0);
-  const disconnect = shareLogoClock(clock, () => 125);
+  const { close: disconnect } = shareLogoClock(clock, () => 125);
   try {
     start();
     expect(last().clock).toBe(clock);
@@ -300,13 +300,32 @@ it('joins Home’s transport and aligns the hue once without seeking on each fra
   expect(last().clock).toBeUndefined();
 });
 
+it('stops drawing while Home’s clock stands still, and goes on when the player moves it', () => {
+  const clock = transport();
+  clock.sync(0);
+  const shared = shareLogoClock(clock, () => 0);
+  try {
+    start();
+    vi.advanceTimersByTime(500);
+    const sign = last();
+    const still = sign.draws;
+    expect(still).toBe(1);
+    shared.moving(true);
+    clock.sync(100);
+    vi.advanceTimersByTime(100);
+    expect(sign.draws).toBeGreaterThan(still);
+  } finally {
+    shared.close();
+  }
+});
+
 it('makes a rejoined sign on a fresh canvas, keeping the old one until the new one draws', () => {
   start();
   vi.advanceTimersByTime(50);
   const old = last();
   const clock = transport();
   clock.sync(0);
-  const disconnect = shareLogoClock(clock, () => 0);
+  const { close: disconnect } = shareLogoClock(clock, () => 0);
   try {
     const next = last();
     expect(next).not.toBe(old);

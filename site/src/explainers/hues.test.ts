@@ -7,10 +7,10 @@ it('disconnects only the Home player currently sharing a transport with the logo
   const second = transport();
   const clocks: (typeof first | undefined)[] = [];
   const unwatch = watchLogoClock((clock) => clocks.push(clock?.transport));
-  const closeOld = shareLogoClock(first, () => 100);
-  const closeCurrent = shareLogoClock(second, () => 200);
-  closeOld();
-  closeCurrent();
+  const old = shareLogoClock(first, () => 100);
+  const current = shareLogoClock(second, () => 200);
+  old.close();
+  current.close();
   unwatch();
   expect(clocks).toEqual([undefined, first, second, undefined]);
 });

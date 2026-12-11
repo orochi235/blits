@@ -65,7 +65,7 @@ function scene(): Scene<Swatch, Pose, Config> {
     attach(_mix, _config, handles, clock) {
       const tint = handles[2];
       if (clock === undefined || tint === undefined) throw new Error('Home needs a shared clock');
-      return { close: shareLogoClock(clock, () => tint.elapsed) };
+      return shareLogoClock(clock, () => tint.elapsed);
     },
   };
 }

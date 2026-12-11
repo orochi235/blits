@@ -141,7 +141,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       if (calm.matches) sign.restart();
       hue.weight = calm.matches ? 0 : 1;
       lit();
-      awake();
+      thaw();
     };
     calm.addEventListener('change', recolor);
     const host = canvas.parentElement ?? canvas;
@@ -186,6 +186,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       const fn = () => {
         set();
         lit();
+        thaw();
       };
       return [type, fn] as const;
     });
@@ -193,6 +194,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     lit();
     host.addEventListener('pointermove', follow);
     let halt: (() => void) | null = null;
+    // Stopped on a shared clock that stood still, which only that clock or the pointer can change.
+    let frozen = false;
     let there = performance.now();
     let drawn = Number.NEGATIVE_INFINITY;
     let lastShared: number | undefined;
@@ -204,8 +207,15 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
       const at = shared?.now;
-      if (at !== undefined && Number.isFinite(at) && at !== lastShared) there = performance.now();
+      const moved = at !== undefined && Number.isFinite(at) && at !== lastShared;
+      if (moved) there = performance.now();
       lastShared = at;
+      if (shared !== undefined && Number.isFinite(drawn) && !moved && !pointed) {
+        frozen = true;
+        halt?.();
+        halt = null;
+        return;
+      }
       if (
         Number.isFinite(drawn) &&
         document.hasFocus() &&
@@ -227,6 +237,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
           : loop({ rebase() {} }, canvas, frame, { sleep: false, settle: false });
     };
     const awake = () => {
+      if (frozen) return;
       there = performance.now();
       if (halt !== null) return;
       // The time it rested comes off the clock, so the sign goes on from where it stopped.
@@ -234,16 +245,20 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       drawn = Number.NEGATIVE_INFINITY;
       go();
     };
-    const unwatch = shared?.onWake(awake);
+    const thaw = () => {
+      frozen = false;
+      awake();
+    };
+    const unwatch = [shared?.onWake(thaw), shared?.onSeek(thaw), clock?.onMove(thaw)];
     for (const type of THERE) window.addEventListener(type, awake, { passive: true });
     go();
     const resize = new MutationObserver(() => {
-      if (halt === null) awake();
+      if (halt === null) thaw();
     });
     resize.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
     return () => {
       resize.disconnect();
-      unwatch?.();
+      for (const off of unwatch) off?.();
       for (const type of THERE) window.removeEventListener(type, awake);
       if (turning === hue) {
         place = at();

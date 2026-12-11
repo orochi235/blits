@@ -13,7 +13,12 @@ export function turned(deg: number): number[] {
 
 const zero = () => 0;
 let logo: () => number = zero;
-type LogoClock = { transport: Transport; elapsed: () => number };
+type LogoClock = {
+  transport: Transport;
+  elapsed: () => number;
+  /** Calls `fn` each time the player is about to move the clock on, until the function returned. */
+  onMove(fn: () => void): () => void;
+};
 let clock: LogoClock | undefined;
 const listeners = new Set<(clock: LogoClock | undefined) => void>();
 
@@ -28,15 +33,35 @@ export function followLogo(at: () => number): () => void {
   };
 }
 
-/** Connects the Home explainer and the logo to the same clock for the player's lifetime. */
-export function shareLogoClock(transport: Transport, elapsed: () => number): () => void {
-  const attached = { transport, elapsed };
+/**
+ * Connects the Home explainer and the logo to the same clock for the player's lifetime: `close`
+ * disconnects it, and `moving` is the player's word that it is about to move the clock on, which
+ * wakes a logo resting on a clock that stood still.
+ */
+export function shareLogoClock(
+  transport: Transport,
+  elapsed: () => number,
+): { close(): void; moving(playing: boolean): void } {
+  const moves = new Set<() => void>();
+  const attached: LogoClock = {
+    transport,
+    elapsed,
+    onMove(fn) {
+      moves.add(fn);
+      return () => moves.delete(fn);
+    },
+  };
   clock = attached;
   for (const listener of listeners) listener(clock);
-  return () => {
-    if (clock !== attached) return;
-    clock = undefined;
-    for (const listener of listeners) listener(clock);
+  return {
+    close() {
+      if (clock !== attached) return;
+      clock = undefined;
+      for (const listener of listeners) listener(clock);
+    },
+    moving(playing) {
+      if (playing) for (const fn of [...moves]) fn();
+    },
   };
 }
 
