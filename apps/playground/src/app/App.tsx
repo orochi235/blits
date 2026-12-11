@@ -35,7 +35,7 @@ import { selectLink, VoiceColumn } from './VoiceColumn';
 const NOTICE_MS = 3000;
 
 export function App() {
-  const { comp, set, open, drafts, history, share, refusedLink } = useComposition(DEFAULT);
+  const { comp, set, open, opened, drafts, history, share, refusedLink } = useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
   const subjects = useMemo(() => subjectsOf(comp.stage), [comp.stage]);
@@ -102,7 +102,7 @@ export function App() {
     tick();
   }, [comp, player, tick]);
 
-  const { clips, links, headers, built, fold } = useScore(comp, subjects);
+  const { clips, links, headers, built, fold } = useScore(comp, subjects, opened);
   const marks = [...placedAnnouncements(player.built)].map(([mark, { at }]) => ({
     at,
     label: mark.name,
@@ -160,10 +160,10 @@ export function App() {
     (name: string) => {
       const preset = PRESETS.find((x) => x.name === name);
       if (!preset) return;
-      set(preset.comp);
+      open(preset.comp);
       setSelected(null);
     },
-    [set],
+    [open],
   );
   const header = useMemo<LabContribution[]>(
     () => [

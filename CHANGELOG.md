@@ -45,6 +45,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `fade({ at: 'rest' })` still writes: the read skips the frames between known events, so it
   cannot see the one a subject rests and leaves on. It said `exact` before.
 
+### Fixed
+
+- A composition opened in the playground (a link, a file, or a preset) shows every score group
+  unfolded, even one reusing the id of a group folded before.
+
 ## 1.11.0
 
 ### Added
