@@ -25,6 +25,8 @@ const rig = vi.hoisted(() => ({
     }[];
   }[],
   near: [] as number[],
+  /** The standing scene's still stretch; by default one that never comes, so the sign never naps. */
+  active: { start: 14_000, ms: 0 },
 }));
 
 vi.mock('@msb235/blinken', async (load) => {
@@ -74,7 +76,17 @@ vi.mock('@msb235/blinken', async (load) => {
         setLayer: (name: string, on: boolean | number) => sign.layers.push([name, on]),
         setProgram() {},
         restart: () => sign.restarts++,
-        pass: () => ({ at: 0, scenes: [{ scene: 0, start: 0, ms: 14_000 }] }),
+        pass: () => ({
+          at: 0,
+          scenes: [
+            {
+              scene: 0,
+              start: 0,
+              ms: 14_000,
+              parts: { enter: { start: 0, ms: 0 }, active: rig.active, exit: rig.active },
+            },
+          ],
+        }),
         destroy: () => {
           sign.destroyed = true;
         },
@@ -117,6 +129,7 @@ beforeEach(() => {
   undo = fakeClock();
   rig.signs = [];
   rig.near = [];
+  rig.active = { start: 14_000, ms: 0 };
   media.clear();
   vi.stubGlobal('matchMedia', (query: string) => {
     const q = { matches: false, fns: new Set<() => void>() };
@@ -297,7 +310,21 @@ it('joins Home’s transport and aligns the hue once without seeking on each fra
   } finally {
     disconnect();
   }
-  expect(last().clock).toBeUndefined();
+  // Off Home it plays on a transport of its own.
+  expect(last().clock).toBeDefined();
+  expect(last().clock).not.toBe(clock);
+});
+
+it('naps while it stands still, until the next hue sets out', () => {
+  rig.active = { start: 0, ms: 14_000 };
+  start();
+  vi.advanceTimersByTime(100);
+  const first = last().draws;
+  expect(first).toBeGreaterThan(0);
+  vi.advanceTimersByTime(2000);
+  expect(last().draws).toBe(first);
+  vi.advanceTimersByTime(1000);
+  expect(last().draws).toBeGreaterThan(first);
 });
 
 it('stops drawing while Home’s clock stands still, and goes on when the player moves it', () => {
