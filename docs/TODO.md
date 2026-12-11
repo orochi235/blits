@@ -38,10 +38,19 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[agent] Add a seek that re-evaluates rather than restores** (decided 2026-12-08): an opt-in
-  `HistoryOptions` mode whose seek re-reads the mix through the `project` path and keeps only the
-  host calls since the last cut. It refuses at cue a patch with `step` or a motion, and throws on a
-  seek before the oldest kept call. Document the mode on `Mix.seek`.
+- **[maintainer] The re-evaluating seek: its option, and what it starts from** (decided 2026-12-08
+  as an opt-in `HistoryOptions` mode whose seek re-reads the mix through the `project` path, keeps
+  only the host calls since the last cut, refuses at cue a patch with `step` or a motion, and throws
+  on a seek before the oldest kept call; questions raised 2026-12-11 on starting it). Three calls
+  are missing. (1) The option's name and shape; I'd take `history: { seek: 'replay' }` beside the
+  default `'restore'`. (2) What "the last cut" is. Read from the live mix, the `project` path only
+  reads back what `project` without history reads: no owner, anchor, or handle write
+  (`Mix.project`'s docs). Handle writes are host calls, which the mode is meant to keep. Replaying
+  the kept calls forward, as a read ahead does, needs the mix as it stood at the cut, which is the
+  restore machinery the mode was meant to skip. I'd take the cut to be the oldest kept call, with
+  the voices cued then copied whole, so memory holds one copy and the calls since. (3) Whether it
+  runs on a transport and with a `store`, and what `horizon` reads; I'd refuse both at first and
+  have `horizon` read the oldest kept call.
 - **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
   x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
   `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
