@@ -16,36 +16,6 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | The naming sheet | `docs/vocabulary.json` (semanticore serves it as a page) |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Engine bugs batch B, in flight on `todo/engine-bugs-b` (2026-12-11) — delete this section at merge
-
-Worktree `.worktrees/todo-engine-bugs-b`, branch `todo/engine-bugs-b` (node_modules is a symlink to
-the main checkout's, gitignored). Mike's words, 2026-12-11, to six sessions: "can we implement that
-todo? and any others that are ready?", treated as gogogo. The brief: take each entry by its bold
-title in `docs/TODO.md`, fix it, test only what pins relied-on behavior, lint and typecheck, send
-tests to the fleet (onto; hooks refuse local suites and local `tsc`), commit with its TODO entry
-deleted and a CHANGELOG line under Unreleased › Fixed. An entry needing an unrecorded API or
-behavior call, already done, or not reproducible becomes a `[maintainer]` entry with a
-recommendation instead. Then rebase onto main (resolve TODO/CHANGELOG conflicts yourself), rerun
-the scoped fleet tests, `git -C /Users/mike/src/blits merge --ff-only todo/engine-bugs-b`, exit and
-remove the worktree, delete the branch. No push, no release. Stage explicit paths only.
-
-Done (see `git log main..todo/engine-bugs-b`): `metSeq` (pack fix; lane cases filed as a question),
-`mix.redone` (stamped with `voice.seekJumps`), the 2026-11-24 suspicions (`Along` gaps fixed; the
-pending-backward case filed as a question), the Probes pin (moved to `probeOther` on the head; A/B
-in `bench/runs/2026-12-11-probe-other-ab.txt`, no change), the held drive (filed as a question).
-
-Left, in TODO order: "A live subject's send page can overwrite an earlier life's row in the same
-frame" (says land with or after D16), "A drop's `Masked` store nests one wrapper per projected
-stage", "A drop made under a debugger hold behind the tape's end replays as \"not on this
-transport\"", "A span fit that throws leaves an already-adopted child with no handle", "A mix that
-joined on a branch a later call replaced stays on the transport for good".
-
-Traps: `npx vitest run <one file>` locally is allowed; several files go through
-`onto do --kind test --task <t> --about <why> --expect 3m -- node_modules/.bin/vitest run <dirs>`.
-Typecheck: `onto do --kind typecheck ... -- sh -c 'npx tsc -b --force && npm run typecheck'`.
-A record put back by a seek back is restored lazily, at its first read (`Restored`), not at the
-seek. Scratch tests go in `test/scratch/` and are deleted before committing.
-
 ## Next up (2026-12-11, late) — read first
 
 Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and panel are merged
