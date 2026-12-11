@@ -40,6 +40,94 @@
    "at": "2026-12-10T03:06:11.876Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4967162,
+   "minutes": 2.808666666666667,
+   "at": "2026-12-11T17:56:53.720Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4216614,
+   "minutes": 2.3098,
+   "at": "2026-12-11T17:59:14.120Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4697584,
+   "minutes": 2.7737,
+   "at": "2026-12-11T18:02:02.858Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4888534,
+   "minutes": 8.2913,
+   "at": "2026-12-11T18:10:22.295Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42928940000000004,
+   "minutes": 2.0724666666666667,
+   "at": "2026-12-11T18:12:28.717Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5166034,
+   "minutes": 2.9247833333333335,
+   "at": "2026-12-11T18:15:25.652Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4958114,
+   "minutes": 3.4481166666666665,
+   "at": "2026-12-11T18:18:54.602Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5320734,
+   "minutes": 3.3058166666666664,
+   "at": "2026-12-11T18:22:13.637Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -128,6 +216,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D110"
    }
   },
   {
@@ -168,6 +260,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D111"
    }
   },
   {
@@ -193,18 +289,20 @@
    "id": "D8",
    "claim": "The report scrubber snaps back while the debug panel holds its mix",
    "where": "site/src/live/guides/in-order.ts:185 (onInput)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Pause the report's mix in the debug panel, then drag the report's Time slider earlier. The panel's hold defers the host seek, so refresh immediately writes the old playhead back into the thumb. Releasing the panel hold then applies the queued seek. The slider should seek immediately when available or reflect that seeking is unavailable while the panel controls the mix.",
    "size": "design",
    "cause": "assuming a seek runs synchronously under a debugger hold",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    9
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     9
     ]
    }
   },
@@ -814,16 +912,489 @@
      3
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "Cue a trip can stack several trips while the debug panel holds playback",
+   "where": "site/src/live/guides/frame-loop.ts:108 (show)",
+   "severity": "medium",
+   "scenario": "Pause the mix with the debug panel halfway through a trip. The stationary mix becomes inert, so the demo says asleep and enables Cue a trip even though the original trip still exists. Click it and resume in the panel. The two voices write to the same sum channel and their displacements add, so the bar can travel past the end of its lane instead of making one trip.",
+   "size": "function",
+   "cause": "the cue gate treats inert as proof the previous trip ended",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Data loaded cuts off the scrub range even when the debug panel's hold keeps the recorded future",
+   "where": "site/src/live/guides/in-order.ts:145 (onLoad)",
+   "severity": "medium",
+   "scenario": "Press Data loaded and let the badge shine, then hold the mix in the debug panel and seek before the announcement. Press Data loaded again. The direct announcement happens under the hold's tape guard, which suppresses its record while a future exists, but onLoad resets the slider maximum to the rewound time as if the old announcement and future had been replaced. The slider can no longer reach the retained future, and the new announcement can disappear on a subsequent seek because it was never recorded.",
+   "size": "function",
+   "cause": "the host edit bypasses the debug hold queue but the UI assumes it committed a branch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Branching during a recorded focus fade turns breathing off",
+   "where": "site/src/live/guides/react-stage.tsx:279 (BreatheSwitch)",
+   "severity": "medium",
+   "scenario": "With breathing on, blur the window long enough to record part of its settle fade, then focus it so breathing rises. Seek into the recorded fade and click a card before playback reaches the recorded rise. The seek listener treats the focus fade as a user stop and unmounts Breathe. The lift cue cuts off the future rise, so breathing dies on the new branch even though the reader never pressed Stop breathing.",
+   "size": "design",
+   "cause": "a fading voice encodes both a temporary focus settle and the switch's persistent off state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    11
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D125"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Moving the pointer back onto a card while the window is unfocused can defeat the card's settle fade",
+   "where": "site/src/live/guides/react-stage.tsx:193 (Card)",
+   "severity": "low",
+   "scenario": "Hover a card and switch keyboard focus to another application while keeping the browser visible. While the browser is still unfocused and its settle fade is running, move the pointer out of the card and back in without clicking. The pointer-enter handler rises the same fading hover handle. The settle routine has already marked that handle as faded and skips it on subsequent frames, so the hover can stay raised while the demo is out of focus.",
+   "size": "function",
+   "cause": "pointer entry reverses the active focus fade",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     4,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D126"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Focus recovery can cancel a recorded fade that a seek has restored",
+   "where": "site/src/live/guides/frame-loop.ts:180 (going)",
+   "severity": "medium",
+   "scenario": "Blur and refocus partway through a trip, then blur again before the trip ends. While the second settle is stopped, use the watched mix to seek back into the first blur fade. Refocusing rises the trip using the second settle's saved handle, which now points to the first fade. That host write can replace the recorded future, including the original rise. Focus recovery should discard the interrupted settle when a seek restores another point in the tape.",
+   "size": "function",
+   "cause": "settle handles survive a seek into a different fade",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Seeking to before a hover can leave the card flat while the pointer is still over it",
+   "where": "site/src/live/guides/react-stage.tsx:115 (reconcileHover)",
+   "severity": "low",
+   "scenario": "Hover a card, then use the watched mix to seek before that hover while the pointer stays on the card. Click the card to start a lift and branch the tape. The restored mix lacks a raise and reconciliation skips the hovered card, so once the lift ends the card rests under the pointer until it is exited and entered again. The new branch should reflect the current hover.",
+   "size": "function",
+   "cause": "hover reconciliation removes stale raises but never restores missing ones",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D127"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Returning to a hidden tab before its next frame lets the trip jump ahead",
+   "where": "site/src/live/guides/frame-loop.ts:199 (focus)",
+   "severity": "medium",
+   "scenario": "Switch tabs during a trip and return several seconds later, with animation frames suspended in between. Focus arrives before the next frame, clears resting and rises the voice without rebasing. The next ticker sync counts the entire background gap, potentially finishing the trip instead of resuming from its settled position.",
+   "size": "function",
+   "cause": "focus bypasses the settle deadline and resume rebase",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Refocusing the React demo after a debug seek replaces the recorded future",
+   "where": "site/src/live/guides/react-stage.tsx:93 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Record a focus fade and recovery while breathing. Blur a second time, seek with the detached debug panel to the earlier in-progress fade of that breathing voice, and free the clock. Refocusing uses the second settle's saved handle to rise the restored voice, recording a call that replaces the original recovery and later recorded interactions. The settle selector checks for recorded calls ahead, but the rise predicate does not.",
+   "size": "line",
+   "cause": "resume predicate checks hover departure only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D128"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pausing just after the Hide timeout expires can discard the hidden interval that Catch up should apply",
+   "where": "site/src/live/guides/frame-loop.ts:143 (Hide timeout and stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up and hide a trip partway through. If the page's Pause runs after the timeout but before its requested animation frame, the timeout has already cleared `hiding` and Pause cancels that frame. `stopped` therefore skips the final catch-up sync, and Play rebases away the whole gap. The trip should count the hidden interval up to the pause, as it does when Pause runs just before the timeout.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "hidden state cleared before catch-up sync",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Data loaded can change a rewound mix held by the panel without recording the change",
+   "where": "site/src/live/guides/in-order.ts:144 (onLoad)",
+   "severity": "medium",
+   "scenario": "Let the badge shine, then hold and scrub the mix in the debug panel to before the original Data loaded click. Click Data loaded on the demo while the panel still holds the mix. `announce` adds a mark immediately, but the hold suppresses tape writes behind the live edge, leaving the old announcement in the recorded future. The handler still shrinks the local scrub range and disables the button as though it had created a new branch. A new announcement should be applied and recorded consistently with the scrub range, or wait for the hold to end.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "announcement bypasses deferred hold handling",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Copying the report can duplicate its revealed text",
+   "where": "site/src/live/guides/in-order.ts:53 (typed)",
+   "severity": "low",
+   "scenario": "After the report has typed in, select across its heading and paragraphs and copy. Both the visible spans and the clipped full-text spans are present in the selection. `aria-hidden` only affects accessibility exposure and the clipping only affects paint, so the accessible copy can duplicate each complete line in the clipboard. The report should copy each line once.",
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ],
+   "size": "line",
+   "cause": "duplicate selectable text",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Losing pointer capture can leave the in-order scrubber holding playback",
+   "where": "site/src/live/guides/in-order.ts:217 (end)",
+   "severity": "low",
+   "scenario": "Drag the range on a touch browser that uses implicit pointer capture and loses that capture during the gesture. A lostpointercapture event on the slider leaves pointer and held set because only window pointerup and pointercancel and blur are registered. If the pointer finishes outside the browsing context, playback keeps skipping sync until another release or blur reaches the demo. Capture loss on the active slider pointer should release the scrub, as the scrubbing guide does.",
+   "size": "line",
+   "cause": "missing lostpointercapture handler",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Pausing partway through a simulated hide visibly advances the trip",
+   "where": "site/src/live/guides/frame-loop.ts:161 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, hide during a trip, and press the page's Pause before the hide timer expires. The bar jumps to the current pose while the display still says hidden and the ticker frame counter stays unchanged. The guide promises that Hide stops frames and that the catch-up appears on return. Accounting for the elapsed part of the hide should leave the displayed pose frozen during the hide.",
+   "size": "line",
+   "cause": "The hidden pause path paints the clock sample it takes for later playback.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Stopping breathing after a panel seek can be missing from the recorded run",
+   "where": "site/src/live/guides/react-stage.tsx:256 (Breathe)",
+   "severity": "medium",
+   "scenario": "Leave the breathing voice running, use the debug panel to seek past a card lift to a point before that lift, and click Stop breathing with the panel still holding the mix. The cleanup fades the voice immediately, but the debugger suppresses recording while the lift is still ahead. Seek away and back and the stop is missing from the tape, so the switch and breathing can return to their active state at the time where the user stopped them.",
+   "size": "function",
+   "cause": "Effect cleanup fades voices directly while a debug hold can mute tape writes.",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D129"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Each keyboard edit of the in-order range resumes playback instead of keeping the scrub held",
+   "where": "site/src/live/guides/in-order.ts:214 (range change handler)",
+   "severity": "medium",
+   "scenario": "Focus the slider during playback and use Home or the arrow keys to inspect an earlier part of the report → the native change event immediately releases the hold, so the next frames advance the report and pull the thumb forward while the slider still has focus. Keyboard and assistive-technology users should be able to inspect the chosen point and make a subsequent adjustment from it, as in the other scrubbing guide.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "line",
+   "cause": "keyboard change treated as scrub release",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Grabbing the in-order scrubber thumb does not hold playback until the first input event arrives",
+   "where": "site/src/live/guides/in-order.ts:204 (pointerdown handler)",
+   "severity": "low",
+   "scenario": "While the report is typing, press and hold the slider thumb without moving it. The pointer is registered but held stays false, so the report keeps typing and the thumb moves under the stationary pointer. The drag should hold the position from the initial grab, as the scrubbing guide's slider does.",
+   "size": "line",
+   "cause": "pointer ownership and the sync hold start in different handlers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Restarting breathing while the debug panel holds playback can leave two looping breathe voices",
+   "where": "site/src/live/guides/react-stage.tsx:253 (Breathe)",
+   "severity": "medium",
+   "scenario": "Stop breathing, wait for the fade to finish, then restart it. Hold the clock in the debug panel, seek into the silent interval before that restart, and click Breathe in the demo. The effect cues a new looping voice immediately, but the panel hold suppresses recording a branch while the old restart is ahead. Free the hold and play through that restart. The tape cues the original voice too, and both keep contributing to the card poses.",
+   "size": "function",
+   "cause": "a direct cue during a rewound panel hold leaves the recorded restart intact",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D130"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "While the debug panel holds the mix, the report slider snaps back to the mix's position instead of staying where the user dragged it",
+   "where": "site/src/live/guides/in-order.ts:185 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the report through the debug panel and drag the report's own slider backward. The hold installed by src/engine/mix/debug/hold.ts queues the host's m.seek until the hold is freed. The immediate refresh reads the unchanged mix and puts the thumb back, while releasing the panel hold later applies the old drag.",
+   "size": "design",
+   "cause": "immediate refresh assumes the host seek runs synchronously under a debug hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D114",
+    "sightings": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Data loaded shrinks the scrub range even when the debug panel keeps the recording, so the scrubber hides recorded times it could still seek to",
+   "where": "site/src/live/guides/in-order.ts:137 (onLoad)",
+   "severity": "medium",
+   "scenario": "Press Data loaded once, use the debug panel to hold and seek before that press, then press Data loaded in the demo again. The held tape suppresses recording host calls behind its existing future. The handler still resets the slider maximum as though the new announcement replaced that future, so the report hides part of the recording that the panel can still step or seek through.",
+   "size": "function",
+   "cause": "scrubber endpoint assumes an announcement always branches the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D117",
+    "sightings": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "During playback, assistive technology gets only fragments of the report's text",
+   "where": "site/src/live/guides/in-order.ts:44 (typed)",
+   "severity": "medium",
+   "scenario": "Pause the report halfway through a heading or scrub to the beginning. The visible span contains only the typed prefix and the span with the remainder has visibility:hidden, so assistive technology sees a partial or empty heading and similarly incomplete paragraphs. The complete report text should remain readable while only its visual reveal changes.",
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ],
+   "size": "function",
+   "cause": "visual masking also hides semantic content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D122",
+    "sightings": [
+     8
+    ]
+   }
   }
  ],
  "lines": 881,
- "reviewAt": "c349b69b616a42f8bec2c4c0f8b601310e3564e8",
+ "reviewAt": "e4186480e2c205e7ae0db6586f5b1f6915451e71",
  "fixMoves": [
   {
    "run": 342,
    "after": 3,
    "from": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
    "to": "c349b69b616a42f8bec2c4c0f8b601310e3564e8",
+   "changed": true
+  },
+  {
+   "run": 345,
+   "after": 3,
+   "from": "c349b69b616a42f8bec2c4c0f8b601310e3564e8",
+   "to": "e4186480e2c205e7ae0db6586f5b1f6915451e71",
    "changed": true
   }
  ]

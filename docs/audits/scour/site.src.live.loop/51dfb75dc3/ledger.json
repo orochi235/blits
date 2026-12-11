@@ -46,6 +46,28 @@
    "at": "2026-12-07T19:53:24.241Z",
    "matcher": "gpt-6.2-sol",
    "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5498974,
+   "minutes": 3.0755,
+   "at": "2026-12-11T17:45:46.702Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6557354,
+   "minutes": 3.9540833333333336,
+   "at": "2026-12-11T17:49:45.647Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -260,13 +282,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "carried": {
@@ -483,8 +509,14 @@
     "site/src/live/logo.ts",
     "site/src/live/loop.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "site.src.live",
     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
@@ -501,7 +533,8 @@
       3
      ]
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D15",
@@ -1136,11 +1169,15 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5
     ]
    }
   },
@@ -1496,6 +1533,248 @@
      3
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "The logo's idle deadline is timed by a separate wall clock instead of the mix's clock",
+   "where": "site/src/live/logo.ts:198 (frame)",
+   "severity": "medium",
+   "scenario": "Leave the page alone while the sign is standing and its mix is paused in the debug panel. Wall time alone parks the drawing loop after 30 seconds, although the mix's clock has not advanced. The repository requires the mix to own the demo's time.",
+   "size": "function",
+   "cause": "separate wall-clock deadline",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Hue steering seeks the logo to the requested phase one frame too early",
+   "where": "site/src/live/logo.ts:212 (frame)",
+   "severity": "low",
+   "scenario": "Let the Home swatch steer the logo during ordinary playback. The logo seeks its hue voice to the swatch's sampled elapsed time at the logo's previous mix timestamp, then the marquee ticker syncs and advances the hue voice again before painting. The rendered logo reads the requested phase plus the elapsed time since its previous draw, rather than the phase supplied by the swatch.",
+   "fix": [
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts"
+   ],
+   "size": "function",
+   "cause": "voice seek runs before the marquee sync",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "When a demo fails, it removes content that belongs to the host element",
+   "where": "site/src/live/demo.ts:78 (demo)",
+   "severity": "medium",
+   "scenario": "Run the canvas starter in a root that already contains a caption, as the starter tests do for successful runs, on a browser that refuses the 2D canvas context. The setup throws before it adds a canvas. The generic error handler calls failDemo, which replaces all of the root's children and leaves the caption gone even after teardown. Only the demo's registered work and the error message should belong to its lifecycle.",
+   "fix": [
+    "site/src/live/failure.ts"
+   ],
+   "size": "function",
+   "cause": "error rendering replaces the whole host subtree",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.demo",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The Getting Started examples import a package that the installation step never installs",
+   "where": "site/src/live/start-dom.ts:2 (run)",
+   "severity": "medium",
+   "scenario": "In a fresh app, follow the Get Started page's npm install command and copy the DOM or canvas listing with its local helpers. Both starter entry points import createHistory from @weasel-js/history, which is not installed by the command or supplied as a runtime dependency of blits. The example fails module resolution until that package is installed separately.",
+   "fix": [
+    "site/src/pages/start.mdx"
+   ],
+   "size": "line",
+   "cause": "installation instructions list only blits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Pausing the sweep stops the blur fade from ever progressing",
+   "where": "site/src/live/settle.ts:47 (fadeToRest)",
+   "severity": "medium",
+   "scenario": "In Threshold Wipe, move the scrubber or press its Pause button, then switch windows. The sweep's transport stays at rate zero. The blur fade is scheduled over 400 ms of mix time and never progresses, while the wall-clock cutoff stops the remaining frames. The visible sweep stays at full strength instead of fading to rest at its scrubbed position.",
+   "fix": [
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "blur fade runs on a paused playback clock",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The canvas halo stays on the old dots when the page scrolls under a pointer that does not move",
+   "where": "site/src/live/start/field.ts:39 (move)",
+   "severity": "low",
+   "scenario": "Keep the mouse stationary over the starter canvas and scroll down a little with the wheel so the pointer remains inside the canvas. The canvas's viewport position changes, but its stored normalized pointer position only changes on pointermove or pointerleave. The running demo still swells the old row of dots until the mouse moves.",
+   "size": "function",
+   "cause": "pointer coordinates are cached in canvas space across layout changes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "With reduced motion enabled, the logo's pointer halo still animates",
+   "where": "site/src/live/logo.ts:169 (lit)",
+   "severity": "medium",
+   "scenario": "With reduced motion enabled, move the pointer onto or across the wordmark. The standing program and disabled rainbow still leave the halo enabled. Its owner slews up over 150 ms, the light follows the pointer, and it slews down over 500 ms on departure. Switching the preference on while hovering likewise leaves that layer active.",
+   "size": "function",
+   "cause": "reduced-motion gate omits the halo",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "When the logo program is rebuilt, it starts partway through its first pass instead of at the beginning",
+   "where": "site/src/live/logo.ts:112 (start)",
+   "severity": "medium",
+   "scenario": "Change the color scheme after the page has been open for over 14 seconds. Bree queues the standing scene and the subsequent scenes before the new mix's first sync. The program voices are timed from zero, so the first sync at the page's current frame timestamp skips the opening stand. Bree's pass readout anchors to the first sync, so the idle check also reads a different scene than the one actually on the board. The hue cue has the same zero-based start, so its saved phase also picks up the elapsed page time on rebuild.",
+   "fix": [
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "function",
+   "cause": "program cued before its mix has a frame timestamp",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "On frames the logo does not paint, it also skips syncing its mix, so the mix's clock stalls",
+   "where": "site/src/live/logo.ts:199 (frame)",
+   "severity": "low",
+   "scenario": "On a 60 Hz display the RAF loop calls the logo each frame, but the 30 FPS paint guard returns before Bree's ticker callback, which is the only place the logo mix syncs. CLAUDE.md requires sync on every frame. An admitted draw advances the mix over the skipped frames all at once.",
+   "fix": [
+    "site/vendor/bree/marquee-api.ts",
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "design",
+   "cause": "painting and clock sync share the throttled callback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "When the debug panel seeks a held demo, the demo is not redrawn, so the screen shows the old state",
+   "where": "site/src/live/loop.ts:153 (change)",
+   "severity": "medium",
+   "scenario": "On Get Started, let the DOM dots animate, pause them with the stage control, then seek their mix in the debug panel. Holding cancels the RAF and removes the wake listeners, with no repaint on seek. The dots keep their old transforms until the stage resumes, even though the mix has moved. The canvas example has the same behavior.",
+   "size": "design",
+   "cause": "held loop has no seek-driven repaint",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "With reduced motion enabled, the wordmark can blink between its standing passes",
+   "where": "site/src/live/logo.ts:44 (program)",
+   "severity": "medium",
+   "scenario": "Leave the page focused with reduced motion enabled and the pointer away from the wordmark. The standing-only scene still has a finite 14-second hold. On the frame that ends the pass, Bree syncs and draws after the scene retires. The pass completion promise only schedules its replacement for the next frame, leaving a blank frame between two identical standing poses.",
+   "fix": [
+    "site/vendor/bree/marquee.ts"
+   ],
+   "size": "function",
+   "cause": "finite standing program restarts one frame after retirement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "carried": {
@@ -1539,7 +1818,7 @@
   "after": 0
  },
  "lines": 919,
- "reviewAt": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+ "reviewAt": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
  "fixMoves": [
   {
    "run": 77,
@@ -1547,6 +1826,24 @@
    "from": "51dfb75dc393061f4b07430e44fed97000374e93",
    "to": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
    "changed": true
+  },
+  {
+   "run": 259,
+   "after": 3,
+   "from": "86f8116ef3030aabd504a211e0e383c4f6f5d310",
+   "to": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "to": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "changed": false
   }
  ]
 }
