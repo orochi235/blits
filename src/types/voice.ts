@@ -162,7 +162,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * How many passes the voice plays. true loops for good, false plays one pass, n plays n passes.
    * A finite loop leaves when its
    * passes are done for its latest-staggered subject — over `fade.out` where one is set, at once
-   * where none is — unless it freezes after. Default: false.
+   * where none is — unless it freezes after. Until then a subject that finished its passes holds its
+   * frame: its last running forward, its first running back. Default: false.
    */
   loop?: boolean | number;
   /**
@@ -181,7 +182,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * all of them, and one reaching them by `target` ends by those the mix met before its end. A
    * subject first read after that sees a finite loop already over, and moves its end no more. The
    * mix keeps the end it reached through a seek back, so a replay or a read ahead ends the voice
-   * where the live mix did, whichever subjects it reads.
+   * where the live mix did, whichever subjects it reads. A subject that finished its passes while
+   * others play on holds its frame until the voice ends: its last running forward, its first
+   * running back.
    */
   stagger?: (subject: I) => number;
   /**

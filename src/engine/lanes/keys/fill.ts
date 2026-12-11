@@ -355,7 +355,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
   const raw = elapsedNow - delay;
   // Its freezes applied, written out: V8 left a function for it out of line here, a call a subject.
   const elapsed = !(raw >= 0)
-    ? voice.freezesBefore
+    ? voice.holdsFirstAt(this.now)
       ? 0
       : Number.NaN
     : raw > voice.span

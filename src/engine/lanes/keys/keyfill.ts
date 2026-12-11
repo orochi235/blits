@@ -25,7 +25,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   lane.elapsedNow = elapsedNow;
   const duration = voice.duration;
   const passes = voice.passes;
-  const before = voice.freezesBefore;
+  const before = voice.holdsFirstAt(lanes.now);
   const after = voice.freezesAfter;
   const span = voice.span;
   const hides = voice.hidesPastAt(lanes.now);

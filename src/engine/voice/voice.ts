@@ -939,17 +939,28 @@ export class Voice<I, O> {
     return this.directionAt(now) < 0;
   }
 
+  /**
+   * Whether a subject before its start shows its first frame at mix time `now`: as `holdsFirst`
+   * says, or, once the voice has started, where its clock runs back, so the subject has played its
+   * passes and holds their first frame while the voice waits for the others, the mirror of a
+   * subject past its end running forward.
+   */
+  holdsFirstAt(now: number): boolean {
+    if (this.holdsFirst) return true;
+    return !this.unstarted(now) && this.directionAt(now) < 0;
+  }
+
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
   shownAt(raw: number, now: number): number {
     if (this.beginless) return raw;
     if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
-    return frozenTime(raw, this.holdsFirst, this.freezesAfter, this.span);
+    return frozenTime(raw, this.holdsFirstAt(now), this.freezesAfter, this.span);
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */
   shownTime(raw: number, early: boolean, now: number): number {
     if (!early) return this.shownAt(raw, now);
-    if (!this.holdsFirst) return Number.NaN;
+    if (!this.holdsFirstAt(now)) return Number.NaN;
     return this.readsHeldClock ? this.shownAt(raw, now) : 0;
   }
 

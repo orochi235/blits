@@ -39,7 +39,7 @@ export function rowClock<I, O>(
   const base = duration * first;
   let flags =
     (voice.beginless ? Flag.BEGINLESS : 0) |
-    (voice.holdsFirst ? Flag.HOLDS_FIRST : 0) |
+    (voice.holdsFirstAt(now) ? Flag.HOLDS_FIRST : 0) |
     (voice.freezesAfter ? Flag.FREEZES_AFTER : 0) |
     (voice.hidesPastAt(now) ? Flag.HIDES_PAST : 0) |
     (voice.unstarted(now) ? Flag.UNSTARTED : 0) |

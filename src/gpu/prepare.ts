@@ -101,11 +101,12 @@ export function prepare<I>(
       const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
       if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
       else {
-        const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);
+        const holds = v.holdsFirstAt(now);
+        const t = v.unstarted(now) && !holds ? Number.NaN : v.rawAt(now, 0);
         const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
         m.prepare(t, horizon, {
-          holds: v.holdsFirst,
-          first: v.unstarted(now) && v.holdsFirst && !v.readsHeldClock,
+          holds,
+          first: v.unstarted(now) && holds && !v.readsHeldClock,
           unread,
           delayAnchor,
         });

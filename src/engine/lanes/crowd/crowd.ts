@@ -340,7 +340,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     // Its freezes applied as `one` applies them, written out: a function for it stays out of line.
     if ((f & Flag.FREEZES) !== 0)
       elapsed = !(elapsed >= 0)
-        ? voice.freezesBefore
+        ? voice.holdsFirstAt(now)
           ? 0
           : Number.NaN
         : elapsed > voice.span

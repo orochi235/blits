@@ -241,7 +241,8 @@ describe.each([true, false])('a voice playing backward, lanes %s', (lanes) => {
     m.probe(a);
     m.probe(early);
     m.sync(350);
-    expect(m.probe(a).x).toBe(0);
+    // Past its start, `a` holds its first frame while the voice waits, as it holds its last forward.
+    expect(m.probe(a).x).toBe(100);
     expect(m.probe(early).x).toBeCloseTo(150, 9);
     expect(h.state).toBe('live');
     m.sync(410);

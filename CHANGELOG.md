@@ -36,6 +36,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `WatchedFrame.now` is the time the frame sampled at, which a grid rounds.
 - A mix added to a ticker twice stays until both removes `add` returned are called. The first
   took it off before.
+- A staggered subject that finished its passes on a voice running back holds its first frame while
+  the voice waits for the others, as it holds its last frame running forward. It showed nothing.
 - A `project` ahead calls `held` (`Projection.assess`) a channel that a voice faded with
   `fade({ at: 'rest' })` still writes: the read skips the frames between known events, so it
   cannot see the one a subject rests and leaves on. It said `exact` before.
