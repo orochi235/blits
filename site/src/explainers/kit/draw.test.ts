@@ -50,8 +50,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('a number line', () => {
   it('ticks a wide scale a few times, not once per unit', () => {
-    expect(ticksFor(0, 1e9, 10).length).toBeLessThanOrEqual(11);
-    expect(ticksFor(2 ** 53, 2 ** 53 + 1e6, 10).length).toBeLessThanOrEqual(11);
+    expect(ticksFor(0, 1e9, 10).length).toBeLessThanOrEqual(10);
+    expect(ticksFor(2 ** 53, 2 ** 53 + 1e6, 10).length).toBeLessThanOrEqual(10);
+    expect(ticksFor(0, 6, 3)).toEqual([0, 5]);
+    expect(ticksFor(-1, 3, 4).length).toBeLessThanOrEqual(4);
     expect(ticksFor(0, 6, 10)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
@@ -70,6 +72,8 @@ describe('a number line', () => {
     expect(bar[0]).toBeCloseTo(dot[0] as number);
     expect(bar[2]).toBe(1);
     expect(rest[1]).toBeCloseTo(dot[0] as number);
+    const tick = calls.find((c) => c.name === 'fillText' && c.args[0] === '2');
+    expect(tick?.args[1]).toBeCloseTo(dot[0] as number);
   });
 
   it('gives each row room for its label at the least height it asks for', () => {

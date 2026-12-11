@@ -30,14 +30,17 @@ const TICK_GAP = 40;
 export function ticksFor(from: number, to: number, most: number): number[] {
   const span = to - from;
   if (!(span >= 0) || !Number.isFinite(span) || most < 1) return [];
-  let step = 1;
-  if (span / step > most) {
-    const base = 10 ** Math.floor(Math.log10(span / most));
-    step = [1, 2, 5, 10].map((m) => m * base).find((s) => span / s <= most) ?? 10 * base;
+  const count = Math.floor(most);
+  if (count === 1) {
+    const first = Math.ceil(from);
+    return first <= to ? [first] : [];
   }
+  const minimum = Math.max(1, span / (count - 1));
+  const base = 10 ** Math.floor(Math.log10(minimum));
+  const step = [1, 2, 5, 10].map((m) => m * base).find((s) => s >= minimum) ?? 10 * base;
   const first = Math.ceil(from / step) * step;
   const out: number[] = [];
-  for (let i = 0; i <= most; i++) {
+  for (let i = 0; i < count; i++) {
     const v = first + i * step;
     if (v > to) break;
     if (out[out.length - 1] !== v) out.push(v);
@@ -81,11 +84,12 @@ export function numberLine(
     opts.to,
     Math.max(2, Math.floor((right - left) / TICK_GAP)),
   )) {
+    const at = xOf(v);
     ctx.beginPath();
-    ctx.moveTo(x(v) + 0.5, top);
-    ctx.lineTo(x(v) + 0.5, bottom);
+    ctx.moveTo(at + 0.5, top);
+    ctx.lineTo(at + 0.5, bottom);
     ctx.stroke();
-    ctx.fillText(String(v), x(v), size.h - 10);
+    ctx.fillText(String(v), at, size.h - 10);
   }
   if (opts.rest !== undefined) {
     const at = xOf(opts.rest);
@@ -124,7 +128,7 @@ export function numberLine(
     ctx.font = MONO;
     ctx.textAlign = 'left';
     ctx.fillStyle = row.strong ? ink.ink : ink.soft;
-    ctx.fillText(row.value.toFixed(3), right + 10, cy + 4);
+    ctx.fillText(row.value.toFixed(3), right + 10, cy + 4, size.w - right - 14);
   });
 }
 
