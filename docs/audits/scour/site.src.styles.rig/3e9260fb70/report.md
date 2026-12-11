@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.styles.rig` (10 files, 647 lines) a
 `3e9260fb70`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (19.2%). The next defect should cost about $0.14. `skulkr scour report site.src.styles.rig` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.15. `skulkr scour report site.src.styles.rig` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,7 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       11 |       18.0 |    7.0 |    34.0% |       – |
 | all sources | Chao2     |         9 |       30 |        6.0 |   18.8 |    19.2% |       – |
 
 ## Defects
@@ -72,3 +71,5 @@ Each source's column counts the occasions that found the defect.
 | D32 | In forced colors the play and pause glyphs take a system color that can match the button face, so they blend in         | site/src/styles/glyph.css:20 (forced-colors [data-glyph]::before)               |     6 |     1 | low      |
 | D33 | The stack-order demo's C chip label has too little contrast                                                             | site/src/styles/rig.css:95 (.live .rig-chip-c)                                  |     – |     0 | low      |
 | D34 | In forced-colors mode, rig buttons stop showing that they are pressed                                                   | site/src/styles/rig.css:64 (.live .rig-row button[aria-pressed='true'])         |     – |     0 | medium   |
+| D35 | The status-lights demo cuts off its Fetch controls on narrow screens                                                    | site/src/styles/guide-status-lights.css:10 (.live .status-row)                  |     – |     0 | medium   |
+| D36 | The Status Lights demo's animated lights disappear in forced-colors mode                                                | site/src/styles/guide-status-lights.css:16 (.live .status-light)                |     – |     0 | medium   |

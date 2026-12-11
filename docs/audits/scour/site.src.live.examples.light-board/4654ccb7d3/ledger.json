@@ -1114,6 +1114,347 @@
      6
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "Stopping the inks demo leaves its swatch grid mounted in the root",
+   "where": "site/src/live/examples/inks.ts:37 (demo setup)",
+   "severity": "medium",
+   "scenario": "Call the demo's returned stop function while retaining its root → the animation and mix stop, but the old grid stays visible. Mounting into that root again adds a second grid. Stopping should remove the grid owned by the demo.",
+   "size": "line",
+   "cause": "missing grid teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D15",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Inks begins its swatch animation partway through, at an offset set by how long the page has been open",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Start the live example about two seconds after navigation → the first frame is near the midpoint of the four-second loop, with the travel swatch blue and blue fully present in the overlap swatch. The first pass should begin with both swatches red, as their phase-zero keyframes specify. Cueing before the first sync anchors both voices at timestamp zero, so reopening the demo can also start at an unrelated position.",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "size": "line",
+   "cause": "looping cues precede the first clock sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D18",
+    "sightings": [
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo 2 seconds after the document timeline began. Its two 4-second looping voices are cued before the first sync, so their origin is 0 and the first draw lands near their blue peak instead of the opening red swatches. Opening the same demo at a different page age changes its starting pose.",
+   "size": "line",
+   "cause": "the voices are cued before the mix has a current frame time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D46",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The reveal stops repeating when a pass is retired before coast",
+   "where": "site/src/live/examples/reveal.ts:59 (play)",
+   "severity": "medium",
+   "scenario": "Blur early in a pass and miss the last frame before the focus-settle fade expires, for example during a main-thread stall. If the next tick retires the voice before its last letter completes, played resolves false. The callback still creates a successor anchored to the retired voice's coast, a mark that can no longer resolve, so the reveal stays blank.",
+   "size": "design",
+   "cause": "an interrupted pass is treated as a completed pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D5",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The reveal does not rearm a replayed pass after a seek",
+   "where": "site/src/live/examples/reveal.ts:59 (play)",
+   "severity": "medium",
+   "scenario": "Let the second pass start, seek back to the middle of the first, release the debugger hold, then blur before the first pass coasts again. The blur fade branches the tape and removes the recorded second cue. The first voice's original played promise has already resolved, and its replacement has no subscriber to schedule another pass.",
+   "size": "design",
+   "cause": "pass scheduling subscribes only to the initial completion promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D6",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The reveal can finish before a delayed first frame observes its letters",
+   "where": "site/src/live/examples/reveal.ts:48 (play)",
+   "severity": "low",
+   "scenario": "Delay the first animation frame more than 600 ms after setup. The voice has no explicit subjects, so sync can settle played before probing has discovered any letter's stagger. The first pass finishes at the unstaggered end instead of accounting for all of the letters' delays.",
+   "size": "line",
+   "cause": "stagger membership is inferred lazily for a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D7",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The reveal stays visible when focus is lost during its frozen hold.",
+   "where": "site/src/live/examples/reveal.ts:65 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Blur the window just after all letters have landed. The reveal voice is frozen and its successor is pending, so the default focus settle, which fades live voices, skips both. The loop stops with the letters still visible instead of settling the demo to rest.",
+   "fix": [
+    "site/src/live/loop.ts"
+   ],
+   "size": "function",
+   "cause": "default focus settle overlooks frozen voices that still contribute to the pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D19",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Stopping the reveal demo leaves its text in the supplied root",
+   "where": "site/src/live/examples/reveal.ts:38 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount reveal directly in an existing root, stop it during the hold, and mount it again in the same root → the old phrase stays frozen above the new animation. The stop function should remove the paragraph it added. The gallery's Live component masks this by clearing the stage itself.",
+   "fix": [
+    "site/src/live/examples/reveal.ts"
+   ],
+   "size": "line",
+   "cause": "appended paragraph has no teardown callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The reveal can wrap in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo in a narrow viewport or zoom until the line needs to wrap → each character is a separate inline-block, so the browser can break a word such as “Concurrent” wherever the next letter stops fitting. Ordinary wrapping should keep words together while their letters animate individually.",
+   "fix": [
+    "site/src/live/examples/reveal.ts",
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-character inline blocks lack word grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Reveal can show the full phrase before the first animation frame.",
+   "where": "site/src/live/examples/reveal.ts:41 (demo setup)",
+   "severity": "low",
+   "scenario": "The gallery starts the demo after loading its module and the browser paints before the queued animation-frame callback runs → every new span is fully opaque for that paint, then later letters disappear when the first probe applies their delayed poses. The spans should start transparent so the phrase only appears in stagger order.",
+   "size": "line",
+   "cause": "initial opacity is deferred to the frame callback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "On narrow stages the reveal text can break in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the examples in a narrow viewport or zoom in until the sentence must wrap. Every character is its own inline-block, so the browser can wrap after a letter inside Concurrent or effects instead of wrapping between the words. Letters should retain their stagger while wrapping as readable words.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-letter layout boxes have no nonbreaking word grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.threshold-wipe",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D43",
+     "sightings": [
+      4
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -1156,7 +1497,7 @@
   "after": 3
  },
  "lines": 996,
- "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
+ "reviewAt": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
  "fixMoves": [
   {
    "run": 150,
@@ -1170,6 +1511,13 @@
    "after": 3,
    "from": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
    "to": "60db08398f1cccedceee73c25953627c7de2f229",
+   "changed": true
+  },
+  {
+   "run": 354,
+   "after": 6,
+   "from": "60db08398f1cccedceee73c25953627c7de2f229",
+   "to": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
    "changed": true
   }
  ]
