@@ -18,6 +18,11 @@ section here.
   handed back at `[4, 1]` and shown at `[4, 2]`. It needs an engine whose `probe` takes `role`;
   on an older one the hand-back counts the outside voice as before.
 
+### Fixed
+
+- Replaying a selected tape branch restores its physics frames when the tape provides only its
+  required public methods.
+
 ## 0.7.16
 
 ### Changed

@@ -95,8 +95,25 @@ it.each([1e305, 2 ** 53])('recovers after an unsafe finite rate of %s', (unsafe)
 
 it('can add a representable product even when splitting an operand would overflow', () => {
   const carry = new Carry();
-  carry.add(2 ** 1000, 2 ** -1000);
+  carry.add(2 ** 1000, 0, 2 ** -1000);
   expect(carry.take()).toBe(0);
-  carry.add(999, 1);
+  carry.add(999, 0, 1);
   expect(carry.take()).toBe(1);
+});
+
+it('emits one particle when a split interval ends at a full second', () => {
+  for (const times of [
+    [0, 0.1, 1000],
+    [0, 1000],
+  ]) {
+    const m = mix<Spot, Emission>(K);
+    const s = system();
+    const q = drive(m, { kit: K });
+    q.attach(a, s, { at: [0, 0, 0], rate: 1 });
+    for (const time of times) {
+      m.sync(time);
+      q.write();
+    }
+    expect(s.particleNum).toBe(1);
+  }
 });
