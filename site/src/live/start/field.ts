@@ -31,8 +31,8 @@ export function field(root: HTMLElement) {
   // Off the canvas, the pointer is at (-1, -1), far from every dot.
   const pointer = { x: -1, y: -1 };
   const moved: (() => void)[] = [];
-  const at = (x: number, y: number) => {
-    if (pointer.x === x && pointer.y === y) return;
+  const at = (x: number, y: number, notify = false) => {
+    if (!notify && pointer.x === x && pointer.y === y) return;
     pointer.x = x;
     pointer.y = y;
     for (const f of moved) f();
@@ -63,7 +63,7 @@ export function field(root: HTMLElement) {
   };
   const leave = () => {
     client = undefined;
-    at(-1, -1);
+    at(-1, -1, true);
   };
   canvas.addEventListener('pointerenter', move);
   canvas.addEventListener('pointermove', move);

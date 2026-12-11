@@ -259,7 +259,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
         onDraw?.();
       }
       if (!Number.isFinite(there) || m.now < there) there = m.now;
-      if (!pointed && !focused && document.hasFocus() && m.now - there > IDLE && standing()) {
+      if (document.hasFocus() && m.now - there > IDLE && standing()) {
         halt?.();
         halt = null;
         return;
