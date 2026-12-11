@@ -29,9 +29,6 @@ Owner tags:
   under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
   replace it with a narrower type. Measure before and after per `bench/README.md`.
 
-- **[agent] Two within-frame change ordinals** (2026-12-07, `core.voice.gone` D10, guided fix 29):
-  `change()` now numbers each change in its frame, per patch, for `same` to compare, because
-  `core.history.unpage` D14's ordinal wasn't on that branch. Fold them into one when both are on `main`.
 - **[agent] A debug snapshot of an exotic pose still runs its getters twice** (2026-12-07,
   `core.mix.debug` D22, guided fix 7): the debug clone copies plain, `Date` and typed-array values
   itself, but a pose holding a `Map`, `Set`, class instance or nesting past two levels still goes to
