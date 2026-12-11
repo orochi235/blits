@@ -409,6 +409,10 @@ export class Player<I, O, C> {
   }
 
   private frame(): Frame<I, O> {
+    const ledger = this.scene.ledger;
+    const weights = ledger
+      ? this.main.handles.map((h) => h.weightOf(ledger.subject(this.subjects)))
+      : [];
     return {
       t: Math.max(0, this.k) * FRAME,
       now: this.main.mix.now,
@@ -418,6 +422,7 @@ export class Player<I, O, C> {
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
+      weights,
       history: this.history.slice(-Math.max(HISTORY, Math.ceil((this.end ?? 0) / FRAME) + 1)),
       hidden: this.hidden,
     };
