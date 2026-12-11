@@ -110,14 +110,13 @@ export default demo((d) => {
   };
   d.on(scrub, 'pointerdown', (e) => {
     if (e.button !== 0 || pointer !== null) return;
-    keysDown.clear();
     pointer = e.pointerId;
     held = true;
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
     pointer = null;
-    release();
+    if (keysDown.size === 0) release();
   };
   d.on(window, 'pointerup', end);
   d.on(window, 'pointercancel', end);
@@ -174,6 +173,6 @@ export default demo((d) => {
       }
       draw();
     },
-    { sleep: false },
+    { sleep: false, settle: () => [m] },
   );
 });

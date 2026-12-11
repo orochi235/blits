@@ -144,3 +144,27 @@ it('uses the current playback rate after a lap', () => {
   expect(m.now).toBeLessThan(1000);
   expect(m.rate).toBe(2);
 });
+
+it('waits for the keyboard even after releasing the pointer', () => {
+  const { slider, seek } = start();
+  vi.advanceTimersByTime(600);
+  slider.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, button: 0, bubbles: true }));
+  slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  seek(500);
+  window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }));
+  vi.advanceTimersByTime(160);
+  expect(slider.value).toBe('500');
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
+  vi.advanceTimersByTime(160);
+  expect(Number(slider.value)).toBeGreaterThan(500);
+});
+
+it('settles its current mix when focus leaves the window', () => {
+  const { bars } = start();
+  vi.advanceTimersByTime(550);
+  const before = bars[0]?.style.left;
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(bars[0]?.style.left).not.toBe(before);
+  expect(bars[0]?.style.left).toContain('calc(0 *');
+});
