@@ -55,10 +55,12 @@ the machine being used.
   most that folding one of the mix's away could save.
 - `bench/grid.sh <rounds> [rows...]` runs `frame.mjs` rows with no grid and on a 12-a-second
   `grid` (`GRID=<ms>` in `frame.mjs`), interleaved; at 60 Hz four frames in five hold their
-  sampled time and skip moving the mix. On teitou, 2026-12-11, five rounds
-  (`runs/2026-12-11-grid-hold.txt`), medians: `keys` 10,000×3 1.80 → 1.42 ms a frame (0.79×),
-  `tweens^` 10,000 0.35 → 0.24 (0.69×), while the off-lane rows `keys-` (1.00×) and `fns-` (0.96×)
-  fold every probe again. The branch with no grid against main (`runs/2026-12-11-grid-vs-main.txt`)
+  sampled time and skip moving the mix. On keiei, 2026-12-11, five rounds
+  (`runs/2026-12-11-grid-alloc.txt`), medians: `keys` 10,000×3 1.44 → 1.10 ms a frame (0.76×) and
+  183 → 158 kB, `tweens^` 10,000 0.34 → 0.23 (0.66×), while the off-lane rows `keys-` (0.95×) and
+  `fns-` (1.04×) fold every probe again. That run follows a fix: `Mixer.sampled` kept its cache in a
+  double field, which boxed a heap number on every probe, and `keys` on the grid had read 364 kB a
+  frame (`runs/2026-12-11-grid-hold.txt`). The branch with no grid against main (`runs/2026-12-11-grid-vs-main.txt`)
   read 0.85–1.04× a row, geometric mean 0.96. `bench/ticker-wakes.mjs [seconds]` counts a ticker's
   animation frames, syncs and `after` calls over one looping voice on a simulated 60 Hz display: in
   10 s, 601 each with no grid, 241 frames and 121 syncs at 12/s, 121 and 61 at 6/s.
