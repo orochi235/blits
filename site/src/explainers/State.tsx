@@ -82,7 +82,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
 
 const MIN = -1;
 const MAX = 2;
-/** How far past each end of the scale the squashed band reaches, and the value it reaches at. */
+/** The width of each off-scale band, and the distance drawn halfway into it. */
 const PAD = 0.9;
 const REACH = 100;
 const LO = MIN - PAD;
@@ -93,7 +93,10 @@ const HI = MAX + PAD;
  * weight thrown to 97 still visibly swings rather than pinning to the edge.
  */
 const squash = (v: number) => {
-  const bend = (over: number) => PAD * Math.min(1, Math.log1p(over) / Math.log1p(REACH));
+  const bend = (over: number) => {
+    const log = Math.log1p(over);
+    return PAD * (1 - Math.log1p(REACH) / (log + Math.log1p(REACH)));
+  };
   return v < MIN ? MIN - bend(MIN - v) : v > MAX ? MAX + bend(v - MAX) : v;
 };
 
@@ -183,17 +186,16 @@ export default function State() {
         <>
           One spring patch, two subjects: each weight is pulled toward the dashed post, which flips
           between 1 and 0. The lower one goes unprobed in the shaded stretch, and its next{' '}
-          <code>step</code> is handed the whole gap. Uncapped, at the cap slider's right end, one
-          Euler step that long throws it far off the scale. Bring <code>maxDt</code> down and the
-          step shrinks: a few hundred ms still overshoots, and near a frame it takes one short step
-          and carries on.
+          <code>step</code> is handed the whole gap. With a long gap, one uncapped Euler step can
+          throw it far off the scale. Bring <code>maxDt</code> down and the step shrinks: a few
+          hundred ms still overshoots, and near a frame it takes one short step and carries on.
         </>
       }
       draw={(ctx, frame, size, ink, c) => {
         const span = awayOf(c);
         const stage = Math.max(96, Math.round(size.h * 0.3));
         const away = frame.t >= span.from && frame.t < span.to;
-        rails(ctx, size.w, stage, ink, frame.poses[0]?.goal ?? 0, [
+        rails(ctx, size.w, stage, ink, frame.history.at(-1)?.values[2] ?? target(frame.now), [
           { name: 'Steady', color: ink.voice('v1'), x: frame.poses[0]?.x },
           {
             name: 'Unprobed',
@@ -226,6 +228,12 @@ export default function State() {
         });
         const points = (i: number): [number, number][] =>
           frame.history.map((h) => [h.t, squash(h.values[i] ?? 0)]);
+        const resumed = points(1).flatMap((dot, i, all) => {
+          const previous = all[i - 1];
+          return previous && previous[0] < span.to && dot[0] >= span.to
+            ? [[dot[0], previous[1]] as [number, number], dot]
+            : [dot];
+        });
         trace(
           ctx,
           box,
@@ -233,7 +241,7 @@ export default function State() {
           [
             { color: ink.soft, points: points(2), width: 1, dash: [3, 3] },
             { color: ink.voice('v1'), points: points(0), width: 1.5 },
-            { color: ink.voice('v2'), points: points(1), width: 2.5 },
+            { color: ink.voice('v2'), points: resumed, unread: [span], width: 2.5 },
           ],
           { t: DURATION, span: DURATION, min: LO, max: HI, label: 'Position, target dashed' },
         );

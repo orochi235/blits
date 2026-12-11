@@ -295,8 +295,8 @@ function sweeper(
   state: Frame<typeof tab, Pose>['handles'][number]['state'] | undefined,
   name: string,
 ): void {
-  const from = 72;
-  const to = w - 64;
+  const from = Math.min(72, w * 0.36);
+  const to = w - Math.min(64, w * 0.32);
   const y = h - 14;
   label(ctx, name, from, 13, ink.ink, 'left');
   ctx.strokeStyle = ink.rule;
@@ -359,6 +359,7 @@ export default function HideTab() {
       schema={hiding}
       duration={hideDuration}
       aspect={0.9}
+      minHeight={270}
       caption={
         <>
           The same two voices, played twice on one clock. The lamp rides the sweep, a single 4 s
@@ -398,7 +399,14 @@ export default function HideTab() {
         const top = lane * 2 + 16;
         const gap = 36;
         const h = (size.h - top - gap - 28) / 2;
-        const box = (i: number) => ({ x: 72, y: top + i * (h + gap), w: size.w - 136, h });
+        const left = Math.min(72, size.w * 0.36);
+        const right = Math.min(64, size.w * 0.32);
+        const box = (i: number) => ({
+          x: left,
+          y: top + i * (h + gap),
+          w: size.w - left - right,
+          h,
+        });
         run(ctx, box(0), ink, frame, span, 'Without rebase(): sweep, fade', duration);
         if (twin) run(ctx, box(1), ink, twin, span, 'With rebase(): sweep, fade', duration);
       }}
