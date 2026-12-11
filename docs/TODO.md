@@ -29,11 +29,6 @@ Owner tags:
   under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
   replace it with a narrower type. Measure before and after per `bench/README.md`.
 
-- **[agent] A debug snapshot of an exotic pose still runs its getters twice** (2026-12-07,
-  `core.mix.debug` D22, guided fix 7): the debug clone copies plain, `Date` and typed-array values
-  itself, but a pose holding a `Map`, `Set`, class instance or nesting past two levels still goes to
-  `structuredClone(v)`, which reads every getter again.
-
 - **[agent] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
   guided fix 4; ruled a bug 2026-12-07): the docs promise a span's `played` settles at its `coast`,
   but it settles only in `closed()` (`src/engine/voice/fade.ts`), run from `release`, which a frozen
