@@ -23,12 +23,15 @@ export interface Part {
 
 export interface Pose {
   offset: Vec<3>;
-  turn: Vec<4>;
   size: number;
   tint: number[];
 }
 
 // Instances as subjects: the indices of an InstancedMesh, read with pull.
+export interface Spin {
+  turn: Vec<4>;
+}
+
 export interface Dot {
   offset: Vec<3>;
   size: number;
@@ -39,6 +42,7 @@ interface View {
   scene: Scene;
   camera: PerspectiveCamera;
   meshes: Mix<Part, Pose>;
+  rotation: Mix<Part, Spin>;
   dots: Mix<number, Dot>;
   parts: readonly Part[];
   field: InstancedMesh;
@@ -52,6 +56,7 @@ export function drawThree({
   scene,
   camera,
   meshes,
+  rotation,
   dots,
   parts,
   field,
@@ -61,7 +66,8 @@ export function drawThree({
 }: View): () => void {
   const canvas = renderer.domElement;
   const fit = createFit(renderer, camera, height);
-  const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
+  const pose: Pose = { offset: [0, 0, 0], size: 1, tint: [0, 0, 0, 0] };
+  const spin: Spin = { turn: [0, 0, 0, 1] };
   const offset = new Float64Array(instances.length * 3);
   const size = new Float64Array(instances.length);
   const drawn = new Set(instances);
@@ -72,7 +78,8 @@ export function drawThree({
       meshes.probe(part, pose);
       const [x, y, z] = pose.offset;
       part.mesh.position.set(part.home[0] + x, part.home[1] + y, part.home[2] + z);
-      const [qx, qy, qz, qw] = pose.turn;
+      rotation.probe(part, spin);
+      const [qx, qy, qz, qw] = spin.turn;
       part.mesh.quaternion.set(qx, qy, qz, qw);
       part.mesh.scale.setScalar(pose.size);
       part.mesh.material.color.setHex(toHex(pose.tint, BASE));

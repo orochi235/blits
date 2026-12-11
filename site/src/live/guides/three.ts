@@ -21,17 +21,18 @@ import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
 import { redraws } from './redraw';
 import { watchPixelRatio } from './three-fit';
-import { type Dot, drawThree, type Part, type Pose } from './three-render';
+import { type Dot, drawThree, type Part, type Pose, type Spin } from './three-render';
 
 const HEIGHT = 360;
 let pickingOwner: symbol | undefined;
 
 const PART = kit<Pose>({
   offset: vec(3, sum()),
-  turn: quat(),
   size: mul(),
   tint: color(),
 });
+
+const ROTATION = kit<Spin>({ turn: quat() });
 
 const bob = patch<Part, Pose>(
   2000,
@@ -39,7 +40,7 @@ const bob = patch<Part, Pose>(
   { writes: ['offset'] },
 );
 
-const spin = patch<Part, Pose>(
+const spin = patch<Part, Spin>(
   4000,
   (phase) => ({ turn: [0, Math.sin(Math.PI * phase), 0, Math.cos(Math.PI * phase)] }),
   { writes: ['turn'] },
@@ -103,12 +104,14 @@ export default demo((d) => {
   const show = transport({ history: { ...d.history(), every: 250 } });
 
   const m = mix<Part, Pose>(PART, d.options('meshes', { transport: show }));
+  // Settle the bob and field without crossfading a full rotation through the shorter arc.
+  const rotation = mix<Part, Spin>(ROTATION, d.options('mesh spin', { transport: show }));
   const instances = Array.from({ length: field.count }, (_, i) => i);
   const f = mix<number, Dot>(DOT, d.options('field', { transport: show }));
-  d.closes(m, f);
+  d.closes(m, rotation, f);
   show.sync(frameTime());
   m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
-  m.cue({ patch: spin, loop: true, name: 'spin' });
+  rotation.cue({ patch: spin, loop: true, name: 'spin' });
   f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60, name: 'wave' });
 
   // Glow while the pointer is over a part: cue on enter, fade on leave.
@@ -167,7 +170,11 @@ export default demo((d) => {
   };
   const leave = () => {
     pointer = undefined;
-    hover();
+    hover(false);
+    if (focused && m.voices(glows).some((v) => v.state !== 'fading'))
+      m.call('leave hovered mesh', () => {
+        for (const v of m.voices(glows)) if (v.state !== 'fading') v.fade();
+      });
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
@@ -238,6 +245,7 @@ export default demo((d) => {
     scene,
     camera,
     meshes: m,
+    rotation,
     dots: f,
     parts,
     field,
