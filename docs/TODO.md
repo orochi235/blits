@@ -399,6 +399,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   - `site.src.live.examples.blend-modes` D7 (decided 2026-12-08: add it; name to choose): the CPU
     white-balance path rounds to 8 bits before dividing, so a channel can differ from WebGPU by one
     step. Add an engine function that lays a color over an unrounded one; it needs a name.
+- **[maintainer] Should companion factories refuse a mix whose subject type can't hold their
+  subject?** (raised 2026-12-11) `tone` D26 and `quarks` D21: `wire` casts a `Sound` or an
+  `Emitter` to the mix's subject type, so a mix typed for other subjects accepts one and a patch
+  reading their fields throws. Recommended: constrain the subject type so it fails to typecheck,
+  in the next batched release. Rule both with `skulkr scour rule` once answered.
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.

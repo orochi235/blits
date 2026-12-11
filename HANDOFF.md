@@ -21,10 +21,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 Mike said "ok gogogo" (2026-12-11) to building `grid` end to end; the engine and panel are merged
 (500947b53, full fleet suite green). What remains of that run, in order:
 
-1. **Document and demo `grid`** — the `docs/TODO.md` entry "Document and demo `grid`" is the spec:
-   a "Capping the rate vs quantizing the clock" section in the frame-loop guide with a live raw /
-   `ticker({ fps: 12 })` / `grid: 1000 / 12` comparison under one rate slider, and a grid control
-   on the Time explainer. Follow CLAUDE.md "Demos run on blits"; check it with `?panel`.
+1. ✅ **Documented and demoed `grid`** (`f6989531c`): frame-loop guide section with the live comparison, Time explainer grid control.
 2. **Triage the new skulkr questions** (quarks, rapier.physics, tone and whatever else
    `node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant blits` lists). Method used all day: pull
    each defect's full text from `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, have
