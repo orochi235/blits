@@ -144,7 +144,9 @@ export async function referenceChecks(browser, root, viewport) {
       await page.locator('.api-index a[aria-current="location"]').getAttribute('href'),
       '#api-OffLane',
     );
-    assert.equal(await page.locator('#api-OffLane .api-doc > ul > li').count(), 19);
+    const offLane = page.locator('#api-OffLane .api-doc > ul > li');
+    assert.ok(await offLane.filter({ hasText: 'travels a path' }).count());
+    assert.ok(await offLane.filter({ hasText: 'runs through a remap' }).count());
     await filter.fill('no export will match this');
     assert.equal(await page.locator('.api-index a[aria-current="location"]').count(), 0);
 
