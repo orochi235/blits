@@ -87,11 +87,13 @@ export function lanesOf(
 
 /** The spans in [lo, hi], grouped by lane. Lanes with no visible spans take no row. */
 export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
-  return lanes.flatMap((lane) => {
-    const spans = lane.spans.filter((s) => s.from <= hi && s.to >= lo);
-    const first = spans[0];
-    return first === undefined ? [] : [{ ...lane, spans, from: first.from }];
-  });
+  return lanes
+    .flatMap((lane) => {
+      const spans = lane.spans.filter((s) => s.from <= hi && s.to >= lo);
+      const first = spans[0];
+      return first === undefined ? [] : [{ ...lane, spans, from: first.from }];
+    })
+    .sort((a, b) => a.from - b.from || (a.spans[0]?.voice ?? 0) - (b.spans[0]?.voice ?? 0));
 }
 
 /**

@@ -20,6 +20,16 @@ section here.
   remembers its name and rate, and holds the first mix of that name registered before the next
   frame, at that rate, instead of letting the clock go.
 
+### Fixed
+
+- Panel subscribers receive wire events in order, with independent payloads. Several mounted or
+  separately bundled panels share history ownership and leave each other's controls usable.
+- Debug overlays follow client coordinates through page scroll and transforms. Bound overlays
+  only appear for two-axis circles and preserve the direction of a projected circle's axes.
+- Pull samples preserve absent colors and vector shape, and read channels the host did not pull.
+  The plan orders visible lanes, separates overlapping bars, and keeps track labels within the
+  plot. Plot labels identify fallback reads, and passive charts allow vertical touch scrolling.
+
 ## 1.11.0
 
 ### Changed

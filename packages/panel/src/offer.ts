@@ -2,7 +2,7 @@ import type { Screen } from './circles.js';
 
 /** What an app can tell any panel on the page about subjects the DOM cannot see. */
 export interface Offer {
-  /** The subject under a point in client coordinates. */
+  /** The subject under a point in client coordinates. Return undefined for a miss. */
   pick?: (x: number, y: number) => unknown;
   /** Where a subject is on screen, in client coordinates. */
   outline?: (subject: unknown) => DOMRect | undefined;

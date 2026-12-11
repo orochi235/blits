@@ -10,6 +10,7 @@ const K = kit<{ x: number }>({ x: sum() });
 
 afterEach(() => {
   watched().history = undefined;
+  for (const el of document.querySelectorAll('[data-blits-panel]')) el.remove();
   document.body.innerHTML = '';
 });
 
@@ -25,6 +26,7 @@ describe('mount', () => {
     await act(async () => {
       unmount();
     });
+    expect(document.querySelector('[data-blits-panel]')).toBeNull();
     expect(document.body.innerHTML).toBe(before);
   });
 

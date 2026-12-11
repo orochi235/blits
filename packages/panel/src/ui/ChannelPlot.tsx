@@ -19,12 +19,12 @@ const LABEL_ROOM = 8; // px kept clear above and below the data so edge tick lab
 // Carried with the component, so it draws the same in a page, a shadow root, or an app's tree.
 const CSS = `
 .bp-plot { margin: 0; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
-.bp-plot-surface { margin-block-end: calc(var(--wzl-font-size-xs) + 6px); }
+.bp-plot .bp-plot-surface { touch-action: pan-y; margin-block-end: calc(var(--wzl-font-size-xs) + 6px); }
 .bp-plot-label { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
 .bp-plot-thin, .bp-plot-thick { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .bp-plot-thin { stroke-width: 1; opacity: 0.65; }
 .bp-plot-thick { stroke-width: 2.5; }
-.bp-plot-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
+.bp-plot-playhead { stroke: var(--wzl-danger); stroke-width: 1; pointer-events: none; }
 `;
 
 /**

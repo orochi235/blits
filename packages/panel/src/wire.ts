@@ -58,15 +58,33 @@ function message(text: string): Message | null {
  * panel was listening is missed. Additional subscribers get the latest state immediately.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
-  const fns = new Set<(event: Event) => void>();
+  type Listener = (event: Event) => void;
+  const fns = new Map<Listener, Listener>();
   const latest = new Map<Event['kind'], Event>();
+  const pending: (() => void)[] = [];
   let closed = false;
+  let delivering = false;
+  const deliver = (events: readonly Event[], to: readonly [Listener, Listener][]) => {
+    pending.push(() => {
+      for (const event of events)
+        for (const [fn, registration] of to)
+          if (fns.get(fn) === registration) registration(structuredClone(event));
+    });
+    if (delivering) return;
+    delivering = true;
+    try {
+      for (let i = 0; i < pending.length; i++) pending[i]?.();
+    } finally {
+      pending.length = 0;
+      delivering = false;
+    }
+  };
   const stop = wire.listen((text) => {
     const m = message(text);
     if (closed || m === null || !('e' in m) || !record(m.e)) return;
     const event = m.e;
     if (event.kind !== 'samples') latest.set(event.kind, event);
-    for (const fn of [...fns]) if (fns.has(fn)) fn(event);
+    deliver([event], [...fns]);
   });
   const refresh = () => {
     if (closed) return;
@@ -76,17 +94,19 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
   return {
     subscribe(fn) {
       if (closed || fns.has(fn)) return () => {};
-      fns.add(fn);
+      const registration: Listener = (event) => fn(event);
+      const off = () => {
+        if (fns.get(fn) === registration) fns.delete(fn);
+      };
+      fns.set(fn, registration);
       try {
         if (fns.size === 1) refresh();
-        else for (const event of [...latest.values()]) fn(event);
+        else deliver([...latest.values()], [[fn, registration]]);
       } catch (error) {
-        fns.delete(fn);
+        off();
         throw error;
       }
-      return () => {
-        fns.delete(fn);
-      };
+      return off;
     },
     send(command) {
       if (closed) return;

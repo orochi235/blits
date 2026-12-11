@@ -32,7 +32,7 @@ export class Circles {
         zIndex: '2147483646',
         overflow: 'visible',
       });
-      document.body.appendChild(this.svg);
+      document.documentElement.appendChild(this.svg);
     }
     const svg = this.svg;
     while (svg.childNodes.length > rings.length) svg.lastChild?.remove();
@@ -48,10 +48,15 @@ export class Circles {
       const at = screen(ring.x, ring.y);
       const right = screen(ring.x + ring.r, ring.y);
       const down = screen(ring.x, ring.y + ring.r);
-      c.setAttribute('cx', String(at.x));
-      c.setAttribute('cy', String(at.y));
-      c.setAttribute('rx', String(Math.hypot(right.x - at.x, right.y - at.y)));
-      c.setAttribute('ry', String(Math.hypot(down.x - at.x, down.y - at.y)));
+      c.setAttribute('cx', '0');
+      c.setAttribute('cy', '0');
+      c.setAttribute('rx', '1');
+      c.setAttribute('ry', '1');
+      c.setAttribute('vector-effect', 'non-scaling-stroke');
+      c.setAttribute(
+        'transform',
+        `matrix(${right.x - at.x} ${right.y - at.y} ${down.x - at.x} ${down.y - at.y} ${at.x} ${at.y})`,
+      );
       c.setAttribute('stroke', hueColor(voiceHue(ring.voice)));
     });
   }

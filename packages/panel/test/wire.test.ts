@@ -158,3 +158,60 @@ it('releases the wire listener when the first snapshot send fails', () => {
     a.dispose();
   }
 });
+
+it('finishes a broadcast before delivering synchronous replies', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  const seen: boolean[] = [];
+  try {
+    source.subscribe((e) => {
+      if (e.kind === 'circles' && e.on) source.send({ kind: 'circles', on: false });
+    });
+    source.subscribe((e) => {
+      if (e.kind === 'circles') seen.push(e.on);
+    });
+    seen.length = 0;
+    source.send({ kind: 'circles', on: true });
+    expect(seen).toEqual([true, false]);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('finishes replaying cached events before delivering a newer response', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  const seen: boolean[] = [];
+  try {
+    source.subscribe(() => {});
+    source.subscribe((e) => {
+      if (e.kind === 'mixes') source.send({ kind: 'circles', on: true });
+      if (e.kind === 'circles') seen.push(e.on);
+    });
+    expect(seen).toEqual([false, true]);
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('keeps a new registration when old cleanup is called again', () => {
+  const [page, panel] = joined();
+  const source = wireSource(panel);
+  const seen: Event[] = [];
+  const listen = (e: Event) => seen.push(e);
+  const off = source.subscribe(listen);
+  off();
+  source.subscribe(listen);
+  off();
+  page.send(encode({ e: { kind: 'circles', on: true } }));
+  expect(seen).toEqual([{ kind: 'circles', on: true }]);
+  source.close();
+});
