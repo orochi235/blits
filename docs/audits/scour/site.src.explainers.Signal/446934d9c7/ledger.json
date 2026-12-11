@@ -39,6 +39,28 @@
    "at": "2026-12-07T19:46:07.641Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5097153999999999,
+   "minutes": 2.4356333333333335,
+   "at": "2026-12-11T18:13:07.551Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4770778,
+   "minutes": 2.15155,
+   "at": "2026-12-11T18:15:17.227Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -145,7 +167,9 @@
    "severity": "medium",
    "scenario": "Leave Chords enabled and cut line 2 at 9000 ms at the default tempo. The cut targets only line 2. Its backing chord is anchored to line 2's unchanged start and keeps its own full duration. It can overlap the answer that the cut moved forward, even though the caption says the line's chords also come in early.",
    "fix": [
-    "site/src/explainers/score/song.ts"
+    "site/src/explainers/score/song.ts",
+    "site/src/explainers/score/cut.ts",
+    "site/src/explainers/score/sing.ts"
    ],
    "size": "function",
    "cause": "backing chord follows the lead start only",
@@ -153,13 +177,15 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5
     ]
    },
    "carried": {
@@ -189,11 +215,15 @@
    "cause": "host owns playback time and repeat direction",
    "confidence": "sure",
    "sightings": [
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5
     ]
    },
    "carried": {
@@ -357,12 +387,14 @@
    "confidence": "sure",
    "sightings": [
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4
     ]
    },
    "carried": {
@@ -412,11 +444,15 @@
    "cause": "focus settling scales folded poses only",
    "confidence": "sure",
    "sightings": [
-    2
+    2,
+    4,
+    5
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     5
     ]
    },
    "carried": {
@@ -561,13 +597,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    "fix": [
@@ -607,14 +647,16 @@
    "scenario": "Pause in the first second with Steps selected, then use the debug panel to seek the mix past 2 s within the explainer's duration. The player follows the new mix time without replaying the intervening host writes. The trace and Level lamp calculate 0.9 from that destination, even though the host has only supplied 0.1. The input display should reflect the signal the voices actually received.",
    "size": "function",
    "cause": "displayed input recomputed from time instead of sampled",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
     ]
    }
   },
@@ -625,7 +667,8 @@
    "severity": "medium",
    "scenario": "Switch windows while the gate is on. The Gated lamp fades to 0 because the shared Explainer scales the current pose toward rest. The gated trace still ends at 1 at the point labeled now because it reads the unscaled history. Both displays should agree about the current output.",
    "fix": [
-    "site/src/explainers/kit/settle.ts"
+    "site/src/explainers/kit/settle.ts",
+    "site/src/explainers/Signal.tsx"
    ],
    "size": "function",
    "cause": "current pose is settled independently of trace samples",
@@ -633,12 +676,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     5
     ]
    }
   },
@@ -677,6 +722,126 @@
    "sources": {
     "codex": [
      3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "After a backward scrub to a fractional time, Signal still shows the old host level",
+   "where": "site/src/explainers/Signal.tsx:73 (Signal draw)",
+   "severity": "medium",
+   "scenario": "Play the Steps input past 2 seconds, then scrub directly back to 1.025 seconds. The engine seeks to the earlier input, but the player replaces that frame's history sample by calling signalScene's record callback without calling beforeSync. The callback's closed-over written value still holds 0.9 from after 2 seconds, so the gray trace and Level lamp show 0.9 where the recorded host input was 0.5.",
+   "fix": [
+    "site/src/explainers/signal/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "seek-time recording reads a value outside the tape",
+   "confidence": "sure",
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.explainers.Home",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D40",
+    "sightings": [
+     5
+    ]
+   },
+   "firstOccasion": 4
+  },
+  {
+   "id": "D26",
+   "claim": "The Score cut slider's range stops one step short and excludes a valid final cut",
+   "where": "site/src/explainers/Score.tsx:25 (lastCut)",
+   "severity": "low",
+   "scenario": "Leave tempo at 160 and lag at 0. Line 2 naturally starts fading at 11160 ms, which the player first reaches on its 11166.7 ms frame. A cut at 11150 ms would land on the preceding frame and start the fade early. The slider stops at 11100 ms and never offers that valid step.",
+   "size": "line",
+   "cause": "an entire frame is subtracted before rounding a boundary to the 50 ms control grid",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "After an early cut, Score keeps running its full length over an empty stage",
+   "where": "site/src/explainers/Score.tsx:65 (Score)",
+   "severity": "medium",
+   "scenario": "At the default tempo, cut line 2 at 9000 ms. The cut advances the chorus and the rest of the song by about 2.16 seconds, but the transport still ends and repeats at the uncut duration. After the last note and its allotted tail, the stage keeps running for the time removed by the cut. The endpoint should follow the shortened score plus its tail.",
+   "size": "function",
+   "cause": "the duration calculation ignores the cut and its effect on anchored voices",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "site/src/explainers/score/song.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "The Score controls allow a cut that starts the second chorus before the count-in",
+   "where": "site/src/explainers/Score.tsx:38 (controls)",
+   "severity": "medium",
+   "scenario": "At the default tempo and zero lag, choose a cut at 0 ms. The cut fades the pending line 2 at once. Its end anchor becomes the cut time plus the 120 ms fade, so chorus 2 can start around 120 ms, before the count-in at 300 ms and thousands of milliseconds before line 1 finishes. Cutting line 2 out should still leave chorus 2 after the first answer.",
+   "fix": [
+    "site/src/explainers/score/song.ts",
+    "site/src/explainers/score/cut.ts"
+   ],
+   "size": "function",
+   "cause": "the cut control permits times before the target voice can start",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Score clips the lead's bouncing ball on common phone widths",
+   "where": "site/src/explainers/Score.tsx:66 (Score)",
+   "severity": "medium",
+   "scenario": "Open Score at a 320 px viewport. The mobile page leaves roughly 288 px of canvas width, so the 0.36 aspect produces a 104 px canvas. The lead baseline is around y=38, but the ball rises 52 px above that baseline at mid-hop. The lead ball leaves the canvas during an ordinary syllable. It should stay visible throughout its hop.",
+   "size": "line",
+   "cause": "aspect-only sizing gives the fixed-height hop insufficient vertical room",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
     ]
    }
   }
@@ -720,5 +885,26 @@
   ],
   "after": 0
  },
- "lines": 324
+ "lines": 324,
+ "reviewAt": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+ "fixMoves": [
+  {
+   "run": 80,
+   "after": 3,
+   "from": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "to": "b1395c278cfdd36cb2f04f76168fb60befbf9e63",
+   "changed": false
+  }
+ ]
 }

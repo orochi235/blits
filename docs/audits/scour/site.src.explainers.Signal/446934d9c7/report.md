@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.explainers.Signal` (3 files, 324 li
 `446934d9c7`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (9.8%). The next defect should cost about $0.20. `skulkr scour report site.src.explainers.Signal` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.30. `skulkr scour report site.src.explainers.Signal` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,9 +15,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |        8 |   8 |        8 |   8 |   0 |          – |      – |        – | $0.18 |    $0.02 |     1.4 |
-|   2 | codex  |        8 |   4 |       12 |   7 |   5 |       14.4 |    2.5 |    17.0% | $0.21 |    $0.03 |     1.6 |
-|   3 | codex  |       11 |   3 |       15 |   6 |   4 |       18.0 |    3.0 |    12.4% | $0.23 |    $0.04 |     1.5 |
+|   1 | codex  |        8 |   3 |        8 |   8 |   0 |          – |      – |        – | $0.18 |    $0.02 |     1.4 |
+|   2 | codex  |        8 |   1 |       12 |   7 |   5 |       14.4 |    2.5 |    17.0% | $0.21 |    $0.03 |     1.6 |
+|   3 | codex  |       11 |   2 |       15 |   6 |   4 |       18.0 |    3.0 |    12.4% | $0.23 |    $0.04 |     1.5 |
+|   4 | codex  |        9 |   4 |       20 |   8 |   6 |       24.0 |    4.0 |    13.7% | $0.51 |    $0.06 |     2.4 |
+|   5 | codex  |        7 |   0 |       20 |   5 |   6 |       21.7 |    1.7 |     6.6% | $0.48 |    $0.08 |     2.2 |
 
 ## Estimates
 
@@ -26,36 +28,41 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       19 |       26.5 |    7.5 |     9.8% |       – |
-| all sources | Chao2     |         6 |       19 |        3.0 |    7.5 |     9.8% |       – |
+| codex       | Chao2     |         2 |       12 |       13.5 |    1.5 |    11.1% |       – |
+| all sources | Chao2     |         8 |       24 |        5.0 |    4.3 |     8.1% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                           | where                                                                                  | first | codex | severity |
-|-----|----------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|------:|------:|----------|
-| D1  | The channel number line clips values reachable with the sliders                  | site/src/explainers/Channel.tsx:96 (Channel)                                           |     1 |     3 | medium   |
-| D2  | The zero-weight caption gives last a rest value it does not have                 | site/src/explainers/Channel.tsx:66 (Channel)                                           |     1 |     2 | low      |
-| D3  | The cut starts on the previous frame instead of at the selected mix time         | site/src/explainers/Score.tsx:54 (scene)                                               |     1 |     2 | medium   |
-| D4  | Cutting line 2 leaves its backing chord on its original schedule                 | site/src/explainers/Score.tsx:73 (Score)                                               |     1 |     3 | medium   |
-| D5  | Both explainers advance a host-owned timeline and feed synthetic time to blits   | site/src/explainers/Channel.tsx:61 (Channel), site/src/explainers/Score.tsx:61 (Score) |     2 |     1 | medium   |
-| D6  | The Channel ledger drives unnamed mixes on separate transports                   | site/src/explainers/Channel.tsx:55 (scene)                                             |     – |     0 | medium   |
-| D7  | Channel clips lamp labels on phone-width stages                                  | site/src/explainers/Channel.tsx:82 (Channel)                                           |     1 |     3 | medium   |
-| D8  | Score offers cut times long after line 2 has finished                            | site/src/explainers/Score.tsx:38 (config)                                              |     – |     0 | low      |
-| D9  | Pausing Score leaves notes playing                                               | site/src/explainers/Score.tsx:50 (scene)                                               |     – |     0 | medium   |
-| D10 | Score clips lyrics at the edge of narrow canvases                                | site/src/explainers/Score.tsx:77 (Score)                                               |     3 |     1 | medium   |
-| D11 | Score animates the bouncing ball in its frame draw callback                      | site/src/explainers/Score.tsx:76 (Score)                                               |     2 |     2 | medium   |
-| D12 | Score's duration omits the fades between anchored lines                          | site/src/explainers/Score.tsx:64 (Score)                                               |     – |     0 | low      |
-| D13 | Channel's displayed equation stops balancing when the window loses focus         | site/src/explainers/Channel.tsx:69 (Channel)                                           |     2 |     1 | medium   |
-| D14 | The gate controls allow overlap instead of a hysteresis band                     | site/src/explainers/Signal.tsx:18 (config)                                             |     – |     0 | medium   |
-| D15 | Gate guides use a different vertical scale from the signal trace                 | site/src/explainers/Signal.tsx:76 (Signal draw)                                        |     – |     0 | medium   |
-| D16 | Signal lamps show stale samples after debug-panel seeks                          | site/src/explainers/Signal.tsx:107 (Signal draw)                                       |     – |     0 | medium   |
-| D17 | Signal lamp labels are clipped on narrow stages                                  | site/src/explainers/Signal.tsx:119 (Signal draw)                                       |     – |     0 | medium   |
-| D18 | Inverting the gate thresholds silently removes the off threshold.                | site/src/explainers/Signal.tsx:49 (scene)                                              |     – |     0 | medium   |
-| D19 | Signal drives its waveform from the explainer playhead instead of the mix clock. | site/src/explainers/Signal.tsx:54 (scene)                                              |     1 |     3 | medium   |
-| D20 | Signal's threshold labels overlap at the nearest allowed settings.               | site/src/explainers/Signal.tsx:97 (Signal)                                             |     1 |     3 | medium   |
-| D21 | A forward debug-panel seek can make Signal display a level the host never wrote. | site/src/explainers/Signal.tsx:57 (scene)                                              |     1 |     1 | medium   |
-| D22 | Signal's trace and lamps disagree during the focus fade.                         | site/src/explainers/Signal.tsx:80 (Signal)                                             |     2 |     2 | medium   |
-| D23 | Channel's value rows overlap on phones.                                          | site/src/explainers/Channel.tsx:72 (Channel draw)                                      |     3 |     1 | low      |
-| D24 | Signal paints over the input trace when slew is disabled.                        | site/src/explainers/Signal.tsx:106 (Signal draw)                                       |     3 |     1 | low      |
+| id  | defect                                                                             | where                                                                                  | first | codex | severity |
+|-----|------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|------:|------:|----------|
+| D1  | The channel number line clips values reachable with the sliders                    | site/src/explainers/Channel.tsx:96 (Channel)                                           |     1 |     3 | medium   |
+| D2  | The zero-weight caption gives last a rest value it does not have                   | site/src/explainers/Channel.tsx:66 (Channel)                                           |     1 |     2 | low      |
+| D3  | The cut starts on the previous frame instead of at the selected mix time           | site/src/explainers/Score.tsx:54 (scene)                                               |     1 |     2 | medium   |
+| D4  | Cutting line 2 leaves its backing chord on its original schedule                   | site/src/explainers/Score.tsx:73 (Score)                                               |     1 |     4 | medium   |
+| D5  | Both explainers advance a host-owned timeline and feed synthetic time to blits     | site/src/explainers/Channel.tsx:61 (Channel), site/src/explainers/Score.tsx:61 (Score) |     2 |     3 | medium   |
+| D6  | The Channel ledger drives unnamed mixes on separate transports                     | site/src/explainers/Channel.tsx:55 (scene)                                             |     – |     0 | medium   |
+| D7  | Channel clips lamp labels on phone-width stages                                    | site/src/explainers/Channel.tsx:82 (Channel)                                           |     1 |     3 | medium   |
+| D8  | Score offers cut times long after line 2 has finished                              | site/src/explainers/Score.tsx:38 (config)                                              |     – |     0 | low      |
+| D9  | Pausing Score leaves notes playing                                                 | site/src/explainers/Score.tsx:50 (scene)                                               |     – |     0 | medium   |
+| D10 | Score clips lyrics at the edge of narrow canvases                                  | site/src/explainers/Score.tsx:77 (Score)                                               |     3 |     1 | medium   |
+| D11 | Score animates the bouncing ball in its frame draw callback                        | site/src/explainers/Score.tsx:76 (Score)                                               |     2 |     3 | medium   |
+| D12 | Score's duration omits the fades between anchored lines                            | site/src/explainers/Score.tsx:64 (Score)                                               |     – |     0 | low      |
+| D13 | Channel's displayed equation stops balancing when the window loses focus           | site/src/explainers/Channel.tsx:69 (Channel)                                           |     2 |     3 | medium   |
+| D14 | The gate controls allow overlap instead of a hysteresis band                       | site/src/explainers/Signal.tsx:18 (config)                                             |     – |     0 | medium   |
+| D15 | Gate guides use a different vertical scale from the signal trace                   | site/src/explainers/Signal.tsx:76 (Signal draw)                                        |     – |     0 | medium   |
+| D16 | Signal lamps show stale samples after debug-panel seeks                            | site/src/explainers/Signal.tsx:107 (Signal draw)                                       |     – |     0 | medium   |
+| D17 | Signal lamp labels are clipped on narrow stages                                    | site/src/explainers/Signal.tsx:119 (Signal draw)                                       |     – |     0 | medium   |
+| D18 | Inverting the gate thresholds silently removes the off threshold.                  | site/src/explainers/Signal.tsx:49 (scene)                                              |     – |     0 | medium   |
+| D19 | Signal drives its waveform from the explainer playhead instead of the mix clock.   | site/src/explainers/Signal.tsx:54 (scene)                                              |     1 |     5 | medium   |
+| D20 | Signal's threshold labels overlap at the nearest allowed settings.                 | site/src/explainers/Signal.tsx:97 (Signal)                                             |     1 |     3 | medium   |
+| D21 | A forward debug-panel seek can make Signal display a level the host never wrote.   | site/src/explainers/Signal.tsx:57 (scene)                                              |     1 |     2 | medium   |
+| D22 | Signal's trace and lamps disagree during the focus fade.                           | site/src/explainers/Signal.tsx:80 (Signal)                                             |     2 |     3 | medium   |
+| D23 | Channel's value rows overlap on phones.                                            | site/src/explainers/Channel.tsx:72 (Channel draw)                                      |     3 |     1 | low      |
+| D24 | Signal paints over the input trace when slew is disabled.                          | site/src/explainers/Signal.tsx:106 (Signal draw)                                       |     3 |     1 | low      |
+| D25 | After a backward scrub to a fractional time, Signal still shows the old host level | site/src/explainers/Signal.tsx:73 (Signal draw)                                        |     4 |     2 | medium   |
+| D26 | The Score cut slider's range stops one step short and excludes a valid final cut   | site/src/explainers/Score.tsx:25 (lastCut)                                             |     4 |     1 | low      |
+| D27 | After an early cut, Score keeps running its full length over an empty stage        | site/src/explainers/Score.tsx:65 (Score)                                               |     4 |     2 | medium   |
+| D28 | The Score controls allow a cut that starts the second chorus before the count-in   | site/src/explainers/Score.tsx:38 (controls)                                            |     4 |     2 | medium   |
+| D29 | Score clips the lead's bouncing ball on common phone widths                        | site/src/explainers/Score.tsx:66 (Score)                                               |     4 |     1 | medium   |
