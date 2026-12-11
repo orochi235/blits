@@ -16,6 +16,15 @@ Owner tags:
 
 ## Engine
 
+- **[agent] Add `snap`: a clock grid in mix time** (designed 2026-12-11, unbuilt): a `snap` option
+  (ms of mix time) on `MixOptions` and `transport()`. `sync` advances as usual, but probes, `at`,
+  and `step` read `floor(t / snap) * snap`, so a stop-motion look holds at any frame rate and under
+  `rate`. `stepMs` defaults to `snap`; `seek` and `project` land on the grid; a frame whose snapped
+  time hasn't moved reuses the last poses rather than folding again. Signals see input at the
+  snapped time and hold in between (document it). Ruled (2026-12-11): an ambiguous `snap` is an
+  error. A mix whose `snap` differs from its transport's throws at `mix()`, and a non-finite or
+  non-positive `snap` throws; a mix with no `snap` inherits the transport's, and mixes on an
+  unsnapped transport may each have their own.
 - **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
   2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
   defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
