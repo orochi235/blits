@@ -35,6 +35,7 @@ export function timeline(
   const px = (t: number) => Math.round(box.x + (t / opts.duration) * box.w) + 0.5;
   ctx.lineWidth = 1;
   const rows: { left: number; right: number }[][] = [];
+  const captions: { text: string; left: number; y: number; code: boolean }[] = [];
   for (const m of opts.marks ?? []) {
     ctx.strokeStyle = ink.soft;
     ctx.setLineDash([3, 3]);
@@ -58,13 +59,20 @@ export function timeline(
       rows.push(row);
     }
     row.push({ left, right });
-    label(ctx, m.text, left, box.y + box.h - 8 - rows.indexOf(row) * 16, ink.soft, 'left', code);
+    captions.push({ text: m.text, left, y: box.y + box.h - 8 - rows.indexOf(row) * 16, code });
   }
   ctx.strokeStyle = ink.ink;
   ctx.beginPath();
   ctx.moveTo(px(opts.t), box.y);
-  ctx.lineTo(px(opts.t), box.y + box.h);
+  const captionTop = captions.reduce(
+    (top, caption) => Math.min(top, caption.y - 14),
+    box.y + box.h,
+  );
+  ctx.lineTo(px(opts.t), Math.max(box.y, captionTop));
   ctx.stroke();
+  for (const { text, left, y, code } of captions) {
+    label(ctx, text, left, y, ink.soft, 'left', code);
+  }
 }
 
 export const points = (history: { t: number; values: number[] }[], i: number): [number, number][] =>

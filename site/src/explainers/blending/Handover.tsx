@@ -58,6 +58,7 @@ function handoverScene(c: HandoverConfig): Scene<Hopper, { lift: number }, Hando
     events: () => [
       {
         at: HANDOVER_AT,
+        afterSync: true,
         run: (_m, handles) =>
           handles[0]?.fade(
             c.leave === 'rest' ? { at: 'rest', deadline: c.deadline } : { over: 400 },

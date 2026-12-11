@@ -74,6 +74,7 @@ export function Retarget() {
       schema={retargetConfig}
       duration={RETARGET_DURATION}
       aspect={0.46}
+      minHeight={180}
       caption={
         <>
           The first voice heads for 4. At the cut it is faded out and a second voice heads for 1.

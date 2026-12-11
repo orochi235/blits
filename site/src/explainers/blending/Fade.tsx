@@ -51,7 +51,7 @@ export function fadeScene(c: FadeConfig): Scene<Dot, Lifted, FadeConfig> {
         },
       },
     ],
-    events: () => [{ at: c.at, run: (_m, handles) => handles[0]?.fade() }],
+    events: () => [{ at: c.at, afterSync: true, run: (_m, handles) => handles[0]?.fade() }],
     record: ({ poses }) => [poses[0]?.envelope ?? 0],
   };
 }
