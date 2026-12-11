@@ -11,7 +11,7 @@ import { type Handle, level, patch, slew, transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
 import { stillFor } from './logo-rest';
-import { loop } from './loop';
+import { frameTime, loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
 
 /**
@@ -125,6 +125,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     };
     const own =
       clock === undefined ? transport({ history: { ms: 10_000, tape: createHistory } }) : undefined;
+    own?.sync(frameTime());
     const sign = createMarquee(canvas, {
       name: 'logo',
       cols: SIGN.cols,
@@ -135,6 +136,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
       ticker,
       transport: clock?.transport ?? (own as NonNullable<typeof own>),
     });
+    if (calm.matches) sign.seek(0, { hold: true });
     const m = sign.mix;
     const { cols, rows, dots } = sign.board;
     const shared = clock?.transport;
@@ -152,7 +154,8 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     // Asked for less motion, it stands at once rather than at the end of the pass playing.
     const recolor = () => {
       sign.setProgram(program(calm.matches));
-      if (calm.matches) sign.restart();
+      sign.restart();
+      if (calm.matches) sign.seek(0, { hold: true });
       hue.weight = calm.matches ? 0 : 1;
       lit();
       thaw();
@@ -214,7 +217,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     let nap: ReturnType<typeof setTimeout> | null = null;
     // Stopped on a shared clock that stood still, which only that clock or the pointer can change.
     let frozen = false;
-    let there = performance.now();
+    let there = m.now;
     let drawn = Number.NEGATIVE_INFINITY;
     let lastShared: number | undefined;
     const standing = () => {
@@ -239,20 +242,10 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
       const sharedNow = shared?.now;
       const moved =
         sharedNow !== undefined && Number.isFinite(sharedNow) && sharedNow !== lastShared;
-      if (moved) there = performance.now();
+      if (moved) there = sharedNow;
       lastShared = sharedNow;
       if (shared !== undefined && Number.isFinite(drawn) && !moved && !pointed) {
         frozen = true;
-        halt?.();
-        halt = null;
-        return;
-      }
-      if (
-        Number.isFinite(drawn) &&
-        document.hasFocus() &&
-        performance.now() - there > IDLE &&
-        standing()
-      ) {
         halt?.();
         halt = null;
         return;
@@ -264,6 +257,12 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
         showed = true;
         shown();
         onDraw?.();
+      }
+      if (!Number.isFinite(there) || m.now < there) there = m.now;
+      if (!pointed && !focused && document.hasFocus() && m.now - there > IDLE && standing()) {
+        halt?.();
+        halt = null;
+        return;
       }
       if (own === undefined || pointed || focused || performance.now() - stirred < HALO_FALLS)
         return;
@@ -288,7 +287,7 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     };
     const awake = () => {
       if (frozen) return;
-      there = performance.now();
+      there = m.now;
       if (nap !== null) {
         wake();
         return;

@@ -32,28 +32,52 @@ export function field(root: HTMLElement) {
   const pointer = { x: -1, y: -1 };
   const moved: (() => void)[] = [];
   const at = (x: number, y: number) => {
+    if (pointer.x === x && pointer.y === y) return;
     pointer.x = x;
     pointer.y = y;
     for (const f of moved) f();
   };
-  const move = (e: PointerEvent) => {
+  let client: { x: number; y: number } | undefined;
+  const place = () => {
     const box = canvas.getBoundingClientRect();
-    if (box.width <= 2 * RADIUS || box.height === 0) return;
+    if (
+      !client ||
+      box.width <= 2 * RADIUS ||
+      box.height === 0 ||
+      client.x < box.left ||
+      client.x > box.right ||
+      client.y < box.top ||
+      client.y > box.bottom
+    ) {
+      at(-1, -1);
+      return;
+    }
     at(
-      (e.clientX - box.left - RADIUS) / (box.width - 2 * RADIUS),
-      ((e.clientY - box.top) * (HEIGHT / box.height) - EDGE_Y) / (HEIGHT - 2 * EDGE_Y),
+      (client.x - box.left - RADIUS) / (box.width - 2 * RADIUS),
+      ((client.y - box.top) * (HEIGHT / box.height) - EDGE_Y) / (HEIGHT - 2 * EDGE_Y),
     );
   };
-  const leave = () => at(-1, -1);
+  const move = (e: PointerEvent) => {
+    client = { x: e.clientX, y: e.clientY };
+    place();
+  };
+  const leave = () => {
+    client = undefined;
+    at(-1, -1);
+  };
+  canvas.addEventListener('pointerenter', move);
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerleave', leave);
+  window.addEventListener('scroll', place, { capture: true, passive: true });
 
   let width = 0;
   return {
     dots,
     pointer,
     stop() {
+      canvas.removeEventListener('pointerenter', move);
       canvas.removeEventListener('pointermove', move);
+      window.removeEventListener('scroll', place, true);
       canvas.removeEventListener('pointerleave', leave);
       moved.length = 0;
       canvas.remove();
