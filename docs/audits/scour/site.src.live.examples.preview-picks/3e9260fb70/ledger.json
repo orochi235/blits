@@ -40,6 +40,28 @@
    "at": "2026-12-09T20:05:15.589Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4721546,
+   "minutes": 2.6505666666666667,
+   "at": "2026-12-11T18:25:29.250Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5154498,
+   "minutes": 2.9679,
+   "at": "2026-12-11T18:28:28.932Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -370,6 +392,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D26"
    }
   },
   {
@@ -397,6 +423,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D27"
    }
   },
   {
@@ -423,6 +453,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D28"
    }
   },
   {
@@ -449,6 +483,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D29"
    }
   },
   {
@@ -469,6 +507,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D30"
    }
   },
   {
@@ -490,6 +532,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D31"
    }
   },
   {
@@ -510,6 +556,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D32"
    }
   },
   {
@@ -531,6 +581,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D33"
    }
   },
   {
@@ -570,13 +624,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -611,7 +669,8 @@
     "src/types/transport.ts",
     "src/engine/time/transport/transport.ts",
     "site/src/live/examples/blend-modes.ts",
-    "site/src/live/examples/number-rules.ts"
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/preview-picks.ts"
    ],
    "size": "design",
    "cause": "preview retention ignores the transport's paused frame retention",
@@ -619,12 +678,16 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -708,6 +771,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D34"
    }
   },
   {
@@ -748,6 +815,250 @@
    "sources": {
     "codex": [
      3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Burst accepts an unbounded queue of clicks while the debug clock is paused",
+   "where": "site/src/live/examples/burst.ts:88 (canvas click handler)",
+   "severity": "low",
+   "scenario": "Pause the mix in the debug panel and click the canvas repeatedly. Each click retains a new voice and 40 new sparks at the same mix time. Neither the voices nor the drawing set can age out while time stands still, and every retained visible burst adds work to the draw loop.",
+   "size": "function",
+   "cause": "all click bursts are admitted while expiry depends on mix time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A burst clicked before the first sync is never pruned.",
+   "where": "site/src/live/examples/burst.ts:88 (canvas click handler)",
+   "severity": "low",
+   "scenario": "A click arrives after setup installed the listener but before the first animation frame. The mix clock is still NaN, so the new entry gets a NaN timestamp. Its voice can finish, but the time comparison in the frame never deletes the entry, retaining all 40 sparks and the handle until teardown.",
+   "size": "function",
+   "cause": "unsynced clock stored as a retention timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Repeated branching at one mix time accumulates discarded bursts.",
+   "where": "site/src/live/examples/burst.ts:101 (demo frame)",
+   "severity": "low",
+   "scenario": "Repeatedly seek back in the panel and click at roughly the same mix time. Each new branch discards the previous branch's future cues, but the Set keeps their spark arrays and handles, scans them every frame, and only drops them once mix time gets far enough ahead. The discarded branches should stop consuming memory and draw-loop work.",
+   "size": "design",
+   "cause": "retention ignores discarded history branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Clicks recorded ahead of a rewind still count and stop new bursts from spawning",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "medium",
+   "scenario": "Fill the 32-click quota, then seek to before those clicks in the debug panel and click the canvas. The retained future bursts still fill the quota, so the click returns before it can cue a burst and branch the tape. The new branch should be able to create bursts without being charged for the discarded future.",
+   "size": "function",
+   "cause": "click quota counts entries from ahead of the playhead",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D35",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Darker Color is shown without the ordered label even where its two crossings differ",
+   "where": "site/src/live/examples/blend-modes.ts:90 (ORDERED)",
+   "severity": "low",
+   "scenario": "Select darkerColor and watch the disc cross the orange bands on the light half of the ramp. At a partially covered blue disc edge over a fully covered orange band, placing orange first lets blue darken the orange, while placing blue first can leave a color lighter than orange that the top band then replaces. The caption leaves off “ordered” even though the two crossings can differ.",
+   "size": "line",
+   "cause": "hand-maintained ordering labels omit a visibly order-dependent mode",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Branching after a rewind leaves the abandoned preview mixes attached",
+   "where": "site/src/live/examples/preview-picks.ts:28 (keep)",
+   "severity": "medium",
+   "scenario": "Pick B after starting with A, rewind the debugger to before B, and pick C. Rewind parks B's future voices but leaves its mix joined. The click drops A, cuts off B's recorded cues and removes B from kept, but never drops B from the transport. Repeating this pattern accumulates empty mixes in the transport for the lifetime of the demo.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/preview-picks.ts"
+   ],
+   "size": "design",
+   "cause": "truncation drops preview metadata without retiring abandoned transport members",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The sequence stays frozen after a keyboard adjustment of the slider ends",
+   "where": "site/src/live/examples/sequence.ts:140 (change handler)",
+   "severity": "medium",
+   "scenario": "Focus the slider, press and release an arrow key, and leave focus on the slider. The input handler holds playback, and the keyboard flag prevents change from releasing it. With no keyup handler, playback stays frozen until blur or another interaction instead of resuming when the adjustment ends.",
+   "size": "function",
+   "cause": "keyboard scrub has no matching release event",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Seeking forward can replay a replacement preview before the picker recognizes it",
+   "where": "site/src/live/examples/preview-picks.ts:17 (follow)",
+   "severity": "medium",
+   "scenario": "Let the demo run for a few seconds between choosing A and choosing B. In the panel, rewind to a frame showing A and then seek directly to a time after the B click. The transport replays the drop and cues without recreating all the intervening animation frames, so its new sequence number can be below B's original sequence number. The picker keeps showing A even though the transport has dropped it. Clicking a thumbnail in that state tries to drop A again and throws.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "recorded frame numbers used as stable identities across replay",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The sequence lets a historical seek set its playback rate instead of restoring the rate itself",
+   "where": "site/src/live/examples/sequence.ts:168 (frame callback)",
+   "severity": "medium",
+   "scenario": "When playback crosses the end, the demo seeks to opening but makes no rate write. A historical seek restores the rate recorded at the opening, so a rate selected after the opening is not preserved across a lap. The repository requires a seek plus a rate write for a whole-score loop.",
+   "size": "line",
+   "cause": "lap omits the playback rate write",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Both pickers skip the focus-loss fade for their transport mixes",
+   "where": "site/src/live/examples/number-rules.ts:397 (start frame options)",
+   "severity": "low",
+   "scenario": "Switch away from either picker while its disc is crossing a band. The loop stops immediately with the current image still visible because the demo opts out of settling. Neither picker's controls seek the whole transport backward. They seek individual disc voices, so the demo's own playback controls do not require the whole-mix rewind exception to the documented focus-loss fade.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "line",
+   "cause": "the whole-mix rewind exception is applied to voice scrubbing",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Color Burn is shown without the ordered label even though its edge pixels depend on order",
+   "where": "site/src/live/examples/blend-modes.ts:90 (ORDERED)",
+   "severity": "low",
+   "scenario": "Scrub until the blue disc straddles both orange bands on the pale end of the ramp and select Color Burn. At mirrored disc-edge pixels the disc has partial coverage and the bands can be fully opaque. Applying partial blue burn before full orange burn gives a different result from applying it after orange, even though the fully covered burn layers can commute. The page treats this mode as one whose crossings look alike.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "line",
+   "cause": "classification omits partial coverage",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
     ]
    }
   }
@@ -791,5 +1102,26 @@
   ],
   "after": 3
  },
- "lines": 958
+ "lines": 958,
+ "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "fixMoves": [
+  {
+   "run": 288,
+   "after": 3,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": true
+  }
+ ]
 }

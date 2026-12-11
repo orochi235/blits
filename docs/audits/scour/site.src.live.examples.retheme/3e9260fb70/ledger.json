@@ -62,6 +62,50 @@
    "at": "2026-12-08T18:53:05.964Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.43888340000000003,
+   "minutes": 2.0498333333333334,
+   "at": "2026-12-11T18:23:27.702Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.357345,
+   "minutes": 1.72875,
+   "at": "2026-12-11T18:25:13.241Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3930886,
+   "minutes": 1.7008666666666665,
+   "at": "2026-12-11T18:26:56.806Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.41646060000000007,
+   "minutes": 1.8195166666666667,
+   "at": "2026-12-11T18:28:47.546Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
   }
  ],
  "defects": [
@@ -158,6 +202,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D33"
    }
   },
   {
@@ -293,6 +341,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D34"
    }
   },
   {
@@ -367,6 +419,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D35"
    }
   },
   {
@@ -407,6 +463,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D36"
    }
   },
   {
@@ -574,6 +634,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D37"
    }
   },
   {
@@ -587,11 +651,133 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D38"
+   },
+   "fix": [
+    "site/src/live/examples/glow.test.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Turning Disabled back on quickly stalls the saturation transition",
+   "where": "site/src/live/examples/retheme.ts:174 (Disabled button handler)",
+   "severity": "low",
+   "scenario": "Let Disabled finish, turn it off, then turn it on 100 ms into the fade-out. The old fully established mute keeps fading down at the same rate the new mute fades up. Their combined opacity stays near 80% for the old fade's remaining 400 ms, so the card stays partly colored despite the new press. It should start moving back toward gray from the current opacity.",
+   "size": "function",
+   "cause": "reversal starts a new fade instead of redirecting the existing contribution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D41",
+    "sightings": [
+     4,
      5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "On narrow stages the reveal text can break in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the examples in a narrow viewport or zoom in until the sentence must wrap. Every character is its own inline-block, so the browser can wrap after a letter inside Concurrent or effects instead of wrapping between the words. Letters should retain their stagger while wrapping as readable words.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-letter layout boxes have no nonbreaking word grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D43",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo 2 seconds after the document timeline began. Its two 4-second looping voices are cued before the first sync, so their origin is 0 and the first draw lands near their blue peak instead of the opening red swatches. Opening the same demo at a different page age changes its starting pose.",
+   "size": "line",
+   "cause": "the voices are cued before the mix has a current frame time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D46",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Crossfading from Cycle to a brand with a nearly opposite hue makes the mock's hue snap mid-transition instead of sweeping smoothly",
+   "where": "site/src/live/examples/retheme.ts:18 (THEME)",
+   "severity": "medium",
+   "scenario": "Click Coral as Cycle approaches the hue opposite Coral, around the middle of its eight-second lap. The brand role interpolates the two OKLab chroma vectors in a straight line. Near cancellation, the hue blend takes the angle of an almost-zero vector and applies it at the token's chroma, so the Publish fill can swing through a large angle between adjacent frames. The brand crossfade should change the visible hue smoothly.",
+   "size": "line",
+   "cause": "the hue blend normalizes chroma after Cartesian role interpolation",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pressing the already-selected Cycle option restarts its hue animation instead of leaving it running",
+   "where": "site/src/live/examples/retheme.ts:156 (pick)",
+   "severity": "low",
+   "scenario": "Leave the default Cycle selected until it reaches the opposite side of the hue circle, then press the already-pressed Cycle button. The control still reports the same selection, but the handoff introduces a new Cycle voice at phase zero and pulls the visible hue toward the start of the circle. Selecting the current brand mode should leave its running phase alone.",
+   "fix": [
+    "site/src/live/examples/retheme.test.ts"
+   ],
+   "size": "line",
+   "cause": "unconditional handoff for the current selection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -635,5 +821,44 @@
   ],
   "after": 3
  },
- "lines": 440
+ "lines": 440,
+ "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "fixMoves": [
+  {
+   "run": 257,
+   "after": 5,
+   "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "to": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "to": "97f23c7bd3ea1fccc91e8f8ae40950e11b1e704f",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "97f23c7bd3ea1fccc91e8f8ae40950e11b1e704f",
+   "to": "97f23c7bd3ea1fccc91e8f8ae40950e11b1e704f",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "97f23c7bd3ea1fccc91e8f8ae40950e11b1e704f",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": false
+  }
+ ]
 }

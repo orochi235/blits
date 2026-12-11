@@ -41,6 +41,39 @@
    "at": "2026-12-08T00:16:48.343Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5470626000000001,
+   "minutes": 2.86155,
+   "at": "2026-12-11T18:18:17.665Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4357038,
+   "minutes": 1.77095,
+   "at": "2026-12-11T18:20:05.220Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5073174,
+   "minutes": 2.5020333333333333,
+   "at": "2026-12-11T18:22:36.461Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -767,6 +800,320 @@
      3
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "A hovering card moves its own hit target away from the pointer",
+   "where": "site/src/live/examples/glow.ts:53 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Move the pointer just inside a card's bottom edge and leave it there. The card translates upward until it leaves the pointer. The resulting boundary event targets the row, clearing the hover and lowering the card back into the pointer. The card can repeatedly lift and settle under a stationary pointer.",
+   "size": "function",
+   "cause": "animated element doubles as its own hover target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D4",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Stopping the glow demo leaves its card row in the supplied root",
+   "where": "site/src/live/examples/glow.ts:22 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount glow directly in an existing root, call the returned stop function, and mount it again in the same root → the old cards stay visible in their last pose next to the new cards. The stop function should remove the row it added. The gallery's Live component masks this by clearing the stage itself.",
+   "fix": [
+    "site/src/live/examples/glow.ts"
+   ],
+   "size": "line",
+   "cause": "appended row has no teardown callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Glow's seek history omits the pointer input that drives the animation",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "medium",
+   "scenario": "Hover Channel, move to Patch, then use the debug panel to scrub back through Channel's rise → the tape has no record of which card the input selected at those times, so replay between saved states can hold the input instead of reproducing the recorded rise. The mix needs input recording for historical poses to follow the historical pointer changes.",
+   "fix": [
+    "site/src/live/examples/glow.ts"
+   ],
+   "size": "line",
+   "cause": "mix history leaves input recording disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Ending one touch clears the glow for a second touch still on a card",
+   "where": "site/src/live/examples/glow.ts:40 (demo setup pointerleave handler)",
+   "severity": "low",
+   "scenario": "On a touchscreen, put one finger on Channel and a second finger on Patch, then lift the first finger while keeping the second still. The first pointer's leave clears the shared hovered card and Patch fades despite the second pointer remaining on it.",
+   "size": "function",
+   "cause": "hover state is shared across pointer IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.reveal",
+     "commit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+     "id": "D11",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A pointer entering a card before the first draw makes the card snap to full lift instead of easing up",
+   "where": "site/src/live/examples/glow.ts:64 (demo setup)",
+   "severity": "low",
+   "scenario": "Enter a card between mount and the first animation frame, as the glow test does by dispatching pointerover immediately after mount → the first probe sees a target of 1 and lag initializes directly at 1. The card jumps to full lift and glow without the documented rise from rest.",
+   "size": "line",
+   "cause": "lag initializes at the first input value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D21",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Dragging a touch from one glow card to another leaves the first card highlighted",
+   "where": "site/src/live/examples/glow.ts:48 (demo pointer handlers)",
+   "severity": "low",
+   "scenario": "Press the Channel card on a touchscreen, drag the same finger onto Patch, and hold it there → implicit pointer capture sends the drag to the original hit element and suppresses the boundary events that would move the glow. Channel stays raised until release. The documented pointer-over effect should follow the current hit area and should settle when the finger leaves the row.",
+   "size": "function",
+   "cause": "tracking relies on boundary events suppressed by touch capture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.retheme",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D22",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Hover glow's debug history replays the current pointer input instead of the pointer input recorded at that time",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "medium",
+   "scenario": "Hover one card until it rises, move to another, then seek in the panel to before the move. The mix has a tape but it does not record reads of the hover signal. On a read back, the lag can use the card currently in hovered instead of the input from the sought frame, so the panel cannot reliably recover the old pose.",
+   "size": "line",
+   "cause": "input recording is disabled for the mix's external hover signal",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D45",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Starting the light show after a pause schedules its looks against the wrong clock",
+   "where": "site/src/live/examples/light-board-looks.ts:61 (take)",
+   "severity": "medium",
+   "scenario": "Select a manual look, pause playback for several seconds, resume, then click Run the show. The automatic schedule uses mix.now as the basis for each start, but cue interprets start as a host timestamp. The elapsed host time spent paused skews the actual cue starts while the selected-button logic still uses the intended mix times. The first automatic look can already be partway through or past its fade-in when the board says it has just started. Starting the show while paused can also pin future starts to the host clock and compress their spacing on resume.",
+   "size": "design",
+   "cause": "mix times passed to a host-time cue option",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A debugger seek leaves the light board frozen while the page's outer Pause is active",
+   "where": "site/src/live/examples/light-board.ts:265 (start)",
+   "severity": "medium",
+   "scenario": "Let the show reach Cool, pause the demo using the outer stage control, then seek back to Warm in the debug panel. The transport seeks but the canvas and pressed look button only update inside the suspended frame loop. They should show the sought look immediately.",
+   "size": "function",
+   "cause": "no seek listener for drawing or updating controls",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Stack-order never retires replaced mixes while playback is paused, so they accumulate",
+   "where": "site/src/live/examples/stack-order.ts:387 (retire)",
+   "severity": "medium",
+   "scenario": "Click the demo's Pause and keep swapping adjacent discs or changing modes. Each click builds two more mixes and retains them in pairs and kept. Every drop occurs at the same mix time, so the horizon never passes any drop and retire never closes the replaced mixes, even after the history window has aged out their paused frames. On WebGPU this also keeps the old GPU sides and their buffers alive.",
+   "size": "design",
+   "cause": "retirement only checks the mix-time horizon",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Rebuilding while the stage is held clears the new GPU grids without drawing them, leaving a blank canvas",
+   "where": "site/src/live/examples/stack-order.ts:409 (rebuild)",
+   "severity": "medium",
+   "scenario": "Pause the outer stage, then click a mode or swap two discs. The buttons and caption immediately show the new pair and display destroys and recreates its GPU grids, but rebuild never renders them. The canvases and percentage cannot show the new comparison until the stage resumes or a debugger seek triggers render. Mode and order changes should update the comparison at the held time.",
+   "size": "function",
+   "cause": "control handlers rely on a suspended frame loop to finish rendering",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Each sequence loop lap restores the opening rate, overriding the current speed",
+   "where": "site/src/live/examples/sequence.ts:168 (frame callback)",
+   "severity": "medium",
+   "scenario": "Change the mix's playback rate after the opening frame, then let the score cross its loop boundary. The automatic seek restores the rate recorded at the opening, then the next lap starts at that rate. CLAUDE.md requires a rate write after the seek so looping a score carries the playback rate into the new lap.",
+   "size": "function",
+   "cause": "missing playback rate write after the loop seek",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "An automatically scheduled spot can still brighten after the operator selects Blackout",
+   "where": "site/src/live/examples/light-board-looks.ts:88 (leave)",
+   "severity": "medium",
+   "scenario": "Click Blackout 100 ms into the automatic Cool look. Its spot is still ramping in through the periodic weight signal. The manual fade multiplies that advancing signal by a falling envelope, so around 350 ms after the click the spot's weight has risen from about 0.11 to 0.31. The outgoing fixture should fade from the contribution it had when the operator changed looks.",
+   "size": "function",
+   "cause": "the auto fade-in signal keeps advancing during manual fade-out",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -809,13 +1156,20 @@
   "after": 3
  },
  "lines": 996,
- "reviewAt": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+ "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
  "fixMoves": [
   {
    "run": 150,
    "after": 3,
    "from": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
    "to": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+   "changed": true
+  },
+  {
+   "run": 319,
+   "after": 3,
+   "from": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+   "to": "60db08398f1cccedceee73c25953627c7de2f229",
    "changed": true
   }
  ]
