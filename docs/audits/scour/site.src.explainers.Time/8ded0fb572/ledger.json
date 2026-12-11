@@ -38,6 +38,39 @@
    "at": "2026-12-07T04:51:41.959Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4156442,
+   "minutes": 2.3414833333333336,
+   "at": "2026-12-11T17:37:29.778Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.459555,
+   "minutes": 1.9809,
+   "at": "2026-12-11T17:39:29.254Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.380903,
+   "minutes": 1.5739333333333334,
+   "at": "2026-12-11T17:41:04.242Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -58,6 +91,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D19"
    }
   },
   {
@@ -77,6 +114,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D20"
    }
   },
   {
@@ -100,6 +141,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D21"
    }
   },
   {
@@ -246,7 +291,8 @@
    "scenario": "Pause or seek one tab run in the debug panel. Each Player constructs a separate mix with its own transport, and the component drives the twin with the main Player's sampled frame index. The two clock controls can therefore move independently despite the shared-clock claim. The wrapper also advances a separate frame clock for these explainers and uses it to direct mix sync, contrary to CLAUDE.md.",
    "fix": [
     "site/src/explainers/kit/Explainer.tsx",
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/players.ts"
    ],
    "size": "design",
    "cause": "independently driven players instead of a shared blits transport",
@@ -255,13 +301,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     5,
+     6
     ]
    }
   },
@@ -303,6 +353,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D22"
    }
   },
   {
@@ -322,6 +376,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D23"
    }
   },
   {
@@ -410,7 +468,8 @@
    "scenario": "Play the patch demo in boomerang mode. The shared Explainer integrates animation-frame deltas into a React playhead, caps them at 100 ms, reflects its own accumulator at the ends, and asks Player to reach the resulting timeline position. The ordinary play button likewise stops advancing the React clock without changing the mix rate. A slow frame can therefore advance by less than the mix would from its host timestamp. CLAUDE.md requires wall-frame sync and transport playback controls to drive the mix directly. State and Time use the same explainer transport.",
    "fix": [
     "site/src/explainers/kit/Explainer.tsx",
-    "site/src/explainers/kit/player.ts"
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
    ],
    "size": "design",
    "cause": "playback state advances an independent frame-loop clock",
@@ -418,13 +477,21 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     5,
+     6
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D24"
    }
   },
   {
@@ -463,6 +530,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D25"
    }
   },
   {
@@ -485,6 +556,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D26"
    }
   },
   {
@@ -505,7 +580,403 @@
      3
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Adjacent lamps' voice pips overlap at mobile widths",
+   "where": "site/src/explainers/Mix.tsx:239 (Mix draw)",
+   "severity": "medium",
+   "scenario": "At a 320 px stage width the columns are 24 px apart, but pips are spaced 7 px around each center. Lamp 2's Flicker pip at center +14 and lamp 3's Wave pip at the next center -14 cross order and can overlap, obscuring which lamp each voice reaches.",
+   "size": "function",
+   "cause": "fixed pip spacing in fluid columns",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/Mix.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Home",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Late mute settings reverse the run before the voices finish leaving",
+   "where": "site/src/explainers/Mix.tsx:176 (scene.events)",
+   "severity": "low",
+   "scenario": "Set Mute at to 7.5 s and let the default Boomerang mode run. The 1.5 s fade needs until 9 s, but the explainer turns back at 8 s. The caption promises every voice leaves together, yet the looping voices remain visible at the turn and rise again.",
+   "size": "function",
+   "cause": "mute control permits fade tails beyond the playback window",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/Mix.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Home",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D4",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The patch trail records artificial positions from the focus fade",
+   "where": "site/src/explainers/Patch.tsx:312 (Patch)",
+   "severity": "low",
+   "scenario": "Blur the window while either puck is away from zero, let the focus fade settle, then resume. The draw callback records the faded pose as a travel sample at the same time, overwriting the genuine sample. The puck can leave a ghost at a position its patch never read at that time. The trail should retain the sampled patch position while the focus transition changes its appearance.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "settled display poses used as trajectory samples",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The step easing plot leaves out the final jump when Jump is set to end",
+   "where": "site/src/explainers/Patch.tsx:157 (plot)",
+   "severity": "low",
+   "scenario": "Select Steps, set the count to 1 and Jump to end. The easing curve is drawn as a flat line at zero across the entire box, though at phase 1 the easing returns 1. At the middle keyframe the live marker can appear at 1 with no curve or endpoint mark there. The graph should show the endpoint of the easing it teaches.",
+   "size": "function",
+   "cause": "interval midpoint sampling omits endpoint values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The spring trace draws outside its chart on narrow screens",
+   "where": "site/src/explainers/State.tsx:218 (State)",
+   "severity": "medium",
+   "scenario": "Open the explainer in a 272 px wide viewport with the mobile page padding. A 240 px canvas is 216 px high, but the minimum rail and number-line heights put the trace at y=190 with a height of −6. The plot and its label overlap the other drawing instead of showing the spring's history in a readable chart.",
+   "size": "function",
+   "cause": "fixed vertical minimums exceed the canvas height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "HideTab's two runs can disagree about whether the host has a frame",
+   "where": "site/src/explainers/Time.tsx:352 (HideTab)",
+   "severity": "medium",
+   "scenario": "Open the page with the debug panel and pause one of the two HideTab mixes while the comparison is playing. The twin is an independent Player with its own transport, stepped toward the main player's time. One mix can stay behind while the other keeps moving. The two runs should share the host clock and its playback controls while demonstrating the different treatment of the hidden interval. CLAUDE.md requires one transport for the mixes in a demo.",
+   "fix": [
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "twin playback uses an independent transport",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Hiding at time zero marks the initial synced frame as hidden",
+   "where": "site/src/explainers/Time.tsx:370 (HideTab)",
+   "severity": "low",
+   "scenario": "Set Hide the tab at to 0 and scrub to the start. The scene deliberately syncs the initial frame to place the sweep and fade, so frame.hidden is false and the trace uses its visible-frame caption. Both sweep lanes still say “Hidden: no frames” because they check the raw time window. The lanes should reflect the actual frame status.",
+   "size": "line",
+   "cause": "duplicate hidden-state test omits the initial-sync exception",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The focus fade can relabel a running sweep as waiting for its first frame",
+   "where": "site/src/explainers/Time.tsx:304 (sweeper)",
+   "severity": "low",
+   "scenario": "Let a sweep run for a second, then blur the window until the stage settles. The settled view drops the last() sweep channel when the display weight reaches zero, but the handle is still live. The empty pose therefore displays “Waiting for the first frame” on a run that has already advanced. The message should reflect playback state independently of the display fade.",
+   "size": "function",
+   "cause": "missing display channel interpreted as unstarted playback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "CatchUp's trace has no positive height on a narrow mobile canvas",
+   "where": "site/src/explainers/Time.tsx:196 (CatchUp)",
+   "severity": "medium",
+   "scenario": "On a 240 px wide canvas the stage is 216 px high. The dials take 78 px and the number line takes 100 px, leaving a trace height of −6 after the remaining insets. The Seconds counted chart should retain room to show B's flat interval and catch-up.",
+   "size": "function",
+   "cause": "fixed vertical minimums exceed the canvas height",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Patch's function markers move off their curves while the focus fade runs",
+   "where": "site/src/explainers/Patch.tsx:342 (Patch)",
+   "severity": "low",
+   "scenario": "Let either puck reach a nonzero value and switch focus while the explainer plays. The kit fades the displayed pose toward rest at a fixed phase, so the marker moves vertically away from its function even though the function's value at that phase has not changed. The puck and lamp should show the faded result, and the function plot should mark the value of the function it draws.",
+   "size": "line",
+   "cause": "settled pose used as raw patch sample",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "CatchUp drives playback from its own clock before it syncs blits",
+   "where": "site/src/explainers/Time.tsx:152 (CatchUp)",
+   "severity": "medium",
+   "scenario": "Play any of these explainers with the debug panel open. The animation callback sends wall timestamps to Playhead, which integrates its own time and picks a frame index. Player increments a second, synthetic wall timestamp in fixed steps and feeds it to the mix. The repository requires every normal demo frame to sync blits directly and to read the playhead from blits. For example, when the panel slows the mix enough that a synthetic step stays in the prior frame bucket, Player maps back to the prior frame and Playhead corrects its independent playhead after the fact.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independent host-side playback time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "State drives playback from its own clock before it syncs blits",
+   "where": "site/src/explainers/State.tsx:177 (State)",
+   "severity": "medium",
+   "scenario": "Play any of these explainers with the debug panel open. The animation callback sends wall timestamps to Playhead, which integrates its own time and picks a frame index. Player increments a second, synthetic wall timestamp in fixed steps and feeds it to the mix. The repository requires every normal demo frame to sync blits directly and to read the playhead from blits. For example, when the panel slows the mix enough that a synthetic step stays in the prior frame bucket, Player maps back to the prior frame and Playhead corrects its independent playhead after the fact.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independent host-side playback time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The longest hide setting cuts off the rebased sweep before it finishes",
+   "where": "site/src/explainers/Time.tsx:238 (hideDuration)",
+   "severity": "medium",
+   "scenario": "Set hide at 3500 ms and hidden for 4000 ms, then play once or scrub to the end. The rebased run holds at the last visible frame, about 3483.33 ms, on the return frame at 7500 ms. At the offered endpoint of 8000 ms it has advanced to only 3983.33 ms of the 4000 ms sweep. The promised finish is unreachable. The run duration needs to allow for the whole skipped interval between synced frames.",
+   "size": "line",
+   "cause": "duration omits the skipped frame interval",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Puck trails sample once per screen refresh, so they show refresh history instead of the voice's recent motion",
+   "where": "site/src/explainers/Patch.tsx:204 (sampleTrail)",
+   "severity": "medium",
+   "scenario": "Play the same segment on a 60 Hz and a 30 Hz display, or scrub directly to its end. The ten ghosts cover about 167 ms at 60 Hz and up to 300 ms at 30 Hz. A direct scrub clears the tail and reverse boomerang playback never accumulates one. The trail should come from the patch's recent motion on the mix or voice timeline.",
+   "size": "function",
+   "cause": "draw-time sample queue drives the trail",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Patch plots lose their drawing area on ordinary narrow screens",
+   "where": "site/src/explainers/Patch.tsx:338 (Patch draw)",
+   "severity": "medium",
+   "scenario": "At a 240 px stage width the 0.68 aspect gives 163 px of height. The two main plots get roughly 14 px each, with titles drawn at y + 18, and the easing plot is only 41 px wide. The captions and plots should remain readable on a narrow viewport.",
+   "size": "function",
+   "cause": "fixed rail height and side-by-side plots without a narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Configured fades start on the frame that crosses the marker, not at the marker time",
+   "where": "site/src/explainers/Mix.tsx:184 (scene.events)",
+   "severity": "medium",
+   "scenario": "Set “Mute at” to 6.5 seconds and play on a display whose next frame arrives at 6.52 seconds. The fade is anchored at that frame and runs until 8.02 seconds, past the 8-second run. Scrubbing directly to End samples the exact event time and finishes the fade by End instead. The same mismatch makes Voice's live fade start to the right of its dashed marker.",
+   "fix": [
+    "site/src/explainers/Voice.tsx"
+   ],
+   "size": "function",
+   "cause": "scheduled event uses the accepting frame's time as its fade anchor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.Home",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D35",
+    "sightings": [
+     4,
+     6
+    ]
+   }
   }
  ],
- "lines": 950
+ "lines": 950,
+ "reviewAt": "dceee674f24514935b1650ffedee29b39820ba1f",
+ "fixMoves": [
+  {
+   "run": 43,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 6,
+   "from": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "to": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "changed": false
+  }
+ ]
 }

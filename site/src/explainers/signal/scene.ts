@@ -10,6 +10,7 @@ export interface SignalConfig {
 }
 
 interface Pose {
+  input: number;
   glow: number;
   lit: number;
 }
@@ -29,12 +30,16 @@ const constant = (key: keyof Pose) =>
   patch<typeof subject, Pose>(0, () => ({ [key]: 1 }), { writes: [key] });
 
 export function signalScene(c: SignalConfig): Scene<typeof subject, Pose, SignalConfig> {
-  let written = 0;
-  const host = level<typeof subject>(written);
+  const host = level<typeof subject>(0);
   return {
-    kit: kit<Pose>({ glow: sum(), lit: sum() }),
+    kit: kit<Pose>({ glow: sum(), lit: sum(), input: sum() }),
     subjects: () => [subject],
     voices: () => [
+      {
+        name: 'Host level',
+        color: 'v3',
+        spec: { patch: constant('input'), weight: host },
+      },
       {
         name: 'Slewed',
         color: 'v1',
@@ -48,9 +53,8 @@ export function signalScene(c: SignalConfig): Scene<typeof subject, Pose, Signal
     ],
     // The host writes its level once a frame, before it syncs; this is that host.
     beforeSync: (t) => {
-      written = input(c.input, t);
-      host.set(written);
+      host.set(input(c.input, t));
     },
-    record: ({ poses }) => [written, poses[0]?.glow ?? 0, poses[0]?.lit ?? 0],
+    record: ({ poses }) => [poses[0]?.input ?? 0, poses[0]?.glow ?? 0, poses[0]?.lit ?? 0],
   };
 }

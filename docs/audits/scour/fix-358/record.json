@@ -1,0 +1,219 @@
+{
+ "run": 358,
+ "areas": [
+  {
+   "area": "site.src.explainers.Signal",
+   "ledgerCommit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Score.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/song.ts",
+        "site/src/explainers/score/cut.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/score/song.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/signal/scene.ts",
+        "site/src/explainers/kit/player.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "not fixed",
+       "line": "[D26] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "not fixed",
+       "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D27",
+       "verdict": "not fixed",
+       "line": "[D27] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour358-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5,
+       "total": 5
+      },
+      "tip": "d381afd50ff77fb92190c5d259e39802a8a2bfc4"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 6.344283333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.Time",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/State.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Time.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Time.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Time.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Time.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Voice.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed f84329a948 (guided)",
+       "sha": "f84329a948"
+      },
+      {
+       "id": "D38",
+       "verdict": "not fixed",
+       "line": "[D38] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 2,
+     "branch": "scour358-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5,
+       "total": 5
+      },
+      "tip": "d381afd50ff77fb92190c5d259e39802a8a2bfc4"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 6.344983333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T19:05:35.956Z"
+}
