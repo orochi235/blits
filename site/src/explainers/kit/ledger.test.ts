@@ -24,7 +24,7 @@ it('shows settled weights beside settled values and ignores inherited channels',
     history: [],
     hidden: false,
   };
-  const softened = settled(kit({ x: sum() }), frame, 0.25);
+  const softened = settled(kit<{ x: number }>({ x: sum() }), frame, 0.25);
   const el = document.createElement('div');
   const root = createRoot(el);
   try {

@@ -635,7 +635,7 @@ describe('the explainer player', () => {
   });
 
   it("draws a voice's channel on its track where the voice starts late", () => {
-    type Late = { x: number };
+    type Late = { x?: number };
     const late: Scene<string, Late, object> = {
       kit: kit<Late>({ x: last<number>() }),
       subjects: () => ['s'],
@@ -846,15 +846,16 @@ it('keeps same-name voices separate and combines only explicitly named tracks', 
 
 it('uses the nearest known value to fill a numeric gap', () => {
   let value: number | undefined = 0;
-  const gaps: Scene<string, Pose, object> = {
-    ...scene,
-    kit: kit({ x: last<number>() }),
+  type Gap = { x?: number };
+  const gaps: Scene<string, Gap, object> = {
+    subjects: scene.subjects,
+    kit: kit<Gap>({ x: last<number>() }),
     voices: () => [
       {
         name: 'gap',
         color: 'v1',
         spec: {
-          patch: patch<string, Pose>(1000, () => (value === undefined ? {} : { x: value }), {
+          patch: patch<string, Gap>(1000, () => (value === undefined ? {} : { x: value }), {
             writes: ['x'],
           }),
         },
