@@ -1,6 +1,6 @@
 import { f } from '@weasel-js/labkit';
 import { Explainer } from './kit/Explainer';
-import { FRAME, type Scene } from './kit/scene';
+import type { Scene } from './kit/scene';
 import { cutEvents } from './score/cut';
 import { choir, primeOn, type Singers, soundWanted } from './score/sing';
 import {
@@ -24,7 +24,7 @@ primeOn(SOUND);
 
 const CUT_STEP = 50;
 const lastCut = (c: Pick<Config, 'tempo' | 'lag'>) =>
-  Math.ceil((cutEnd(c) - FRAME) / CUT_STEP) * CUT_STEP - CUT_STEP;
+  Math.ceil(cutEnd(c) / CUT_STEP) * CUT_STEP - CUT_STEP;
 
 const firstCut = (c: Pick<Config, 'tempo' | 'lag'>) => Math.ceil(cutStart(c) / CUT_STEP) * CUT_STEP;
 

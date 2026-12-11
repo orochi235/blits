@@ -183,6 +183,7 @@ export interface SongConfig {
   key: Key;
   mode: Mode;
   chords: boolean;
+  cut?: number;
 }
 
 /** A step's MIDI note: the tonic sits between A3 and G♯4, so every key sings in about one range. */
@@ -231,18 +232,25 @@ export const OUT = 120;
 /** Where the song starts, in ms. */
 const OPEN = 300;
 
+type Timing = Pick<SongConfig, 'tempo' | 'lag' | 'cut'>;
+
+/** The scene frame of the cut; frame zero syncs at mix time FRAME. */
+function cutFrame(c: Timing): number {
+  const at = c.cut ?? Infinity;
+  if (at < cutStart(c)) return Infinity;
+  const frame = Math.ceil(at / FRAME - 1e-6) - 1;
+  return (frame + 1) * FRAME < cutEnd(c) ? frame : Infinity;
+}
+
+const cutTime = (c: Timing): number => (cutFrame(c) + 1) * FRAME;
+
 /** How long the song runs at this config, its last note's ring included. */
-export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'> & { cut?: number }): number {
+export function songMs(c: Timing): number {
   const beat = 60_000 / c.tempo;
   const sung = LINES.filter((l) => l.part !== 'chords');
   const answers = sung.filter((l) => l.part === 'chorus').length;
   const beats = sung.reduce((n, l) => n + l.beats, 0) + answers * c.lag;
-  const end = cutEnd(c);
-  const line = sung.find((l) => l.name === 'line 2');
-  const at = c.cut ?? Number.POSITIVE_INFINITY;
-  // The player syncs frame zero at FRAME and applies the cut after the first sync to reach it.
-  const cut = (Math.ceil(at / FRAME - 1e-6) + 1) * FRAME;
-  const saved = line && cut >= end - line.beats * beat && cut < end ? end - cut : 0;
+  const saved = Math.max(0, cutEnd(c) - cutTime(c));
   return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
 }
 
@@ -260,6 +268,11 @@ export function cutEnd(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
   return OPEN + beats * (60_000 / c.tempo) + line * OUT;
 }
 
+/** The player's time for a cut that reaches line 2 before its natural fade. */
+export function cutEventAt(c: Timing): number {
+  return cutFrame(c) * FRAME;
+}
+
 const COLOR: Record<Part, string> = { count: 'v3', lead: 'v1', chorus: 'v2', chords: 'v4' };
 
 /**
@@ -269,6 +282,7 @@ const COLOR: Record<Part, string> = { count: 'v3', lead: 'v1', chorus: 'v2', cho
  */
 export function voices(c: SongConfig): VoiceDef<Syllable, Pose>[] {
   const beat = 60_000 / c.tempo;
+  const line2Cut = cutTime(c) - cutStart(c);
   return LINES.filter((l) => c.chords || l.part !== 'chords').map((l) => {
     const start =
       l.with !== undefined
@@ -278,6 +292,9 @@ export function voices(c: SongConfig): VoiceDef<Syllable, Pose>[] {
           : l.part === 'chorus'
             ? { after: l.after, by: c.lag * beat }
             : { after: l.after };
+    // Keep the whole lyric on stage but never light or book a note after its cut.
+    const syllables =
+      l.name === 'line 2' ? l.syllables.filter((s) => s.onset * beat <= line2Cut) : l.syllables;
     return {
       name: l.name,
       color: COLOR[l.part],
@@ -285,11 +302,11 @@ export function voices(c: SongConfig): VoiceDef<Syllable, Pose>[] {
         name: l.name,
         track: l.part === 'count' ? 'count-in' : l.part,
         tags: [l.part],
-        subjects: l.syllables,
+        subjects: syllables,
         loop: false,
         fade: { out: OUT },
         patch: sung(l, beat),
-        hits: l.syllables.map((s) => ({
+        hits: syllables.map((s) => ({
           at: s.onset * beat,
           event: {
             part: l.part,
