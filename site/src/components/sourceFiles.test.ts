@@ -83,3 +83,33 @@ it.each(['~/helper', '@/helper', '#lib/helper', '/abs/helper'])(
     expect(() => sourceFiles('Main.tsx', () => `import '${spec}';`)).toThrow(/neither relative/);
   },
 );
+
+it('follows JSX substitution and extensionless JavaScript, ignoring asset URLs', () => {
+  const brand = `${ALIASES['@brand/']}hues.js`;
+  const files = new Map([
+    ['Main.tsx', "import './chart.jsx'; import '@brand/hues'; import '@brand/out/logo.svg?url';"],
+    ['chart.ts', ''],
+    ['chart.tsx', ''],
+    [brand, ''],
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual([
+    'Main.tsx',
+    'chart.tsx',
+    brand,
+  ]);
+});
+
+it('follows transitive local stylesheet imports', () => {
+  const files = new Map([
+    ['Main.tsx', "import './theme.css';"],
+    ['theme.css', '@import "base.css"; @import url(./colors.css); /* @import "./missing.css"; */'],
+    ['base.css', '@import url("https://example.com/styles.css");'],
+    ['colors.css', '@import "./theme.css";'],
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual([
+    'Main.tsx',
+    'theme.css',
+    'base.css',
+    'colors.css',
+  ]);
+});

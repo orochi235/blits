@@ -119,7 +119,8 @@ it('follows the latest visibility and motion preference, and preserves the playb
   expect(document.activeElement).toBe(play);
   expect(starts).toEqual([false]);
   act(() => play.click());
-  expect(isHeld(stage())).toBe(true);
+  const output = stage().querySelector('.live-output');
+  expect(output && isHeld(output)).toBe(true);
   act(() => window.dispatchEvent(new Event('blur')));
   expect(button()).toBe(play);
   expect(play.textContent).toBe('Play');
@@ -193,9 +194,23 @@ it('clears partial startup output, announces the failure, and retries successful
   expect(Array.from(host.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Run again']);
   motion(true);
   expect(button().textContent).toBe('Run again');
+  expect(stage().querySelector('[role=alert]')?.textContent).toContain('canvas unavailable');
   startup.fail = false;
   act(() => button().click());
   expect(stage().querySelector('[role=alert]')).toBeNull();
   expect(stage().querySelector('canvas')).not.toBeNull();
   expect(button().textContent).toBe('Pause');
+});
+
+it('focuses Run again if the keyboard Play request fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  motion(true);
+  await render('guides/in-order.ts');
+  await loaded();
+  show(true);
+  const play = button();
+  play.focus();
+  act(() => play.click());
+  expect(button().textContent).toBe('Run again');
+  expect(document.activeElement).toBe(button());
 });

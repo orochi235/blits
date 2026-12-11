@@ -13,9 +13,9 @@ interface Props {
 
 const files = import.meta.glob<string>(
   [
-    '../explainers/**/*.{ts,tsx,css}',
-    '../../../brand/*.{js,ts}',
-    '../../../apps/playground/src/**/*.{ts,tsx,css}',
+    '../explainers/**/*.{ts,tsx,js,jsx,css}',
+    '../../../brand/**/*.{js,jsx,ts,tsx,css}',
+    '../../../apps/playground/src/**/*.{ts,tsx,js,jsx,css}',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
@@ -30,7 +30,7 @@ const deps = rest.sort((a, b) => rank(a) - rank(b));
 const repo = 'https://github.com/orochi235/blits/blob/main';
 const name = (path: string) => (path.startsWith('../') ? repoPathOf(path) : path);
 const lang = (path: string) =>
-  path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.js') ? 'js' : 'ts';
+  path.endsWith('.css') ? 'css' : path.endsWith('.tsx') ? 'tsx' : path.endsWith('.jsx') ? 'jsx' : path.endsWith('.js') ? 'js' : 'ts';
 const themes = { light: 'github-light', dark: 'github-dark' } as const;
 ---
 <details class="source" data-pagefind-ignore>
@@ -40,7 +40,7 @@ const themes = { light: 'github-light', dark: 'github-dark' } as const;
     <Code code={text(own)} lang={lang(own)} themes={themes} defaultColor="light" />
   </div>
   {deps.length > 0 && (
-    <p class="source-note">It also uses these files from the site, each below in full.</p>
+    <p class="source-note">It also uses these files from the repository, each below in full.</p>
   )}
   {deps.map((d) => (
     <details class="source-file">

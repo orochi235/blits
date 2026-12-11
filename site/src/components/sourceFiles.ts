@@ -30,6 +30,8 @@ function dependencies(path: string, code: string): string[] {
   const add = (spec: ts.Node | undefined) => {
     if (!spec || !ts.isStringLiteralLike(spec)) return;
     const text = spec.text;
+    // A URL import supplies an asset's address, not another source module.
+    if (/[?&]url(?:[=&]|$)/.test(text)) return;
     if (/^\.{1,2}(?:\/|$)/.test(text)) {
       deps.push(text);
       return;
@@ -69,15 +71,37 @@ function resolve(from: string, spec: string, read: Read): string {
   const bare = parts.join('/');
   if (bare.startsWith('../') && !Object.values(ALIASES).some((root) => `${bare}/`.startsWith(root)))
     throw missing();
-  const stem = bare.replace(/\.jsx?$/, '');
   const prefix = bare ? `${bare}/` : '';
   const directory = request.endsWith('/') || request === '.' || request === '..';
-  const indexes = [`${prefix}index.ts`, `${prefix}index.tsx`];
-  const hit = (directory ? indexes : [bare, `${stem}.ts`, `${stem}.tsx`, ...indexes]).find(
+  const extensions = ['.ts', '.tsx', '.js', '.jsx'];
+  const indexes = extensions.map((ext) => `${prefix}index${ext}`);
+  const direct = bare.endsWith('.jsx')
+    ? [`${bare.slice(0, -4)}.tsx`, bare]
+    : bare.endsWith('.js')
+      ? [`${bare.slice(0, -3)}.ts`, `${bare.slice(0, -3)}.tsx`, bare]
+      : [bare, ...extensions.map((ext) => bare + ext)];
+  const hit = (directory ? indexes : [...direct, ...indexes]).find(
     (path) => read(path) !== undefined,
   );
   if (hit === undefined) throw missing();
   return hit;
+}
+
+/** Local CSS imports can use a quoted string or url(...). */
+function cssDependencies(code: string): string[] {
+  const css = code.replace(/\/\*[\s\S]*?\*\//g, '');
+  const deps: string[] = [];
+  const imports = /@import\s+(?:url\(\s*(?:["']([^"']+)["']|([^\s)]+))\s*\)|["']([^"']+)["'])/g;
+  for (const match of css.matchAll(imports)) {
+    const spec = match[1] ?? match[2] ?? match[3];
+    if (!spec || /^(?:[a-z][\w+.-]*:|[/#])/i.test(spec)) continue;
+    deps.push(
+      spec.startsWith('.') || Object.keys(ALIASES).some((alias) => spec.startsWith(alias))
+        ? spec
+        : `./${spec}`,
+    );
+  }
+  return deps;
 }
 
 /**
@@ -89,8 +113,8 @@ export function sourceFiles(entry: string, read: Read): string[] {
   for (const path of seen) {
     const code = read(path);
     if (code === undefined) throw new Error(`Source: no explainer at src/explainers/${path}`);
-    if (path.endsWith('.css')) continue;
-    for (const spec of dependencies(path, code)) seen.add(resolve(path, spec, read));
+    const deps = path.endsWith('.css') ? cssDependencies(code) : dependencies(path, code);
+    for (const spec of deps) seen.add(resolve(path, spec, read));
   }
   return [...seen];
 }
