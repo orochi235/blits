@@ -83,6 +83,39 @@
    "at": "2026-12-09T20:26:47.109Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5121786,
+   "minutes": 2.69515,
+   "at": "2026-12-11T19:03:30.591Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4905178,
+   "minutes": 2.1545833333333335,
+   "at": "2026-12-11T19:52:58.027Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4073086,
+   "minutes": 1.9720333333333333,
+   "at": "2026-12-11T19:54:58.769Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -308,7 +341,9 @@
     4,
     5,
     6,
-    7
+    7,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -317,7 +352,9 @@
      4,
      5,
      6,
-     7
+     7,
+     9,
+     10
     ]
    }
   },
@@ -412,7 +449,10 @@
     4,
     5,
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -420,9 +460,15 @@
      4,
      5,
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
-   }
+   },
+   "fix": [
+    "src/types/show.ts"
+   ]
   },
   {
    "id": "D15",
@@ -538,14 +584,16 @@
     3,
     4,
     5,
-    6
+    6,
+    10
    ],
    "sources": {
     "codex": [
      3,
      4,
      5,
-     6
+     6,
+     10
     ]
    }
   },
@@ -558,7 +606,8 @@
    "fix": [
     "src/engine/time/check.ts",
     "src/show.ts",
-    "src/engine/mix/describe.ts"
+    "src/engine/mix/describe.ts",
+    "src/types/place.ts"
    ],
    "size": "design",
    "cause": "independently optional edge fields",
@@ -568,14 +617,20 @@
     4,
     5,
     6,
-    7
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      4,
      5,
      6,
-     7
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -689,13 +744,15 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    10
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     10
     ]
    }
   },
@@ -938,11 +995,13 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    10
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     10
     ]
    }
   },
@@ -964,10 +1023,274 @@
      7
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "KindCue.ease documentation forbids an endless patch with ease, but play accepts that combination",
+   "where": "src/types/show.ts:78 (KindCue.ease)",
+   "severity": "low",
+   "scenario": "Give a kind cue `ease: 'ease-in'` and return a function patch of duration `Infinity` with no remap window. The declared comment says this requires a positive finite duration or a window. The existing endless-patch show test demonstrates that the cue plays at phase zero, with ease ignored. The comment should describe that behavior, including where the Piece documentation refers to it.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "line",
+   "cause": "missing phase-zero exception in the ease contract",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Setting an optional cue field to undefined can make a show fail before playback",
+   "where": "src/types/show.ts:56 (KindCue), src/types/show.ts:108 (ArcCue)",
+   "severity": "low",
+   "scenario": "A cue builder returns a typed `{ kind: 'pulse', enter: undefined }` after spreading a template. The optional `never` field permits this under the repository's TypeScript configuration. `play` selects the kind branch and rejects the own key `enter`, while serializing and parsing the same show drops that key and makes it playable. Explicitly undefined variant fields should have the same effect as absent ones.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "key validation checks presence while optional variant fields accept undefined",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "ArcSpec inherits a promise that it can be cued backward, which arcs don't support",
+   "where": "src/types/arc.ts:47 (ArcSpec)",
+   "severity": "low",
+   "scenario": "Set `rate: -1` on an arc to open it in reverse using the inherited OwnerSpec.rate contract. That contract describes negative initial rates and only exempts spans, but cueArc rejects this arc before creating it. The arc rate declaration should say initial reverse playback is refused.",
+   "fix": [
+    "src/types/arc.ts"
+   ],
+   "size": "line",
+   "cause": "the inherited rate documentation omits the arc's cue-time restriction",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Arc blend promises a frame before start for motion parts, which can't show one",
+   "where": "src/types/arc.ts:5 (ArcVoice), src/types/arc.ts:69 (ArcSpec.blend)",
+   "severity": "medium",
+   "scenario": "Blend a 100 ms enter patch into an active spring with a 40 ms blend. At arc time 90 ms the crossfade reduces the enter to 75%, but the active spring is still pending and contributes nothing. cueArc sets `freeze: 'both'`, which the Voice constructor discards for motions, so the incoming part cannot hold its first frame during the promised first half of the blend.",
+   "fix": [
+    "src/engine/marks/arc-cue.ts",
+    "src/engine/marks/arcs.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "arc blending relies on a pre-start freeze ignored by motions",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An arc part's default length ignores its voices' playback rate",
+   "where": "src/types/arc.ts:25 (ArcVoice.duration), src/types/arc.ts:33 (ArcPart)",
+   "severity": "medium",
+   "scenario": "Give an arc a 200 ms enter patch with `rate: 0.5` and a separate active part, leaving the enter duration unspecified. The enter is still halfway through its first pass when the arc switches to active at 200 ms. The arc contract describes a part lasting as long as its longest voice in arc-clock milliseconds, which puts that boundary at 400 ms.",
+   "fix": [
+    "src/engine/marks/arc-cue.ts"
+   ],
+   "size": "function",
+   "cause": "part length is computed in voice time without converting to the arc clock",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "ArcVoice accepts an ordinary voice spec whose placement the arc silently discards",
+   "where": "src/types/arc.ts:9 (ArcVoice)",
+   "severity": "low",
+   "scenario": "A caller reuses a typed `VoiceSpec` with `start: 300` and `freeze: 'after'` as an arc's enter part. Structural assignment to ArcVoice succeeds. The arc overwrites both fields with its own start and freeze. If the reused spec carries an anchored start instead, that anchor survives the spread and collides with the generated start. Explicitly forbidding the placement and freeze fields would catch both uses at the call site.",
+   "size": "design",
+   "cause": "Omit permits extra fields on structurally assigned objects",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The outline drops a layered show cue's end dependency",
+   "where": "src/types/outline.ts:66 (OutlineVoice.anchor)",
+   "severity": "low",
+   "scenario": "Play a named two-layer cue and a second cue anchored after it. The named boundary voice has an end anchor that waits for both layers. describe() strips that end in copyPlacement, so an outline consumer can see the second cue depend on the boundary but cannot see the boundary depend on either layer.",
+   "fix": [
+    "src/engine/mix/describe.ts",
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "internal layer selectors have no representation in the outline",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Kind accepts a bare patch that needs a different host type",
+   "where": "src/types/show.ts:179 (Kind)",
+   "severity": "medium",
+   "scenario": "Reuse a kind that returns a patch reading `setting.host.label.toUpperCase()` and declares `reads: ['label']`. Its bare patch return type fits a Kind for a mix whose host has `label: number`, because the return erases H. Cue validation finds the field by name and the first probe throws. The kind's bare patch return should preserve the mix's host type.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "line",
+   "cause": "host type erased from bare patch return",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A show cue's after-freeze is silently ignored for motions",
+   "where": "src/types/show.ts:85 (KindCue.freeze)",
+   "severity": "low",
+   "scenario": "A show asks for `freeze: 'after'` and `length: 500` on a cue whose kind returns a tween. playKind treats the cue as frozen when it chooses placement, so it drops the length-based end and forwards freeze to the voice. The voice explicitly ignores freeze for motions. The cue should either honor its stated freeze or specify the motion exception and keep placement consistent with the effective freeze.",
+   "fix": [
+    "src/show.ts"
+   ],
+   "size": "function",
+   "cause": "end scheduling uses requested freeze while the voice uses effective freeze",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "ArcVoice types admit a freeze setting spread in from a part spec, which the arc silently overwrites",
+   "where": "src/types/arc.ts:9 (ArcVoice)",
+   "severity": "medium",
+   "scenario": "Build a reusable voice with a patch and `freeze: 'after' as const`, then use it as `mix.arc({ active: { ...voice } })`. The spread typechecks and `cueArc` silently switches it to `freeze: 'both'`. The reserved field should be rejected by the part type, including through spreads.",
+   "size": "design",
+   "cause": "Omit removes reserved keys without forbidding them structurally",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Booker.cancel can retract a booking that the outside clock has already played",
+   "where": "src/types/place.ts:249 (Booker.cancel)",
+   "severity": "medium",
+   "scenario": "Sync at host and audio time 0 with enough lookahead to book a hit at 100 ms. Let audio play through 100 ms, then cancel the booker from a UI action at 120 ms before the next mix sync. `Book.cancel` compares the hit to the last host sync, so it calls the hit's cancellation even though the booking is no longer ahead. The API promises to cancel bookings still ahead.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "teardown classifies future bookings using stale sync time",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A kind can supply an arc duration through its return value that the KindVoice type does not declare",
+   "where": "src/types/show.ts:147 (KindVoice)",
+   "severity": "medium",
+   "scenario": "Return a reusable voice object with a 100 ms patch and `duration: 500` from a kind, then use the kind both in a regular cue and as an arc's active piece with no `length`. Structural typing accepts it. The regular cue ignores `duration`, but `playArc` forwards it and extends the arc hold to 500 ms. The type should reserve duration for the piece's length setting.",
+   "size": "line",
+   "cause": "KindVoice omits duration without forbidding it",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 568,
- "reviewAt": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+ "reviewAt": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
  "fixMoves": [
   {
    "run": 74,
@@ -981,6 +1304,13 @@
    "after": 6,
    "from": "fd3d101add1c265eb7667e26d269ea1ee7ad2e51",
    "to": "9c17b4a63aefd336a011c6823b8d1acb530ea580",
+   "changed": true
+  },
+  {
+   "run": 303,
+   "after": 7,
+   "from": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "to": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
    "changed": true
   }
  ],
@@ -1011,6 +1341,24 @@
    "from": "40e48c49e9367bab1ebe4ac4ea26fa609d4a1388",
    "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
    "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "to": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "to": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
+   "changed": true
   }
  ]
 }
