@@ -276,10 +276,33 @@
      ]
     }
    }
+  },
+  {
+   "id": "D11",
+   "claim": "On a tape that implements only the public interface, branch changes can lose their recorded pushes",
+   "where": "packages/rapier/src/tape.ts:50 (madeSince)",
+   "severity": "medium",
+   "scenario": "Wrap a history tape with only the required Tape methods. Play a branch with an impulse and a nonzero drive on the replay frame, seek back, and make a different branch whose first call has a different timestamp. Seek back again, select the first branch and sync across its first call before the next physics step. The timestamp differs from the old branch's next call, and without optional `idAt` or `observe` the comparator calls it a host push, so physics never unstashes the selected branch's inputs for the replayed call.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "branch detection depends on methods outside the required tape contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "rapier.physics",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D52",
+    "sightings": [
+     4
+    ]
+   }
   }
  ],
  "lines": 277,
- "reviewAt": "7aa1940b2a794f903d72b687b3219e4c38686353",
+ "reviewAt": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
  "fixMoves": [
   {
    "run": 176,
@@ -287,6 +310,13 @@
    "from": "b624dd4612c4d4b95c911040986144dc215dd376",
    "to": "7aa1940b2a794f903d72b687b3219e4c38686353",
    "changed": true
+  },
+  {
+   "run": 284,
+   "after": 3,
+   "from": "7aa1940b2a794f903d72b687b3219e4c38686353",
+   "to": "d5570f782fdb5fc172f40a463d581f36ebfb43ff",
+   "changed": false
   }
  ]
 }
