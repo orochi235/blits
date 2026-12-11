@@ -11,7 +11,8 @@ section here.
 - A body held by an authored voice in the simulation's role is put where that role shows it, and
   handed back from there. A voice outside the role no longer counts twice: a body held at `[4, 0]`
   under a voice adding `[0, 1]` is handed back at `[4, 0]` and shown at `[4, 1]`, where it was
-  handed back at `[4, 1]` and shown at `[4, 2]`. Needs engine 1.12.0, for `probe`'s `role`.
+  handed back at `[4, 1]` and shown at `[4, 2]`. It needs an engine whose `probe` takes `role`;
+  on an older one the hand-back counts the outside voice as before.
 
 ## 0.7.16
 

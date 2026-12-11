@@ -99,6 +99,12 @@ Owner tags:
   `Hold`; the teardown verbs (tone's `cancel`, the panel's `dispose`, quarks' driver with none);
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
   colliding with quarks'.
+- **[waiting] Raise rapier's blits peer floor to the engine release that ships `probe`'s `role`**
+  (2026-12-11): rapier's hand-back reads `m.probe(body, shown, { role })`, and an engine without
+  it ignores the option, so the outside voice counts twice again. The floor can't rise before that
+  engine is on npm, since rapier's devDependency pins the published engine and `scripts/release.mjs`
+  raises only the devDependency. At that release, set `peerDependencies["@msb235/blits"]` in
+  `packages/rapier/package.json` to its version.
 - **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
   them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
   for the next major. What goes then:
