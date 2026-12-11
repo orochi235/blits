@@ -163,7 +163,7 @@ export default demo((d) => {
   const point = (ev: PointerEvent) => {
     if (!focused) return;
     pointer = { x: ev.clientX, y: ev.clientY };
-    hover(true);
+    hover();
   };
   const leave = () => {
     pointer = undefined;
@@ -174,6 +174,7 @@ export default demo((d) => {
   // Focus settles the scene, while the pointer alone controls hover glows.
   d.on(window, 'blur', () => {
     focused = false;
+    pointer = undefined;
     hover();
   });
   d.on(window, 'focus', () => {
@@ -247,7 +248,7 @@ export default demo((d) => {
   const redraw = redraws(show, () => {
     draw();
     // Render updates the projection and world matrices, including when the stage is held.
-    hover();
+    hover(false);
   });
   d.stops(redraw.stop);
   const resize = new ResizeObserver(redraw.request);
