@@ -65,7 +65,7 @@ export default demo((d) => {
   let fails = false;
   const pending = new Map<Handle<Light>, () => void>();
   const settleReplies = () => {
-    for (const [reply, send] of pending) if (reply.state === 'done') send();
+    for (const [reply, settle] of pending) if (reply.state === 'done') settle();
   };
   d.stops(m.onSeek(settleReplies));
 
@@ -100,9 +100,12 @@ export default demo((d) => {
               name: `${name} reply`,
               hits: [{ at: wait, event: send }],
             });
-            pending.set(reply, send);
+            const cancel = () => {
+              if (pending.has(reply)) void client.cancelQueries({ queryKey: [name], exact: true });
+            };
+            pending.set(reply, cancel);
             signal.addEventListener('abort', abort, { once: true });
-            void reply.done.then(send);
+            void reply.done.then(cancel);
             // A cue on a new branch can drop a parked reply without completing its old promise.
             settleReplies();
           }),
@@ -179,7 +182,7 @@ export default demo((d) => {
         el.style.setProperty('--flash', `${pose.flash}`);
       }
     },
-    { sleep: () => !hasFuture(m) },
+    { settle: false, sleep: () => !hasFuture(m) },
   );
 
   for (const { name, wait } of QUERIES) fetchIt(name, wait);

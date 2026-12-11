@@ -46,7 +46,7 @@ it('settles a reply skipped by a seek, allows another fetch, and sleeps after th
   expect(state('builds')).toContain('fetching');
 });
 
-it('settles the older live request when a new branch discards its reply', async () => {
+it('cancels the older live request when a new branch discards its reply', async () => {
   await advance(5000);
   const m = mix();
   m.sync(m.timestamp + 100);
@@ -54,6 +54,7 @@ it('settles the older live request when a new branch discards its reply', async 
   m.sync(m.timestamp + 100);
   fetcher('builds')?.click();
   expect(state('builds')).toContain('fetching');
+  [...root.querySelectorAll('button')].find((b) => b.textContent === 'Replies fail')?.click();
   setHeld(root, true);
   m.seek({ frame: before });
   fetcher('inbox')?.click();
