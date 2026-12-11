@@ -431,7 +431,7 @@ export function tick<I, O>(
   tick: number,
   to: number,
 ): void {
-  const now = this.now;
+  const now = this.sampled;
   const setting = voice.setting;
   const frameDt = setting.dt;
   const frameElapsed = setting.elapsed;

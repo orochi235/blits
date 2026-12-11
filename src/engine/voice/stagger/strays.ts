@@ -97,7 +97,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     since() {
       const m = mix.deref();
       const ms = m?.opts.history?.ms;
-      return m === undefined || ms === undefined ? Number.POSITIVE_INFINITY : m.now - ms;
+      return m === undefined || ms === undefined ? Number.POSITIVE_INFINITY : m.sampled - ms;
     },
     versionsFrom() {
       const m = mix.deref();
@@ -125,7 +125,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
         motion: motion as unknown as Motions<I>,
         subject: subject as unknown as I,
         change,
-        elapsed: v.elapsedAt(m.now),
+        elapsed: v.elapsedAt(m.sampled),
       });
       m.waking = true;
       return true;
@@ -145,7 +145,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       const ms = m?.opts.history?.ms;
       if (m === undefined || m.keys === null || ms === undefined) return;
-      pageOut(m, stream, id, m.keys.key(subject), out, (e) => e.data, m.now - ms);
+      pageOut(m, stream, id, m.keys.key(subject), out, (e) => e.data, m.sampled - ms);
     },
     writable(motion, what) {
       const m = mix.deref();
@@ -186,8 +186,8 @@ function unshow<I, O>(m: Mixer<I, O>, motion: object, subject: I): void {
     const held = voice.subjects.get(subject);
     if (held === undefined) continue;
     if (early) {
-      if (held.delta !== null && held.probed === m.now) held.delta = null;
-    } else if (m.lanes !== null || (held.delta !== null && held.probed === m.now))
+      if (held.delta !== null && held.probed === m.sampled) held.delta = null;
+    } else if (m.lanes !== null || (held.delta !== null && held.probed === m.sampled))
       m.unshown?.push(held);
   }
 }
@@ -248,7 +248,7 @@ function changeAhead<I, O>(
     // no time takes the voice's at this frame, or the subject's own where it is yet to be met.
     // A copy never parts a subject whose ramp out has run (`move`), where play's sync did.
     const ramp = v.parts?.get(subject);
-    const ran = ramp !== undefined && to.now - ramp.at >= ramp.over;
+    const ran = ramp !== undefined && to.sampled - ramp.at >= ramp.over;
     const parted = ran || v.parted?.has(subject) === true;
     if (ran) {
       const parts = v.parts as Map<I, unknown>;
@@ -341,15 +341,15 @@ export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
 
 /** The voice time at the latest frame of a subject staggered by `delay`; NaN before it has any. */
 function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): number {
-  if (Number.isNaN(mix.now) || voice.unstarted(mix.now)) return Number.NaN;
-  const t = voice.elapsedAt(mix.now) - delay;
+  if (Number.isNaN(mix.sampled) || voice.unstarted(mix.sampled)) return Number.NaN;
+  const t = voice.elapsedAt(mix.sampled) - delay;
   return t < 0 && !voice.beginless ? Number.NaN : t;
 }
 
 function firstTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
-  if (!Number.isFinite(mix.now)) return undefined;
+  if (!Number.isFinite(mix.sampled)) return undefined;
   const delay = delayAhead(mix, voice, subject, false);
-  const t = voice.elapsedAt(mix.now) - delay;
+  const t = voice.elapsedAt(mix.sampled) - delay;
   return voice.beginless ? { at: t } : { at: Math.max(0, t), unclamped: t };
 }
 

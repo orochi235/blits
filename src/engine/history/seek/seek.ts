@@ -11,6 +11,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
+import { sampleOf } from '../../time/grid.js';
 import { place } from '../../time/place.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
@@ -501,9 +502,12 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
     transport.pace = null;
     transport.pacedSeq = Number.POSITIVE_INFINITY;
   } else transport.pace?.cut(u, seq);
+  // The tape makes a grid set after the frame again, as it does a rate.
+  transport.grids?.cut(seq);
+  for (const m of transport.members) m.grids?.cut(seq);
   transport.u = u;
   transport.now = t;
-  for (const m of transport.members) back(m, t, seq, frame.at < t);
+  for (const m of transport.members) back(m, sampleOf(m, t), seq, frame.at < t);
   passDepartures(transport.members, t);
   cut(transport, seq);
 }

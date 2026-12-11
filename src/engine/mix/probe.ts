@@ -25,7 +25,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
       this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
     ) as O;
     this.keep(subject, pose, out, head);
-    if (head === null && Number.isNaN(this.now) && !this.projecting) readEarly(this, subject);
+    if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
     stampRest(this, subject, pose);
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);

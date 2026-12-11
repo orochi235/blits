@@ -101,8 +101,8 @@ export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
-  const reach = mix.now - (mix.opts.history as { ms: number }).ms;
-  prunePaused(log, mix.transport.frames, mix.now, true);
+  const reach = mix.sampled - (mix.opts.history as { ms: number }).ms;
+  prunePaused(log, mix.transport.frames, mix.sampled, true);
   let drop = past(log, reach);
   while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
   if (drop > 0) {
@@ -379,9 +379,9 @@ export function recordInput<I, O>(
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
   if (prev?.seq === seq) prev.value = value;
-  else if (prev?.value !== value) inputs.push({ at: mix.now, seq, value });
-  prunePaused(inputs, mix.transport.frames, mix.now);
-  const reach = mix.now - history.ms;
+  else if (prev?.value !== value) inputs.push({ at: mix.sampled, seq, value });
+  prunePaused(inputs, mix.transport.frames, mix.sampled);
+  const reach = mix.sampled - history.ms;
   const drop = past(inputs, reach);
   if (drop > 0) {
     pageOut(
@@ -419,9 +419,9 @@ export function recordBands<I, O>(
   if (prev !== undefined && prev.seq === seq) {
     prev.bands = bands;
     prev.role = kept;
-  } else log.push({ at: mix.now, seq, bands, role: kept });
-  prunePaused(log, mix.transport.frames, mix.now);
-  const reach = mix.now - history.ms;
+  } else log.push({ at: mix.sampled, seq, bands, role: kept });
+  prunePaused(log, mix.transport.frames, mix.sampled);
+  const reach = mix.sampled - history.ms;
   const drop = past(log, reach);
   if (drop > 0) {
     pageOut(
@@ -481,8 +481,8 @@ function snapOf<I, O>(
     copied.deltaWeight = held.deltaWeight;
     copied.steppedFrom = held.steppedFrom;
   }
-  if (spare === undefined) return { at: mix.now, seq: mix.transport.seq, held: copied };
-  spare.at = mix.now;
+  if (spare === undefined) return { at: mix.sampled, seq: mix.transport.seq, held: copied };
+  spare.at = mix.sampled;
   spare.seq = mix.transport.seq;
   return spare;
 }
@@ -506,16 +506,18 @@ export function remember<I, O>(
   const snaps = held.snaps ?? [];
   held.snaps = snaps;
   const prev = snaps[snaps.length - 1];
-  if (prev !== undefined && mix.now - prev.at < apart(history)) return;
+  if (prev !== undefined && mix.sampled - prev.at < apart(history)) return;
   // What falls out is the same before the push as after it, since the copy pushed is newer.
-  const reach = mix.now - history.ms;
+  const reach = mix.sampled - history.ms;
   const n = past(snaps, reach);
   // Keep the last snapshot before the oldest retained paused frame as its seed. Snapshots at
   // earlier mix times can still be read, even after numbered frames at this mix time expire.
   // Only snapshots at the frame's time or later can go, so most calls skip the search.
   const top = snaps[snaps.length - 1];
   const first =
-    top !== undefined && top.at >= mix.now ? mix.transport.frames.firstAt(mix.now) : undefined;
+    top !== undefined && top.at >= mix.sampled
+      ? mix.transport.frames.firstAt(mix.sampled)
+      : undefined;
   const start = first === undefined ? n : Math.max(n, lastIndex(snaps, first.at, false) + 1);
   const end =
     first === undefined ? start : lastIndex(snaps, first.at, (e) => e.seq < first.seq, start);
@@ -583,7 +585,7 @@ export function leave<I, O>(
       const { transport } = mix;
       journal.leave(
         subject,
-        mix.now,
+        mix.sampled,
         transport.seq,
         transport.memoryFrom(),
         transport.frames.first?.seq,
@@ -621,6 +623,12 @@ export function releasing<I, O>(
   mix: Mixer<I, O>,
 ): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames] {
   const history = mix.opts.history;
-  if (history === undefined || Number.isNaN(mix.now)) return [];
-  return [mix.now, mix.now - history.ms, mix.transport.seq, beforeRead(mix), mix.transport.frames];
+  if (history === undefined || Number.isNaN(mix.sampled)) return [];
+  return [
+    mix.sampled,
+    mix.sampled - history.ms,
+    mix.transport.seq,
+    beforeRead(mix),
+    mix.transport.frames,
+  ];
 }

@@ -73,7 +73,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
     held,
   );
   const parent = own.owner === undefined ? null : ownerOf(mix, own.owner);
-  const now = parent === null ? mix.now : ownerReading(parent, mix.now);
+  const now = parent === null ? mix.sampled : ownerReading(parent, mix.sampled);
   const start =
     own.start === undefined
       ? parent === null

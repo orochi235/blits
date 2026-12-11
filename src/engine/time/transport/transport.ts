@@ -39,6 +39,8 @@ import {
   rebaseWith,
   retime,
 } from '../clock.js';
+import { checkGrid, GridLine, sampleOf } from '../grid.js';
+import { nextFrameOn, setGrid } from '../grid-set.js';
 import { pin } from '../place.js';
 import { type Announced, announce, landAnnounced, markedFrom } from './announce.js';
 import { dozing } from './doze.js';
@@ -126,6 +128,8 @@ export class Transport implements TransportApi {
   replayRebaseGap = 0;
   /** The reach the tape was last pruned to. */
   taped = Number.NEGATIVE_INFINITY;
+  /** Its grid settings, which every mix on it samples by; null until it has one. */
+  grids: GridLine | null = null;
   /** The rate; null while it has never been set, when mix time is host time. */
   pace: Pace | null = null;
   /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
@@ -513,9 +517,11 @@ export class Transport implements TransportApi {
     if (!begun) {
       if (!this.idleHeldFrame(now)) this.tick(now);
       const moved = now !== this.now;
+      const was = this.now;
       // A sync at the host time it stood at lands what was asked for since, as the next would.
       moveEach(this.members, now, (m) => {
-        const advances = moved || ((lands || !later) && waits(m));
+        // A mix whose grid holds its sampling time where it stood keeps this frame's poses.
+        const advances = (moved && shows(m, was, now)) || ((lands || !later) && waits(m));
         if (!advances && still && this.history !== undefined && m.gone.length > 0) {
           // The held frame aged out older frames even though this mix's pose did not move.
           m.readDepth++;
@@ -568,6 +574,7 @@ export class Transport implements TransportApi {
     }
     // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
     if (history !== undefined) this.pace?.shed(reach);
+    this.shedGrids(history === undefined ? now : reach);
     pageTransport(this);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
@@ -822,6 +829,29 @@ export class Transport implements TransportApi {
     return drivenWhen(this, drive, time);
   }
 
+  /** Lets go of the grid settings no read at or after `reach` needs, its own and its mixes'. */
+  private shedGrids(reach: number): void {
+    this.grids?.shed(reach);
+    for (const m of this.members) m.grids?.shed(reach);
+  }
+
+  get grid(): number {
+    return this.grids?.at(this.now).grid ?? 0;
+  }
+
+  set grid(g: number) {
+    this.setGrid(g, null);
+  }
+
+  /** Sets the grid, its own where `mix` is null, else `mix`'s: see `setGrid`. A debugger's hold defers it. */
+  setGrid(g: number, mix: Member | null): void {
+    setGrid(this, g, mix);
+  }
+
+  next(timestamp: number): number {
+    return nextFrameOn(this, timestamp);
+  }
+
   get rate(): number {
     const d = this.dozedRamp;
     if (d !== null && d.over === 0) return d.rate;
@@ -895,6 +925,12 @@ export class Transport implements TransportApi {
   }
 }
 
+/** Whether moving the clock from `was` to `now` moves what `mix` samples at. */
+function shows(mix: Member, was: number, now: number): boolean {
+  if (mix.grids === null && mix.transport.grids === null) return true;
+  return sampleOf(mix, now) !== sampleOf(mix, was);
+}
+
 function countPlayed(mix: Member, dt: number): void {
   const cap = mix.opts.maxDt;
   mix.played += cap !== undefined && dt > cap ? cap : dt;
@@ -909,6 +945,10 @@ export function transport(opts: TransportOptions = {}): TransportApi {
   const { history, added } = historyFor(opts);
   const t = new Transport(history, true);
   t.jumps = opts.seek === 'jump';
+  if (opts.grid !== undefined) {
+    checkGrid(opts.grid);
+    if (opts.grid > 0) t.grids = new GridLine(opts.grid);
+  }
   if (added) gave(t);
   return t;
 }

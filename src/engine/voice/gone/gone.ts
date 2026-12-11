@@ -143,7 +143,7 @@ export function expireGone<I, O>(
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
 ): void {
   const ix = goneIndex(mix);
-  const paused = mix.transport.rate === 0 ? mix.transport.frames.firstAt(mix.now) : undefined;
+  const paused = mix.transport.rate === 0 ? mix.transport.frames.firstAt(mix.sampled) : undefined;
   const expired = (v: Voice<I, O>): boolean =>
     v.reachedTo < reach ||
     (paused !== undefined && v.reachedTo === paused.at && v.doneSeq < paused.seq);

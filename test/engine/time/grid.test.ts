@@ -1,0 +1,172 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mix, patch, sum, transport } from '../../../src/index.js';
+import type { MixOptions } from '../../../src/types.js';
+
+type Dot = { id: number };
+type Pose = { x: number };
+const K = kit<Pose>({ x: sum() });
+const dot = { id: 0 };
+/** Writes its voice's elapsed time, so a probe shows the time the mix sampled at. */
+const clock = patch<Dot, Pose>(1e9, (_p, _s, setting) => ({ x: setting.elapsed }), {
+  writes: ['x'],
+});
+
+function made(opts: MixOptions<unknown, Dot> = {}) {
+  const m = mix<Dot, Pose>(K, { grid: 100, ...opts });
+  m.cue({ patch: clock });
+  return m;
+}
+
+function xAt(m: ReturnType<typeof made>, t: number): number {
+  m.sync(t);
+  return m.probe(dot).x;
+}
+
+describe.each([true, false])('grid (lanes %s)', (lanes) => {
+  it('samples at the clock rounded down onto the grid, and keeps the clock exact', () => {
+    const m = made({ lanes });
+    expect([0, 50, 99, 100, 250].map((t) => xAt(m, t))).toEqual([0, 0, 0, 100, 200]);
+    expect(m.now).toBe(250);
+    expect(m.grid).toBe(100);
+  });
+
+  it('hands setting.timestamp the rounded time', () => {
+    const stamps: number[] = [];
+    const m = mix<Dot, Pose>(K, { grid: 100, lanes });
+    m.cue({
+      patch: patch<Dot, Pose>(
+        1e9,
+        (_p, _s, s) => {
+          stamps.push(s.timestamp);
+          return { x: 0 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    for (const t of [0, 40, 130]) xAt(m, t);
+    expect(new Set(stamps)).toEqual(new Set([0, 100]));
+  });
+
+  it('steps by the gap between rounded times: none inside a cell, one grid, or several', () => {
+    const gaps: number[] = [];
+    const m = mix<Dot, Pose>(K, { grid: 100, lanes });
+    m.cue({
+      patch: patch<Dot, Pose, { n: number }>(1e9, (_p, _s, s) => ({ x: s.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (s, dt) => {
+          s.n++;
+          gaps.push(dt);
+        },
+      }),
+    });
+    for (const t of [0, 30, 60, 100, 130, 330]) xAt(m, t);
+    expect(gaps.filter((g) => g > 0)).toEqual([100, 200]);
+  });
+
+  it('a write sets a new grid counted from the clock, and 0 turns it off', () => {
+    const m = made({ lanes });
+    expect(xAt(m, 130)).toBe(100);
+    m.grid = 0;
+    expect(m.grid).toBe(0);
+    expect(xAt(m, 145)).toBe(145);
+    m.grid = 50;
+    expect(xAt(m, 150)).toBe(145);
+    expect(xAt(m, 194)).toBe(145);
+    expect(xAt(m, 196)).toBe(195);
+  });
+
+  it('a cue between boundaries shows from the cell it was cued in', () => {
+    const m = mix<Dot, Pose>(K, { grid: 100, lanes });
+    m.sync(0);
+    m.sync(130);
+    m.cue({ patch: clock });
+    expect(m.probe(dot).x).toBe(0);
+    expect(xAt(m, 160)).toBe(0);
+    expect(xAt(m, 210)).toBe(100);
+  });
+
+  it('project and trace read the steps the mix shows', () => {
+    const m = made({ lanes });
+    m.sync(0);
+    expect(m.project(150).probe(dot).x).toBe(100);
+    const run = m.trace(0, 300).of(dot, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at).toEqual([0, 100, 100, 200, 200, 300]);
+    expect(run.value).toEqual([0, 0, 100, 100, 200, 200]);
+    // A grid of the trace's own samples the steps on it.
+    const sampled = m.trace(0, 100, { grid: 25 }).of(dot, 'x');
+    expect(sampled.value.every((v) => v === 0 || v === 100)).toBe(true);
+  });
+
+  it('a seek back restores the grid in force then, and a seek on sets it again', () => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.grid = 50;
+    m.sync(200);
+    m.sync(310);
+    expect(m.probe(dot).x).toBe(300);
+    m.seek(60);
+    expect(m.grid).toBe(0);
+    expect(m.probe(dot).x).toBe(60);
+    m.seek(230);
+    expect(m.grid).toBe(50);
+    expect(m.probe(dot).x).toBe(200);
+  });
+});
+
+describe('grid errors and transports', () => {
+  it('refuses a grid that is not 0 or a finite number above 0', () => {
+    for (const g of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => mix<Dot, Pose>(K, { grid: g })).toThrow(RangeError);
+      expect(() => transport({ grid: g })).toThrow(RangeError);
+      const m = mix<Dot, Pose>(K, {});
+      expect(() => {
+        m.grid = g;
+      }).toThrow(RangeError);
+    }
+  });
+
+  it("a mix on a gridded transport takes the transport's grid, and a different one throws", () => {
+    const t = transport({ grid: 100 });
+    const a = mix<Dot, Pose>(K, { transport: t });
+    expect(a.grid).toBe(100);
+    expect(() => mix<Dot, Pose>(K, { transport: t, grid: 50 })).toThrow(/grid/);
+    expect(() => mix<Dot, Pose>(K, { transport: t, grid: 0 })).toThrow(/grid/);
+    expect(mix<Dot, Pose>(K, { transport: t, grid: 100 }).grid).toBe(100);
+    expect(() => {
+      a.grid = 50;
+    }).toThrow(/grid/);
+  });
+
+  it('mixes on an ungridded transport may each have their own grid', () => {
+    const t = transport();
+    const a = mix<Dot, Pose>(K, { transport: t, grid: 100 });
+    const b = mix<Dot, Pose>(K, { transport: t });
+    b.grid = 40;
+    a.cue({ patch: clock });
+    b.cue({ patch: clock });
+    t.sync(0);
+    t.sync(130);
+    expect([a.probe(dot).x, b.probe(dot).x]).toEqual([100, 120]);
+    // The transport taking a grid that differs from a mix's own is ambiguous.
+    expect(() => {
+      t.grid = 50;
+    }).toThrow(/grid/);
+  });
+
+  it('next answers the host time of the next boundary', () => {
+    const m = made();
+    m.sync(30);
+    expect(m.next(30)).toBe(100);
+    m.rate = 2;
+    m.sync(40);
+    // Mix time 50 at host 40, so boundary 100 comes 25 host ms on.
+    expect(m.next(40)).toBe(65);
+    m.grid = 0;
+    expect(m.next(40)).toBe(40);
+  });
+});

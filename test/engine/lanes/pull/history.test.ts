@@ -181,7 +181,7 @@ it.each([true, false])('preserves mixed probe tuples with generated noter %s', (
       [{ ...last<[number, string]>(), rest: [0, 'idle'] } as Channel<unknown>],
     );
     const head = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
-    probes.note(head, { x: [5, 'active'] }, { now: 10 });
+    probes.note(head, { x: [5, 'active'] }, { sampled: 10 });
     const samples: Parameters<Probes['samples']>[1] = [];
     probes.samples(head, samples);
     expect(samples[0]?.pose.x).toEqual([5, 'active']);
@@ -194,8 +194,8 @@ it('releases copied nonnumeric probe values on both drop and clear', () => {
   const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
   const a = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
   const b = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
-  probes.note(a, { x: 'a' }, { now: 10 });
-  probes.note(b, { x: 'b' }, { now: 10 });
+  probes.note(a, { x: 'a' }, { sampled: 10 });
+  probes.note(b, { x: 'b' }, { sampled: 10 });
   const internals = probes as unknown as { other: unknown[] };
   probes.release(a);
   expect(internals.other).not.toContain('a');
@@ -242,11 +242,11 @@ it('recycles collected probe rows only within their own epoch', () => {
     const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
     const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
     const a = head();
-    probes.note(a, { x: 'first' }, { now: 1 });
+    probes.note(a, { x: 'first' }, { sampled: 1 });
     const first = held[0] as Row;
     collect?.(first);
     const b = head();
-    probes.note(b, { x: 'reused' }, { now: 2 });
+    probes.note(b, { x: 'reused' }, { sampled: 2 });
     expect(b.probeRow).toBe(a.probeRow);
     const moved = head();
     probes.move(b, moved);
@@ -255,10 +255,10 @@ it('recycles collected probe rows only within their own epoch', () => {
     expect(b.probeRow).toBe(-1);
     probes.clear();
     const c = head();
-    probes.note(c, { x: 'new epoch' }, { now: 3 });
+    probes.note(c, { x: 'new epoch' }, { sampled: 3 });
     collect?.(held[2] as Row);
     const d = head();
-    probes.note(d, { x: 'another' }, { now: 4 });
+    probes.note(d, { x: 'another' }, { sampled: 4 });
     expect(d.probeRow).not.toBe(c.probeRow);
     const samples: Parameters<Probes['samples']>[1] = [];
     probes.samples(c, samples);

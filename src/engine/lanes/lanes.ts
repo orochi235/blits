@@ -309,7 +309,7 @@ export class Lanes<I, O> implements Watcher<I> {
    * this frame, which is where it is first seen; so does one probed from inside a fill.
    */
   prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
-    if (!this.filled(version) && this.begin(this.host.clock.now, version) === Begin.GENERAL)
+    if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL)
       return this.general(slot);
     if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame && !markBounds(this))
       return this.general(slot);
@@ -337,7 +337,7 @@ export class Lanes<I, O> implements Watcher<I> {
    * passed to a call it does not inline is boxed, 16 B a probe (`tween` 10,000×1, 2026-12-08).
    */
   filled(version: number): boolean {
-    const now = this.host.clock.now;
+    const now = this.host.clock.sampled;
     return (
       this.frameAt === now &&
       this.qualifiedVersion === version &&

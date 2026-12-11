@@ -99,20 +99,20 @@ function doubtOf<I, O>(
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
   // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && last(held.replay, mix.now, true) !== undefined;
+  const replayed = held.replay !== undefined && last(held.replay, mix.sampled, true) !== undefined;
   if (typeof weight === 'function' && weight.input && !replayed) return 'held';
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
     if (typeof signal !== 'function' || !signal.input) continue;
     const replay = owner.subjects.get(subject)?.replay;
-    if (replay === undefined || last(replay, mix.now, true) === undefined) return 'held';
+    if (replay === undefined || last(replay, mix.sampled, true) === undefined) return 'held';
   }
   const reads = voice.patch.reads;
   if (reads !== undefined && reads.length > 0) {
     const then = mix.hostThen?.fields;
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
-  if (mix.now > (held.from ?? mix.now)) {
+  if (mix.sampled > (held.from ?? mix.sampled)) {
     const fixed = fixedSteps(mix, voice);
     const changed = reads && hostChanges.get(mix)?.(subject as never, held.from as number, reads);
     // A read ahead reads a signal's state at every known event, and one step across a stretch

@@ -81,7 +81,7 @@ export function outgrow<I, O>(mix: Mixer<I, O>): void {
 export function everyoneOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Subject<unknown> | null {
   if (voice.everyone !== null) return voice.everyone;
   const since = mix.sinceOf(voice, 0);
-  if (!(since <= mix.now)) {
+  if (!(since <= mix.sampled)) {
     unshare(mix, voice);
     return null;
   }

@@ -58,7 +58,11 @@ export function playAhead(
       for (const [mix, copy] of copies) {
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.
         if (copy.dropped) continue;
-        const on = new Mixer<unknown, unknown>(copy.kit, { ...copy.opts, transport: next }, null);
+        const on = new Mixer<unknown, unknown>(
+          copy.kit,
+          { ...copy.opts, grid: undefined, transport: next },
+          null,
+        );
         standIn(copy, on);
         copyAhead(copy, on);
         copy.stop = !frame.has(mix);
@@ -182,6 +186,7 @@ function restage(c: Transport): Transport {
   next.pausedReplaySeq = c.pausedReplaySeq;
   next.ticked = c.ticked;
   next.now = c.now;
+  next.grids = c.grids;
   next.pace = c.pace === null ? null : c.pace.until(Number.POSITIVE_INFINITY);
   next.announced = c.announced.map((a) => ({ ...a }));
   // The retargets and pushes the tape made carry their times, so every stop shares one list.

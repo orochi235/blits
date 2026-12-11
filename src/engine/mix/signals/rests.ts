@@ -98,7 +98,7 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
           v.state === 'done' ||
           (v.state !== 'pending' && steadyWeight(this, v) && v.spec.anchor === undefined),
       );
-    return this.cued.every((v) => this.still(v, this.now));
+    return this.cued.every((v) => this.still(v, this.sampled));
   } finally {
     this.endRead();
   }

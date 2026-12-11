@@ -100,6 +100,8 @@ import { MarkIndex } from '../marks/marked.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
+import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
+import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { ownerPatch } from '../time/owner.js';
 import { Fitting, refit } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
@@ -583,6 +585,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       this.outs = new Outs();
       if (shared !== undefined) named(shared, opts.name);
     }
+    joinGrid(this as unknown as Mixer<unknown, unknown>, opts.grid);
     this.transport.join(this as unknown as Mixer<unknown, unknown>);
   }
 
@@ -598,6 +601,38 @@ export class Mixer<I, O> implements Mix<I, O> {
   // The transport's clock, read and written as the mix's own by every module that moves it.
   get now(): number {
     return this.dropped ? this.droppedAt : this.transport.now;
+  }
+  /** This mix's own grid settings, on a transport with none; null until it has one. */
+  grids: GridLine | null = null;
+  private sampledFor = Number.NaN;
+  private sampledIs = Number.NaN;
+  private sampledRev = -1;
+  /**
+   * The time every sampling read takes: the clock rounded down onto the grid in force, and the
+   * clock itself with none. Moving the voices, folds, steps, signals and the records history keeps
+   * of them all read this; `now` stays the exact clock, which the host and the transport read.
+   */
+  get sampled(): number {
+    const t = this.dropped ? this.droppedAt : this.transport.now;
+    if (this.grids === null && this.transport.grids === null) return t;
+    const rev = gridRevision();
+    if (t === this.sampledFor && rev === this.sampledRev) return this.sampledIs;
+    const at = sampleOf(this, t);
+    this.sampledFor = t;
+    this.sampledIs = at;
+    this.sampledRev = rev;
+    return at;
+  }
+  get grid(): number {
+    return gridOf(this);
+  }
+  set grid(g: number) {
+    refuseInRead(this, 'set the grid');
+    const t = this.transport;
+    t.setGrid(g, t.shared ? (this as unknown as Mixer<unknown, unknown>) : null);
+  }
+  next(timestamp: number): number {
+    return nextFrameAt(this as unknown as Mixer<unknown, unknown>, timestamp);
   }
   set now(v: number) {
     this.transport.now = v;

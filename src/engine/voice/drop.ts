@@ -47,7 +47,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
           places.prune(transport.keepsFrom());
           places.drop(subject, {
             seq: transport.seq,
-            t: transport.now,
+            t: this.sampled,
             early: this.moving || !this.looked,
           });
         }

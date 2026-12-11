@@ -30,7 +30,7 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
   let frame = mix.hostTouches.get(seq);
   if (frame === undefined) {
     frame = {
-      at: mix.now,
+      at: mix.sampled,
       seq,
       subjects: new Store(),
       pages: mix.keys === null ? null : new Map(),

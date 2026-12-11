@@ -291,14 +291,14 @@ export function folded<I, O>(
  * voices on them; a subject numbered since the frame's fill folds every voice, laned ones included.
  */
 export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | null {
-  const head = Number.isNaN(this.now) ? null : this.chain(subject);
+  const head = Number.isNaN(this.sampled) ? null : this.chain(subject);
   const lanes = this.lanes;
   // What `prepare` answers once this frame's qualify left nothing laned, without calling it.
   if (
     head !== null &&
     lanes !== null &&
     lanes.laned.length === 0 &&
-    lanes.frameAt === this.now &&
+    lanes.frameAt === this.sampled &&
     lanes.qualifiedVersion === this.version &&
     lanes.touched.length === 0 &&
     !lanes.filling
@@ -365,7 +365,7 @@ export function foldWith<I, O>(
     else if (l.alone(head.slot)) return pose as O;
   }
   if (this.detours === 0) {
-    const now = this.now;
+    const now = this.sampled;
     for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
       const voice = held.voice as Voice<I, O> | null;
       if (voice === null || (laned && voice.laned && !this.owedBy(owed, voice))) continue;
@@ -399,7 +399,7 @@ export function foldDetour<I, O>(
 ): O {
   let head = linkedHead.version === this.version ? linkedHead : this.chain(subject);
   if (this.roleVoices !== 0) return this.foldRoles(subject, pose, head, laned, dry, except, owed);
-  const now = this.now;
+  const now = this.sampled;
   const lanes = this.lanes;
   let held: Subject<unknown> | null = head;
   let q = 0;

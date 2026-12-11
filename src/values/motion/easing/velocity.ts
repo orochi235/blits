@@ -83,7 +83,7 @@ export function readOf<I, O>(
 function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
   if (voice.owner !== null || voice.subjects.has(subject) || !mix.aims(voice, subject))
     return false;
-  const now = Number.isNaN(mix.now) ? 0 : mix.now;
+  const now = Number.isNaN(mix.sampled) ? 0 : mix.sampled;
   return voice.start === now && delayAhead(mix, voice, subject, true) === 0;
 }
 
@@ -109,7 +109,7 @@ function fnRead<I, O>(
   if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   const raw = at ?? frameOf(mix, voice, subject);
   if (Number.isNaN(raw)) return undefined;
-  const elapsed = voice.shownAt(raw, mix.now);
+  const elapsed = voice.shownAt(raw, mix.sampled);
   if (Number.isNaN(elapsed)) return undefined;
   const duration = voice.duration;
   const remap = voice.remap;
@@ -124,7 +124,7 @@ function fnRead<I, O>(
   }
   let local: Map<object, unknown> | undefined;
   const setting: Setting<unknown, unknown> = {
-    timestamp: mix.now,
+    timestamp: mix.sampled,
     dt: 0,
     elapsed: source,
     pass: passAt(elapsed, duration, voice.passes),

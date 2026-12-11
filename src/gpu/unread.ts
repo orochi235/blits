@@ -23,7 +23,7 @@ export function unreadOf<I>(
   reads: Float64Array | null = null,
   weigh: Weighs = weighsOf(mix, voice),
 ): (row: number) => boolean {
-  const now = mix.now;
+  const now = mix.sampled;
   const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
   const reach = answer?.reach ?? null;
   // Staggered and fading in, each subject fades in from its own origin, which its timing block keeps.

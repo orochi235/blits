@@ -66,7 +66,7 @@ export function cue<I, O>(
 
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
-  const local = owner === null ? mix.now : ownerReading(owner, mix.now);
+  const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
   const start =
     anchored || owner?.fitting
       ? Number.POSITIVE_INFINITY
@@ -76,18 +76,18 @@ export function cue<I, O>(
           ? mixAt(mix, spec.start - mix.offset)
           : !Number.isNaN(mix.wokeTo)
             ? mix.wokeTo
-            : Number.isNaN(mix.now)
+            : Number.isNaN(mix.sampled)
               ? 0
               : dozing(mix)
                 ? Number.POSITIVE_INFINITY
-                : mix.now;
+                : mix.sampled;
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
       !anchored &&
         !owner?.fitting &&
         ((spec.start === undefined && owner === null) ||
-          startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.now)),
+          startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.sampled)),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -319,7 +319,7 @@ export function motionChannel<I, O, S, H>(
 }
 
 function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
-  if (starts(voice, local, mix.now)) return true;
+  if (starts(voice, local, mix.sampled)) return true;
   const owner = voice.owner;
   // A backward owner just cued at zero carries its zero-start child out on the first pass.
   return (
@@ -403,19 +403,19 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.waking = true;
     mix.waking = true;
   }
-  if (!Number.isNaN(mix.now)) {
-    voice.cuedAt = mix.now;
+  if (!Number.isNaN(mix.sampled)) {
+    voice.cuedAt = mix.sampled;
     voice.cueOwnerTime =
-      owner !== null && heading(owner, mix.now, true) === 0
-        ? ownerReading(owner, mix.now)
+      owner !== null && heading(owner, mix.sampled, true) === 0
+        ? ownerReading(owner, mix.sampled)
         : undefined;
     voice.cuedSeq = mix.transport.seq;
     voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));
-    voice.opened = mix.now;
+    voice.opened = mix.sampled;
     if (voice.state !== 'pending') {
       voice.begunSeq = mix.transport.seq;
-      if (owner !== null && voice.holding !== null) startedAt(voice, mix.now);
+      if (owner !== null && voice.holding !== null) startedAt(voice, mix.sampled);
     }
   }
   voice.placing = anchored;
@@ -445,11 +445,11 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (anchor) {
     place(mix);
     if (
-      !Number.isNaN(mix.now) &&
+      !Number.isNaN(mix.sampled) &&
       voice.state === 'pending' &&
       startsAtCue(mix, voice, localNow(mix, voice))
     )
-      begin(mix, voice, mix.now);
+      begin(mix, voice, mix.sampled);
   }
   if (owner?.fitting) refit(mix, owner);
   // After placing, so the controls it starts with are where its anchors put it at the cue.

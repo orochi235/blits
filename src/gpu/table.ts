@@ -53,7 +53,7 @@ export function voiceTable<I, O>(
   /** Each voice's weight reads, in `voices` order, as `weighsOf` gives them once per fold. */
   weighs: readonly Weighs[],
 ): Table {
-  const now = mix.now;
+  const now = mix.sampled;
   const rows = new Float32Array(Math.max(1, voices.length) * ROW);
   // Offsets go in as u32 bits: an f32 rounds them past 2^24.
   const bits = new Uint32Array(rows.buffer);

@@ -96,7 +96,7 @@ export function prepare<I>(
     mirrors.push(m as Mirror<unknown>);
     commit.push(() => {
       // A host reading only these buffers never samples. Commit only once the fold can run.
-      const now = mix.now;
+      const now = mix.sampled;
       const horizon = mix.horizonFor(v, 0, now);
       const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
       if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });

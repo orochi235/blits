@@ -57,11 +57,11 @@ export class Probes {
   note(
     head: Subject<unknown>,
     pose: Record<string, unknown>,
-    clock: { readonly now: number },
+    clock: { readonly sampled: number },
     order = 0,
   ): void {
     // Read here, not passed: a double handed to a call V8 does not inline is boxed, 16 B a probe.
-    const now = clock.now;
+    const now = clock.sampled;
     const rows = this.rowOf(head);
     const base = head.probeRow * this.stride;
     if (rows[base] !== now) {

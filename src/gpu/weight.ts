@@ -52,7 +52,7 @@ function ownerRead<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): number {
  */
 export function ownedOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   if (voice.owner === null) return 1;
-  return ownersWeight(voice, mix.now, mix.reducedNow, (o) => ownerRead(mix, o));
+  return ownersWeight(voice, mix.sampled, mix.reducedNow, (o) => ownerRead(mix, o));
 }
 
 /** A voice's `baseOf` and `ownedOf`, read once per fold for its row and its unread check alike. */
@@ -60,7 +60,7 @@ export interface Weighs {
   readonly base: number;
   readonly owned: number;
   /**
-   * Its fade at `mix.now` times `owned`, as one shared by every subject: for a voice that does not
+   * Its fade at `mix.sampled` times `owned`, as one shared by every subject: for a voice that does not
    * fade each subject in from its own origin. Worked out on first read.
    */
   readonly faded: number;
@@ -83,7 +83,7 @@ class Weighed<I, O> implements Weighs {
     if (this.fade === undefined) {
       const { mix, voice } = this;
       const shown = mix.shownOf(voice, mix.sinceOf(voice, 0));
-      this.fade = mix.envelope(voice, mix.now, shown) * this.owned;
+      this.fade = mix.envelope(voice, mix.sampled, shown) * this.owned;
     }
     return this.fade;
   }

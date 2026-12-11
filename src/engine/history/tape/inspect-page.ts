@@ -41,6 +41,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
   past.born = live.born;
   past.floor = live.floor;
   past.now = live.now;
+  past.grids = live.grids?.copy() ?? null;
   past.u = live.u;
   past.offset = live.offset;
   past.seq = live.seq;
@@ -84,7 +85,14 @@ function historySource(
 ): Member {
   const source = new Mixer(
     live.kit,
-    { ...live.opts, name: live.name ?? '', history: undefined, transport: past, lanes: false },
+    {
+      ...live.opts,
+      name: live.name ?? '',
+      history: undefined,
+      transport: past,
+      lanes: false,
+      grid: undefined,
+    },
     null,
   );
   standIn(live, source);

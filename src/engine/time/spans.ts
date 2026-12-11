@@ -121,7 +121,7 @@ function unbegin<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   child.state = 'pending';
   child.begunSeq = Number.POSITIVE_INFINITY;
   mix.frame = nextFrame();
-  reorigin(mix, child, mix.now);
+  reorigin(mix, child, mix.sampled);
   noted(mix, child);
 }
 
@@ -177,12 +177,12 @@ function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number 
 export function refit<I, O>(
   mix: Mixer<I, O>,
   span: Voice<I, O>,
-  from = mix.now,
+  from = mix.sampled,
   historical = false,
 ): void {
   if (span.state === 'done') return;
   const outer = fitFrame;
-  fitFrame = from === mix.now ? mix.transport.seq : Number.NaN;
+  fitFrame = from === mix.sampled ? mix.transport.seq : Number.NaN;
   try {
     fit(mix, span, from, historical);
   } finally {
@@ -194,7 +194,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const fitting = span.fitting as Fitting;
   const local = clockOf(span, from, historical);
   if (ranBackOver(span, local)) return;
-  const by = from < mix.now ? local : Number.NEGATIVE_INFINITY;
+  const by = from < mix.sampled ? local : Number.NEGATIVE_INFINITY;
   const { kids, floors, waiting } = lineUp(mix, span, local, by);
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
@@ -271,7 +271,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     }
     if (moved) {
       mix.frame = nextFrame();
-      reorigin(mix, c, mix.now);
+      reorigin(mix, c, mix.sampled);
       noted(mix, c);
       if (c.holding !== null) {
         mix.markIx.clockMoved(mix, c);
@@ -281,9 +281,9 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     // One cued in this frame plays in it from where the fit puts it, as a voice cued at its start
     // does: a fit skipping it shows its last frame. Placed later by a later cue's fit, it waits.
     if (c.cuedSeq !== fitFrame) return;
-    const t = ownerReading(span, mix.now);
-    if (c.state === 'pending' && starts(c, t, mix.now)) begin(mix, c, mix.now);
-    else if (c.state !== 'pending' && !starts(c, t, mix.now)) unbegin(mix, c);
+    const t = ownerReading(span, mix.sampled);
+    if (c.state === 'pending' && starts(c, t, mix.sampled)) begin(mix, c, mix.sampled);
+    else if (c.state !== 'pending' && !starts(c, t, mix.sampled)) unbegin(mix, c);
   });
   for (const c of waiting) {
     if (c.cuedSeq === fitFrame && c.state !== 'pending') unbegin(mix, c);
@@ -296,7 +296,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.earlier = null;
     c.later = null;
     mix.frame = nextFrame();
-    reorigin(mix, c, mix.now);
+    reorigin(mix, c, mix.sampled);
     noted(mix, c);
   }
   if (kids.length > 0) mix.lanes?.refill();
