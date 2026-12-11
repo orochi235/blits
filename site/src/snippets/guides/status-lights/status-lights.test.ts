@@ -159,11 +159,7 @@ function socketAt(readyState: number) {
 
 it('shows the connected state on a socket that was already open', () => {
   const show = vi.fn();
-  const stop = watchSocket(
-    socketAt(WebSocket.OPEN),
-    { show, flash: vi.fn(), drop: vi.fn() },
-    light(),
-  );
+  const stop = watchSocket(socketAt(WebSocket.OPEN), { show, flash: vi.fn() }, light());
   expect(show).toHaveBeenCalledWith(expect.anything(), 'success', false);
   stop();
 });
@@ -171,9 +167,11 @@ it('shows the connected state on a socket that was already open', () => {
 it('keeps failures red after an abnormal close and makes clean closes paused', () => {
   const socket = socketAt(WebSocket.CONNECTING);
   const show = vi.fn();
-  const stop = watchSocket(socket, { show, flash: vi.fn(), drop: vi.fn() }, light());
+  const stop = watchSocket(socket, { show, flash: vi.fn() }, light());
   socket.dispatchEvent(new Event('error'));
   socket.dispatchEvent(new CloseEvent('close', { wasClean: false, code: 1006 }));
+  expect(show).toHaveBeenLastCalledWith(expect.anything(), 'error', false);
+  socket.dispatchEvent(new CloseEvent('close', { wasClean: true, code: 1011 }));
   expect(show).toHaveBeenLastCalledWith(expect.anything(), 'error', false);
   socket.dispatchEvent(new CloseEvent('close', { wasClean: true, code: 1000 }));
   expect(show).toHaveBeenLastCalledWith(expect.anything(), 'paused', false);
@@ -186,7 +184,7 @@ it('detaches every listener without closing a socket shared by another view', ()
   const flash = vi.fn();
   const other = vi.fn();
   socket.addEventListener('message', other);
-  const stop = watchSocket(socket, { show, flash, drop: vi.fn() }, light());
+  const stop = watchSocket(socket, { show, flash }, light());
   socket.dispatchEvent(new MessageEvent('message'));
   expect(flash).toHaveBeenCalledTimes(1);
   stop();

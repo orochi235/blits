@@ -46,6 +46,15 @@ export function statusLights(m: Mix<Light, LightPose>) {
   let next = 0;
   const active = (tag: string) => m.voices(tag).find((h) => h.state !== 'fading');
 
+  const tagOf = (light: Light) => {
+    let tag = tags.get(light);
+    if (tag === undefined) {
+      tag = `busy:${next++}`;
+      tags.set(light, tag);
+    }
+    return tag;
+  };
+
   return {
     /** Shows `light` in `status`, pulsing while `busy`. */
     show(light: Light, status: Status, busy: boolean) {
@@ -53,11 +62,7 @@ export function statusLights(m: Mix<Light, LightPose>) {
         tint.to(light, TINTS[status]);
         statusByLight.set(light, status);
       }
-      let tag = tags.get(light);
-      if (tag === undefined) {
-        tag = `busy:${next++}`;
-        tags.set(light, tag);
-      }
+      const tag = tagOf(light);
       const playing = active(tag);
       if (busy && playing === undefined) {
         m.cue({
@@ -70,9 +75,19 @@ export function statusLights(m: Mix<Light, LightPose>) {
         });
       } else if (!busy) playing?.fade();
     },
+    /** Stops the busy pulse without changing the light's tint. */
+    stopBusy(light: Light) {
+      const tag = tags.get(light);
+      if (tag !== undefined) active(tag)?.fade();
+    },
     /** Flashes `light` once. */
     flash(light: Light) {
-      m.cue({ patch: flash, subjects: [light], name: 'flash' });
+      m.cue({ patch: flash, subjects: [light], name: 'flash', tags: [`flash:${tagOf(light)}`] });
+    },
+    clearFlash(light: Light) {
+      const tag = tags.get(light);
+      if (tag === undefined) return;
+      for (const voice of m.voices(`flash:${tag}`)) voice.fade({ over: 0 });
     },
     /** Forgets a light that is gone. */
     drop(light: Light) {

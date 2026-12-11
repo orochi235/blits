@@ -1,5 +1,5 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
-import type { Light, Status, StatusLights } from './lights';
+import type { Light, StatusLights } from './lights';
 
 /**
  * Shows each query's state on its light, until the returned function is called. `lightOf` gives a
@@ -9,18 +9,15 @@ export function watchQueries(
   client: QueryClient,
   lights: StatusLights,
   lightOf: (query: Query) => Light | undefined,
-): () => void {
+): (() => void) & { refresh(): void } {
   const cache = client.getQueryCache();
-  const displayed = new Map<Query, { light: Light; status: Status; busy: boolean }>();
-  const release = (view: { light: Light; status: Status; busy: boolean }) => {
-    if (view.busy) lights.show(view.light, view.status, false);
-  };
+  const displayed = new Map<Query, Light>();
   const show = (query: Query): Light | undefined => {
     const light = lightOf(query);
     const was = displayed.get(query);
-    if (was !== undefined && was.light !== light) {
+    if (was !== undefined && was !== light) {
       displayed.delete(query);
-      release(was);
+      lights.stopBusy(was);
     }
     if (light === undefined) return undefined;
     const { status, fetchStatus } = query.state;
@@ -29,19 +26,26 @@ export function watchQueries(
       status: fetchStatus === 'paused' ? ('paused' as const) : status,
       busy: fetchStatus === 'fetching',
     };
-    displayed.set(query, view);
+    displayed.set(query, light);
     lights.show(light, view.status, view.busy);
     return light;
   };
 
   // What the cache holds already shows its state, with no flash for a success long past.
-  for (const query of cache.getAll()) show(query);
+  const refresh = () => {
+    for (const query of cache.getAll()) show(query);
+  };
+  refresh();
 
   const unsubscribe = cache.subscribe((event) => {
     if (event.type === 'removed') {
       const was = displayed.get(event.query);
       displayed.delete(event.query);
-      if (was !== undefined) lights.show(was.light, 'pending', false);
+      if (was !== undefined) {
+        lights.clearFlash(was);
+        if (lightOf(event.query) === was) lights.show(was, 'pending', false);
+        else lights.stopBusy(was);
+      }
       return;
     }
     if (event.type !== 'added' && event.type !== 'updated') return;
@@ -55,9 +59,16 @@ export function watchQueries(
     )
       lights.flash(light);
   });
-  return () => {
+  let watching = true;
+  const stop = () => {
+    watching = false;
     unsubscribe();
-    for (const view of displayed.values()) release(view);
+    for (const light of displayed.values()) lights.stopBusy(light);
     displayed.clear();
   };
+  return Object.assign(stop, {
+    refresh: () => {
+      if (watching) refresh();
+    },
+  });
 }
