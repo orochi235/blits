@@ -214,7 +214,7 @@ it('keeps no object subject alive through a probed value that refers back to it'
   }
   type Pose = { x: number; model: Model | undefined };
   const model = (id: number) => new Model(id);
-  const m = mix<Model, Pose>(kit({ x: sum(), model: last<Model | undefined>() }), {
+  const m = mix<Model, Pose>(kit<Pose>({ x: sum(), model: last<Model>() }), {
     retargets: true,
   });
   m.cue({ patch: patch<Model, Pose>(100, (_p, s) => ({ model: s }), { writes: ['model'] }) });
