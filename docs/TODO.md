@@ -156,11 +156,6 @@ Owner tags:
   that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
   lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
   already does, so a seek back finds the frame before it.
-- **[agent] A drop made under a debugger hold behind the tape's end replays as "not on this
-  transport"** (2026-12-09, `site.src.live.examples.preview-picks` D29, `site.src.live.examples.threshold-wipe`
-  D37): `debug/hold.ts` leaves a host
-  call under such a hold unrecorded, so the recorded drop runs again on replay and throws. Refuse or
-  queue the drop under the hold, or make a replayed drop of an absent mix a no-op.
 - **[agent] A span fit that throws leaves an already-adopted child with no handle** (2026-12-09,
   `core.voice.cue` D41): `enter` adds the child to the span and registers it before `refit` calls the
   host's `fit`, and `cue` makes the handle and tapes the cue only after, so a throwing `fit` leaves a

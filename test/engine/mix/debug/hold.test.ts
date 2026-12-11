@@ -430,3 +430,21 @@ it('routes a queued seek listener’s sync to the real host clock on release', (
   expect(m.now - after).toBe(16);
   m.close();
 });
+
+it('replays a taped drop of a mix the host dropped again under a hold behind it', () => {
+  const t = transport({ history: { ms: 10_000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  const other = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.drop(other);
+  t.sync(200);
+  const h = entryOf(m).hold();
+  h.seek(50);
+  t.drop(other);
+  h.step(200);
+  expect(t.now).toBe(250);
+  expect(t.has(other)).toBe(false);
+  h.free();
+  m.close();
+});

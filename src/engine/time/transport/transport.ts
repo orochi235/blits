@@ -229,9 +229,13 @@ export class Transport implements TransportApi {
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);
       this.dropped.push({ mix: m, at: this.now, seq: this.seq, before });
+      // A host call under a debugger hold behind the tape's end is not taped, so it may have
+      // dropped the mix already.
       record(this, 'drop', (stage) => {
         const to = stage.mix(m);
-        if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);
+        const on = stage.transport(this);
+        if (to !== undefined && on.members.includes(to as Member))
+          on.drop(to as unknown as Mix<I, O, H>);
       });
     } else this.settle();
     // Cancellation can call the transport, so the dropped state and its tape entry come first.

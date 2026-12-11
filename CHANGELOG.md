@@ -73,6 +73,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix the host drops under a debugger hold, behind a taped drop of the same mix, no longer
+  makes stepping or seeking past that drop throw "not on this transport".
 - A read ahead projected past many drops reads a subject's last pose in constant depth instead of
   through one wrapper per dropping stage, which could overflow the stack over tens of thousands of
   frames.
