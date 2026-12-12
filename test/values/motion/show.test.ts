@@ -398,7 +398,7 @@ describe('a show', () => {
       {
         move: () => ({
           patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
-          stagger: 50,
+          stagger: () => 50,
           duration: 150,
         }),
       },
