@@ -164,26 +164,6 @@ export interface Probed<I, O> {
   pose: Cloned<O>;
 }
 
-/** @internal */
-type NativeArray =
-  | Int8Array
-  | Uint8Array
-  | Uint8ClampedArray
-  | Int16Array
-  | Uint16Array
-  | Int32Array
-  | Uint32Array
-  | Float32Array
-  | Float64Array
-  | BigInt64Array
-  | BigUint64Array
-  | DataView;
-
-/** @internal */
-type NativeView<T> = T extends { readonly [Symbol.toStringTag]: infer K }
-  ? Extract<NativeArray, { readonly [Symbol.toStringTag]: K }>
-  : T;
-
 /**
  * What `structuredClone` makes of a `T`: its data, without methods or a prototype of its own.
  * Arrays, typed arrays, dates, maps, and sets keep their kind.
@@ -201,7 +181,23 @@ export type Cloned<T> = T extends (...args: never[]) => unknown
         : T extends ReadonlySet<infer V>
           ? ReadonlySet<Cloned<V>>
           : T extends ArrayBufferView
-            ? NativeView<T>
+            ? T extends { readonly [Symbol.toStringTag]: infer K }
+              ? Extract<
+                  | Int8Array
+                  | Uint8Array
+                  | Uint8ClampedArray
+                  | Int16Array
+                  | Uint16Array
+                  | Int32Array
+                  | Uint32Array
+                  | Float32Array
+                  | Float64Array
+                  | BigInt64Array
+                  | BigUint64Array
+                  | DataView,
+                  { readonly [Symbol.toStringTag]: K }
+                >
+              : T
             : T extends ArrayBuffer | Date | RegExp
               ? T
               : T extends readonly unknown[]

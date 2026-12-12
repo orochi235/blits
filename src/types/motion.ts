@@ -13,10 +13,6 @@ export type Value = number | readonly number[];
  * @category patch
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
-/** @internal */
-type MotionWrite<V extends Value> = V extends number
-  ? number
-  : { -readonly [K in keyof V]: number };
 
 /**
  * Channels that can hold every value produced by the motion, including interpolated values and
@@ -25,7 +21,11 @@ type MotionWrite<V extends Value> = V extends number
  * @category patch
  */
 export type ChannelFor<O, V extends Value> = {
-  [K in keyof O]-?: [MotionWrite<V>] extends [O[K]] ? K : never;
+  [K in keyof O]-?: [V extends number ? number : { -readonly [P in keyof V]: number }] extends [
+    O[K],
+  ]
+    ? K
+    : never;
 }[keyof O];
 /**
  * One value for every subject, or one per subject.

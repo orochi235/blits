@@ -53,9 +53,6 @@ export type LinearPoint =
   | readonly [output: number, at: number]
   | readonly [output: number, from: number, to: number];
 
-/** @internal */
-type KeyValue<V> = V extends readonly number[] ? Readonly<V> : V;
-
 /**
  * One stop of a `keys` patch. Read-only: a built patch plays the stops it was given, so a stop
  * edited through its `keys` would play differently from a copy of it.
@@ -65,7 +62,7 @@ type KeyValue<V> = V extends readonly number[] ? Readonly<V> : V;
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
   readonly at: number;
-  readonly delta: { readonly [K in keyof O]?: KeyValue<O[K]> };
+  readonly delta: { readonly [K in keyof O]?: O[K] | Readonly<Extract<O[K], readonly number[]>> };
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
