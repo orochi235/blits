@@ -1,0 +1,166 @@
+{
+ "area": "apps.playground.blits.cueGroups",
+ "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+ "files": [
+  "apps/playground/src/blits/cueBlend.ts",
+  "apps/playground/src/blits/cueGroups.ts",
+  "apps/playground/src/blits/fit.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.35121480000000005,
+   "minutes": 1.9833833333333333,
+   "at": "2026-12-11T20:48:48.851Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3648616,
+   "minutes": 1.93105,
+   "at": "2026-12-11T20:50:45.533Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3836884000000001,
+   "minutes": 2.18315,
+   "at": "2026-12-11T20:52:57.209Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A nested span's parent-facing priority overwrites its own fit priority",
+   "where": "apps/playground/src/blits/cueGroups.ts:199 (cueAll / ready)",
+   "severity": "medium",
+   "scenario": "Under a parent span, set a child span's own priority to required and its priority as a child to weak. The child span should remain strict about fitting its own children while yielding to its parent. The child hint overwrites the span's own priority before cueing, so its internal fit treats the budget as weak and can let children run long where a required span would skip them.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/engine/time/spans.ts",
+    "src/engine/time/span-plan.ts",
+    "apps/playground/src/blits/composition.ts"
+   ],
+   "size": "design",
+   "cause": "two independent priorities share one spec field",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A backward motion blend member has an end mark in the full mix but none in sibling solos",
+   "where": "apps/playground/src/blits/cueBlend.ts:46 (silent)",
+   "severity": "medium",
+   "scenario": "Blend a spring and a keys voice at rate -1 with a shared initial seek of 100 ms. Add a follower anchored after the spring's end. In the full mix and the spring's own solo, the spring reaches its start and ends 100 ms later. In the follower's solo, the spring's replacement is a zero-duration function patch, so the engine treats it as an endless backward voice with no ending edge and the follower waits indefinitely.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the silent replacement loses motion-specific clock behavior",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A blend member faded at rest can end early in every other solo",
+   "where": "apps/playground/src/blits/cueBlend.ts:46 (silent)",
+   "severity": "medium",
+   "scenario": "Blend two time-independent function patches at selector 0.5, with the first continuously writing scale 2. In its Live panel, fade the first member at rest with a 1000 ms deadline. The full mix keeps it alive until the deadline because scale 2 never rests. The sibling solos read an empty delta for it and immediately count those subjects as rested, retiring the member early. A follower anchored after that member's end can then start early in its solo.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/fade.ts",
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "design",
+   "cause": "the empty replacement is also used to decide when the voice rests",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.kit",
+  "commit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.38867840000000003,
+    "minutes": 2.4093833333333334,
+    "at": "2026-12-08T00:53:48.109Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.30999879999999996,
+    "minutes": 2.0001166666666665,
+    "at": "2026-12-08T00:55:49.949Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3934964,
+    "minutes": 2.377866666666667,
+    "at": "2026-12-08T00:58:14.026Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   }
+  ],
+  "after": 3
+ },
+ "lines": 409
+}
