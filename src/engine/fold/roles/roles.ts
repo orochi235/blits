@@ -106,7 +106,7 @@ export function foldRoles<I, O>(
           k.names.push(role);
         }
         // A member settling at rest keeps its place; a staggered member still waiting does not.
-        if (delta !== null && this.w > 0) {
+        if (delta !== null && this.w > 0 && !voice.blend?.muted) {
           const m = k.m++;
           k.mVoices[m] = voice;
           k.mDeltas[m] = delta;

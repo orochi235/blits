@@ -438,7 +438,7 @@ export class Voice<I, O> {
   /** What `setting.keep` holds when called before any record is. */
   ownKept: Map<object, unknown> | null = null;
   /** The blend it is a member of, and which. */
-  blend: { of: Blend<I, O>; i: number } | null = null;
+  blend: { of: Blend<I, O>; i: number; muted?: true } | null = null;
   /**
    * Copies the latest seek back cut from its records' lists that no other list holds, for the
    * copies its probes keep next to be written over; null until a seek cuts one.

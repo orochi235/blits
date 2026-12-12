@@ -778,7 +778,11 @@ export class Mixer<I, O> implements Mix<I, O> {
     const transport = this.transport;
     transport.hushed++;
     try {
-      return roled.map((own, i) => cue(this, own, { blend: { of, i } }));
+      return roled.map((own, i) => {
+        const member = members[i];
+        const muted = member !== undefined && 'patch' in member && member.muted;
+        return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
+      });
     } finally {
       transport.unhush();
     }

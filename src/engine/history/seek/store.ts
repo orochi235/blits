@@ -151,27 +151,31 @@ export class Along<K, V> extends Store<K, V> {
       }
     }
     const v = this.make(key, undefined, false);
-    if (v !== undefined) this.set(key, v);
+    if (v !== undefined) this.advance(key, v);
     return v;
   }
 
   override set(key: K, value: V): void {
+    this.backGone?.delete(key);
+    this.own().set(key, value);
+    this.advance(key, value);
+  }
+
+  private advance(key: K, value: V): void {
     const e = this.line.get(key);
     if (e === undefined)
       this.line.set(key, { value, at: this.at, since: this.at, until: this.at, gone: false });
-    else if (e.at > this.at) {
-      this.backGone?.delete(key);
-      this.own().set(key, value);
-    } else take(e, value, this.at);
+    else if (e.at <= this.at) take(e, value, this.at);
+    else this.own().set(key, value);
   }
 
   override delete(key: K): void {
+    this.back?.delete(key);
     const e = this.line.get(key);
     const at = this.at;
     if (e === undefined)
       this.line.set(key, { value: undefined, at, since: at, until: at, gone: true });
     else if (e.at > at) {
-      this.back?.delete(key);
       this.ownGone().set(key, true);
     } else {
       if (e.at === at) e.until = Math.min(e.until, at - 1);

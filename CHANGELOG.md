@@ -16,6 +16,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- Nested spans can set `parentPriority` independently of their own fit priority. A blend member
+  can be `muted` to retain its playback and rest timing while its pose contribution is omitted.
+
 - `mix.gain`, a multiplier from 0 to 1 on every voice's weight that the host sets and the mix
   keeps no record of: the tape doesn't take the write, a seek neither restores nor resets it, and a
   write made after a seek back leaves the recorded calls ahead in place. It reaches every path
