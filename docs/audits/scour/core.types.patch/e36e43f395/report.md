@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.types.patch` (3 files, 690 lines) at th
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D46 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report core.types.patch` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.18. `skulkr scour report core.types.patch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,7 +36,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |       13 |       17.7 |    4.7 |    12.7% |       – |
 | all sources | Chao2     |        13 |       56 |       13.0 |   28.4 |    19.9% |       – |
 
 ## Defects
