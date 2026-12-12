@@ -87,12 +87,9 @@ describe('marks from the index', () => {
     m.sync(0);
     const show = play(
       m,
-      { cues: [{ name: 'layers', kind: 'both' }] },
+      { cues: [{ name: 'layers', kind: 'both', fade: { in: 100 } }] },
       {
-        both: () => [
-          { patch: still, fade: { in: 20 } },
-          { patch: still, fade: { in: 100 } },
-        ],
+        both: () => [{ patch: still }, { patch: still }],
       },
     );
     m.sync(50);
