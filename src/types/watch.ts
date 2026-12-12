@@ -164,6 +164,7 @@ export interface Probed<I, O> {
   pose: Cloned<O>;
 }
 
+/** @internal */
 type NativeArray =
   | Int8Array
   | Uint8Array
@@ -178,6 +179,7 @@ type NativeArray =
   | BigUint64Array
   | DataView;
 
+/** @internal */
 type NativeView<T> = T extends { readonly [Symbol.toStringTag]: infer K }
   ? Extract<NativeArray, { readonly [Symbol.toStringTag]: K }>
   : T;

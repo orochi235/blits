@@ -13,6 +13,7 @@ export type Value = number | readonly number[];
  * @category patch
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
+/** @internal */
 type MotionWrite<V extends Value> = V extends number
   ? number
   : { -readonly [K in keyof V]: number };

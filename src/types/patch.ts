@@ -53,6 +53,7 @@ export type LinearPoint =
   | readonly [output: number, at: number]
   | readonly [output: number, from: number, to: number];
 
+/** @internal */
 type KeyValue<V> = V extends readonly number[] ? Readonly<V> : V;
 
 /**
