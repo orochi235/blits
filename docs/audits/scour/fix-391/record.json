@@ -1,0 +1,57 @@
+{
+ "run": 391,
+ "areas": [
+  {
+   "area": "core.history.leave-expiry",
+   "ledgerCommit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1271dbd5bb4a36e3d7a2ff0dc177979d34233aea",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/setting.ts",
+        "src/types/patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 04c6df9d2d (guided)",
+       "sha": "04c6df9d2d"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour391-core.history.leave-expiry-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "5b6e9b298a7cdeec6d117030d169190d0da27473"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 2.62865,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "1271dbd5bb4a36e3d7a2ff0dc177979d34233aea",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-12T00:11:15.870Z"
+}
