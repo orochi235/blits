@@ -189,9 +189,9 @@ describe('voice table', () => {
 
   it("weighs every row by the mix's gain, with a timing block and without", () => {
     const four = [0, 1, 2, 3].map((x) => ({ x }));
-    const at = staggered({ loop: true, weight: 0.5 }, four);
+    const at = staggered({ loop: true, weight: 2 }, four);
     at(100).mix.gain = 0.5;
-    expect(at(200).rows[Col.WEIGHT]).toBe(0.25);
+    expect(at(200).rows[Col.WEIGHT]).toBe(0.5);
     const m = mix<C, P>(K);
     m.cue({ patch: wave, subjects: cells, loop: true, weight: 0.5 });
     m.sync(0);

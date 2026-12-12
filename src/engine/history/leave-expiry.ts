@@ -5,7 +5,7 @@ import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
 import { PagedLives, page, pageOut } from './paging.js';
-import { pageSent } from './sent-pages.js';
+import { pageSent, SentPages } from './sent-pages.js';
 
 type Paused = { at: number; seq: number };
 const checks = new WeakMap<object, Map<object, (reach: number, paused?: Paused) => boolean>>();
@@ -25,9 +25,10 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
       const keys = mix.keys;
       if (keys !== null) {
         const pages = new PagedLives();
+        const batch = { collect: pages.add, sent: new SentPages() };
         left.outgoing(reach, paused, (e) => {
           const key = keys.key(e.subject);
-          pageSends(mix, voice, e.subject, e.held, reach, pages.add);
+          pageSends(mix, voice, e.subject, e.held, reach, batch);
           pageOut(
             mix,
             'left',
@@ -41,7 +42,10 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
           );
         });
         const records = pages.packed();
-        if (records.length > 0) page(mix.transport, records, reach);
+        if (records.length > 0) {
+          page(mix.transport, records, reach);
+          batch.sent.commit();
+        }
       }
       left.expire(reach, null, paused);
       if (left.empty) {
@@ -70,10 +74,10 @@ export function pageSends<I, O>(
   subject: I,
   held: Subject<unknown> | null | undefined,
   reach: number,
-  collect?: (r: Paged) => void,
+  batch: { collect: (r: Paged) => void; sent: SentPages },
 ): void {
   const log = held == null ? undefined : mix.sends?.get(held);
   if (held == null || log === undefined) return;
   const out = sentRows(log, log[0] === -1 ? 3 : 0, log.length);
-  pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach, collect);
+  pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach, batch);
 }

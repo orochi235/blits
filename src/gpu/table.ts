@@ -73,6 +73,7 @@ export function voiceTable<I, O>(
     bits[o + Col.CODES] = timing?.codes ?? NONE;
     bits[o + Col.EASE] = slot.ease ?? NONE;
     bits[o + Col.WEIGHTS] = slot.weights ?? NONE;
+    rows[o + Col.GAIN] = mix.gained;
     const weigh = weighs[k] as Weighs;
     const role = roleKey(voice);
     if (role !== undefined) {
@@ -97,7 +98,8 @@ export function voiceTable<I, O>(
     bits[o + Col.PASS] = passBits(passAt(elapsed, voice.duration, voice.passes));
     // Where the kernel multiplies each subject's read in, it clamps after.
     const owned = weigh.faded;
-    rows[o + Col.WEIGHT] = slot.weights === undefined ? weighed(weigh.base, owned, 1) : owned;
+    rows[o + Col.WEIGHT] =
+      slot.weights === undefined ? weighed(weigh.base, owned, 1) * mix.gained : owned;
   });
   return { rows, count: voices.length, roles: roles.size };
 }

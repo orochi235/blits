@@ -126,7 +126,7 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
     if ((flags & ${Flag.SHOWS}u) == 0u) { return hidden; }
     if (weights != ${NONE}u) {
       w = w * persub[weights + i];
-      w = clamp(w, 0.0, 1.0);
+      w = clamp(w, 0.0, 1.0) * ${col(Col.GAIN)};
     }
     return BlitsTake(true, w, ${col(Col.PHASE)}, ${i32At(Col.PASS)}, 0.0, 0.0);
   }
@@ -154,7 +154,7 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
     w = w * persub[weights + i];
     held = true;
   }
-  if (held) { w = clamp(w, 0.0, 1.0); }
+  if (held) { w = clamp(w, 0.0, 1.0) * ${col(Col.GAIN)}; }
   return BlitsTake(true, w, c.phase, c.pass_index, raw - c.elapsed, subject_raw - c.elapsed);
 }
 `;

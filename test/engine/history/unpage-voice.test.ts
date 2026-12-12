@@ -16,7 +16,7 @@ it('clears a compacted mark gap after restoring its independently keyed rows', a
   m.sync(0);
   for (const at of [10, 20, 30]) m.announce('beat', { at });
   for (const at of [50, 100, 150]) m.sync(at);
-  expect(m.transport.pager?.markGap?.time).toBe(20);
+  expect(m.transport.pager?.markGaps.own.get(m.slot)?.time).toBe(20);
   await m.prepare(50);
   expect(cover(m.transport, 50)).toBe(true);
   expect(
@@ -118,4 +118,44 @@ it('restores the count of a life that sent in the frame an earlier life of its s
   const live = m.cued[0]?.subjects.get('a');
   expect(sent).toBe(5);
   expect(live === undefined ? undefined : m.resent?.get(live)).toBe(sent);
+});
+
+it('retries a leaving pack without dropping send counts archived for the earlier life', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  });
+  let reject = false;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { n: number }>(
+      1000,
+      (_phase, _subject, setting) => ({ x: setting.state.n }),
+      {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, _subject, setting) => setting.send(++state.n),
+        pack(state) {
+          if (reject) throw new Error('bad pack');
+          return state.n;
+        },
+        unpack: (n) => ({ n: n as number }),
+      },
+    ),
+  });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  const sent = () => [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  m.sync(100);
+  expect(sent()).toBeDefined();
+  m.drop('a');
+  reject = true;
+  expect(() => m.sync(150)).toThrow('bad pack');
+  reject = false;
+  m.sync(160);
+  expect(sent()?.data).toMatchObject({ lives: [{}, {}] });
 });

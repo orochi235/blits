@@ -95,7 +95,6 @@ export function envelopeOf<I, O>(
   const f = (t: number): number =>
     clampWeight(
       voice.weight *
-        gain *
         envelope(
           fadeIn,
           out !== null && t >= out.at ? out : null,
@@ -106,7 +105,7 @@ export function envelopeOf<I, O>(
           back,
           stalls,
         ),
-    );
+    ) * gain;
   return { knots, moving: { spans, f, opaque: curveData(ease) === undefined } };
 }
 

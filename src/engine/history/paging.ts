@@ -43,6 +43,13 @@ export class HistoryMiss extends Error {
 }
 
 /** A transport's history store: what left memory, and what `prepare` loaded back. */
+interface MarkGap {
+  from: number;
+  to: number;
+  time: number;
+  seq: number;
+}
+
 export class Pager {
   /**
    * What the last `prepare` loaded at mix time `now` and host time `u`, and every record paged since, until a seek or
@@ -64,7 +71,7 @@ export class Pager {
   order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
-  markGap: { from: number; to: number; time: number; seq: number } | null = null;
+  markGaps = { scored: new Map<number, MarkGap>(), own: new Map<number, MarkGap>() };
 
   constructor(readonly store: HistoryStore) {}
 }
@@ -185,7 +192,7 @@ export function pageTransport(transport: Transport): void {
   const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
-  let gap = pager.markGap;
+  let gaps: Pager['markGaps'] | undefined;
   if (transport.announced.some((a) => timeOf(a) < reach && (frames.length > 0 || !isPaged(a)))) {
     let late = 0;
     for (const m of transport.members) {
@@ -218,15 +225,23 @@ export function pageTransport(transport: Transport): void {
         marked.push(saved);
         kept.push(saved);
       } else {
-        gap =
-          gap === null
+        gaps ??= {
+          scored: new Map(pager.markGaps.scored),
+          own: new Map(pager.markGaps.own),
+        };
+        const scope = a.score === undefined ? gaps.own : gaps.scored;
+        const prior = scope.get(a.slot);
+        scope.set(
+          a.slot,
+          prior === undefined
             ? { from: a.at, to: a.at, time: t, seq: a.seq }
             : {
-                from: Math.min(gap.from, a.at),
-                to: Math.max(gap.to, a.at),
-                time: Math.min(gap.time, t),
-                seq: Math.min(gap.seq, a.seq),
-              };
+                from: Math.min(prior.from, a.at),
+                to: Math.max(prior.to, a.at),
+                time: Math.min(prior.time, t),
+                seq: Math.min(prior.seq, a.seq),
+              },
+        );
       }
     }
   }
@@ -247,7 +262,7 @@ export function pageTransport(transport: Transport): void {
   if (frames.length > 0) transport.frames.shed(reach);
   if (paces.length > 0) pace?.shed(reach, paces.length);
   if (kept !== undefined) {
-    pager.markGap = gap;
+    if (gaps !== undefined) pager.markGaps = gaps;
     transport.announced = kept;
     for (const a of marked) pager.marks.add(a);
   }

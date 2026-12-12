@@ -62,7 +62,7 @@ describe('mix gain', () => {
 
   it('holds a mean until 0, and switches a last off at 0', () => {
     const m = mix<Part, Pose>(K);
-    m.cue({ patch: holds({ aim: 2, tag: 7 }) });
+    m.cue({ patch: holds({ aim: 2, tag: 7 }), weight: 2 });
     m.cue({ patch: holds({ aim: 6 }) });
     m.sync(16);
     m.gain = 0.2;
