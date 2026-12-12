@@ -390,6 +390,23 @@ describe('a show', () => {
     expect(at(m, 20)[0]).toBe(0.25);
   });
 
+  it('lets an arc kind extend its own voice to include a stagger', () => {
+    const m = make();
+    const h = play(
+      m,
+      { cues: [{ name: 'staggered', active: { kind: 'move' } }] },
+      {
+        move: () => ({
+          patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
+          stagger: 50,
+          duration: 150,
+        }),
+      },
+    );
+    expect(h.cues[0]).toHaveLength(1);
+    expect(marksOf(m, 'staggered').end).toBe(150);
+  });
+
   it('names the layered cue once and returns the individual layers', () => {
     const m = make();
     const h = play(

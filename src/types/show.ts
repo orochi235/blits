@@ -152,8 +152,8 @@ export type KindVoice<I, O, H = unknown> = Omit<
 > & {
   score?: never;
   replaces?: never;
-  /** Set an arc piece’s length on the piece. */
-  duration?: never;
+  /** Duration of this voice in an arc piece. The piece’s explicit length takes precedence. */
+  duration?: number;
 };
 
 /**

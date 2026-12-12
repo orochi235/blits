@@ -65,129 +65,140 @@ export function Timeline({
     return (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0) * duration;
   };
 
+  const description = open && tracks.length > 0 ? `${id}-tracks` : undefined;
   return (
-    <div
-      ref={box}
-      className={open ? 'timeline' : 'timeline closed'}
-      role="slider"
-      tabIndex={0}
-      aria-label="Time"
-      aria-valuemin={0}
-      aria-valuemax={Math.round(duration)}
-      aria-valuenow={Math.round(shown)}
-      aria-valuetext={`${(shown / 1000).toFixed(2)} s`}
-      onKeyDown={(e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey) return;
-        const by = {
-          ArrowLeft: -STEP_MS,
-          ArrowDown: -STEP_MS,
-          ArrowRight: STEP_MS,
-          ArrowUp: STEP_MS,
-        }[e.key];
-        let to: ((now: number) => number) | undefined;
-        if (by !== undefined) to = (now) => clamp(clamp(now) + by * (e.shiftKey ? 4 : 1));
-        else if (e.key === 'Home') to = () => 0;
-        else if (e.key === 'End') to = () => duration;
-        if (to === undefined) return;
-        e.preventDefault();
-        seek(to);
-      }}
-      onPointerDown={(e) => {
-        if (e.button !== 0 || pointer.current !== null) return;
-        const dragging = e.pointerType !== 'touch';
-        pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging };
-        if (dragging) {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const ms = msAt(e);
-          seek(() => ms);
-        }
-      }}
-      onPointerMove={(e) => {
-        const press = pointer.current;
-        if (press === null || press.id !== e.pointerId) return;
-        if (!press.dragging) {
-          const dx = Math.abs(e.clientX - press.x);
-          const dy = Math.abs(e.clientY - press.y);
-          if (Math.max(dx, dy) < TOUCH_SLOP) return;
-          if (dy >= dx) {
-            pointer.current = null;
-            return;
+    <>
+      <div
+        ref={box}
+        className={open ? 'timeline' : 'timeline closed'}
+        role="slider"
+        tabIndex={0}
+        aria-label="Time"
+        aria-describedby={description}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration)}
+        aria-valuenow={Math.round(shown)}
+        aria-valuetext={`${(shown / 1000).toFixed(2)} s`}
+        onKeyDown={(e) => {
+          if (e.altKey || e.ctrlKey || e.metaKey) return;
+          const by = {
+            ArrowLeft: -STEP_MS,
+            ArrowDown: -STEP_MS,
+            ArrowRight: STEP_MS,
+            ArrowUp: STEP_MS,
+          }[e.key];
+          let to: ((now: number) => number) | undefined;
+          if (by !== undefined) to = (now) => clamp(clamp(now) + by * (e.shiftKey ? 4 : 1));
+          else if (e.key === 'Home') to = () => 0;
+          else if (e.key === 'End') to = () => duration;
+          if (to === undefined) return;
+          e.preventDefault();
+          seek(to);
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || pointer.current !== null) return;
+          const dragging = e.pointerType !== 'touch';
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging };
+          if (dragging) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const ms = msAt(e);
+            seek(() => ms);
           }
-          press.dragging = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }
-        const ms = msAt(e);
-        seek(() => ms);
-      }}
-      onPointerUp={(e) => {
-        const press = pointer.current;
-        if (press === null || press.id !== e.pointerId) return;
-        pointer.current = null;
-        if (
-          press.dragging ||
-          Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) < TOUCH_SLOP
-        ) {
+        }}
+        onPointerMove={(e) => {
+          const press = pointer.current;
+          if (press === null || press.id !== e.pointerId) return;
+          if (!press.dragging) {
+            const dx = Math.abs(e.clientX - press.x);
+            const dy = Math.abs(e.clientY - press.y);
+            if (Math.max(dx, dy) < TOUCH_SLOP) return;
+            if (dy >= dx) {
+              pointer.current = null;
+              return;
+            }
+            press.dragging = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
           const ms = msAt(e);
           seek(() => ms);
-        }
-      }}
-      onPointerCancel={(e) => {
-        if (pointer.current?.id === e.pointerId) pointer.current = null;
-      }}
-      onLostPointerCapture={(e) => {
-        if (e.target === e.currentTarget && pointer.current?.id === e.pointerId)
+        }}
+        onPointerUp={(e) => {
+          const press = pointer.current;
+          if (press === null || press.id !== e.pointerId) return;
           pointer.current = null;
-      }}
-    >
-      {tracks.map((tr, i) => {
-        const band = tr.colors && `${id}-band-${i}`;
-        const layers = (
-          <>
-            {band && <rect className="timeline-band" width={1} height={1} fill={`url(#${band})`} />}
-            <path className="timeline-area" d={paths[i]?.area} />
-            <path className="timeline-curve" d={paths[i]?.line} />
-          </>
-        );
-        return (
-          <div
-            key={tr.key ?? i}
-            ref={i === 0 ? firstTrack : undefined}
-            className="timeline-track"
-            style={tint('--track', tr.color)}
-          >
-            <svg
-              className="timeline-ahead"
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {band && tr.colors && (
-                <defs>
-                  <linearGradient id={band}>
-                    {paths[i]?.colors?.map((s) => (
-                      <stop key={s.at} offset={s.at} stopColor={s.color} />
-                    ))}
-                  </linearGradient>
-                </defs>
+          if (
+            press.dragging ||
+            Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y)) < TOUCH_SLOP
+          ) {
+            const ms = msAt(e);
+            seek(() => ms);
+          }
+        }}
+        onPointerCancel={(e) => {
+          if (pointer.current?.id === e.pointerId) pointer.current = null;
+        }}
+        onLostPointerCapture={(e) => {
+          if (e.target === e.currentTarget && pointer.current?.id === e.pointerId)
+            pointer.current = null;
+        }}
+      >
+        {tracks.map((tr, i) => {
+          const band = tr.colors && `${id}-band-${i}`;
+          const layers = (
+            <>
+              {band && (
+                <rect className="timeline-band" width={1} height={1} fill={`url(#${band})`} />
               )}
-              {layers}
-            </svg>
-            <svg
-              className="timeline-played"
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-              aria-hidden="true"
+              <path className="timeline-area" d={paths[i]?.area} />
+              <path className="timeline-curve" d={paths[i]?.line} />
+            </>
+          );
+          return (
+            <div
+              key={tr.key ?? i}
+              ref={i === 0 ? firstTrack : undefined}
+              className="timeline-track"
+              style={tint('--track', tr.color)}
             >
-              {layers}
-            </svg>
-            <span className="timeline-name">
-              {tr.name}
-              {tr.channel && <span className="timeline-channel"> {tr.channel}</span>}
-            </span>
-          </div>
-        );
-      })}
-      <span className="timeline-head" aria-hidden="true" />
-    </div>
+              <svg
+                className="timeline-ahead"
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {band && tr.colors && (
+                  <defs>
+                    <linearGradient id={band}>
+                      {paths[i]?.colors?.map((s) => (
+                        <stop key={s.at} offset={s.at} stopColor={s.color} />
+                      ))}
+                    </linearGradient>
+                  </defs>
+                )}
+                {layers}
+              </svg>
+              <svg
+                className="timeline-played"
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {layers}
+              </svg>
+              <span className="timeline-name">
+                {tr.name}
+                {tr.channel && <span className="timeline-channel"> {tr.channel}</span>}
+              </span>
+            </div>
+          );
+        })}
+        <span className="timeline-head" aria-hidden="true" />
+      </div>
+      {description !== undefined && (
+        <p className="unseen" id={description}>
+          Tracks {tracks.map((track) => track.name).join(', ')}
+        </p>
+      )}
+    </>
   );
 }

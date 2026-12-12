@@ -1,4 +1,4 @@
-import { type Entry, entries, inheritedSources } from './entries';
+import { type Entry, entries, inheritedSources, membersOf } from './entries';
 import { exports } from './typedoc';
 
 const byName = new Map(entries.map((e) => [e.name, e]));
@@ -9,7 +9,7 @@ for (const n of exports) {
   const entry = byName.get(n.name);
   if (!entry) continue;
   byId.set(n.id, { entry, anchor: `api-${entry.name}` });
-  for (const c of n.children ?? [])
+  for (const c of membersOf(n))
     if (entry.members.some((m) => m.key === c.name))
       byId.set(c.id, { entry, anchor: `api-${entry.name}.${c.name}` });
 }
@@ -31,7 +31,7 @@ function inheritedRow(id: number): ReturnType<typeof byId.get> {
 }
 
 for (const n of exports)
-  for (const c of n.children ?? []) {
+  for (const c of membersOf(n)) {
     if (!inheritedSources.has(c.id)) continue;
     const hit = inheritedRow(c.id);
     if (hit !== undefined) inherited.set(`${n.name}.${c.name}`, hit);
