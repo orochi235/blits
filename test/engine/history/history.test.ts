@@ -80,20 +80,21 @@ describe('recordInput', () => {
 
 it('unpacks explicit undefined and restores independent kept values on repeated loads', () => {
   const h = wholeRecord(null, true, { value: 1 });
-  h.kept = new Map([[{}, { value: 5 }]]);
-  const voice = {
-    patch: {
-      pack: () => undefined,
-      unpack: (value: unknown) => ({ value: value === undefined ? 1 : 0 }),
-    },
-  } as never;
+  const owner = {};
+  h.kept = new Map([[owner, { value: 5 }]]);
+  const patch = {
+    pack: () => undefined,
+    unpack: (value: unknown) => ({ value: value === undefined ? 1 : 0 }),
+  };
+  const voice = { patch } as never;
   const packed = packHeld(voice, h);
   expect(Object.hasOwn(packed, 'state')).toBe(true);
   const first = unpackHeld(voice, packed);
   expect(first.state).toEqual({ value: 1 });
-  const kept = first.unkept?.shift() as { value: number };
+  const kept = first.kept?.get(owner) as { value: number };
   kept.value = 7;
-  expect(unpackHeld(voice, packed).unkept).toEqual([{ value: 5 }]);
+  expect(unpackHeld(voice, packed).kept?.get(owner)).toEqual({ value: 5 });
+  expect(unpackHeld({ patch: { ...patch } } as never, packed).unkept).toEqual([{ value: 5 }]);
   const absent = packHeld(voice, wholeRecord(null, true, undefined));
   expect(Object.hasOwn(absent, 'state')).toBe(false);
   expect(unpackHeld(voice, absent).state).toBeUndefined();

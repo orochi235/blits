@@ -121,7 +121,9 @@ export interface Setting<S = unknown, H = unknown> {
   readonly host: H;
   /**
    * The state `owner` keeps for this voice and this subject, made by `init` on first ask. The mix
-   * holds it, so a read at another time can copy it instead of moving it. A stateful signal keeps
+   * holds it, so a read at another time can copy it instead of moving it. Archived state follows
+   * the original owner objects. If a descriptor recreates the patch and its owners, the new
+   * owners recover their state in first-call order. A stateful signal keeps
    * its state here and nowhere else. With lanes on, a patch or weight signal that first calls it
    * partway through playing can have that state advanced once for one subject probed the frame
    * before it starts and not on that frame; one that keeps state from its first call, or a patch
