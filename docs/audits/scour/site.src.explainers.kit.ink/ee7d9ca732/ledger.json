@@ -1216,5 +1216,26 @@
   ],
   "after": 5
  },
- "lines": 772
+ "lines": 772,
+ "reviewAt": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+ "fixMoves": [
+  {
+   "run": 367,
+   "after": 6,
+   "from": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "to": "5dba85df8cf6b9aac6f4c5110511b31da4e40e39",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "5dba85df8cf6b9aac6f4c5110511b31da4e40e39",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "changed": false
+  }
+ ]
 }
