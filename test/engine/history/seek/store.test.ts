@@ -117,6 +117,15 @@ describe('Along', () => {
     ]);
   });
 
+  it('preserves each stage’s explicit write after the next stage takes the key', () => {
+    const { copies, made } = line(3);
+    copies[0]?.set('a', 'x');
+    copies[1]?.set('a', 'y');
+    copies[2]?.set('a', 'z');
+    expect(copies.map((c) => c.get('a'))).toEqual(['x', 'y', 'z']);
+    expect(made).toEqual([]);
+  });
+
   it('keeps what a copy behind the line writes to itself', () => {
     const { copies } = line(3);
     copies[2]?.set('a', 'z');

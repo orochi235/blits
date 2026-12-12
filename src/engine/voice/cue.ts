@@ -381,7 +381,7 @@ function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
       of = blendOf(copy.blend.of.by, copy.blend.of.stops);
       own.set(live, of as Blend<unknown, unknown>);
     }
-    copy.blend = { of, i: copy.blend.i };
+    copy.blend = { ...copy.blend, of };
   }
   return copy;
 }

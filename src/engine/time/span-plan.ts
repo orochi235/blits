@@ -183,7 +183,7 @@ export function planFit<I, O>(
       overlap: s.overlap === true,
       ballast: s.ballast === true && canSkip,
       ...(canSkip ? {} : { canSkip: false as const }),
-      priority: s.priority ?? 'weak',
+      priority: c.fitting?.parentPriority ?? s.priority ?? 'weak',
     };
   });
   const claim: SpanClaim = { ...fitting.claim, left: fitting.budget - local };

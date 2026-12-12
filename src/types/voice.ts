@@ -326,6 +326,8 @@ export interface BlendMember<I, O, H = unknown> {
   hits?: readonly Hit[];
   /** The track this member plays on, as a voice's `track`. Default: the spec's. */
   track?: string;
+  /** Runs the patch and its timing while omitting its output from the blend. */
+  muted?: boolean;
 }
 
 /**
@@ -433,6 +435,8 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   duration?: number;
   /** How hard the budget holds against its children's own lengths. Default `strong`. */
   priority?: Strength;
+  /** How strongly this span holds its length in its parent’s fit. Defaults to its own priority. */
+  parentPriority?: Strength;
   /**
    * How its children are laid out. Children that have started keep their order. Pending children
    * are ordered by ascending rank, with cue order breaking ties. Default `queue`.

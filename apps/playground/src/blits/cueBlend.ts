@@ -1,11 +1,11 @@
-import { type Handle, type Mix, patch, type Signal } from '@msb235/blits';
+import type { Handle, Mix, Signal } from '@msb235/blits';
 import type { Mixed } from './kit';
 import type { Spec } from './spec';
 import type { Subject } from './stage';
 
 /**
  * Cues the same blend in the full mix and solos. Solo siblings keep their timing and marks,
- * and declare the same writes, with no contributions or patch state.
+ * and run their patches so they settle at the same times, with no pose contributions.
  */
 export function cueBlend(
   m: Mix<Subject, Mixed>,
@@ -32,7 +32,8 @@ export function cueBlend(
     throw new Error('blits: a blend does not page and takes no as descriptor');
   return m.blend(
     members.map(({ id, spec }) => ({
-      patch: only === null || id === only ? spec.patch : silent(spec.patch),
+      patch: spec.patch,
+      ...(only !== null && id !== only && { muted: true }),
       ...(spec.name !== undefined ? { name: spec.name } : {}),
       ...(spec.tags !== undefined ? { tags: spec.tags } : {}),
       ...(spec.hits !== undefined ? { hits: spec.hits } : {}),
@@ -40,9 +41,4 @@ export function cueBlend(
     by,
     shared,
   );
-}
-
-function silent(p: Spec['patch']): Spec['patch'] {
-  const empty = patch<Subject, Mixed>(p.duration, () => ({}), { writes: p.writes, kit: p.kit });
-  return p.form === 'keys' ? { ...empty, form: 'keys', keys: [] } : empty;
 }

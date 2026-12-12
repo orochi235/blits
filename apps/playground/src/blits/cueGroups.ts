@@ -196,7 +196,11 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         ...(slower === undefined ? {} : { slower }),
         ...(overlap === undefined ? {} : { overlap }),
         ...(ballast === undefined ? {} : { ballast }),
-        ...(priority === undefined ? {} : { priority }),
+        ...('patch' in x || x.kind !== 'span'
+          ? priority === undefined
+            ? {}
+            : { priority }
+          : { parentPriority: priority ?? 'weak' }),
       });
     }
     return { x, spec, list, steps };
