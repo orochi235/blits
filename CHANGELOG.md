@@ -89,6 +89,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
   from earlier subject lives, and mark windows load independently of private marks on other mixes.
+- Archived `setting.keep` values follow the live patch’s owner objects across changes in call order.
 
 - Arc marks keep the reached enter and exit times when a clock changes, include a part's planned
   handoff and any marks it can reach during a scheduled fade, and stay consistent after arc
