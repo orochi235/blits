@@ -34,7 +34,7 @@ it('keeps angle aiming after another mix rejects a cue', () => {
 });
 
 it('keeps the scalar value kind across a nested duration callback', () => {
-  const p = tween<Part, Pose, number | number[]>('x', {
+  const p = tween<Part, Pose, number | number[]>('x' as never, {
     ease: 'linear',
     from: (s) => (s === a ? 0 : [0]),
     to: (s) => (s === a ? 10 : [10]),
@@ -115,7 +115,7 @@ it('preserves a scalar tween’s value and slope when its easing reads a wider m
 
 it('uses a single sampled default spring target for its position, value kind and rest', () => {
   let calls = 0;
-  const p = spring<Part, Pose, number | number[]>('x', {
+  const p = spring<Part, Pose, number | number[]>('x' as never, {
     to: () => (++calls === 1 ? 12 : [25]),
   });
   const m = mix<Part, Pose>(K);
@@ -130,7 +130,7 @@ it('uses a single sampled default spring target for its position, value kind and
 
 it('takes the glide’s value kind from the start it sampled', () => {
   let calls = 0;
-  const p = glide<Part, Pose, number | number[]>('x', {
+  const p = glide<Part, Pose, number | number[]>('x' as never, {
     from: () => (++calls === 1 ? 7 : [11]),
   });
   const m = mix<Part, Pose>(K);
@@ -143,7 +143,7 @@ it('takes the glide’s value kind from the start it sampled', () => {
 
 it('takes a separately configured tween target and its shape from the same sample', () => {
   let calls = 0;
-  const p = tween<Part, Pose, number | number[]>('x', {
+  const p = tween<Part, Pose, number | number[]>('x' as never, {
     from: 0,
     to: () => (++calls === 1 ? 10 : [20]),
     ms: 100,

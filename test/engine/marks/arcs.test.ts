@@ -8,7 +8,7 @@ describe('arc parts', () => {
   it('leaves no owner or child when a reused part has its own start anchor', () => {
     const m = make();
     const enter = { patch: part('a', 100), anchor: { start: 100 } };
-    expect(() => m.arc({ name: 'refused', enter })).toThrow(/start or an anchored start/);
+    expect(() => m.arc({ name: 'refused', enter: enter as never })).toThrow(/part takes no anchor/);
     expect(m.voices()).toHaveLength(0);
   });
 

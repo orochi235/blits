@@ -1,5 +1,5 @@
 import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
-import { cueLayerEnd } from '../time/cue-layer.js';
+import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
@@ -56,10 +56,22 @@ function laneOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineLane {
   return decision === true ? { on: true } : { on: false, why: decision ?? 'new' };
 }
 
-function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
+function outlineOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  layers: ReadonlyMap<symbol, number>,
+): OutlineVoice {
   const { spec } = voice;
   const earliest = voice.owner?.fitting != null ? spec.earliest : undefined;
   const writes = new Set(voice.patch.writes as readonly string[]);
+  const end = spec.anchor?.end;
+  const endLayers = cueLayerEnd(end)
+    ? end.all.flatMap(({ after }) => {
+        const token = after[cueLayer];
+        const id = token === undefined ? undefined : layers.get(token);
+        return id === undefined ? [] : [id];
+      })
+    : undefined;
   return {
     id: voice.id,
     name: spec.name,
@@ -76,6 +88,7 @@ function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
     score: spec.score,
     tags: [...(spec.tags ?? [])],
     anchor: spec.anchor === undefined ? undefined : copyPlacement(spec.anchor),
+    ...(endLayers === undefined ? {} : { endLayers }),
     ...(earliest === undefined ? {} : { earliest: copyAnchor(earliest) }),
     marks: spec.marks === undefined ? undefined : { ...spec.marks },
     lane: laneOf(mix, voice),
@@ -84,12 +97,22 @@ function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
 
 /** What `mix.describe()` returns. */
 export function describe<I, O>(mix: Mixer<I, O>): Outline {
+  const layers = new Map<symbol, number>();
+  for (const voices of [mix.cued, mix.gone])
+    for (const v of voices) {
+      const token = (v.spec as CueLayer)[cueLayer];
+      if (token !== undefined) layers.set(token, v.id);
+    }
+  for (const v of mix.departed.all) {
+    const token = v[cueLayer];
+    if (token !== undefined) layers.set(token, v.id);
+  }
   return {
     name: mix.name,
     channels: mix.names.map((name, i) => ({
       name: name as string,
       kind: mix.channels[i]?.kind,
     })),
-    voices: mix.cued.filter((v) => v.state !== 'done').map((v) => outlineOf(mix, v)),
+    voices: mix.cued.filter((v) => v.state !== 'done').map((v) => outlineOf(mix, v, layers)),
   };
 }

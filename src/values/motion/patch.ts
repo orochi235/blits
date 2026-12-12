@@ -487,7 +487,7 @@ export function keys<I, O>(
         name,
         keyCopy(value),
       ]),
-    ) as Partial<O>,
+    ) as Keyframe<O>['delta'],
     ease: copySample(ease) as Easing | undefined,
   }));
   const face = opts.face;
