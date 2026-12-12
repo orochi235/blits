@@ -1,5 +1,5 @@
 /** How many numbers each voice takes in the table. */
-export const ROW = 25;
+export const ROW = 26;
 
 /**
  * Where each of a row's numbers sits. Offsets and `FLAGS` are a u32's bits; times are ms. A voice
@@ -49,6 +49,7 @@ export enum Col {
   DELAY_ANCHOR = 22,
   DELAY_ERROR = 23,
   CLOCK_ERROR = 24,
+  GAIN = 25,
 }
 
 /** A pass count as the kernel's i32 reads it, held at the i32 range: exact to 2^31 passes. */

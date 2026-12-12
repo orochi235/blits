@@ -201,12 +201,18 @@ export function foldRoles<I, O>(
         const axes = k.axisTaken[slot];
         if (axes !== undefined) {
           k.axisTaken[slot] = undefined;
-          pose[key] = foldTaken(channel, pose[key] as number[], value as number[], axes);
+          pose[key] = foldTaken(
+            channel,
+            pose[key] as number[],
+            value as number[],
+            axes,
+            this.gained,
+          );
           continue;
         }
         // A channel folds at the weight of the members that wrote it, not the whole role.
         const taken = k.taken[slot] as number;
-        const w = taken > 1 ? 1 : taken;
+        const w = Math.min(this.gained, taken);
         if (channel.rest !== undefined && channel.scale) {
           // pose[key] is the copy of rest this fold made, so it is ours to write into.
           pose[key] = channel.fold

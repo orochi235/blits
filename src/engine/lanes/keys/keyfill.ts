@@ -31,7 +31,8 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   const hides = voice.hidesPastAt(lanes.now);
   const flat = lane.flat;
   const parts = voice.parts !== null;
-  const whole = clampWeight(voice.weight);
+  const gain = lanes.host.gain();
+  const whole = clampWeight(voice.weight) * gain;
   let width = 0;
   for (let i = 0; i < n; i++) width += (chans[i] as Laned).axes;
   if (lane.nums.length < width) lane.nums = new Float64Array(width);
@@ -58,7 +59,8 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
         lane.weighedSince = since;
       }
     }
-    const w = flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
+    const w =
+      flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot)) * gain;
     data[o + Row.WEIGHT] = w;
     if (!(w > 0)) {
       unbandAt(lanes, records[p], slot);

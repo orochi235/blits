@@ -66,14 +66,12 @@ export function rowClock<I, O>(
   // and where it reads a per-subject weight, that too, clamping after both.
   const w =
     (slot.weights === undefined ? weigh.base : 1) *
-    (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) *
-      weigh.owned *
-      mix.gained);
+    (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) * weigh.owned);
   rows[o + Col.FADE_IN] = fadeIn;
   if (fading) {
     flags |= Flag.FADE;
     rows[o + Col.FADE_END] = end - timing.anchor;
   }
-  rows[o + Col.WEIGHT] = fading || slot.weights !== undefined ? w : clampWeight(w);
+  rows[o + Col.WEIGHT] = fading || slot.weights !== undefined ? w : clampWeight(w) * mix.gained;
   bits[o + Col.FLAGS] = flags;
 }

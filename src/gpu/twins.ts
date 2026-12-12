@@ -68,7 +68,7 @@ export function contributes<I>(
         ? weighs.faded
         : mix.envelope(voice, mix.sampled, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
           weighs.owned;
-    return weighed(reads?.[i] ?? weighs.base, fade, 1) > 0;
+    return weighed(reads?.[i] ?? weighs.base, fade, 1) * mix.gained > 0;
   });
 }
 

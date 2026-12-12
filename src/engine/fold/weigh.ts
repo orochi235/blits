@@ -117,14 +117,14 @@ export function horizonFor<I, O>(
     : elapsedRange(voice, now - history.ms, now)[0] - delay;
 }
 
-/** The ramp a voice's own fade envelope applies this frame, times the mix's gain, 0..1. */
+/** The ramp a voice's own fade envelope applies this frame, 0..1. */
 export function fadeOf<I, O>(
   this: Mixer<I, O>,
   voice: Voice<I, O>,
   now: number,
   since: number,
 ): number {
-  return voiceEnvelope(voice, this.reducedNow, now, since) * this.gained;
+  return voiceEnvelope(voice, this.reducedNow, now, since);
 }
 
 /** What every owner above a voice multiplies into its weight for a subject this frame. */
@@ -221,7 +221,9 @@ export function weigh<I, O>(
   if (voice.owner !== null) return this.weighOwned(voice, subject, now, held);
   const base = this.base(voice, subject, now, held) * voice.weight;
   const fade = this.envelope(voice, now, held.shown);
-  return weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now));
+  return (
+    weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now)) * this.gained
+  );
 }
 
 /** `weigh` for a voice an owner holds, its owners' weight folded into its fade. */
@@ -236,7 +238,9 @@ export function weighOwned<I, O>(
   const owned = this.ownedBy(voice, subject);
   const base = this.base(voice, subject, now, held) * voice.weight;
   const fade = this.envelope(voice, now, held.shown) * owned;
-  return weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now));
+  return (
+    weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now)) * this.gained
+  );
 }
 
 /**

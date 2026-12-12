@@ -190,7 +190,7 @@ export class Hosted<I> {
     const slots = layout.slots.filter((slot) => writes.includes(slot.name));
     for (let i = 0; i < list.length; i++) {
       if (!reaches(reach, i)) continue;
-      const weight = weighed(reads?.[i] ?? weigh.base, weigh.faded, 1);
+      const weight = weighed(reads?.[i] ?? weigh.base, weigh.faded, 1) * mix.gained;
       if (silent(voice, weight)) continue;
       const subject = list[i] as I;
       const cpu = voice.subjects.get(subject);

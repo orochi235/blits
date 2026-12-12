@@ -24,7 +24,8 @@ export function restore(transport: Transport, loaded: NonNullable<Pager['loaded'
   const pager = transport.pager as Pager;
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
-  pager.markGap = null;
+  pager.markGaps.scored.clear();
+  pager.markGaps.own.clear();
   const first = transport.frames.first?.at ?? loaded.t;
   transport.floor = Math.min(transport.floor, Math.max(first, loaded.t));
 }
@@ -159,7 +160,8 @@ export function cut(transport: Transport, seq: number): void {
     load.records = load.records.filter((r) => r.seq <= seq);
     load.canceled ||= load.seq === undefined ? load.t > transport.now : load.seq > seq;
   }
-  if (pager.markGap !== null && seq < pager.markGap.seq) pager.markGap = null;
+  for (const gaps of Object.values(pager.markGaps))
+    for (const [slot, gap] of gaps) if (seq < gap.seq) gaps.delete(slot);
   if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);

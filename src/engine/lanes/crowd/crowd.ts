@@ -371,11 +371,12 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       f = hot[h + Hot.FLAGS] as number;
       w = arg[Arg.WEIGHT] as number;
     } else
-      w = weighed(
-        voice.weight,
-        lanes.host.envelope(voice, data[o + Row.SINCE] as number),
-        lanes.parting(voice, slot),
-      );
+      w =
+        weighed(
+          voice.weight,
+          lanes.host.envelope(voice, data[o + Row.SINCE] as number),
+          lanes.parting(voice, slot),
+        ) * lanes.host.gain();
     data[o + Row.WEIGHT] = w;
     if ((f & Flag.FLAT) !== 0) {
       if (w > 0)
@@ -537,7 +538,7 @@ function copyVoice<I, O>(c: Crowd<I, O>, p: number, gain: number): number {
   c.hot[h + Hot.NOW] = v.anchorNow;
   c.hot[h + Hot.ELAPSED] = v.anchorElapsed;
   c.hot[h + Hot.RATE] = v.rate;
-  c.hot[h + Hot.WEIGHT] = clampWeight(v.weight * gain);
+  c.hot[h + Hot.WEIGHT] = clampWeight(v.weight) * gain;
   c.hot[h + Hot.SEEKS] = v.seeks;
   c.hot[h + Hot.FLAGS] = f;
   return f;

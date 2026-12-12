@@ -10,7 +10,7 @@ import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out = marksOf(mix, from, to);
-  for (const a of announcedMarks(mix.transport, from, to))
+  for (const a of announcedMarks(mix.transport, from, to, mix.slot))
     if (
       a.slot === mix.slot ||
       (a.score !== undefined &&
@@ -39,11 +39,12 @@ function announcedMarks(
   transport: Transport,
   from: number,
   to: number,
+  slot?: number,
 ): { score: string | undefined; slot: number; listed: Listed }[] {
   const lo = from - transport.offset;
   const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, lo, hi))
+  for (const a of announcements(transport, lo, hi, slot))
     if (a.at >= lo && a.at <= hi)
       out.push({
         score: a.score,
@@ -63,13 +64,29 @@ function announcedMarks(
   return out;
 }
 
-function announcements(transport: Transport, lo: number, hi: number): readonly Announced[] {
+function announcements(
+  transport: Transport,
+  lo: number,
+  hi: number,
+  slot: number | undefined,
+): readonly Announced[] {
   const pager = transport.pager;
-  const gap = pager?.markGap;
   const live = transport.announced;
-  if (gap == null || hi < gap.from || lo > gap.to || hi < lo) return live;
-  const loaded = pager?.loaded;
-  if (loaded == null || loaded.t > gap.time) throw new HistoryMiss('', 'mark', gap.time);
+  if (pager === null || hi < lo) return live;
+  let missing = Number.POSITIVE_INFINITY;
+  for (const [scope, bySlot] of Object.entries(pager.markGaps)) {
+    for (const [origin, gap] of bySlot) {
+      const visible =
+        scope === 'own' && slot !== undefined
+          ? origin === slot
+          : origin < 0 || transport.members.some((m) => m.slot === origin);
+      if (visible && hi >= gap.from && lo <= gap.to) missing = Math.min(missing, gap.time);
+    }
+  }
+  if (missing === Number.POSITIVE_INFINITY) return live;
+  const loaded = pager.loaded;
+  if (loaded === null) throw new HistoryMiss('', 'mark', missing);
+  // Every announcement has a distinct store key. Any prepared slice includes its latest row.
   const marks = new Map(live.map((a) => [a.order, a]));
   for (const r of loaded.records) {
     if (r.stream !== 'mark') continue;

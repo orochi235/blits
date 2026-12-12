@@ -217,7 +217,7 @@ function foldAt<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
     const taken = takenAt === undefined ? 0 : (takenAt[slot] as number);
     if (!(taken > 0)) continue;
     // A channel folds at the weight of the members that wrote it, not the whole role.
-    const w = taken > 1 ? 1 : taken;
+    const w = Math.min(lanes.host.gain(), taken);
     const ch = lanes.laned[k] as Laned;
     const values = g.values[k] as Float64Array;
     const into = ch.values;
