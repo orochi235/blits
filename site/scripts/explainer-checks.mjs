@@ -80,12 +80,15 @@ export async function explainerChecks(browser, base) {
     await visit('engine/');
     const benchmark = page.getByRole('table').filter({ hasText: 'CPU drawing' });
     assert.ok(
-      await benchmark.evaluate(
-        (table) =>
+      await benchmark.evaluate((table) => {
+        const scroll = table.closest('.table-scroll');
+        return (
           document.documentElement.scrollWidth === innerWidth &&
-          table.scrollWidth > table.clientWidth &&
-          getComputedStyle(table).overflowX === 'auto',
-      ),
+          scroll !== null &&
+          scroll.scrollWidth > scroll.clientWidth &&
+          getComputedStyle(scroll).overflowX === 'auto'
+        );
+      }),
       'the wide benchmark scrolls within the phone viewport',
     );
 
@@ -238,7 +241,7 @@ export async function explainerChecks(browser, base) {
     await page.waitForFunction(
       () => document.querySelector('.rig-row button[aria-pressed="true"]')?.textContent === 'Teal',
     );
-    assert.equal(await style(teal, 'outline-style'), 'solid');
+    assert.equal(await style(teal, 'border-top-style'), 'double');
     await page.waitForFunction(
       (before) =>
         getComputedStyle(document.querySelector('.mock-primary')).backgroundColor !== before,
@@ -297,11 +300,11 @@ export async function explainerChecks(browser, base) {
       }),
       'each comparison canvas fits a single narrow column',
     );
-    const stage = page.locator('.live-stage').first();
+    const stage = page.locator('.live-output').first();
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     const hint = page.locator('.stage-hint').first();
     await hint.waitFor({ state: 'attached' });
-    assert.equal(await style(hint, 'text-overflow'), 'ellipsis');
+    assert.equal(await style(hint, 'overflow-wrap'), 'anywhere');
     assert.ok(
       await page
         .locator('.stage-controls')

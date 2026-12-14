@@ -79,8 +79,7 @@ without. TypeDoc needs TypeScript's JS compiler API, which TypeScript 7 does not
 pins `typescript` 6 for itself while the package builds with 7.
 
 `/reference/` and each word's page print entries through the same `ApiEntries` component. An entry
-shows a doc comment's first sentence and puts the rest behind "more", so each first sentence in
-`../src` has to stand alone as a summary. An interface's fields, and a function's documented or
+shows the full doc comment from `../src`. An interface's fields, and a function's documented or
 inline-object parameters, print as a table. The reference page adds `ApiIndex`: every export by
 word in a pinned column, with a filter box (`/` focuses it) that narrows the index and the entries.
 

@@ -1,6 +1,6 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime, hasFuture, isHeld, watchHeld } from '../loop';
+import { frameTime, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
 import { redraws } from './redraw';
 
@@ -71,9 +71,11 @@ export default demo((d) => {
   const m = mix<Bar, BarPose>(BAR, d.options('frame-loop', { reduce: () => reduced.matches }));
   d.closes(m);
   const frames = ticker();
-  // The settle that faded the trip as the window lost focus, and whether it is still under way.
+  // The settle turning the mix's gain down or back up, whether it is turning down, and whether
+  // this frame ended its ramp.
   let rest: Settling | undefined;
   let resting = false;
+  let ended = false;
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
   let hiding = 0;
@@ -81,18 +83,17 @@ export default demo((d) => {
   // The page's Pause button.
   let held = isHeld(root);
   let rebase = true;
+  let catchingUp = false;
 
   const playing = () => !away && !held && hiding === 0;
   const running = () => resting || playing();
   const idle = () => m.inert;
 
-  // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
   frames.add({
     sync(t) {
-      if (resting && rest?.ends(t)) {
-        resting = false;
-        frames.stop();
-      } else m.sync(t);
+      ended = rest?.at(t) === true;
+      m.sync(t);
+      catchingUp = false;
     },
     get inert() {
       return idle();
@@ -103,9 +104,10 @@ export default demo((d) => {
       }),
   });
 
+  const canCue = () => playing() && hiding === 0 && m.voices('trip').length === 0;
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
-    cue.disabled = state === 'awake' || state === 'paused' || hiding !== 0;
+    cue.disabled = !canCue();
     hide.disabled = hiding !== 0;
     catchUp.disabled = pickUp.disabled = hiding !== 0;
     catchUp.ariaPressed = String(!rebase);
@@ -124,10 +126,12 @@ export default demo((d) => {
     redraw.draw(t);
     state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
     show();
-    if (resting && rest?.over(t)) {
+    if (!ended) return;
+    ended = false;
+    if (resting) {
       resting = false;
       frames.stop();
-    }
+    } else rest = undefined;
   });
   const unwake = m.onWake(() => {
     if (!playing()) return;
@@ -135,10 +139,14 @@ export default demo((d) => {
     show();
   });
 
-  d.on(cue, 'click', () => m.cue({ patch: trip, subjects: [bar], name: 'trip' }));
+  const cueTrip = () => m.cue({ patch: trip, subjects: [bar], name: 'trip', tags: ['trip'] });
+  d.on(cue, 'click', () => {
+    if (canCue()) cueTrip();
+  });
   d.on(hide, 'click', () => {
     frames.stop();
     state = 'hidden';
+    catchingUp = !rebase && !away && !held;
     hiding = window.setTimeout(() => {
       hiding = 0;
       if (!away && !held) {
@@ -161,10 +169,9 @@ export default demo((d) => {
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
-    else if (!rebase) {
-      const now = frameTime();
-      m.sync(now);
-      redraw.draw(now);
+    if (catchingUp) {
+      catchingUp = false;
+      m.sync(frameTime());
     }
     show();
   };
@@ -173,26 +180,29 @@ export default demo((d) => {
     if (started) return;
     started = true;
     m.sync(frameTime());
-    m.cue({ patch: trip, subjects: [bar], name: 'trip' });
+    cueTrip();
   };
   const going = () => {
     if (away || held) return;
-    rest?.rise();
-    rest = undefined;
+    rest?.rise(frameTime());
     if (!started) start();
     m.rebase();
     if (hiding === 0) frames.wake();
-    else if (!rebase) m.sync(frameTime());
+    else if (!rebase) {
+      m.sync(frameTime());
+      catchingUp = true;
+    }
   };
   // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || idle() || reduced.matches || hasFuture(m)) stopped();
+    if (hiding !== 0 || idle() || reduced.matches) stopped();
     else {
       resting = true;
-      rest = fadeToRest(() => [m], frameTime());
+      if (rest === undefined) rest = fadeToRest(() => [m], frameTime());
+      else rest.fall(frameTime());
       frames.wake();
     }
   };
@@ -200,10 +210,11 @@ export default demo((d) => {
     if (!away) return;
     away = false;
     if (resting && !held) {
-      // Still settling, so frames still come: the trip rises from where the fade has it.
+      // The browser may have suspended the pending settle frame during blur.
       resting = false;
-      rest?.rise();
-      rest = undefined;
+      m.rebase();
+      rest?.rise(frameTime());
+      frames.wake();
     } else going();
   };
   const hold = (now: boolean) => {

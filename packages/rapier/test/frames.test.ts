@@ -53,3 +53,27 @@ it.each([true, false])(
     expect(frames.atStep(20)?.pushes).toEqual({ 0: [2] });
   },
 );
+
+it('identifies a retained branch when replay changes the next call and idAt is unavailable', () => {
+  let now = 10;
+  const history = createHistory({}, { branching: true, now: () => now });
+  const tape: Tape = { ...history, idAt: undefined };
+  const op = { apply() {}, invert: () => ({ apply() {}, invert: () => op }) };
+  tape.recordEntry([op], 'first');
+  history.undo();
+  now = 20;
+  tape.recordEntry([op], 'second');
+  history.undo();
+
+  const old = standOf(tape);
+  const selected = tape.branches().find((branch) => !branch.current)?.id;
+  if (old === undefined || selected === undefined) throw new Error('missing branch');
+  tape.switchBranch(selected);
+  tape.goto(1);
+  const replayed = standOf(tape);
+  if (replayed === undefined) throw new Error('missing replayed branch');
+  expect(madeSince(tape, old, replayed, (id) => id === selected, false)).toEqual({
+    made: 'tape',
+    to: selected,
+  });
+});

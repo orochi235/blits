@@ -90,7 +90,10 @@ function carries(c: Transport): boolean {
     for (const v of m.cued)
       if (
         v.state !== 'done' &&
-        (v.patch.step !== undefined || v.keeping || typeof v.spec.weight === 'function')
+        (v.patch.step !== undefined ||
+          v.keeping ||
+          typeof v.spec.weight === 'function' ||
+          (v.state === 'pending' && v.spec.from === 'current'))
       )
         return true;
   return false;

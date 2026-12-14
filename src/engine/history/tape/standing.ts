@@ -30,7 +30,7 @@ function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): string | undefined {
     spec.role === undefined &&
     !((voice.fade.in ?? 0) > 0) &&
     !((voice.fade.out ?? 0) > 0);
-  if (!steady && voice.slots.some((s) => mix.channels[s]?.rest === undefined))
+  if (!steady && voice.slots.some((s) => mix.channels[s]?.rest === undefined && !mix.means[s]))
     return 'it writes a channel with no rest at a weight that moves';
   return undefined;
 }
@@ -66,6 +66,15 @@ export function copyStanding<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, 
       const copy: Voice<I, O> = v.copy((subject) => recall(mix, v, subject, t, cut));
       // A fade its own end began after `t` had not begun then.
       if (copy.out !== null && copy.out.at > t) copy.out = null;
+      if (copy.parted !== null)
+        for (const [subject, part] of copy.parted) {
+          if (part.at <= t) continue;
+          copy.parted.delete(subject);
+          if (part.ramp !== undefined && part.ramp.at <= t) {
+            copy.parts ??= new Map();
+            copy.parts.set(subject, part.ramp);
+          }
+        }
       return copy;
     },
     true,

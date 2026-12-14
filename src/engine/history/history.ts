@@ -202,7 +202,7 @@ export function copyHeld<I, O>(
   h: Subject<unknown>,
   shared = false,
 ): Subject<unknown> {
-  const kept = keptOf(h);
+  const { kept, unkept } = keepsOf(h);
   // Every field in `record`'s order, written out: a spread with fields after it costs a third more.
   return unread({
     reaches: h.reaches,
@@ -231,7 +231,7 @@ export function copyHeld<I, O>(
     slope: h.slope === undefined ? undefined : clone(h.slope),
     keyDerivatives: undefined,
     kept,
-    unkept: h.unkept?.map(clone),
+    unkept,
     keepSpans: h.keepSpans === undefined ? undefined : new Map(h.keepSpans),
     unkeptSpans: h.unkeptSpans?.slice(),
     snaps: h.snaps,
@@ -258,12 +258,21 @@ export function copyHeld<I, O>(
 }
 
 /** A copy of what a record keeps through `setting.keep`. */
-function keptOf(h: Subject<unknown>): Map<object, unknown> | null {
-  if (h.kept === null) return null;
-  const kept = new Map<object, unknown>();
-  for (const [owner, value] of h.kept) kept.set(owner, clone(value));
-  return kept;
+function keepsOf(h: Subject<unknown>): Pick<Subject<unknown>, 'kept' | 'unkept'> {
+  if (h.kept === null && h.unkept === undefined) return noKeeps;
+  const owners = h.kept?.keys();
+  const values = h.kept === null ? null : Array.from(h.kept.values());
+  const copied = clone({ values, unkept: h.unkept });
+  let kept: Subject<unknown>['kept'] = null;
+  if (owners !== undefined && copied.values !== null) {
+    kept = new Map();
+    let i = 0;
+    for (const owner of owners) kept.set(owner, copied.values[i++]);
+  }
+  return { kept, unkept: copied.unkept };
 }
+
+const noKeeps = { kept: null, unkept: undefined };
 
 /**
  * As `copyHeld`, written over `into`, a record nothing else holds, so a copy made in its place
@@ -294,8 +303,9 @@ export function copyHeldInto<I, O>(
   into.base = h.base === undefined ? undefined : clone(h.base);
   into.slope = h.slope === undefined ? undefined : clone(h.slope);
   into.keyDerivatives = undefined;
-  into.kept = keptOf(h);
-  into.unkept = h.unkept?.map(clone);
+  const { kept, unkept } = keepsOf(h);
+  into.kept = kept;
+  into.unkept = unkept;
   into.keepSpans = h.keepSpans === undefined ? undefined : new Map(h.keepSpans);
   into.unkeptSpans = h.unkeptSpans?.slice();
   into.bandLog = h.bandLog;

@@ -91,6 +91,58 @@ describe("a blend's solo", () => {
   });
 });
 
+it('keeps a backward spring’s end in the follower’s solo', () => {
+  const built = play(
+    blended([
+      tone('spring', {
+        rate: -1,
+        seek: 100,
+        loop: false,
+        patch: {
+          kind: 'spring',
+          channel: 'scale',
+          opts: { from: 1, to: 2 },
+        },
+      }),
+      tone('keys', { rate: -1, seek: 100, loop: false }),
+      voice({ id: 'follower', patch: blip, loop: false, anchor: { start: { after: 'spring' } } }),
+    ]),
+    200,
+  );
+  expect(built.errors).toEqual([]);
+  const start = (m: Mix<Subject, Mixed> | undefined) =>
+    m?.marks(0, 300).find((mark) => mark.name === 'follower' && mark.mark === 'start')?.timestamp;
+  expect(start(built.mix)).toBeCloseTo(100);
+  expect(start(built.solos.get('follower'))).toBeCloseTo(100);
+});
+
+it('runs the muted sibling until the same rest deadline without folding its sample', () => {
+  const pose = (scale: number): PatchSource => ({
+    kind: 'fn',
+    period: 0,
+    writes: ['scale'],
+    at: `() => ({ scale: ${scale} })`,
+  });
+  const b = play(blended([tone('move', { patch: pose(2) }), tone('other', { patch: pose(1) })]), 0);
+  expect(b.errors).toEqual([]);
+  const solo = b.solos.get('other') as Mix<Subject, Mixed>;
+  const subject = subjects[0] as Subject;
+  const full = b.handles.get('move');
+  const muted = b.soloVoices.get('other')?.handles.get('move');
+  expect(muted).toBeDefined();
+  expect(solo.probe(subject).scale).toBe(1);
+  for (const h of [full, muted]) h?.fade({ at: 'rest', deadline: 1000 });
+  for (const now of [100, 500, 999]) {
+    b.transport.sync(now);
+    b.mix.probe(subject);
+    solo.probe(subject);
+    expect(muted?.state).toBe(full?.state);
+    expect(muted?.state).not.toBe('done');
+  }
+  b.transport.sync(1001);
+  expect(muted?.state).toBe(full?.state);
+});
+
 describe('a name', () => {
   it('is not held by a voice left out for errors', () => {
     const b = compile(

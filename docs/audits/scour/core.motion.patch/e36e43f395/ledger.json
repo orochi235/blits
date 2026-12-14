@@ -59,6 +59,28 @@
    "at": "2026-12-09T01:50:15.089Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.49273900000000004,
+   "minutes": 2.8537500000000002,
+   "at": "2026-12-11T19:06:00.007Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5168014000000001,
+   "minutes": 2.7060666666666666,
+   "at": "2026-12-11T19:08:46.010Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -231,13 +253,17 @@
    "sightings": [
     1,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      1,
      4,
-     5
+     5,
+     6,
+     7
     ]
    },
    "fix": [
@@ -423,18 +449,21 @@
    "severity": "medium",
    "scenario": "Append a correction for the same channel at phase 0, so the stops are (0, 10), (0, 20), (1, 30). The exact start returns 10, and the very next sample interpolates from 20. At the final phase an appended correction wins immediately. As with the CSS keyframes the API describes, the later declaration of the same channel at the same phase should win consistently.",
    "fix": [
-    "src/values/motion/patch.ts"
+    "src/values/motion/patch.ts",
+    "src/gpu/runners/keys.ts"
    ],
    "size": "function",
    "cause": "duplicate stops survive track construction",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7
     ]
    }
   },
@@ -578,11 +607,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     6
     ]
    }
   },
@@ -626,16 +657,86 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "A finite channel delay on an infinite keyframe patch makes its samples NaN",
+   "where": "src/values/motion/patch.ts:223 (shift)",
+   "severity": "low",
+   "scenario": "Cue keys with duration Infinity, linear x stops 0 and 10, and delayBy returning 100. The voice supplies phase 0, so shift computes 0 times Infinity and sends NaN into interpolation. The same infinite-duration patch without the delay holds x at 0. A finite wait on a pass whose phase stays at 0 should also hold x at 0.",
+   "size": "line",
+   "cause": "converting phase to elapsed time via an infinite duration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A keyframe patch exposes mutable easing data that can be edited to disagree with its actual playback",
+   "where": "src/values/motion/patch.ts:565 (given)",
+   "severity": "low",
+   "scenario": "Build a keys patch with x stops 0 and 100 and a caller-owned default ease object containing linear points [0, 1]. Then edit the same array to [0, 0.5] while preparing another animation. The first patch still reads x = 50 at phase 0.5 from its compiled curve, but its public ease now describes x = 25. A consumer reconstructing a patch from independently copied metadata sees the edited curve, although the source patch never changed. The exposed data and compiled curve should use the same snapshot.",
+   "size": "function",
+   "cause": "default easing metadata aliases the author’s object",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A nested probe during a keyframe read overwrites a vector already written into the outer keyframe sample",
+   "where": "src/values/motion/patch.ts:425 (readKeys)",
+   "severity": "medium",
+   "scenario": "In a mix with lanes off, cue a two-channel keys voice with a stock vec channel first and a scalar channel second. Give subjects A and B different stagger times. In the scalar easing, use a guard to probe B once during a probe of A, at a frame where both are between stops. A's vector has already been placed in the outer delta using the voice's scratch array. B's nested read writes its own vector into that same array, so the outer probe folds B's vector for A.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "nested reads share the voice's mutable interpolation arrays",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "lines": 993,
- "reviewAt": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+ "reviewAt": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
  "fixMoves": [
   {
    "run": 144,
    "after": 3,
    "from": "e36e43f395218ca0f00569827bad4b1f823136f9",
    "to": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
+   "changed": true
+  },
+  {
+   "run": 262,
+   "after": 5,
+   "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "changed": true
   }
  ],
@@ -647,6 +748,15 @@
    "after": 5,
    "from": "b306783f78ff0c7bd9f23393b47b4674c5a361c8",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "to": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
    "changed": true
   }
  ]

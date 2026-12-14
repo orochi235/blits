@@ -84,7 +84,10 @@ function Lanes(props: ScoreLanesProps) {
     const dt = nudge(e);
     if (dt === null) return;
     const edit = handle === 'end' ? stepEnd(clip, dt > 0 ? 1 : -1) : dragEdit(clip, handle, dt);
-    if (edit) onEdit(edit);
+    if (edit) {
+      e.preventDefault();
+      onEdit(edit);
+    }
   };
   const keyBody = (e: KeyboardEvent, clip: Clip) => {
     if (activates(e)) {

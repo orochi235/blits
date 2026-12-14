@@ -638,3 +638,23 @@ it.each([1, -1])('ends a named voice at its last subject at rate %s', (rate) => 
   m.sync(80);
   expect(h.state).toBe('done');
 });
+
+it.each([
+  [-1, 1, 50],
+  [1, -1, 150],
+])(
+  'starts a pending voice cued at rate %d, turned to %d, from the end its new rate says',
+  (from, to, elapsed) => {
+    const m = mix<string, { x: number }>(kit({ x: sum() }));
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<string, { x: number }>(200, (p) => ({ x: p }), { writes: ['x'] }),
+      rate: from,
+      start: 100,
+    });
+    m.sync(50);
+    h.rate = to;
+    m.sync(150);
+    expect([h.state, h.elapsed]).toEqual(['live', elapsed]);
+  },
+);

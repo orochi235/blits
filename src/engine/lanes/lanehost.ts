@@ -32,8 +32,10 @@ export interface LaneHost<I, O> {
   slotOf(subject: I): number;
   /** Keeps a record's band state under `history`, which a fill at `slot` just changed. */
   banded(held: Subject<unknown>, slot: number): void;
-  /** The voice's own fade for a subject whose delay ran out at `since`. */
+  /** The voice's own fade for a subject whose delay ran out at `since`, times the mix's gain. */
   envelope(voice: Voice<I, O>, since: number): number;
+  /** The mix's gain, which a lane's flat fade of 1 has to be. */
+  gain(): number;
   /** What a subject's own ramp out of the voice leaves of its weight, 0..1. */
   parting(voice: Voice<I, O>, subject: I): number;
   /**

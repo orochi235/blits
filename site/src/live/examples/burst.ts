@@ -1,4 +1,4 @@
-import { type Handle, kit, mix, mul, patch, sum } from '@msb235/blits';
+import { type Handle, kit, mix, patch, sum } from '@msb235/blits';
 import { demo, KEPT } from '../demo';
 import { frameTime } from '../loop';
 
@@ -17,7 +17,7 @@ interface SparkPose {
   alpha: number;
 }
 
-const SPARK = kit<SparkPose>({ dx: sum(), dy: sum(), alpha: mul() });
+const SPARK = kit<SparkPose>({ dx: sum(), dy: sum(), alpha: sum() });
 
 const HEIGHT = 260;
 /** How often a burst goes off by itself, ms of mix time. */
@@ -65,8 +65,9 @@ export default demo((d) => {
   const canvas = document.createElement('canvas');
   canvas.className = 'burst';
   root.append(canvas);
+  d.stops(() => canvas.remove());
   const ctx = canvas.getContext('2d');
-  if (ctx === null) return;
+  if (ctx === null) throw new Error('the browser could not provide a canvas context.');
 
   const m = mix<Spark, SparkPose>(SPARK, d.options('burst'));
   d.closes(m);
@@ -90,15 +91,18 @@ export default demo((d) => {
   };
   d.on(canvas, 'click', (e) => {
     prune();
-    if ([...bursts].filter((burst) => burst.at <= m.now).length >= MAX_CLICKS) return;
+    if (m.voices('click burst').length >= MAX_CLICKS) return;
     const box = canvas.getBoundingClientRect();
     const sparks = sparksAt((e.clientX - box.left) / box.width, e.clientY - box.top);
-    bursts.add({ sparks, handle: m.cue({ patch: fly, subjects: sparks }), at: m.now });
+    bursts.add({
+      sparks,
+      handle: m.cue({ patch: fly, subjects: sparks, tags: ['click burst'] }),
+      at: m.now,
+    });
   });
 
   const pose = { dx: 0, dy: 0, alpha: 1 };
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     const width = canvas.clientWidth;
     canvas.width = width * devicePixelRatio;
     canvas.height = HEIGHT * devicePixelRatio;
@@ -115,5 +119,10 @@ export default demo((d) => {
         ctx.fillRect(s.x * width + pose.dx - 2, s.y + pose.dy - 2, 4, 4);
       }
     }
+  };
+  d.stops(m.onSeek(paint));
+  d.frame(m, (now) => {
+    m.sync(now);
+    paint();
   });
 });

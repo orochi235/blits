@@ -39,6 +39,50 @@
    "at": "2026-12-07T14:37:33.029Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5312416,
+   "minutes": 3.3687166666666664,
+   "at": "2026-12-11T17:30:36.883Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4218322,
+   "minutes": 2.23725,
+   "at": "2026-12-11T17:32:52.865Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5214061999999999,
+   "minutes": 3.3701,
+   "at": "2026-12-11T19:40:50.581Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5163021999999999,
+   "minutes": 2.907566666666667,
+   "at": "2026-12-11T19:43:47.230Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -51,7 +95,8 @@
    "fix": [
     "site/src/explainers/kit/player.ts",
     "site/src/explainers/kit/players.ts",
-    "site/src/explainers/Time.tsx"
+    "site/src/explainers/Time.tsx",
+    "site/src/explainers/kit/playhead.ts"
    ],
    "size": "design",
    "cause": "independent playhead and synthetic host clock",
@@ -60,14 +105,26 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5,
+     6,
+     7
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D13"
    }
   },
   {
@@ -91,6 +148,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D14"
    }
   },
   {
@@ -104,12 +165,18 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    7
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     7
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D15"
    }
   },
   {
@@ -211,12 +278,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4
     ]
    }
   },
@@ -239,6 +308,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D16"
    }
   },
   {
@@ -253,14 +326,23 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     5
     ]
-   }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D17"
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
   },
   {
    "id": "D11",
@@ -461,11 +543,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
    }
   },
@@ -565,6 +649,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D18"
    }
   },
   {
@@ -790,8 +878,20 @@
    "size": "function",
    "cause": "rewind reconstructs hidden samples without reconstructing elapsed host time",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
    "carried": {
     "area": "site.src.explainers.kit.scene",
     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
@@ -799,7 +899,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D36",
@@ -838,8 +939,14 @@
    "size": "design",
    "cause": "history cap applies only to the returned array",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "site.src.explainers.kit.scene",
     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
@@ -848,7 +955,8 @@
      2,
      3
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D38",
@@ -927,8 +1035,16 @@
    "size": "design",
    "cause": "end timestamp assumes the mix clock takes every host interval",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
    "carried": {
     "area": "site.src.explainers.kit.scene",
     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
@@ -936,7 +1052,8 @@
     "sightings": [
      2
     ]
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D42",
@@ -1102,10 +1219,370 @@
      3
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "After a slow frame, once-mode playback overshoots and shows motion past the slider's end",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Select Once and let a slow browser frame cross the duration by several samples on a scene with continuing motion. Player.sync has already sampled the later time when Playhead.sync clamps its slider and reports ended. The displayed pose and trace remain past the endpoint, while dragging the same slider to its end samples the endpoint.",
+   "size": "function",
+   "cause": "only the playhead number is clamped at completion",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Scrubbing forward out of a live hidden interval drops the host time that elapsed while hidden",
+   "where": "site/src/explainers/kit/player.ts:289 (Player.sync)",
+   "severity": "medium",
+   "scenario": "In Time's simulated hidden-tab comparison, let live playback reach the middle of the default hidden interval, then drag forward to the first visible frame. The hidden live path has advanced k without advancing sampleAt. Player.step counts only the remaining hidden frames, so the plain mix's next sync lands short of the requested score frame. Player.step follows that earlier mix time and stops the seek. Scrubbing from the start to the same destination accounts for the whole hidden interval.",
+   "size": "function",
+   "cause": "switching from live sync to fixed sampling drops the accumulated hidden gap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An event that only runs on replay can be skipped on the loop's second lap",
+   "where": "site/src/explainers/kit/player.ts:474 (Player.due)",
+   "severity": "medium",
+   "scenario": "Play through the Time comparison once, then loop. On the next lap a slow frame straddles the frame containing the rebased scene's hidden-tab exit. Because reached is still at the previous lap's end, due starts the search at k - 1 instead of the last frame processed. The rebase event falls outside that single-frame interval, and the tape cannot restore it. The supposedly rebased twin advances through the hidden gap.",
+   "size": "function",
+   "cause": "replay event window uses the nominal preceding sample",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The Time twin player keeps advancing while the main mix is held",
+   "where": "site/src/explainers/kit/players.ts:44 (usePlayers)",
+   "severity": "medium",
+   "scenario": "During the Time comparison, hold the main mix from the debug panel for a second. The main playhead follows the held clock, but Explainer calls sync on the twin's independent playhead with the same wall timestamp. The twin advances, potentially entering or leaving the hidden interval while the main panel is still showing a different score moment. The two transports must stay separate for the rebase demo, but the twin is meant to follow the main score time.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "twin live playback is driven independently instead of following main score time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A fractional scrub records Signal's previous host input at the new position",
+   "where": "site/src/explainers/kit/player.ts:240 (Player.seek)",
+   "severity": "medium",
+   "scenario": "In Signal's square-input demo, play past 2 seconds where the host input becomes 0.1, then drag to a fractional time around 1 second where it was 0.9. The seek replays and probes the mix at the destination but never refreshes the scene's closed-over written value, which only beforeSync updates. Replacing the destination trace sample with keep() records input 0.1 beside the rewound output. The retained trace before this resampling had the correct host input.",
+   "fix": [
+    "site/src/explainers/signal/scene.ts",
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "trace resampling reads scene state that the mix tape cannot rewind",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The fade-call demo starts its fade one frame before the selected time",
+   "where": "site/src/explainers/kit/player.ts:285 (Player.sync)",
+   "severity": "medium",
+   "scenario": "Set “Call fade() at” to 2600 ms in the Fade explainer. Even with a sample exactly at 2600, the event calls handle.fade() before that sample syncs. The untimed fade starts at the preceding mix sample, so it is already in progress on the marked sample. Player.step does the same for the fixed preview.",
+   "fix": [
+    "site/src/explainers/blending/Fade.tsx"
+   ],
+   "size": "function",
+   "cause": "untimed fade is dispatched before the clock reaches the event",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A fractional seek moves the slider while the held mix stays where it was",
+   "where": "site/src/explainers/kit/playhead.ts:71 (Playhead.seek)",
+   "severity": "low",
+   "scenario": "Hold a visible mix in the debugger on a sample boundary, allow the player to observe the hold, then drag the slider a few milliseconds forward within the same sample. Player.seek declines to move a held mix and returns the existing frame. Since its sample number equals the requested sample, Playhead.seek accepts the requested fraction and the slider advances despite the transport remaining at its held time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "a matching sample number is treated as proof of a successful fractional seek",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A slow sync can leave repeat playback stuck past the end instead of wrapping",
+   "where": "site/src/explainers/kit/playhead.ts:113 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Leave a looping explainer active through a long main-thread stall that advances its mix far enough to expire the start and end of the run from history. Player.sync advances before the wrap is attempted. The requested wrapped position is then older than anything seekKept can restore, so Player.back falls back to a frame already beyond the end. The following ticks repeat the same failed wrap, leaving the slider pinned at the end.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "the outgoing sync can expire the tape needed to wrap",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A long frame can evict the loop start from the tape before the wrap seeks back to it",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "In loop mode near the end of an explainer, stall the browser main thread for more than the player's one-second history margin. The next sync advances the mix beyond the end before calculating the wrapped time. For a stall long enough that the wrapped target is earlier than the new horizon, the rewind lands on the oldest retained frame instead of the wrapped target. Subsequent wraps can keep landing near or past the end as the horizon advances.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "overshoot committed before the loop boundary is handled",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A paused debugger seek writes the wrong input into the signal trace",
+   "where": "site/src/explainers/kit/player.ts:541 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Play the Signal explainer until its input changes, pause, and seek its mix back in the debugger. The poses are read from the sought mix state, but follow discards the old record at that frame and calls record again. The Signal scene records its input from the closure last written by beforeSync, so the replacement point combines the current host input with historical output.",
+   "fix": [
+    "site/src/explainers/signal/scene.ts"
+   ],
+   "size": "function",
+   "cause": "historical record rebuilt from live host state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Hidden frames mark after-sync events as consumed without running them",
+   "where": "site/src/explainers/kit/player.ts:287 (Player.sync)",
+   "severity": "medium",
+   "scenario": "Use the post-sync marker event pattern in player.test.ts with a 300 ms event and its hidden interval from 200 to 400 ms. Playback through 300 ms advances reached even though the frame returns before syncing or running the post-sync phase. When the tab is visible again, due excludes the event as already reached. Fixed-frame playback has the same ordering in step.",
+   "size": "design",
+   "cause": "one reached cursor for pre-sync and accepted post-sync events",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Releasing a held signal mix samples the old input before the new one is written",
+   "where": "site/src/explainers/kit/player.ts:298 (Player.sync)",
+   "severity": "medium",
+   "scenario": "Hold the Signal explainer's mix in the panel while its live playhead is running, then release across an input change. On the first advancing frame treated as held, the mix syncs before beforeSync. Its slew and gate sample the previous host input while record reports the newly written input. The scene contract supplies the input before the frame sync. The same order occurs in step.",
+   "size": "design",
+   "cause": "held-frame input deferred until after clock acceptance",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A debugger rewind picks the host clock offset recorded after a rebase, so the rewound position maps to the wrong host time",
+   "where": "site/src/explainers/kit/player.ts:510 (Player.follow)",
+   "severity": "medium",
+   "scenario": "In the Time explainer's rebased comparison, seek by frame in the debugger to the last sync before the hidden interval after playing through it. The first sync after the interval rebased the clock and has the same mix time to within 0.5 ms. The seek callback drops the later sequence numbers, but follow scans the corresponding stale timestamps anyway and takes the newer lead. That maps the earlier mix frame to the far side of the hidden interval instead of its original scene time.",
+   "size": "function",
+   "cause": "lead lookup ignores the seek's sequence boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Backward scrubs treat skipped visible samples as hidden frames",
+   "where": "site/src/explainers/kit/player.ts:581 (Player.back)",
+   "severity": "medium",
+   "scenario": "Run the Voice explainer on a browser producing frames around 30 Hz, then scrub backward into a 60 Hz sample slot the live run skipped. The player seeks to the prior retained sample, sets the frame and slider to the requested time, and displays the prior pose. Player.seek then skips its numeric seek because the target slot has no saved clock entry. The mix and pose should be read at the requested visible time.",
+   "size": "function",
+   "cause": "missing sample is treated as an intentionally hidden sample",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The paused slider rounds a debugger seek down to a sample boundary, so it shows a different position from the mix",
+   "where": "site/src/explainers/kit/playhead.ts:127 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Pause an explainer and use the debugger to seek to 505 ms into a run. The player reads the pose and reports the mix at 505 ms, but the slider shows 500 ms because it takes the time label of the sample slot. A seek from the explainer slider to the same position preserves 505 ms.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "sample time substituted for exact clock position",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D34"
+   }
   }
  ],
  "lines": 648,
- "reviewAt": "4b235cd4f7479c88a180519af2738aefb25ac2cd",
+ "reviewAt": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
  "fixMoves": [
   {
    "run": 39,
@@ -1113,6 +1590,24 @@
    "from": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
    "to": "4b235cd4f7479c88a180519af2738aefb25ac2cd",
    "changed": true
+  },
+  {
+   "run": 175,
+   "after": 3,
+   "from": "4b235cd4f7479c88a180519af2738aefb25ac2cd",
+   "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "to": "51a9e623872f4e3b2014d5bcd689d5bcd8540883",
+   "changed": false
   }
  ]
 }

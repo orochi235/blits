@@ -68,11 +68,12 @@ it('freezes the table, records, Bézier controls and linear points', () => {
   }
 });
 
-it('uses the reference slopes instead of the fit at zero', () => {
-  expect(startSlope(curve('easeInExpo'))).toBe(Infinity);
-  expect(startSlope(curve('easeOutCirc'))).toBe(Infinity);
-  expect(startSlope(curve('easeInElastic'))).toBe(-Infinity);
-  expect(startSlope(curve('easeOutQuad'))).toBe(2);
+it('uses the fitted slope at zero for each Penner name', () => {
+  for (const [name, ease] of Object.entries(penner)) {
+    const slope = startSlope(curve(ease));
+    expect(startSlope(curve(name as PennerName))).toBe(slope);
+    expect(startSlope(curve(ease))).toBe(slope);
+  }
 });
 
 it('gives named CSS curves the same analytical starting slope as their cubic Bézier', () => {

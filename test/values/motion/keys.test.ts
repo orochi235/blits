@@ -248,7 +248,7 @@ describe('keys', () => {
 
 describe('keyed stops interpolate through the channel', () => {
   interface Lit {
-    color: number;
+    color?: number;
     angle: number;
   }
   // Takes the short way round: 0.1 and 2π − 0.1 meet at 0, not at π.
@@ -656,6 +656,74 @@ it.each([false, true])(
     expect(m.probe(s).a).toBe(10);
   },
 );
+
+it('snapshots default easing data with the same samples as the built keyframes', () => {
+  const linear = [0, 1];
+  const p = keys<object, { a: number }>(
+    100,
+    [
+      { at: 0, delta: { a: 0 } },
+      { at: 1, delta: { a: 100 } },
+    ],
+    { ease: { linear } },
+  );
+  linear[1] = 0.5;
+  expect(p.at(0.5, {}, {} as never).a).toBe(50);
+  expect(p.ease).toEqual({ linear: [0, 1] });
+  expect({ ...p }.at(0.5, {}, {} as never).a).toBe(50);
+});
+
+it.each([true, false])('holds infinite keyframes through a channel delay (lanes %s)', (lanes) => {
+  const m = mix<object, { a: number }>(kit({ a: sum() }), { lanes });
+  const s = {};
+  const p = keys<object, { a: number }>(
+    Infinity,
+    [
+      { at: 0, delta: { a: 5 } },
+      { at: 1, delta: { a: 10 } },
+    ],
+    { delayBy: () => 100 },
+  );
+  m.sync(0);
+  m.cue({ patch: p, subjects: [s] });
+  m.sync(300);
+  expect(m.probe(s).a).toBe(5);
+});
+
+it('preserves an interpolated vector when the next track probes another subject', () => {
+  const a = { delay: 0 };
+  const b = { delay: 100 };
+  const m = mix<typeof a, { p: number[]; x: number }>(kit({ p: vec(2, sum()), x: sum() }), {
+    lanes: false,
+  });
+  let nested = false;
+  m.sync(0);
+  m.cue({
+    patch: keys<typeof a, { p: number[]; x: number }>(
+      500,
+      [
+        { at: 0, delta: { p: [0, 0], x: 0 } },
+        { at: 1, delta: { p: [10, 10], x: 10 } },
+      ],
+      {
+        easeBy: (channel) =>
+          channel === 'x'
+            ? (u) => {
+                if (!nested) {
+                  nested = true;
+                  m.probe(b);
+                  nested = false;
+                }
+                return u;
+              }
+            : undefined,
+      },
+    ),
+    stagger: (subject) => subject.delay,
+  });
+  m.sync(250);
+  expect(m.probe(a).p).toEqual([5, 5]);
+});
 
 it('snapshots nested keyframe arrays before their author changes them', () => {
   const start = [

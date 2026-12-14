@@ -8,11 +8,11 @@ import Listing from '../../components/Listing.astro';
 
 # Retheme
 
-Every color in the card is a subject, one token of one element, with the color it was designed in. One voice on `color(hue())` gives every token the voice's hue while keeping its OKLab lightness and aiming for its original chroma. Mapping to sRGB can lower the chroma of a color that would otherwise fall outside the gamut. A gray stays gray because it has no chroma to give a hue to.
+Every color in the card is a subject, one token of one element, with the color it was designed in. One voice on `ink(hue())` gives every token the voice's hue while keeping its OKLab lightness and aiming for its original chroma. Mapping to sRGB can lower the chroma of a color that would otherwise fall outside the gamut. A gray stays gray because it has no chroma to give a hue to.
 
 The readout under the card shows the Publish button's OKLab lightness as its color changes. Hue changes can still change the relative luminance of the fill and its contrast against the white label.
 
-Brands share a [role](../../role/), so picking one crossfades the last into it. Cycle is a looping voice that goes once round the hue circle. Disabled cues a second voice on `color(saturation())` that takes the chroma away and fades in over half a second; turning it off fades it out.
+Brands share a [role](../../role/), so picking one turns the current hue toward the new one along the short arc. Cycle is a looping voice that goes once round the hue circle. Disabled cues a second voice on `color(saturation())` that takes the chroma away and fades in over half a second; turning it off fades it out.
 
 <Live client:only="react" of="examples/retheme.ts" />
 

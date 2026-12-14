@@ -6,6 +6,8 @@ export type {
   Vec,
 } from './engine/fold/channels.js';
 export { kit, last, max, mul, sum, vec } from './engine/fold/channels.js';
+export type { MeanOptions } from './engine/fold/mean.js';
+export { mean } from './engine/fold/mean.js';
 export type { LayerFold, LayerMode } from './engine/fold/roles/layerfold.js';
 export { LAYER, layered } from './engine/fold/roles/layerfold.js';
 export type { RoleFold } from './engine/fold/roles/rolefold.js';
@@ -184,6 +186,7 @@ export { penner } from './values/motion/easing/penner.js';
 export { remapLength, sourceAt } from './values/motion/easing/remap.js';
 export type { WaveOptions, WaveShape } from './values/motion/easing/wave.js';
 export { wave, waveAt } from './values/motion/easing/wave.js';
+export type { KeyFace } from './values/motion/key-face.js';
 export type { KeyHandles, KeyPace } from './values/motion/key-path.js';
 export type { SolveSpringOptions, SpringRun } from './values/motion/laws/solve.js';
 export { solveSpring } from './values/motion/laws/solve.js';

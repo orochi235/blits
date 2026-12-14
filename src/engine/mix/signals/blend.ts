@@ -84,7 +84,7 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
       of = blendOf(v.blend.of.by, v.blend.of.stops, v.blend.of.role);
       own.set(v.blend.of, of);
     }
-    v.blend = { of, i: v.blend.i };
+    v.blend = { ...v.blend, of };
     of.members.push(v);
   }
 }

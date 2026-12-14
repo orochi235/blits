@@ -84,7 +84,7 @@ export function Plots({
       ))}
       {weighed.length > 0 && (
         <ChannelPlot
-          label="weightOf"
+          label={`weightOf${unread}`}
           times={times}
           range={range}
           playhead={head}

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { kit, mix, patch, sum, transport, vec } from '@msb235/blits';
+import { kit, mix, patch, sum, transport, vec, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
@@ -20,6 +20,7 @@ const clock = patch<unknown, Pose>(100_000, (p) => ({ x: p * 100_000, at: [1, 2]
 const disposers: (() => void)[] = [];
 afterEach(() => {
   for (const d of disposers.splice(0)) d();
+  for (const el of document.querySelectorAll('[data-blits-panel]')) el.remove();
   document.body.innerHTML = '';
 });
 
@@ -343,7 +344,7 @@ describe('the agent', () => {
     m.cue({ patch: clock, weight: () => 1, within: area });
     m.cue({ patch: clock, subjects: [dot] });
     m.cue({ patch: clock, weight: () => 1, within: { find: () => 0 } });
-    const { a, last } = setup({ screen: (x, y) => ({ x: x * 2, y: y * 3 }) });
+    const { a, last } = setup({ screen: (x, y) => ({ x: -3 * y, y: 2 * x }) });
     a.send({
       kind: 'mix',
       id: last('mixes')?.mixes.find((x) => x.name === 'agent-h')?.id as number,
@@ -355,18 +356,13 @@ describe('the agent', () => {
     a.send({ kind: 'circles', on: true });
     expect(last('circles')?.on).toBe(true);
     const c = () => svg()?.querySelector('ellipse');
-    expect([
-      c()?.getAttribute('cx'),
-      c()?.getAttribute('cy'),
-      c()?.getAttribute('rx'),
-      c()?.getAttribute('ry'),
-    ]).toEqual(['20', '60', '10', '15']);
+    expect(c()?.getAttribute('transform')).toBe('matrix(0 10 -15 0 -60 20)');
     expect(svg()?.querySelectorAll('ellipse').length).toBe(1);
     area.x = 15;
     m.sync(0);
     m.probe(dot);
     m.sync(16);
-    expect(c()?.getAttribute('cx')).toBe('30');
+    expect(c()?.getAttribute('transform')).toBe('matrix(0 10 -15 0 -60 30)');
     a.send({ kind: 'circles', on: false });
     expect(svg()).toBeNull();
   });
@@ -655,4 +651,22 @@ it('outlines a projected rectangle with flipped axes', () => {
   a.send({ kind: 'outline', subject: last('subjects')?.subjects[0]?.id ?? null });
   const box = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
   expect([box?.style.width, box?.style.height]).toEqual(['20px', '30px']);
+});
+
+it('frees a hold when its wake synchronously disposes the agent', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-disposed-by-hold' });
+  m.sync(0);
+  const { a, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-disposed-by-hold')?.id as number;
+  a.send({ kind: 'mix', id });
+  const onWake = vi.fn(() => a.dispose());
+  const cleanup = m.onWake(onWake);
+  a.send({ kind: 'hold', on: true });
+  cleanup();
+  expect(onWake).toHaveBeenCalled();
+  expect(
+    watched()
+      .entries()
+      .find((entry) => entry.id === id)?.held,
+  ).toBe(false);
 });

@@ -26,7 +26,7 @@ export interface Pose {
   position: number[];
   opacity: number;
   tint?: number[];
-  pick: number;
+  pick?: number;
   odd: number;
   heading: number;
   spin: number[];

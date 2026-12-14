@@ -1,0 +1,579 @@
+{
+ "area": "core.marks.marked",
+ "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+ "files": [
+  "src/engine/marks/marked.ts",
+  "src/engine/marks/scored.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.522555,
+   "minutes": 2.5048000000000004,
+   "at": "2026-12-11T22:57:41.785Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.43805060000000007,
+   "minutes": 2.428866666666667,
+   "at": "2026-12-11T23:00:10.525Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3838884,
+   "minutes": 1.94855,
+   "at": "2026-12-11T23:02:09.755Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Adding a child leaves its owner's indexed end and coast stale",
+   "where": "src/engine/marks/marked.ts:51 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "Cue a plain owner with one 100 ms child, then call marks() to populate the index. Cue a second child with a 200 ms duration under that owner and call marks() again. The owner still reports its old 100 ms coast, out, and end because only the added child was dirtied. A direct mark calculation reads both children and returns 200.",
+   "size": "design",
+   "cause": "index invalidation misses dependencies from owners to children",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/history/history.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Changing an owner's rate leaves its children's indexed marks stale",
+   "where": "src/engine/marks/marked.ts:51 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "At mix time 0 cue an owner with a child scheduled to start at owner time 100. Query marks(), set the owner's rate to 2, and query again before syncing. The indexed child start is still at 100, though its owner's new clock puts it at 50. Retiming reorigins child records without touching their mark entries.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/place.ts",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "design",
+   "cause": "index invalidation misses inherited clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An unbounded mark query lists unreachable marks at Infinity",
+   "where": "src/engine/marks/marked.ts:240 (walk)",
+   "severity": "low",
+   "scenario": "Pause the mix clock at 20 with a voice whose end is fixed at mix time 100, then call marks(0, Infinity). The end appears with timestamp Infinity because the clock inverse returns Infinity and the inclusive upper bound accepts it. The same unreachable mark is omitted with a large finite upper bound. The fallback scan also accepts Infinity.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "line",
+   "cause": "clock inversion's unreachable sentinel passes the window filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "One cross-mix query can hide departed voices from later queries on their score",
+   "where": "src/engine/marks/scored.ts:53 (unhold)",
+   "severity": "medium",
+   "scenario": "On a shared transport without history, let mix A's only voice on score S, named hit, finish. From mix B query a different name on S. The holder scan sees no matching departed voice and removes A from S's holder list even though A still retains hit's departed marks. A later cross-mix anchor to hit on S cannot find it until another voice on S is cued.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "holder eviction uses query-specific matches to judge score membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Score version entries survive the removal of all voices and departed marks on the score",
+   "where": "src/engine/marks/scored.ts:84 (scoreTouched)",
+   "severity": "low",
+   "scenario": "On a long-lived mix without history, repeatedly create an unnamed owner and cue a short child with a fresh score ID. When the owner retires, the child leaves and its departed scope is dropped. Even if subsequent queries take the mix off each score's holder list, versions retains every score string forever.",
+   "size": "design",
+   "cause": "version map has no eviction",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/gone/gone.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Resetting the mark index keeps a whole obsolete snapshot alive until the next query",
+   "where": "src/engine/marks/marked.ts:72 (MarkIndex.reset)",
+   "severity": "medium",
+   "scenario": "Query marks once with thousands of live voices, then let them all leave without history and stop querying marks. Unread drops trigger reset, which clears the dirty queue and switches to rebuild mode but keeps base and fresh. The mix continues retaining the old voice objects and their patches through those arrays even when no voices remain.",
+   "size": "line",
+   "cause": "rebuild invalidation retains obsolete entry arrays",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D15",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A mix restored after a drop loses cross-mix lookup of its departed marks",
+   "where": "src/engine/marks/scored.ts:64 (scoredJoin)",
+   "severity": "medium",
+   "scenario": "On a transport with history, let a scored voice in mix A expire from the retained history into the departed index. Drop A and seek to a retained frame after the expiry and before the drop. A rejoins with the departed record but no cued or gone voice for that score. Mix B's score anchor then skips A, although the same query could find the departed mark before the drop.",
+   "size": "function",
+   "cause": "join does not register scores of departed voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.marks",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D21",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Score membership accumulates after short-lived scored children are forgotten",
+   "where": "src/engine/marks/scored.ts:35 (hold)",
+   "severity": "medium",
+   "scenario": "Without history, repeatedly cue and finish arcs whose active child has a new score per arc. Final children retire with their arc and the departed index skips children whose owner is done. The mix no longer has any voice or departed record on each score, but both scored.held and the transport's holder map keep it indefinitely unless each obsolete score happens to be queried or the whole mix drops.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/gone/gone.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "membership has no cleanup on final reference removal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D29",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Moving a plain owner's pending start leaves its children's indexed marks stale",
+   "where": "src/engine/marks/marked.ts:59 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "Cue a plain owner with an unresolved start anchor and a child at local time 0, then query marks to build the index. Announce the anchor for a future time and cue another voice with an anchor to run placement before the next sync. Placement sets the owner's start, but the index dirties only the owner. A subsequent marks query omits the child's now-fixed start until the next frame visits it.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "placement invalidation follows owners upward and skips ordinary children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Retiming an owner leaves indexed marks stale for its retired children",
+   "where": "src/engine/marks/marked.ts:50 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "With history, cue two children under an owner, explicitly fade one out, sync to prune it into gone, and query its start mark to build the index. Change the owner's rate while its other child keeps it alive. The retired child still points to the owner, so a full scan recomputes its start on the new clock, while the index keeps the old timestamp because the retired child has been removed from the owner's children.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "gone entries still read an owner clock that no longer invalidates them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D8",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A rewind keeps obsolete score index voice lists alive after the timeline branches",
+   "where": "src/engine/marks/scored.ts:74 (scoredJoin)",
+   "severity": "low",
+   "scenario": "Keep a departed record on a score and use an anchor to index that score's newer gone voices. Rewind to before those newer voices were cued and branch without looking up the score again. scoredJoin keeps membership because the departed record still answers. unholdEmpty returns before rebuilding either replaced list, so the index retains the pre-rewind gone array and its voices indefinitely despite the branch discarding them.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "score membership reconciliation short-circuits index invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D65",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "When an outer fit retimes a nested span, the mark index does not refresh the span's descendants",
+   "where": "src/engine/marks/marked.ts:52 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "Reuse the nested pipe fit in test/span.test.ts. In a 500 ms outer span, cue an inner span with faster: 2 and a 600 ms voice inside it. Read marks before cueing the outer span's second child, a 400 ms voice with faster: 2. The fit speeds the inner span up after the read, moving its child's end to 300. The fit touches the inner span and its ancestors, so the index still returns the grandchild's old end. An uncached read sees the fitted time.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "line",
+   "cause": "span fits touch the changed owner without invalidating its descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D66",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Changing one layer of a named show cue does not refresh the cue's indexed in mark, so it stays stale",
+   "where": "src/engine/marks/marked.ts:52 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "Play a named show kind with two layers whose fade-ins last 20 ms and 100 ms. At 50 ms, read marks through 100 ms, then use the longer layer's returned handle to start a 20 ms fade-out. Read the same window before the next sync. The named boundary still lists its in mark at 100 ms. A fresh walk omits it because one layer can no longer reach in.",
+   "size": "design",
+   "cause": "invalidation follows owner links and misses the cue-layer dependency",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Arc part marks can stay indexed at the old blend boundary after reduced motion takes effect",
+   "where": "src/engine/marks/marked.ts:140 (MarkIndex.flush)",
+   "severity": "medium",
+   "scenario": "Keep a completed arc in history with no enter, a 100 ms hold, a 100 ms exit, a 40 ms blend and a 200 ms active patch with a custom mark at 110 ms. With reduced motion off, that mark fits inside the active part's blend tail. Toggle the reduce callback between frames and read marks, then sync once while the arc remains in history and read again. The first read rebuilds against the old sampled flag. The finished part receives no due visit, so the second read still lists the custom mark even though a fresh walk now ends the part at 100 ms and omits it.",
+   "size": "function",
+   "cause": "the cache tracks the current reduce callback answer but misses changes to the sampled reduced flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A reduce callback that throws during rebuild leaves the mark index incomplete when the query is retried",
+   "where": "src/engine/marks/marked.ts:179 (MarkIndex.rebuild)",
+   "severity": "medium",
+   "scenario": "On the first marks read of a mix with a fade-in, the reduce callback returns normally for the initial flag check and throws once when the fade-in mark calls it. Repeat the same read after the callback resumes returning its original value. The index returns no voice marks because the failed rebuild cleared the rebuild flag before publishing any entries. A throw during incremental flush can likewise invalidate old entries before their replacements are published.",
+   "size": "function",
+   "cause": "cache validity changes before mark evaluation completes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A score anchor can start at the end a sleeping voice's fade had before it woke",
+   "where": "src/engine/marks/scored.ts:118 (scoreVersion)",
+   "severity": "medium",
+   "scenario": "Let a named, scored voice freeze and put its mix to sleep by reading inert at 1000 ms. Start a 100 ms fade on that handle, then cue a voice anchored after the scored voice, so placement caches its provisional end at 1100 ms. Wake with a sync at 60000 ms. wakeVoice moves the fade end to 60100 ms but only calls schedule, which dirties the marks index without changing the score version. Placement can reuse 1100 ms and start the follower on the waking sync instead of waiting for the fade to finish.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "line",
+   "cause": "wake-time retiming skips score version invalidation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.marks",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.5002392,
+    "minutes": 3.802366666666667,
+    "at": "2026-12-07T17:04:23.840Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3919368,
+    "minutes": 5.725733333333333,
+    "at": "2026-12-07T17:10:08.490Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.32507800000000003,
+    "minutes": 2.3263666666666665,
+    "at": "2026-12-07T17:12:28.510Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4974683999999999,
+    "minutes": 2.9212666666666665,
+    "at": "2026-12-08T17:57:29.664Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5716574,
+    "minutes": 3.184833333333333,
+    "at": "2026-12-08T18:00:41.733Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.6040922000000001,
+    "minutes": 3.519166666666667,
+    "at": "2026-12-09T03:32:48.194Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.7234349999999999,
+    "minutes": 4.31275,
+    "at": "2026-12-09T03:37:07.802Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   }
+  ],
+  "after": 7,
+  "lines": 1105
+ },
+ "lines": 502,
+ "reviewAt": "e14e45776024952f38ad8a515f7965a45ba42c04",
+ "fixMoves": [
+  {
+   "run": 381,
+   "after": 3,
+   "from": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+   "to": "e14e45776024952f38ad8a515f7965a45ba42c04",
+   "changed": true
+  }
+ ]
+}

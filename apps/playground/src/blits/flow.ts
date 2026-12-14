@@ -33,6 +33,9 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     const d = outline.voices.get(x.id);
     return d === undefined ? x.owner : d.owner === undefined ? undefined : outline.ids.get(d.owner);
   };
+  const groupKinds = new Map((comp.groups ?? []).map((g) => [g.id, g.kind] as const));
+  const underSpan = (x: { id: string; owner?: string }) =>
+    groupKinds.get(ownerOf(x) ?? '') === 'span';
   const b = new Builder(new Map(comp.levels.map((l) => [l.name, l])));
   for (const l of comp.levels) b.level(l.name);
   // A field a voice or group sets as an expression acts on what it plays on the way out: a step
@@ -63,7 +66,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       kind: 'group',
       label: g.name,
       aside: outline.voices.get(g.id)?.kind ?? g.kind,
-      params: groupParams(g),
+      params: groupParams(g, underSpan(g)),
       hue: g.hue,
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
@@ -86,14 +89,14 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       kind: 'voice',
       label: v.name,
       aside: v.patch.kind,
-      params: voiceParams(v, blend !== undefined),
+      params: voiceParams(v, blend !== undefined, underSpan(v)),
       hue: v.hue,
       ...(faulted.has(v.id) ? { faulted: true } : {}),
     });
     if (v.patch.kind === 'fn') {
       for (const field of ['at', 'state', 'step'] as const) {
         const code = v.patch[field];
-        if (code !== undefined) b.feed(id, field, code);
+        if (code !== undefined) b.feed(id, field, code, errors.get(v.id)?.has(field));
       }
     }
     const steps: Step[] = [];

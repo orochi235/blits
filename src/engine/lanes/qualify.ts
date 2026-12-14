@@ -250,6 +250,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
 
 /** Why a voice cannot run on a lane, its channels aside; undefined where it can. */
 function whyOff<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): OffLane | undefined {
+  if (v.blend?.muted) return 'role';
   // A voice writing nothing has no lane to fill, so it stays where its calls are made.
   if (v.slots.length === 0) return 'none';
   return lanes.host.unfit(v);

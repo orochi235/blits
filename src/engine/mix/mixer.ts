@@ -64,6 +64,7 @@ import {
   passes,
   shared,
 } from '../fold/fold.js';
+import { isMean } from '../fold/mean.js';
 import { foldRole, type RoleScratch } from '../fold/roles/role.js';
 import { foldRoles } from '../fold/roles/roles.js';
 import type { SendLog } from '../fold/step-sends.js';
@@ -87,7 +88,7 @@ import { seek } from '../history/seek/entry.js';
 import type { Places } from '../history/seek/places.js';
 import { Store } from '../history/seek/store.js';
 import { call, listen, onSeek } from '../history/tape/onseek.js';
-import { projectAll } from '../history/tape/project.js';
+import { projectAll, projectStopped } from '../history/tape/project.js';
 import { record } from '../history/tape/tape.js';
 import { Lanes } from '../lanes/lanes.js';
 import type { ColumnLayout } from '../lanes/pull/layout.js';
@@ -129,6 +130,7 @@ import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
+import { setGain } from './gain.js';
 import type { HeldPoses } from './held-poses.js';
 import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
@@ -265,6 +267,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   reducedNow = false;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
+  /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */
+  gained = 1;
   /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   reorigined: ((voice: Voice<I, O>, now: number) => void) | null = null;
   /**
@@ -506,6 +510,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly lerpsInto: (LerpInto | undefined)[];
   /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
   readonly reuses: boolean[];
+  /** By slot, whether the channel folds as a `mean`. */
+  readonly means: boolean[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -552,6 +558,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.bounded = this.channels.flatMap((c, i) => (c.bounds ? [i] : []));
     this.lerpsInto = this.channels.map((c) => lerpInto(c));
     this.reuses = this.channels.map((c) => reusesHeld(c));
+    this.means = this.channels.map(isMean);
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
@@ -626,6 +633,12 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.sampledIs = at;
     this.sampledRev = rev;
     return at;
+  }
+  get gain(): number {
+    return this.gained;
+  }
+  set gain(g: number) {
+    setGain(this, g);
   }
   get grid(): number {
     return gridOf(this);
@@ -717,7 +730,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
-    if ('as' in spec) throw new Error('blits: a blend does not page and takes no as descriptor');
+    if ((spec as { as?: unknown }).as !== undefined)
+      throw new Error('blits: a blend does not page and takes no as descriptor');
     const role = `blend:${this.nextId}`;
     const owns = members.map((member) => {
       const own: VoiceSpec<I, O> = {
@@ -764,7 +778,11 @@ export class Mixer<I, O> implements Mix<I, O> {
     const transport = this.transport;
     transport.hushed++;
     try {
-      return roled.map((own, i) => cue(this, own, { blend: { of, i } }));
+      return roled.map((own, i) => {
+        const member = members[i];
+        const muted = member !== undefined && 'patch' in member && member.muted;
+        return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
+      });
     } finally {
       transport.unhush();
     }
@@ -836,11 +854,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    const where =
-      this.dropped && at === this.droppedAt && this.transport.history !== undefined
-        ? { frame: this.droppedSeq }
-        : at;
-    return projectAll(this.transport, where).of<I, O, unknown>(this);
+    if (this.dropped && at === this.droppedAt) {
+      if (this.transport.history === undefined) return projectStopped(this, at);
+      return projectAll(this.transport, { frame: this.droppedSeq }).of<I, O, unknown>(this);
+    }
+    return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
 
   trace(from: number, to: number, opts?: TraceOptions): Trace<I, O> {

@@ -19,7 +19,7 @@ export class Outline {
         borderRadius: '2px',
         boxSizing: 'border-box',
       });
-      document.body.appendChild(this.el);
+      document.documentElement.appendChild(this.el);
     }
     Object.assign(this.el.style, {
       left: `${rect.left}px`,

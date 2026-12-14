@@ -8,7 +8,7 @@ describe('arc parts', () => {
   it('leaves no owner or child when a reused part has its own start anchor', () => {
     const m = make();
     const enter = { patch: part('a', 100), anchor: { start: 100 } };
-    expect(() => m.arc({ name: 'refused', enter })).toThrow(/start or an anchored start/);
+    expect(() => m.arc({ name: 'refused', enter: enter as never })).toThrow(/part takes no anchor/);
     expect(m.voices()).toHaveLength(0);
   });
 
@@ -250,6 +250,30 @@ it('accounts for the pending ramp when placing an arc at full in', () => {
   expect(marksOf(m, 'arc')).toMatchObject({ start: 400, in: 500 });
 });
 
+it('leaves no arc after refusing a replacement on a sleeping or backward clock', () => {
+  for (const sleeping of [true, false]) {
+    const m = make({ history: { ms: 1000, tape } });
+    const owner = sleeping ? undefined : m.owns({});
+    if (owner !== undefined) m.cue({ owner, patch: part('a', 100), loop: true });
+    m.sync(50);
+    if (owner !== undefined) owner.rate = -1;
+    else expect(m.inert).toBe(true);
+    expect(() =>
+      m.arc({
+        owner,
+        name: 'refused',
+        enter: {
+          patch: spring<Row, Pose>('a', { to: 1 }),
+          replaces: 'earlier',
+          subjects: [r],
+          duration: 100,
+        },
+      }),
+    ).toThrow(/replac/);
+    expect(m.voices('refused')).toHaveLength(0);
+  }
+});
+
 it('leaves no owner when a replacement enter is refused on a future arc', () => {
   const m = make();
   expect(() =>
@@ -385,4 +409,90 @@ it('lists an inner mark a backward voice reaches after turning forward', () => {
   expect(marksOf(m, 'turn').inside).toBe(50);
   m.sync(60);
   expect(marksOf(m, 'turn').inside).toBe(50);
+});
+
+it('keeps the fading part and its planned marks across a scheduled fade', () => {
+  for (const beforeHold of [true, false]) {
+    const m = make();
+    const playing = { name: 'part', patch: part('a', 300), marks: { hit: 125 }, loop: false };
+    const h = m.arc({
+      enter: beforeHold ? { ...playing, duration: 100 } : undefined,
+      active: beforeHold ? { patch: part('b', 100) } : playing,
+      exit: { patch: part('c', 100) },
+      hold: 100,
+    });
+    h.fade({ at: 50, over: 200 });
+    expect(marksOf(m, 'part')).toMatchObject({ hit: 125, out: 250, end: 250 });
+    m.sync(75);
+    expect(marksOf(m, 'part')).toMatchObject({ hit: 125, out: 250, end: 250 });
+  }
+});
+
+it('retains a part handoff across owner retirement and hides an empty blended part', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  m.arc({
+    enter: { name: 'first', patch: part('a', 100) },
+    active: { name: 'empty', patch: part('b', 200), marks: { hit: 10 } },
+    exit: { patch: part('c', 200) },
+    hold: 0,
+    blend: 40,
+  });
+  expect(marksOf(m, 'first')).toMatchObject({ out: 120, end: 120 });
+  expect(marksOf(m, 'empty')).toEqual({});
+  m.sync(400);
+  expect(marksOf(m, 'first')).toMatchObject({ out: 120, end: 120 });
+});
+
+it('classifies a backdated fade on the clock that ran then', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({
+    enter: { patch: part('a', 100) },
+    active: { patch: part('b', 100) },
+    hold: 'open',
+  });
+  m.sync(200);
+  h.rate = 0;
+  h.fade({ at: 50, over: 400 });
+  expect(at(m, 250)).toEqual([0.5, 0, 0]);
+});
+
+it('keeps a reached exit boundary when paused', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({
+    name: 'arc',
+    active: { patch: part('a', 100) },
+    exit: { patch: part('c', 200) },
+  });
+  m.sync(150);
+  h.rate = 0;
+  expect(marksOf(m, 'arc')).toMatchObject({ coast: 100, out: 100 });
+});
+
+it('predicts retirement when an arc heads backward', () => {
+  const m = make();
+  const h = m.arc({ name: 'arc', active: { patch: part('a', 200) } });
+  m.sync(50);
+  h.rate = -1;
+  expect(marksOf(m, 'arc').end).toBe(100);
+});
+
+it('retires an arc that crosses its forward end between frames before turning', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({ name: 'arc', active: { patch: part('a', 100) } });
+  m.sync(50);
+  h.ramp(-1, 240);
+  m.sync(290);
+  expect(h.state).toBe('done');
+  expect(marksOf(m, 'arc').end).toBeCloseTo(121.01, 2);
+});
+
+it('releases an inert arc on the wake frame', () => {
+  const m = make({ history: { ms: 2000, tape } });
+  const h = m.arc({ name: 'arc', active: { patch: part('a', 100), loop: false }, hold: 'open' });
+  m.sync(200);
+  expect(m.inert).toBe(true);
+  h.release();
+  expect(h.state).not.toBe('done');
+  m.sync(1000);
+  expect(marksOf(m, 'arc').end).toBe(1000);
 });

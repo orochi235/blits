@@ -20,7 +20,8 @@ export interface Channel<V> {
   bounds?: readonly [min: number, max: number];
   /**
    * The value that changes nothing when folded in, such as 0 for `sum` or 1 for `mul`. Absent means
-   * the channel has none: it replaces rather than contributes.
+   * the channel contributes without an initial value. Its merge determines how later
+   * contributions combine with the first.
    */
   rest?: V;
   /** Whether a folded value equals its rest. Defaults to the built-in rest comparison. */
@@ -32,7 +33,7 @@ export interface Channel<V> {
   /** Interpolate, for retargeting, for blending alternatives, and for folding a role. */
   lerp(a: V, b: V, u: number): V;
   /**
-   * Folds a weighted contribution into `into` in place. Optional. It computes
+   * Folds a weighted contribution into `into` in place for a channel with a rest. It computes
    * `merge(into, scale(v, w))`, written into `into` and returned, so a channel whose values are
    * objects need not allocate per contribution. The mix only hands it a value it made.
    */
@@ -46,6 +47,15 @@ export interface Channel<V> {
   copy?(v: V): V;
 }
 
+declare const replacement: unique symbol;
+
+/**
+ * A replacement channel returned by `last`. Its type does not declare a stored vector width.
+ *
+ * @category channel
+ */
+export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
+
 /**
  * Every channel a mix's subjects have, by name: the shape of a pose, with each value's arithmetic.
  * Make one with `kit`.
@@ -53,5 +63,10 @@ export interface Channel<V> {
  * @category channel
  */
 export type Kit<O> = {
-  readonly [K in keyof O]-?: K extends symbol ? never : Channel<NonNullable<O[K]>>;
+  readonly [K in keyof O]-?: K extends symbol
+    ? never
+    : Record<never, never> extends Pick<O, K>
+      ? Channel<Exclude<O[K], undefined>>
+      : Channel<Exclude<O[K], undefined>> &
+          ({ readonly [replacement]?: never } | { readonly rest: Exclude<O[K], undefined> });
 };

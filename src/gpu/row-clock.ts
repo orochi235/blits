@@ -72,6 +72,6 @@ export function rowClock<I, O>(
     flags |= Flag.FADE;
     rows[o + Col.FADE_END] = end - timing.anchor;
   }
-  rows[o + Col.WEIGHT] = fading || slot.weights !== undefined ? w : clampWeight(w);
+  rows[o + Col.WEIGHT] = fading || slot.weights !== undefined ? w : clampWeight(w) * mix.gained;
   bits[o + Col.FLAGS] = flags;
 }

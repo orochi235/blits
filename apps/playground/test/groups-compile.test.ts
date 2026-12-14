@@ -81,6 +81,28 @@ describe('compiling groups', () => {
     expect(s.result.budget).toBe(600);
   });
 
+  it('keeps a nested required budget when its parent may retime it weakly', () => {
+    const built = compile(
+      comp(
+        [once('voice', { owner: 'child' })],
+        [
+          group({ id: 'parent', kind: 'span', span: { duration: 1000 } }),
+          group({
+            id: 'child',
+            owner: 'parent',
+            kind: 'span',
+            span: { duration: 100, priority: 'required' },
+            hints: { priority: 'weak' },
+          }),
+        ],
+      ),
+      subjects,
+    );
+    expect(built.errors).toEqual([]);
+    built.transport.sync(0);
+    expect(resultOf(built.groupHandles, 'child').skipped).toBe(1);
+  });
+
   it('never lets extra imported span hints replace cue fields', () => {
     const child = { ...once('v', { owner: 's' }), hints: { faster: 2, rate: 0 } };
     const source = comp([child], [group({ id: 's', kind: 'span', span: {} })]);

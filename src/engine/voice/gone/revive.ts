@@ -15,6 +15,7 @@ import {
 } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
+import { SentPages } from '../../history/sent-pages.js';
 import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
@@ -213,14 +214,17 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   const keys = mix.keys as Keys;
   if (mix.sends !== null) {
     const pages = new PagedLives();
-    for (const e of voice.left?.all() ?? [])
-      pageSends(mix, voice, e.subject, e.held, reach, pages.add);
+    const batch = { collect: pages.add, sent: new SentPages() };
+    for (const e of voice.left?.all() ?? []) pageSends(mix, voice, e.subject, e.held, reach, batch);
     for (const key of voice.keyed ?? []) {
       const subject = keys.subject(key) as I;
-      pageSends(mix, voice, subject, voice.subjects.get(subject), reach, pages.add);
+      pageSends(mix, voice, subject, voice.subjects.get(subject), reach, batch);
     }
     const records = pages.packed();
-    if (records.length > 0) page(mix.transport, records, reach);
+    if (records.length > 0) {
+      page(mix.transport, records, reach);
+      batch.sent.commit();
+    }
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null)

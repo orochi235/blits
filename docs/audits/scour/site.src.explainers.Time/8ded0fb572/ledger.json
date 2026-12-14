@@ -71,6 +71,50 @@
    "at": "2026-12-11T17:41:04.242Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41088040000000003,
+   "minutes": 2.2546666666666666,
+   "at": "2026-12-11T20:05:00.268Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3813972,
+   "minutes": 2.4959000000000002,
+   "at": "2026-12-11T20:07:32.765Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3853472,
+   "minutes": 2.30035,
+   "at": "2026-12-11T20:09:52.767Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.43895839999999997,
+   "minutes": 3.0572833333333334,
+   "at": "2026-12-11T20:13:02.040Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -303,7 +347,10 @@
     2,
     3,
     5,
-    6
+    6,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -311,7 +358,10 @@
      2,
      3,
      5,
-     6
+     6,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -637,18 +687,21 @@
    "severity": "low",
    "scenario": "Blur the window while either puck is away from zero, let the focus fade settle, then resume. The draw callback records the faded pose as a travel sample at the same time, overwriting the genuine sample. The puck can leave a ghost at a position its patch never read at that time. The trail should retain the sampled patch position while the focus transition changes its appearance.",
    "fix": [
-    "site/src/explainers/kit/Explainer.tsx"
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/Patch.tsx"
    ],
    "size": "function",
    "cause": "settled display poses used as trajectory samples",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7
     ]
    },
    "movedTo": {
@@ -660,7 +713,7 @@
    "id": "D26",
    "claim": "The step easing plot leaves out the final jump when Jump is set to end",
    "where": "site/src/explainers/Patch.tsx:157 (plot)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Select Steps, set the count to 1 and Jump to end. The easing curve is drawn as a flat line at zero across the entire box, though at phase 1 the easing returns 1. At the middle keyframe the live marker can appear at 1 with no curve or endpoint mark there. The graph should show the endpoint of the easing it teaches.",
    "size": "function",
    "cause": "interval midpoint sampling omits endpoint values",
@@ -668,12 +721,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    6
+    6,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      4,
-     6
+     6,
+     8,
+     9,
+     10
     ]
    },
    "movedTo": {
@@ -873,16 +932,18 @@
    "where": "site/src/explainers/Time.tsx:238 (hideDuration)",
    "severity": "medium",
    "scenario": "Set hide at 3500 ms and hidden for 4000 ms, then play once or scrub to the end. The rebased run holds at the last visible frame, about 3483.33 ms, on the return frame at 7500 ms. At the offered endpoint of 8000 ms it has advanced to only 3983.33 ms of the 4000 ms sweep. The promised finish is unreachable. The run duration needs to allow for the whole skipped interval between synced frames.",
-   "size": "line",
+   "size": "design",
    "cause": "duration omits the skipped frame interval",
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    10
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     10
     ]
    }
   },
@@ -897,17 +958,24 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7,
+    9
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7,
+     9
     ]
    },
    "movedTo": {
     "area": "site.src.explainers.Home",
     "id": "D30"
-   }
+   },
+   "fix": [
+    "site/src/explainers/Patch.tsx"
+   ]
   },
   {
    "id": "D37",
@@ -920,17 +988,28 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     7,
+     8,
+     9,
+     10
     ]
    },
    "movedTo": {
     "area": "site.src.explainers.Home",
     "id": "D31"
-   }
+   },
+   "fix": [
+    "site/src/explainers/Patch.tsx"
+   ]
   },
   {
    "id": "D38",
@@ -955,16 +1034,230 @@
      6
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "The jump-start easing marker shows a jump before the first key has moved",
+   "where": "site/src/explainers/Patch.tsx:366 (Patch)",
+   "severity": "low",
+   "scenario": "Select Steps, one step, and Jump start, then scrub to 0 → the easing marker shows 1 while the Keys marker and puck are at 0. The key evaluator returns the authored stop at the exact boundary and only applies the easing between stops. The easing marker presents the curve result as the sample's easing even where the patch bypasses it.",
+   "fix": [
+    "site/src/explainers/Patch.tsx"
+   ],
+   "size": "function",
+   "cause": "applying the easing to exact stops in the visual readout only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Hide Tab charts overlap the sweeper lanes on narrow screens",
+   "where": "site/src/explainers/Time.tsx:397 (HideTab)",
+   "severity": "low",
+   "scenario": "View the Hide Tab page at an effective viewport width of 200 CSS pixels, as at 200% zoom in a 400-pixel-wide viewport → the stage is 168 by 151 pixels. Its two sweepers reserve 108 pixels and the chart height is −18.5 pixels. The inverted plots and their labels paint into other parts of the stage instead of showing two readable runs.",
+   "fix": [
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "function",
+   "cause": "aspect-only canvas height with fixed-height lanes and chart gutters",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The State trace draws the return step as continuous movement during the unprobed interval",
+   "where": "site/src/explainers/State.tsx:236 (State)",
+   "severity": "low",
+   "scenario": "Use the default uncapped gap and watch the lower weight jump on its first probe after the shaded interval → the trace connects the last frozen position to the new position with a solid diagonal that starts inside the shaded interval. It shows the weight moving before the probe that actually advances it. The same line style also makes the held values look like fresh readings.",
+   "fix": [
+    "site/src/explainers/State.tsx",
+    "site/src/explainers/Time.tsx",
+    "site/src/explainers/kit/draw.ts"
+   ],
+   "size": "function",
+   "cause": "treating the held samples and the resumed probe as one continuously sampled series",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Hide Tab's Pose declares the sweep always has a value even after the voice has ended",
+   "where": "site/src/explainers/Time.tsx:223 (Pose)",
+   "severity": "low",
+   "scenario": "Use the exported plain hide scene and read its tab pose after the four-second sweep ends, for example at 5000 ms with the default controls → a consumer can typecheck `pose.sweep.toFixed(2)`, but `last()` omits the field once the sweep stops contributing and the call throws. The scene's own renderer and recorder already check for the absent sweep.",
+   "fix": [
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "design",
+   "cause": "a required field for a replacement channel that can emit no value",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Patch puck trails vanish for the whole backward half of default playback",
+   "where": "site/src/explainers/Patch.tsx:212 (sampleTrail)",
+   "severity": "low",
+   "scenario": "Let the default Boomerang mode reach the end and play backward. Each decrease in frame time clears the sample list and the current point is sliced out before drawing, so the pucks have no trail throughout the return pass. Continuous reverse playback should leave a trail while discontinuous scrubs clear it.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "reverse playback is treated as a discontinuous seek",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The spring caption says the target jumps off the scale at settings where the jump stays on the scale",
+   "where": "site/src/explainers/State.tsx:186 (State)",
+   "severity": "low",
+   "scenario": "Leave the cap at uncapped, set Left unprobed for to 100 ms, and scrub to the first frame after the shaded span. With the explainer's 60 Hz replay steps the spring returns around x = 0.22, within the displayed scale of −1 through 2. The caption still says the uncapped step throws the weight far off the scale.",
+   "size": "line",
+   "cause": "unconditional description of the default gap's outcome",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Patch puck trails stay lit after the explainer settles to rest instead of fading out",
+   "where": "site/src/explainers/Patch.tsx:266 (rail)",
+   "severity": "low",
+   "scenario": "Switch browser windows while both pucks are moving. The shared explainer settles the live values while it holds the frame time still. The rail keeps drawing the earlier ghosts at their original positions and opacity even after the 400 ms settle completes.",
+   "size": "function",
+   "cause": "ghost opacity and history ignore the settle weight",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.Home",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The spring display's squash pins large rebounds to the end of the scale, hiding their true size",
+   "where": "site/src/explainers/State.tsx:95 (squash)",
+   "severity": "low",
+   "scenario": "Leave the cap uncapped and set Left unprobed for to 1600 ms. B returns after the target has changed back to 1, and the long Euler step can throw it hundreds of units to the right. Positions above 102 all map to the same pixel, so the weight and graph stay on the edge across distinct positions in the rebound even though the numeric readout changes.",
+   "size": "function",
+   "cause": "hard cutoff in the off-scale display transform",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Settling the spring view moves the drawn target post away from the spring's actual target",
+   "where": "site/src/explainers/State.tsx:73 (scene)",
+   "severity": "low",
+   "scenario": "Switch windows during a stretch when the spring's target is 1. The mix stops on that frame and the recorded dashed trace keeps showing 1. The explainer nevertheless scales the sum channel called goal toward zero as it settles, so the dashed posts slide to 0 even though the spring's step has kept the target at 1.",
+   "size": "function",
+   "cause": "spring target displayed through a channel that scales during settling",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "lines": 950,
- "reviewAt": "dceee674f24514935b1650ffedee29b39820ba1f",
+ "reviewAt": "f32d194c627707954e425a43347db5aa1f889768",
  "fixMoves": [
   {
    "run": 43,
    "after": 3,
    "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
    "to": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "changed": true
+  },
+  {
+   "run": 358,
+   "after": 6,
+   "from": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "to": "2a223ed4b03577689ec8221c4d60c6558b5d8902",
    "changed": true
   }
  ],
@@ -976,6 +1269,24 @@
    "after": 6,
    "from": "dceee674f24514935b1650ffedee29b39820ba1f",
    "to": "dceee674f24514935b1650ffedee29b39820ba1f",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "2a223ed4b03577689ec8221c4d60c6558b5d8902",
+   "to": "f32d194c627707954e425a43347db5aa1f889768",
+   "changed": true
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "f32d194c627707954e425a43347db5aa1f889768",
+   "to": "f32d194c627707954e425a43347db5aa1f889768",
    "changed": false
   }
  ]

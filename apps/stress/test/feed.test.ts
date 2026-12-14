@@ -16,6 +16,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
     // A browser runs promise handlers between frames; `done` resolves in them.
     await null;
@@ -222,4 +223,65 @@ test('dense feed bars fit inside their settled row spacing', () => {
   const [[, firstTop, , height] = [], [, secondTop] = []] = rectangles(400);
   expect(height).toBeGreaterThan(0);
   expect(height).toBeLessThanOrEqual((secondTop ?? 0) - (firstTop ?? 0));
+});
+
+test('keeps the departing row even if no earlier read reached it', () => {
+  const sample = (readBefore: boolean) => {
+    const { s, through, depart } = controlled();
+    try {
+      through(30);
+      if (readBefore) opacities(s);
+      depart();
+      through(34);
+      const out = new Float64Array(s.width);
+      s.read(out);
+      return Array.from(out.subarray(0, s.width / 2))
+        .filter(Number.isFinite)
+        .at(-1);
+    } finally {
+      s.close();
+      vi.restoreAllMocks();
+    }
+  };
+  const y = sample(true);
+  expect(y).toBeGreaterThan(0);
+  expect(sample(false)).toBe(y);
+});
+
+test('flags completion that resolves before a departing voice leaves', async () => {
+  const { s, through, depart } = controlled();
+  try {
+    through(30);
+    const entry = watched()
+      .entries()
+      .find((entry) => entry.name === 'feed');
+    for (const voice of entry?.mix.voices() ?? [])
+      if (voice.state === 'frozen')
+        vi.spyOn(voice, 'done', 'get').mockReturnValue(Promise.resolve());
+    depart();
+    through(31);
+    await null;
+    expect(await s.check()).toContainEqual({
+      kind: 'fail',
+      at: 31,
+      what: expect.stringMatching(/resolved its done before leaving/),
+    });
+  } finally {
+    s.close();
+  }
+});
+
+test('runs departures at a scaled-down workload', async () => {
+  const s = feed({ seed: 1, size: 0.05 });
+  try {
+    for (let f = 0; f < 3600; f++) {
+      s.step(f);
+      s.verify?.(f);
+      await null;
+    }
+    expect(s.stats().departures).toBeGreaterThan(0);
+    expect(await s.check()).toEqual([]);
+  } finally {
+    s.close();
+  }
 });

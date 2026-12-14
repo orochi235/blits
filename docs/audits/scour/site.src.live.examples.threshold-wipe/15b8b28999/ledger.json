@@ -43,6 +43,83 @@
    "at": "2026-12-07T05:43:10.027Z",
    "matcher": "gpt-6.2-sol",
    "findings": 15
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5815694,
+   "minutes": 2.982216666666667,
+   "at": "2026-12-11T17:35:47.845Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5787486,
+   "minutes": 3.05785,
+   "at": "2026-12-11T17:38:52.588Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4672678,
+   "minutes": 2.3944166666666664,
+   "at": "2026-12-11T19:42:09.282Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5496605999999999,
+   "minutes": 3.0104,
+   "at": "2026-12-11T19:45:11.290Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4886218,
+   "minutes": 2.5294333333333334,
+   "at": "2026-12-11T19:47:45.306Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3664284,
+   "minutes": 1.6955,
+   "at": "2026-12-11T23:04:09.128Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5558432,
+   "minutes": 2.3029666666666664,
+   "at": "2026-12-11T23:06:30.503Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -65,6 +142,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D15"
    }
   },
   {
@@ -86,6 +167,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D16"
    }
   },
   {
@@ -105,6 +190,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D30"
    }
   },
   {
@@ -128,6 +217,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.reveal",
+    "id": "D1"
    }
   },
   {
@@ -151,6 +244,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.reveal",
+    "id": "D2"
    }
   },
   {
@@ -172,6 +269,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.reveal",
+    "id": "D3"
    }
   },
   {
@@ -191,6 +292,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.reveal",
+    "id": "D4"
    }
   },
   {
@@ -220,7 +325,7 @@
    "id": "D9",
    "claim": "Seeking before a wipe mode change leaves the canvas on the newest mode",
    "where": "site/src/live/examples/threshold-wipe.ts:188 (choose)",
-   "severity": "medium",
+   "severity": "high",
    "scenario": "Play in hardMix, switch to linearLight, and seek in the debug panel to a time before the switch. History restores the old voice on the old mix, but the canvas and slider still read only the latest mix and sweep. The latest cue is absent at the earlier time, so the view can show the bare map instead of the historical hardMix wipe.",
    "size": "design",
    "cause": "renderer and controls point to the most recently constructed mix outside history",
@@ -229,13 +334,17 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4,
+    5
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    }
   },
@@ -303,6 +412,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D32"
    }
   },
   {
@@ -322,6 +435,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D1"
    }
   },
   {
@@ -345,6 +462,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D2"
    }
   },
   {
@@ -383,6 +504,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D31"
    }
   },
   {
@@ -396,13 +521,22 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    10
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     10
     ]
-   }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D32"
+   },
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ]
   },
   {
    "id": "D18",
@@ -424,6 +558,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D3"
    }
   },
   {
@@ -446,6 +584,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.reveal",
+    "id": "D5"
    }
   },
   {
@@ -465,6 +607,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D17"
    }
   },
   {
@@ -503,8 +649,1198 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Full white-balance correction introduces a tint when the cast is turned down",
+   "where": "site/src/live/examples/white-balance.ts:167 (weigh)",
+   "severity": "medium",
+   "scenario": "Set Cast weight to 0 and Correction weight to 1 → the left gray card is already neutral, but the right card is divided by the full warm or cool light color and acquires a tint. Full correction should undo the cast actually applied, including leaving the original scene alone at zero cast.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "design",
+   "cause": "the divisor uses the raw light color while multiply fades its factor toward one",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "CPU white-balance correction divides a quantized image while WebGPU divides the linear result",
+   "where": "site/src/live/examples/white-balance.ts:229 (draw), site/src/live/examples/white-balance.ts:185 (readouts), site/src/live/examples/white-balance.ts:212 (GPU draw body)",
+   "severity": "low",
+   "scenario": "Pause at the warm end with both weights at 1 and look at the apple. Its source RGB is #c8302a. The CPU path rounds the green channel to byte 30 after multiply and then divides it back to byte 47 instead of 48. WebGPU divides before rounding and restores 48. The CPU rendering and the readouts should use the same compositing precision as the GPU rendering.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "design",
+   "cause": "intermediate conversion to 8-bit sRGB only in the CPU composition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "White-balance sliders keep future values after a panel seek",
+   "where": "site/src/live/examples/white-balance.ts:167 (weigh), site/src/live/examples/white-balance.ts:242 (frame callback)",
+   "severity": "medium",
+   "scenario": "Change Cast weight from 1 to 0, then use the debug panel to rewind to before the change → the cast returns, but the slider still shows 0. Moving only Correction weight then also writes the stale zero into the cast and removes it again. The controls should reflect the restored weights, and editing one slider should leave the other weight alone.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "function",
+   "cause": "input elements never read the restored handle weights and either input writes both weights",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.blend-modes",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Sequence maintains a separate frame-time origin",
+   "where": "site/src/live/examples/sequence.ts:86 (demo frame callback)",
+   "severity": "low",
+   "scenario": "On initialization or a history reset, the demo saves a browser timestamp and subtracts it from subsequent frames before syncing the mix. CLAUDE.md requires passing the frame's timestamp directly to the mix and using the mix as the only clock.",
+   "size": "function",
+   "cause": "local frame-time origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D1",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The sequence slider can seek before retained history and throw",
+   "where": "site/src/live/examples/sequence.ts:77 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "While the panel holds the sequence near the end, drag its own slider to 0. The panel queues that seek until it releases the hold. Let the panel clock run past 4200 ms before release. The restart closes the mix and releases the hold, which runs the queued seek after 0 has expired and surfaces an error.",
+   "size": "design",
+   "cause": "slider bounds ignore the history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D2",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The sequence slider moves without updating the bars while the stage is paused.",
+   "where": "site/src/live/examples/sequence.ts:75 (scrub input handler)",
+   "severity": "medium",
+   "scenario": "Click the gallery's Pause control, then drag the sequence slider. The input handler seeks the mix, but only the stopped frame loop copies the pose to the bars. The artwork stays at its old position until playback resumes even though the slider shows the new position.",
+   "size": "function",
+   "cause": "explicit seeks have no draw path with the frame loop held",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D20",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Keyboard scrubbing skips the sequence endpoint.",
+   "where": "site/src/live/examples/sequence.ts:103 (demo frame)",
+   "severity": "medium",
+   "scenario": "Focus the range input and press End while the demo is playing. The input seeks to 3200 ms and the change event releases the hold before the next draw. That draw immediately wraps the mix back to zero, resets the thumb and shows all three bars at the start. The endpoint should be drawn when explicitly selected.",
+   "size": "function",
+   "cause": "automatic wrap treats a committed scrub as elapsed playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D22",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The sequence keeps playing while the scrubber thumb is held.",
+   "where": "site/src/live/examples/sequence.ts:89 (sequence input handlers)",
+   "severity": "medium",
+   "scenario": "Grab the range thumb and hold it still before dragging. The browser emits no `input` event until the value changes, so the mix continues syncing and moves the bars and thumb while the pointer is holding it. The scrubbable sequence promises to hold the mix while the slider is held.",
+   "size": "function",
+   "cause": "scrub hold begins on value change instead of pointer engagement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D25",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The sequence advances once when initialized on an already paused stage.",
+   "where": "site/src/live/examples/sequence.ts:102 (sequence frame registration)",
+   "severity": "low",
+   "scenario": "Pause the demo, scroll it out of view so it is torn down, then scroll it into view still paused. The sequence syncs when it builds the new mix, then again in the initial held draw. The frame wrapper omits the mix timestamp, so the loop supplies the later animation-frame time and the scrubber advances despite the stage hold. The initial held draw should use the timestamp already recorded by the mix.",
+   "size": "line",
+   "cause": "frame clock wrapper omits timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D27",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The sequence comment misstates the relationship between the last two bars.",
+   "where": "site/src/live/examples/sequence.ts:48 (demo setup)",
+   "severity": "low",
+   "scenario": "Read the displayed example's comment and scrub to when the second bar first moves. The third bar is still at the start because its anchor uses by: 250. The comment says the third starts with the second.",
+   "size": "line",
+   "cause": "comment omits anchor offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.light-board",
+     "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+     "id": "D31",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Sequence leaves its lanes and slider mounted after teardown.",
+   "where": "site/src/live/examples/sequence.ts:77 (demo setup)",
+   "severity": "medium",
+   "scenario": "Mount sequence into a root, call its returned stop function, then mount it again into the same root. The original lanes and slider remain there, with the old slider inert, alongside the new controls.",
+   "size": "line",
+   "cause": "appended DOM has no registered cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D19",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Playback advances faster than keyboard scrubbing can move the sequence backward.",
+   "where": "site/src/live/examples/sequence.ts:112 (slider input and change handlers)",
+   "severity": "low",
+   "scenario": "Focus the slider partway through normal playback and press Left Arrow repeatedly. The native range step is 1 ms, and each keyboard change immediately releases the hold because there is no pointer. Even at ordinary keyboard repeat rates the mix advances more than 1 ms between changes, so the thumb moves forward overall while the user is trying to scrub backward.",
+   "size": "function",
+   "cause": "keyboard scrubbing uses the default one-millisecond step while playback resumes between edits",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D27",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Clicks recorded ahead of a rewind still count and stop new bursts from spawning",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "medium",
+   "scenario": "Fill the 32-click quota, then seek to before those clicks in the debug panel and click the canvas. The retained future bursts still fill the quota, so the click returns before it can cue a burst and branch the tape. The new branch should be able to create bursts without being charged for the discarded future.",
+   "size": "design",
+   "cause": "click quota counts entries from ahead of the playhead",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D33"
+   },
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A CPU mode restored by a seek is missing from the debug panel's mix list",
+   "where": "site/src/live/examples/threshold-wipe.ts:219 (restore)",
+   "severity": "medium",
+   "scenario": "Run with the CPU engine, change to linearLight, and seek back to hardMix. The canvas and selected mode return to hardMix, but close removed the hardMix mix from the watches registry. The listed linearLight mix has its sweep parked at that point. The panel should show the sweep that drives the restored canvas.",
+   "size": "design",
+   "cause": "transport membership and debug registration have different lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Changing mode while rewound in the debugger leaves replay calls that no longer fit the new mode",
+   "where": "site/src/live/examples/threshold-wipe.ts:250 (choose)",
+   "severity": "medium",
+   "scenario": "On CPU, select linearLight, use a debugger hold to seek back to hardMix, and select vividLight before releasing the hold. The hold preserves the tape's future while choose discards the linearLight pick and drops hardMix again. Free the hold and advance through the original switch. Its recorded drop still targets hardMix, which is already absent, so replay throws instead of continuing the selected sweep.",
+   "size": "design",
+   "cause": "local branch cleanup assumes the debugger hold truncated the tape",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Map and mode changes do not redraw the wipe while the stage is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:261 (onMode and onMap)",
+   "severity": "medium",
+   "scenario": "Click the stage's outer Pause button and select clouds or linearLight. The pressed control changes, but the stage has stopped requesting frames. On CPU the old image stays in place, and on WebGPU regrid reconfigures the canvas without submitting a new frame. The selected map or mode should display at the paused sweep position.",
+   "size": "function",
+   "cause": "option handlers invalidate only the suspended frame loop",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "The sweep slider does not update the picture while the stage is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:235 (start)",
+   "severity": "medium",
+   "scenario": "Pause the outer demo stage and drag the enabled sweep slider. The handle seeks, but the frame loop is suspended and show.onSeek only listens to transport seeks. The slider moves over a frozen picture until the outer stage resumes. It should show the selected sweep position as it is dragged.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "voice scrubs have no immediate redraw",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "If WebGPU canvas setup fails, the demo is left partly mounted",
+   "where": "site/src/live/examples/threshold-wipe.ts:167 (GPU device continuation)",
+   "severity": "medium",
+   "scenario": "A browser grants a WebGPU device but cannot create a WebGPU context for this canvas. start enables the controls and creates a named mix before gpuGrid calls configure on the null context. The rejection escapes demo's synchronous error handler and the cleanup callback has yet to be registered, leaving the controls and mix active around a blank canvas. Startup should fall back or report the failure and clean up.",
+   "size": "function",
+   "cause": "async initialization is outside the setup error handler and registers cleanup late",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Turning Disabled back on quickly stalls the saturation transition",
+   "where": "site/src/live/examples/retheme.ts:174 (Disabled button handler)",
+   "severity": "low",
+   "scenario": "Let Disabled finish, turn it off, then turn it on 100 ms into the fade-out. The old fully established mute keeps fading down at the same rate the new mute fades up. Their combined opacity stays near 80% for the old fade's remaining 400 ms, so the card stays partly colored despite the new press. It should start moving back toward gray from the current opacity.",
+   "size": "function",
+   "cause": "reversal starts a new fade instead of redirecting the existing contribution",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Mode history grows without limit while the sweep is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:309 (frame callback)",
+   "severity": "medium",
+   "scenario": "Pause the sweep with its own Play/Pause button and alternate linearLight and hardMix without resuming. Every click adds a new mix and sweep to picks at the same mix time. The 12-second horizon never advances, so this list and the transport's retained mode history keep growing for as long as the sweep stays paused.",
+   "size": "design",
+   "cause": "retention by elapsed mix time alone cannot evict mode switches made at rate zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "On narrow stages the reveal text can break in the middle of a word",
+   "where": "site/src/live/examples/reveal.ts:39 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the examples in a narrow viewport or zoom in until the sentence must wrap. Every character is its own inline-block, so the browser can wrap after a letter inside Concurrent or effects instead of wrapping between the words. Letters should retain their stagger while wrapping as readable words.",
+   "fix": [
+    "site/src/styles/examples.css"
+   ],
+   "size": "function",
+   "cause": "per-letter layout boxes have no nonbreaking word grouping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A queued sequence restart overrides a later debugger seek",
+   "where": "site/src/live/examples/sequence.ts:117 (frame callback)",
+   "severity": "medium",
+   "scenario": "Hold the sequence in the debugger, advance just past the 3,200 ms endpoint, and let one animation frame run so it requests the rewind. Before releasing the hold, seek back to 1,200 ms. The callback clears asked but the hold still has the first rewind queued. Releasing the hold seeks to the opening and discards the debugger's later position. Playback should resume from 1,200 ms.",
+   "size": "function",
+   "cause": "the automatic rewind is queued during a debugger hold and cannot be withdrawn by clearing asked",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Hover glow's debug history replays the current pointer input instead of the pointer input recorded at that time",
+   "where": "site/src/live/examples/glow.ts:48 (demo setup)",
+   "severity": "medium",
+   "scenario": "Hover one card until it rises, move to another, then seek in the panel to before the move. The mix has a tape but it does not record reads of the hover signal. On a read back, the lag can use the card currently in hovered instead of the input from the sought frame, so the panel cannot reliably recover the old pose.",
+   "size": "line",
+   "cause": "input recording is disabled for the mix's external hover signal",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo 2 seconds after the document timeline began. Its two 4-second looping voices are cued before the first sync, so their origin is 0 and the first draw lands near their blue peak instead of the opening red swatches. Opening the same demo at a different page age changes its starting pose.",
+   "size": "line",
+   "cause": "the voices are cued before the mix has a current frame time",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "When a sequence drag is interrupted, the release handler never runs and playback stays paused",
+   "where": "site/src/live/examples/sequence.ts:94 (scrub release handler)",
+   "severity": "medium",
+   "scenario": "Drag the range control on a touch browser and have the browser cancel the pointer gesture after an input event, without committing a change event. The input handler set held to true and the change handler is the only way to clear it. Subsequent frames keep drawing the same pose until another scrub is committed.",
+   "size": "function",
+   "cause": "scrub release only handles change, omitting pointercancel",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Each sequence loop lap restores the opening rate, overriding the current speed",
+   "where": "site/src/live/examples/sequence.ts:168 (frame callback)",
+   "severity": "medium",
+   "scenario": "Change the mix's playback rate after the opening frame, then let the score cross its loop boundary. The automatic seek restores the rate recorded at the opening, then the next lap starts at that rate. CLAUDE.md requires a rate write after the seek so looping a score carries the playback rate into the new lap.",
+   "size": "function",
+   "cause": "missing playback rate write after the loop seek",
+   "confidence": "sure",
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D44",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   },
+   "firstOccasion": 6,
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D45"
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The sequence stays frozen after a keyboard adjustment of the slider ends",
+   "where": "site/src/live/examples/sequence.ts:140 (change handler)",
+   "severity": "medium",
+   "scenario": "Focus the slider, press and release an arrow key, and leave focus on the slider. The input handler holds playback, and the keyboard flag prevents change from releasing it. With no keyup handler, playback stays frozen until blur or another interaction instead of resuming when the adjustment ends.",
+   "size": "function",
+   "cause": "keyboard scrub has no matching release event",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D36",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D46"
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The sequence lets a historical seek set its playback rate instead of restoring the rate itself",
+   "where": "site/src/live/examples/sequence.ts:168 (frame callback)",
+   "severity": "medium",
+   "scenario": "When playback crosses the end, the demo seeks to opening but makes no rate write. A historical seek restores the rate recorded at the opening, so a rate selected after the opening is not preserved across a lap. The repository requires a seek plus a rate write for a whole-score loop.",
+   "size": "line",
+   "cause": "lap omits the playback rate write",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.preview-picks",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D38",
+    "sightings": [
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Stopping the burst demo leaves its canvas mounted",
+   "where": "site/src/live/examples/burst.ts:67 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the mounted demo while keeping its root, then mount it again in that root. The old canvas stays visible alongside the new one. The canvas also stays behind when setup returns after a null 2D context.",
+   "size": "line",
+   "cause": "canvas removal never registered with demo teardown",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Stopping the crossfade demo leaves its dots and switch button mounted",
+   "where": "site/src/live/examples/crossfade.ts:52 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the demo while keeping its root. Its dots retain their last pose and its switch button remains visible after its listener is removed. Mounting again in that root adds a second row and switch.",
+   "size": "line",
+   "cause": "row and button removal never registered with demo teardown",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A debugger seek on a paused stage leaves the bursts and canvas showing the old time",
+   "where": "site/src/live/examples/burst.ts:100 (demo frame)",
+   "severity": "medium",
+   "scenario": "Let a burst become visible, pause with the stage's Pause button, then seek in the debug panel to before it began. The mix seeks but the canvas keeps displaying the old sparks until the stage resumes. The only paint is in the frame loop that the stage has stopped.",
+   "size": "function",
+   "cause": "no paint listener on mix seeks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A debugger seek on a paused stage leaves the crossfade dots and switch label stale",
+   "where": "site/src/live/examples/crossfade.ts:94 (demo frame)",
+   "severity": "medium",
+   "scenario": "Switch to Pulse, let it play, pause the stage, and seek in the debug panel to before the switch. The dots and the button still show Pulse's state because both updates happen only in the stopped frame loop. The click handler already uses the restored Wave state, so the stale label can advertise the opposite of the action a click takes.",
+   "size": "function",
+   "cause": "no paint or label listener on mix seeks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Bursts whose sparks have already faded still count toward the burst limit, so rapid clicks stop spawning new bursts",
+   "where": "site/src/live/examples/burst.ts:93 (canvas click handler)",
+   "severity": "low",
+   "scenario": "Click 33 times within ten seconds, including after the earliest 1.2-second bursts have ended → the 33rd click is silently ignored until the first burst ages beyond the history window. The documented click-to-burst interaction should keep working when earlier bursts are no longer playing.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "function",
+   "cause": "the click limit counts historical voices as active bursts",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Retheme's settle-on-blur fade cuts off the recorded brand and Disabled changes ahead of a rewind",
+   "where": "site/src/live/examples/retheme.ts:211 (demo frame options)",
+   "severity": "medium",
+   "scenario": "Choose a brand and toggle Disabled, rewind to before those actions with the panel, then leave the window before replay reaches them → the focus settle writes a fade to the restored mix and cuts off the recorded changes ahead. Playback should still reach those changes.",
+   "fix": [
+    "site/src/live/examples/retheme.ts"
+   ],
+   "size": "line",
+   "cause": "focus settlement records fades while the tape has future calls",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Threshold-wipe mode history prunes mode choices whose frames can still be reached by a seek",
+   "where": "site/src/live/examples/threshold-wipe.ts:299 (frame history pruning)",
+   "severity": "medium",
+   "scenario": "Pause the transport, switch modes across separate frames, then advance until the horizon reaches that paused timestamp → the pruning lookup selects the latest pick at that time and deletes all earlier picks. The panel can still seek an earlier retained frame at the same timestamp, but the wipe can only fall back to a later mode. An earlier pick should be retained until its last frame is outside history.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "timestamp-only retirement conflates distinct paused frames",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Threshold-wipe's settle-on-blur fade cuts off the recorded mode changes ahead of a rewind",
+   "where": "site/src/live/examples/threshold-wipe.ts:303 (demo frame options)",
+   "severity": "medium",
+   "scenario": "Make two mode changes, rewind to before the second, and switch windows before the tape replays it → the focus settle fades the restored sweep, branches the transport tape, and discards the later mode change. Refocusing should leave that mode change available for replay.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "line",
+   "cause": "focus settlement writes to a rewound transport",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "When the first WebGPU grid setup fails, the mix it just created is left open",
+   "where": "site/src/live/examples/threshold-wipe.ts:258 (start)",
+   "severity": "low",
+   "scenario": "The browser supplies a WebGPU device but refuses a WebGPU canvas context → choose creates and cues a named mix, and regrid throws during canvas configuration before the teardown callback is registered. The failure removes the visible demo but skips dropping and closing its mix. Partial startup should release the mix and any grid already created.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup registered after fallible initialization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Burst fails silently, with no error shown, when the canvas context is unavailable",
+   "where": "site/src/live/examples/burst.ts:69 (demo setup)",
+   "severity": "low",
+   "scenario": "Mount in a browser that returns null for the 2D context → the stage shows a blank canvas and still offers playback controls. The demo's failure handler never runs, so the user gets no unavailable status.",
+   "fix": [
+    "site/src/live/examples/burst.ts"
+   ],
+   "size": "line",
+   "cause": "silent return from canvas setup failure",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.preview-picks",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Sequence can close the mix while the debugger is still controlling it",
+   "where": "site/src/live/examples/sequence.ts:161 (demo frame callback)",
+   "severity": "low",
+   "scenario": "In the debugger, play the held sequence past its endpoint for long enough that the opening falls out of history. The automatic lap seek is deferred by the hold, but the next recovery path closes the watched mix and creates a different one. Closing the only listed mix frees the debugger hold, so playback escapes the debugger instead of staying attached to the same score.",
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "size": "function",
+   "cause": "expired-history recovery replaces a held mix",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.retheme",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Inactive particle rounds become visible as the burst demo settles",
+   "where": "site/src/live/examples/burst.ts:20 (SPARK)",
+   "severity": "medium",
+   "scenario": "Switch tabs while Auto is running → the loop lowers the mix's gain, which weights each `mul()` alpha toward 1. The zero-alpha sparks from the five inactive rounds become visible at their launch points, and at zero gain even the active sparks collapse into opaque dots. Settling should fade the particles out while keeping inactive rounds invisible.",
+   "size": "line",
+   "cause": "particle opacity has an opaque rest value",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The sequence freezes mid-motion when the window loses focus",
+   "where": "site/src/live/examples/sequence.ts:146 (clock)",
+   "severity": "medium",
+   "scenario": "Switch tabs while the first bar is sliding → the clock wrapper exposes rebase and timestamp only, so the loop finds no mix to settle and cancels the frame immediately. The bars stay at their current offsets instead of easing to rest over the prescribed focus settle.",
+   "size": "line",
+   "cause": "clock wrapper hides the current mix from focus settling",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "Releasing the pointer resumes sequence playback even though a keyboard scrub key is still held",
+   "where": "site/src/live/examples/sequence.ts:117 (end)",
+   "severity": "low",
+   "scenario": "Drag the slider, hold an arrow key while it has focus, and release the pointer before releasing the key → the pointer handler clears the hold and rebases even though the key remains in `keysDown`. Playback advances before the next repeating input seeks again. The sequence should stay held until both inputs are released.",
+   "fix": [
+    "site/src/live/examples/sequence.ts"
+   ],
+   "size": "line",
+   "cause": "pointer release ignores active scrub keys",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
    }
   }
  ],
- "lines": 970
+ "lines": 970,
+ "reviewAt": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+ "fixMoves": [
+  {
+   "run": 44,
+   "after": 3,
+   "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "to": "8bdc1634031a4983243a8fed6140841823dbfe92",
+   "changed": true
+  },
+  {
+   "run": 368,
+   "after": 8,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "323f77976ca66806c72f0579b976f3f0dbaf94f7",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "8bdc1634031a4983243a8fed6140841823dbfe92",
+   "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "323f77976ca66806c72f0579b976f3f0dbaf94f7",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "changed": false
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "changed": true
+  }
+ ]
 }

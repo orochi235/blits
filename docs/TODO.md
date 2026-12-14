@@ -25,7 +25,12 @@ Owner tags:
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
-
+- **[agent] A handle seek right after a mix seek back lands one frame late** (2026-12-11, read
+  from a run, cause not traced): in `test/place-edges.test.ts`'s span fixture (a span turned back
+  at 250, a child cued into it), syncing to 380, `m.seek(350)`, then `s.seek(500)` and `sync(360)`
+  shows the child as if the span read 500 at 360, not 490 (x 25 against 24.29); syncing straight
+  to 350 instead reads 24.29. Either the host call after a seek back is stamped at the next sync
+  rather than the sought frame, or the reading is right and the docs should say so.
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
@@ -35,20 +40,25 @@ Owner tags:
   copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
   Closes when the quat mode is within 3× all sums under springs too.
 
-- **[agent] The re-evaluating seek, `history: { seek: 'replay' }`** (Mike approved the three
-  recommendations below, 2026-12-11: "ok continue with those ideas"; decided 2026-12-08
-  as an opt-in `HistoryOptions` mode whose seek re-reads the mix through the `project` path, keeps
-  only the host calls since the last cut, refuses at cue a patch with `step` or a motion, and throws
-  on a seek before the oldest kept call; questions raised 2026-12-11 on starting it). Three calls
-  are missing. (1) The option's name and shape; I'd take `history: { seek: 'replay' }` beside the
-  default `'restore'`. (2) What "the last cut" is. Read from the live mix, the `project` path only
-  reads back what `project` without history reads: no owner, anchor, or handle write
-  (`Mix.project`'s docs). Handle writes are host calls, which the mode is meant to keep. Replaying
-  the kept calls forward, as a read ahead does, needs the mix as it stood at the cut, which is the
-  restore machinery the mode was meant to skip. I'd take the cut to be the oldest kept call, with
-  the voices cued then copied whole, so memory holds one copy and the calls since. (3) Whether it
-  runs on a transport and with a `store`, and what `horizon` reads; I'd refuse both at first and
-  have `horizon` read the oldest kept call.
+- **[agent] The re-evaluating seek, `history: { seek: 'replay' }`** (unbuilt; Mike approved the
+  shape 2026-12-11: "ok continue with those ideas"; decided 2026-12-08 as an opt-in
+  `HistoryOptions` mode). The calls, all made: `seek: 'replay'` beside the default `'restore'`; the
+  cut is the oldest kept call, with the voices cued then copied whole, so memory holds one copy and
+  the calls since; a seek re-reads from the cut by playing those calls forward; refused on a
+  transport and with a `store` at first; `horizon` reads the oldest kept call; `cue` refuses a
+  patch with `step` or a motion; a seek before the oldest kept call throws; documented on
+  `Mix.seek`. Why it is unbuilt (read 2026-12-11): nothing in the engine turns a copy back into the
+  live mix. A read ahead (`history/tape/project.ts`, `copyAhead` in `tape/copy.ts`) copies voices
+  into a read-only mix whose records read through the live one (`Along` stores), and a seek back
+  (`history/seek/seek.ts`, `restoreVoice`, `park`) rebuilds the live voice objects in place from the
+  per-frame records this mode is meant to skip. The work is that missing piece, in its own
+  `history/replay/` modules: `cut.ts` takes the cut (each cued voice copied with records of its own,
+  plus what a seek back now rebuilds from history: chains, lanes, the due queue, the marks index,
+  owners' `Holding`, places, bookers) and moves it forward as `ms` lets calls go, by playing the
+  copy to the new cut on a transport of its own; `seek.ts` puts the cut's state into the live
+  voices by id (the host's handles hold those objects), parks the rest as a seek back does,
+  `tape.goto`s the cut and plays the calls up to `t` with `replay`; `refuse.ts` holds the cue,
+  transport, and store refusals. Size it as its own session.
 - **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
   x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
   `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
@@ -56,33 +66,6 @@ Owner tags:
   (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
   compile them to shows). klieg is left. Closes
   when each plays its timeline through `play`.
-- **[agent] The keys option `face` turns a subject to face along its path** (Mike approved the
-  proposal below, 2026-12-11: "ok continue with those ideas"; for SMIL `rotate="auto"` and Lottie's auto-orient in weasel; questions raised 2026-12-11). The
-  work is a keys option naming an angle channel that takes the direction a path-traveling vec track
-  (`Keyframe.handles`, `KeysOptions.pace`) moves in at each phase. Closes when weasel's SMIL import
-  plays `<animateMotion rotate="auto">` as Chromium does. Unrecorded API calls: the option's name
-  and shape; which track it follows when a stop list has several vec tracks; the angle's unit;
-  what it shows where the path stands still; and whether 3D (a `quat`) is in. Proposed:
-  `face: { channel: 'rotation', along: 'position', offset?: 0 }`. `along` is required, and
-  `offset` is in the angle's unit, so SMIL's `auto-reverse` is a half turn. The unit is the `turn`
-  the kit's channel vouches (`opts.kit`), else degrees. Where the path stands still it keeps the
-  last direction it had (Chromium's behavior to confirm). 2D only at first, from the tangent of
-  `src/values/motion/key-path.ts`'s curve, which needs adding. Stops that also key `channel` throw.
-- **[agent] An owner running back stays for the quiet children behind its clock** (Mike approved
-  the recommendation below, 2026-12-11: "ok continue with those ideas"). (Raised by porting `b67c2209` as decided 2026-12-08: a child still to start under an
-  owner running back leaves, as a finished child does.) A waiting child ahead turns out to be the
-  only thing keeping a reversed owner alive between children. An owner cued with children at 0, 300
-  and 1000 (100 ms each) under history, turned back at 350, leaves at 400, when the child at 300
-  runs back to its start. The child at 0, quiet past its passes, never comes back, though
-  `docs/schema.html` says such a child "comes back as its clock reaches its end". Without the port
-  that happens only when no child waits ahead; with it, every time. In `apps/stress`'s timeline that
-  ends the reel at the first gap after the editor turns it back, and the scenario's later reel
-  seeks and ramps do nothing (13 failures in "the timeline after scrubs, jumps and rate changes").
-  So the port can't land as decided without a call on this. Recommendation: land the port together
-  with the mirror rule in `plays` (`src/engine/time/owner.ts`). Under history, a quiet child whose
-  end is behind a clock running back counts as playing, as a waiting child ahead counts going
-  forward. A reversed owner then leaves where its clock reaches 0 or runs out of children behind
-  it, and the timeline keeps its reel.
 - **[maintainer] Public renames the 2026-11-09 audit asked about** (decided 2026-12-08: new names
   ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a
@@ -98,7 +81,8 @@ Owner tags:
   it ignores the option, so the outside voice counts twice again. The floor can't rise before that
   engine is on npm, since rapier's devDependency pins the published engine and `scripts/release.mjs`
   raises only the devDependency. At that release, set `peerDependencies["@msb235/blits"]` in
-  `packages/rapier/package.json` to its version.
+  `packages/rapier/package.json` to its version. Rapier now also imports `mean`, added in the same
+  unreleased engine, so on an older engine it fails at import rather than degrading.
 - **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
   them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
   for the next major. What goes then:
@@ -113,29 +97,6 @@ Owner tags:
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
-- **[maintainer] Drop the rest of the "unmet since the seek" (`metSeq`) entry?** (2026-12-11) The
-  store and revive case is fixed (a packed record now keeps the mark). The two lane cases did not
-  reproduce: a spring and a glide, over every subject and naming one, at weight 1 and 0, read first
-  after a seek back at a frame the recorded run did not read, then sought back past that read, gave
-  the same values on lanes as off them, and the record's `metSeq` was stamped either way. Every lane
-  read that computes a delta goes through `host.after`, which calls `remember`; the silent and
-  signal-only reads stamp `probed` alone, as the general path's silent read stamps nothing.
-  Recommendation: drop it.
-- **[maintainer] Which end does a pending voice cued backward start from once its rate turns
-  forward?** (2026-11-24 review pass; confirmed 2026-12-11) `cue({ patch, rate: -1, start: 100 })`
-  then `h.rate = 1` before 100 keeps `anchorElapsed` at the patch's end and `beginless` as fixed at
-  cue, so the voice goes `done` at its start and draws nothing; the docs do not say which is meant.
-  Recommendation: a pending voice takes the end its rate at the start says, so it plays forward
-  from 0, since nothing has played yet that the flip could continue from.
-- **[maintainer] What does host time mean under a drive held at rate zero?** (2026-12-09,
-  `core.time.transport.stamps` D18) At its floor, `driven` (`src/engine/time/transport/drive.ts`)
-  moves waiting voices only when something stirred them and never advances `transport.u`, while
-  the live path lands a voice waiting on a host-time start whenever host time moves, so under a held
-  drive that voice never starts. Fixing it needs two calls: whether host time under a drive is
-  `drive.wall` (which keeps moving with syncs) or `u` (which stands still), and how the held steps
-  that land such a start are stamped on the tape. Recommendation: `drive.wall`, so a host-time start
-  lands as it would live; each landing begins a new frame at the held mix time, as a stirred member
-  already does, so a seek back finds the frame before it.
 - **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
@@ -152,6 +113,11 @@ Owner tags:
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
+
+- **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes
+  for `'kind'`, since lanes vouch only stock numeric ops. A lane needs a running weight per subject
+  and slot beside its value, and `pull`'s copy-out the NaN for an unwritten one that `last` uses.
+  Measure a crossfade of `vec(2, mean())` goals at 10,000 subjects against `vec(2, sum())`.
 
 - **[agent] Measure what `metSeq`, `bandLog` and `mix.sends` cost** (2026-11-24): the review
   pass added a field and a band-change log to every record, and a per-record send log under
@@ -310,15 +276,13 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
-- **[agent] Should weasel's diagram clusters take rows, so the playground's flow boxes can
-  list a group's parameters?** (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9;
-  re-read 2026-12-11) The combined flow diagram writes a group box's title as one line, "g · owner
-  · rate 2×", because weasel's `DataCluster` takes only a one-line `label` (weasel's
-  `packages/diagram/src/dataClusters.ts` measures and draws it as one text). Drawing the
-  parameters as rows under the title needs a new public field in weasel. Recommendation: add
-  `DataCluster.rows?: readonly DataRow[]`, drawn under the label the way a node's `rows` are,
-  release weasel, then have `boxLabelOf` (`apps/playground/src/widgets/FlowDiagram/style.ts`) pass
-  the name as `label` and the parameters and detail as `rows`. Decided 2026-12-11: yes, as recommended.
+- **[maintainer] The flow diagram's box rows wait on a weasel release** (2026-12-07,
+  `apps.playground.blits.flow` D7, guided fix 9; decided and built 2026-12-11) A group box's title
+  reads "g · owner · rate 2×" on one line. weasel `9b5d23cc23` adds `DataCluster.rows` (unreleased),
+  and branch `flow-box-rows` has the playground pass the name as `label` and the parameters and
+  detail as `rows`. It typechecks against weasel's checkout but can't run there: alpo's vite link
+  breaks the page (alpo `docs/TODO.md`). Once a weasel release carries it, bump the pin on that
+  branch, unlink, look at the combined diagram, and merge.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
@@ -347,13 +311,8 @@ built and what is deliberately not offered.
   listen once, then close this.
 - **[waiting] `node-web-audio-api` frees a channel's samples under a live array**
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
-- **[agent] blits-rapier: crossfade kinematic goals through a new fold rule** (decided
-  2026-12-11): add an engine fold rule beside `last` that takes the weighted mean of the voices
-  writing a channel, with no rest, holding where it was when none writes; move rapier's `goal` to
-  it and keep `last` for hosts that want a switch. Today a `last` channel gives the last-cued
-  voice's value even inside a role. The rule's name is Mike's: propose names before building.
-  Separately, a seek's catch-up steps read a log the world keeps itself, which can go if blits
-  ever replays recorded host input.
+- **[waiting] blits-rapier: a seek's catch-up steps read a log the world keeps itself** (2026-12-11):
+  it can go if blits ever replays recorded host input.
 - **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
   runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
   the DevTools rebuild to the panel-lockstep release steps.
@@ -386,14 +345,6 @@ built and what is deliberately not offered.
   point. A fix picks one: (a) the twin follows the main mix's score time with `twin.seek(head.t)`,
   undoing 084df5b8c's live sync; (b) the twin keeps a live clock that copies the main mix's `rate`
   and skips its sync on any frame the main playhead didn't move. Decided 2026-12-11: (b).
-
-- **[agent] Keep focus-settle fades off the tape** (decided 2026-12-11, `site.src.live.guides.three`
-  D125): `fadeToRest` (`site/src/live/settle.ts`) fades voices through handle writes the tape
-  records like a reader's edit, so a branch made inside a recorded settle fade cuts off the rise
-  and the demo's voices stay out. Add an engine mix weight the host sets that the tape doesn't
-  record (a seek back then shows the mix at full weight, as it played); `fadeToRest` settles
-  through it, and the React stage's `BreatheSwitch` reads its own stop from the voice and the
-  settle from that weight. The API's name is Mike's: propose names before building.
 
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's

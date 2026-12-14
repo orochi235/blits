@@ -201,7 +201,7 @@ describe('checkPatch on what a mix allows', () => {
     };
     expect(checkPatch(counter({ step: boom }), { subject })).toEqual(['step() threw: boom']);
     const p = { ...counter({ pack: boom, unpack: () => ({ n: 0 }) }), clone: boom };
-    expect(checkPatch(p, { subject })).toEqual(['clone() threw: boom', 'pack() threw: boom']);
+    expect(checkPatch(p, { subject })).toEqual(['pack() threw: boom', 'clone() threw: boom']);
   });
 
   it('sees clone or pack change the state it was given', () => {
@@ -219,9 +219,9 @@ describe('checkPatch on what a mix allows', () => {
       },
     };
     expect(checkPatch(p, { subject })).toEqual([
+      'pack() changed the state it was given',
       'clone() changed the state it was given',
       'clone() gives a state unequal to the one it was given',
-      'pack() changed the state it was given',
       'unpack(pack(state)) through structuredClone gives another state',
     ]);
   });
@@ -260,7 +260,7 @@ it('only samples an endless patch at a finite phase-zero timestamp', () => {
     { writes: ['x'] },
   );
   expect(checkPatch(p, { subject })).toEqual([]);
-  expect(seen).toEqual([0, 0]);
+  expect(seen).toEqual([0, 0, 0, 0]);
 });
 
 it('retains stray writes from both sides of a thrown phase', () => {
@@ -394,7 +394,7 @@ it('reads supplied stops instead of a keyed fallback when no kit is given', () =
 
 it('uses the channel’s motion space while initializing a fresh subject', () => {
   type Q = { q: [number, number, number, number] };
-  const p = spring<Part, Q, number[]>('q', { from: [1, 0, 0], to: [0, 1, 0] });
+  const p = spring<Part, Q, number[]>('q' as never, { from: [1, 0, 0], to: [0, 1, 0] });
   expect(checkPatch(p, { subject, kit: { q: quat() } })).toEqual([
     expect.stringMatching(/at\(\) threw:/),
   ]);

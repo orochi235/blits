@@ -13,18 +13,19 @@ export type Value = number | readonly number[];
  * @category patch
  */
 export type Widen<V extends Value> = V extends number ? number : { [K in keyof V]: number };
+
 /**
- * The channels of `O` a motion moving a `V` can write: one holding a number for a number, one
- * holding an array for one number per axis. A channel typed `unknown` takes either.
+ * Channels that can hold every value produced by the motion, including interpolated values and
+ * the motion's tuple width. A channel typed `unknown` can hold either shape.
  *
  * @category patch
  */
 export type ChannelFor<O, V extends Value> = {
-  [K in keyof O]-?: unknown extends O[K]
+  [K in keyof O]-?: [V extends number ? number : { -readonly [P in keyof V]: number }] extends [
+    O[K],
+  ]
     ? K
-    : Exclude<O[K], undefined> extends (V extends number ? number : readonly number[])
-      ? K
-      : never;
+    : never;
 }[keyof O];
 /**
  * One value for every subject, or one per subject.

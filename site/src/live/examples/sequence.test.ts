@@ -80,7 +80,7 @@ it('draws the initial pose without advancing an already held stage', () => {
   expect(slider.value).toBe('0');
 });
 
-it('holds between keyboard scrubs until the slider loses focus', () => {
+it('holds while the seek key is down and resumes on keyup', () => {
   const { slider, seek } = start();
   vi.advanceTimersByTime(500);
   slider.focus();
@@ -92,7 +92,7 @@ it('holds between keyboard scrubs until the slider loses focus', () => {
     vi.advanceTimersByTime(100);
     expect(slider.value).toBe(value);
   }
-  slider.blur();
+  slider.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true }));
   const from = Number(slider.value);
   vi.advanceTimersByTime(100);
   expect(Number(slider.value)).toBeGreaterThan(from);
@@ -105,4 +105,66 @@ it('removes the stage on teardown so it can mount again in the same root', () =>
   stop = sequence(root);
   expect(root.querySelectorAll('.lanes')).toHaveLength(1);
   expect(root.querySelectorAll('input')).toHaveLength(1);
+});
+
+it('preserves the debugger position when it seeks back after passing the loop end', () => {
+  const { slider } = start();
+  vi.advanceTimersByTime(1000);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'sequence');
+  if (!entry) throw new Error('missing sequence');
+  const hold = entry.hold();
+  try {
+    hold.step(2500);
+    vi.advanceTimersByTime(32);
+    expect(
+      watched()
+        .entries()
+        .find((e) => e.name === 'sequence'),
+    ).toBe(entry);
+    hold.seek(1200);
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  expect(Number(slider.value)).toBeGreaterThanOrEqual(1200);
+  expect(Number(slider.value)).toBeLessThan(1300);
+});
+
+it('uses the current playback rate after a lap', () => {
+  start();
+  vi.advanceTimersByTime(400);
+  const m = watched()
+    .entries()
+    .find((e) => e.name === 'sequence')?.mix;
+  if (!m) throw new Error('missing sequence');
+  m.rate = 2;
+  vi.advanceTimersByTime(1700);
+  expect(m.now).toBeLessThan(1000);
+  expect(m.rate).toBe(2);
+});
+
+it('waits for the keyboard even after releasing the pointer', () => {
+  const { slider, seek } = start();
+  vi.advanceTimersByTime(600);
+  slider.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, button: 0, bubbles: true }));
+  slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  seek(500);
+  window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }));
+  vi.advanceTimersByTime(160);
+  expect(slider.value).toBe('500');
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
+  vi.advanceTimersByTime(160);
+  expect(Number(slider.value)).toBeGreaterThan(500);
+});
+
+it('settles its current mix when focus leaves the window', () => {
+  const { bars } = start();
+  vi.advanceTimersByTime(550);
+  const before = bars[0]?.style.left;
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(bars[0]?.style.left).not.toBe(before);
+  expect(bars[0]?.style.left).toContain('calc(0 *');
 });

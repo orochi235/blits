@@ -68,12 +68,14 @@ export function StageProvider({ children }: { children: ReactNode }) {
       mix: m,
       track(el) {
         if (el === null) return undefined;
+        const transform = el.style.getPropertyValue('transform');
+        const priority = el.style.getPropertyPriority('transform');
         elements.add(el);
         return () => {
           elements.delete(el);
           m?.drop(el);
-          // An element still mounted keeps no transform from a voice it has left.
-          el.style.transform = '';
+          // Give back the inline transform the host supplied before registration.
+          el.style.setProperty('transform', transform, priority);
         };
       },
     }),

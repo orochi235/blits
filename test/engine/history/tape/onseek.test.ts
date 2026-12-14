@@ -497,7 +497,7 @@ describe('call', () => {
 
   for (const lanes of [true, false])
     it(`keeps a voice it cues ahead of those cued after it, made again after a seek back${lanes ? '' : ', without lanes'}`, () => {
-      const L = kit<{ x: number }>({ x: last<number>() });
+      const L = kit<{ x?: number }>({ x: last<number>() });
       const val = (v: number) =>
         patch<object, { x: number }>(10_000, () => ({ x: v }), { writes: ['x'] });
       const m = mix<object, { x: number }>(L, { lanes, history: { ms: 100_000, every: 50, tape } });

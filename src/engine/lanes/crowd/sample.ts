@@ -33,7 +33,8 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
   const signal = typeof voice.spec.weight === 'function';
   // On a frame's first fill no probe has read a subject yet, so none needs `move` for that.
   const probed = lanes.probes !== from;
-  const whole = clampWeight(voice.weight);
+  const gain = lanes.host.gain();
+  const whole = clampWeight(voice.weight) * gain;
   const arg = lanes.arg;
   const n = run.n;
   const op = ch.op;
@@ -99,7 +100,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
         continue;
       }
       w = arg[Arg.WEIGHT] as number;
-    } else if (parts) w = weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
+    } else if (parts) w = weighed(voice.weight, lane.fade, lanes.parting(voice, slot)) * gain;
     else if (flat) w = whole;
     else {
       const fade = lane.fade;
@@ -107,7 +108,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       if (fade !== fadeOf || base !== baseOf || fade === 0 || base === 0) {
         fadeOf = fade;
         baseOf = base;
-        faded = weighed(base, fade, 1);
+        faded = weighed(base, fade, 1) * gain;
       }
       w = faded;
     }

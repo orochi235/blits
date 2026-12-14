@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.history.tape.tape` (2 files, 403 lines)
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (13.3%). The next defect should cost about $0.32. `skulkr scour report core.history.tape.tape` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.34. `skulkr scour report core.history.tape.tape` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,7 +16,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        7 |   7 |        7 |   7 |   0 |          – |      – |        – | $0.26 |    $0.04 |     2.3 |
-|   2 | codex  |        5 |   2 |        9 |   6 |   3 |       12.0 |    3.0 |    25.0% | $0.22 |    $0.05 |     1.8 |
+|   2 | codex  |        5 |   0 |        9 |   6 |   3 |       12.0 |    3.0 |    25.0% | $0.22 |    $0.05 |     1.8 |
 |   3 | codex  |        7 |   2 |       11 |   5 |   5 |       12.7 |    1.7 |    13.9% | $0.26 |    $0.07 |     2.5 |
 |   4 | codex  |        6 |   5 |       16 |   9 |   6 |       21.1 |    5.1 |    26.0% | $0.45 |    $0.07 |     2.5 |
 |   5 | codex  |        5 |   1 |       17 |   7 |   9 |       19.2 |    2.2 |    14.7% | $0.51 |    $0.10 |     2.6 |
@@ -29,7 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       10 |       14.2 |    4.2 |    19.8% |       – |
 | all sources | Chao2     |         6 |       19 |        6.0 |    2.6 |    13.3% |       – |
 
 ## Defects
@@ -63,3 +62,11 @@ Each source's column counts the occasions that found the defect.
 | D23 | Forking the tape deletes stagger answers that the saved branch still needs, so replaying the saved branch loses them                     | src/engine/history/tape/tape.ts:94 (forkStaggers)  |     5 |     2 | medium   |
 | D24 | A relative seek made inside Mix.call replays from the seek's destination instead of its origin                                           | src/engine/history/tape/onseek.ts:69 (call)        |     6 |     1 | medium   |
 | D25 | Replaying two sync frames recorded at the same host time creates an extra frame                                                          | src/engine/history/tape/tape.ts:290 (replay)       |     6 |     1 | low      |
+| D26 | A voice contributes doubt to a channel even when the channel's band gates it out.                                                        | src/engine/history/tape/doubt.ts:27 (doubts)       |     – |     0 | low      |
+| D27 | Assessment reads unroled channel bands at the wrong index                                                                                | src/engine/history/tape/doubt.ts:37 (doubts)       |     – |     0 | medium   |
+| D28 | Fixed-step intervals report exact even when a step reads the frame's weight                                                              | src/engine/history/tape/doubt.ts:70 (doubtOf)      |     – |     0 | medium   |
+| D29 | Assessment omits a channel named __proto__                                                                                               | src/engine/history/tape/doubt.ts:11 (doubts)       |     – |     0 | low      |
+| D30 | Assessment includes a role member whose value on the last channel lost                                                                   | src/engine/history/tape/doubt.ts:37 (doubts)       |     – |     0 | low      |
+| D31 | Assessment rates an input on an owner as held even though its recorded value was replayed                                                | src/engine/history/tape/doubt.ts:63 (doubtOf)      |     – |     0 | medium   |
+| D32 | Assessment marks a saved historical delta held for host fields it never reads                                                            | src/engine/history/tape/doubt.ts:110 (doubtOf)     |     – |     0 | low      |
+| D33 | Assess reports a projected resting fade as exact even though an intervening read could end it                                            | src/engine/history/tape/doubt.ts:91 (doubtOf)      |     – |     0 | medium   |

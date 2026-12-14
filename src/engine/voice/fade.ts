@@ -21,10 +21,10 @@ import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import {
   type Holding,
+  keeps,
   mixTime,
   orphan,
   ownerReading,
-  plays,
   starts,
   turnedBack,
 } from '../time/owner.js';
@@ -62,6 +62,7 @@ export function fadeVoice<I, O>(
   if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
   else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
+  if (!bySubject) voice.written = true;
 }
 
 /** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */
@@ -336,7 +337,7 @@ export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): vo
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;
   const now = nowSoFar(mix);
-  if (plays(owner, now) || lingers(owner, at)) {
+  if (keeps(owner, now) || lingers(owner, at)) {
     if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at);
   } else release(mix, owner, at);
 }

@@ -12,6 +12,7 @@ import { heading, ownerReading } from './owner.js';
 import { Pick } from './pick.js';
 import { startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
+import { heldHost } from './transport/drive-host.js';
 import { markAt } from './transport/pace.js';
 
 /** What a voice's own owner's clock reads now: the mix clock for a voice no owner holds. */
@@ -21,6 +22,12 @@ export function localNow<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
 
 /** Mix time at host time `u`, for something pinned there; Infinity while the mix may never get there. */
 export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
+  const drive = mix.transport.drive;
+  if (drive !== null) {
+    // Held, the drive lands a start host time has reached where it holds, as rate 0 does live.
+    const host = heldHost(drive);
+    if (!Number.isNaN(host)) return u <= host ? mix.now : Number.POSITIVE_INFINITY;
+  }
   return mix.pace === null ? u : mix.pace.at(u, mix.u);
 }
 

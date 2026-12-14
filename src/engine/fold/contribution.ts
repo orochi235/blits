@@ -454,7 +454,11 @@ export function tick<I, O>(
     ends = [];
     const first = frames.first;
     if (first === undefined || first.at > held.stepped) {
-      warnOnce(this, 'history lost frame times needed to restore fixed steps with maxDt');
+      warnOnce(
+        this,
+        'history lost frame times needed to restore fixed steps with maxDt',
+        'fixed steps',
+      );
       uncappedTo = first === undefined ? due : Math.min(due, dueBy(held, tick, first.at));
     }
     if (uncappedTo > held.ticks) ends.push(uncappedTo);

@@ -9,6 +9,7 @@ import type { Share } from '../../voice/records/everyone.js';
 import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { merged, shareAfter, unband } from '../fold.js';
+import { foldMean } from '../mean.js';
 import { foldTaken } from '../vec/axes.js';
 import { keepDelta, roleScratch } from './role.js';
 
@@ -40,6 +41,7 @@ export function foldRoles<I, O>(
   except: number | undefined,
   owed: number,
   only?: RoleKey,
+  weights?: Map<number, number>,
 ): O {
   const now = this.sampled;
   // A patch reading the pose can fold again from inside this one, so each depth has its own.
@@ -71,6 +73,7 @@ export function foldRoles<I, O>(
       if (voice === null || rec === null) continue;
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
+      if (only !== undefined && roleKey(voice) !== only) continue;
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
@@ -103,7 +106,7 @@ export function foldRoles<I, O>(
           k.names.push(role);
         }
         // A member settling at rest keeps its place; a staggered member still waiting does not.
-        if (delta !== null && this.w > 0) {
+        if (delta !== null && this.w > 0 && !voice.blend?.muted) {
           const m = k.m++;
           k.mVoices[m] = voice;
           k.mDeltas[m] = delta;
@@ -119,6 +122,10 @@ export function foldRoles<I, O>(
       k.weights[n] = role === undefined ? this.w : 0;
       k.groups[n] = group;
     }
+
+    if (weights !== undefined)
+      for (let m = 0; m < k.m; m++)
+        weights.set((k.mVoices[m] as Voice<I, O>).id, k.mWeights[m] as number);
 
     let bands = head.roles;
     if (bands === null) {
@@ -194,17 +201,27 @@ export function foldRoles<I, O>(
         const axes = k.axisTaken[slot];
         if (axes !== undefined) {
           k.axisTaken[slot] = undefined;
-          pose[key] = foldTaken(channel, pose[key] as number[], value as number[], axes);
+          pose[key] = foldTaken(
+            channel,
+            pose[key] as number[],
+            value as number[],
+            axes,
+            this.gained,
+          );
           continue;
         }
         // A channel folds at the weight of the members that wrote it, not the whole role.
         const taken = k.taken[slot] as number;
-        const w = taken > 1 ? 1 : taken;
+        const w = Math.min(this.gained, taken);
         if (channel.rest !== undefined && channel.scale) {
           // pose[key] is the copy of rest this fold made, so it is ours to write into.
           pose[key] = channel.fold
             ? channel.fold(pose[key], value, w)
             : merged(channel, pose[key], channel.scale(value, w));
+          continue;
+        }
+        if (this.means[slot]) {
+          foldMean(pose, key, slot, this.names.length, channel, value, w);
           continue;
         }
         if (on === undefined) {

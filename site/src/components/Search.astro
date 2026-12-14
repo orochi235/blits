@@ -3,7 +3,8 @@
 ---
 <div class="search">
   <input type="search" placeholder="Search" aria-label="Search the site" aria-controls="search-results" />
-  <div id="search-results" class="results" role="region" aria-label="Search results" hidden></div>
+  <p class="search-status" role="status"></p>
+  <div id="search-results" class="results" role="region" aria-label="Search results" tabindex="-1" hidden></div>
 </div>
 
 <script>
@@ -21,9 +22,11 @@
   const search = document.querySelector<HTMLElement>('.search');
   const input = search?.querySelector<HTMLInputElement>('input');
   const out = search?.querySelector<HTMLElement>('.results');
+  const status = search?.querySelector<HTMLElement>('.search-status');
   let loading: Promise<Pagefind | null> | undefined;
   let attempt = 0;
   let revision = 0;
+  let query = '';
 
   const load = () =>
     (loading ??= import(/* @vite-ignore */ `${base}pagefind/pagefind.js${attempt ? `?retry=${attempt}` : ''}`)
@@ -38,7 +41,8 @@
         return null;
       }));
 
-  const show = (html: string) => {
+  const show = (html: string, message = '') => {
+    if (status) status.textContent = message;
     if (!out) return;
     out.innerHTML = html;
     out.hidden = html === '';
@@ -46,22 +50,27 @@
 
   const dismiss = () => {
     revision++;
+    query = '';
     show('');
   };
-  const unavailable = '<p class="note">Search is unavailable. Try again.</p>';
+  const note = (message: string) => show(`<p class="note">${message}</p>`, message);
+  const unavailable = 'Search is unavailable. Try again.';
 
-  input?.addEventListener('focus', load, { once: true });
-  input?.addEventListener('input', async () => {
+  const run = async () => {
+    const q = input?.value.trim() ?? '';
+    if (q === query) return;
     dismiss();
-    const request = revision;
-    const q = input.value.trim();
     if (q === '') return;
+    query = q;
+    if (import.meta.env.DEV) {
+      note('Search runs on the built site: npm run site:build.');
+      return;
+    }
+    const request = revision;
     const pagefind = await load();
     if (request !== revision) return;
     if (pagefind === null) {
-      show(import.meta.env.DEV
-        ? '<p class="note">Search runs on the built site: <code>npm run site:build</code>.</p>'
-        : unavailable);
+      note(unavailable);
       return;
     }
     try {
@@ -69,10 +78,6 @@
       if (found === null || request !== revision) return;
       const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
       if (request !== revision) return;
-      if (hits.length === 0) {
-        show('<p class="note">Nothing found.</p>');
-        return;
-      }
       if (!out) return;
       const list = document.createElement('ol');
       for (const hit of hits) {
@@ -87,14 +92,26 @@
         item.append(link, excerpt);
         list.append(item);
       }
+      const count = list.childElementCount;
+      if (count === 0) {
+        note('Nothing found.');
+        return;
+      }
       out.replaceChildren(list);
       out.hidden = false;
+      if (status) status.textContent = `${count} search ${count === 1 ? 'result' : 'results'} shown.`;
     } catch {
-      if (request === revision) show(unavailable);
+      if (request === revision) note(unavailable);
     }
+  };
+  input?.addEventListener('input', run);
+  input?.addEventListener('focus', run);
+  input?.addEventListener('click', run);
+  search?.addEventListener('focusout', (e) => {
+    if (!(e.relatedTarget instanceof Node) || !search.contains(e.relatedTarget)) dismiss();
   });
   search?.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !input) return;
+    if (e.key !== 'Escape' || e.isComposing || !input) return;
     e.preventDefault();
     input.value = '';
     dismiss();
@@ -109,6 +126,15 @@
   .search {
     position: relative;
     margin: 0 0 1.25rem;
+  }
+
+  .search-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   input {

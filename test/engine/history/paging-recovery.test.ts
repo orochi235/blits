@@ -4,6 +4,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Paged } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -79,6 +80,22 @@ it('returns compacted announcements only after preparing their time range', asyn
       .filter((mark) => mark.name === 'beat')
       .map((mark) => mark.timestamp),
   ).toEqual([10, 20, 30]);
+});
+
+it('reads the later archived mark window and leaves unrelated mixes readable', async () => {
+  const clock = transport({ history: { ms: 30, tape, store: memoryStore() } });
+  const first = mix<string, { x: number }>(K, { name: 'first', transport: clock });
+  const second = mix<string, { x: number }>(K, { name: 'second', transport: clock });
+  clock.sync(0);
+  for (const at of [10, 20, 60, 100]) {
+    clock.sync(at);
+    first.announce('beat', { at });
+  }
+  for (const at of [200, 300]) clock.sync(at);
+  expect(second.marks(55, 65)).toEqual([]);
+  expect(() => first.marks(55, 65)).toThrow(HistoryMiss);
+  await clock.prepare(50);
+  expect(first.marks(55, 65).map((mark) => mark.timestamp)).toEqual([60]);
 });
 
 it('archives keyed booleans and restores the original subjects', async () => {
@@ -455,10 +472,11 @@ it('keeps compacted gaps from outliving the announcing frames', async () => {
   for (const stamp of [0, 100, 200]) m.sync(stamp);
   for (const at of [10, 20, 30]) m.announce('beat', { at });
   for (const stamp of [250, 300]) m.sync(stamp);
-  expect(m.transport.pager?.markGap).not.toBeNull();
+  expect(m.transport.pager?.markGaps.own.size).toBe(1);
   await m.prepare(100);
   m.seek(100);
-  expect(m.transport.pager?.markGap).toBeNull();
+  expect(m.transport.pager?.markGaps.own.size).toBe(0);
+  expect(m.transport.pager?.markGaps.scored.size).toBe(0);
   expect(m.marks(-Infinity, Infinity).filter((mark) => mark.name === 'beat')).toEqual([]);
 });
 

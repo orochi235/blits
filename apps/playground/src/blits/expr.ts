@@ -80,7 +80,9 @@ function syntaxLineOf(code: string): number | null {
   } catch (err) {
     const loc = (err as { loc?: { line: number } }).loc;
     // An unfinished last line fails on the wrapper's closing line; that is still the author's last.
-    return loc ? Math.min(Math.max(1, loc.line - 1), code.split('\n').length) : null;
+    return loc
+      ? Math.min(Math.max(1, loc.line - 1), code.split(/\r\n|[\r\n\u2028\u2029]/).length)
+      : null;
   }
 }
 

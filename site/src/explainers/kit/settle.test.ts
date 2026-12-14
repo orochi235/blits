@@ -39,7 +39,7 @@ describe('settling an explainer frame', () => {
   });
 
   it('drops a channel with no scale at rest, as the mix drops a voice faded out', () => {
-    type Tagged = { x: number; tag: string };
+    type Tagged = { x: number; tag?: string };
     const k = kit<Tagged>({ x: sum(), tag: last<string>() });
     const f = frameOf<Tagged>([{ x: 1, tag: 'a' }], [{ x: 1, tag: 'a' }]);
     expect(settled(k, f, 0.5).poses[0]?.tag).toBe('a');

@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { play } from '../../../src/show.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -79,6 +80,24 @@ describe('marks from the index', () => {
       [ids[4], 608],
       [ids[2], 912],
     ]);
+  });
+
+  it('refreshes a layered show mark when one layer stops before it is in', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const show = play(
+      m,
+      { cues: [{ name: 'layers', kind: 'both', fade: { in: 100 } }] },
+      {
+        both: () => [{ patch: still }, { patch: still }],
+      },
+    );
+    m.sync(50);
+    const ready = () =>
+      m.marks(0, 100).find((mark) => mark.name === 'layers' && mark.mark === 'in');
+    expect(ready()?.timestamp).toBe(100);
+    show.cues[0]?.[1]?.fade({ over: 20 });
+    expect(ready()).toBeUndefined();
   });
 
   it('follows a fade set for a time ahead', () => {

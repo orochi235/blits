@@ -91,6 +91,7 @@ export function envelopeOf<I, O>(
   // Weighed above 1, a fade would be held to 1 partway, at a time no voice names.
   if (!(voice.weight >= 0 && voice.weight <= 1)) return false;
   const stalls = voice.stalls;
+  const gain = mix.gained;
   const f = (t: number): number =>
     clampWeight(
       voice.weight *
@@ -104,7 +105,7 @@ export function envelopeOf<I, O>(
           back,
           stalls,
         ),
-    );
+    ) * gain;
   return { knots, moving: { spans, f, opaque: curveData(ease) === undefined } };
 }
 

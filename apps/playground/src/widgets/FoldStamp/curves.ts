@@ -7,6 +7,7 @@ const SPAN: Record<NumberRule, readonly [number, number]> = {
   max: [0, 1],
   min: [0, 1],
   norm: [0, 1],
+  mean: [0, 1],
   last: [0, 1],
   angle: [0, 360],
 };

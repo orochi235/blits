@@ -1,5 +1,5 @@
 import { type BoundSpec, bind, type Channel, type Handle, type Kit, type Mix } from '@msb235/blits';
-import { Param, PolySynth, Signal, type Synth, ToneAudioNode } from 'tone';
+import { Param, Player, PolySynth, Signal, type Synth, ToneAudioNode } from 'tone';
 import { Attempts } from './attempts.js';
 import type { Driven, Target } from './drive.js';
 
@@ -10,7 +10,7 @@ export interface Sound<N, I, O> {
   cue(spec: BoundSpec<I, O>): Handle<I>;
   /**
    * A new node of the same class from this one's settings (`get()`), wired as a sound of its own:
-   * no voices, no connections, nothing shared.
+   * no voices or connections.
    */
   copy(): Sound<N, I, O>;
   /**
@@ -18,6 +18,12 @@ export interface Sound<N, I, O> {
    * had when wired. The node stays the host's to disconnect and dispose.
    */
   drop(): void;
+}
+
+/** Custom construction for a subclass whose constructor does not take Tone's options object. */
+export interface WireOptions<N> {
+  /** Builds a fresh node on the same context. Called when `Sound.copy()` is requested. */
+  copy?: (source: N) => N;
 }
 
 /** What `wire` needs of the driver it belongs to. */
@@ -29,7 +35,8 @@ export interface Host<I, O> {
   /** Holds a target at `time`, s, as the driver does, and returns the time it held at. */
   hold(target: Target, time: number): number;
   hook(subject: I, targets: Driven<O>[], release: () => void): void;
-  unhook(subject: I): void;
+  unhook(subject: I, reset: ReadonlySet<Target>): void;
+  available(target: Target): boolean;
 }
 
 /** Each node some live sound wires, across every driver, to that sound: two would write the same parameters. */
@@ -41,12 +48,13 @@ export function createSound<I, O, N extends ToneAudioNode>(
   host: Host<I, O>,
   create: () => N,
   prepare?: (node: N) => void,
+  options?: WireOptions<N>,
 ): Sound<N, I, O> {
   host.check();
   const node = create();
   try {
     prepare?.(node);
-    return wire(host, node);
+    return wire(host, node, options);
   } catch (error) {
     try {
       node.dispose();
@@ -57,7 +65,11 @@ export function createSound<I, O, N extends ToneAudioNode>(
   }
 }
 
-export function wire<I, O, N extends ToneAudioNode>(host: Host<I, O>, node: N): Sound<N, I, O> {
+export function wire<I, O, N extends ToneAudioNode>(
+  host: Host<I, O>,
+  node: N,
+  options?: WireOptions<N>,
+): Sound<N, I, O> {
   if (!(node instanceof ToneAudioNode))
     throw new TypeError('blits-tone: wire takes a Tone node, and that is not a Tone node');
   host.check();
@@ -77,6 +89,7 @@ export function wire<I, O, N extends ToneAudioNode>(host: Host<I, O>, node: N): 
     bases.push([name, param, base]);
   }
 
+  const token = {};
   let dropped = false;
   const sound: Sound<N, I, O> = {
     node,
@@ -84,28 +97,37 @@ export function wire<I, O, N extends ToneAudioNode>(host: Host<I, O>, node: N): 
     copy() {
       return createSound(
         host,
-        () => remake(node),
+        () => {
+          const twin = options?.copy?.(node) ?? remake(node);
+          if (twin === node || wired.has(twin))
+            throw new Error('blits-tone: copy must construct a fresh node');
+          return twin;
+        },
         (twin) => {
+          if (twin.context !== node.context)
+            throw new Error('blits-tone: a copy needs the original audio context');
           // `get()` reads today's values. The copy starts from the captured bases.
           const params = twin as unknown as Record<string, { value: number }>;
           for (const [name, , base] of bases) (params[name] as { value: number }).value = base;
         },
+        options,
       );
     },
     drop() {
       if (dropped) return;
       dropped = true;
       const attempts = new Attempts();
-      attempts.run(() => host.unhook(sound as unknown as I));
+      const reset = new Set(bases.map(([, param]) => param));
+      attempts.run(() => host.unhook(sound as unknown as I, reset));
       release();
       attempts.run(() => {
-        if (latest.get(node) !== sound) return;
+        if (latest.get(node) !== token) return;
         const time = host.seconds();
         for (const [, param, base] of bases)
           attempts.run(() => {
-            if (latest.get(node) !== sound) return;
+            if (latest.get(node) !== token || !host.available(param)) return;
             const at = host.hold(param, time);
-            if (latest.get(node) === sound) param.setValueAtTime(base, at);
+            if (latest.get(node) === token && host.available(param)) param.setValueAtTime(base, at);
           });
       });
       attempts.run(() => self.drop());
@@ -115,11 +137,11 @@ export function wire<I, O, N extends ToneAudioNode>(host: Host<I, O>, node: N): 
   const self = bind(host.mix, sound as unknown as I);
   // A sound detached, or whose driver was cancelled, may be dropped after another sound wired its node.
   const release = (): void => {
-    if (wired.get(node) === sound) wired.delete(node);
+    if (wired.get(node) === token) wired.delete(node);
   };
   host.hook(sound as unknown as I, targets, release);
-  wired.set(node, sound);
-  latest.set(node, sound);
+  wired.set(node, token);
+  latest.set(node, token);
   return sound;
 }
 
@@ -132,11 +154,27 @@ function remake<N extends ToneAudioNode>(node: N): N {
   if (node instanceof PolySynth) {
     const voice = (node as unknown as { voice: typeof Synth }).voice;
     return new make({
+      context: node.context,
       voice,
       maxPolyphony: node.maxPolyphony,
       volume: node.volume.value,
       options: node.get() as never,
     });
   }
-  return new make(node.get());
+  if (node instanceof Player && node.loaded) {
+    const original = node.buffer.get();
+    if (original !== undefined) {
+      const url = node.context.createBuffer(
+        original.numberOfChannels,
+        original.length,
+        original.sampleRate,
+      );
+      for (let i = 0; i < original.numberOfChannels; i++) {
+        const samples = original.getChannelData(i);
+        url.copyToChannel(node.reverse ? samples.slice().reverse() : samples, i);
+      }
+      return new make({ ...node.get(), context: node.context, url, autostart: false });
+    }
+  }
+  return new make({ ...node.get(), context: node.context });
 }

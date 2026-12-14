@@ -146,7 +146,9 @@ it('settles a hovered card on blur while its hit area remains hovered', async ()
   const hover = entry().mix.voices('hover Channel')[0];
   expect(hover?.state).toBe('live');
   await act(async () => window.dispatchEvent(new Event('blur')));
-  expect(hover?.state).toBe('fading');
+  await advance(500);
+  expect(entry().mix.gain).toBe(0);
+  expect(hover?.state).toBe('live');
 });
 
 it('reaches a recorded breathing restart across a silent gap', async () => {
@@ -192,11 +194,7 @@ it('does not toggle breathing during a focus settle', async () => {
   const button = host.querySelector('.switch') as HTMLButtonElement;
   await act(async () => window.dispatchEvent(new Event('blur')));
   await advance(300);
-  expect(
-    entry()
-      .mix.voices('breathe')
-      .some((voice) => voice.state === 'fading'),
-  ).toBe(true);
+  expect(entry().mix.gain).toBeLessThan(1);
   expect(button.textContent).toBe('Stop breathing');
   await act(async () => window.dispatchEvent(new Event('focus')));
   await advance(300);
@@ -211,9 +209,33 @@ it('does not restore a hover that ended during a focus settle', async () => {
   const hover = entry().mix.voices('hover Channel')[0];
   expect(hover?.state).toBe('live');
   await act(async () => window.dispatchEvent(new Event('blur')));
-  expect(hover?.state).toBe('fading');
+  expect(hover?.state).toBe('live');
   await act(async () => target.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })));
   await act(async () => window.dispatchEvent(new Event('focus')));
   await advance(500);
   expect(entry().mix.voices('hover Channel')).toHaveLength(0);
+});
+
+it('records a breathing change made during a rewound debugger hold when freed', async () => {
+  const current = entry();
+  const m = current.mix;
+  const button = host.querySelector<HTMLButtonElement>('.switch');
+  if (!button) throw new Error('missing breathing switch');
+  await advance(800);
+  const beforeLift = m.seq;
+  await advance(100);
+  await act(async () => card().click());
+  await advance(200);
+  const hold = current.hold();
+  try {
+    await act(async () => hold.seek({ frame: beforeLift }));
+    await act(async () => button.click());
+    expect(button.textContent).toBe('Stop breathing');
+  } finally {
+    await act(async () => hold.free());
+  }
+  await advance(500);
+  expect(m.voices('breathe')).toHaveLength(0);
+  expect(m.voices('lift Channel')).toHaveLength(0);
+  expect(button.textContent).toBe('Breathe');
 });

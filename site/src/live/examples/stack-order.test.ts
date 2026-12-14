@@ -174,7 +174,9 @@ it('settles live light-board spots on blur', async () => {
     .find((voice) => voice.state === 'live');
   expect(warm?.state).toBe('live');
   window.dispatchEvent(new Event('blur'));
-  expect(warm?.state).toBe('fading');
+  vi.advanceTimersByTime(500);
+  expect(entry('light-board')?.mix.gain).toBe(0);
+  expect(warm?.state).toBe('live');
 });
 
 it('does not cut recorded light-board looks on blur while rewound', async () => {

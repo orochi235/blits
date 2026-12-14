@@ -234,6 +234,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D49"
    }
   },
   {
@@ -261,6 +265,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D50"
    }
   },
   {
@@ -287,6 +295,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D51"
    }
   },
   {
@@ -316,6 +328,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D52"
    }
   },
   {
@@ -370,6 +386,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D53"
    }
   },
   {
@@ -396,6 +416,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D54"
    }
   },
   {
@@ -443,6 +467,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D55"
    }
   },
   {
@@ -497,7 +525,11 @@
    },
    "fix": [
     "site/src/live/examples/inks.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D46"
+   }
   },
   {
    "id": "D16",
@@ -572,6 +604,10 @@
      2,
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D47"
    }
   },
   {
@@ -716,6 +752,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D56"
    }
   },
   {
@@ -736,6 +776,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D48"
    }
   },
   {
@@ -780,6 +824,174 @@
      8
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Stopping the crossfade demo leaves its dots and switch button mounted",
+   "where": "site/src/live/examples/crossfade.ts:52 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop the demo while keeping its root. Its dots retain their last pose and its switch button remains visible after its listener is removed. Mounting again in that root adds a second row and switch.",
+   "size": "line",
+   "cause": "row and button removal never registered with demo teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D52",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A debugger seek on a paused stage leaves the crossfade dots and switch label stale",
+   "where": "site/src/live/examples/crossfade.ts:94 (demo frame)",
+   "severity": "medium",
+   "scenario": "Switch to Pulse, let it play, pause the stage, and seek in the debug panel to before the switch. The dots and the button still show Pulse's state because both updates happen only in the stopped frame loop. The click handler already uses the restored Wave state, so the stale label can advertise the opposite of the action a click takes.",
+   "size": "function",
+   "cause": "no paint or label listener on mix seeks",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/crossfade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D54",
+    "sightings": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Retheme's settle-on-blur fade cuts off the recorded brand and Disabled changes ahead of a rewind",
+   "where": "site/src/live/examples/retheme.ts:211 (demo frame options)",
+   "severity": "medium",
+   "scenario": "Choose a brand and toggle Disabled, rewind to before those actions with the panel, then leave the window before replay reaches them → the focus settle writes a fade to the restored mix and cuts off the recorded changes ahead. Playback should still reach those changes.",
+   "fix": [
+    "site/src/live/examples/retheme.ts"
+   ],
+   "size": "line",
+   "cause": "focus settlement records fades while the tape has future calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D56",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Stopping the inks demo leaves its swatch grid mounted in the root",
+   "where": "site/src/live/examples/inks.ts:37 (demo setup)",
+   "severity": "medium",
+   "scenario": "Call the demo's returned stop function while retaining its root → the animation and mix stop, but the old grid stays visible. Mounting into that root again adds a second grid. Stopping should remove the grid owned by the demo.",
+   "size": "line",
+   "cause": "missing grid teardown",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D15",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Inks begins its swatch animation partway through, at an offset set by how long the page has been open",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Start the live example about two seconds after navigation → the first frame is near the midpoint of the four-second loop, with the travel swatch blue and blue fully present in the overlap swatch. The first pass should begin with both swatches red, as their phase-zero keyframes specify. Cueing before the first sync anchors both voices at timestamp zero, so reopening the demo can also start at an unrelated position.",
+   "fix": [
+    "site/src/live/examples/inks.ts"
+   ],
+   "size": "line",
+   "cause": "looping cues precede the first clock sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D18",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The ink comparison begins partway through its loop when the demo is opened late, because it starts from page uptime",
+   "where": "site/src/live/examples/inks.ts:61 (demo setup)",
+   "severity": "low",
+   "scenario": "Open the demo 2 seconds after the document timeline began. Its two 4-second looping voices are cued before the first sync, so their origin is 0 and the first draw lands near their blue peak instead of the opening red swatches. Opening the same demo at a different page age changes its starting pose.",
+   "size": "line",
+   "cause": "the voices are cued before the mix has a current frame time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.light-board",
+    "commit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.retheme",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.threshold-wipe",
+      "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+      "id": "D46",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
   }
  ],
  "carried": {
@@ -822,13 +1034,20 @@
   "after": 3
  },
  "lines": 440,
- "reviewAt": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+ "reviewAt": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
  "fixMoves": [
   {
    "run": 257,
    "after": 5,
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "changed": true
+  },
+  {
+   "run": 354,
+   "after": 9,
+   "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
+   "to": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
    "changed": true
   }
  ],

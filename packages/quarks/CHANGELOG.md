@@ -12,6 +12,13 @@ section here.
   type can't hold an `Emitter`. Such a mix took one before and threw once a patch read a field
   the emitter doesn't have. A mix of `unknown`, or of a union with `Emitter`, is unchanged.
 
+### Fixed
+
+- Exact emission preserves fractional clock intervals across writes. A failed capture leaves
+  other systems emitting, and a burst for a newly attached subject reaches its next write.
+- A driver refuses a nested write before changing any emission state. Reattaching during a birth
+  preserves the authored parameters, and a trail length generator cannot share a scaled start value.
+
 ## 0.17.16
 
 ### Changed

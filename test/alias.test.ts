@@ -5,7 +5,7 @@ import type { Channel, Mix } from '../src/types.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
-  p: number[];
+  p?: number[];
 }
 
 /** Two voices on a rest-less array channel, each holding its one stop, so `merge` returns the stop. */
@@ -14,7 +14,7 @@ function twoOnLast(opts: { lanes?: boolean } = {}): { m: Mix<object, Pose>; stop
     [1, 2, 3],
     [4, 5, 6],
   ];
-  const m = mix<object, Pose>(kit({ p: last<number[]>() }), opts);
+  const m = mix<object, Pose>(kit<Pose>({ p: last<number[]>() }), opts);
   for (const p of stops)
     m.cue({ patch: keys<object, Pose>(100, [{ at: 0, delta: { p } }]), loop: true });
   return { m, stops };
@@ -48,7 +48,7 @@ describe('a pose never holds a patch’s own array', () => {
     m.sync(0);
     m.probe(subject, out);
     expect(out.p).not.toBe(stops[1]);
-    out.p[0] = 99;
+    (out.p as number[])[0] = 99;
     m.sync(10);
     expect(m.probe(subject, out).p).toEqual([4, 5, 6]);
   });
@@ -75,7 +75,7 @@ describe('a pose never holds a patch’s own array', () => {
       [1, 2, 3],
       [4, 5, 6],
     ];
-    const m = mix<object, Pose>(kit({ p: last<number[]>() }));
+    const m = mix<object, Pose>(kit<Pose>({ p: last<number[]>() }));
     m.cue({ patch: keys<object, Pose>(100, [{ at: 0, delta: { p: [7, 8, 9] } }]), loop: true });
     for (const p of stops)
       m.cue({ patch: keys<object, Pose>(100, [{ at: 0, delta: { p } }]), role: 'x', loop: true });
@@ -150,14 +150,14 @@ describe('a pose never holds a patch’s own array', () => {
 });
 
 it('does not reset patch input shared with a rest-less output field', () => {
-  const m = mix<{ points: number[] }, { a: number[]; b: number[] }>(
-    kit({ a: vec(2, sum()), b: last<number[]>() }),
+  const m = mix<{ points: number[] }, { a: number[]; b?: number[] }>(
+    kit<{ a: number[]; b?: number[] }>({ a: vec(2, sum()), b: last<number[]>() }),
     { lanes: false },
   );
   const cell = { points: [3, 4] };
   m.sync(0);
   m.cue({
-    patch: patch<typeof cell, { a: number[]; b: number[] }>(
+    patch: patch<typeof cell, { a: number[]; b?: number[] }>(
       1000,
       (_phase, c) => ({ b: c.points }),
       { writes: ['b'] },

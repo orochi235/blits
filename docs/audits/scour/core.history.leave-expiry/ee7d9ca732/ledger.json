@@ -1,0 +1,282 @@
+{
+ "area": "core.history.leave-expiry",
+ "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+ "files": [
+  "src/engine/history/leave-expiry.ts",
+  "src/engine/history/pack.ts",
+  "src/engine/history/sent-pages.ts",
+  "src/engine/history/then.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.32656040000000003,
+   "minutes": 2.05775,
+   "at": "2026-12-11T20:49:07.694Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.37270200000000003,
+   "minutes": 2.452116666666667,
+   "at": "2026-12-11T20:51:35.827Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.45154880000000003,
+   "minutes": 2.9553666666666665,
+   "at": "2026-12-11T20:54:34.736Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A live subject's send page can overwrite a previous life in the same frame.",
+   "where": "src/engine/history/leave-expiry.ts:29 (watchLeavings)",
+   "severity": "medium",
+   "scenario": "With a fixed-step sending patch, sync to a time past the voice's start, probe a subject, drop it, and probe it again before syncing. Both records can send in that frame because a fresh record catches up from the voice's start by default. Keep probing the second life. When the first leaving expires its send count is paged, but when the second life's send log ages out that frame, logSend writes the same store key and overwrites it. That second page also omits the life order, so lives assigns it to the already-ended first life. A prepared seek to the end of the shared frame then restores a sent count of zero for the second life even though its steps already sent events.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/fold/step-sends.ts",
+    "src/engine/history/unpage-voice.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/page-records.ts"
+   ],
+   "size": "design",
+   "cause": "send pages combine lives only within a single expiry write",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D15",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Leavings accumulate for the entire duration of a stored pause.",
+   "where": "src/engine/history/leave-expiry.ts:27 (watchLeavings)",
+   "severity": "medium",
+   "scenario": "Keep a cue active, set the mix rate to 0, and continue syncing, probing and dropping subjects as they come and go. With a store, the watcher only pages leavings strictly before the mix-time reach, and the caller supplies no paused-frame cutoff. Each dropping retains its subject and record in memory even after frames from early in the pause have left memory. The list keeps growing until the mix clock advances.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "leavings use mix-time expiry only when stored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Historical projection recomputes the bounds of an already committed glide.",
+   "where": "src/engine/history/then.ts:34 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use a glide with a per-subject bounds callback, commit a push with the original bounds, and record a frame while the glide is moving. Change the bounds and commit another push at a later frame. Project the earlier frame. Filtering out the later push rebuilds the chain from its first stretch and lands the earlier push again. That calls the bounds callback with today's bounds and can change the projected value or velocity even though the original committed segment already contains the correct edges.",
+   "size": "function",
+   "cause": "surviving committed segments are reapplied after any cut",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/values/motion/laws/chain.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Retrying a failed leaving pack loses earlier lives' archived send counts.",
+   "where": "src/engine/history/sent-pages.ts:48 (pageSent)",
+   "severity": "medium",
+   "scenario": "Probe a fixed-step sending patch, drop its subject, and probe again in the same frame so both lives send. Let the first leaving expire while the second life retains its count from that frame. Later drop and expire the second life. If its patch's pack callback throws once, pageSent has already deleted the first life's saved row from the second life's log, but the collected batch never reaches the store. On the next sync the retry pages only the second life's count and overwrites the first life's count under the same store key.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/fold/step-sends.ts"
+   ],
+   "size": "design",
+   "cause": "carry-forward rows are consumed before the write commits",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A held clock can age out frames while leaving their subject leavings unexpired.",
+   "where": "src/engine/history/leave-expiry.ts:56 (expireLeavings)",
+   "severity": "medium",
+   "scenario": "Give a mix a history store, probe and drop a batch of subjects from a live voice, then keep syncing with the mix rate at zero and no pending work. Transport ticks age out the earlier frame numbers in host time. Once the mix has stopped moving, the held-sync path only checks gone voices, so the active voice's leaving records remain in the watch map and are never paged or released until the mix moves again. A host leaving the mix paused keeps the entire dropped batch in memory.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "leaving expiry is driven by mix moves while held frame expiry is driven by transport ticks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Paging can give one keep owner another owner's state when their call order changes.",
+   "where": "src/engine/history/pack.ts:57 (packHeld)",
+   "severity": "medium",
+   "scenario": "A patch initializes two independent counters with setting.keep, using two stable owner objects. It calls A before B at first, then calls B before A on later samples. Live and in-memory reads use the owner keys and find each counter. After a snapshot has paged out and been restored, the next sample that actually calls the patch gets A's saved counter for B and B's for A, because only the original insertion order survived. The public keep contract keys state by owner and does not require callers to preserve the order.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "restored keep state is keyed by call position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Packing keeps separately breaks shared state across nested keep owners.",
+   "where": "src/engine/history/pack.ts:70 (packHeld)",
+   "severity": "medium",
+   "scenario": "In a patch, use setting.keep for a counter and a second keep whose initializer calls the counter's keep and returns a wrapper holding that same counter. Increment the counter through the first owner and read it through the wrapper. Live they share the counter. After paging and restoring the record, the two saved entries contain separate counters, and the wrapper no longer sees increments through the first owner. Restoring one record should preserve sharing between its kept values while repeated restores each get independent state.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "packing and unpacking clone each keep entry independently",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.unpage-voice",
+  "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.5158488000000001,
+    "minutes": 3.8781499999999998,
+    "at": "2026-12-09T19:48:30.929Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4345744000000001,
+    "minutes": 3.51285,
+    "at": "2026-12-09T19:52:02.371Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4632116,
+    "minutes": 3.9345,
+    "at": "2026-12-09T19:55:59.586Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   }
+  ],
+  "after": 3
+ },
+ "lines": 383,
+ "reviewAt": "1271dbd5bb4a36e3d7a2ff0dc177979d34233aea",
+ "fixMoves": [
+  {
+   "run": 374,
+   "after": 3,
+   "from": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "to": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+   "changed": true
+  },
+  {
+   "run": 389,
+   "after": 3,
+   "from": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+   "to": "1271dbd5bb4a36e3d7a2ff0dc177979d34233aea",
+   "changed": true
+  }
+ ]
+}

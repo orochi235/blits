@@ -1,3 +1,5 @@
+import { keys, kit, mix, sum } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { OfflineAudioContext } from 'node-web-audio-api';
 import { describe, expect, it } from 'vitest';
 import { drive } from './audio.js';
@@ -42,3 +44,36 @@ describe('a native AudioParam as a target', () => {
     expect(worst(buffer.getChannelData(1), ref, 'gain', HELD)).toBeLessThan(1e-4);
   });
 });
+
+it.each([50, 150])(
+  'steps to a new value after a seek at %s ms and keeps the earlier curve',
+  async (resume) => {
+    const context = new OfflineAudioContext(1, SR / 4, SR);
+    const param = context.createConstantSource();
+    param.connect(context.destination);
+    param.start();
+    const m = mix<string, { gain: number }>(kit({ gain: sum() }), { history: { ms: 1000, tape } });
+    m.cue({
+      patch: keys<string, { gain: number }>(100, [
+        { at: 0, delta: { gain: 0 } },
+        { at: 1, delta: { gain: 1 } },
+      ]),
+      freeze: 'after',
+      start: 0,
+    });
+    let now = 0;
+    const d = drive(m, { clock: () => now / 1000, ahead: 100 });
+    d.attach('a', { gain: param.offset });
+    m.sync(0);
+    d.write();
+    now = resume;
+    m.sync(now);
+    m.seek(0);
+    d.write();
+    const buffer = await context.startRendering();
+    const sample = (ms: number) => buffer.getChannelData(0)[(ms * SR) / 1000] as number;
+    expect(sample(25)).toBeCloseTo(0.25, 3);
+    expect(sample(resume - 1)).toBeCloseTo(Math.min(1, (resume - 1) / 100), 3);
+    expect(sample(resume + 1)).toBeCloseTo(0.01, 3);
+  },
+);

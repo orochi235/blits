@@ -10,21 +10,29 @@ export interface Taped {
   last: number | undefined;
   next: number | undefined;
   branch: number | undefined;
+  /** Alternate calls at this depth, used only when the tape has no stable call IDs. */
+  alternatives?: readonly { id: number; timestamp: number }[];
 }
 
 export const standOf = (tape: Tape | undefined): Taped | undefined => {
   if (tape === undefined) return undefined;
   const depth = tape.undoDepth();
   const next = tape.timestampAt(depth);
+  const branches = tape.idAt === undefined ? tape.branches() : undefined;
   return {
     depth,
     first: tape.timestampAt(0),
     last: tape.timestampAt(depth - 1),
     next,
     branch:
-      next === undefined
-        ? undefined
-        : (tape.idAt?.(depth) ?? tape.branches().find((b) => b.current)?.id),
+      branches !== undefined
+        ? branches.find((b) => b.current)?.id
+        : next === undefined
+          ? undefined
+          : (tape.idAt?.(depth) ?? tape.branches().find((b) => b.current)?.id),
+    alternatives: branches
+      ?.filter((b) => !b.current)
+      .map(({ id, timestamp }) => ({ id, timestamp })),
   };
 };
 
@@ -48,6 +56,19 @@ export function madeSince(
     const played = tape.timestampAt(after);
     const id = tape.idAt?.(after);
     if (host) return { made: 'host' };
+    if (
+      id === undefined &&
+      now.branch !== undefined &&
+      now.branch !== was.branch &&
+      kept(now.branch)
+    )
+      return { made: 'tape', to: now.branch };
+    if (id === undefined && played !== was.next) {
+      const candidates = was.alternatives?.filter(
+        ({ id, timestamp }) => timestamp === played && kept(id),
+      );
+      if (candidates?.length === 1) return { made: 'tape', to: candidates[0]?.id };
+    }
     if (id === undefined ? played === was.next && played !== undefined : id === was.branch)
       return { made: 'tape' };
     if (was.branch !== undefined && id !== undefined && kept(id)) return { made: 'tape', to: id };

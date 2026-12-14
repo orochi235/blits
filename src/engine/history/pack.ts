@@ -8,6 +8,29 @@ function known(n: number | undefined): n is number {
   return n !== undefined && !Number.isNaN(n);
 }
 
+/** Owner IDs remain meaningful while the original patch and its owners are alive. */
+class KeepOwners {
+  readonly scope = `${keepSession}:${++scopeCount}`;
+  readonly owners = new Map<number, WeakRef<object>>();
+  private readonly ids = new WeakMap<object, number>();
+  private readonly released = new FinalizationRegistry<number>((id) => this.owners.delete(id));
+  private next = 0;
+
+  idOf(owner: object): number {
+    const had = this.ids.get(owner);
+    if (had !== undefined) return had;
+    const id = ++this.next;
+    this.ids.set(owner, id);
+    this.owners.set(id, new WeakRef(owner));
+    this.released.register(owner, id);
+    return id;
+  }
+}
+
+const keepSession = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+let scopeCount = 0;
+const keepOwners = new WeakMap<object, KeepOwners>();
+
 /** A subject's record as plain data, for a history store. */
 export interface PackedRecord {
   reaches: boolean;
@@ -33,12 +56,13 @@ export interface PackedRecord {
   metSeq?: number;
   lifeOrder?: number;
   /**
-   * What `setting.keep` held, in the order its owners first kept it. An owner is code, which no
-   * store keeps, and a voice revived from a descriptor has new ones; the same code keeps in the same
-   * order, so each owner takes the next value on its first keep.
+   * What `setting.keep` held, in call-entry order for old packs and patches rebuilt from a descriptor.
+   * A pack from a live patch also records its owners’ identities for restoration in any call order.
    */
   kept: unknown[] | null;
   keepSpans?: number[];
+  keepScope?: string;
+  keepIds?: number[];
   base?: Record<string, unknown>;
   slope?: Record<string, unknown>;
   snaps?: [at: number, seq: number, held: PackedRecord][];
@@ -67,8 +91,17 @@ export function packHeld<I, O>(
     stepped: h.stepped,
     ticks: h.ticks,
     rebuilt: h.rebuilt,
-    kept: kept.length === 0 ? null : kept.map(clone),
+    kept: kept.length === 0 ? null : clone(kept),
   };
+  if (h.kept !== null && h.kept.size > 0 && h.unkept === undefined) {
+    let owners = keepOwners.get(patch);
+    if (owners === undefined) {
+      owners = new KeepOwners();
+      keepOwners.set(patch, owners);
+    }
+    p.keepScope = owners.scope;
+    p.keepIds = Array.from(h.kept.keys(), (owner) => owners.idOf(owner));
+  }
   if (h.keepSpans !== undefined || h.unkeptSpans !== undefined) {
     const spans = [...(h.kept?.keys() ?? [])].map((owner) => h.keepSpans?.get(owner) ?? 0);
     p.keepSpans = spans.concat(h.unkeptSpans ?? []);
@@ -127,8 +160,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.copied = p.copied === true;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
-  if (p.kept !== null) h.unkept = p.kept.map(clone);
-  h.unkeptSpans = p.keepSpans?.slice();
+  if (p.kept !== null) restoreKeeps(patch, h, p, clone(p.kept));
   if (p.base !== undefined) h.base = clone(p.base);
   if (p.slope !== undefined) h.slope = clone(p.slope);
   if (p.snaps !== undefined)
@@ -142,4 +174,24 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
       role: role === null ? null : Uint8Array.from(role),
     }));
   return h;
+}
+
+function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept: unknown[]): void {
+  const owners = keepOwners.get(patch);
+  if (owners === undefined || p.keepScope !== owners.scope || p.keepIds?.length !== kept.length) {
+    h.unkept = kept;
+    h.unkeptSpans = p.keepSpans?.slice();
+    return;
+  }
+  for (const [i, id] of p.keepIds.entries()) {
+    const owner = owners.owners.get(id)?.deref();
+    if (owner === undefined) continue;
+    h.kept ??= new Map();
+    h.kept.set(owner, kept[i]);
+    const span = p.keepSpans?.[i] ?? 0;
+    if (span > 0) {
+      h.keepSpans ??= new Map();
+      h.keepSpans.set(owner, span);
+    }
+  }
 }

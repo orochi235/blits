@@ -96,6 +96,138 @@
    "at": "2026-12-11T17:32:42.732Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3869798,
+   "minutes": 2.0813166666666665,
+   "at": "2026-12-11T19:44:01.131Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4005594,
+   "minutes": 2.1138333333333335,
+   "at": "2026-12-11T19:46:11.039Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5099146,
+   "minutes": 2.62845,
+   "at": "2026-12-11T19:48:50.293Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4548322,
+   "minutes": 2.1766833333333335,
+   "at": "2026-12-11T19:51:02.985Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4717302,
+   "minutes": 2.6173499999999996,
+   "at": "2026-12-11T19:53:41.980Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.43706979999999995,
+   "minutes": 2.2931500000000002,
+   "at": "2026-12-11T19:56:00.814Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.447339,
+   "minutes": 2.351516666666667,
+   "at": "2026-12-11T19:58:23.428Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4589974,
+   "minutes": 2.84165,
+   "at": "2026-12-11T20:01:16.643Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.43846360000000006,
+   "minutes": 2.31885,
+   "at": "2026-12-11T20:03:38.114Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4939192,
+   "minutes": 2.77035,
+   "at": "2026-12-11T20:06:26.390Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4481758,
+   "minutes": 2.447583333333333,
+   "at": "2026-12-11T23:00:12.403Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4717656,
+   "minutes": 2.9494333333333334,
+   "at": "2026-12-11T23:03:11.936Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -300,18 +432,28 @@
    "where": "site/src/api/links.ts:46 (resolve)",
    "severity": "medium",
    "scenario": "In the Channel member documentation, scale(v, w) refers to Channel.scale → it links to the exported scale signal helper because the global name is checked before the documented owner.",
-   "size": "function",
+   "size": "design",
    "cause": "global lookup precedes owner lookup",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    15,
+    18
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     15,
+     18
     ]
-   }
+   },
+   "fix": [
+    "site/src/api/prose.ts",
+    "site/src/pages/glossary.mdx",
+    "site/src/pages/start.mdx",
+    "site/src/api/links.ts"
+   ]
   },
   {
    "id": "D10",
@@ -371,7 +513,16 @@
     3,
     4,
     6,
-    8
+    8,
+    9,
+    10,
+    12,
+    13,
+    14,
+    16,
+    17,
+    19,
+    20
    ],
    "sources": {
     "codex": [
@@ -380,7 +531,16 @@
      3,
      4,
      6,
-     8
+     8,
+     9,
+     10,
+     12,
+     13,
+     14,
+     16,
+     17,
+     19,
+     20
     ]
    },
    "fix": [
@@ -655,14 +815,38 @@
     5,
     6,
     7,
-    8
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
      4,
      5,
      6,
-     8
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
     ],
     "claude": [
      7
@@ -758,12 +942,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    14,
+    19,
+    20
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     14,
+     19,
+     20
     ]
    }
   },
@@ -837,7 +1027,7 @@
    "id": "D33",
    "claim": "Exported interfaces lose their index signatures in the reference",
    "where": "site/src/api/entries.ts:162 (calls)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "A categorized interface declaring `readonly [key: string]: number` produces an interface header with no index signature and no member row for it. TypeDoc provides the indexer in `indexSignatures`, and the printer already consumes that field for inline object types. Reference readers of the interface lose the type of an arbitrary key.",
    "fix": [
     "site/src/api/print.ts"
@@ -847,11 +1037,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    14
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     14
     ]
    }
   },
@@ -866,11 +1058,13 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    16
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     16
     ]
    }
   },
@@ -983,10 +1177,270 @@
      8
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "The Signal reference drops the doc comment attached to its call signature",
+   "where": "site/src/api/entries.ts:222 (entry)",
+   "severity": "low",
+   "scenario": "The call signature in `src/types/patch.ts` explains that `Signal` receives its voice's setting and therefore sees that voice's patch state. The reference prints the signature but discards its comment. The interface summary is kept, and the plain inline comment on the signature never becomes a parameter row.",
+   "fix": [
+    "site/src/api/entries.ts",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "function",
+   "cause": "call rendering keeps signature tokens and drops signature prose",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The parameter table can apply an earlier overload's parameter contract to a later overload",
+   "where": "site/src/api/entries.ts:113 (params)",
+   "severity": "medium",
+   "scenario": "Use the documented-parameter overload pattern in `site/src/api/entries.test.ts`, with two overloads documenting an `opts?` parameter of different types or with different descriptions, such as separate option objects for a numeric and a color mode. Both call signatures print, but the options table keeps only the first type, prose and deprecation state. It should preserve the separate contracts where the same label describes different parameters.",
+   "fix": [
+    "site/src/api/entries.ts",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "design",
+   "cause": "deduplication uses only the displayed parameter name",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The Signal entry shows its call signature's note in place of the interface's own description, which is lost",
+   "where": "site/src/api/entries.ts:222 (entry)",
+   "severity": "medium",
+   "scenario": "Open the `Signal` entry. Its interface comment explains its 0-to-1 result, its use as a voice weight, and what `input` means. Its call signature separately documents the `setting` argument. The entry takes only the call signature's comment, so the argument note appears as the type's description and the interface contract is lost.",
+   "size": "function",
+   "cause": "signature comments take precedence for every declaration kind",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "site/src/api/entries.ts",
+    "site/src/components/ApiEntry.astro"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Type queries (typeof X) are printed as `typeof unknown`, as in LayerMode",
+   "where": "site/src/api/print.ts:82 (type)",
+   "severity": "medium",
+   "scenario": "Open the LayerMode reference. Both occurrences of `typeof LAYER` in `(typeof LAYER)[keyof typeof LAYER]` become `typeof unknown`, so the displayed alias loses the object whose values define the modes. TypeDoc supplies the reference under `queryType`, but the printer reads `target`.",
+   "fix": [
+    "site/src/api/schema.ts"
+   ],
+   "size": "line",
+   "cause": "wrong TypeDoc query field",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Inherited members with no source row are left out of the Tween and ArcVoice entries",
+   "where": "site/src/api/entries.ts:239 (entry)",
+   "severity": "medium",
+   "scenario": "Look up `read` on Tween or `target` on ArcVoice. TypeDoc includes the inherited member but reports an unresolved source such as `Omit.read` or `Omit.target` with target `-1`. The entry drops the member anyway, and link resolution cannot follow that target to a rendered row. The reference should keep the derived row when it has no source row to redirect readers to.",
+   "fix": [
+    "site/src/api/links.ts",
+    "site/src/api/print.ts",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "design",
+   "cause": "inherited rows suppressed before source resolution",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Inline code naming a generic call (with type arguments) in the glossary resolves to no API target, so it gets no link",
+   "where": "site/src/api/links.ts:71 (resolve)",
+   "severity": "low",
+   "scenario": "The Host entry in `site/src/pages/glossary.mdx` uses the inline call `mix<Dot, DotPose, { pointer: number }>(…)`. The argument list is stripped, but the type argument list remains, so the prose plugin emits plain code. The call names the same export as `mix(…)` and should link to `mix`'s entry.",
+   "size": "function",
+   "cause": "the call-name parser handles value arguments only",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    18
+   ],
+   "sources": {
+    "codex": [
+     12,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Named API links reject public properties of exported constants, so links to them do not resolve",
+   "where": "site/src/api/links.ts:94 (target)",
+   "severity": "low",
+   "scenario": "A site author links to `LAYER.mix`, a public property used by callers and named in the changelog, with `[mix mode](LAYER.mix)`. The API reference prints that property in the `LAYER` signature, but `target` searches only member rows and inherited rows, and constants have neither. The Markdown plugin throws instead of linking to the property or the owning constant's signature.",
+   "fix": [
+    "site/src/api/entries.ts"
+   ],
+   "size": "design",
+   "cause": "named member resolution only indexes class and interface rows",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Construct signatures are dropped from exported interfaces and object type aliases in the reference",
+   "where": "site/src/api/entries.ts:186 (calls)",
+   "severity": "low",
+   "scenario": "An API author exports and categorizes `interface Factory { new (name: string): Instance }` to document a supplied constructor. TypeDoc represents the construct signature separately as a constructor child. The header reads call signatures and the member table excludes constructors, so readers cannot see how to construct an instance. In a type alias with the same shape, the reflection printer handles a constructor child as an ordinary method and loses the construct syntax.",
+   "fix": [
+    "site/src/api/print.ts"
+   ],
+   "size": "function",
+   "cause": "constructor handling is tied to class entries",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A tuple spread of a conditional type in VecOf is printed without the parentheses the conditional needs",
+   "where": "site/src/api/print.ts:103 (type)",
+   "severity": "medium",
+   "scenario": "Open the `VecOf` reference to see how the axes of `vec([sum(), sum(), quat()])` are combined. The spread in src/engine/fold/vec/vec.ts is `...(H extends Channel<infer V> ? ... : never)`. The printer emits `...H extends Channel<infer V> ? ... : never` inside the tuple because it concatenates the spread and its operand without precedence handling. The emitted tuple is invalid TypeScript.",
+   "size": "line",
+   "cause": "tuple spread prints its operand without grouping",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Inherited API rows show the base's generic type parameters instead of the concrete type arguments the inheriting type supplies",
+   "where": "site/src/api/entries.ts:251 (entry)",
+   "severity": "medium",
+   "scenario": "Follow an inherited member such as Moving.at from the reference. Moving<I, O, V> extends Patch<I, O, void>, so its setting is Setting<void, unknown>, but the inherited row is dropped and links resolve to Patch.at with the base interface's free S and H parameters. The derived API should expose the effective type.",
+   "fix": [
+    "site/src/api/links.ts"
+   ],
+   "size": "design",
+   "cause": "inherited rows deduplicated without checking type substitution",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Inline code inside an MDX/HTML anchor is autolinked again, nesting a second link inside the existing one",
+   "where": "site/src/api/prose.ts:32 (linkExports)",
+   "severity": "low",
+   "scenario": "Use the raw anchor style already used in site MDX and write <a href=\"/start/\">`Mix`</a> with a Markdown code label. The ancestor is an MDX JSX element, so the plugin wraps Mix in another anchor. Browsers repair nested anchors, breaking the author's intended link around the label.",
+   "size": "function",
+   "cause": "ancestor guard covers Markdown links only",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
   }
  ],
  "lines": 509,
- "reviewAt": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+ "reviewAt": "ddabdee8806e53505b6dd81f868fcba21abb996d",
  "fixMoves": [
   {
    "run": 20,
@@ -1000,6 +1454,27 @@
    "after": 6,
    "from": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
    "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "changed": true
+  },
+  {
+   "run": 353,
+   "after": 8,
+   "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "to": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+   "changed": true
+  },
+  {
+   "run": 365,
+   "after": 18,
+   "from": "58de24ee82da4a426bf1d4c2a2850459ff7fdba1",
+   "to": "6bdd21568c460071531868bd416688f3eef6711c",
+   "changed": true
+  },
+  {
+   "run": 382,
+   "after": 20,
+   "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "to": "ddabdee8806e53505b6dd81f868fcba21abb996d",
    "changed": true
   }
  ],
@@ -1020,6 +1495,24 @@
    "after": 8,
    "from": "03589f2684f046b64a2a446d703fbd9ec52943cd",
    "to": "03589f2684f046b64a2a446d703fbd9ec52943cd",
+   "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "6bdd21568c460071531868bd416688f3eef6711c",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 20,
+   "from": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
+   "to": "530beb1a25158a5f6e0f3bd80b9c9d457778a3e8",
    "changed": false
   }
  ]

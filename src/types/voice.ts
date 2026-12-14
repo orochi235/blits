@@ -326,6 +326,8 @@ export interface BlendMember<I, O, H = unknown> {
   hits?: readonly Hit[];
   /** The track this member plays on, as a voice's `track`. Default: the spec's. */
   track?: string;
+  /** Runs the patch and its timing while omitting its output from the blend. */
+  muted?: boolean;
 }
 
 /**
@@ -373,7 +375,8 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   /**
    * Where its clock starts, ms, as `seek` on its handle sets. Its children play as far in as that
    * puts them. Default 0, cued backward too, since an owner has no end of its own to start from; one
-   * cued at a rate below 0 with no seek runs back from 0, before any child placed on its clock.
+   * cued at a rate below 0 with no seek runs back from 0, before any child placed on its clock,
+   * so its children leave at once and it leaves with them.
    */
   seek?: number;
   /**
@@ -432,6 +435,8 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   duration?: number;
   /** How hard the budget holds against its children's own lengths. Default `strong`. */
   priority?: Strength;
+  /** How strongly this span holds its length in its parent’s fit. Defaults to its own priority. */
+  parentPriority?: Strength;
   /**
    * How its children are laid out. Children that have started keep their order. Pending children
    * are ordered by ascending rank, with cue order breaking ties. Default `queue`.
@@ -584,7 +589,9 @@ export interface Handle<I = unknown> {
   /**
    * Playback rate now. Setting it changes speed at once; `ramp` eases into a new one. On a voice
    * still pending, a rate or a ramp applies from the voice's start, which stays where it is: at
-   * rate 0 it starts on time and holds its first frame.
+   * rate 0 it starts on time and holds its first frame. Nothing has played yet, so it starts from
+   * the end its rate at the start says: from 0 going forward, from its end going back, unless
+   * its cue gave `seek`.
    */
   rate: number;
   /**

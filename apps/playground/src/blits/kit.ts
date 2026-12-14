@@ -23,6 +23,7 @@ import {
   linearLight,
   luminosity,
   max,
+  mean,
   min,
   mul,
   multiply,
@@ -68,11 +69,11 @@ export type SwingName = { [K in keyof Mixed]: Mixed[K] extends number ? K : neve
 export const SWINGS: readonly SwingName[] = ['turn', 'scale', 'opacity', 'glow'];
 
 /** How a channel of one or more numbers folds its voices. */
-export const NUMBER_RULES = ['sum', 'mul', 'max', 'min', 'norm', 'last', 'angle'] as const;
+export const NUMBER_RULES = ['sum', 'mul', 'max', 'min', 'norm', 'mean', 'last', 'angle'] as const;
 export type NumberRule = (typeof NUMBER_RULES)[number];
 
-/** The rules that take no bounds: `last` has no rest, and an `angle` wraps round. */
-export const UNBOUNDED: readonly NumberRule[] = ['last', 'angle'];
+/** The rules that take no bounds: `mean` and `last` have no rest, and an `angle` wraps round. */
+export const UNBOUNDED: readonly NumberRule[] = ['mean', 'last', 'angle'];
 
 /**
  * The rules a number channel takes: `angle` only for `turn`, the one rotation, and not `last` for
@@ -155,6 +156,7 @@ const RULES = { sum, mul, max, min, norm } as const;
 
 export function numberChannel({ rule, bounds }: NumberRuleSpec) {
   if (rule === 'last') return last<number>();
+  if (rule === 'mean') return mean();
   if (rule === 'angle') return angle();
   return RULES[rule](bounds ? { bounds } : undefined);
 }

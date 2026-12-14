@@ -41,6 +41,39 @@
    "at": "2026-12-10T01:37:18.830Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3940566,
+   "minutes": 1.7587333333333333,
+   "at": "2026-12-11T18:42:42.525Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6386693999999999,
+   "minutes": 3.33865,
+   "at": "2026-12-11T18:46:03.974Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4804254,
+   "minutes": 2.33745,
+   "at": "2026-12-11T18:48:26.506Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -430,16 +463,21 @@
    "cause": "the type makes required callback data optional in the schema",
    "confidence": "sure",
    "fix": [
-    "src/gpu/shader-patch.ts"
+    "src/gpu/shader-patch.ts",
+    "test/gpu-patch.test.ts"
    ],
    "sightings": [
     2,
-    3
+    3,
+    4,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     6
     ]
    },
    "carried": {
@@ -655,16 +693,23 @@
    "cause": "the scalar declaration map is optional for a required parameter shape",
    "confidence": "sure",
    "fix": [
-    "src/gpu/shader-patch.ts"
+    "src/gpu/shader-patch.ts",
+    "test/gpu-patch.test.ts"
    ],
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
    },
    "carried": {
@@ -1013,6 +1058,100 @@
      3
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Shaders with conflicting diagnostic directives, merged into one shared kernel, make the whole kernel invalid",
+   "where": "src/gpu/kernel.ts:112 (kernel)",
+   "severity": "medium",
+   "scenario": "Cue two independently valid shader patches whose helpers start with `diagnostic(off, derivative_uniformity);` and `diagnostic(warning, derivative_uniformity);`, respectively. Each can compile on its own. Together both directives survive exact-string deduplication and the generated WGSL has conflicting module controls for one rule, so the shared pipeline fails to compile.",
+   "fix": [
+    "src/gpu/wgsl/shader-scope.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "per-shader diagnostic controls merged at module scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Parenthesized shader bindings are not rewritten, so they lose their generated field names",
+   "where": "src/gpu/shader-patch.ts:173 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Change a valid shader's `out.y = subject.x;` to `out.y = (subject).x;`, with `fields: { x: 'f32' }` and an equivalent JS `at`. Parenthesizing the struct expression is valid WGSL. The binding rewrite only matches an immediate dot after `subject`, so the lowered access still reads `x` from a generated Subject with only `s_x`. The GPU kernel fails to compile instead of accepting the same field read.",
+   "fix": [
+    "src/gpu/wgsl/source.ts"
+   ],
+   "size": "function",
+   "cause": "binding rewrite requires a bare identifier before the dot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The CPU shader callback can write to a scalar it is given, and the write leaks into later samples of the patch",
+   "where": "src/gpu/shader-patch.ts:191 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Bind `gain: 2` with `with`. Implement a capped gain with `args.gain = Math.min(args.gain, subject.limit)` in `at`, and `out.y = min(params.gain, subject.limit);` in WGSL. The public callback type permits the assignment. Probe subjects whose limits are 1 then 3. The first CPU probe stores 1 in the arguments shared across all invocations, so the second returns 1. The GPU still reads 2 from the bound values and returns 2 for the second subject. The binding should stay fixed across samples or the argument type should refuse writes.",
+   "size": "design",
+   "cause": "mutable callback arguments share persistent storage across samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The CPU shader callback is not given the lag input that the shader documents, so it cannot read it",
+   "where": "src/gpu/shader-patch.ts:49 (ShaderSpec.at)",
+   "severity": "medium",
+   "scenario": "Reuse a shader patch that writes `lag` in two cues over the same subject. Give the cues stagger delays of 25 and 50 ms and matching initial seeks of 25 and 50 ms. Sample both while they are playing, after their delays. The subject-relative elapsed time, phase, pass and mix timestamp agree, but the GPU writes each cue's own delay. The CPU callback receives the same subject, bound parameters and clock values, so it has no patch input that can distinguish the cues' lags. A direct probe or CPU fallback cannot reproduce both results from the documented inputs.",
+   "fix": [
+    "src/types/patch.ts",
+    "src/engine/fold/contribution.ts",
+    "src/gpu/hosted.ts"
+   ],
+   "size": "design",
+   "cause": "the GPU exposes a per-cue clock difference that the CPU callback is never given",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -1055,7 +1194,7 @@
   ],
   "after": 0
  },
- "reviewAt": "8cb827404459236f2aab751685883e41bb6d6d19",
+ "reviewAt": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
  "fixMoves": [
   {
    "run": 304,
@@ -1070,7 +1209,25 @@
    "from": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
    "to": "8cb827404459236f2aab751685883e41bb6d6d19",
    "changed": false
+  },
+  {
+   "run": 326,
+   "after": 3,
+   "from": "8cb827404459236f2aab751685883e41bb6d6d19",
+   "to": "a469ad54ddd56ec9bf76ae69d8e11eae9de856ff",
+   "changed": true
   }
  ],
- "lines": 694
+ "lines": 694,
+ "spotFixes": [
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a469ad54ddd56ec9bf76ae69d8e11eae9de856ff",
+   "to": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
+   "changed": true
+  }
+ ]
 }

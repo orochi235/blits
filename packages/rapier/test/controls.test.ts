@@ -81,3 +81,33 @@ it('pushes a 3D body by force and torque', () => {
 it('turns a 2D rotation the short way round in radians', () => {
   expect(channels2.rotation.lerp(3, -3, 0.5)).toBeCloseTo(Math.PI, 6);
 });
+
+it('accepts a 3D module wrapper declaring its dimensions and rejects a 2D kit with it', () => {
+  const rapier = { World: R3.World, dimensions: 3 as const };
+  expect(() => physics(channels2, { rapier })).toThrow(/provide 3D/);
+  const world = physics(channels3, { rapier, gravity: [0, 0, -10] });
+  const b = world.body(R3.RigidBodyDesc.dynamic(), R3.ColliderDesc.ball(0.5));
+  world.sync(0);
+  world.sync(100);
+  expect(world.mix.probe(b).position[2]).toBeLessThan(0);
+  world.close();
+});
+
+it('keeps the physics forces added by the host when a drive stops', () => {
+  const sim = make();
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  sim.sync(0);
+  const body = (sim.world() as unknown as R2.World).getRigidBody(0);
+  body.addForce({ x: 0, y: 2 }, true);
+  body.addTorque(0.5, true);
+  const driven = ball.drive({ patch: push({ force: [2, 0] }) });
+  sim.sync(20);
+  driven.fade({ over: 0 });
+  sim.sync(50);
+  const first = body.linvel().y;
+  const rotation = body.angvel();
+  sim.sync(150);
+  expect(body.linvel().y).toBeGreaterThan(first);
+  expect(body.angvel()).toBeGreaterThan(rotation);
+  sim.close();
+});

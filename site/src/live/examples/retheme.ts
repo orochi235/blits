@@ -1,4 +1,15 @@
-import { color, hue, kit, mix, oklab, patch, saturation, toHex, transport } from '@msb235/blits';
+import {
+  color,
+  hue,
+  ink,
+  kit,
+  mix,
+  oklab,
+  patch,
+  saturation,
+  toHex,
+  transport,
+} from '@msb235/blits';
 import { demo } from '../demo';
 import { handoff } from '../handoff';
 import { frameTime } from '../loop';
@@ -15,7 +26,7 @@ interface Theme {
 }
 
 // Brand shifts the hue, with gamut mapping when needed. Mute takes the chroma away.
-const THEME = kit<Theme>({ brand: color(hue()), mute: color(saturation()) });
+const THEME = kit<Theme>({ brand: ink(hue()), mute: color(saturation()) });
 
 const full = (rgb: number) => oklab(rgb);
 
@@ -156,6 +167,8 @@ export default demo((d) => {
   const pick = (i: number) => {
     if (picked() === i) return;
     const byBrand = BRANDS.map((b) => m.voices(b.name));
+    // Freeze a departing cycle at its current hue so the short arc cannot change mid-handoff.
+    if (i >= 0) for (const voice of m.voices('Cycle')) voice.rate = 0;
     handoff(
       m,
       tokens,

@@ -41,6 +41,61 @@
    "at": "2026-12-07T05:46:23.380Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4825958,
+   "minutes": 2.908666666666667,
+   "at": "2026-12-11T19:21:04.976Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4366566,
+   "minutes": 2.7853000000000003,
+   "at": "2026-12-11T19:23:54.103Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38360420000000006,
+   "minutes": 2.4752,
+   "at": "2026-12-11T19:26:26.667Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3935438,
+   "minutes": 2.09645,
+   "at": "2026-12-11T19:28:38.227Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.38318019999999997,
+   "minutes": 1.9604000000000001,
+   "at": "2026-12-11T19:30:38.652Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -130,15 +185,20 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     6
     ]
-   }
+   },
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ]
   },
   {
    "id": "D5",
@@ -353,20 +413,26 @@
    "id": "D14",
    "claim": "Short eased curves exceed the stated ramp error bound",
    "where": "packages/tone/src/lines.ts:28 (lines, split)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Drive a 1 ms quadratic ease from 0 to 1, such as a short gain transient. The splitter stops at 0.25 ms pieces before checking their fit. At 0.125 ms the first piece gives 0.03125 instead of 0.015625, an error of 0.015625 against the stated bound of 0.0001 times curve size.",
-   "size": "line",
+   "size": "design",
    "cause": "minimum segment duration overrides the fit tolerance",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    7
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/tone/src/drive.ts",
+    "src/engine/trace/trace-plan.ts"
+   ]
   },
   {
    "id": "D15",
@@ -427,7 +493,391 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Writing a new curve can replace the ramp that leads into it",
+   "where": "packages/tone/src/drive.ts:269 (drive.write)",
+   "severity": "medium",
+   "scenario": "In an offline render, schedule a linear sweep, then seek the mix and call write at an audio time midway through a scheduled ramp. The hold truncates the old ramp at that audio time, and the first write schedules a new linear ramp endpoint at the same time with the post-seek value. On an AudioParam this can replace the truncated ramp endpoint and change the earlier sweep. The new value should step at the audio time of the seek while the old ramp plays unchanged up to that time.",
+   "size": "line",
+   "cause": "first point scheduled as a ramp after a hold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The ramp fitter can flatten an entire sine modulation",
+   "where": "packages/tone/src/lines.ts:7 (lines)",
+   "severity": "medium",
+   "scenario": "Cue a 40 ms blits sine wave with four cycles on a sum detune channel and write the full pass in one window on a steady clock. The trace can express the pass as one bend. Its endpoints and three quarter probes are all effectively zero, while the sine reaches full depth between them. The fitter accepts the segment immediately and the oscillator loses the modulation.",
+   "fix": [
+    "packages/tone/src/drive.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "design",
+   "cause": "equally spaced fit probes alias periodic bends",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Decibel subdivision measures a sine's size at its zero crossings, so it undersubdivides",
+   "where": "packages/tone/src/drive.ts:252 (drive.write)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms one-cycle sine with 6 dB depth and zero phase on an oscillator's volume, then write its full pass with 100 ms of lookahead. The start, middle and end are all 0 dB apart from fitting roundoff, so the gain-space size is zero or roundoff-sized despite a 12 dB peak-to-peak swing. A zero size suppresses the interior ramps entirely, and a tiny size asks the fitter to subdivide toward machine precision. The tolerance should follow the actual excursion.",
+   "size": "function",
+   "cause": "tolerance scale ignores off-center peaks",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Copying a loaded Tone.Player produces an unloaded player",
+   "where": "packages/tone/src/sound.ts:130 (remake)",
+   "severity": "medium",
+   "scenario": "Wire a Tone.Player constructed with a loaded AudioBuffer and call copy. Tone's Player.getDefaults omits the url constructor option and ToneWithContext.get only reads keys in the defaults. The new Player receives no buffer and cannot play the original sample, despite the copy contract for wired nodes.",
+   "size": "design",
+   "cause": "constructor data missing from get()",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A sound copy can be created on the wrong audio context",
+   "where": "packages/tone/src/sound.ts:130 (remake)",
+   "severity": "medium",
+   "scenario": "Construct an oscillator or PolySynth with an explicit Tone.Context, wire it to a driver reading that context's clock, and copy it while a different Tone context is global. ToneWithContext.get omits the context object, and the PolySynth branch also supplies no context. The copy defaults to the global context, so connecting it to the original context's graph fails.",
+   "size": "function",
+   "cause": "copied constructor options omit context",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Keeping a dropped Tone node alive also keeps its driver and mix alive",
+   "where": "packages/tone/src/sound.ts:37 (latest)",
+   "severity": "medium",
+   "scenario": "Drop a wired sound, retain its node for reuse as the Sound.drop contract permits, and release all references to the sound, driver and mix. The module's latest WeakMap still has a live node key with the sound as a strong value. The sound's methods capture the host and its mix, so that whole graph survives as long as the host retains the node. The supersession check only needs an identity token.",
+   "size": "function",
+   "cause": "weak-key map retains a closure through its value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Driver cancellation can erase a replacement sound's automation",
+   "where": "packages/tone/src/drive.ts:280 (drive.cancel)",
+   "severity": "low",
+   "scenario": "A booked note's cancel callback drops its old sound and hands the host-owned oscillator to an already synced replacement driver, which wires it and writes its new curve. The old driver cleared bound before running the callback, so drop can release the node and allow the new wiring. When the callback returns, the old driver's saved bindings still hold the same targets and cancel the replacement's newly scheduled curve. The old driver's teardown should leave the replacement's automation intact.",
+   "fix": [
+    "packages/tone/src/sound.ts"
+   ],
+   "size": "design",
+   "cause": "saved bindings outlive target ownership during callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A decibel sine sweep can make one write schedule millions of ramps",
+   "where": "packages/tone/src/drive.ts:252 (write)",
+   "severity": "high",
+   "scenario": "Cue one 100 ms sine cycle with a 12 dB depth on a Tone decibel signal and write a 100 ms lookahead from its start. The beginning, midpoint and end of the wave are all at 0 dB. The trace's inside-edge reads leave only about 10⁻⁸ of gain variation at those three samples, so the subdivision tolerance is about 10⁻¹² even though gain peaks near 4. Fitting the curve at that tolerance takes millions of tiny ramps in one frame instead of fitting to 1/10,000 of the actual swing.",
+   "size": "function",
+   "cause": "gain scale ignores the bend's peaks",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Factory methods can put a Sound into a mix whose subject type excludes it",
+   "where": "packages/tone/src/sound.ts:114 (wire)",
+   "severity": "medium",
+   "scenario": "Drive a `Mix<string, Levels>`, use `tone.synth().cue(...)`, and give an ordinary mix voice a subject predicate that calls `subject.startsWith('lead')`. All calls typecheck, but the sound is passed into the mix as a string via an unchecked cast. When the voice is matched against the attached sound during a write, the predicate receives an object and throws. The factory should only be callable when the mix can accept its sound as a subject.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "design",
+   "cause": "wiring casts the sound to an unconstrained subject type",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A sound cue accepts a target predicate that every bound cue rejects",
+   "where": "packages/tone/src/sound.ts:11 (Sound.cue)",
+   "severity": "low",
+   "scenario": "Reuse a typed voice spec with `target: () => true` by passing it to `sound.cue`. The signature admits the predicate, then `bind` adds the sound as `subjects`, and the mix refuses a cue containing both fields. The public bound-cue type should exclude the predicate along with the subject list.",
+   "fix": [
+    "src/engine/voice/bind.ts"
+   ],
+   "size": "design",
+   "cause": "bound-cue options still expose the alternate subject selector",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "After resuming from pause, a curve can be sampled too coarsely on the audio clock",
+   "where": "packages/tone/src/drive.ts:215 (write)",
+   "severity": "medium",
+   "scenario": "Resume a paused mix by ramping its rate from 0 to 1 over 4 s, with the default 5 ms grid and a custom patch sampled by trace. The first 5 ms of audio cover 0.003125 ms in mix time. The requested trace grid is floored at 5/128 ms in mix time, so the first interior sample falls about 17.7 ms after resume. The driver bridges that stretch with ramps from those sparse reads, missing changes that a 5 ms audio grid would pick up.",
+   "fix": [
+    "packages/tone/src/clock-window.ts"
+   ],
+   "size": "function",
+   "cause": "minimum mix-time spacing overrides the audio-time spacing at slow rates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Detaching one subject can cancel another subject's automation",
+   "where": "packages/tone/src/drive.ts:166 (attach)",
+   "severity": "medium",
+   "scenario": "Hand a parameter over from subject A to subject B by attaching B to the same gain target, writing, then detaching A. Both attachments are accepted. The write schedules both curves on one parameter and A's detach cancels B's newly scheduled lookahead as well. A target-conflict check or an explicit ownership transfer is needed to prevent the accepted call sequence from interfering with the new owner's automation.",
+   "fix": [
+    "packages/tone/src/sound.ts"
+   ],
+   "size": "design",
+   "cause": "attachment ownership is checked only by subject",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A native AudioParam ramps through a value jump at the start of a write instead of stepping",
+   "where": "packages/tone/src/drive.ts:269 (write)",
+   "severity": "medium",
+   "scenario": "In a native OfflineAudioContext, schedule writes before rendering as the native target test does. Leave a gap longer than the lookahead, then write again with a changed channel value. Native cancelAndHoldAtTime has no later event to split at the resumed write time. The new first ramp interpolates from the previous window's endpoint through the gap, where the parameter should hold and then step at the resumed write.",
+   "size": "line",
+   "cause": "the first sample is scheduled as a ramp endpoint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Decibel units trigger gain-space subdivision even when Tone unit conversion is disabled",
+   "where": "packages/tone/src/drive.ts:222 (write)",
+   "severity": "low",
+   "scenario": "Attach a Tone Param with `units: 'decibels'` and `convert: false` to a channel sweeping linearly from -12 to 0. Tone forwards the numbers directly to its AudioParam in this mode. The driver nevertheless inserts points shaped for Tone's dB-to-gain conversion, bending the raw line that Tone actually writes.",
+   "size": "line",
+   "cause": "the conversion check uses the units label alone",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Copy assumes every wired Tone subclass's constructor accepts a settings object, so subclasses with other constructor signatures copy wrongly",
+   "where": "packages/tone/src/sound.ts:130 (remake)",
+   "severity": "low",
+   "scenario": "Extend Tone Gain with a constructor taking a bus name and gain options, and normalize the name with `name.trim()` in the constructor. Wiring an instance typechecks and succeeds, as it does for the Gain subclass in the sound tests. Copy sends the object from `get()` as the name and throws instead of making a copy. The public API promises copy for every node it wires and provides no way to supply its construction recipe.",
+   "size": "design",
+   "cause": "the constructor signature is asserted from the node instance type",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Detaching a native AudioParam can leave a pending value jump scheduled",
+   "where": "packages/tone/src/held.ts:27 (hold)",
+   "severity": "medium",
+   "scenario": "Schedule a gain step on a native AudioParam at 0.1 s, then detach its subject at 0.099999 s. The next automation point falls within the Tone workaround's two-microsecond search radius, so the native parameter gets `cancelAndHoldAtTime(0.1)` and holds the post-step value. Detach should cancel that future step and leave the pre-step gain in place. The lasting level error can be the full gain step.",
+   "size": "function",
+   "cause": "future snapping applied to native teardown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Dropping a sound after it was detached leaves targets attached afterward still running",
+   "where": "packages/tone/src/sound.ts:99 (wire, Sound.drop)",
+   "severity": "medium",
+   "scenario": "With a mix whose subject type admits sounds, wire a synth, detach its sound, then use the lower-level attach API to bind that same subject to an external gain parameter. Write a changing gain curve and drop the sound mid-ramp. Drop removes the current binding with unhook and holds only the original synth's parameters. The external gain keeps playing its scheduled curve after its subject was dropped.",
+   "fix": [
+    "packages/tone/src/drive.ts"
+   ],
+   "size": "function",
+   "cause": "removal bypasses current binding teardown",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
- "lines": 453
+ "lines": 453,
+ "reviewAt": "454cc09012a83808ba8a374cf01a477030550c72",
+ "fixMoves": [
+  {
+   "run": 71,
+   "after": 3,
+   "from": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "to": "454cc09012a83808ba8a374cf01a477030550c72",
+   "changed": true
+  }
+ ]
 }

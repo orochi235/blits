@@ -1,0 +1,443 @@
+{
+ "run": 383,
+ "areas": [
+  {
+   "area": "core.types.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "src/types/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour383-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "b198e966c7151044b64ade3f7dd791ff08cb97be"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.1575,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/types/transport.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D51",
+       "verdict": "not fixed",
+       "line": "[D51] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour383-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "b198e966c7151044b64ade3f7dd791ff08cb97be"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.157766666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "184efebb35466723555190d4ab3ca203b8943fa2",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arc-cue.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/book.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "not fixed",
+       "line": "[D41] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D47",
+       "verdict": "not fixed",
+       "line": "[D47] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed ad9b64e99b (guided)",
+       "sha": "ad9b64e99b"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour383-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 392,
+       "total": 392
+      },
+      "tip": "b198e966c7151044b64ade3f7dd791ff08cb97be"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.157966666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "184efebb35466723555190d4ab3ca203b8943fa2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T23:26:38.956Z"
+}

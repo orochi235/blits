@@ -635,7 +635,7 @@ describe('the explainer player', () => {
   });
 
   it("draws a voice's channel on its track where the voice starts late", () => {
-    type Late = { x: number };
+    type Late = { x?: number };
     const late: Scene<string, Late, object> = {
       kit: kit<Late>({ x: last<number>() }),
       subjects: () => ['s'],
@@ -846,15 +846,16 @@ it('keeps same-name voices separate and combines only explicitly named tracks', 
 
 it('uses the nearest known value to fill a numeric gap', () => {
   let value: number | undefined = 0;
-  const gaps: Scene<string, Pose, object> = {
-    ...scene,
-    kit: kit({ x: last<number>() }),
+  type Gap = { x?: number };
+  const gaps: Scene<string, Gap, object> = {
+    subjects: scene.subjects,
+    kit: kit<Gap>({ x: last<number>() }),
     voices: () => [
       {
         name: 'gap',
         color: 'v1',
         spec: {
-          patch: patch<string, Pose>(1000, () => (value === undefined ? {} : { x: value }), {
+          patch: patch<string, Gap>(1000, () => (value === undefined ? {} : { x: value }), {
             writes: ['x'],
           }),
         },
@@ -913,4 +914,40 @@ it('uses a scrub placeholder without building a player for an empty scene', () =
   expect(tracksOf(empty, {}, 1000, 'empty-course')).toEqual([
     { name: '', color: '', at: [0, 1000], weights: [1, 1] },
   ]);
+});
+
+it('runs both phases of hidden events on the first visible frame', () => {
+  const ran: string[] = [];
+  const p = new Player(
+    {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+      events: () => [
+        { at: 300, run: () => ran.push('before') },
+        { at: 300, afterSync: true, run: () => ran.push('after') },
+      ],
+    },
+    {},
+    { name: 'events hidden together', duration: 500 },
+  );
+  try {
+    expect(p.at(350).hidden).toBe(true);
+    expect(ran).toEqual([]);
+    expect(p.at(400).hidden).toBe(false);
+    expect(ran).toEqual(['before', 'after']);
+  } finally {
+    p.close();
+  }
+});
+
+it('keeps the exact time of a paused debugger seek between sample slots', () => {
+  const p = new Player(scene, {}, { name: 'fractional debugger landing', duration: 1000 });
+  try {
+    const origin = p.at(0).now;
+    p.at(600);
+    mixOf(p).seek(origin + 505);
+    expect(p.moved()?.t).toBeCloseTo(505);
+  } finally {
+    p.close();
+  }
 });

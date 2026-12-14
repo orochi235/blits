@@ -68,6 +68,23 @@ describe('type', () => {
     expect(text(t)).toBe('T extends [infer H, ...infer R] ? [...H, ...VecOf<R>] : []');
   });
 
+  it('groups a type query and a conditional spread in their surrounding types', () => {
+    const query: Type = { type: 'query', queryType: ref('LAYER') };
+    expect(text({ type: 'indexedAccess', objectType: query, indexType: keyof(query) })).toBe(
+      '(typeof LAYER)[keyof typeof LAYER]',
+    );
+    const conditional: Type = {
+      type: 'conditional',
+      checkType: ref('T'),
+      extendsType: ref('X'),
+      trueType: ref('Y'),
+      falseType: ref('Z'),
+    };
+    expect(text({ type: 'tuple', elements: [{ type: 'rest', elementType: conditional }] })).toBe(
+      '[...(T extends X ? Y : Z)]',
+    );
+  });
+
   it("prints an object type's index signature", () => {
     // Json's dictionary arm: { readonly [key: string]: Json }
     const t: Type = {

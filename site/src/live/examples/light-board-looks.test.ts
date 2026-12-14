@@ -1,7 +1,7 @@
 import { keys, kit, mix, sum, transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import { HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
+import { FADE, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
 function setup(includeEmpty = false) {
   const show = transport({ history: { ms: 8 * HOLD, tape: createHistory } });
@@ -153,6 +153,28 @@ it('plays repeated looks without cueing or adding tape entries from read()', () 
       expect(show.tape?.undoDepth()).toBe(depth);
       expect(board.voices()).toEqual(voices);
     }
+  } finally {
+    board.close();
+  }
+});
+
+it('fades a rising automatic spot from its current weight when Blackout takes over', () => {
+  const { board, show, looks, sync } = setup();
+  try {
+    looks.run();
+    sync(HOLD + 100);
+    const spot = board.voices()[3];
+    const before = spot?.weightOf(null) ?? 0;
+    expect(before).toBeCloseTo(100 / FADE);
+    looks.select(3);
+    sync(HOLD + 350);
+    expect(spot?.weightOf(null)).toBeCloseTo(before * (1 - 250 / FADE));
+    sync(HOLD + 100 + FADE);
+    expect(spot?.state).toBe('done');
+    show.seek(HOLD + 50);
+    board.probe(null);
+    expect(spot?.rate).toBe(1);
+    expect(spot?.weightOf(null)).toBeCloseTo(50 / FADE);
   } finally {
     board.close();
   }

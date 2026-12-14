@@ -67,6 +67,72 @@
    "at": "2026-12-09T01:46:48.598Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.633009,
+   "minutes": 3.61635,
+   "at": "2026-12-11T18:52:13.523Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5521938,
+   "minutes": 2.6945166666666664,
+   "at": "2026-12-11T18:54:57.114Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.633591,
+   "minutes": 3.127483333333333,
+   "at": "2026-12-11T18:58:06.935Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5715622,
+   "minutes": 2.936316666666667,
+   "at": "2026-12-11T19:01:05.151Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5156534,
+   "minutes": 3.0248833333333334,
+   "at": "2026-12-11T19:04:08.519Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6729550000000001,
+   "minutes": 3.9033333333333333,
+   "at": "2026-12-11T19:08:04.738Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
   }
  ],
  "defects": [
@@ -97,7 +163,11 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D85"
+   }
   },
   {
    "id": "D2",
@@ -1395,12 +1465,14 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    8
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     8
     ]
    },
    "movedTo": {
@@ -1550,11 +1622,15 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    6,
+    10
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     6,
+     10
     ]
    },
    "movedTo": {
@@ -1718,11 +1794,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     9
     ]
    }
   },
@@ -2536,6 +2614,569 @@
      7
     ]
    }
+  },
+  {
+   "id": "D102",
+   "claim": "A named layered show cue drops the first layer's distinct name",
+   "where": "src/show.ts:217 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns two layers named \"fill\" and \"rim\", and the cue is named \"intro\". The synthetic boundary provides \"intro\", but only \"rim\" keeps its layer name. A later cue anchored to \"fill\" waits indefinitely. A distinct layer name can coexist with the cue boundary, as \"rim\" already does.",
+   "size": "line",
+   "cause": "unconditional name deletion on the first layer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "A motion ignores the show's length when its cue explicitly freezes after",
+   "where": "src/show.ts:208 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a show cue length 100 and freeze: 'after' and have its kind return a 500 ms tween, ignoring the factory length as a reusable kind can. The show removes the placement end, but Voice ignores freeze for motions. The tween keeps contributing past 100 ms. Motion voices should retain the length limit, as they already do when the same freeze is inherited from the show owner.",
+   "size": "line",
+   "cause": "explicit freeze strips the end even on a motion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "checkPatch reports nondeterminism when its two runs start from different states",
+   "where": "src/testing.ts:233 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Extend the state factory in test/values/motion/testing-runs.test.ts that assigns each new state an incrementing id so at returns that id as its channel value. Each at call is deterministic for its state. The checker compares outputs of runs with different ids and reports a different delta for the same state, although it already recognizes unequal starts when checking step.",
+   "size": "function",
+   "cause": "delta comparison has no equivalent-state check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D105"
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A named layered cue reports itself fully faded in as soon as it starts",
+   "where": "src/show.ts:230 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a named cue \"intro\" two layers and fade.in 100. An anchor of { of: 'intro', mark: 'in' } starts the next cue at intro's start while both real layers are still fading in. A single-layer intro with the same fade correctly starts the next cue 100 ms later.",
+   "size": "function",
+   "cause": "the named boundary has no relation to the layers' fade-in marks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "The shared-storage check writes into live shared memory",
+   "where": "src/testing/deep.ts:345 (sameStorage)",
+   "severity": "medium",
+   "scenario": "A patch state holds a SharedArrayBuffer used for a worker's counters, and its default clone returns another wrapper over those bytes. While the checker probes for shared storage it flips all bits in byte 0. A worker can read the probe value or atomically store a new counter value before the checker flips the byte back, corrupting that new value. Checking state must leave concurrently used bytes alone.",
+   "size": "design",
+   "cause": "alias detection mutates application memory",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D106"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Deep equality accepts a clone that turns a resizable buffer into a fixed-length one",
+   "where": "src/testing/deep.ts:247 (equal)",
+   "severity": "low",
+   "scenario": "State uses a resizable ArrayBuffer to grow a sample queue, and a custom clone copies its bytes into a fixed ArrayBuffer. The checker compares bytes and accepts the clone, but the next step that calls resize works on live state and throws on projected state. It should compare the buffers' resizing capabilities as well as their current bytes.",
+   "size": "function",
+   "cause": "snapshots and equality omit native buffer capacity and resize flags",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D107"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "checkPatch reports deterministic steps as nondeterministic when keep uses a per-state owner",
+   "where": "src/testing.ts:246 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch initializes each subject with a fresh state object and its step increments a counter from setting.keep(state, init). Both runs start with equal state and produce equal counters, but the second keep map uses the second state object as its key. The checker reports different step landings even though both runs behave the same.",
+   "size": "function",
+   "cause": "identity comparison of owner keys from independent runs",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D108"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "checkPatch accepts an unpack that loses private state",
+   "where": "src/testing.ts:336 (checkPack)",
+   "severity": "medium",
+   "scenario": "A class stores its count in a private field. The patch supplies a correct custom clone and a pack that returns the count, but unpack always returns a fresh instance with count zero. Both restored instances compare equal to the snapshot because there are no differing own properties. A nonzero count is lost after paging, and the checker reports no serialization problem even though pack exposes the difference.",
+   "size": "function",
+   "cause": "round-trip comparison ignores packed representation of restored state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D109"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Clone check overlooks mutable function objects shared between state copies",
+   "where": "src/testing/deep.ts:375 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A patch with a custom clone stores a callable counter in its state, with a mutable count property on the function. Its clone copies the containing object but retains the function. The checker passes the clone, yet advancing the cloned counter changes the original state used by the running mix.",
+   "size": "design",
+   "cause": "reachability traversal excludes callable objects",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D110"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "A named kind cue loses its custom marks when the factory adds a layer",
+   "where": "src/show.ts:213 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns a voice with a custom halfway mark and a second cue starts at { of: 'intro', mark: 'halfway' }. This works with a single voice. When the kind adds a second visual layer, the named intro becomes a synthetic boundary without the first voice's marks. The second cue stays pending even though the original layer still reaches halfway.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "layered name resolves to a marker without layer-defined marks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "checkPatch passes kept values that make history copying throw",
+   "where": "src/testing.ts:251 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch's at callback initializes a helper with setting.keep and the helper object has a function-valued own property. The delta is deterministic and the patch has no explicit state. The checker returns an empty array, but the mix copies kept values independently of patch.clone when retaining history, and structuredClone rejects the helper when the record is copied.",
+   "size": "function",
+   "cause": "clone validation checks explicit patch state only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D111"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A kind cue whose arc fields are explicitly undefined fails runtime validation",
+   "where": "src/show.ts:116 (known)",
+   "severity": "low",
+   "scenario": "A typed `KindCue` assembled as `{ kind: 'intro', enter: undefined }` is accepted by the repository’s TypeScript configuration and serializes to `{\"kind\":\"intro\"}`. Playing the object throws over `enter`, while playing its JSON round-trip succeeds.",
+   "size": "function",
+   "cause": "key validation treats undefined optional fields as supplied",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "The clone check consumes a pack callback's mutation, so the later pack check never sees it",
+   "where": "src/testing.ts:253 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Give checkPatch a state factory returning { count: 0 }, no step, a clone that copies count, and pack that increments count from 0 to 1 before returning it, paired with an unpack that restores count. The clone check packs both states and sees equal data. The subsequent pack check reuses the already-mutated original, so it reports no problem even though packing fresh state changes it.",
+   "size": "function",
+   "cause": "serialization checks share the same mutable sample",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D112"
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "checkPatch drops the kit's channel configuration when it initializes a motion",
+   "where": "src/testing.ts:203 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a tween on a quaternion channel with a four-element pose tuple and a tween value type of a three-element tuple. ChannelFor accepts the channel because both values are arrays. The unconfigured scratch motion accepts the three consistent axes and checkPatch returns no problem. In a mix, cue applies the quaternion space to the motion and the first probe refuses the three-axis value.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "kit validation and scratch motion initialization use different motion instances",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D113"
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "Endless function patches are checked only at zero elapsed time",
+   "where": "src/testing.ts:206 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Give checkPatch an endless patch that uses the documented setting.elapsed to drive its output and accidentally writes an undeclared channel after 100 ms. The checker invokes it only with elapsed 0, even with 30 elapsed step intervals, and returns no problem. A mix continues to pass phase 0 while advancing elapsed, so it reaches the stray write during ordinary playback.",
+   "size": "function",
+   "cause": "sample elapsed time is derived exclusively from phase",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D114"
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Snapshots miss mutations of data attached to function objects in the subject",
+   "where": "src/testing/deep.ts:179 (snapshot)",
+   "severity": "low",
+   "scenario": "Use a subject with a helper created by Object.assign(() => 1, { calls: 0 }), and have a patch increment subject.helper.calls while returning a constant delta. snapshot retains the live helper by reference and equal compares it by identity, so checkPatch misses the subject mutation. The same missing traversal lets a custom clone share a mutable callable field in state.",
+   "size": "design",
+   "cause": "function values are treated as opaque identities",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D115"
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A clone callback that mutates the original's private state passes, because the packed-data check cannot see private fields",
+   "where": "src/testing.ts:302 (checkClone)",
+   "severity": "medium",
+   "scenario": "A Counter's clone consumes its private count using a method that resets it, then constructs a fresh Counter from the now-reset count. Both instances pack to 0 → the clone check passes even though the original held 7 before the call. The private-state baseline should come from before cloning.",
+   "size": "function",
+   "cause": "packed baseline captured after invoking clone",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D116"
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A clone callback that freezes the original state passes without a diagnostic",
+   "where": "src/testing.ts:293 (checkClone)",
+   "severity": "medium",
+   "scenario": "A clone helper accidentally freezes the state argument while preparing an immutable copy and returns a distinct object with the same fields. The checker accepts it → the next step attempting to increment an original field can throw. Checking the original against its snapshot should include descriptor and extensibility changes.",
+   "size": "line",
+   "cause": "source mutation check ignores descriptors and extensibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D117"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "A pack callback that freezes live state passes without a diagnostic",
+   "where": "src/testing.ts:322 (checkPack)",
+   "severity": "medium",
+   "scenario": "A pack hook freezes its argument before making a plain record, and unpack correctly recreates its values. The checker reports no change → the next live step can fail when it tries to write the frozen state. The pack mutation check should detect changed descriptors or extensibility.",
+   "size": "line",
+   "cause": "source mutation check ignores descriptors and extensibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D118"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "After one warning is shown for a mix, a different warning for the same mix is suppressed",
+   "where": "src/warn.ts:18 (warnOnce)",
+   "severity": "low",
+   "scenario": "In development, cue a short voice using the supported legacy `locus` field before the first sync, then sync at a timestamp past its end. The deprecation warning uses the mix as its key → the separate warning explaining why the voice never appeared is suppressed. Each condition should have its own once-only key.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "warning deduplication omits the diagnostic identity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D119"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "The standalone setting helper's type promises state and host values that it never actually receives",
+   "where": "src/testing.ts:26 (setting)",
+   "severity": "medium",
+   "scenario": "Follow the README's standalone `at` example for a patch with `{ count: number }` state, passing `setting({ weight: 0.5 })`. The call typechecks because the expected setting type supplies the state generic → `at.state.count` throws because the helper filled state with undefined. The helper's types should require the state and host whenever the supplied type excludes undefined.",
+   "size": "design",
+   "cause": "optional fields back required generic values with undefined casts",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D120"
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Recursive graph walk overflows the call stack on a long linked state structure",
+   "where": "src/testing/deep.ts:367 (sharedIn)",
+   "severity": "low",
+   "scenario": "A state factory builds a linked sequence of thousands of samples for a recorded animation and returns a fresh sequence each time. The initial shared-state check recurses once per link → it can report a spurious state callback exception, and later equality checks can throw outside the callback wrapper. The graph walks should handle long chains iteratively, as the snapshot walk already does.",
+   "size": "function",
+   "cause": "recursive graph traversal grows the JavaScript stack with graph depth",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D121"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "A clone or pack callback that mutates state and then throws passes unnoticed, because the mutation check is skipped when the callback throws",
+   "where": "src/testing.ts:292 (checkClone), src/testing.ts:321 (checkPack)",
+   "severity": "low",
+   "scenario": "A counter's custom clone or pack increments the source's count and then throws, for example when copying a nested item fails. The checker reports the exception alone and skips comparing the source with its snapshot. The same source mutation is reported if the callback returns normally.",
+   "size": "line",
+   "cause": "failed-callback return precedes source comparison",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.testing",
+    "id": "D122"
+   }
   }
  ],
  "carried": {
@@ -2577,7 +3218,7 @@
   ]
  },
  "lines": 876,
- "reviewAt": "36ded409a53658ec0fe291728351c1c815ca31ee",
+ "reviewAt": "d10a966da886c21dffab9bffffdd28ad69d05659",
  "fixMoves": [
   {
    "run": 13,
@@ -2598,6 +3239,13 @@
    "after": 5,
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "36ded409a53658ec0fe291728351c1c815ca31ee",
+   "changed": true
+  },
+  {
+   "run": 294,
+   "after": 5,
+   "from": "36ded409a53658ec0fe291728351c1c815ca31ee",
+   "to": "d10a966da886c21dffab9bffffdd28ad69d05659",
    "changed": true
   }
  ],

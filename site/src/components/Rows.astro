@@ -10,18 +10,26 @@ interface Props {
   label: string;
   /** The entry the rows belong to, whose name prefixes each member's anchor. */
   owner: string;
+  anchors?: boolean;
 }
-const { rows, here, label, owner } = Astro.props;
+const { rows, here, label, owner, anchors = true } = Astro.props;
 // An overloaded method has a row per overload; only the first carries the anchor.
 const first = (r: Row) => rows.find((x) => x.key === r.key) === r;
-const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
+const anchor = (r: Row) => (anchors && r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
 const self = (r: Row) => (r.key ? `api-${owner}.${r.key}` : `api-${owner}`);
 ---
 <table role="table" class="api-rows" aria-label={label}>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">Name</th>
+      <th role="columnheader" scope="col">Type</th>
+      <th role="columnheader" scope="col">Description</th>
+    </tr>
+  </thead>
   <tbody role="rowgroup">
     {rows.map((r) => (
       <tr role="row" id={anchor(r)} class={r.deprecated ? 'api-deprecated' : undefined}>
-        <td role="cell" class="api-row-name"><code>{r.name}</code></td>
+        <th scope="row" role="rowheader" class="api-row-name"><code>{r.name}</code></th>
         <td role="cell" class="api-row-type"><code><Sig toks={r.type} here={here} /></code></td>
         <td role="cell" class="api-row-doc">
           <Doc doc={r.doc} here={here} self={self(r)} />

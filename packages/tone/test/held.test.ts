@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hold, ramp } from '../src/held.js';
+import { hold, ramp, set } from '../src/held.js';
 import { lines } from '../src/lines.js';
 import { Tone } from './audio.js';
 
@@ -48,7 +48,6 @@ it('subdivides a short eased segment until its lines fit', () => {
     0,
     1,
     1,
-    1,
     (value, at) => points.push([at, value]),
   );
   points.push([1, 1]);
@@ -57,4 +56,16 @@ it('subdivides a short eased segment until its lines fit', () => {
     const [b, vb] = points[i] as [number, number];
     expect(Math.abs((va + vb) / 2 - ((a + b) / 2) ** 2)).toBeLessThan(1e-4);
   }
+});
+
+it('never snaps a hold forward across a near scheduled step', () => {
+  const target = {
+    cancelAndHoldAtTime: () => {},
+    setValueAtTime: () => {},
+    linearRampToValueAtTime: () => {},
+  };
+  hold(target, 0);
+  ramp(target, 10, 0.1);
+  set(target, 20, 0.1);
+  expect(hold(target, 0.099999)).toBe(0.099999);
 });

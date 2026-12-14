@@ -28,6 +28,8 @@ export interface BookHost<I, O> {
   readonly offset: number;
   /** The mix clock at the last sync. */
   readonly now: number;
+  /** The exact clock before grid rounding, used when seeking. */
+  readonly seekTime: number;
   /** The host timestamp the mix clock reads mix time `t` at; Infinity where it never will. */
   hostOf(t: number): number;
   /** What the mix clock reads at host timestamp `timestamp`. */
@@ -195,9 +197,18 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;
-    for (const b of this.marked.values()) if (upcoming(b, this.last)) retract(b);
-    for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (upcoming(b, this.last)) retract(b);
+    let outside = this.reads;
+    try {
+      const read = this.opts.clock();
+      if (Number.isFinite(read)) outside = read;
+    } catch {
+      // A failed outside clock still permits teardown against its last reading.
+    }
+    const retractAhead = (b: Booking) => {
+      if (upcoming(b, this.last) && b.at > outside) retract(b);
+    };
+    for (const b of this.marked.values()) retractAhead(b);
+    for (const t of this.tracks.values()) for (const b of t.booked.values()) retractAhead(b);
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);
@@ -220,11 +231,11 @@ export class Book<I, O> implements Booker {
     const host = this.host;
     this.floor = host.timestamp - host.offset;
     host.unretire();
-    this.prev = host.now;
+    this.prev = host.seekTime;
     for (const voice of host.voices) {
       if (voice.state === 'done') continue;
       const t = this.track(voice);
-      if (t !== undefined) t.seenTo = voice.elapsedAt(host.now);
+      if (t !== undefined) t.seenTo = voice.elapsedAt(host.seekTime);
     }
   }
 

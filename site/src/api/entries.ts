@@ -39,6 +39,7 @@ export interface Row {
 
 interface Overload {
   signature: Tok[];
+  params: Row[];
   doc: Doc;
   deprecated: boolean;
   deprecation: Doc;
@@ -182,19 +183,42 @@ function signature(n: Node, kind: string): Tok[] {
 
 /** The ways to call or construct a class or interface, which its member rows don't show. */
 function calls(n: Node, kind: string): Tok[][] {
-  if (kind === 'interface') return callable(n, kind).map((s) => call(s, 2));
+  if (kind === 'interface')
+    return [
+      ...(n.signatures ?? []).map((s) => call(s, 2)),
+      ...constructors(n).map((s) => [tok('kw', 'new'), tok('punct', ' '), ...call(s, 6)]),
+    ];
   if (kind !== 'class') return [];
   return callable(n, kind).map((s) => [tok('kw', 'constructor'), ...head(s, 13)]);
 }
 
-/** The signatures whose parameters an entry tables: a function's, a class's constructor's, or an interface's call's. */
+const constructors = (n: Node): Signature[] =>
+  n.children?.filter((c) => c.kind === CONSTRUCTOR).flatMap((c) => c.signatures ?? []) ?? [];
+
+/** The signatures whose parameters an entry tables. */
 function callable(n: Node, kind: string): Signature[] {
-  if (kind === 'function' || kind === 'interface') return n.signatures ?? [];
-  if (kind === 'class') return n.children?.find((c) => c.kind === CONSTRUCTOR)?.signatures ?? [];
+  if (kind === 'function') return n.signatures ?? [];
+  if (kind === 'interface') return [...(n.signatures ?? []), ...constructors(n)];
+  if (kind === 'class') return constructors(n);
   return [];
 }
 
-function overloadsOf(n: Node, kind: string): Overload[] | undefined {
+const paramName = (row: Row) => row.name.replace(/^readonly |\?$/g, '');
+
+function splitParams(sigs: Signature[]): Set<string> {
+  const seen = new Map<string, string>();
+  const separate = new Set<string>();
+  for (const sig of sigs)
+    for (const row of paramsOf(sig)) {
+      const name = paramName(row);
+      const description = JSON.stringify(row);
+      if (seen.has(name) && description !== seen.get(name)) separate.add(name);
+      seen.set(name, description);
+    }
+  return separate;
+}
+
+function overloadsOf(n: Node, kind: string, split: ReadonlySet<string>): Overload[] | undefined {
   const signatures = n.signatures ?? [];
   if (kind !== 'function' || signatures.length < 2) return undefined;
   const comments = signatures.map((sig) => {
@@ -206,10 +230,11 @@ function overloadsOf(n: Node, kind: string): Overload[] | undefined {
     };
   });
   const first = JSON.stringify(comments[0]);
-  if (comments.every((c) => JSON.stringify(c) === first)) return undefined;
+  if (split.size === 0 && comments.every((c) => JSON.stringify(c) === first)) return undefined;
   const lead = [tok('kw', 'function'), tok('punct', ' '), tok('name', n.name)];
   return signatures.map((sig, i) => ({
-    ...(comments[i] as Omit<Overload, 'signature'>),
+    ...(comments[i] as Omit<Overload, 'signature' | 'params'>),
+    params: paramsOf(sig).filter((row) => split.has(paramName(row))),
     signature: [...lead, ...call(sig, width(lead))],
   }));
 }
@@ -217,27 +242,75 @@ function overloadsOf(n: Node, kind: string): Overload[] | undefined {
 function entry(n: Node): Entry {
   const kind = KIND[n.kind] ?? 'export';
   const sig = n.signatures?.[0];
-  const comment = sig?.comment ?? n.comment;
+  const comment = kind === 'function' ? (sig?.comment ?? n.comment) : n.comment;
   const word = wordOf(n.comment) ?? wordOf(sig?.comment);
   if (!word) throw new Error(`site: ${n.name} has no @category, so the reference cannot file it`);
   if (!words.some((w) => w.slug === word))
     throw new Error(`site: ${n.name} is filed under ${word}, which is not a page`);
-  const overloads = overloadsOf(n, kind);
-  const hasMembers = kind === 'interface' || kind === 'class';
+  const split = kind === 'function' ? splitParams(n.signatures ?? []) : new Set<string>();
+  const overloads = overloadsOf(n, kind, split);
+  const doc = paragraphs(comment?.summary ?? []);
+  if (kind === 'interface') {
+    const summary = JSON.stringify(doc);
+    for (const s of callable(n, kind)) {
+      const details = paragraphs(s.comment?.summary ?? []);
+      if (JSON.stringify(details) !== summary) doc.push(...details);
+    }
+  }
   return {
     name: n.name,
     kind,
     word,
     signature: signature(n, kind),
-    doc: overloads === undefined ? paragraphs(comment?.summary ?? []) : [],
+    doc: overloads === undefined ? doc : [],
     deprecated: overloads === undefined && deprecated(comment),
     deprecation: overloads === undefined ? deprecation(comment) : [],
     ...(overloads === undefined ? {} : { overloads }),
-    members: hasMembers
-      ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
-      : [],
-    params: params(callable(n, kind)),
+    members: membersOf(n)
+      .filter((c) => !inheritedSources.has(c.id))
+      .flatMap(member),
+    params: params(callable(n, kind)).filter((row) => !split.has(paramName(row))),
   };
+}
+
+export const membersOf = (n: Node): Node[] =>
+  KIND[n.kind] === 'interface' || KIND[n.kind] === 'class'
+    ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR)
+    : KIND[n.kind] === 'const' && n.type?.type === 'reflection'
+      ? (n.type.declaration?.children ?? [])
+      : [];
+
+const exportById = new Map(exports.map((n) => [n.id, n]));
+const memberIds = new Map(exports.flatMap(membersOf).map((c) => [c.id, c]));
+const contract = (node: Node) =>
+  member(node)
+    .map((row) => row.type.map((t) => t.text).join(''))
+    .join('\n');
+const sameContract = (a: Node, b: Node) => contract(a) === contract(b);
+
+/** A rendered base member to link to instead of duplicating it in the derived table. */
+export const inheritedSources = new Map<number, number>();
+for (const n of exports) {
+  for (const child of membersOf(n)) {
+    const from = child.inheritedFrom?.target;
+    if (from === undefined) continue;
+    const parent = memberIds.get(from);
+    if (parent !== undefined && from !== child.id) {
+      // TypeDoc resolves type arguments on the inherited reflection. Render it where that changes
+      // the signature, so links name the concrete contract the derived interface exposes.
+      if (sameContract(child, parent)) inheritedSources.set(child.id, from);
+      continue;
+    }
+    for (const ext of n.extendedTypes ?? []) {
+      const base = ext.name === 'Omit' ? ext.typeArguments?.[0] : undefined;
+      const owner = typeof base?.target === 'number' ? exportById.get(base.target) : undefined;
+      const source = owner && membersOf(owner).find((c) => c.name === child.name);
+      if (source && source.id !== child.id && sameContract(child, source)) {
+        inheritedSources.set(child.id, source.id);
+        break;
+      }
+    }
+  }
 }
 
 export const entries: Entry[] = exports.map(entry).sort((a, b) => a.name.localeCompare(b.name));

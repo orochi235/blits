@@ -54,15 +54,17 @@ export function keep<I, O>(
     if (v !== undefined) (kept as Record<string, unknown>)[key] = copySample(v);
   }
   const rec = this.lastPoses.get(subject);
-  if (rec === undefined)
+  if (this.projecting || rec === undefined) {
+    const same = rec?.at === this.sampled;
     this.lastPoses.set(subject, {
       pose: kept,
       at: this.sampled,
       order: ++this.sampleOrder,
-      prev: undefined,
-      prevAt: Number.NaN,
+      prev: same ? rec.prev : rec?.pose,
+      prevAt: (same ? rec.prevAt : rec?.at) ?? Number.NaN,
+      prevOrder: same ? rec.prevOrder : rec?.order,
     });
-  else if (rec.at === this.sampled) {
+  } else if (rec.at === this.sampled) {
     rec.pose = kept;
     rec.order = ++this.sampleOrder;
   } else {

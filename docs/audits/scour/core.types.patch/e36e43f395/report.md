@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.types.patch` (3 files, 690 lines) at th
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr scour report core.types.patch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.18. `skulkr scour report core.types.patch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |       13 |   8 |       38 |  24 |   6 |       78.0 |   40.0 |    36.4% | $0.53 |    $0.06 |     3.4 |
 |   7 | codex  |        9 |   3 |       41 |  23 |   9 |       66.2 |   25.2 |    29.1% | $0.50 |    $0.07 |     2.6 |
 |   8 | codex  |       11 |   4 |       45 |  25 |   9 |       75.4 |   30.4 |    27.6% | $0.47 |    $0.07 |     2.7 |
+|   9 | codex  |        8 |   3 |       48 |  26 |   9 |       81.4 |   33.4 |    26.3% | $0.41 |    $0.08 |     2.1 |
+|  10 | codex  |        7 |   4 |       52 |  28 |  10 |       87.3 |   35.3 |    26.5% | $0.42 |    $0.08 |     2.1 |
+|  11 | codex  |        8 |   2 |       54 |  27 |  11 |       84.1 |   30.1 |    23.6% | $0.45 |    $0.08 |     2.1 |
+|  12 | codex  |        6 |   0 |       54 |  25 |  11 |       80.0 |   26.0 |    20.5% | $0.47 |    $0.09 |     2.4 |
+|  13 | codex  |        8 |   2 |       56 |  26 |  11 |       84.4 |   28.4 |    19.9% | $0.49 |    $0.10 |     2.5 |
 
 ## Estimates
 
@@ -31,56 +36,67 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         8 |       45 |        8.0 |   30.4 |    27.6% |       – |
+| all sources | Chao2     |        13 |       56 |       13.0 |   28.4 |    19.9% |       – |
 
 ## Defects
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                           | where                                                                   | first | codex | severity |
-|-----|------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------:|------:|----------|
-| D1  | Retargeting docs omit the deferred timestamp after the host sleeps                                               | src/types/motion.ts:175 (Spring.to), src/types/motion.ts:200 (Tween.to) |     1 |     2 | medium   |
-| D2  | The speed-only settling contract omits the restriction on structured channels                                    | src/types/motion.ts:79 (MotionOptions.settleOn)                         |     1 |     3 | medium   |
-| D3  | Tween.set promises to preserve a velocity it recomputes                                                          | src/types/motion.ts:52 (Moving.set, inherited by Tween)                 |     1 |     3 | medium   |
-| D4  | Setting.elapsed describes voice time even when a remap supplies patch time                                       | src/types/patch.ts:72 (Setting.elapsed)                                 |     1 |     2 | medium   |
-| D5  | The documented fixed-step rule omits per-voice overrides and reduced motion                                      | src/types/patch.ts:226 (Patch.step)                                     |     1 |     1 | medium   |
-| D6  | The patch kit contract omits identity matching for unnamed channels                                              | src/types/patch.ts:203 (Patch.kit)                                      |     1 |     1 | low      |
-| D7  | The watched subject list retains old subjects across frames with no reads                                        | src/types/watch.ts:69 (Watched.subjects)                                |     1 |     2 | medium   |
-| D8  | Registry notifications also report mixes explicitly closed by the host                                           | src/types/watch.ts:26 (RegistryChange)                                  |     1 |     1 | low      |
-| D9  | Hold.step can throw for a paused mix                                                                             | src/types/watch.ts:182 (Hold.step)                                      |     1 |     3 | medium   |
-| D10 | Weight signals receive a zero setting.weight before their own weight is evaluated                                | src/types/patch.ts:78 (Setting.weight)                                  |     1 |     2 | medium   |
-| D11 | Fixed-step timestamps advance per interval while setting.elapsed stays at the sample time                        | src/types/patch.ts:72 (Setting.elapsed)                                 |     1 |     1 | medium   |
-| D12 | Changing a copied wave's channels leaves the patch's declared writes stale                                       | src/types/patch.ts:241 (Patch.wave)                                     |     1 |     3 | medium   |
-| D13 | A duration-zero patch can observe nonzero pass numbers after remapping                                           | src/types/patch.ts:194 (Patch.duration)                                 |     1 |     2 | medium   |
-| D14 | Zero weight does not suppress events from at while fading to rest                                                | src/types/patch.ts:99 (Setting.send)                                    |     1 |     1 | medium   |
-| D15 | A hold does not defer seek on a mix attached to a shared transport.                                              | src/types/watch.ts:163 (Hold)                                           |     2 |     1 | low      |
-| D16 | Setting.elapsed can be negative on a forward finite voice.                                                       | src/types/patch.ts:72 (Setting.elapsed)                                 |     2 |     1 | medium   |
-| D17 | Watching removes pull's capacity bound for iterable subjects.                                                    | src/types/watch.ts:62 (Watched.watch)                                   |     2 |     1 | medium   |
-| D18 | Reduced motion can produce a Setting.dt greater than the documented maxDt bound.                                 | src/types/patch.ts:66 (Setting.dt)                                      |     3 |     1 | medium   |
-| D19 | Debugger reads can reach behind now without recorded history.                                                    | src/types/watch.ts:81 (Watched.read)                                    |     3 |     1 | low      |
-| D20 | One debugger subscriber can erase another subscriber's frame data.                                               | src/types/watch.ts:130 (WatchedFrame.probed)                            |     3 |     1 | medium   |
-| D21 | A held debugger frame reports synthetic host time.                                                               | src/types/watch.ts:128 (WatchedFrame.timestamp)                         |     3 |     5 | medium   |
-| D22 | Moving.read promises the input's literal type for interpolated values and velocities, which are not that literal | src/types/motion.ts:43 (Moving.read)                                    |     4 |     3 | medium   |
-| D23 | GlideOptions accepts edge behavior even when no bounds exist for it to apply to                                  | src/types/motion.ts:139 (GlideOptions.edge)                             |     4 |     5 | low      |
-| D24 | A typed patch can declare required state with no initializer and then read it                                    | src/types/patch.ts:234 (Patch.state)                                    |     4 |     4 | medium   |
-| D25 | Patch.at's type allows detached calls, which throw for stock patches                                             | src/types/patch.ts:223 (Patch.at)                                       |     4 |     1 | low      |
-| D26 | Reading a dropped mix through its watcher changes the mix's known subjects                                       | src/types/watch.ts:86 (Watched.read)                                    |     4 |     1 | low      |
-| D27 | An explicit velocity read can call a stateful patch before its state is initialized                              | src/types/patch.ts:233 (Patch.velocity)                                 |     4 |     4 | medium   |
-| D28 | A spring can start with nonzero velocity when `from` is omitted                                                  | src/types/motion.ts:98 (SpringOptions.from)                             |     5 |     1 | low      |
-| D29 | A watched mix's default read throws if called before the mix's first sync                                        | src/types/watch.ts:86 (Watched.read)                                    |     5 |     1 | low      |
-| D30 | A watched pose can be missing methods that its type promises                                                     | src/types/watch.ts:153 (Probed.pose)                                    |     5 |     2 | medium   |
-| D31 | An object easing type allows two curve definitions at once, and one of them is silently ignored                  | src/types/patch.ts:14 (Easing)                                          |     6 |     3 | low      |
-| D32 | The Registry.history docs leave out the default history that transport creation applies                          | src/types/watch.ts:22 (Registry.history)                                |     6 |     2 | low      |
-| D33 | Pulled.columns is typed as always present, but the host can omit it                                              | src/types/watch.ts:163 (Pulled.columns)                                 |     6 |     2 | medium   |
-| D34 | Patch.writes accepts numeric channel keys that can never resolve to a mixer slot                                 | src/types/patch.ts:210 (Patch.writes)                                   |     6 |     1 | medium   |
-| D35 | Editing a keyframe through a patch changes the stops that a documented shallow copy plays                        | src/types/patch.ts:243 (Patch.keys)                                     |     6 |     1 | low      |
-| D36 | When a channel holds an object that cannot be cloned, several watchers share one mutable pose value              | src/types/watch.ts:152 (Probed.pose)                                    |     6 |     1 | low      |
-| D37 | A weight signal is passed the patch's state even though its state type is void                                   | src/types/patch.ts:295 (Signal)                                         |     6 |     1 | low      |
-| D38 | Watched pull snapshots include stale, unwritten values left in the tails of reused buffers                       | src/types/watch.ts:162 (Pulled.columns)                                 |     6 |     3 | low      |
-| D39 | GlideOptions accepts a stiffness option on unbounded glides, where it has no effect                              | src/types/motion.ts:121 (GlideOptions)                                  |     7 |     2 | low      |
-| D40 | The fixed-step contract does not say that maxDt discards whole intervals                                         | src/types/patch.ts:241 (Patch.step)                                     |     7 |     1 | low      |
-| D41 | A patch's velocity method loses its receiver when a read calls it detached                                       | src/types/patch.ts:232 (Patch.velocity)                                 |     7 |     1 | medium   |
-| D42 | Moving.set docs omit that a glide set out of bounds stays released from its bounds                               | src/types/motion.ts:51 (Moving.set)                                     |     8 |     1 | low      |
-| D43 | Patch velocity types accept vectors for scalar channels and scalars for vector channels                          | src/types/patch.ts:284 (Velocities)                                     |     8 |     1 | medium   |
-| D44 | A spring's value type is not tied to the type of the channel it writes, so the two can disagree                  | src/types/motion.ts:175 (Spring)                                        |     8 |     1 | medium   |
-| D45 | Patch.pack's advertised data type includes an undefined value that the reader never unpacks                      | src/types/patch.ts:274 (Patch.pack)                                     |     8 |     1 | medium   |
+| id  | defect                                                                                                                                  | where                                                                   | first | codex | severity |
+|-----|-----------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|------:|------:|----------|
+| D1  | Retargeting docs omit the deferred timestamp after the host sleeps                                                                      | src/types/motion.ts:175 (Spring.to), src/types/motion.ts:200 (Tween.to) |     1 |     2 | medium   |
+| D2  | The speed-only settling contract omits the restriction on structured channels                                                           | src/types/motion.ts:79 (MotionOptions.settleOn)                         |     1 |     3 | medium   |
+| D3  | Tween.set promises to preserve a velocity it recomputes                                                                                 | src/types/motion.ts:52 (Moving.set, inherited by Tween)                 |     1 |     3 | medium   |
+| D4  | Setting.elapsed describes voice time even when a remap supplies patch time                                                              | src/types/patch.ts:72 (Setting.elapsed)                                 |     1 |     2 | medium   |
+| D5  | The documented fixed-step rule omits per-voice overrides and reduced motion                                                             | src/types/patch.ts:226 (Patch.step)                                     |     1 |     1 | medium   |
+| D6  | The patch kit contract omits identity matching for unnamed channels                                                                     | src/types/patch.ts:203 (Patch.kit)                                      |     1 |     1 | low      |
+| D7  | The watched subject list retains old subjects across frames with no reads                                                               | src/types/watch.ts:69 (Watched.subjects)                                |     1 |     2 | medium   |
+| D8  | Registry notifications also report mixes explicitly closed by the host                                                                  | src/types/watch.ts:26 (RegistryChange)                                  |     1 |     1 | low      |
+| D9  | Hold.step can throw for a paused mix                                                                                                    | src/types/watch.ts:182 (Hold.step)                                      |     1 |     3 | medium   |
+| D10 | Weight signals receive a zero setting.weight before their own weight is evaluated                                                       | src/types/patch.ts:78 (Setting.weight)                                  |     1 |     2 | medium   |
+| D11 | Fixed-step timestamps advance per interval while setting.elapsed stays at the sample time                                               | src/types/patch.ts:72 (Setting.elapsed)                                 |     1 |     1 | medium   |
+| D12 | Changing a copied wave's channels leaves the patch's declared writes stale                                                              | src/types/patch.ts:241 (Patch.wave)                                     |     1 |     3 | medium   |
+| D13 | A duration-zero patch can observe nonzero pass numbers after remapping                                                                  | src/types/patch.ts:194 (Patch.duration)                                 |     1 |     3 | medium   |
+| D14 | Zero weight does not suppress events from at while fading to rest                                                                       | src/types/patch.ts:99 (Setting.send)                                    |     1 |     1 | medium   |
+| D15 | A hold does not defer seek on a mix attached to a shared transport.                                                                     | src/types/watch.ts:163 (Hold)                                           |     2 |     1 | low      |
+| D16 | Setting.elapsed can be negative on a forward finite voice.                                                                              | src/types/patch.ts:72 (Setting.elapsed)                                 |     2 |     1 | medium   |
+| D17 | Watching removes pull's capacity bound for iterable subjects.                                                                           | src/types/watch.ts:62 (Watched.watch)                                   |     2 |     1 | medium   |
+| D18 | Reduced motion can produce a Setting.dt greater than the documented maxDt bound.                                                        | src/types/patch.ts:66 (Setting.dt)                                      |     3 |     1 | medium   |
+| D19 | Debugger reads can reach behind now without recorded history.                                                                           | src/types/watch.ts:81 (Watched.read)                                    |     3 |     1 | low      |
+| D20 | One debugger subscriber can erase another subscriber's frame data.                                                                      | src/types/watch.ts:130 (WatchedFrame.probed)                            |     3 |     1 | medium   |
+| D21 | A held debugger frame reports synthetic host time.                                                                                      | src/types/watch.ts:128 (WatchedFrame.timestamp)                         |     3 |     5 | medium   |
+| D22 | Moving.read promises the input's literal type for interpolated values and velocities, which are not that literal                        | src/types/motion.ts:43 (Moving.read)                                    |     4 |     3 | medium   |
+| D23 | GlideOptions accepts edge behavior even when no bounds exist for it to apply to                                                         | src/types/motion.ts:139 (GlideOptions.edge)                             |     4 |     6 | low      |
+| D24 | A typed patch can declare required state with no initializer and then read it                                                           | src/types/patch.ts:234 (Patch.state)                                    |     4 |     8 | medium   |
+| D25 | Patch.at's type allows detached calls, which throw for stock patches                                                                    | src/types/patch.ts:223 (Patch.at)                                       |     4 |     1 | low      |
+| D26 | Reading a dropped mix through its watcher changes the mix's known subjects                                                              | src/types/watch.ts:86 (Watched.read)                                    |     4 |     1 | low      |
+| D27 | An explicit velocity read can call a stateful patch before its state is initialized                                                     | src/types/patch.ts:233 (Patch.velocity)                                 |     4 |     4 | medium   |
+| D28 | A spring can start with nonzero velocity when `from` is omitted                                                                         | src/types/motion.ts:98 (SpringOptions.from)                             |     5 |     1 | low      |
+| D29 | A watched mix's default read throws if called before the mix's first sync                                                               | src/types/watch.ts:86 (Watched.read)                                    |     5 |     1 | low      |
+| D30 | A watched pose can be missing methods that its type promises                                                                            | src/types/watch.ts:153 (Probed.pose)                                    |     5 |     2 | medium   |
+| D31 | An object easing type allows two curve definitions at once, and one of them is silently ignored                                         | src/types/patch.ts:14 (Easing)                                          |     6 |     3 | low      |
+| D32 | The Registry.history docs leave out the default history that transport creation applies                                                 | src/types/watch.ts:22 (Registry.history)                                |     6 |     2 | low      |
+| D33 | Pulled.columns is typed as always present, but the host can omit it                                                                     | src/types/watch.ts:163 (Pulled.columns)                                 |     6 |     2 | medium   |
+| D34 | Patch.writes accepts numeric channel keys that can never resolve to a mixer slot                                                        | src/types/patch.ts:210 (Patch.writes)                                   |     6 |     1 | medium   |
+| D35 | Editing a keyframe through a patch changes the stops that a documented shallow copy plays                                               | src/types/patch.ts:243 (Patch.keys)                                     |     6 |     2 | medium   |
+| D36 | When a channel holds an object that cannot be cloned, several watchers share one mutable pose value                                     | src/types/watch.ts:152 (Probed.pose)                                    |     6 |     2 | low      |
+| D37 | A weight signal is passed the patch's state even though its state type is void                                                          | src/types/patch.ts:295 (Signal)                                         |     6 |     1 | low      |
+| D38 | Watched pull snapshots include stale, unwritten values left in the tails of reused buffers                                              | src/types/watch.ts:162 (Pulled.columns)                                 |     6 |     3 | low      |
+| D39 | GlideOptions accepts a stiffness option on unbounded glides, where it has no effect                                                     | src/types/motion.ts:121 (GlideOptions)                                  |     7 |     3 | low      |
+| D40 | The fixed-step contract does not say that maxDt discards whole intervals                                                                | src/types/patch.ts:241 (Patch.step)                                     |     7 |     1 | low      |
+| D41 | A patch's velocity method loses its receiver when a read calls it detached                                                              | src/types/patch.ts:232 (Patch.velocity)                                 |     7 |     1 | medium   |
+| D42 | Moving.set docs omit that a glide set out of bounds stays released from its bounds                                                      | src/types/motion.ts:51 (Moving.set)                                     |     8 |     1 | low      |
+| D43 | Patch velocity types accept vectors for scalar channels and scalars for vector channels                                                 | src/types/patch.ts:284 (Velocities)                                     |     8 |     1 | medium   |
+| D44 | A spring's value type is not tied to the type of the channel it writes, so the two can disagree                                         | src/types/motion.ts:175 (Spring)                                        |     8 |     3 | medium   |
+| D45 | Patch.pack's advertised data type includes an undefined value that the reader never unpacks                                             | src/types/patch.ts:274 (Patch.pack)                                     |     8 |     1 | medium   |
+| D46 | Cloned maps and sets are typed as keeping their entries' original prototypes, which cloning does not preserve                           | src/types/watch.ts:167 (Cloned)                                         |     9 |     5 | medium   |
+| D47 | Watched.held is typed as always a boolean, but supported older mixes do not have the property                                           | src/types/watch.ts:94 (Watched.held)                                    |     9 |     5 | low      |
+| D48 | SpringOptions allows speed-only settling while the spring is still pulling toward a target, so it can settle before reaching the target | src/types/motion.ts:117 (SpringOptions)                                 |     9 |     1 | low      |
+| D49 | ChannelFor lets a motion target a literal-typed channel, writing interpolated numbers that are outside the literal type                 | src/types/motion.ts:22 (ChannelFor)                                     |    10 |     2 | medium   |
+| D50 | A scalar keyframe track's type accepts vector path handles, which are silently ignored                                                  | src/types/patch.ts:70 (Keyframe.handles)                                |    10 |     3 | low      |
+| D51 | Read-only keyframe stops still expose their vector coordinates as writable                                                              | src/types/patch.ts:64 (Keyframe.delta)                                  |    10 |     4 | medium   |
+| D52 | The Registry docs leave out the option to opt a mix out of the debugger listing                                                         | src/types/watch.ts:8 (Registry)                                         |    10 |     4 | low      |
+| D53 | ChannelFor lets a motion whose value type mixes scalar and vector cue on a scalar channel                                               | src/types/motion.ts:22 (ChannelFor)                                     |    11 |     2 | medium   |
+| D54 | Cloned types a watched Node Buffer as keeping its Buffer methods, which cloning does not preserve                                       | src/types/watch.ts:169 (Cloned)                                         |    11 |     1 | low      |
+| D55 | ChannelFor lets a motion target a fixed-width tuple channel with a value of a different axis count                                      | src/types/motion.ts:22 (ChannelFor)                                     |    13 |     1 | medium   |
+| D56 | Function patches can declare velocities with a different axis count than their tuple channel                                            | src/types/patch.ts:331 (Velocities)                                     |    13 |     1 | medium   |

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `site.src.explainers.Home` (6 files, 931 line
 `15b8b28999`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (13.9%). The next defect should cost about $0.20. `skulkr scour report site.src.explainers.Home` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.22. `skulkr scour report site.src.explainers.Home` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -29,7 +29,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       12 |       16.0 |    4.0 |    19.0% |       – |
 | all sources | Chao2     |         6 |       28 |        6.0 |    8.3 |    13.9% |       – |
 
 ## Defects
@@ -79,3 +78,6 @@ Each source's column counts the occasions that found the defect.
 | D39 | On blur, Role settles only one of its two result lamps                                                        | site/src/explainers/Role.tsx:107 (Role draw)     |     5 |     2 | medium   |
 | D40 | After a backward scrub to a fractional time, Signal still shows the old host level                            | site/src/explainers/Signal.tsx:73 (Signal draw)  |     5 |     1 | medium   |
 | D41 | Voice's fade marker can appear before the fade call actually happens                                          | site/src/explainers/Voice.tsx:141 (Voice draw)   |     5 |     1 | low      |
+| D42 | The jump-start easing marker shows a jump before the first key has moved                                      | site/src/explainers/Patch.tsx:366 (Patch)        |     – |     0 | low      |
+| D43 | Patch puck trails vanish for the whole backward half of default playback                                      | site/src/explainers/Patch.tsx:212 (sampleTrail)  |     – |     0 | low      |
+| D44 | Patch puck trails stay lit after the explainer settles to rest instead of fading out                          | site/src/explainers/Patch.tsx:266 (rail)         |     – |     0 | low      |

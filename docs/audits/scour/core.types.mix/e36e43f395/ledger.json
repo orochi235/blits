@@ -83,6 +83,61 @@
    "at": "2026-12-09T20:30:13.937Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6573397999999999,
+   "minutes": 4.116216666666666,
+   "at": "2026-12-11T18:54:20.227Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5067974,
+   "minutes": 2.6079,
+   "at": "2026-12-11T18:56:59.853Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6715418,
+   "minutes": 3.4896666666666665,
+   "at": "2026-12-11T19:00:31.116Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5169893999999999,
+   "minutes": 2.4612,
+   "at": "2026-12-11T19:49:58.412Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6296698,
+   "minutes": 3.0544,
+   "at": "2026-12-11T19:53:03.636Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -110,6 +165,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D48"
    }
   },
   {
@@ -150,6 +209,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D49"
    }
   },
   {
@@ -174,7 +237,8 @@
     4,
     5,
     6,
-    7
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -182,7 +246,8 @@
      4,
      5,
      6,
-     7
+     7,
+     8
     ]
    }
   },
@@ -394,6 +459,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D50"
    }
   },
   {
@@ -536,6 +605,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D51"
    }
   },
   {
@@ -603,6 +676,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D52"
    }
   },
   {
@@ -623,13 +700,17 @@
    "sightings": [
     4,
     5,
-    6
+    6,
+    8,
+    10
    ],
    "sources": {
     "codex": [
      4,
      5,
-     6
+     6,
+     8,
+     10
     ]
    }
   },
@@ -641,7 +722,8 @@
    "scenario": "Declare a mix with host type `{ gain: number }` and omit the options. Cue a voice weighted by `input<I, { gain: number }>((_, setting) => setting.host.gain)`. Cueing accepts the signal and a probe throws because the setting received undefined. Require the host when the mix type promises one.",
    "fix": [
     "src/engine/mix/mixer.ts",
-    "src/types/patch.ts"
+    "src/types/patch.ts",
+    "src/lean.ts"
    ],
    "size": "design",
    "cause": "host optional regardless of H",
@@ -649,12 +731,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    7
+    7,
+    10,
+    11,
+    12
    ],
    "sources": {
     "codex": [
      4,
-     7
+     7,
+     10,
+     11,
+     12
     ]
    }
   },
@@ -675,6 +763,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D53"
    }
   },
   {
@@ -788,6 +880,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D54"
    }
   },
   {
@@ -909,22 +1005,31 @@
    "id": "D35",
    "claim": "A trace covering a single timestamp marks an exact sample as approximate",
    "where": "src/types/trace.ts:53 (Run.exact)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Cue a function patch on a sum channel, sync, and inspect trace(now, now).of(subject, 'x'). The run contains the actual projected value at its sole timestamp, but exact is false because the planner cannot certify the function's shape. There is no interval to approximate, so the run agrees with the mix everywhere in the window.",
    "fix": [
-    "src/engine/trace/trace.ts"
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
    ],
    "size": "line",
    "cause": "single-point exactness inherits interval shape eligibility",
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     8,
+     9
     ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D55"
    }
   },
   {
@@ -941,11 +1046,13 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6
+    6,
+    9
    ],
    "sources": {
     "codex": [
-     6
+     6,
+     9
     ]
    }
   },
@@ -1008,11 +1115,13 @@
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     8
     ]
    }
   },
@@ -1068,24 +1177,469 @@
    "severity": "medium",
    "scenario": "Use the documented Mix.touch pattern for a patch reading an external subject table. Create a trace, call of for subject A, update the table for subjects A and B and call touch() without syncing or cueing. The same trace returns old values for subject A from its per-subject cache and reads the updated table for subject B on its first read. Its documented lifetime permits this sequence, but it does not read one consistent set of values.",
    "fix": [
-    "src/engine/trace/trace.ts"
+    "src/engine/trace/trace.ts",
+    "src/types/mix.ts"
    ],
    "size": "design",
    "cause": "lazily cached poses with no touch invalidation",
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D56"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A channel declared without a rest can still merge contributions, which its type is meant to rule out",
+   "where": "src/types/channel.ts:22 (Channel.rest)",
+   "severity": "low",
+   "scenario": "Define a pose with an optional pair channel built with `vec([sum(), last<number>()])`. Cue two full-weight voices contributing `[2, 10]` and `[3, 20]`. The channel has no rest, but the pose is `[5, 20]`, because both admitted contributions are merged. The declaration says the lack of a rest makes the later voice replace the earlier one, which would yield `[3, 20]`.",
+   "size": "line",
+   "cause": "replacement arithmetic is attributed to the absence of a rest",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A transport with only a clock still wakes its listeners, though the wake contract describes only mixes",
+   "where": "src/types/transport.ts:115 (Transport.onWake)",
+   "severity": "low",
+   "scenario": "Sync an empty transport, pause it, and sync again until `inert` is true. Subscribe to `onWake` and set `rate = 1`. The listener fires without a mix on the transport. The same clock-only behavior is used by seek. The signature's documentation should cover waking the transport's own clock, so drivers can rely on it when running a transport as a clock.",
+   "size": "line",
+   "cause": "the wake contract omits clock-only use",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Passing a numeric channel key explicitly can miss a velocity that inference finds",
+   "where": "src/types/mix.ts:698 (VelocityQuery.channel)",
+   "severity": "low",
+   "scenario": "Give `mix<string, { 0: number }>` a kit with `0: sum()`. Cue a tagged function patch with that kit and a velocity callback returning `{ 0: 1 }`, sync, and probe the subject. The patch derives its writes from Object.keys, so `mix.velocity(subject, { tag })` infers the string key and reads the velocity. Supplying the declared key `mix.velocity(subject, { tag, channel: 0 })` returns undefined because the write check compares numeric 0 against string '0'.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "explicit and inferred channel keys use different representations",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A bare clock keeps its ramp even when its transport explicitly asks for play seeks",
+   "where": "src/types/transport.ts:13 (TransportOptions.seek)",
+   "severity": "low",
+   "scenario": "Build `transport({ seek: 'play' })` without history or members. Sync at 0, start a 100 ms ramp from rate 1 to 2, then seek to 200. The documented play behavior would run out the ramp while advancing there, as sync would. The clock-only seek jumps to 200 and leaves the full ramp, matching the jump behavior regardless of the option. The option contract needs to cover the bare-clock path.",
+   "size": "line",
+   "cause": "the seek-mode documentation omits the clock-only exception",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The trace point format gives a left-continuous jump the wrong value at the jump time",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Trace a square wave with phase 0.75 and cycles -1 over 0–90 ms. At its 25 ms jump the run has two points, with a left limit of -1 and a right limit of 1, but the mix still reads -1 at 25 ms. The stated two-point convention tells a reader to return 1 at that exact time.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "function",
+   "cause": "no encoded distinction between left- and right-continuous two-point jumps",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D57"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Transport.marks docs send callers to a projection that cannot read marks",
+   "where": "src/types/transport.ts:96 (Transport.marks)",
+   "severity": "low",
+   "scenario": "Drop a mix from a transport with history and try to recover its earlier marks. marks omits them and its comment directs callers to project, but project only exposes of(mix), whose result has probe and assess. Seeking back and querying marks on the transport can read those marks.",
+   "size": "line",
+   "cause": "transport mark documentation conflates reading a dropped mix's pose with listing its marks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A channel without a rest accepts a fold hook that probes silently ignore",
+   "where": "src/types/channel.ts:37 (Channel.fold)",
+   "severity": "low",
+   "scenario": "Define a rest-less channel for an optional object-valued field and supply fold as the documented in-place fast path. The type accepts the channel and cue accepts voices writing it. Once a second voice is active, probe uses merge and never invokes fold. A rest-less channel cannot satisfy the documented merge(into, scale(v, w)) equivalence because scale is documented as absent for that same channel.",
+   "size": "design",
+   "cause": "fold is available on the rest-less channel shape even though the weighted fold requires a rest and scale",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A kit accepts a channel whose merge arithmetic cannot handle the pose's values",
+   "where": "src/types/channel.ts:27 (Channel.merge)",
+   "severity": "medium",
+   "scenario": "Assign a custom `Channel<string>` to the `label` field of a `Kit<{ label: string | number }>`, then cue a patch that writes numeric labels. TypeScript's method bivariance permits the assignment. If the channel's `merge` calls `b.toLowerCase()`, folding a numeric label throws. The kit should reject a channel whose operations accept only a subset of the values the patch may write.",
+   "size": "design",
+   "cause": "bivariant arithmetic parameters",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An own non-enumerable kit channel is skipped during mix construction and never folded",
+   "where": "src/types/channel.ts:53 (Kit)",
+   "severity": "low",
+   "scenario": "Start with `const channels = { x: sum() }` and hide the channel from generic object enumeration with `Object.defineProperty(channels, 'x', { enumerable: false })`. The object still satisfies the kit type and passes `kit`. Cue validation recognizes the own channel, but the mixer derives its slots from `Object.keys`, so that same channel has no slot and its rest is absent from the declared pose. Include own channels consistently or reject this descriptor during kit validation.",
+   "fix": [
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "function",
+   "cause": "own property and enumerable key checks disagree",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A paused frame can require preparation even though its mix time is still held in memory",
+   "where": "src/types/transport.ts:60 (Transport.prepare)",
+   "severity": "medium",
+   "scenario": "Reproduce the paging-frames test on a transport with a store. Pause at mix time 100 across several syncs, resume, and advance until the older paused frames have been paged while mix time 100 is still available. Skipping preparation as documented for an in-memory time makes `project({ frame })` throw for one of those frames. Preparing that frame or its time loads it. The contract should distinguish whether a numbered frame is in memory from whether its mix time is.",
+   "size": "line",
+   "cause": "frame retention described only in terms of mix time",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/types/transport.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Fixed-step option promises frame-rate independence that weight-dependent patches do not get",
+   "where": "src/types/mix.ts:58 (MixOptions.stepMs)",
+   "severity": "medium",
+   "scenario": "A fixed-step patch adds `setting.weight * dt` to its state, and its voice fades in over 100 ms. Dense probes during the fade integrate intermediate weights. A single probe at 100 ms catches up each due step using the final weight, even without `maxDt`. The option should qualify its guarantee for callbacks that read frame-level inputs.",
+   "size": "line",
+   "cause": "frame weight reused across catch-up steps",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Fixed-step event timing is promised for events sent from the frame callback, which do not get it",
+   "where": "src/types/mix.ts:610 (Mix.drain)",
+   "severity": "low",
+   "scenario": "Configure `stepMs: 10` on a patch that sends a sample from `at`, then probe at 15 and 35 ms. The messages are produced and stamped at those probe times. Probing at 20 and 40 ms changes the stamps, even though `drain` says that with fixed steps each event carries the end of its interval and is independent of probe spacing. Limit the guarantee to events sent from fixed steps.",
+   "size": "line",
+   "cause": "step event timing generalized to all patch events",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A pair of square waves yields an exactly representable trace that is marked inexact",
+   "where": "src/types/trace.ts:56 (Run.exact)",
+   "severity": "low",
+   "scenario": "Sum two 100 ms square waves of depth 1 on one channel, one with one forward cycle and the other with one backward cycle starting at phase 1. With both voices starting together, trace the window 25 to 75 ms. Their sum is 0 on either side of 50 ms and -2 at 50 ms. The run can express this exactly with the three documented points at the jump, but its builder explicitly clears `exact` when the value at the knot differs from both limits.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "an isolated knot value is treated as approximation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "core.types.voice",
+    "id": "D58"
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Projecting a prepared transport time changes the live history window",
+   "where": "src/types/transport.ts:24 (TransportProjection)",
+   "severity": "low",
+   "scenario": "After enough syncs to page early frames, record `transport.horizon`, prepare an older time, and call `transport.project(oldTime)`. The projection restores the prepared frames, marks and pace to the live transport and lowers the live horizon. The clock stays put, but a subsequent history query can now succeed where it would have thrown. The public contract should state the live history side effect or the read should hydrate a copy.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "historical projection hydrates the original transport",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A detached mix cannot project the time at which its own probe still reads",
+   "where": "src/types/mix.ts:320 (Mix.project)",
+   "severity": "low",
+   "scenario": "Sync a transport with no history and a member playing a constant voice, then drop the member. The member's `now` and `probe` remain available at the drop time. Calling `member.project(member.now)` throws that the mix is not on the transport, even though projecting a mix's own time is documented to read what its probe does. The mix already has a detached projection path used by the debugger.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "detached reads routed through live membership",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Kit rejects a replacement channel whose value is intentionally nullable",
+   "where": "src/types/channel.ts:56 (Kit)",
+   "severity": "medium",
+   "scenario": "Model a selected item as `{ selection?: string | null }`, where a voice writes null to clear the selection and omits the field to leave the selection alone. `kit<Pose>({ selection: last<string | null>() })` fails type checking because the kit requires `Channel<string>`, even though the fold skips only undefined and can carry null as a replacement value. The kit should preserve null in the pose's value type.",
+   "fix": [
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "NonNullable strips both the absence sentinel and a usable value",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Historical projection docs promise the previous frame's pose for a time between frames",
+   "where": "src/types/mix.ts:326 (Mix.project)",
+   "severity": "medium",
+   "scenario": "Sync a linear 0-to-100 keys voice at mix times 0, 100, and 200 with history. When projecting back to 50, the engine takes the frame at 0 as the history cut and evaluates the voice at 50. The documented instruction to read the last frame as it showed would instead tell a caller to expect the pose at 0.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "the history cut is documented as the sampling time",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Frame-seek docs state history retention in host time rather than the unit actually used",
+   "where": "src/types/mix.ts:396 (Mix.seek)",
+   "severity": "low",
+   "scenario": "Run at rate 2 with a 1,000 ms in-memory history tape, hold the clock briefly at one mix time, then resume at rate 2. Try to seek to a held frame 750 host ms later. The frame is more than 1,000 mix ms old and is already outside memory, though the numbered-frame docs give it a 1,000 host ms retention window.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "line",
+   "cause": "frame retention documented in the wrong clock units",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An explicitly undefined paging option passes Mix.blend's type check but throws at runtime",
+   "where": "src/types/mix.ts:191 (Mix.blend)",
+   "severity": "low",
+   "scenario": "A caller composing cue options can pass `{ as: undefined }` to `blend` under the repository's TypeScript settings. The declaration accepts that empty option, but the implementation tests property presence and throws before cueing any member. An undefined descriptor should act like an omitted descriptor.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "line",
+   "cause": "optional never allows undefined while the guard tests for key presence",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Seeking to the current numbered frame does not advance seq",
+   "where": "src/types/mix.ts:429 (Mix.seq)",
+   "severity": "low",
+   "scenario": "With a history tape, call `m.seek({ frame: m.seq })` after a sync. The seek returns without ticking and `m.seq` keeps its old value, despite the documented guarantee that each seek begins a higher-numbered frame. An observer using seq to distinguish seeks can treat the notification as a duplicate.",
+   "size": "line",
+   "cause": "frame increment guarantee omits the current-frame seek",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }
  ],
  "lines": 907,
- "reviewAt": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+ "reviewAt": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
  "fixMoves": [
   {
    "run": 57,
@@ -1099,6 +1653,13 @@
    "after": 6,
    "from": "51dfb75dc393061f4b07430e44fed97000374e93",
    "to": "cf30e8b0ce9d289fa8b2e025f441a40128ff5f81",
+   "changed": true
+  },
+  {
+   "run": 295,
+   "after": 7,
+   "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "to": "d10a966da886c21dffab9bffffdd28ad69d05659",
    "changed": true
   }
  ],
@@ -1119,6 +1680,24 @@
    "after": 7,
    "from": "df5e4691364416f596ef2cab0ad2491a300a3f69",
    "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
+   "changed": true
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "d10a966da886c21dffab9bffffdd28ad69d05659",
+   "to": "8721f7e4dcab935b4a284471281ce0650e4f0b07",
+   "changed": true
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "8721f7e4dcab935b4a284471281ce0650e4f0b07",
+   "to": "ecc9c2e46c05a68e94c8ebac770707f023e2d612",
    "changed": true
   }
  ]

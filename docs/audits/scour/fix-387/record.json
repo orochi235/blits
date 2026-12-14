@@ -1,0 +1,216 @@
+{
+ "run": 387,
+ "areas": [
+  {
+   "area": "site.src.api",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 3,
+   "batches": [
+    {
+     "n": 1,
+     "on": "380b8a2e023a26812a59a3f282767e997e4522ec",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/api/entries.ts",
+        "site/src/components/ApiEntry.astro"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/api/entries.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/api/links.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour387-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "tip": "929759058d703acb0987b6802dd54fd1e2ba17dc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 11.474533333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.components.ApiEntry",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "380b8a2e023a26812a59a3f282767e997e4522ec",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "site/src/styles/api.css",
+        "site/src/components/ApiIndex.astro"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour387-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "tip": "929759058d703acb0987b6802dd54fd1e2ba17dc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 11.474683333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.ink",
+   "ledgerCommit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "380b8a2e023a26812a59a3f282767e997e4522ec",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour387-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "tip": "929759058d703acb0987b6802dd54fd1e2ba17dc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 11.474833333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+   "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "380b8a2e023a26812a59a3f282767e997e4522ec",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 38341bb72d (guided)",
+       "sha": "38341bb72d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour387-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 9,
+       "total": 9
+      },
+      "tip": "929759058d703acb0987b6802dd54fd1e2ba17dc"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 11.474983333333334,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "380b8a2e023a26812a59a3f282767e997e4522ec",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T23:50:45.952Z"
+}

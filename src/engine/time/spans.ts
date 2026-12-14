@@ -27,6 +27,7 @@ import {
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 export class Fitting {
   readonly budget: number;
+  readonly parentPriority: SpanSpec<unknown>['parentPriority'];
   readonly claim: Omit<SpanClaim, 'left'>;
   readonly fit: Fit;
   readonly spill: 'instant' | 'overrun';
@@ -40,6 +41,7 @@ export class Fitting {
     const share = spec.share ?? 0.5;
     if (!(share >= 0 && share <= 1)) throw new Error('blits: a span staggers by a share in 0..1');
     this.budget = budget;
+    this.parentPriority = spec.parentPriority;
     this.claim = {
       budget,
       priority: spec.priority ?? 'strong',

@@ -3,6 +3,7 @@ import { color, css, hue, kit, mix, oklab, patch, toHex, watched } from '@msb235
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
+import crossfade from './crossfade';
 import inks from './inks';
 import retheme from './retheme';
 import reveal from './reveal';
@@ -132,4 +133,49 @@ it('repaints Reveal on a seek without resuming playback', () => {
   } finally {
     hold.free();
   }
+});
+
+it('keeps a nearly opposite Cycle handoff continuous', () => {
+  stop = retheme(root);
+  const [, a, b] = oklab(0xe0533d);
+  const opposite = Math.atan2(b ?? 0, a ?? 0) + Math.PI;
+  vi.advanceTimersByTime((8000 * opposite) / (2 * Math.PI));
+  const chip = root.querySelector<HTMLElement>('.mock-primary');
+  const angle = () => {
+    const [, x, y] = oklab(
+      Number.parseInt(chip?.style.getPropertyValue('--bg').slice(1) ?? '', 16),
+    );
+    return Math.atan2(y ?? 0, x ?? 0);
+  };
+  let previous = angle();
+  press('Coral');
+  for (let i = 0; i < 45; i++) {
+    vi.advanceTimersByTime(16);
+    const current = angle();
+    expect(
+      Math.abs(Math.atan2(Math.sin(current - previous), Math.cos(current - previous))),
+    ).toBeLessThan(0.4);
+    previous = current;
+  }
+});
+
+it('repaints the Crossfade label after a paused seek and removes both controls on stop', () => {
+  stop = crossfade(root);
+  const current = entry('crossfade');
+  vi.advanceTimersByTime(100);
+  const before = current.mix.now;
+  vi.advanceTimersByTime(32);
+  press('Switch to pulse');
+  vi.advanceTimersByTime(500);
+  expect(root.querySelector('.switch')?.textContent).toBe('Switch to wave');
+  setHeld(root, true);
+  const hold = current.hold();
+  try {
+    hold.seek(before);
+    expect(root.querySelector('.switch')?.textContent).toBe('Switch to pulse');
+  } finally {
+    hold.free();
+  }
+  stop();
+  expect(root.childElementCount).toBe(0);
 });

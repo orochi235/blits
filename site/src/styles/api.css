@@ -128,7 +128,15 @@ pre.api-sig {
   font-size: 0.9rem;
 }
 
-.page .api-rows td {
+.api-rows thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.page .api-rows :is(th, td) {
   padding: 0.35rem 0.9rem 0.35rem 0;
   border-bottom: none;
   border-top: 1px solid var(--rule);
@@ -146,6 +154,7 @@ pre.api-sig {
 
 .api-row-name {
   width: 1%;
+  text-align: left;
 }
 
 .api-row-type code {
@@ -186,6 +195,14 @@ pre.api-sig {
   margin: -3rem 0;
   padding: 2rem 0.25rem 2rem 0;
   font-size: 0.85rem;
+}
+
+.api-index-controls {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 0.35rem;
+  background: var(--paper);
 }
 
 .api-filter {
@@ -298,7 +315,7 @@ pre.api-sig {
     border-top: 1px solid var(--rule);
     padding: 0.35rem 0;
   }
-  .page .api-rows td {
+  .page .api-rows :is(th, td) {
     display: inline;
     padding: 0 0.6rem 0 0;
     border: none;

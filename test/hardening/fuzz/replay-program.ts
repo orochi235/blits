@@ -10,7 +10,7 @@ export interface Pose {
   x: number;
   g: number;
   h: number;
-  k: number;
+  k?: number;
   p: number[];
 }
 export interface Part {

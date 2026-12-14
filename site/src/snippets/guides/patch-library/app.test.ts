@@ -53,8 +53,8 @@ it('settles and rebases through blur and focus', () => {
     vi.advanceTimersByTime(100);
     const m = lampMix();
     window.dispatchEvent(new Event('blur'));
-    expect(m.voices().some((voice) => voice.state === 'fading')).toBe(true);
     vi.advanceTimersByTime(1000);
+    expect(m.gain).toBe(0);
     const rested = m.now;
     vi.advanceTimersByTime(1000);
     expect(m.now).toBe(rested);

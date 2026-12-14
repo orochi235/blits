@@ -5,7 +5,7 @@ Repeated blind reviews of the area `site.src.components.ApiEntry` (10 files, 666
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.14. `skulkr scour report site.src.components.ApiEntry` rewrites this file from the ledger.
+Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report site.src.components.ApiEntry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | claude |        2 |   1 |       18 |  10 |   3 |       31.3 |   13.3 |    28.1% | $0.62 |    $0.10 |     1.7 |
 |   6 | claude |        2 |   0 |       18 |   9 |   3 |       29.3 |   11.3 |    24.1% | $0.97 |    $0.16 |     2.5 |
 |   7 | claude |        2 |   1 |       19 |  10 |   3 |       33.3 |   14.3 |    26.0% | $0.68 |    $0.19 |     2.1 |
+|   8 | codex  |        6 |   6 |       25 |  16 |   3 |       62.3 |   37.3 |    37.0% | $0.35 |    $0.16 |     1.9 |
+|   9 | codex  |        5 |   3 |       28 |  17 |   5 |       53.7 |   25.7 |    34.4% | $0.37 |    $0.15 |     2.0 |
+|  10 | codex  |        4 |   0 |       28 |  14 |   7 |       40.6 |   12.6 |    25.2% | $0.34 |    $0.16 |     1.8 |
+|  11 | codex  |        8 |   3 |       31 |  14 |   8 |       42.1 |   11.1 |    21.7% | $0.38 |    $0.16 |     2.2 |
+|  12 | codex  |        6 |   1 |       32 |  15 |   5 |       52.6 |   20.6 |    22.1% | $0.38 |    $0.17 |     2.1 |
+|  13 | codex  |        6 |   1 |       33 |  15 |   5 |       53.8 |   20.8 |    20.3% | $0.32 |    $0.17 |     1.8 |
 
 ## Estimates
 
@@ -30,9 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         4 |        5 |        6.1 |    1.1 |    27.3% |       – |
-| all sources    | Chao2     |         7 |       19 |        7.0 |   70.0 |    78.7% |       – |
-| codex × claude | Chapman   |         – |       19 |       89.0 |   70.0 |        – |       0 |
+| all sources    | Chao2     |        13 |       33 |       13.0 |  140.0 |    80.9% |       – |
+| codex × claude | Chapman   |         – |       33 |      173.0 |  140.0 |        – |       0 |
 
 ## Defects
 
@@ -59,3 +64,17 @@ Each source's column counts the occasions that found the defect.
 | D17 | Search result titles are inserted into innerHTML without escaping                                                    | site/src/components/Search.astro:79 (input listener)                    |     4 |     0 |      1 | low      |
 | D18 | Filtering the reference leaves a word section's heading visible when one of its hidden entries has a bulleted doc    | site/src/components/ApiIndex.astro:39 (apply)                           |     5 |     0 |      1 | medium   |
 | D19 | The reference index shows empty "Time" and "Role" word groups on load, which disappear once the filter or order runs | site/src/components/ApiIndex.astro:13 (word groups markup), :37 (apply) |     7 |     0 |      1 | medium   |
+| D20 | Scrolling to the active-export marker can push the filter and ordering controls out of view                          | site/src/components/ApiIndex.astro:130 (mark)                           |     8 |     5 |      0 | medium   |
+| D21 | After search results are dismissed, they cannot be reopened without changing the query                               | site/src/components/Search.astro:53 (focus and input listeners)         |     8 |     5 |      0 | medium   |
+| D22 | On a tall viewport, the reference never marks its last export as current                                             | site/src/components/ApiIndex.astro:120 (mark)                           |     8 |     3 |      0 | medium   |
+| D23 | On desktop, search results can render behind demo controls                                                           | site/src/components/Rail.astro:73 (desktop rail styles)                 |     8 |     3 |      0 | medium   |
+| D24 | Layer mode names link to unrelated functions                                                                         | site/src/components/Parts.astro:24 (parts renderer)                     |     8 |     1 |      0 | low      |
+| D25 | On the changelog page, the version link is not marked as the current page                                            | site/src/components/Rail.astro:19 (version link)                        |     8 |     2 |      0 | low      |
+| D26 | The search popup stays open when keyboard focus moves out of search into page navigation                             | site/src/components/Search.astro:96 (search keydown handler)            |     9 |     4 |      0 | medium   |
+| D27 | Parameter and member tables lack row and column headers                                                              | site/src/components/Rows.astro:20 (Rows)                                |     9 |     3 |      0 | medium   |
+| D28 | Site search does not announce to screen readers when a query completes                                               | site/src/components/Search.astro:6 (search results region)              |     9 |     3 |      0 | medium   |
+| D29 | In development, search re-imports the missing Pagefind index on every query                                          | site/src/components/Search.astro:28 (load)                              |    11 |     1 |      0 | low      |
+| D30 | Reveal compares the raw fragment without decoding it, so an encoded fragment never un-hides its filtered export      | site/src/components/ApiIndex.astro:48 (reveal)                          |    11 |     1 |      0 | low      |
+| D31 | The Escape handler ignores IME composition, so Escape while composing clears the search                              | site/src/components/Search.astro:96 (search keydown handler)            |    11 |     1 |      0 | medium   |
+| D32 | The site README describes an API summary control that the reference no longer renders                                | site/src/components/ApiEntry.astro:31 (ApiEntry)                        |    12 |     2 |      0 | low      |
+| D33 | The rail disables its logo fallback before the canvas has drawn, leaving no logo visible in the meantime             | site/src/components/Rail.astro:59 (logo startup script)                 |    13 |     1 |      0 | low      |

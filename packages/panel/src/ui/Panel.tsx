@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
-import type { HoldInfo, MixInfo, Source } from '../protocol.js';
+import { type ReactNode, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import type { Command, HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
 import { Clock, GridSelect, RateSelect, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
@@ -8,8 +8,17 @@ import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText, gridText } from './time.js';
 
-/** Matches the two lowercase Greek sigmas and composed or decomposed accents. */
-const folded = (label: string) => label.normalize('NFC').toLowerCase().replaceAll('ς', 'σ');
+/** Matches casing variants, including sharp S, Greek sigma and dotted I. */
+const folded = (label: string) =>
+  label
+    .normalize('NFC')
+    .toUpperCase()
+    .toLowerCase()
+    .replaceAll('ß', 'ss')
+    .replaceAll('ς', 'σ')
+    .replaceAll('i\u0307', 'i');
+
+const armOwners = new WeakMap<Source, object>();
 
 export interface PanelProps {
   source: Source;
@@ -25,6 +34,24 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
+  const picker = useRef({});
+  const toggle = useRef<HTMLButtonElement>(null);
+  const focusToggle = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusToggle.current) return;
+    focusToggle.current = false;
+    toggle.current?.focus();
+  });
+  const disarm = () => {
+    if (armOwners.get(source) !== picker.current) return;
+    armOwners.delete(source);
+    source.send({ kind: 'arm', on: false });
+  };
+  const toggleOpen = (open: boolean, keyboard: boolean) => {
+    if (!open) disarm();
+    focusToggle.current = keyboard;
+    move(open);
+  };
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, docked || place.open ? shown : []);
@@ -72,19 +99,35 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       } else if (e.kind === 'hold') {
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
-        else if (hold.now > frontier) frontier = hold.now;
+        else {
+          if (hold.now > frontier) frontier = hold.now;
+          if (hold.frontier !== undefined && hold.frontier > frontier) frontier = hold.frontier;
+        }
         // Acknowledgments and releases cannot wait behind the ordinary sample batch.
         if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
-      } else dispatch(e);
+      } else {
+        if (e.kind === 'arming' && !e.on) armOwners.delete(source);
+        dispatch(e);
+      }
     });
     return () => {
       off();
+      if (armOwners.get(source) === picker.current) {
+        armOwners.delete(source);
+        source.send({ kind: 'arm', on: false });
+      }
       if (queued !== 0) cancelAnimationFrame(queued);
     };
   }, [source, observe]);
 
-  const send = source.send.bind(source);
+  const send = (command: Command) => {
+    if (command.kind === 'arm') {
+      if (command.on) armOwners.set(source, picker.current);
+      else armOwners.delete(source);
+    }
+    source.send(command);
+  };
   const mix = s.mixes.find((m) => m.id === s.mix);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
@@ -100,7 +143,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           {mix?.name ?? 'blits'}
         </span>
         {clock}
-        <button type="button" title="open" onClick={() => move(true)}>
+        <button
+          ref={toggle}
+          type="button"
+          title="open"
+          onClick={(e) => toggleOpen(true, e.detail === 0)}
+        >
           ⤢
         </button>
         <span className="bp-time">{clockText(s.hold.shown ?? s.hold.now)}</span>
@@ -136,7 +184,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         <GridSelect hold={s.hold} mix={mix !== undefined} send={send} />
         {bar}
         {!docked && (
-          <button type="button" title="collapse" onClick={() => move(false)}>
+          <button
+            ref={toggle}
+            type="button"
+            title="collapse"
+            onClick={(e) => toggleOpen(false, e.detail === 0)}
+          >
             ⤡
           </button>
         )}
@@ -161,14 +214,16 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
 function Notes({ mix, hold }: { mix: MixInfo; hold: HoldInfo }) {
   const h = mix.history;
+  const duration =
+    h === null ? '' : h.ms < 1000 ? `${h.ms} ms` : `${Number((h.ms / 1000).toFixed(2))} s`;
   const note =
     h === null
-      ? 'no history: made before the panel, or the panel was told not to add it, so it only pauses and steps forward'
+      ? 'no history · playback and stepping available while held'
       : !h.tape
-        ? 'no tape: it only pauses and steps forward'
+        ? 'no tape · playback and stepping available while held'
         : h.added
-          ? `history: ${(h.ms / 1000).toFixed(0)} s, added by the debugger`
-          : `history: ${(h.ms / 1000).toFixed(0)} s, its own`;
+          ? `history: ${duration}, added by the debugger`
+          : `history: ${duration}, its own`;
   return (
     <p className="bp-note">
       {note}

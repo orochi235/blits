@@ -11,6 +11,7 @@ import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { overwrite } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
+import { foldMean } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
@@ -193,6 +194,10 @@ export function apply<I, O>(
             : channel.fold
               ? channel.fold(pose[key], value, weight)
               : merged(channel, pose[key], channel.scale(value, weight));
+        continue;
+      }
+      if (this.means[slot]) {
+        foldMean(pose, key, slot, this.names.length, channel, value, weight);
         continue;
       }
       const bands = held.bands ?? bandsFor(held, slots.length);

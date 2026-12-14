@@ -1,0 +1,492 @@
+{
+ "run": 377,
+ "areas": [
+  {
+   "area": "panel.agent",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "780ae8e72b172320b2a1b9dc6f68b282a11baa64",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/circles.ts",
+        "src/engine/mix/debug/watch.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts",
+        "packages/panel/src/offer.ts",
+        "packages/panel/README.md"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/agent.test.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/pose.ts",
+        "src/types/watch.ts",
+        "src/engine/mix/debug/watch.ts",
+        "src/engine/mix/debug/tap.ts",
+        "src/engine/mix/debug/frame.ts",
+        "packages/panel/test/agent.test.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D33",
+       "verdict": "not fixed",
+       "line": "[D33] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D31",
+       "verdict": "not fixed",
+       "line": "[D31] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour377-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 399,
+       "total": 399
+      },
+      "tip": "53aa15e6db8dad55cf64be34853ee0a22a7d2a2c"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.323966666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Plots",
+   "ledgerCommit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "780ae8e72b172320b2a1b9dc6f68b282a11baa64",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/lanes.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/lanes.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plots.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour377-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 399,
+       "total": 399
+      },
+      "tip": "53aa15e6db8dad55cf64be34853ee0a22a7d2a2c"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.3242666666666665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "panel.index",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "780ae8e72b172320b2a1b9dc6f68b282a11baa64",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/wire.test.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/wire.test.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/panel/test/mount.test.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 53aa15e6db (guided)",
+       "sha": "53aa15e6db"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour377-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 399,
+       "total": 399
+      },
+      "tip": "53aa15e6db8dad55cf64be34853ee0a22a7d2a2c"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 7.324533333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "780ae8e72b172320b2a1b9dc6f68b282a11baa64",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T23:01:25.757Z"
+}

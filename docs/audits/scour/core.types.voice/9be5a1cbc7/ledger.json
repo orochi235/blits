@@ -1294,10 +1294,268 @@
      14
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "Trace accepts numeric channel keys that its lookup rejects",
+   "where": "src/types/trace.ts:65 (NumberChannel)",
+   "severity": "low",
+   "scenario": "A pose typed as `{ 0: number }` with a `sum()` channel permits `trace.of(subject, 0)`. The mix builds its channel map from Object.keys and stores the string \"0\", and trace's cast to string leaves the argument as the number 0 at runtime. The declared call throws \"the mix has no channel 0\" instead of returning the run.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "a type assertion substitutes for runtime key conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Approximate trace documentation promises uniform point spacing",
+   "where": "src/types/trace.ts:50 (Run.exact)",
+   "severity": "low",
+   "scenario": "A sampled trace from 0 through 12 with grid 5 contains points at 0, 5, 10 and 12. A reader that reconstructs the times from the documented spacing places the last value at 15. The grid sets the sampling interval, with endpoints and any extra knots at their own times.",
+   "size": "line",
+   "cause": "grid interval described as spacing between all points",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The trace grid limit is documented in points but enforced in intervals.",
+   "where": "src/types/trace.ts:9 (TraceOptions.grid)",
+   "severity": "low",
+   "scenario": "A sampled trace over 0 through 1000000 with grid 1 passes the guard because the quotient equals 1000000, then includes both endpoints for 1000001 points despite the documented refusal.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "point limit is checked against interval count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An exact trace can omit a jump at the end of its window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Trace a sum channel with a two-step key easing through the timestamp of its midpoint jump, using that timestamp as `to`. The planner excludes the endpoint from its interior knots and the exact linear path extrapolates from two samples before the jump. The returned last value is the left-hand value even though probing at `to` gives the post-jump value, and the run claims exactness.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "exact path omits endpoint samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Exact traces erase small jumps inside the window",
+   "where": "src/types/trace.ts:47 (Run.exact)",
+   "severity": "low",
+   "scenario": "Trace a steps-eased sum channel whose contribution jumps from 0 to 0.0000005 inside the window. The planner finds the breakpoint and the neighboring stretches supply different values at the same time, but the trace coalesces them under its 0.000001 tolerance. The output connects the previous point to the post-jump value as a slope and still reports exact.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "function",
+   "cause": "jump deduplication uses a value tolerance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Run's interpolation instructions leave out bends, so a reader interpolates traces wrongly",
+   "where": "src/types/trace.ts:37 (Run)",
+   "severity": "low",
+   "scenario": "Ask for a trace with bends over the ease-in from 10 to 0 in the trace tests. The run reports exact and gives only the stretch endpoints and its bend. Following the Run description and drawing a straight line between those points gives the wrong midpoint. The interpolation instructions should include the bend offset.",
+   "size": "line",
+   "cause": "straight-line contract predates bends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D24",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A sampled trace draws a slope into a known jump at the window end",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Cue a looping 100 ms square wave with depth 1 on a sum channel bounded to [-1, 1], and trace from 10 ms through its falling edge at 50 ms with the default grid. Bounds force sampling. The trace keeps +1 at 45 ms and only -1 at 50 ms, so it draws a ramp across the final five milliseconds. It should keep the left limit and the endpoint value as two points at 50 ms.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/trace/trace-plan.ts"
+   ],
+   "size": "function",
+   "cause": "sampled endpoint uses only the post-jump value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A trace covering a single timestamp marks an exact sample as approximate",
+   "where": "src/types/trace.ts:53 (Run.exact)",
+   "severity": "medium",
+   "scenario": "Cue a function patch on a sum channel, sync, and inspect trace(now, now).of(subject, 'x'). The run contains the actual projected value at its sole timestamp, but exact is false because the planner cannot certify the function's shape. There is no interval to approximate, so the run agrees with the mix everywhere in the window.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "line",
+   "cause": "single-point exactness inherits interval shape eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D35",
+    "sightings": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Trace can mix cached values from before a touch with fresh values from after it in one result",
+   "where": "src/types/trace.ts:73 (Trace)",
+   "severity": "medium",
+   "scenario": "Use the documented Mix.touch pattern for a patch reading an external subject table. Create a trace, call of for subject A, update the table for subjects A and B and call touch() without syncing or cueing. The same trace returns old values for subject A from its per-subject cache and reads the updated table for subject B on its first read. Its documented lifetime permits this sequence, but it does not read one consistent set of values.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "lazily cached poses with no touch invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D42",
+    "sightings": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The trace point format gives a left-continuous jump the wrong value at the jump time",
+   "where": "src/types/trace.ts:39 (Run)",
+   "severity": "medium",
+   "scenario": "Trace a square wave with phase 0.75 and cycles -1 over 0–90 ms. At its 25 ms jump the run has two points, with a left limit of -1 and a right limit of 1, but the mix still reads -1 at 25 ms. The stated two-point convention tells a reader to return 1 at that exact time.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "test/engine/trace/trace.test.ts"
+   ],
+   "size": "function",
+   "cause": "no encoded distinction between left- and right-continuous two-point jumps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D47",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A pair of square waves yields an exactly representable trace that is marked inexact",
+   "where": "src/types/trace.ts:56 (Run.exact)",
+   "severity": "low",
+   "scenario": "Sum two 100 ms square waves of depth 1 on one channel, one with one forward cycle and the other with one backward cycle starting at phase 1. With both voices starting together, trace the window 25 to 75 ms. Their sum is 0 on either side of 50 ms and -2 at 50 ms. The run can express this exactly with the three documented points at the jump, but its builder explicitly clears `exact` when the value at the knot differs from both limits.",
+   "fix": [
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "line",
+   "cause": "an isolated knot value is treated as approximation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.types.mix",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D55",
+    "sightings": [
+     10
+    ]
+   }
   }
  ],
  "lines": 835,
- "reviewAt": "aa5aba25a0c9eda73d69e92421eb5c13ce08a1eb",
+ "reviewAt": "67a499293fb59da02d606c2e5232d703420599a0",
  "fixMoves": [
   {
    "run": 68,
@@ -1318,6 +1576,13 @@
    "after": 14,
    "from": "2339e0ce4fafacc4fe57c766c35d6fb61a03ed67",
    "to": "12c7dec3e0bc555e38aebea118599ab5ceee94e6",
+   "changed": true
+  },
+  {
+   "run": 325,
+   "after": 14,
+   "from": "aa5aba25a0c9eda73d69e92421eb5c13ce08a1eb",
+   "to": "67a499293fb59da02d606c2e5232d703420599a0",
    "changed": true
   }
  ],

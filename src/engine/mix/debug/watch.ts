@@ -1,5 +1,7 @@
 import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
+import { axesOf } from '../../fold/channels.js';
+import { isVec } from '../../fold/vec/vec.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
@@ -153,7 +155,7 @@ export function register(mix: Any): void {
       return mix.sampled;
     },
     channels: mix.names as string[],
-    kinds: mix.channels.map((c) => c.kind),
+    kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
     voice: (handle) => {
       const v =
         mix.cued.find((c) => c.handle === handle) ?? mix.gone.find((c) => c.handle === handle);

@@ -15,7 +15,7 @@ const LINES = 5;
 /** Points along each eased edge. */
 const STEPS = 32;
 
-type Rule = Exclude<NumberRule, 'norm'>;
+type Rule = Exclude<NumberRule, 'norm' | 'mean'>;
 
 /** Each rule at a typical setting, over a typical input range. The wrap is detail, not outline,
  *  so `angle` is drawn unwrapped. */
@@ -129,11 +129,12 @@ function outline(rule: Rule): OutlineDef {
 
 /**
  * The outline a channel folding by `rule` wears, or undefined for none. A `norm` channel wears
- * `last`'s funnel, since one voice at full weight hands over its own value (ruled 2026-12-11).
+ * `last`'s funnel, since one voice at full weight hands over its own value (ruled 2026-12-11); a
+ * `mean` channel wears it for the same reason.
  */
 export function foldOutlineFor(rule: NumberRule | undefined): string | undefined {
   if (rule === undefined) return undefined;
-  return `blits:${rule === 'norm' ? 'last' : rule}`;
+  return `blits:${rule === 'norm' || rule === 'mean' ? 'last' : rule}`;
 }
 
 /** Registers every rule's outline; returns the disposers. */

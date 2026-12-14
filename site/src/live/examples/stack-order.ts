@@ -481,7 +481,7 @@ export default gpuDemo((d, ready) => {
         retire();
       },
       {
-        settle: () => (shown !== undefined && !replaying() ? [shown.left, shown.right] : []),
+        settle: () => (shown !== undefined ? [shown.left, shown.right] : []),
       },
     );
   }

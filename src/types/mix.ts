@@ -55,8 +55,9 @@ export interface MixOptions<H = unknown, I = any> {
   maxDt?: number;
   /**
    * A fixed interval, ms, to run every {@link Patch.step | `step`} at. Without it each {@link Patch.step | `step`} runs once by the frame's
-   * gap. A fixed interval plays the same at any frame rate unless `maxDt` caps the steps due on one
-   * played frame. Intervals count from when a subject's delay ran out and carry the fractional remainder
+   * gap. A fixed interval gives the same steps at any frame rate while the callback's inputs are
+   * independent of sampling frames and `maxDt` does not drop steps. Steps that catch up to one
+   * sample share its frame-level inputs, including the voice's weight. Intervals count from when a subject's delay ran out and carry the fractional remainder
    * to the next sample. When capped, the oldest whole steps due are dropped for good, so sparse
    * and dense sampling can give different results. Signals and {@link Patch.at | `at`} still see
    * the frame. Off by default.
@@ -181,6 +182,8 @@ export interface ProbeOptions {
    * rest, history), and the mix's own `probe` is unchanged by it.
    */
   role?: string;
+  /** Optional output for a role read. It receives the contributing weights by voice ID. */
+  roleWeights?: Map<number, number>;
 }
 
 /**
@@ -304,6 +307,17 @@ export interface Mix<I, O, H = unknown> {
    */
   readonly ramping: { readonly to: number; readonly left: number } | null;
   /**
+   * A multiplier on every voice's clamped weight, from 0 to 1; default 1. The host sets it, as a frame
+   * loop settling a demo when its page loses focus does, and the mix keeps no record of it: the
+   * tape doesn't take the write, a seek doesn't restore or reset it, and a write made after a seek
+   * back leaves the recorded calls ahead in place. So a seek back into a stretch played at a lower
+   * gain shows it at the gain standing now. It takes effect at the next read, on every path, and a
+   * patch's {@link Setting.weight | `weight`} includes it. A `mean` channel's voices all scale
+   * alike, so it holds its value until the gain reaches 0; a `last` channel switches off where its
+   * band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
+   */
+  gain: number;
+  /**
    * The grid sampling reads round mix time down onto, in ms; 0 for none. See
    * {@link MixOptions.grid | `MixOptions.grid`}. Writing it sets a new grid from the time the clock
    * stands at, its cells counted from there, and 0 turns it off; the write is a host call the tape
@@ -378,8 +392,9 @@ export interface Mix<I, O, H = unknown> {
    * push made before its voice met the subject. It reads at those events, not at every frame
    * between, so it cannot see a frame where a voice fading out at rest (`fade({ at: 'rest' })`)
    * would have rested and left: {@link Projection.assess | `assess`} calls a channel such a voice
-   * still writes `held`. Behind it, with {@link MixOptions.history | `history`}, it reads the last frame at or before `time`
-   * as that frame showed, and throws for a time older than the history reaches. Reduced motion is
+   * still writes `held`. Behind it, with {@link MixOptions.history | `history`}, it takes recorded
+   * state and calls through the last frame at or before `time` and samples at `time`. It throws
+   * for a time older than the history reaches. Reduced motion is
    * not recorded, so it reads as `reduce` answers now. On a transport it
    * reads every mix on it together, so anchors across them answer. A `time` that is not a finite
    * number throws.
@@ -449,7 +464,7 @@ export interface Mix<I, O, H = unknown> {
    *
    * Given `{ frame }`, a number `seq` read, it moves to the end of that frame instead, which is how
    * a host reaches an earlier one of several frames rate 0 held at one mix time, for as long as
-   * `history.ms` of host time keeps them. The frame has to be one history still holds: not let go
+   * `history.ms` of mix time keeps them. The frame has to be one history still holds: not let go
    * with age, and not after a moment an earlier seek went back to. With a store, one older than memory needs `prepare({ frame })` or `prepare` of its mix time first.
    */
   seek(to: number | { readonly frame: number }): void;
@@ -482,7 +497,8 @@ export interface Mix<I, O, H = unknown> {
   readonly played: number;
   /**
    * The number of the frame being played. `seek({ frame })` and `project({ frame })` take it. Each
-   * sync and seek begins a frame with a higher one, so two frames at one mix time differ.
+   * sync and seek that changes frames begins a frame with a higher one, so two frames at one mix
+   * time differ. Seeking to the current numbered frame leaves its number in place.
    */
   readonly seq: number;
   /** The tape `history.tape` made, undefined without one. */
@@ -669,9 +685,9 @@ export interface Mix<I, O, H = unknown> {
    * timestamp, they come in the order they were sent. A subject's events are made while it catches
    * up, which is when it is probed, so one nobody probes has sent nothing yet: promptness is the
    * host's, by probing. A stateless patch's {@link Patch.at | `at`} on a lane is the exception: it runs at the frame's
-   * first probe for every subject probed that frame or the last. Under {@link MixOptions.stepMs | `stepMs`} each carries the
-   * end of the interval it happened in, so what is sent and when does not depend on how the host
-   * spaces its probes. Time `rebase` took out sends nothing. Given a tag, it takes only the events
+   * first probe for every subject probed that frame or the last. Events sent from a fixed
+   * {@link MixOptions.stepMs | `stepMs`} interval carry that interval's end. Events sent from
+   * a frame callback carry its sampled time. Time `rebase` took out sends nothing. Given a tag, it takes only the events
    * of voices carrying it and leaves the rest for whoever drains them. `E` is the caller's
    * assertion about the events it receives, unchecked.
    */

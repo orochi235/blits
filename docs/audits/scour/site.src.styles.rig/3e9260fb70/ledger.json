@@ -852,6 +852,56 @@
      6
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "The status-lights demo cuts off its Fetch controls on narrow screens",
+   "where": "site/src/styles/guide-status-lights.css:10 (.live .status-row)",
+   "severity": "medium",
+   "scenario": "Open the guide in a 280 CSS pixel viewport, such as a zoomed browser pane, while a query is fetching. The rig content is 216px wide. The fixed tracks and gaps take 136px before the grid fits the unbroken “fetching” token and Fetch button. The last track extends into the stage's clipped area. The row should reflow so both the state and button remain visible.",
+   "size": "line",
+   "cause": "grid track minimums cannot fit the narrow stage",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/guide-status-lights.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The Status Lights demo's animated lights disappear in forced-colors mode",
+   "where": "site/src/styles/guide-status-lights.css:16 (.live .status-light)",
+   "severity": "medium",
+   "scenario": "Enable a Windows contrast theme, then fetch a query in the Status Lights guide. Forced colors replaces the lamp's background with the same system canvas color as the stage and suppresses its box shadow. The status text changes, but the lamp and its reply flash disappear even though the demo continues writing tint, gain, and flash.",
+   "size": "line",
+   "cause": "lamp rendering relies entirely on forced background and shadow properties",
+   "confidence": "sure",
+   "fix": [
+    "site/src/styles/guide-status-lights.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.styles.api",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D16",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -894,13 +944,20 @@
   "after": 3
  },
  "lines": 647,
- "reviewAt": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+ "reviewAt": "573d46f693c0b996978ade47e1770175854b43a4",
  "fixMoves": [
   {
    "run": 299,
    "after": 3,
    "from": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
    "to": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+   "changed": true
+  },
+  {
+   "run": 360,
+   "after": 6,
+   "from": "dd61c60430bfa3e25d33891b9ad287776e918dfd",
+   "to": "573d46f693c0b996978ade47e1770175854b43a4",
    "changed": true
   }
  ]

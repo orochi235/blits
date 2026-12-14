@@ -122,11 +122,16 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       skipped++;
     }
     if (f === 0) m.cue({ patch: clock.patch, subjects: clockTiles, loop: true, start: host(0) });
-    if (!halted && f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
+    if (!halted && f % BURST_EVERY === burstAt)
+      m.cue({ patch: burst, subjects: tiles, start: host(f) });
     m.sync(host(f));
     if (!halted && f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
+  }
+
+  function verify(f: number): void {
     // An hour holds a whole number of show rotations, so advance the check by one show each hour.
-    if (!halted && at === CHECK_AT + (hour(f) % shows.length) * SWAP_EVERY) checkpoint(f);
+    if (!halted && f % FRAMES_PER_HOUR === CHECK_AT + (hour(f) % shows.length) * SWAP_EVERY)
+      checkpoint(f);
   }
 
   function settle(): void {
@@ -152,6 +157,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
     frameMs: FRAME_MS,
     width: TILES * 5,
     step,
+    verify,
     read: (out) => {
       m.pull(tiles, { gain, color: tint });
       out.set(gain, 0);

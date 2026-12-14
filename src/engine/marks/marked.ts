@@ -1,9 +1,10 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import { none, type Voice } from '../voice/voice.js';
-import { hostOf, markOf, voiceMarks } from './marks.js';
+import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
@@ -47,6 +48,8 @@ export class MarkIndex<I, O> {
   private epoch = 0;
   /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
   private reduced = false;
+  private sampledReduced = false;
+  private readonly boundaries = new Map<symbol, Voice<I, O>>();
 
   /** A voice's times may have moved, and with them its owners', which read their children's. */
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
@@ -55,6 +58,14 @@ export class MarkIndex<I, O> {
     for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
       v.markDirty = true;
       this.dirty.push(v);
+    }
+    if (this.boundaries.size !== 0) {
+      const token = (voice.spec as CueLayer)[cueLayer];
+      const boundary = token === undefined ? undefined : this.boundaries.get(token);
+      if (boundary !== undefined && !boundary.markDirty) {
+        boundary.markDirty = true;
+        this.dirty.push(boundary);
+      }
     }
     // An arc's hold says where its parts leave, which ends the marks they reach.
     if (voice.arc !== null)
@@ -82,12 +93,14 @@ export class MarkIndex<I, O> {
   /** A voice joined `cued` or `gone`. */
   add(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.marksIn = this.epoch;
+    if (this.on && !this.all) this.trackBoundary(voice, true);
     this.touch(mix, voice);
   }
 
   /** A voice left both lists for good. */
   drop(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.marksIn = -1;
+    if (this.boundaries.size !== 0) this.trackBoundary(voice, false);
     this.touch(mix, voice);
   }
 
@@ -95,6 +108,7 @@ export class MarkIndex<I, O> {
   reset(): void {
     for (const v of this.dirty) v.markDirty = false;
     this.dirty.length = 0;
+    this.boundaries.clear();
     this.all = true;
     // The rebuild replaces them; kept, they would hold voices long gone until the next query.
     this.base = [];
@@ -110,7 +124,12 @@ export class MarkIndex<I, O> {
    */
   query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
     if (mix.pace !== null && !mix.pace.forward()) return false;
-    this.flush(mix);
+    try {
+      this.flush(mix);
+    } catch (error) {
+      this.reset();
+      throw error;
+    }
     const hits: Hit<I, O>[] = [];
     walk(mix, this.base, lo, hi, hits);
     walk(mix, this.fresh, lo, hi, hits);
@@ -137,8 +156,10 @@ export class MarkIndex<I, O> {
       this.on = true;
       this.all = true;
     }
-    if (mix.reduced !== this.reduced) {
-      this.reduced = mix.reduced;
+    const reduced = mix.reduced;
+    if (reduced !== this.reduced || mix.reducedNow !== this.sampledReduced) {
+      this.reduced = reduced;
+      this.sampledReduced = mix.reducedNow;
       this.reset();
     }
     if (this.all) {
@@ -176,6 +197,17 @@ export class MarkIndex<I, O> {
     }
   }
 
+  private trackBoundary(voice: Voice<I, O>, add: boolean): void {
+    const end = voice.spec.anchor?.end;
+    if (!cueLayerEnd(end)) return;
+    for (const { after } of end.all) {
+      const token = after[cueLayer];
+      if (token === undefined) continue;
+      if (add) this.boundaries.set(token, voice);
+      else this.boundaries.delete(token);
+    }
+  }
+
   private rebuild(mix: Mixer<I, O>): void {
     this.all = false;
     this.epoch++;
@@ -186,6 +218,7 @@ export class MarkIndex<I, O> {
         voice.markDirty = false;
         voice.markToken++;
         voice.markCount = 0;
+        this.trackBoundary(voice, true);
         entriesOf(mix, voice, all);
       }
     this.base = all.sort(byTime);
@@ -225,7 +258,7 @@ function one<I, O>(
   rank: number,
   out: Entry<I, O>[],
 ): void {
-  const t = markOf(mix, voice, mark);
+  const t = listedMarkOf(mix, voice, mark);
   if (t === undefined || Number.isNaN(t)) return;
   out.push({ t, voice, mark, rank, token: voice.markToken });
   voice.markCount++;

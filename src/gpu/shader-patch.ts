@@ -1,3 +1,4 @@
+import type { VoiceSetting } from '../engine/voice/setting.js';
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
@@ -46,12 +47,13 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
    * recompile the kernel.
    */
   tables?: { [K in T]: { width: number; height: number } };
-  /** The same math in JS, for every path that runs on the CPU. Handed the parameter and table values last. */
+  /** The same math in JS, with the bound values and the subject's stagger in ms. */
   at(
     phase: number,
     subject: I,
     setting: Setting<void, unknown>,
     params: WithTables<P, T, (x: number, y: number) => number>,
+    lag: number,
   ): Partial<O>;
   writes: readonly (keyof O & string)[];
 }
@@ -190,6 +192,9 @@ export function shaderPatch<
       ]),
     );
     const scalars = Object.fromEntries(params.map((name, k) => [name, values[k]]));
+    const readonlyParam = (_target: object, name: PropertyKey): never => {
+      throw new Error(`blits: shaderPatch at() cannot change the bound parameter ${String(name)}`);
+    };
     const args = new Proxy(
       { ...scalars, ...lookups },
       {
@@ -200,13 +205,23 @@ export function shaderPatch<
             );
           return Reflect.get(values, name);
         },
+        set: readonlyParam,
+        defineProperty: readonlyParam,
+        deleteProperty: readonlyParam,
       },
     ) as WithTables<P, T, (x: number, y: number) => number>;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
       writes,
-      at: (phase, subject, setting) => at(phase, subject, setting as Setting<void, unknown>, args),
+      at: (phase, subject, setting) =>
+        at(
+          phase,
+          subject,
+          setting as Setting<void, unknown>,
+          args,
+          (setting as Partial<VoiceSetting<I, O>> | undefined)?.lag ?? 0,
+        ),
       with(given) {
         const next = given as P & Record<string, number | ArrayLike<number> | undefined>;
         const values = params.map((name) => {

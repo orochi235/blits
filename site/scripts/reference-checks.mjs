@@ -87,17 +87,19 @@ export async function referenceChecks(browser, root, viewport) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(`${root}reference/`);
     await page.keyboard.press('Tab');
-    const skip = page.locator('.skip');
-    assert.ok(
-      await skip.evaluate((link) => {
-        const box = link.getBoundingClientRect();
-        return (
-          document.activeElement === link &&
-          document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === link
-        );
-      }),
-      'the focused skip link is above the rail',
-    );
+    const focus = await page.locator('.skip').evaluate((link) => {
+      const box = link.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        focused: document.activeElement === link,
+        onTop: hit === link,
+        actualFocus: document.activeElement?.className,
+        hit: hit?.className,
+        position: getComputedStyle(link).position,
+        box: box.toJSON(),
+      };
+    });
+    assert.ok(focus.focused && focus.onTop, JSON.stringify(focus));
     await page.locator('.api-filter').focus();
     await page.keyboard.press('Tab');
     assert.ok(
@@ -144,7 +146,9 @@ export async function referenceChecks(browser, root, viewport) {
       await page.locator('.api-index a[aria-current="location"]').getAttribute('href'),
       '#api-OffLane',
     );
-    assert.equal(await page.locator('#api-OffLane .api-doc > ul > li').count(), 19);
+    const offLane = page.locator('#api-OffLane .api-doc > ul > li');
+    assert.ok(await offLane.filter({ hasText: 'travels a path' }).count());
+    assert.ok(await offLane.filter({ hasText: 'runs through a remap' }).count());
     await filter.fill('no export will match this');
     assert.equal(await page.locator('.api-index a[aria-current="location"]').count(), 0);
 

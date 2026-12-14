@@ -69,3 +69,25 @@ it('removes pointer callbacks from its retained canvas and draws outer dots insi
   el.dispatchEvent(new PointerEvent('pointerleave'));
   expect(moved).toHaveBeenCalledTimes(1);
 });
+
+it('updates the halo position when the canvas moves under a stationary pointer', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    {} as CanvasRenderingContext2D,
+  );
+  const stage = field(root);
+  try {
+    const canvas = root.querySelector('canvas');
+    if (!canvas) throw new Error('missing canvas');
+    let top = 100;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(10, top, 320, 260),
+    );
+    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 200 }));
+    const original = stage.pointer.y;
+    top -= 30;
+    window.dispatchEvent(new Event('scroll'));
+    expect(stage.pointer.y).toBeGreaterThan(original);
+  } finally {
+    stage.stop();
+  }
+});

@@ -741,6 +741,177 @@
      6
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A voice contributes doubt to a channel even when the channel's band gates it out.",
+   "where": "src/engine/history/tape/doubt.ts:27 (doubts)",
+   "severity": "low",
+   "scenario": "Configure a band with `on: 0.6, off: 0.4` and give a voice writing a channel without a rest an external-input weight of 0.2. The fold leaves the channel untouched, but `assess` returns `held` because the voice had positive weight and supplied a delta. The channel should reflect only the voices that actually fed it.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "doubt is inferred from weights and deltas before channel-level gating",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D33",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Assessment reads unroled channel bands at the wrong index",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "medium",
+   "scenario": "Give a kit numeric channel x followed by a rest-less channel label, and cue a voice that writes only label with a positive input-dependent weight below the on threshold. The fold stores the off band at index 0 in that voice's one-entry band array. Assessment looks at index 1, so it reports label as held although the fold skipped the voice and the result is exact.",
+   "size": "line",
+   "cause": "kit slot used as voice-local band index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D39",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Fixed-step intervals report exact even when a step reads the frame's weight",
+   "where": "src/engine/history/tape/doubt.ts:70 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Cue a stateful patch with stepMs 10 whose step adds setting.weight to state and whose at returns that state. Give the voice a clock-driven weight that climbs linearly from 0.2 at time 0 to 0.8 at time 30. Probe at 0, then project 30 and compare with live probes at 10, 20 and 30. All three projected steps see weight 0.8, while the live steps see 0.4, 0.6 and 0.8. The projected pose differs and assessment reports exact.",
+   "size": "design",
+   "cause": "fixed tick locations treated as fixed step inputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D40",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Assessment omits a channel named __proto__",
+   "where": "src/engine/history/tape/doubt.ts:11 (doubts)",
+   "severity": "low",
+   "scenario": "Build a kit with a computed own channel name ['__proto__'] and assess its projection. The pose fold handles that channel as an own property. Assessment assigns a string through the ordinary object's inherited prototype setter, so the returned assessment has no own channel entry.",
+   "size": "line",
+   "cause": "channel names assigned through an inherited setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D44",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Assessment includes a role member whose value on the last channel lost",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "low",
+   "scenario": "Cue two members of one role writing a last() channel. Give the earlier member an input-dependent weight of 0.2 and the later member a constant weight of 1. The later member supplies the entire channel and also guarantees the band passes. The earlier member cannot win even if its unknown input makes its weight 1, because ties go to the later member. Assessment still reports held by counting both members' deltas.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "assessment checks the role's band but not the winning member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D45",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Assessment rates an input on an owner as held even though its recorded value was replayed",
+   "where": "src/engine/history/tape/doubt.ts:63 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Put a child under an owner weighted by `level` with `history.inputs: true`. Probe an earlier frame at a positive level, change that level and probe again, then project the earlier frame. The fold reads the owner's earlier recorded weight through the owner's subject record. Assess still labels the contributing child's channel `held` solely because the owner has an input signal.",
+   "size": "function",
+   "cause": "owner confidence checks ignore the owner's replayed inputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D48",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Assessment marks a saved historical delta held for host fields it never reads",
+   "where": "src/engine/history/tape/doubt.ts:110 (doubtOf)",
+   "severity": "low",
+   "scenario": "Enable `history: { ms: 1000, every: 0 }` without `inputs`. Cue a constant-weight sampler with a declared host field whose `at` updates a counter via `setting.keep` and returns the counter plus that host field. Probe, then advance and change the field. Project the earlier numbered frame. The kept-state snapshot includes the emitted delta and contribution returns it directly, so the channel has the exact original value. Assessment still reports held because no host snapshot exists, even though replay never computes that delta from the host.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "confidence checks ignore exact-frame reuse of a saved contribution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D54",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Assess reports a projected resting fade as exact even though an intervening read could end it",
+   "where": "src/engine/history/tape/doubt.ts:91 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Fade a stateless voice with fade({ at: 'rest' }). Its patch contributes at the current time and at 200 ms, but returns the channel's rest at 100 ms. When 100 ms is not a known stop, project(200) still shows the voice and assess says exact. A live probe at 100 ms would settle the fade and leave no contribution at 200 ms. The repository's resting-fade decision calls for held in this case.",
+   "size": "function",
+   "cause": "uncertainty from an unobserved resting frame is omitted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D56",
+    "sightings": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -749,13 +920,20 @@
   "occasions": []
  },
  "lines": 403,
- "reviewAt": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+ "reviewAt": "4509179589510e9f276c2db63a7c53afb3563523",
  "fixMoves": [
   {
    "run": 111,
    "after": 3,
    "from": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
    "to": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+   "changed": true
+  },
+  {
+   "run": 241,
+   "after": 6,
+   "from": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+   "to": "4509179589510e9f276c2db63a7c53afb3563523",
    "changed": true
   }
  ]

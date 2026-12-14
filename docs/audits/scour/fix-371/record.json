@@ -1,0 +1,324 @@
+{
+ "run": 371,
+ "areas": [
+  {
+   "area": "site.src.explainers.Home",
+   "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7d1beddb73b5857728860ca20b05b98f314a76d",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Patch.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Patch.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Patch.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/players.ts",
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Role.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Home.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Voice.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed cc3e0a5a74 (guided)",
+       "sha": "cc3e0a5a74"
+      },
+      {
+       "id": "D41",
+       "verdict": "not fixed",
+       "line": "[D41] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      }
+     ],
+     "commits": 2,
+     "branch": "scour371-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "tip": "cc0b475fd20141525cc8997d1cab42525ca1e30b"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 5.745,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "site.src.snippets.guides",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7d1beddb73b5857728860ca20b05b98f314a76d",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/instanced.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts",
+        "site/src/snippets/guides/three/instanced.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/instanced.ts",
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/three/meshes.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/debugging/inspect.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/guides/patch-library.mdx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/react/stage.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed cc0b475fd2 (guided)",
+       "sha": "cc0b475fd2"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour371-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "tip": "cc0b475fd20141525cc8997d1cab42525ca1e30b"
+     },
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 5.745166666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "f7d1beddb73b5857728860ca20b05b98f314a76d",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-11T22:29:32.765Z"
+}

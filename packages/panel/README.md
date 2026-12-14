@@ -48,6 +48,9 @@ the mix's tape, and freeing the hold lets the mix carry on from where the panel 
 
 ## Picking a subject
 
+A custom picker returns `undefined` for a miss. Select a subject whose value is `undefined` from
+the panel's subject list.
+
 Pick from the list, or press **◎ pick** and click the subject on the page; Escape cancels. A
 subject that is a DOM element, or contains the element you click, is found on its own. For
 anything the DOM cannot see, such as a three.js object, pass the app's own lookup:

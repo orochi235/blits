@@ -173,6 +173,7 @@ export default gpuDemo((d, ready) => {
     // so a new map or a new mix makes it again.
     const regrid = () => {
       grid?.destroy();
+      grid = undefined;
       if (device === null || m === undefined) return;
       gpuOf(m).subjects(cells, () => ({}));
       grid = gpuGrid({
@@ -222,40 +223,54 @@ export default gpuDemo((d, ready) => {
       }
       return picks[0];
     };
-    const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep]);
+    const place = scrubbed(
+      d,
+      show,
+      play,
+      scrub,
+      PERIOD,
+      () => [sweep],
+      () => {
+        drawn = -1;
+        render();
+      },
+    );
     play.disabled = false;
     scrub.disabled = false;
+    let preparing: Mix<Cell, Wipe> | undefined;
     const choose = () => {
       const at = place();
       const previous = m;
       const next = mix<Cell, Wipe>(
         kit<Wipe>({ w: color(MODES[mode]()) }),
-        d.options('threshold-wipe', {
+        d.options(`threshold-wipe: ${mode}`, {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
+      preparing = next;
       const voice = next.cue({ patch: level, subjects: cells, loop: true, seek: at });
       const then = current;
       // A pick made after seeking back replaces the future picks the tape cuts.
       if (then !== undefined)
         for (const discarded of picks.splice(picks.indexOf(then) + 1)) detach(discarded.mix);
-      if (previous !== undefined) {
-        show.drop(previous);
-        previous.close();
-      }
+      if (previous !== undefined) show.drop(previous);
       const pick = { at: show.now, seq: show.seq, mode, mix: next, sweep: voice };
       picks.push(pick);
+      preparing = undefined;
       restore(pick);
     };
-    onMode = choose;
+    onMode = () => {
+      choose();
+      render();
+    };
     onMap = () => {
       regrid();
       drawn = -1;
+      render();
     };
 
     let drawn = -1;
-    choose();
     let draw: () => void;
     if (ctx === null) draw = () => grid?.draw();
     else {
@@ -286,9 +301,11 @@ export default gpuDemo((d, ready) => {
       onMode = () => {};
       unseek();
       grid?.destroy();
+      if (preparing) detach(preparing);
       for (const pick of picks) detach(pick.mix);
       picks.length = 0;
     });
+    choose();
     d.frame(
       show,
       (t) => {
@@ -296,11 +313,13 @@ export default gpuDemo((d, ready) => {
         const pick = pickAt(show.now, show.seq);
         if (pick?.mix.now === show.now && pick.mix.voices().some((h) => h.id === pick.sweep.id))
           restore(pick);
-        const earliest = pickAt(show.horizon, Number.POSITIVE_INFINITY);
-        if (earliest !== undefined) picks.splice(0, picks.indexOf(earliest));
+        // Keep all picks at the oldest reachable timestamp: a pause can fill it with frames.
+        const earliest = pickAt(show.horizon, Number.NEGATIVE_INFINITY);
+        if (earliest !== undefined)
+          for (const expired of picks.splice(0, picks.indexOf(earliest))) detach(expired.mix);
         render();
       },
-      { settle: () => (m ? [m] : []) },
+      { settle: () => picks.map((pick) => pick.mix) },
     );
   }
 });

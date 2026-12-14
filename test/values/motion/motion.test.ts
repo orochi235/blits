@@ -709,7 +709,7 @@ describe('the motion form', () => {
   });
 
   it("refuses a subject whose own value is the wrong kind for its channel on that subject's first sample", () => {
-    const s = spring<Part, Pose, number | number[]>('x', {
+    const s = spring<Part, Pose, number | number[]>('x' as never, {
       to: (part) => (part.id === 'b' ? [1] : 1),
     });
     const m = mix<Part, Pose>(K);

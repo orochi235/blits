@@ -447,3 +447,16 @@ it('removes a broad stray after seeking behind all its shared motion cues', () =
   m.seek(0);
   expect(m.strayAll.has(patch)).toBe(false);
 });
+
+it('uses the next answer after the last leaving reached by a projected stage', () => {
+  const journal = new Staggers<string>();
+  journal.give('a', 0, 1, 10, -1);
+  journal.leave('a', 20, 2, -1);
+  journal.give('a', 30, 3, 20, -1);
+  journal.leave('a', 40, 4, -1);
+  journal.give('a', 50, 5, 30, -1);
+  journal.back(1);
+  expect(journal.next('a', true, 30)).toBe(20);
+  expect(journal.next('a', true, 50)).toBe(30);
+  expect(journal.next('a', true, 30)).toBe(20);
+});

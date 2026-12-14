@@ -12,7 +12,10 @@ import { ownersWeight, ownWeight } from '../time/owner.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Voice } from '../voice/voice.js';
 
-const laneBases = new WeakMap<object, { frame: number; seeks: number; value: number }>();
+const laneBases = new WeakMap<
+  Subject<unknown>,
+  { frame: number; seeks: number; value: number; inputs: number }
+>();
 
 /** Keeps a successful lane signal read for the general fold that replaces its invalidated fill. */
 export function carryLaneBase(
@@ -20,8 +23,9 @@ export function carryLaneBase(
   frame: number,
   seeks: number,
   value: number,
+  inputs: number,
 ): void {
-  laneBases.set(held, { frame, seeks, value });
+  laneBases.set(held, { frame, seeks, value, inputs });
 }
 
 /**
@@ -150,6 +154,7 @@ export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: numbe
 }
 
 const ownerInputs = new WeakMap<Subject<unknown>, number>();
+const ownerFrames = new WeakMap<Subject<unknown>, number>();
 
 /**
  * An owner's signal read for a subject, once a frame or reported input change: kept on its record, which
@@ -184,6 +189,10 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   primed[Primed.ELAPSED] = owner.elapsedAt(now);
   primed[Primed.PASS] = 0;
   this.prime(owner, held);
+  const seq = this.transport.seq;
+  if (ownerFrames.get(held) === seq && held.stepped === now)
+    owner.setting.dt = this.capped(now - (held.steppedFrom ?? now));
+  else held.steppedFrom = held.stepped;
   if (this.hostFor !== null) owner.setting.host = this.hostFor(subject);
   let base: number;
   try {
@@ -193,6 +202,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
     reading.kept = kept;
   }
   held.stepped = now;
+  ownerFrames.set(held, seq);
   held.probed = this.frame;
   held.phase = base;
   if (reports) ownerInputs.set(held, inputs);
@@ -211,7 +221,9 @@ export function weigh<I, O>(
   if (voice.owner !== null) return this.weighOwned(voice, subject, now, held);
   const base = this.base(voice, subject, now, held) * voice.weight;
   const fade = this.envelope(voice, now, held.shown);
-  return weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now));
+  return (
+    weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now)) * this.gained
+  );
 }
 
 /** `weigh` for a voice an owner holds, its owners' weight folded into its fade. */
@@ -226,7 +238,9 @@ export function weighOwned<I, O>(
   const owned = this.ownedBy(voice, subject);
   const base = this.base(voice, subject, now, held) * voice.weight;
   const fade = this.envelope(voice, now, held.shown) * owned;
-  return weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now));
+  return (
+    weighed(base, fade, voice.parts === null ? 1 : this.parting(voice, subject, now)) * this.gained
+  );
 }
 
 /**
@@ -249,7 +263,12 @@ export function base<I, O>(
     const read = laneBases.get(held);
     if (read !== undefined) {
       laneBases.delete(held);
-      if (read.frame === this.frame && read.seeks === voice.seeks) return read.value;
+      if (
+        read.frame === this.frame &&
+        read.seeks === voice.seeks &&
+        (read.inputs === reading.inputs || !inputChangedSince(signal, read.inputs))
+      )
+        return read.value;
     }
   }
   const was = held.replay && last(held.replay, now, true);

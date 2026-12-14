@@ -10,6 +10,11 @@ import { last } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
 const hostChanges = new WeakMap<object, HostChange<never>>();
+const savedSamples = new WeakMap<Subject<unknown>, Record<string, unknown>>();
+
+export function noteSavedSample(held: Subject<unknown>, delta: Record<string, unknown>): void {
+  savedSamples.set(held, delta);
+}
 
 /** The field snapshots cannot tell which subject's probe took each step in a historical gap. */
 export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number): void {
@@ -119,7 +124,7 @@ function doubtOf<I, O>(
     if (replay === undefined || last(replay, mix.sampled, true) === undefined) return 'held';
   }
   const reads = voice.patch.reads;
-  if (reads !== undefined && reads.length > 0) {
+  if (reads !== undefined && reads.length > 0 && savedSamples.get(held) !== held.delta) {
     const then = mix.hostThen?.fields;
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }

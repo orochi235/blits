@@ -182,7 +182,7 @@ export default demo((d) => {
         el.style.setProperty('--flash', `${pose.flash}`);
       }
     },
-    { settle: false, sleep: () => !hasFuture(m) },
+    { sleep: () => !hasFuture(m) },
   );
 
   for (const { name, wait } of QUERIES) fetchIt(name, wait);

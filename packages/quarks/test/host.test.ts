@@ -186,7 +186,7 @@ describe('frame', () => {
 });
 
 it('emits with a custom-only kit from a host rate and a burst', () => {
-  const K = kit({ heat: sum() });
+  const K = kit<{ heat: number }>({ heat: sum() });
   const m = mix<Spot, { heat: number }>(K);
   const q = drive(m, { kit: K });
   const s = system();

@@ -41,6 +41,39 @@
    "at": "2026-12-07T04:40:43.342Z",
    "matcher": "gpt-6.2-sol",
    "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3693902,
+   "minutes": 2.1064,
+   "at": "2026-12-11T19:33:45.429Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.319903,
+   "minutes": 1.6234833333333334,
+   "at": "2026-12-11T19:35:24.946Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3656014,
+   "minutes": 1.8249333333333333,
+   "at": "2026-12-11T19:37:15.748Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -407,7 +440,187 @@
      3
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "An invalid live capture aborts the write and skips emission on every other system",
+   "where": "packages/quarks/src/drive.ts:228 (write)",
+   "severity": "medium",
+   "scenario": "With capture set to write, attach two independent systems emitting at 10 particles per second. As in the live-capture test, replace the first system's startSpeed with its startLife before a 100 ms write. Capture throws outside the failure handling, so the valid second system misses its particle and cannot recover that elapsed time. The documented per-subject failure behavior calls for the valid system to emit before the error is rethrown.",
+   "size": "function",
+   "cause": "capture errors escape before per-subject failure handling",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Exact emission loses a whole particle when writes split an elapsed second",
+   "where": "packages/quarks/src/drive.ts:225 (write)",
+   "severity": "medium",
+   "scenario": "Attach a subject with a constant host rate of one particle per second and sync at 0, 0.1, and 1000 ms without a maxDt cap. If the driver writes at every sync, it adds the represented 0.1 and 999.9 ms differences. Their exact sum is slightly below 1000 ms, so Carry emits zero. If the driver skips the middle write, mix.played is 1000 at the last write and the driver emits one. The default exact mode promises one particle for that elapsed second regardless of where writes split it.",
+   "fix": [
+    "packages/quarks/src/carry.ts"
+   ],
+   "size": "design",
+   "cause": "elapsed time rounds in the subtraction before reaching the exact accumulator",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Reattaching the last subject during a birth captures temporary (scaled) start values as authored",
+   "where": "packages/quarks/src/drive.ts:186 (attach)",
+   "severity": "medium",
+   "scenario": "Attach one subject to a system with default capture, authored speed 5, and pose speed 2. During a particle behavior's initialize callback, detach that subject and attach it again to the same system. Detach removes the capture while speed is temporarily 10, and attach captures 10. The current emit restores 5, but the next write emits at 20 and restores 10. Reattaching should capture the host's authored speed of 5.",
+   "size": "design",
+   "cause": "final detach discards the canonical capture while emission is using it",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Source emitters can enter a mix whose subject type excludes them",
+   "where": "packages/quarks/src/source.ts:69 (wire)",
+   "severity": "medium",
+   "scenario": "Make a driver from the repository's mix<Spot, Emission> pattern, where Spot requires a string id. Call driver.wire(system).at([0, 0, 0]) and cue a patch that reads its subject's id.length. The declarations accept the whole sequence, but the patch receives an Emitter with no id and throws on probe. The source API should require a mix subject type that admits emitters, as its README already requires of callers.",
+   "fix": [
+    "packages/quarks/src/drive.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked conversion of an emitter to the mix subject type",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A nested write clears the outer write's emission counts",
+   "where": "packages/quarks/src/drive.ts:223 (write)",
+   "severity": "low",
+   "scenario": "Queue one burst each for two attached subjects. Have the second subject's position callback flush the driver by calling write once. The outer write emits and records the first subject before calling that callback. The nested write clears emitted and returns an empty map because the outer write has already taken the queued bursts and time. The outer write emits the second subject, then returns a map that omits the first. A nested write needs to preserve the active write's result or be refused before clearing it.",
+   "size": "function",
+   "cause": "nested writes share and clear an active result map",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A burst is lost when a rate callback adds its subject's attachment before the burst drain in the same write",
+   "where": "packages/quarks/src/drive.ts:262 (write)",
+   "severity": "low",
+   "scenario": "A patch has just sent a burst for B during sync. During the next write, A's host rate callback attaches B. B is attached by the time the tag is drained, but is absent from the write's pending snapshot. The driver consumes B's event without emitting it or queuing it for the next write. If the callback attaches B to a second driver sharing the tag, the same drain queues the burst there. B should get the burst on the next write when attached to the draining driver too.",
+   "size": "function",
+   "cause": "local routing consults only the earlier attachment snapshot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Scaling a shared trail generator for speed also scales the trail length",
+   "where": "packages/quarks/src/authored.ts:46 (Authored.capture)",
+   "severity": "low",
+   "scenario": "A trail system uses one ConstantValue for startSize and rendererEmitterSettings.startLength. A size voice of 2 doubles both the particle's size and its trail length. The driver should preserve the authored trail length or refuse the alias, as it does for startRotation and startTileIndex.",
+   "size": "line",
+   "cause": "alias validation omits the trail length generator",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A nested write during particle initialization changes the transform of the outer write's burst",
+   "where": "packages/quarks/src/drive.ts:162 (emit)",
+   "severity": "low",
+   "scenario": "A Quarks initialize behavior responds to the first particle of a two-particle burst by queuing a one-particle burst on another system and calling the same driver's write. With the emitters at x=1 and x=10, the second particle of the outer burst is transformed using the inner emitter's matrix at x=10. The nested write overwrites both the matrix and emission state still in use by the outer spawn. Refusing a nested write before mutating either would also prevent the wrong births.",
+   "size": "function",
+   "cause": "recursive write reuses mutable emission scratch",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 585
+ "lines": 585,
+ "reviewAt": "20b79ac1367831ac99243944287cddb311be9639",
+ "fixMoves": [
+  {
+   "run": 65,
+   "after": 3,
+   "from": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "to": "20b79ac1367831ac99243944287cddb311be9639",
+   "changed": true
+  }
+ ]
 }

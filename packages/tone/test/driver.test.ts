@@ -50,9 +50,8 @@ describe('attach and write', () => {
     m.sync(0);
     d.write();
     expect(a.holds).toEqual([2]);
-    expect(a.ramps.map((r) => r.value)).toEqual([0, 10, 20]);
-    expect(b.ramps.map((r) => r.value)).toEqual([100, 110, 120]);
-    expect(a.ramps.map((r) => r.time)).toEqual([2, 2.01, 2.02]);
+    expect(a.calls).toEqual(['set 0 @2000', 'ramp 10 @2010', 'ramp 20 @2020']);
+    expect(b.calls).toEqual(['set 100 @2000', 'ramp 110 @2010', 'ramp 120 @2020']);
   });
 
   it('ends a grid that does not divide ahead on ahead itself', () => {
@@ -62,7 +61,7 @@ describe('attach and write', () => {
     d.attach('a', { x: a.target });
     m.sync(0);
     d.write();
-    expect(a.ramps.map((r) => r.value)).toEqual([0, 10, 20, 25]);
+    expect(a.calls).toEqual(['set 0 @0', 'ramp 10 @10', 'ramp 20 @20', 'ramp 25 @25']);
   });
 
   it('writes nothing before the first sync', () => {
@@ -86,10 +85,7 @@ describe('attach and write', () => {
     clock = 5;
     m.sync(5100);
     d.write();
-    expect(a.ramps.slice(2)).toEqual([
-      { value: 100, time: 5 },
-      { value: 110, time: 5.01 },
-    ]);
+    expect(a.calls.slice(2)).toEqual(['set 100 @5000', 'ramp 110 @5010']);
   });
 
   it('leaves the targets holding when the mix cannot be read ahead', () => {
@@ -136,7 +132,7 @@ describe('attach and write', () => {
       1,
       48000,
     );
-    expect(a.ramps.map((r) => r.time)).toEqual([0, 0.01]);
+    expect(a.calls).toEqual(['set 700 @0', 'ramp 710 @10']);
   });
 });
 
@@ -169,7 +165,7 @@ describe('exact curves', () => {
     m.sync(0);
     d.write();
     expect(a.calls).toEqual([
-      'ramp 0 @2000',
+      'set 0 @2000',
       'ramp 10 @2050',
       'ramp 20 @2100',
       'set 0 @2100',
@@ -191,7 +187,7 @@ describe('exact curves', () => {
     m.sync(0);
     d.write();
     // The voice's 100 ms run in 50 on the audio clock, then holds.
-    expect(a.calls).toEqual(['ramp 0 @0', 'ramp 10 @50', 'ramp 10 @100']);
+    expect(a.calls).toEqual(['set 0 @0', 'ramp 10 @50', 'ramp 10 @100']);
   });
 
   it('samples on the grid where the shape is not known', () => {
@@ -201,7 +197,7 @@ describe('exact curves', () => {
     d.attach('a', { x: a.target });
     m.sync(0);
     d.write();
-    expect(a.calls).toEqual(['ramp 0 @0', 'ramp 5 @5', 'ramp 10 @10']);
+    expect(a.calls).toEqual(['set 0 @0', 'ramp 5 @5', 'ramp 10 @10']);
   });
 });
 
@@ -272,7 +268,7 @@ describe('scrubbing', () => {
     m.sync(205);
     d.write();
     // The cue was made at 100, which the second point reaches.
-    expect(a.ramps.map((r) => r.value)).toEqual([0, 50, 50]);
+    expect(a.ramps.map((r) => r.value)).toEqual([50, 50]);
   });
 });
 
@@ -289,8 +285,7 @@ it('waits for a clock mapping and starts at the current audio time after a delay
   clock = 2.03;
   d.write();
   expect(a.holds).toEqual([2.03]);
-  expect(a.ramps[0]?.time).toBe(2.03);
-  expect(a.ramps[0]?.value).toBeCloseTo(40);
+  expect(a.calls[0]).toBe('set 40 @2030');
 });
 
 it('preserves the forward part of a rate reversal', () => {
@@ -312,7 +307,7 @@ it('preserves the forward part of a rate reversal', () => {
 });
 
 it('holds missing numeric values and steps when a channel resumes', () => {
-  const m = mix<string, Level>(kit({ x: last<number>() }));
+  const m = mix<string, { x?: number }>(kit<{ x?: number }>({ x: last<number>() }));
   m.cue({ patch: patch(30, () => ({ x: 100 }), { writes: ['x'] }) });
   m.cue({ patch: patch(30, () => ({ x: 200 }), { writes: ['x'] }), start: 70 });
   const d = drive(m, { clock: () => 0, ahead: 90, grid: 5 });
@@ -347,4 +342,43 @@ it('chooses a mix sampling grid for the slower audio edge', () => {
   const grid = mixGrid(time, 0, 150, length, 5, false);
   expect(grid).toBeCloseTo(time(150) - time(145), 10);
   expect(grid).toBeLessThan((length * 5) / 150);
+});
+
+it('refuses multiple attachments to one audio target until it is released', () => {
+  const m = climbing();
+  const d = drive(m, { clock: () => 0 });
+  const other = drive(m, { clock: () => 0 });
+  const { target } = recorder();
+  d.attach('a', { x: target });
+  expect(() => d.attach('b', { x: target })).toThrow(/target is attached/);
+  expect(() => other.attach('b', { x: target })).toThrow(/target is attached/);
+  d.detach('a');
+  expect(() => other.attach('b', { x: target })).not.toThrow();
+});
+
+it('samples oscillations that pass zero at the quarter points', () => {
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const d = drive(m, { clock: () => 0, ahead: 40 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.cue({ patch: wave<string, Level>(40, { depth: { x: 1 }, cycles: 4 }), start: 0 });
+  m.sync(0);
+  d.write();
+  expect(Math.max(...a.ramps.map((r) => r.value))).toBeGreaterThan(0.999);
+  expect(Math.min(...a.ramps.map((r) => r.value))).toBeLessThan(-0.999);
+  expect(a.ramps.length).toBeLessThan(2000);
+});
+
+it.each([true, false])('sizes a decibel sine from its excursion with convert=%s', (convert) => {
+  const m = mix<string, Level>(kit({ x: sum() }));
+  const d = drive(m, { clock: () => 0, ahead: 100 });
+  const a = recorder();
+  const target = { ...a.target, units: 'decibels', convert };
+  d.attach('a', { x: target });
+  m.cue({ patch: wave<string, Level>(100, { depth: { x: 12 } }), start: 0 });
+  m.sync(0);
+  d.write();
+  expect(Math.max(...a.ramps.map((r) => r.value))).toBeGreaterThan(11.9);
+  expect(Math.min(...a.ramps.map((r) => r.value))).toBeLessThan(-11.9);
+  expect(a.ramps.length).toBeLessThan(1000);
 });

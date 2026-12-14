@@ -1,4 +1,4 @@
-import { keys, kit, mix, sum } from '@msb235/blits';
+import { keys, kit, mix, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
 
@@ -92,7 +92,17 @@ export default demo((d) => {
   // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
   let held = false;
   let pointer: number | null = null;
-  let keyboard = false;
+  const keysDown = new Set<string>();
+  const seekKeys = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'PageUp',
+    'PageDown',
+    'Home',
+    'End',
+  ]);
   const release = () => {
     if (!held) return;
     held = false;
@@ -100,49 +110,38 @@ export default demo((d) => {
   };
   d.on(scrub, 'pointerdown', (e) => {
     if (e.button !== 0 || pointer !== null) return;
-    keyboard = false;
     pointer = e.pointerId;
     held = true;
   });
   const end = (e: PointerEvent) => {
     if (e.pointerId !== pointer) return;
     pointer = null;
-    release();
+    if (keysDown.size === 0) release();
   };
   d.on(window, 'pointerup', end);
   d.on(window, 'pointercancel', end);
+  d.on(scrub, 'lostpointercapture', end);
   const blur = () => {
     pointer = null;
-    keyboard = false;
+    keysDown.clear();
     release();
   };
   d.on(window, 'blur', blur);
   d.on(scrub, 'blur', blur);
   d.on(scrub, 'keydown', (e) => {
-    if (
-      [
-        'ArrowLeft',
-        'ArrowRight',
-        'ArrowUp',
-        'ArrowDown',
-        'PageUp',
-        'PageDown',
-        'Home',
-        'End',
-      ].includes(e.key)
-    )
-      keyboard = true;
+    if (seekKeys.has(e.key)) keysDown.add(e.key);
+  });
+  d.on(window, 'keyup', (e) => {
+    if (keysDown.delete(e.key) && keysDown.size === 0 && pointer === null) release();
   });
   d.on(scrub, 'input', () => {
     held = true;
     m.seek(Math.max(opening + Number(scrub.value), m.horizon));
   });
   d.on(scrub, 'change', () => {
-    if (pointer === null && !keyboard) release();
+    if (pointer === null && keysDown.size === 0) release();
   });
 
-  // A seek back asked this pass, which a debugger holding the clock keeps waiting.
-  let asked = false;
   const clock = {
     rebase: () => m.rebase(),
     get timestamp() {
@@ -154,22 +153,26 @@ export default demo((d) => {
     (now) => {
       if (!held) {
         m.sync(now);
-        if (m.now <= opening + LENGTH) asked = false;
-        else if (m.horizon > opening) {
-          // A debugger played the run on past where its history reaches back to 0: cue it again.
-          unseek();
-          m.close();
-          m = run(now);
-          opening = m.now;
-          unseek = m.onSeek(draw);
-          asked = false;
-        } else if (!asked) {
-          asked = true;
-          m.seek(opening);
+        if (
+          m.now > opening + LENGTH &&
+          !watched()
+            .entries()
+            .some((entry) => entry.mix === m && entry.held)
+        ) {
+          const rate = m.rate;
+          if (m.horizon > opening) {
+            // History may have expired while the debugger played beyond the end of the run.
+            unseek();
+            m.close();
+            m = run(now);
+            opening = m.now;
+            unseek = m.onSeek(draw);
+          } else m.seek(opening);
+          m.rate = rate;
         }
       }
       draw();
     },
-    { settle: false, sleep: false },
+    { sleep: false, settle: () => [m] },
   );
 });

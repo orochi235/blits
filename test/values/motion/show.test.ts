@@ -390,6 +390,23 @@ describe('a show', () => {
     expect(at(m, 20)[0]).toBe(0.25);
   });
 
+  it('lets an arc kind extend its own voice to include a stagger', () => {
+    const m = make();
+    const h = play(
+      m,
+      { cues: [{ name: 'staggered', active: { kind: 'move' } }] },
+      {
+        move: () => ({
+          patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
+          stagger: () => 50,
+          duration: 150,
+        }),
+      },
+    );
+    expect(h.cues[0]).toHaveLength(1);
+    expect(marksOf(m, 'staggered').end).toBe(150);
+  });
+
   it('names the layered cue once and returns the individual layers', () => {
     const m = make();
     const h = play(
@@ -403,8 +420,48 @@ describe('a show', () => {
       },
     );
     expect(h.cues[0]).toHaveLength(2);
+    expect(m.describe().voices.find((v) => v.name === 'two')?.endLayers).toEqual(
+      h.cues[0]?.map((v) => v.id),
+    );
     expect(at(m, 50)).toEqual([1, 0.5, 0]);
     expect(m.marks(0, 1000).filter((k) => k.name === 'two' && k.mark === 'start')).toHaveLength(1);
+  });
+
+  it('anchors to the first layer by name and to the layered cue by its marks', () => {
+    const m = make({ history: { ms: 1000 } });
+    play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layered', fade: { in: 100 } },
+          { name: 'first', start: { with: 'fill' }, kind: 'fc' },
+          { name: 'ready', start: { of: 'intro', mark: 'in' }, kind: 'fc' },
+          { name: 'beat', start: { of: 'intro', mark: 'beat' }, kind: 'fc' },
+        ],
+      },
+      {
+        ...KINDS,
+        layered: () => [
+          {
+            name: 'fill',
+            patch: patch<Row, Pose>(200, () => ({ a: 1 }), { writes: ['a'] }),
+            rate: 0.5,
+            marks: { beat: 30 },
+          },
+          {
+            name: 'rim',
+            patch: patch<Row, Pose>(200, () => ({ b: 1 }), { writes: ['b'] }),
+            marks: { beat: 25 },
+          },
+        ],
+      },
+    );
+    at(m, 0);
+    at(m, 110);
+    expect(marksOf(m, 'first').start).toBe(0);
+    expect(marksOf(m, 'intro').in).toBe(100);
+    expect(marksOf(m, 'ready').start).toBe(100);
+    expect(marksOf(m, 'beat').start).toBe(60);
   });
 
   it('anchors after the longest layer of a named kind cue', () => {
@@ -549,6 +606,23 @@ describe('a show', () => {
       },
     );
     expect(at(m, 500)).toEqual([1, 0, 0]);
+  });
+
+  it('accepts explicitly absent arc fields in a kind cue', () => {
+    const m = make();
+    play(m, { cues: [{ kind: 'fa', enter: undefined, hold: undefined }] }, KINDS);
+    expect(at(m, 50)[0]).toBe(1);
+  });
+
+  it('cuts a motion at the show cue length under an explicit after freeze', () => {
+    const m = make();
+    play(
+      m,
+      { cues: [{ kind: 'move', length: 100, freeze: 'after' }] },
+      { move: () => tween<Row, Pose>('a', { from: 0, to: 1, ms: 500 }) },
+    );
+    expect(at(m, 50)[0]).toBeGreaterThan(0);
+    expect(at(m, 150)[0]).toBe(0);
   });
 
   it('allows a kind to leave its score explicitly undefined', () => {

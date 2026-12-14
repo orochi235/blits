@@ -1,4 +1,4 @@
-import { angle, type Kit, last, quat, sum, type Vec, vec } from '@msb235/blits';
+import { angle, type Kit, mean, quat, sum, type Vec, vec } from '@msb235/blits';
 
 /** The channels a 2D world reads and writes: a body's pose, and the push on its controls. */
 export interface Pose2 {
@@ -34,8 +34,9 @@ export const channels3: Kit<Pose3> = {
 
 /**
  * Where a voice on a kinematic 2D body's controls moves it: a position and an angle in radians. Each
- * has no rest, so a body with no voice writing it stays where it is. A voice's weight only switches
- * its goal on or off, and of the voices writing one, the last cued wins.
+ * has no rest, so a body with no voice writing it stays where it is. Each is a `mean`: of the voices
+ * writing one, each counts by its weight, so a crossfade between two goals moves the body from one
+ * to the other, and a voice fading out alone keeps its goal until it stops.
  */
 export interface Kinematic2 {
   goal?: Vec<2>;
@@ -50,8 +51,8 @@ export interface Kinematic3 {
 
 /** A kinematic 2D body's channels, to spread into a kit beside `channels2`. */
 export const kinematic2: Kit<Kinematic2> = {
-  goal: vec(2, last({ lerp: sum().lerp })),
-  facing: last({ lerp: angle({ turn: 2 * Math.PI }).lerp }),
+  goal: vec(2, mean()),
+  facing: mean({ lerp: angle({ turn: 2 * Math.PI }).lerp }),
 };
 
 const slerp = quat().lerp;
@@ -62,7 +63,7 @@ const unit = (q: Vec<4>): Vec<4> => {
 
 /** A kinematic 3D body's channels, to spread into a kit beside `channels3`. */
 export const kinematic3: Kit<Kinematic3> = {
-  goal: vec(3, last({ lerp: sum().lerp })),
+  goal: vec(3, mean()),
   // A keyed facing need not be unit length, and slerp weighs its ends by their lengths.
-  facing: last({ lerp: (a: Vec<4>, b: Vec<4>, u: number) => slerp(unit(a), unit(b), u) }),
+  facing: mean({ lerp: (a: Vec<4>, b: Vec<4>, u: number) => slerp(unit(a), unit(b), u) }),
 };

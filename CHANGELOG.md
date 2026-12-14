@@ -6,13 +6,42 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- Motion channels must accept the full range of interpolated values and match tuple widths.
+  Arc parts reject placement fields that the surrounding arc supplies.
+
+- `Kit<Pose>` requires optional pose fields for replacement channels from `last()` that
+  can omit their value. For example, declare `label?: string` when its channel is `last()`.
+
 ### Added
 
+- Nested spans can set `parentPriority` independently of their own fit priority. A blend member
+  can be `muted` to retain its playback and rest timing while its pose contribution is omitted.
+
+- `mix.gain`, a multiplier from 0 to 1 on every voice's weight that the host sets and the mix
+  keeps no record of: the tape doesn't take the write, a seek neither restores nor resets it, and a
+  write made after a seek back leaves the recorded calls ahead in place. It reaches every path
+  (the general fold, lanes and crowds, the gpu engine's rows, `trace`), and a patch's
+  `setting.weight` includes it. For a frame loop that settles a page losing focus without touching
+  its voices.
+- `mean()`, a channel with no rest whose value is the weighted mean of the voices writing it: two at
+  weight 0.5 give the point halfway between, one alone gives its own value at any weight above 0,
+  and a pose omits it while no voice writes it. A crossfade between two voices travels from one
+  value to the other, where `last` switches. `mean({ lerp })` averages any value through its lerp,
+  and `vec(n, mean())` a point; a `vec` that mixes means with other rules throws. It folds the same
+  in a role and in `fold`, and doesn't run on lanes yet. Exported type `MeanOptions`.
 - `mix.trace` knows a `spring`, `glide`, or `fling` with no retarget or push to come: it gives
   each stretch as its two ends and a bend up to the time the motion is first found within its
   `settle`, and a line holding its target after, rather than reading it on the grid. A glide with
   `bounds` and a spring with no damping are still read on the grid. blits-tone writes these as
   ramps that stand no further off the curve than 1/10,000 of its size.
+- `keys` takes `face: { channel, along, offset? }`, which writes `channel` as the angle a 2D vector
+  track `along` heads in at each phase, the tangent of its path through any `handles` and `pace`,
+  as SVG's `<animateMotion rotate="auto">` and Lottie's auto-orient turn a layer. The angle is in
+  the `turn` the kit's channel vouches for (`angle({ turn })`), else degrees, plus `offset` in the
+  same unit; where the path stands still it keeps the last direction it had. A stop that keys
+  `channel`, or an `along` whose stops are not `[x, y]`, throws. Exported type `KeyFace`.
 - `grid` quantizes what a mix shows: a `MixOptions.grid` (or `TransportOptions.grid`) of `ms`
   rounds every sampling read (`probe`, `pull`, a patch's `at`, signals, `step`s and
   `setting.timestamp`) down onto a grid of that many ms of mix time, so `grid: 1000 / 12` shows
@@ -60,18 +89,90 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
+  channels keep the same blend at every positive gain. Archive retries preserve step-send counts
+  from earlier subject lives, and mark windows load independently of private marks on other mixes.
+- Archived `setting.keep` values follow the live patch’s owner objects across changes in call order.
+
+- Arc marks keep the reached enter and exit times when a clock changes, include a part's planned
+  handoff and any marks it can reach during a scheduled fade, and stay consistent after arc
+  retirement. Backdated fades use the clock that ran at their start. Releasing a sleeping arc
+  takes effect on its next frame.
+- Mark queries omit a cue canceled before it starts, keep reached marks when its rate changes,
+  and refresh after wake or when a reduced-motion change is sampled.
+- Length-settled undamped springs find their first rest window analytically. Exact bounded glides
+  distinguish hard stops from asymptotic approaches and give the limiting springback pose at
+  infinite time.
+
+- Named layered show cues preserve distinct names on all layers. The cue's `in` mark follows
+  the last layer to fade in, and custom marks follow the first layer that defines them.
+  Kind cues accept explicitly undefined optional arc fields, and motion layers obey the cue's
+  length even when the cue freezes after.
+- An infinite keyframe patch holds its pose with a finite channel delay. Keyframe patches
+  snapshot their default easing data, and retargeting with Penner easings matches the incoming
+  velocity using the fitted curve's starting slope.
+
+- An owner whose clock runs back lets go of a child still to start: without `history` the child
+  leaves where the owner's clock reaches 0, or with the owner's last child if that is sooner; under
+  `history` it leaves with the owner. It waited for a start the clock was moving away from, so an
+  owner cued backward with a child placed after 0 never left. Turned forward before then, the owner
+  still starts it. Under `history` a reversed owner now also stays for a child quiet past its passes
+  that its clock is running back toward, so an owner cued with children at 0, 300 and 1000 and
+  turned back at 350 plays the first again instead of leaving at 300.
+- A pending voice whose rate turns before it starts begins from the end its new rate says, so one
+  cued backward and turned forward plays from 0 instead of going `done` at its start, and the
+  reverse plays back from its end.
+- A mix that ran back through history and holds there at rate 0 (at the earliest moment history
+  reaches, say) starts a voice cued at a host time once host time reaches it, as a live mix at rate
+  0 does, instead of keeping it waiting until the mix plays forward. The start begins a new frame, so a seek back to the frame before shows it
+  still waiting.
+- A voice cued at a host time starts on time after a mix runs back and plays on again. Host time
+  used to resume from the moment the run back sought to, so the start came late by however long the
+  mix had run back.
+- A same-frame owner weight refresh keeps the original catch-up interval, and a lane handing a
+  weight to the general fold checks for input changes since the sample.
+- Standalone folds copy nested arrays in replacement values. Traces mark representable isolated
+  knot values as exact, and installed copies share the decomposition of nested vector spaces.
+
 - A composition opened in the playground (a link, a file, or a preset) shows every score group
   unfolded, even one reusing the id of a group folded before.
+- Shader patches pass the subject's stagger to their CPU callback and guard bound values against
+  writes. WGSL table and helper lowering handles WGSL whitespace, authored type constructors,
+  and coordinate comparisons using names that shadow built-in types.
 - The GPU engine compiles one kernel for any number of subjects, so a subject list that grows or
   shrinks no longer waits on a fresh compile (and folds on a stand-in) at each new count.
 - On a gridded mix, a probe off the lanes on a frame the grid holds hands back the subject's last
   pose instead of folding again: at 10,000 subjects and a 12/s grid, `keys-` reads 2.3x and `fns-`
   1.5x faster (`bench/runs/2026-12-11-held-poses-ab.txt`). A mix with a voice weighted by an input
   signal that does not report its changes, recorded inputs, or an `around` ball folds every probe.
+- The debugger's watched channel metadata identifies kindless vectors as vectors, including
+  single-element vectors read by `pull`.
 - Dropping subjects no longer scans every row `pull` kept for the last two frames: a churning
   10,000-subject `pull` frame reads 1.25x faster.
 
+- Role-only probes use isolated records, skip other roles and can report the weights they read.
+  Projections apply the mix’s current gain, and held grid poses use the channel’s own copy method.
+- Patch diagnostics sample elapsed time and only declared delta fields, and check mutation and
+  aliasing across cloned records and serialized state.
+- Bookers seeking within a sampling grid skip hits before the exact destination.
+
 ### Fixed
+
+- `project(mix.now)` reads a detached mix where it stopped, numeric velocity queries accept the
+  kit's declared key, and `blend` treats an undefined paging descriptor as omitted.
+- Arc parts account for playback rate in their default duration. Show kinds use the piece's
+  `length` for authored arc durations.
+- A booker canceled between frames keeps bookings the outside clock has already played.
+- Debugger clone types describe copied map keys, values and set entries recursively. Optional
+  replacement channels can hold `null`, and a channel with no rest refuses an unused fold hook.
+
+- Projections preserve an already sampled current frame, each motion stretch's committed bounds,
+  owner weight timing, stagger answers across drops, and subject fades that have since finished.
+  Future from-current cues can use the previous projected stop. Assessment of an exact saved
+  sampler output accounts for the host fields the sampler already read.
+- Paged keeps preserve shared references between owners. Paused mixes age out subject leavings
+  with their retained frames. Replayed and new placements handle unpositioned slots consistently,
+  and callable subjects are weakly keyed.
 
 - A mix that joined on a branch a later host call replaced is taken off the transport by that
   call, instead of staying on it for good, synced every frame with no voices and still counted by

@@ -225,7 +225,7 @@ describe('drive', () => {
 });
 
 it('restores shared authored generators before the next position callback and birth', () => {
-  const K = kit({ speed: channels.speed });
+  const K = kit<{ speed: number }>({ speed: channels.speed });
   const m = mix<Spot, { speed: number }>(K);
   const q = drive(m, { kit: K });
   const shared = new ConstantValue(5);
@@ -271,4 +271,38 @@ it('registers tags only while the driver has attachments', () => {
   expect(drainers(m, 'sparks')?.size).toBe(1);
   q.detach(a);
   expect(drainers(m, 'sparks')).toBeUndefined();
+});
+
+it('refuses a nested write without clearing the active emission counts', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K });
+  q.attach(a, system(), { at: [0, 0, 0] });
+  q.attach(b, system(), {
+    at: () => {
+      expect(() => q.write()).toThrow(/cannot write during another write/);
+      return [1, 0, 0];
+    },
+  });
+  q.burst(a, 2);
+  q.burst(b, 1);
+  m.sync(0);
+  expect([...q.write()]).toEqual([
+    [a, 2],
+    [b, 1],
+  ]);
+});
+
+it('emits for valid systems when another live capture fails', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K, capture: 'write' });
+  const bad = system();
+  const good = system();
+  q.attach(a, bad, { at: [0, 0, 0], rate: 10 });
+  q.attach(b, good, { at: [0, 0, 0], rate: 10 });
+  m.sync(0);
+  bad.startSpeed = bad.startLife;
+  m.sync(100);
+  expect(() => q.write()).toThrow(/share one generator/);
+  expect(good.particleNum).toBe(1);
+  expect(q.emitted.get(b)).toBe(1);
 });

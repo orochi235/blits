@@ -67,6 +67,9 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get now() {
       return mix.sampled;
     },
+    get seekTime() {
+      return mix.now;
+    },
     hostOf: (t) => hostOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
     endOf: (voice) => {
@@ -142,6 +145,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         ? mix.envelope(voice, mix.sampled, since)
         : mix.envelope(voice, mix.sampled, since) *
           ownersWeight(voice, mix.sampled, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
+    gain: () => mix.gained,
     parting: (voice, subject) => mix.parting(voice, subject, mix.sampled),
     ready: (voice, subject, held) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
@@ -160,6 +164,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       }
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
+      const inputs = reading.inputs;
       // A number and a flag, not `number | undefined`: that boxed each read, 16 B a subject and voice.
       let base = 0;
       let based = false;
@@ -170,7 +175,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       } finally {
         if (reading.kept !== kept) {
           if (!voice.keeping) stateful(mix, voice, subject);
-          if (based) carryLaneBase(held, mix.frame, voice.seeks, base);
+          if (based) carryLaneBase(held, mix.frame, voice.seeks, base, inputs);
           remember(mix, voice, subject, held);
         }
       }

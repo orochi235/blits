@@ -54,6 +54,7 @@ function staggered(
       bits: new Uint32Array(t.rows.buffer),
       voice: voices[0] as Voice<C, P>,
       handle,
+      mix: m,
     };
   };
 }
@@ -184,6 +185,19 @@ describe('voice table', () => {
     const none = staggered({ loop: true }, four)(100);
     expect((none.bits[Col.FLAGS] as number) & Flag.FADE).toBe(0);
     expect(none.rows[Col.WEIGHT]).toBe(1);
+  });
+
+  it("weighs every row by the mix's gain, with a timing block and without", () => {
+    const four = [0, 1, 2, 3].map((x) => ({ x }));
+    const at = staggered({ loop: true, weight: 2 }, four);
+    at(100).mix.gain = 0.5;
+    expect(at(200).rows[Col.WEIGHT]).toBe(0.5);
+    const m = mix<C, P>(K);
+    m.cue({ patch: wave, subjects: cells, loop: true, weight: 0.5 });
+    m.sync(0);
+    m.gain = 0.5;
+    m.sync(100);
+    expect(tableOf(mixerOf(m), elig(m).voices, slots).rows[Col.WEIGHT]).toBeCloseTo(0.25, 6);
   });
 
   it('takes the fade in as done, and the fade out as it stands, once FADE is off', () => {

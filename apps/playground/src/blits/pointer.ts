@@ -1,4 +1,4 @@
-import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
+import { type Circle, type Easing, input, type Mix, type Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
 import { type Around, bare } from './expr';
@@ -20,6 +20,7 @@ const easeKey = (e: Easing | undefined): EaseKey => {
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
   readonly circles: Circle[] = [];
+  private readonly changes = input<Subject>(() => 0);
 
   constructor(
     public x: number,
@@ -33,12 +34,14 @@ export class Pointer {
   }
 
   move(x: number, y: number): void {
+    if (x === this.x && y === this.y) return;
     this.x = x;
     this.y = y;
     for (const c of this.circles) {
       c.x = x;
       c.y = y;
     }
+    this.changes.touch();
   }
 
   /**
@@ -59,7 +62,7 @@ export class Pointer {
       if (count >= MAX_CIRCLES)
         throw new RangeError('around uses too many pointer circles; use a fixed radius and ease');
       const circle = { x: this.x, y: this.y, r };
-      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      const signal = input(m.around(circle, ease === undefined ? {} : { ease }), [this.changes]);
       if (typeof ease !== 'function') bare.add(signal);
       this.circles.push(circle);
       byEase.set(key, signal);
@@ -67,15 +70,7 @@ export class Pointer {
       made.set(r, byEase);
       return signal;
     };
-    let watched: Signal<Subject> | undefined;
-    around.watch = () => {
-      if (watched === undefined) {
-        const circle = { x: this.x, y: this.y, r: 1 };
-        watched = m.around(circle);
-        this.circles.push(circle);
-      }
-      return watched;
-    };
+    around.watch = () => this.changes;
     return around;
   }
 }
@@ -92,7 +87,12 @@ function namesAround(x: unknown): boolean {
     if (/\baround\b/.test(x)) return true;
     if (!x.includes('\\u')) return false;
     const parsed = parseExpression(x);
-    return parsed !== null && freeOf(parsed.root).has('around');
+    try {
+      return parsed !== null && freeOf(parsed.root).has('around');
+    } catch {
+      // A deeply nested expression can still name the pointer; provide its positions to compile.
+      return true;
+    }
   }
   if (typeof x !== 'object' || x === null) return false;
   return Object.values(x).some(namesAround);

@@ -68,20 +68,7 @@ export function cue<I, O>(
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
   const local = owner === null ? mix.sampled : ownerReading(owner, mix.sampled);
-  const start =
-    anchored || owner?.fitting
-      ? Number.POSITIVE_INFINITY
-      : owner !== null
-        ? (spec.start ?? (local > 0 ? local : 0))
-        : spec.start !== undefined
-          ? mixAt(mix, spec.start - mix.offset)
-          : !Number.isNaN(mix.wokeTo)
-            ? mix.wokeTo
-            : Number.isNaN(mix.sampled)
-              ? 0
-              : dozing(mix)
-                ? Number.POSITIVE_INFINITY
-                : mix.sampled;
+  const start = cueStart(mix, spec, owner, local, anchored);
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
@@ -133,6 +120,29 @@ export function cue<I, O>(
     dropTrial();
     transport.unhush();
   }
+}
+
+/** Where an unplaced cue first sits on its owner's clock (or the mix clock). */
+export function cueStart<I, O>(
+  mix: Mixer<I, O>,
+  spec: Pick<VoiceSpec<I, O>, 'start' | 'anchor'>,
+  owner: Voice<I, O> | null,
+  local: number,
+  anchored = spec.anchor?.start !== undefined || spec.anchor?.in !== undefined,
+): number {
+  return anchored || owner?.fitting
+    ? Number.POSITIVE_INFINITY
+    : owner !== null
+      ? (spec.start ?? (local > 0 ? local : 0))
+      : spec.start !== undefined
+        ? mixAt(mix, spec.start - mix.offset)
+        : !Number.isNaN(mix.wokeTo)
+          ? mix.wokeTo
+          : Number.isNaN(mix.sampled)
+            ? 0
+            : dozing(mix)
+              ? Number.POSITIVE_INFINITY
+              : mix.sampled;
 }
 
 /**
@@ -202,7 +212,7 @@ export function roleOf<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): VoiceSpe
       throw new Error(
         `blits: a voice plays one role, not both role ${spec.role} and locus ${spec.locus}; locus is role's old name`,
       );
-    warnOnce(mix, 'locus is renamed role; cue the voice with role');
+    warnOnce(mix, 'locus is renamed role; cue the voice with role', 'locus');
     const { locus, ...rest } = spec;
     spec = { ...rest, role: locus };
   }
@@ -371,7 +381,7 @@ function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
       of = blendOf(copy.blend.of.by, copy.blend.of.stops);
       own.set(live, of as Blend<unknown, unknown>);
     }
-    copy.blend = { of, i: copy.blend.i };
+    copy.blend = { ...copy.blend, of };
   }
   return copy;
 }

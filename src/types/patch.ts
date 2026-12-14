@@ -1,8 +1,9 @@
 import type { PennerName } from '../values/motion/easing/penner.js';
 import type { WaveOptions } from '../values/motion/easing/wave.js';
+import type { KeyFace } from '../values/motion/key-face.js';
 import type { KeyHandles, KeyPace } from '../values/motion/key-path.js';
 import type { Kit } from './channel.js';
-import type { Value } from './motion.js';
+import type { Value, Widen } from './motion.js';
 
 /**
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
@@ -61,13 +62,19 @@ export type LinearPoint =
 export interface Keyframe<O> {
   /** Phase, 0..1, not ms. */
   readonly at: number;
-  readonly delta: Readonly<Partial<O>>;
+  readonly delta: { readonly [K in keyof O]?: O[K] | Readonly<Extract<O[K], readonly number[]>> };
   readonly ease?: Easing;
   /**
    * Per vector channel, the handles a path through this stop takes, so the track travels a cubic
    * curve rather than a straight line between stops. See {@link KeyHandles}.
    */
-  readonly handles?: { readonly [K in keyof O]?: KeyHandles };
+  readonly handles?: {
+    readonly [K in keyof O]?: unknown extends O[K]
+      ? KeyHandles
+      : NonNullable<O[K]> extends readonly number[]
+        ? KeyHandles
+        : never;
+  };
 }
 
 /**
@@ -114,7 +121,9 @@ export interface Setting<S = unknown, H = unknown> {
   readonly host: H;
   /**
    * The state `owner` keeps for this voice and this subject, made by `init` on first ask. The mix
-   * holds it, so a read at another time can copy it instead of moving it. A stateful signal keeps
+   * holds it, so a read at another time can copy it instead of moving it. Archived state follows
+   * the original owner objects. If a descriptor recreates the patch and its owners, the new
+   * owners recover their state in first-call order. A stateful signal keeps
    * its state here and nowhere else. With lanes on, a patch or weight signal that first calls it
    * partway through playing can have that state advanced once for one subject probed the frame
    * before it starts and not on that frame; one that keeps state from its first call, or a patch
@@ -287,6 +296,7 @@ export interface Patch<I, O, S = void, H = unknown> {
     channel: `${Exclude<keyof O, symbol>}`,
   ): ((a: never, b: never, u: number) => unknown) | undefined;
   readonly pace?: KeyPace;
+  readonly face?: KeyFace<O>;
   /**
    * What `wave` took, present on a `wave` patch. If a copy changes which channels have a depth,
    * its `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.
@@ -331,9 +341,9 @@ export type PatchState<I, S> = undefined extends S
 export type Velocities<O> = {
   readonly [K in keyof O]?: unknown extends O[K]
     ? Value
-    : Exclude<O[K], undefined> extends number
-      ? number
-      : readonly number[];
+    : NonNullable<O[K]> extends infer V extends Value
+      ? Readonly<Widen<V>>
+      : never;
 };
 
 /**

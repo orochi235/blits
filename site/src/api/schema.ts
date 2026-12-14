@@ -19,6 +19,7 @@ export interface Type {
   elements?: Type[];
   elementType?: Type;
   target?: Type | number | { qualifiedName?: string };
+  queryType?: Type;
   typeArguments?: Type[];
   refersToTypeParameter?: boolean;
   operator?: string;

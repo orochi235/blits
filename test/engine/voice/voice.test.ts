@@ -24,6 +24,22 @@ it('folds a custom patch that declares a numeric channel key', () => {
   }
 });
 
+it('reads a numeric velocity channel by its declared key and by inference', () => {
+  const K = kit<{ 0: number }>({ 0: sum() });
+  const m = mix<string, { 0: number }>(K);
+  m.cue({
+    patch: patch<string, { 0: number }>(100, () => ({ 0: 7 }), {
+      kit: K,
+      velocity: () => ({ 0: 1 }),
+    }),
+    tags: ['test'],
+  });
+  m.sync(0);
+  m.probe('subject');
+  expect(m.velocity('subject', { tag: 'test' })).toBe(1);
+  expect(m.velocity('subject', { tag: 'test', channel: 0 })).toBe(1);
+});
+
 type Pose = { x: number };
 const K = kit<Pose>({ x: sum() });
 const hold = patch<string, Pose>(200, () => ({ x: 1 }), { writes: ['x'] });
@@ -75,7 +91,7 @@ it('wraps a motion on an angle axis when the vector has no rest', () => {
   const m = mix<string, { p: [number, number] }>(kit({ p: vec([angle(), last<number>()]) }));
   m.sync(0);
   const h = m.cue({
-    patch: tween<string, { p: [number, number] }, number[]>('p', {
+    patch: tween<string, { p: [number, number] }, [number, number]>('p', {
       from: [350, 0],
       to: [10, 1],
       ms: 100,

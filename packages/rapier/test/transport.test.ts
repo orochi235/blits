@@ -66,3 +66,35 @@ it("shows the sought body pose to a transport's own seek listener", () => {
   t.seek(at(30));
   expect(heard).toBe(want);
 });
+
+it('recreates the world after a branch taken before its first cue', () => {
+  const { t, sim, frame } = joined(10);
+  t.sync(at(10));
+  for (let f = 11; f <= 30; f++) frame(f);
+  t.seek(at(10));
+  const body = sim.body(R2.RigidBodyDesc.dynamic().setTranslation(4, 2), R2.ColliderDesc.ball(0.5));
+  t.sync(t.timestamp + 100);
+  sim.step();
+  t.sync(t.timestamp + 100);
+  sim.step();
+  expect(sim.world()).toBeDefined();
+  expect(sim.mix.probe(body).position[1]).toBeLessThan(2);
+});
+
+it('replays a body created inside a host call with the same physics key', () => {
+  const { t, sim, frame } = joined(0);
+  frame(0);
+  frame(1);
+  const seen: number[] = [];
+  sim.mix.call('spawn from host', () => {
+    const body = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    seen.push(body.key);
+  });
+  frame(2);
+  frame(3);
+  t.seek(at(0));
+  t.sync(t.timestamp + 100);
+  sim.step();
+  expect(seen).toHaveLength(2);
+  expect(seen[1]).toBe(seen[0]);
+});

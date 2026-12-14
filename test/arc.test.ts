@@ -365,7 +365,7 @@ describe('arcs', () => {
 describe('an arc sought by its handle', () => {
   for (const lanes of [true, false])
     it(`shows the part its seek reached in that frame, as a read back of it does${lanes ? '' : ', without lanes'}`, () => {
-      const KK = kit<{ x: number; k: number }>({ x: sum(), k: last() });
+      const KK = kit<{ x: number; k?: number }>({ x: sum(), k: last() });
       const m = mix<string, { x: number; k: number }>(KK, {
         lanes,
         history: { ms: 1e6, every: 50, tape },
@@ -433,4 +433,14 @@ describe('an arc sought by its handle', () => {
         m.seek({ frame: seq });
         expect(m.probe('a').x).toBeCloseTo(shown, 9);
       });
+});
+
+it('measures a part’s default duration on the arc clock', () => {
+  const m = make();
+  m.arc({
+    enter: { patch: part('a', 200), rate: 0.5 },
+    active: { patch: part('b', 100) },
+  });
+  expect(at(m, 300)).toEqual([1, 0, 0]);
+  expect(at(m, 400)).toEqual([0, 1, 0]);
 });

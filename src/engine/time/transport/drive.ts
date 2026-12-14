@@ -1,6 +1,7 @@
 import { seekNotice } from '../../history/seek/entry.js';
 import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
+import type { Mixer } from '../../mix/mixer.js';
 import { nextFrame, waits } from '../../mix/move.js';
 import {
   type Clock,
@@ -14,12 +15,15 @@ import {
   reversed,
   timeWith,
 } from '../clock.js';
+import { heldHost } from './drive-host.js';
 import type { Transport } from './transport.js';
 
 /** The drive a transport runs under while the host runs it by a rate below 0: see `Transport.drive`. */
 export interface Drive {
   clock: Clock;
   wall: number;
+  /** Host time `u` when the drive began, where `wall` read 0. */
+  u: number;
 }
 
 /**
@@ -55,9 +59,10 @@ export function driven(transport: Transport, timestamp: number): void {
     if (transport.drive !== drive) return;
   } else {
     // Held where it stands, a call the host made since the last frame begins a new one, numbered
-    // so a seek back finds the frame before it as it showed. Ticking every sync would grow the
-    // frame records without end while it stays held.
-    if (transport.members.some((m) => m.stirred)) {
+    // so a seek back finds the frame before it as it showed, and so does a start host time reached.
+    // Ticking every sync would grow the frame records without end while it stays held.
+    const host = heldHost(drive);
+    if (transport.members.some((m) => m.stirred || pinReached(m, host))) {
       transport.tick(t);
       moveEach(transport.members, t, waits);
     }
@@ -71,12 +76,26 @@ export function driven(transport: Transport, timestamp: number): void {
   const rate = rateWith(c, drive.wall);
   if (steady && rate >= 0 && !transport.callsAhead) {
     transport.drive = null;
-    // Its syncs moved the clock by seeks, if at all, so the host reads on from where it stands now.
+    // Host time went on under the drive while its seeks set `u` back; it resumes where host time
+    // stands, the clock held across the gap, so a start pinned to host time lands on time.
+    const from = transport.u;
+    const host = drive.u + drive.wall;
+    if (host > from) {
+      transport.u = host;
+      transport.fix(transport.now, from);
+    }
     transport.offset = transport.last - transport.u;
     // A ramp the mix's own clock has under way would carry on from here, so it is replaced too.
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)
       transport.rampPaced(rate, 0);
   }
+}
+
+/** Whether a pending voice of `mix` waits on a host time `host` has reached. */
+function pinReached<I, O>(mix: Mixer<I, O>, host: number): boolean {
+  if (mix.pins === null) return false;
+  for (const [voice, u] of mix.pins) if (voice.state === 'pending' && u <= host) return true;
+  return false;
 }
 
 /** Runs the mix by `drive` from now, at `rate`, reached over `over` host ms. */
@@ -90,7 +109,7 @@ export function steer(transport: Transport, rate: number, over: number): void {
       rate: transport.pacedRate,
       ramp: null,
     };
-    drive = { clock, wall: 0 };
+    drive = { clock, wall: 0, u: transport.u };
     transport.drive = drive;
   }
   retime(drive.clock, drive.wall, rate, over);

@@ -38,6 +38,39 @@
    "at": "2026-12-07T02:32:42.784Z",
    "matcher": "gpt-6.2-sol",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.26967300000000005,
+   "minutes": 1.1811166666666668,
+   "at": "2026-12-11T18:36:34.942Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2783838,
+   "minutes": 1.0449666666666666,
+   "at": "2026-12-11T18:37:39.965Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4071458,
+   "minutes": 1.5640833333333335,
+   "at": "2026-12-11T18:39:16.313Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
   }
  ],
  "defects": [
@@ -197,21 +230,85 @@
    "id": "D8",
    "claim": "The outgoing show starts fading one frame before the incoming show.",
    "where": "apps/stress/src/scenarios/kiosk/scenario.ts:49 (show)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "At the first swap on frame 18000, the untimed fade starts at the mix's last synced time on frame 17999, while the incoming show starts at the host timestamp for frame 18000. The equal-length ramps are staggered by 16.67 ms instead of starting together, so the old show is already dimming when the new show enters at zero weight.",
-   "size": "line",
+   "size": "function",
    "cause": "fade anchored to the previous sync while cue is scheduled at the next sync",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Bursts begin one simulated frame before their scheduled start",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:125 (step)",
+   "severity": "low",
+   "scenario": "On a seeded burst frame, the startless cue takes the mix time of the preceding frame because sync has yet to run. The first rendered burst sample is already 16.67 ms into the 600 ms patch and the burst ends one frame early. The burst should start at phase zero on the scheduled frame.",
+   "fix": [
+    "apps/stress/src/scenarios/kiosk/scenario.ts"
+   ],
+   "size": "line",
+   "cause": "implicit cue start before frame sync",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hourly drift checks run inside the timed kiosk step, so their cost is charged to the step benchmark",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:129 (step)",
+   "severity": "medium",
+   "scenario": "A normal one-hour headless run reaches frame 3100. The runner times `step(3100)` as workload, but that call also constructs and closes two reference mixes, probes both mixes, and compares their poses. The first default reporting window includes that oracle work in its step timings and `stepMax`, even though the harness exposes `verify` to run checks outside the timings.",
+   "fix": [
+    "apps/stress/src/scenarios/kiosk/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "correctness oracle inside the timed step",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
     ]
    }
   }
  ],
- "lines": 238
+ "lines": 238,
+ "reviewAt": "c60c93906eff33d8c2466ccbd16c92adcf1566e7",
+ "fixMoves": [
+  {
+   "run": 155,
+   "after": 3,
+   "from": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "to": "c60c93906eff33d8c2466ccbd16c92adcf1566e7",
+   "changed": true
+  }
+ ]
 }

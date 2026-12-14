@@ -80,6 +80,8 @@ function reference(c: Case, raw: number) {
     c.duration > 0 && Number.isFinite(c.passes) ? c.duration * c.passes : Number.POSITIVE_INFINITY;
   const has = (f: Flag) => (c.flags & f) !== 0;
   const v = Object.create(Voice.prototype, {
+    owner: { value: null },
+    rateAt: { value: () => 1 },
     beginless: { value: has(Flag.BEGINLESS) },
     span: { value: span },
     freezesAfter: { value: has(Flag.FREEZES_AFTER) },

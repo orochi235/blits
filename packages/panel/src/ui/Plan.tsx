@@ -4,12 +4,14 @@ import { type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
+const BAR_STEP = 8;
 const MAX_LANES = 12;
 /** A conservative width for one character of a 9 px label, for keeping labels apart. */
 const CHAR_PX = 9;
 
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.bp-plan > figcaption { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
 .bp-plan svg { display: block; overflow: visible; }
 .bp-plan-text { font-family: var(--wzl-font-ui); font-size: 9px; fill: var(--wzl-fg-muted); }
 .bp-plan-name { font-family: var(--wzl-font-ui); font-size: 10px; fill: var(--wzl-fg); }
@@ -38,11 +40,24 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
   const announced = told.filter((m) => m.at >= xMin && m.at <= xMax);
-  const shown = lanes.slice(0, MAX_LANES);
+  let bottom = 0;
+  const shown = lanes.slice(0, MAX_LANES).map((lane) => {
+    const ends: number[] = [];
+    const bars = lane.spans.map((span) => {
+      const same = ends.findIndex((end) => end <= span.from);
+      const row = same === -1 ? ends.length : same;
+      ends[row] = span.to;
+      return { span, row };
+    });
+    const y = bottom;
+    const height = LANE + (ends.length - 1) * BAR_STEP;
+    bottom += height;
+    return { lane, bars, y, height };
+  });
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
   const said = ticksFor(announced, x, width, 6);
-  const rows = shown.length + (announced.length > 0 ? 1 : 0);
-  const height = Math.max(1, rows) * LANE;
+  const empty = shown.length === 0 && announced.length === 0;
+  const height = Math.max(LANE, bottom + (announced.length > 0 ? LANE : 0));
   const head = Number.isFinite(playhead) ? x(playhead) : null;
   const ahead = Number.isFinite(playhead) ? xMax - playhead : 0;
   return (
@@ -52,11 +67,11 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
         plan{ahead > 0 ? `, ${clockText(ahead)} ahead` : ''}
         {lanes.length > shown.length && ` · ${lanes.length - shown.length} more lanes`}
       </figcaption>
-      <svg width={width} height={height} role="img" aria-label="plan">
+      <svg width={width} height={height} role="img" aria-label="plan" direction="ltr">
         {head !== null && (
           <rect className="bp-plan-ahead" x={head} y={0} width={width - head} height={height} />
         )}
-        {rows === 0 && (
+        {empty && (
           <text className="bp-plan-text" x={4} y={LANE / 2 + 3}>
             nothing planned
           </text>
@@ -66,11 +81,11 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
             <title>{g.title}</title>
           </line>
         ))}
-        {shown.map((l, i) => (
-          <LaneRow key={l.key} lane={l} y={i * LANE} x={x} xMin={xMin} xMax={xMax} />
+        {shown.map((row) => (
+          <LaneRow key={row.lane.key} {...row} x={x} xMin={xMin} xMax={xMax} />
         ))}
         {announced.length > 0 && (
-          <g transform={`translate(0 ${shown.length * LANE})`}>
+          <g transform={`translate(0 ${bottom})`}>
             <text className="bp-plan-name" x={2} y={10}>
               announced
             </text>
@@ -103,13 +118,17 @@ function diamondAt(at: number, width: number): string {
 
 function LaneRow({
   lane,
+  bars,
   y,
+  height,
   x,
   xMin,
   xMax,
 }: {
   lane: Lane;
+  bars: readonly { span: Span; row: number }[];
   y: number;
+  height: number;
   x: (t: number) => number;
   xMin: number;
   xMax: number;
@@ -117,6 +136,13 @@ function LaneRow({
   const color = hueColor(lane.hue);
   const x0 = x(lane.from);
   const right = x(xMax);
+  const labelX = Math.max(2, Math.min(x0, right - 60)) + 2;
+  const maxChars = Math.max(0, Math.floor((right - labelX) / CHAR_PX));
+  const chars = Array.from(lane.label);
+  const label =
+    chars.length <= maxChars
+      ? lane.label
+      : `${chars.slice(0, Math.max(0, maxChars - 1)).join('')}…`;
   const ticks = ticksFor(
     lane.spans.flatMap((s) => s.marks.filter((m) => m.at >= xMin && m.at <= xMax)),
     x,
@@ -125,19 +151,24 @@ function LaneRow({
   );
   return (
     <g transform={`translate(0 ${y})`} aria-label={lane.label}>
-      <text className="bp-plan-name" x={Math.max(2, Math.min(x0, right - 60)) + 2} y={9}>
-        {lane.label}
-      </text>
-      {lane.spans.map((s) => (
-        <SpanBar key={s.voice} span={s} color={color} x={x} xMax={xMax} />
+      <title>{lane.label}</title>
+      {maxChars > 0 && (
+        <text className="bp-plan-name" x={labelX} y={9}>
+          {label}
+        </text>
+      )}
+      {bars.map(({ span, row }) => (
+        <g key={span.voice} transform={`translate(0 ${row * BAR_STEP})`}>
+          <SpanBar span={span} color={color} x={x} xMax={xMax} />
+        </g>
       ))}
       {ticks.map((g) => (
         <g key={g.at}>
-          <line className="bp-plan-tick" x1={g.at} x2={g.at} y1={10} y2={21} stroke={color}>
+          <line className="bp-plan-tick" x1={g.at} x2={g.at} y1={10} y2={height - 9} stroke={color}>
             <title>{g.title}</title>
           </line>
           {g.show && (
-            <text className="bp-plan-text" x={g.at + 2} y={LANE - 2}>
+            <text className="bp-plan-text" x={g.at + 2} y={height - 2}>
               {g.text}
             </text>
           )}

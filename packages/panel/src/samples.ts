@@ -14,14 +14,19 @@ export const sampleOf = (
 ): Sample | null => {
   let pose: unknown;
   for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
-  pose ??= pulledPose(e, frame.pulled, subject);
-  const read = pose === undefined;
-  if (read)
-    try {
-      pose = e.read(subject);
-    } catch {
-      return null;
-    }
+  let read = false;
+  if (pose === undefined) {
+    const pulled = pulledPose(e, frame.pulled, subject);
+    pose = pulled;
+    if (pulled === undefined || e.channels.some((name) => !Object.hasOwn(pulled, name)))
+      try {
+        const whole = e.read(subject);
+        pose = pulled === undefined ? whole : { ...(whole as object), ...pulled };
+        read = true;
+      } catch {
+        if (pulled === undefined) return null;
+      }
+  }
   const weights: Record<number, number> = {};
   for (const h of frame.voices)
     try {

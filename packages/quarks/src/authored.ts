@@ -49,6 +49,13 @@ export class Authored {
             `blits-quarks: ${FIELD[name]} and ${other} share one generator, so scaling one would scale both; give each its own`,
           );
       }
+      if (
+        'startLength' in system.rendererEmitterSettings &&
+        system.rendererEmitterSettings.startLength === gen
+      )
+        throw new Error(
+          `blits-quarks: ${FIELD[name]} and startLength share one generator, so scaling one would scale both; give each its own`,
+        );
       if (gen instanceof ConstantValue) ranges[name] = { gen, value: gen.value };
       else if (gen instanceof IntervalValue) ranges[name] = { gen, a: gen.a, b: gen.b };
       else

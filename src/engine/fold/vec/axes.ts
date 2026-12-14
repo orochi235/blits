@@ -1,6 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
+import { isMean } from '../mean.js';
 import type { RoleScratch } from '../roles/role.js';
 import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -217,7 +218,7 @@ function resolveMembers<I, O>(
       if (!(w > 0)) continue;
       const part = m.array ? memberValue({ of: m.of, at, axes: m.axes }, v) : (v[at] ?? fill);
       const total = sum + w;
-      if (rest === undefined) {
+      if (rest === undefined && !isMean(m.of)) {
         if (w >= heaviest) {
           heaviest = w;
           acc = part;
@@ -239,11 +240,12 @@ export function foldTaken(
   into: number[],
   value: ArrayLike<number>,
   taken: readonly number[],
+  gain: number,
 ): number[] {
   if (isWide(channel)) {
     for (const m of membersOf(channel) as readonly Member[]) {
       const t = taken[m.at] as number;
-      if (t > 0) foldMember(m, into, value, t > 1 ? 1 : t);
+      if (t > 0) foldMember(m, into, value, Math.min(t, gain));
     }
     return into;
   }
@@ -252,7 +254,7 @@ export function foldTaken(
     if (!(t > 0)) continue;
     const of = axisAt(channel, a) as Channel<number>;
     const scale = of.scale as (v: number, w: number) => number;
-    into[a] = of.merge(into[a] as number, scale.call(of, value[a] as number, t > 1 ? 1 : t));
+    into[a] = of.merge(into[a] as number, scale.call(of, value[a] as number, Math.min(t, gain)));
   }
   return into;
 }

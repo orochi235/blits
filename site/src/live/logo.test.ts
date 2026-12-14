@@ -15,6 +15,8 @@ const rig = vi.hoisted(() => ({
     destroyed: boolean;
     clock?: Transport;
     sought?: number;
+    heldAt?: number;
+    mix?: { gain: number };
     voices: {
       owner: unknown;
       state: string;
@@ -62,20 +64,28 @@ vi.mock('@msb235/blinken', async (load) => {
         sign.voices.push(h);
         return h;
       };
-      return {
-        mix: {
-          now: 0,
-          rebase() {},
-          cue: voice,
-          owns: () => ({}),
-          plot() {},
-          around: () => () => 1,
-          voices: () => sign.voices,
+      const mix = {
+        get now() {
+          return opts.transport?.now ?? 0;
         },
+        gain: 1,
+        rebase() {},
+        cue: voice,
+        owns: () => ({}),
+        plot() {},
+        around: () => () => 1,
+        voices: () => sign.voices,
+      };
+      sign.mix = mix;
+      return {
+        mix,
         board: { cols: 2, rows: 1, margin: 0, dots: [{ kind: 'dot', x: 0, y: 0 }] },
         setLayer: (name: string, on: boolean | number) => sign.layers.push([name, on]),
         setProgram() {},
         restart: () => sign.restarts++,
+        seek: (to: number, options?: { hold?: boolean }) => {
+          if (options?.hold) sign.heldAt = to;
+        },
         pass: () => ({
           at: 0,
           scenes: [
@@ -190,6 +200,7 @@ describe('the logo', () => {
     start();
     setMedia('(prefers-reduced-motion: reduce)', true);
     expect(last().restarts).toBe(1);
+    expect(last().heldAt).toBe(0);
   });
 
   it('draws once when it loads out of focus', () => {
@@ -204,15 +215,17 @@ describe('the logo', () => {
     vi.advanceTimersByTime(100);
     vi.mocked(document.hasFocus).mockReturnValue(false);
     window.dispatchEvent(new Event('blur'));
-    const hues = last().voices[0] as {
-      fade: ReturnType<typeof vi.fn>;
-      rise: ReturnType<typeof vi.fn>;
-    };
-    expect(hues.fade).toHaveBeenCalledWith({ over: SETTLE });
+    vi.advanceTimersByTime(SETTLE / 2);
+    const gain = last().mix?.gain ?? 1;
+    expect(gain).toBeLessThan(1);
+    expect(gain).toBeGreaterThan(0);
     vi.advanceTimersByTime(1000);
+    expect(last().mix?.gain).toBe(0);
     vi.mocked(document.hasFocus).mockReturnValue(true);
     window.dispatchEvent(new Event('focus'));
-    expect(hues.rise).toHaveBeenCalledWith({ over: SETTLE });
+    vi.advanceTimersByTime(1000);
+    expect(last().mix?.gain).toBe(1);
+    expect(last().voices[0]?.fade).not.toHaveBeenCalled();
   });
 });
 
@@ -368,4 +381,15 @@ it('makes a rejoined sign on a fresh canvas, keeping the old one until the new o
   } finally {
     disconnect();
   }
+});
+
+it('does not idle just because wall time passes while the logo clock is paused', () => {
+  start();
+  const clock = last().clock;
+  if (!clock) throw new Error('missing logo clock');
+  clock.rate = 0;
+  vi.advanceTimersByTime(31_000);
+  const draws = last().draws;
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBeGreaterThan(draws);
 });

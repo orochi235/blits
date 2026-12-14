@@ -1,3 +1,7 @@
+export function isReference(value: unknown): value is object {
+  return (typeof value === 'object' && value !== null) || typeof value === 'function';
+}
+
 /** What every store reads before its first write: never written, so always empty. */
 const noWeak = new WeakMap<object, never>();
 const noStrong = new Map<never, never>();
@@ -20,14 +24,14 @@ export class Store<K, V> {
   private oneValue: V | undefined = undefined;
 
   get(key: K): V | undefined {
-    if (typeof key === 'object' && key !== null) return this.weak.get(key as object);
+    if (isReference(key)) return this.weak.get(key);
     return same(this.oneKey, key) ? this.oneValue : this.strong.get(key);
   }
 
   set(key: K, value: V): void {
-    if (typeof key === 'object' && key !== null) {
+    if (isReference(key)) {
       if (this.weak === noWeak) this.weak = new WeakMap();
-      this.weak.set(key as object, value);
+      this.weak.set(key, value);
       return;
     }
     if (this.strong === noStrong && (this.oneKey === none || same(this.oneKey, key))) {
@@ -54,7 +58,7 @@ export class Store<K, V> {
   }
 
   delete(key: K): void {
-    if (typeof key === 'object' && key !== null) this.weak.delete(key as object);
+    if (isReference(key)) this.weak.delete(key);
     else if (same(this.oneKey, key)) {
       this.oneKey = none;
       this.oneValue = undefined;
@@ -147,27 +151,31 @@ export class Along<K, V> extends Store<K, V> {
       }
     }
     const v = this.make(key, undefined, false);
-    if (v !== undefined) this.set(key, v);
+    if (v !== undefined) this.advance(key, v);
     return v;
   }
 
   override set(key: K, value: V): void {
+    this.backGone?.delete(key);
+    this.own().set(key, value);
+    this.advance(key, value);
+  }
+
+  private advance(key: K, value: V): void {
     const e = this.line.get(key);
     if (e === undefined)
       this.line.set(key, { value, at: this.at, since: this.at, until: this.at, gone: false });
-    else if (e.at > this.at) {
-      this.backGone?.delete(key);
-      this.own().set(key, value);
-    } else take(e, value, this.at);
+    else if (e.at <= this.at) take(e, value, this.at);
+    else this.own().set(key, value);
   }
 
   override delete(key: K): void {
+    this.back?.delete(key);
     const e = this.line.get(key);
     const at = this.at;
     if (e === undefined)
       this.line.set(key, { value: undefined, at, since: at, until: at, gone: true });
     else if (e.at > at) {
-      this.back?.delete(key);
       this.ownGone().set(key, true);
     } else {
       if (e.at === at) e.until = Math.min(e.until, at - 1);

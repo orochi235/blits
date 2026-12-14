@@ -244,7 +244,7 @@ export function kernel(
   add('    if (role != 0u) {', '      let r = role - 1u;', '      if (lead[r] == k) {');
   outputs.forEach((_, c) => {
     add(
-      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], 1.0)); }`,
+      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], table[o + ${Col.GAIN}u])); }`,
     );
   });
   add(

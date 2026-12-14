@@ -16,6 +16,15 @@ import { axes, motionOf } from '../motion.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
 import { sloped } from './tweened.js';
 
+/** Object channels with numeric keys use the same storage as their string spelling. */
+function sameChannel(a: PropertyKey, b: PropertyKey): boolean {
+  return (
+    a === b ||
+    (typeof a === 'number' && String(a) === b) ||
+    (typeof b === 'number' && a === String(b))
+  );
+}
+
 /**
  * Where `subject` is on `channel` and how fast it moves, as `voice`'s patch gives it at voice ms
  * `at`, or at the latest frame: a motion's own `read` where the channel is the one it writes, a
@@ -33,7 +42,7 @@ export function readOf<I, O>(
   const patch = voice.patch;
   const motion = motionOf<I>(patch);
   if (motion !== undefined) {
-    if (patch.writes[0] !== channel) return undefined;
+    if (patch.writes[0] === undefined || !sameChannel(patch.writes[0], channel)) return undefined;
     const off = voice.state === 'done' || voice.parked;
     let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
     const beforeFrame = Number.isNaN(when);
@@ -70,7 +79,8 @@ export function readOf<I, O>(
     );
   }
   const velocity = patch.velocity;
-  if (velocity === undefined || !patch.writes.includes(channel)) return undefined;
+  if (velocity === undefined || !patch.writes.some((key) => sameChannel(key, channel)))
+    return undefined;
   return fnRead(mix, voice, subject, channel, at, velocity);
 }
 
@@ -250,7 +260,7 @@ export function channelUnder<I, O>(mix: Mixer<I, O>, subject: I, tag: string): k
           ? patch.writes
           : [];
     for (const c of could) {
-      if (channel !== undefined && c !== channel)
+      if (channel !== undefined && !sameChannel(c, channel))
         throw new Error(
           `blits: the voices tagged ${tag} move ${String(channel)} and ${String(c)}; name the channel to read`,
         );

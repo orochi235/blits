@@ -11,7 +11,7 @@ import { type Handle, level, patch, slew, transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { CYCLE, followLogo, GREEN, hueAt, watchLogoClock } from '../explainers/hues';
 import { stillFor } from './logo-rest';
-import { loop } from './loop';
+import { frameTime, loop } from './loop';
 import { ABOVE, BELOW, SIGN, WORD } from './sign';
 
 /**
@@ -95,7 +95,7 @@ const HALO_FALLS = 1000;
  * keep the sign's dark housing. A sign's housing is set when it is made, so a change of theme makes
  * it again.
  */
-export function playLogo(first: HTMLCanvasElement): () => void {
+export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => void {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dark = matchMedia('(prefers-color-scheme: dark)');
   /** The hue voice of the sign now standing, and how far into its pass the last one stopped. */
@@ -125,6 +125,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     };
     const own =
       clock === undefined ? transport({ history: { ms: 10_000, tape: createHistory } }) : undefined;
+    own?.sync(frameTime());
     const sign = createMarquee(canvas, {
       name: 'logo',
       cols: SIGN.cols,
@@ -135,6 +136,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       ticker,
       transport: clock?.transport ?? (own as NonNullable<typeof own>),
     });
+    if (calm.matches) sign.seek(0, { hold: true });
     const m = sign.mix;
     const { cols, rows, dots } = sign.board;
     const shared = clock?.transport;
@@ -152,7 +154,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     // Asked for less motion, it stands at once rather than at the end of the pass playing.
     const recolor = () => {
       sign.setProgram(program(calm.matches));
-      if (calm.matches) sign.restart();
+      sign.restart();
+      if (calm.matches) sign.seek(0, { hold: true });
       hue.weight = calm.matches ? 0 : 1;
       lit();
       thaw();
@@ -214,7 +217,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     let nap: ReturnType<typeof setTimeout> | null = null;
     // Stopped on a shared clock that stood still, which only that clock or the pointer can change.
     let frozen = false;
-    let there = performance.now();
+    let there = m.now;
     let drawn = Number.NEGATIVE_INFINITY;
     let lastShared: number | undefined;
     const standing = () => {
@@ -222,12 +225,24 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       const now = p?.scenes.find((s) => p.at >= s.start && p.at < s.start + s.ms);
       return now?.scene === 0;
     };
+    let showed = false;
+    let contextLost = false;
+    const lose = () => {
+      contextLost = true;
+      showed = false;
+    };
+    const restore = () => {
+      contextLost = false;
+      thaw();
+    };
+    canvas.addEventListener('webglcontextlost', lose);
+    canvas.addEventListener('webglcontextrestored', restore);
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
       const sharedNow = shared?.now;
       const moved =
         sharedNow !== undefined && Number.isFinite(sharedNow) && sharedNow !== lastShared;
-      if (moved) there = performance.now();
+      if (moved) there = sharedNow;
       lastShared = sharedNow;
       if (shared !== undefined && Number.isFinite(drawn) && !moved && !pointed) {
         frozen = true;
@@ -235,20 +250,20 @@ export function playLogo(first: HTMLCanvasElement): () => void {
         halt = null;
         return;
       }
-      if (
-        Number.isFinite(drawn) &&
-        document.hasFocus() &&
-        performance.now() - there > IDLE &&
-        standing()
-      ) {
+      drawn = now;
+      own?.sync(now);
+      for (const fn of fns) fn(now);
+      if (!showed && !contextLost) {
+        showed = true;
+        shown();
+        onDraw?.();
+      }
+      if (!Number.isFinite(there) || m.now < there) there = m.now;
+      if (document.hasFocus() && m.now - there > IDLE && standing()) {
         halt?.();
         halt = null;
         return;
       }
-      drawn = now;
-      own?.sync(now);
-      for (const fn of fns) fn(now);
-      shown();
       if (own === undefined || pointed || focused || performance.now() - stirred < HALO_FALLS)
         return;
       const still = stillFor(sign.pass(), hue.weight > 0 ? at() : null);
@@ -272,7 +287,7 @@ export function playLogo(first: HTMLCanvasElement): () => void {
     };
     const awake = () => {
       if (frozen) return;
-      there = performance.now();
+      there = m.now;
       if (nap !== null) {
         wake();
         return;
@@ -306,6 +321,8 @@ export function playLogo(first: HTMLCanvasElement): () => void {
       if (nap !== null) clearTimeout(nap);
       nap = null;
       halt?.();
+      canvas.removeEventListener('webglcontextlost', lose);
+      canvas.removeEventListener('webglcontextrestored', restore);
       calm.removeEventListener('change', recolor);
       for (const [type, fn] of hovers) host.removeEventListener(type, fn);
       host.removeEventListener('pointermove', follow);

@@ -188,8 +188,10 @@ function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number 
 }
 
 /** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
-const mixedDelta = (d: Partial<Pose>): Partial<Mixed> =>
-  typeof d.color === 'number' ? { ...d, color: oklab(d.color) } : (d as Partial<Mixed>);
+function mixedDelta(d: Keyframe<Pose>['delta']): Keyframe<Mixed>['delta'] {
+  const { color, ...rest } = d;
+  return color === undefined ? rest : { ...rest, color: oklab(color) };
+}
 
 export const mixedStop = (k: Keyframe<Pose>): Keyframe<Mixed> => ({
   ...k,
@@ -329,13 +331,14 @@ function patchOf(
   }
   if (!ok) return undefined;
   if (p.kind === 'tween' && p.ease) opts.ease = p.ease;
+  // The validated channel chooses the shape at runtime, including for expression results.
+  type MotionChannels = Record<keyof Mixed, number | number[]>;
   const maker = p.kind === 'spring' ? spring : p.kind === 'glide' ? glide : tween;
   try {
-    return maker<Subject, Mixed, number | number[]>(p.channel, opts as never) as unknown as Patch<
-      Subject,
-      Mixed,
-      unknown
-    >;
+    return maker<Subject, MotionChannels, number | number[]>(
+      p.channel,
+      opts as never,
+    ) as unknown as Patch<Subject, Mixed, unknown>;
   } catch (err) {
     fail('opts', messageOf(err));
     return undefined;

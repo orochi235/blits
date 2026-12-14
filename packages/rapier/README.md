@@ -101,9 +101,10 @@ door.drive({ patch: keys(800, [{ at: 0, delta: { goal: [0, 2, 0] } }, { at: 1, d
 
 Neither has a rest: a body no voice writes a goal for stays where it is, and one whose voice has
 ended stays where it left it. The world moves the body there over the next step, at the speed that
-takes, so it pushes what it meets. Since the channels are `last`, a voice's weight only switches its
-goal on or off, and of the voices writing one, the last cued wins; keyframes between two goals
-interpolate, the facing the short way round.
+takes, so it pushes what it meets. The channels are `mean`s: of the voices writing one, each counts
+by its weight, so crossfading two voices moves the body from one goal to the other, and a voice
+fading out alone keeps its goal until it stops. Keyframes between two goals interpolate, and so do
+two facings, the short way round.
 
 ## The clock and seeking
 

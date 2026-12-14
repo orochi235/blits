@@ -4,7 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 
-import { patch } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
 
 interface Pose {
@@ -122,4 +122,46 @@ it('runs backward into the pages prepared below the memory floor', async () => {
   m.rate = -1;
   m.sync(500);
   expect(m.now).toBe(100);
+});
+
+it('lands a start given in host time once host time reaches it, held at rate 0', () => {
+  const m = mix<Part, Pose>(KIT, { history: { ms: 50, tape } });
+  m.sync(0);
+  // A rate pins the start to host time.
+  m.rate = 0.5;
+  m.sync(20);
+  const h = m.cue({ patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]), start: 1000 });
+  for (let u = 40; u <= 300; u += 20) {
+    m.sync(u);
+    // A call the drive runs back past keeps it held at the floor rather than ending it.
+    if (u === 280) h.weight = 0.5;
+  }
+  m.rate = -1;
+  for (let u = 320; u < 1000; u += 40) m.sync(u);
+  const held = m.now;
+  expect(h.state).toBe('pending');
+  const before = m.seq;
+  m.sync(1000);
+  expect(m.now).toBe(held);
+  expect(h.state).toBe('live');
+  expect(m.seq).toBe(before + 1);
+  m.seek({ frame: before });
+  expect(h.state).toBe('pending');
+});
+
+it('lands a start given in host time on time after the drive ends', () => {
+  const m = taped();
+  m.sync(0);
+  m.rate = 0.5;
+  m.sync(20);
+  const h = m.cue({ patch: keys<Part, Pose>(300, [{ at: 0, delta: { x: 1 } }]), start: 1000 });
+  for (let u = 40; u <= 300; u += 20) m.sync(u);
+  m.rate = -1;
+  m.sync(340);
+  // Rate 0 with no call ahead ends the drive; host time goes on from where it stands.
+  m.rate = 0;
+  for (let u = 360; u < 1000; u += 20) m.sync(u);
+  expect(h.state).toBe('pending');
+  m.sync(1000);
+  expect(h.state).toBe('live');
 });

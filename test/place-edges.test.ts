@@ -21,8 +21,9 @@ const ramp = (ms: number, from: number, to: number) =>
     { ease: 'linear' },
   );
 
-// OwnerSpec.rate: an owner cued backward "runs back from 0, before any child placed on its clock".
-test('an owner cued backward holds a child at 0 unplayed whether or not a frame lands on its start', () => {
+// OwnerSpec.seek: an owner cued backward "runs back from 0, before any child placed on its clock,
+// so its children leave at once and it leaves with them".
+test('an owner cued backward leaves with a child at 0 unplayed whether or not a frame lands on its start', () => {
   const a = { id: 'a' };
   const run = (frames: number[]) => {
     const m = mix<Part, Pose>(K);
@@ -32,8 +33,8 @@ test('an owner cued backward holds a child at 0 unplayed whether or not a frame 
     for (const t of frames) m.sync(t);
     return [o.state, h.state];
   };
-  expect(run([162])).toEqual(['live', 'pending']);
-  expect(run([45, 162])).toEqual(['live', 'pending']);
+  expect(run([162])).toEqual(['done', 'done']);
+  expect(run([45, 162])).toEqual(['done', 'done']);
 });
 
 // docs/schema.html, Time: "a stateless patch reads the same at any rate".
@@ -204,7 +205,7 @@ test('a span child skipped by the fit at its cue lays out the same when a seek b
 // The same: a child cued into a span running back waits there, played again too.
 test('a child cued into a span running back plays when the span is sought into it, after a mix seek back too', () => {
   const e = { id: 'e' };
-  const run = (sought: boolean) => {
+  const run = (sought: boolean, leave: boolean) => {
     const m = mix<Part, Pose>(K, { history: { ms: 100_000, tape } });
     m.sync(100);
     const s = m.span({ duration: 2000, spill: 'overrun' });
@@ -227,16 +228,25 @@ test('a child cued into a span running back plays when the span is sought into i
       m.sync(400); // 300
     }
     const base = sought ? 100 : 0;
-    // The span runs back past its start.
-    m.sync(base + 450);
+    if (leave) {
+      // Left to run back past its start, the child still to start leaves there, and a mix seek
+      // to before then finds it waiting again.
+      m.sync(base + 450);
+      const left = h.state;
+      m.seek(350); // a mix time, behind the frame clock by base
+      return [left, h.state];
+    }
+    m.sync(base + 350);
     const state = h.state;
     s.seek(500);
-    m.sync(base + 460);
+    m.sync(base + 360);
     // The span reads 490: e is 340 ms in at half speed.
     return [state, m.probe(e).x];
   };
-  expect(run(false)).toEqual(['pending', expect.closeTo(170 / 7, 9)]);
-  expect(run(true)).toEqual(run(false));
+  expect(run(false, false)).toEqual(['pending', expect.closeTo(170 / 7, 9)]);
+  expect(run(true, false)).toEqual(run(false, false));
+  expect(run(false, true)).toEqual(['done', 'pending']);
+  expect(run(true, true)).toEqual(['done', 'pending']);
 });
 
 test('a child a fit skips, cued at its start into a span running back, waits there after a seek to that frame', () => {

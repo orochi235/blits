@@ -105,6 +105,7 @@ function why<I, O>(
   answers: Answers<I>,
   refused?: WeakMap<object, string>,
 ): string | null {
+  if (voice.blend?.muted) return 'its blend member is muted';
   const cannot = unstageable(mix, voice, codes, refused);
   if (cannot !== null) return cannot;
   if (!varies(voice as Voice<unknown, unknown>)) return null;

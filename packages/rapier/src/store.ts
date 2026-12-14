@@ -22,39 +22,60 @@ export const paging = new WeakMap<HistoryStore, Set<Pages>>();
 export function physicsStore(store: HistoryStore): HistoryStore {
   if (paging.has(store)) return store;
   const worlds = new Set<Pages>();
+  const pending = new Set<{ through: number; pages: Paged[] }>();
   const wrapped: HistoryStore = {
-    page: (out) => store.page(out),
-    cut: (seq) => store.cut(seq),
-    async load(t) {
-      const all = await store.load(t);
-      for (const w of [...worlds]) {
-        // A replay to t starts from the world's latest copy at or before it, which needs the frames from there.
-        let from = Number.NEGATIVE_INFINITY;
-        for (const r of all)
-          if (
-            r.mix === w.name &&
-            r.stream === 'snap' &&
-            r.subject === 'world' &&
-            r.at <= t &&
-            r.at > from
-          )
-            from = r.at;
-        if (from === Number.NEGATIVE_INFINITY) from = t;
-        const records = from < t ? await store.load(from) : all;
-        // A world closed while its records loaded takes none.
-        if (worlds.has(w)) w.restore(records, from);
+    page(out) {
+      store.page(out);
+      for (const load of pending) for (const r of out) if (physicsRecord(r)) load.pages.push(r);
+    },
+    cut(seq) {
+      store.cut(seq);
+      for (const load of pending) {
+        load.through = Math.min(load.through, seq);
+        load.pages = load.pages.filter((r) => r.seq <= seq);
       }
-      return all.filter(
-        (r) =>
-          !(
-            r.stream === 'host' &&
-            (r.subject === FRAMES ||
-              r.subject === HOLDS ||
-              (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
-          ),
-      );
+    },
+    async load(t) {
+      const load = { through: Infinity, pages: [] as Paged[] };
+      pending.add(load);
+      try {
+        const all = await store.load(t);
+        const ready: [Pages, readonly Paged[], number][] = [];
+        for (const w of [...worlds]) {
+          // A replay to t starts at the world's latest copy at or before it.
+          let from = -Infinity;
+          for (const r of all)
+            if (
+              r.mix === w.name &&
+              r.stream === 'snap' &&
+              r.subject === 'world' &&
+              r.seq <= load.through &&
+              r.at <= t &&
+              r.at > from
+            )
+              from = r.at;
+          if (from === -Infinity) from = t;
+          ready.push([w, from < t ? await store.load(from) : all, from]);
+        }
+        for (const [w, records, from] of ready)
+          if (worlds.has(w))
+            w.restore([...records.filter((r) => r.seq <= load.through), ...load.pages], from);
+        return all.filter((r) => !physicsRecord(r));
+      } finally {
+        pending.delete(load);
+      }
     },
   };
   paging.set(wrapped, worlds);
   return wrapped;
+}
+
+function physicsRecord(r: Paged): boolean {
+  return (
+    r.stream === 'host' &&
+    r.voice === undefined &&
+    (r.subject === FRAMES ||
+      r.subject === HOLDS ||
+      (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
+  );
 }

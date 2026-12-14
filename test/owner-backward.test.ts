@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import type { Handle, Mix, OwnerHandle } from '../src/types.js';
+import type { Handle, Mix, MixOptions, OwnerHandle } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 import { a, clock, K, type Part, type Pose, ramp, x } from './owner-fixtures.js';
 
@@ -75,6 +75,78 @@ describe.each([true, false])('an owner cued partway or backward, lanes %s', (lan
     m.sync(610);
     expect([ahead.state, o.state]).toEqual(['live', 'live']);
     expect(m.probe(a).y).toBeCloseTo(5, 9);
+  });
+
+  const kept = (history: boolean): MixOptions =>
+    history ? { lanes, history: { ms: 5000, tape } } : { lanes };
+
+  it.each([false, true])(
+    'cued backward with no seek, a child placed after 0 leaves at once, history %s',
+    (history) => {
+      const m = mix<Part, Pose>(K, kept(history));
+      m.sync(0);
+      const o = m.owns({ rate: -1 });
+      const c = m.cue({ patch: ramp, loop: false, owner: o, start: 50 });
+      for (const t of [10, 100, 1000]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      expect([c.state, o.state, m.live, m.inert]).toEqual(['done', 'done', false, true]);
+    },
+  );
+
+  it.each([false, true])(
+    'turned back with a child still to start, leaves at its start with the one it played, history %s',
+    (history) => {
+      const m = mix<Part, Pose>(K, kept(history));
+      m.sync(0);
+      const o = m.owns({});
+      const played = m.cue({ patch: ramp, loop: false, owner: o, start: 0 });
+      const ahead = m.cue({ patch: ramp, loop: false, owner: o, start: 500 });
+      m.sync(50);
+      o.rate = -1;
+      m.sync(60);
+      expect([played.state, ahead.state, o.state]).toEqual(['live', 'pending', 'live']);
+      m.sync(100);
+      expect([played.state, ahead.state, o.state, m.live]).toEqual(['done', 'done', 'done', false]);
+      const end = (v: Handle<Part>) =>
+        m.marks(0, 1000).find((k) => k.voice === v.id && k.mark === 'end')?.timestamp;
+      if (history) expect([end(o), end(ahead)]).toEqual([100, 100]);
+    },
+  );
+
+  it('seeks back to before it turned, with the child still to start waiting again', () => {
+    const m = mix<Part, Pose>(K, kept(true));
+    m.sync(0);
+    const o = m.owns({});
+    const played = m.cue({ patch: ramp, loop: false, owner: o, start: 0 });
+    const ahead = m.cue({ patch: ramp, loop: false, owner: o, start: 500 });
+    m.sync(50);
+    o.rate = -1;
+    m.sync(200);
+    expect([played.state, ahead.state, o.state]).toEqual(['done', 'done', 'done']);
+    m.seek(40);
+    expect([played.state, ahead.state, o.state, m.live]).toEqual(['live', 'pending', 'live', true]);
+  });
+
+  it('turned back under history, stays for a quiet child behind its clock and plays it back', () => {
+    const m = mix<Part, Pose>(K, kept(true));
+    m.sync(0);
+    const o = m.owns({});
+    const first = m.cue({ patch: ramp, loop: false, owner: o, start: 0 });
+    const mid = m.cue({ patch: ramp, loop: false, owner: o, start: 300 });
+    const last = m.cue({ patch: ramp, loop: false, owner: o, start: 1000 });
+    m.sync(350);
+    o.rate = -1;
+    // Its clock reads 350 - (t - 350): 300 at 400, 100 at 600, 50 at 650, 0 at 700.
+    m.sync(400);
+    m.sync(500);
+    expect([mid.state, last.state, o.state]).toEqual(['live', 'pending', 'live']);
+    m.sync(650);
+    expect(first.state).toBe('live');
+    expect(m.probe(a).y).toBeCloseTo(5, 9);
+    m.sync(720);
+    expect([first.state, mid.state, o.state, m.live]).toEqual(['done', 'done', 'done', false]);
   });
 });
 
