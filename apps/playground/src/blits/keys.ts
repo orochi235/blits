@@ -1,6 +1,5 @@
 import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
-import type { SampledTrack } from '@weasel-js/animator';
-import type { EasingSpec } from '@weasel-js/core';
+import type { KeyEasing, SampledTrack } from '@weasel-js/animator';
 import type { Stop } from './composition';
 import type { Ease } from './easing';
 import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
@@ -39,7 +38,7 @@ export interface TrackContext {
 /** The timeline carries the curve with a key when the key moves or changes value. */
 const sources = new WeakMap<(t: number) => number, { stop: Stop; index: number }>();
 
-export const stopOfKey = (easing: EasingSpec | undefined): Stop | undefined =>
+export const stopOfKey = (easing: KeyEasing | undefined): Stop | undefined =>
   typeof easing === 'function' ? sources.get(easing)?.stop : undefined;
 
 /** A keys patch's stops as the timeline's tracks, one per channel, in ms. */

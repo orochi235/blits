@@ -3,7 +3,7 @@ import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
-import { sampleTrack } from '@weasel-js/animator';
+import { resolveKeyEasing, sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
@@ -196,7 +196,7 @@ describe('a key with no ease of its own', () => {
     const tracks = tracksOf(before, 1000, cx);
     const into = (ch: string) => {
       const e = tracks.find((t) => t.label === ch)?.keys[1]?.easing;
-      return e === undefined ? undefined : resolveEasing(e)(0.3);
+      return e === undefined ? undefined : resolveKeyEasing(e)(0.3);
     };
     expect(into('scale')).toBeCloseTo(curve('ease-in')(0.3), 6);
     expect(into('glow')).toBeCloseTo(curve('easeOutQuad')(0.3), 6);
