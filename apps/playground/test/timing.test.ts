@@ -51,9 +51,10 @@ describe('timingOf', () => {
     );
     const t = timingOf(c);
     expect(t.nodes.find((n) => n.id === 'group:bare')?.detail).toBe('owner · at 1000 ms');
-    expect(t.boxes.find((b) => b.id === 'group:held')?.label).toBe(
-      'held · owner · at 200 ms · gone by 3000 ms',
-    );
+    expect(t.boxes.find((b) => b.id === 'group:held')).toMatchObject({
+      label: 'held',
+      detail: 'owner · at 200 ms · gone by 3000 ms',
+    });
   });
 
   it('draws a name no voice has as a mark', () => {

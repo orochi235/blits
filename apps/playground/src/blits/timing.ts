@@ -106,12 +106,17 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
   for (const g of groups.values()) {
     const members = kids.get(g.id);
     const mark = faulted.has(g.id) ? { faulted: true } : {};
-    const fixed = fixedOf(g);
+    const detail = [...groupParts(g), ...fixedOf(g)].join(' · ');
     if (members) {
-      const label = [g.name, ...groupParts(g), ...fixed].join(' · ');
-      boxes.push({ id: nodeOf(g), label, members, hue: g.hue, ...mark });
+      boxes.push({
+        id: nodeOf(g),
+        label: g.name,
+        ...(detail ? { detail } : {}),
+        members,
+        hue: g.hue,
+        ...mark,
+      });
     } else {
-      const detail = [...groupParts(g), ...fixed].join(' · ');
       b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail, hue: g.hue, ...mark });
     }
   }

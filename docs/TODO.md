@@ -276,13 +276,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
-- **[maintainer] The flow diagram's box rows wait on a weasel release** (2026-12-07,
-  `apps.playground.blits.flow` D7, guided fix 9; decided and built 2026-12-11) A group box's title
-  reads "g · owner · rate 2×" on one line. weasel `9b5d23cc23` adds `DataCluster.rows` (unreleased),
-  and branch `flow-box-rows` has the playground pass the name as `label` and the parameters and
-  detail as `rows`. It typechecks against weasel's checkout but can't run there: alpo's vite link
-  breaks the page (alpo `docs/TODO.md`). Once a weasel release carries it, bump the pin on that
-  branch, unlink, look at the combined diagram, and merge.
+- **[maintainer] The Both view says a group's timing twice** (2026-12-14). A group's flow node
+  lists `start` and `end` among its parameters, and the timing view's summary under them repeats
+  them ("owner · at 300 ms · gone by 2800 ms"), boxed or not (the "owner fade" preset shows it).
+  Closes when one of the two descriptions gives way in `both.ts`, by a call on which reads better.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
