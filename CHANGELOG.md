@@ -206,6 +206,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   after the moment sought, so `drain` hands each over once. Under `stepMs`, a seek to 155 between
   frames at 100 and 200 kept the events the frame at 200 had stamped 110 to 150 and sent them again
   on the way forward, and so did a seek to an earlier frame of a pause.
+- A seek back to the frame a mark was announced in, where a span's child waits on that mark through
+  `earliest`, plays the child again when the mix moves on. The span compared the mark with the
+  answer it had after that frame, saw no change, and never placed the child.
 
 ## 1.11.0
 

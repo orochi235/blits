@@ -83,6 +83,8 @@ export interface Controls extends Clock {
   /** Where its anchors had placed it then: start, and the start of an anchored fade out. */
   start: number;
   startFloor?: number;
+  /** What its `earliest` answered at its span's last fit; absent where it had not. */
+  floorSeen?: number;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -627,6 +629,7 @@ export class Voice<I, O> {
     this.stalls = c.stalls ?? null;
     this.start = c.start;
     this.startFloor = c.startFloor ?? -Infinity;
+    this.floorSeen = c.floorSeen ?? Number.NaN;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
@@ -990,6 +993,7 @@ export class Voice<I, O> {
       stalls: this.stalls,
       start: this.start,
       ...(this.startFloor > -Infinity ? { startFloor: this.startFloor } : {}),
+      ...(Number.isNaN(this.floorSeen) ? {} : { floorSeen: this.floorSeen }),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,

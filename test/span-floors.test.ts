@@ -313,3 +313,26 @@ it('settles an earliest-anchor chain within the same sync', () => {
   expect(at(m, 'second', 'start')).toEqual([100]);
   expect(at(m, 'third', 'start')).toEqual([100]);
 });
+
+describe('a child waiting on a mark announced in the frame a seek goes back to', () => {
+  for (const order of ['queue', 'together'] as const)
+    it(`is placed again where it was (${order})`, () => {
+      const m = mix<Row, Pose>(K, { history: { ms: 5000, tape } });
+      const r = { id: 'r' };
+      m.sync(0);
+      const span = m.span({ duration: 2000, score: 's', order });
+      m.cue({ patch: write(100), owner: span });
+      const bell = { name: 'bell', score: 's' };
+      m.cue({ patch: write(300), owner: span, earliest: { after: bell, by: 30 } });
+      const play = (host: number) => {
+        m.sync(host);
+        return m.probe(r).x;
+      };
+      play(200);
+      m.announce('bell', { score: 's' });
+      const live = [250, 300, 350, 400].map(play);
+      expect(live[3]).toBeGreaterThan(0);
+      m.seek(200);
+      expect([450, 500, 550, 600].map(play)).toEqual(live);
+    });
+});
