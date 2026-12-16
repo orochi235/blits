@@ -306,8 +306,8 @@ export function sinceOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, delay: numb
 /**
  * The mix time a subject's fade in counts from: `since`, but no earlier than its voice starts,
  * where a voice sought ahead of its start has a subject's delay run out before it; and from when
- * the voice first showed, for one freezing before, wherever a seek or a fit moved its start once it
- * had. Its start is where its owners' clocks first
+ * the voice first showed, for one freezing before, wherever a seek or a fit moves a start still
+ * ahead then. Its start is where its owners' clocks first
  * read it, as `since` is, not where they would by their controls now.
  */
 export function shownOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, since: number): number {
@@ -376,7 +376,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
     voice.note(now, mix.transport.seq, early);
   }
   if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
-  reorigin(mix, voice, now, true);
+  reorigin(mix, voice, now);
   changed(mix, voice);
 }
 
@@ -392,28 +392,26 @@ export function origin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject
   if (!stepped && (held.stepped > held.since || held.stepped === was)) held.stepped = held.since;
 }
 
-/** Whether a voice freezing before its start, and waiting for it until `now`, has shown already. */
-function hasShown<I, O>(voice: Voice<I, O>, now: number): boolean {
-  if (voice.opened < now) return true;
-  // Read in the frame it opened, then moved in it.
-  if (voice.early !== null)
-    for (const held of voice.early) if (held.shown <= now && held.probed <= now) return true;
-  return false;
+/**
+ * Settles, at the mix time a voice opens, whether it shows while its start is still ahead. Asked
+ * again only by what moves its start at that same time, so it never turns on later, on a read, or
+ * on what an earlier frame showed.
+ */
+export function openWaiting<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  voice.waitedShown =
+    voice.freezesBefore &&
+    voice.state === 'pending' &&
+    !(Math.max(mix.sinceOf(voice, 0), startedAt(voice, mix.sampled)) <= voice.opened);
 }
 
 /**
  * A voice's start or clock moved, or it went live at `now`: the records whose `since` was still
- * ahead count from where its clock now puts them. `waited` is whether it waited to start till now.
+ * ahead count from where its clock now puts them.
  */
-export function reorigin<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  now: number,
-  waited = voice.state === 'pending',
-): void {
+export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
+  if (voice.opened === now && voice.freezesBefore) openWaiting(mix, voice);
   mix.reorigined?.(voice, now);
   const early = voice.early;
-  if (waited && voice.freezesBefore && !voice.waitedShown) voice.waitedShown = hasShown(voice, now);
   if (early === null) return;
   for (const held of early) {
     origin(mix, voice, held);

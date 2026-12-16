@@ -134,6 +134,8 @@ const kind = (fields: Fields) =>
  * until this says so.
  */
 const UNMOVED: string[] = [
+  // Lanes' own, where the suite runs without them.
+  ...(process.env.BLITS_LANES === 'off' ? ['mix.pulledSlots', 'voice.laned'] : []),
   // A voice under history shares no record, and has one for each subject it does not reach.
   'mix.sharers',
   'mix.unshared',

@@ -47,7 +47,7 @@ import { dozing } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { changed } from './records/chain.js';
-import { begin, patchKeeps } from './records/held.js';
+import { begin, openWaiting, patchKeeps } from './records/held.js';
 import { checkReplaces, replace } from './replaces.js';
 import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
@@ -444,6 +444,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   voice.placing = anchored;
   // A start the host gave by its own clock, where the mix's rate puts it.
   if (!Number.isNaN(voice.pinned) && voice.state === 'pending') pin(mix, voice, voice.pinned);
+  if (voice.freezesBefore && !Number.isNaN(voice.opened)) openWaiting(mix, voice);
   // A read ahead's copy leaves the patch asking the live mix for its time.
   if (motion !== undefined && !mix.projecting) {
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);

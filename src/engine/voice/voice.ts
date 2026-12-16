@@ -342,7 +342,7 @@ export class Voice<I, O> {
   readonly freezesAfter: boolean;
   /** The mix time it first showed: when it was cued, or the first sync after. */
   opened = Number.NaN;
-  /** Set once it has shown while waiting for its start: its fade in counts from `opened` from then on. */
+  /** Whether it opened with its start still ahead, showing before it: its fade in counts from `opened`. */
   waitedShown = false;
   startFloor = -Infinity;
   /** Whether no delta its patch's `at` returned has been checked against `writes` yet. */
