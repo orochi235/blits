@@ -264,7 +264,9 @@ function carry<I, O>(
   if (voice.sharing) h.probed = probed;
   if (current && probed === mix.sampled && live.delta !== null) {
     h.probed = probed;
-    h.delta = clonePose(live.delta);
+    // A keys voice's delta holds its scratch, which another subject's read may have written over
+    // since: read again then, from the stops.
+    h.delta = voice.scratch.length > 0 && voice.holder !== live ? null : clonePose(live.delta);
     h.deltaWeight = live.deltaWeight;
     h.steppedFrom = live.steppedFrom;
     h.phase = live.phase;

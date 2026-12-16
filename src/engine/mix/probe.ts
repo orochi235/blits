@@ -3,11 +3,13 @@ import { laneOwnerWeights } from '../fold/weigh.js';
 import { projectAll, projectStopped } from '../history/tape/project.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
+import { enter, leave } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
-import { reading } from './signals/reading.js';
+import { reading, readLive } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
+import { outdate } from './touch.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
   if (opts?.role !== undefined) opts.roleWeights?.clear();
@@ -20,15 +22,17 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       : projectAll(this.transport, at, undefined, undefined, opts).of<I, O, unknown>(this);
     return projection.probe(subject, out);
   }
-  if (opts?.role === undefined) this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  // A callback's read is not the host's: a change made after it still shows in this frame.
+  if (opts?.role === undefined && restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
-  const copies = reading.copies;
-  if (copies !== null && !this.projecting) reading.copies = null;
+  const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  const aside = this.aside;
+  this.aside = restore !== undefined && enter(this, subject);
   // Only a host's own probe of a gridded mix keeps its pose: one from inside a read may see a
   // setting saved for it, and an ungridded mix moves every frame.
   const holds =
@@ -56,7 +60,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       if (poses !== null && !Number.isNaN(this.sampled))
         poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
     }
-    this.keep(subject, pose, out, head);
+    if (!this.aside) this.keep(subject, pose, out, head);
+    // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
+    else if (this.moving) outdate(this, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
     stampRest(this, subject, pose);
@@ -67,14 +73,16 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
     if (this.readDepth === 1 && this.unwoken) this.endRead();
     else this.readDepth--;
+    this.aside = aside;
     if (restore !== undefined) {
+      leave(this);
       for (const setting of restore) setting();
     }
     reading.kept = kept;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
-    if (copies !== null) reading.copies = copies;
+    if (resume !== null) resume();
   }
 }
 
@@ -115,12 +123,11 @@ export function pull<I, O>(
   into: Columns<O>,
   read?: PullRead<I>,
 ): void {
-  this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  if (restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
-  const copies = reading.copies;
-  if (copies !== null && !this.projecting) reading.copies = null;
+  const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -134,6 +141,6 @@ export function pull<I, O>(
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
-    if (copies !== null) reading.copies = copies;
+    if (resume !== null) resume();
   }
 }

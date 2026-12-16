@@ -73,7 +73,8 @@ function rebuild<I, O>(
 
 /** Whether a seek since its last read moved a stateful record's origin, as one back before it does. */
 function sentBack<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): boolean {
-  if (!voiceKeeps(voice)) return false;
+  // One that has only been touched has nowhere to have been sent back from.
+  if (voice.jumps === 0 || !voiceKeeps(voice)) return false;
   return mix.sinceOf(voice, held.delay) !== held.since;
 }
 
@@ -100,7 +101,9 @@ export function contribution<I, O>(
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
   if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
+    // Not from inside its own finder, which has yet to say whether the subject is within.
+    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -161,7 +164,7 @@ export function contribution<I, O>(
   const keptAtWeigh = reading.kept;
   const weight = outside ? 0 : this.weigh(voice, subject, now, held);
   if (recorded) recordInput(this, voice, subject, held, 0);
-  if (reading.kept !== keptAtWeigh && !voice.keeping) stateful(this, voice, subject);
+  if (reading.kept !== keptAtWeigh) stateful(this, voice, subject);
   setting.weight = weight;
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
@@ -172,6 +175,11 @@ export function contribution<I, O>(
     held.seeks === voice.seeks &&
     (voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight)
   ) {
+    // Read by its own weight signal, it came to rest there.
+    if (voice.out?.rest && isRested(held)) {
+      held.weight = 0;
+      return null;
+    }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
     this.w = weight;
     return held.delta;
@@ -179,6 +187,12 @@ export function contribution<I, O>(
 
   const keptBefore = reading.kept;
   const history = this.opts.history;
+  // Read aside, or inside the fold that finds this very base, what the subject leaves from may lack a
+  // voice still being read under it.
+  const provisional =
+    voice.spec.from === 'current' &&
+    held.base === undefined &&
+    (this.aside || this.folding.has(voice.id));
   if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
     recordHost(this, subject, now);
   // Only a motion reads it.
@@ -228,16 +242,25 @@ export function contribution<I, O>(
   if (silent(voice, weight) && (voice.built === null || voice.spec.role === undefined)) {
     member = voice.spec.role !== undefined;
     // A `from: 'current'` voice takes its base on its first read, silent or not.
-    if (voice.built && voice.spec.from === 'current' && held.base === undefined) {
-      held.base = this.baseFor(voice, subject);
-      held.slope = this.slopeFor(voice, subject, now);
+    if (voice.built && voice.spec.from === 'current' && held.base === undefined && !provisional) {
+      leaveFrom(this, voice, subject, held, now);
     }
   } else if (voice.built) {
     held.phase =
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = this.keyed(voice, subject, held);
+    try {
+      delta = this.keyed(voice, subject, held);
+    } finally {
+      // The next read of its own takes the subject's base, and its delta from there.
+      if (provisional) {
+        held.base = undefined;
+        held.slope = undefined;
+        held.keyDerivatives = undefined;
+        held.delta = null;
+      }
+    }
   } else if (voice.motion !== undefined) {
     delta = moved(
       voice.motion,
@@ -256,13 +279,16 @@ export function contribution<I, O>(
     if (voice.unchecked) checkWrites(voice, delta);
     held.deltaWeight = weight;
   }
-  held.delta = delta;
-  held.probed = now;
-  held.seeks = voice.seeks;
-  if (history !== undefined) remember(this, voice, subject, held);
-  if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
+  if (!provisional) {
+    held.delta = delta;
+    held.probed = now;
+    held.seeks = voice.seeks;
+    if (history !== undefined) remember(this, voice, subject, held);
+  }
+  if (reading.kept !== keptBefore) stateful(this, voice, subject);
   if (delta === null) {
-    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
+    if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
     if (!member) return null;
     this.w = weight;
     return NOTHING;
@@ -281,12 +307,31 @@ function settleAtRest<I, O>(
   seq: number,
 ): null {
   held.weight = 0;
+  // Its own patch read it to rest first: counted once, or the voice leaves before its other subjects.
+  if (isRested(held)) return null;
   held.restedAt = now;
   held.restedSeq = seq;
   voice.restedCount++;
   voice.restedRecords ??= new Set();
   voice.restedRecords.add(held);
   return null;
+}
+
+/**
+ * Takes where a `from: 'current'` voice leaves a subject from, and how fast. Both are worked out
+ * before either is kept: finding the speed runs a remap's curve, which can throw, or read the subject.
+ */
+function leaveFrom<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  now: number,
+): void {
+  const base = mix.baseFor(voice, subject);
+  const slope = mix.slopeFor(voice, subject, now);
+  held.base = base;
+  held.slope = slope;
 }
 
 /** Reads a keys voice's stops at `held.phase` into the subject's delta, through the voice's scratch. */
@@ -299,8 +344,7 @@ export function keyed<I, O>(
   let base: Record<string, unknown> | undefined;
   if (voice.spec.from === 'current') {
     if (held.base === undefined) {
-      held.base = this.baseFor(voice, subject);
-      held.slope = this.slopeFor(voice, subject, this.primed[Primed.NOW] as number);
+      leaveFrom(this, voice, subject, held, this.primed[Primed.NOW] as number);
     }
     base = held.base;
   }
@@ -310,6 +354,8 @@ export function keyed<I, O>(
     starts = held.keyDerivatives = { base, list: [] };
   const nested = this.readDepth > 1;
   const scratch = nested ? [] : voice.scratch;
+  // Its arrays are written as the stops are read, so an easing that throws leaves them no record's.
+  if (!nested) voice.holder = null;
   const delta = readKeys(
     voice.built as Built,
     held.phase,

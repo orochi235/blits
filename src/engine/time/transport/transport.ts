@@ -366,8 +366,14 @@ export class Transport implements TransportApi {
     for (const m of members) m.syncing = true;
     this.syncing = true;
     const before = this.now;
+    const { u, last, rebasing } = this;
     try {
-      this.syncAt(timestamp);
+      try {
+        this.syncAt(timestamp);
+      } catch (error) {
+        this.cutShort(before, { u, last, rebasing }, members);
+        throw error;
+      }
       if (!Number.isNaN(before) && this.now > before) this.played(before, members);
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
@@ -380,6 +386,30 @@ export class Transport implements TransportApi {
       for (const m of members) m.syncing = false;
       for (const m of this.members) m.syncing = false;
     }
+  }
+
+  /**
+   * Leaves a sync a host callback threw out of for the next one to finish, at the same timestamp or
+   * a later one: a mix it had yet to move is moved then, as one changed since is.
+   */
+  private cutShort(
+    before: number,
+    host: Pick<Transport, 'u' | 'last' | 'rebasing'>,
+    members: readonly Member[],
+  ): void {
+    // No mix had moved, so the clock hadn't either: host time goes back, for the next to move both.
+    if (Object.is(this.now, before)) Object.assign(this, host);
+    else {
+      if (this.now > before) this.played(before, members);
+      // Calls the tape made again had moved it, and the sync's own move had not begun: host time goes
+      // back to the last of their frames.
+      const stood = this.frames.at(this.now);
+      if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
+        this.u = stood.u;
+        this.last = stood.u + this.offset;
+      }
+    }
+    for (const m of this.members) m.stirred = true;
   }
 
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */

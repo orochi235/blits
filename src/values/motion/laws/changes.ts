@@ -369,11 +369,13 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     const seg = latest
       ? appliedLatest(this, subject, s, change, a)
       : this.applied(subject, this.playing(s, a), change, a, true);
+    start = 0;
+    // A callback the release ran may have read this subject, which landed the change already.
+    if (!list.includes(change)) continue;
     this.insert(s, seg);
-    // A release callback may have put a different change ahead of this one.
+    // Or put a different change ahead of this one.
     const index = list.indexOf(change);
     if (index >= 0) list.splice(index, 1);
-    start = 0;
   }
   if (list.length === 0) {
     (this.pending as (Change[] | undefined)[])[s] = undefined;

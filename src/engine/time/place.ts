@@ -6,7 +6,7 @@ import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import { fadeMsFor, same, timeWith } from './clock.js';
 import { ownerAnchor } from './origin.js';
-import { mixTime } from './owner.js';
+import { descendants, mixTime } from './owner.js';
 import { mixAt, resolve, resolveStart } from './resolve.js';
 import { refloor } from './spans.js';
 
@@ -61,6 +61,8 @@ export function startAt<I, O>(
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;
   reorigin(mix, voice, now);
+  // A child cued under an owner still to start can play already, its subjects waiting on this clock.
+  if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, now));
   mix.markIx.clockMoved(mix, voice);
   noted(mix, voice);
   return true;

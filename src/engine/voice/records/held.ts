@@ -351,7 +351,7 @@ export function waits<I, O>(
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
   const early = voice.early;
-  if (early === null) return;
+  if (early === null || voice.state === 'pending') return;
   for (const h of early) if (!stillEarly(h, now)) early.delete(h);
   if (early.size === 0) voice.early = null;
 }
@@ -370,7 +370,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
     voice.note(now, mix.transport.seq, true);
   }
   if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
-  reorigin(mix, voice, now);
+  reorigin(mix, voice, now, true);
   changed(mix, voice);
 }
 
@@ -378,7 +378,8 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
 export function origin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): void {
   const was = held.since;
   originate(mix, voice, held);
-  const stepped = held.ticks > 0 || held.stepped > was;
+  // A record of a voice still to start has passed none, wherever an earlier fit put it this frame.
+  const stepped = voice.state !== 'pending' && (held.ticks > 0 || held.stepped > was);
   // Sent back before a start it had passed: its next read starts it afresh.
   if (held.since !== was && stepped) held.rebuilt = -1;
   // One that has not stepped since its `since` counts from where that moved to.
@@ -387,15 +388,25 @@ export function origin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject
 
 /**
  * A voice's start or clock moved, or it went live at `now`: the records whose `since` was still
- * ahead count from where its clock now puts them.
+ * ahead count from where its clock now puts them. `waited` is whether it waited to start till now.
  */
-export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
+export function reorigin<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  waited = voice.state === 'pending',
+): void {
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
   for (const held of early) {
+    const { since, shown } = held;
     origin(mix, voice, held);
-    if (!stillEarly(held, now)) early.delete(held);
+    // Shown while it waits, a subject has been fading in since: a fit that puts its start behind
+    // `now` more than once moves where it steps from, not where its fade counts from.
+    if (waited && voice.freezesBefore && since <= now) held.shown = shown;
+    // One waiting to start has reached nothing: a later fit can still move it.
+    if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
   }
   if (early.size === 0) voice.early = null;
   mix.lanes?.reshown(voice.id);

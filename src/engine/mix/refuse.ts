@@ -1,6 +1,8 @@
 /** A mix as `refuseInRead` sees it: how many reads of it are under way. */
 export interface Reader {
   readDepth: number;
+  /** Whether a host call, and no read, is asking its callbacks. */
+  apart: boolean;
   /** Ends a read, telling `onWake` listeners of a change made inside it. */
   endRead(): void;
 }
@@ -15,10 +17,13 @@ export function refuseInRead(mix: Reader, what: string): void {
 
 /** `fn(subject)` asked as a read of `mix`, which it may not change: a `target` or `stagger`. */
 export function askIn<I, R>(mix: Reader, fn: (subject: I) => R, subject: I): R {
+  const apart = mix.apart;
+  if (mix.readDepth === 0) mix.apart = true;
   mix.readDepth++;
   try {
     return fn(subject);
   } finally {
+    mix.apart = apart;
     mix.endRead();
   }
 }

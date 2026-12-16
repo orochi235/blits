@@ -65,7 +65,11 @@ export class Named<I> {
       let latest = Number.NEGATIVE_INFINITY;
       let soonest = Number.POSITIVE_INFINITY;
       let finite = true;
-      if (reader !== undefined) reader.readDepth++;
+      const apart = reader?.apart === true;
+      if (reader !== undefined) {
+        if (reader.readDepth === 0) reader.apart = true;
+        reader.readDepth++;
+      }
       try {
         for (let i = 0; i < ordered.length; i++) {
           const d = stagger(this.list[i] as I) ?? 0;
@@ -75,7 +79,10 @@ export class Named<I> {
           if (!Number.isFinite(d)) finite = false;
         }
       } finally {
-        if (reader !== undefined) reader.endRead();
+        if (reader !== undefined) {
+          reader.apart = apart;
+          reader.endRead();
+        }
       }
       this.ordered = ordered;
       const known = finite && ordered.length > 0;

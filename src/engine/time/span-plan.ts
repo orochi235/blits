@@ -2,7 +2,7 @@ import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
 import { crossingWith, elapsedWith } from './clock.js';
-import { type Claim, type FitPlan, type SpanClaim, settle } from './fit.js';
+import { type Claim, type FitPlan, layout, type SpanClaim, settle } from './fit.js';
 import type { Holding } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
@@ -158,8 +158,14 @@ export interface Planned<I, O> {
   spilled?: boolean[];
 }
 
-/** A cue's trial fit, which the fit the cue then makes takes where it asks the same. */
-let tried: { span: object; planned: Planned<unknown, unknown> } | null = null;
+/** A fit asked before its cue changes anything. */
+interface Trial {
+  span: object;
+  planned: Planned<unknown, unknown>;
+}
+
+/** A cue's trial fits, one a span, which the fits the cue then makes take where they ask the same. */
+let tried: Trial[] = [];
 
 /** Lines up a span's children at span ms `local` and asks its fit for their plan. */
 export function planFit<I, O>(
@@ -187,11 +193,10 @@ export function planFit<I, O>(
     };
   });
   const claim: SpanClaim = { ...fitting.claim, left: fitting.budget - local };
-  const trial = tried;
-  tried = null;
+  const at = tried.findIndex((t) => t.span === span);
+  const trial = at < 0 ? undefined : (tried.splice(at, 1)[0] as Trial);
   if (
-    trial !== null &&
-    trial.span === span &&
+    trial !== undefined &&
     sameKids(trial.planned.kids, kids) &&
     sameClaim(trial.planned.claim, claim) &&
     trial.planned.claims.length === claims.length &&
@@ -202,9 +207,29 @@ export function planFit<I, O>(
   return { kids, waiting, claim, claims, ...settled };
 }
 
+/** Where a span ends by a layout reaching `reach` on its clock: there, or at its budget if later. */
+export function endOf(budget: number, reach: number): number {
+  return !Number.isFinite(budget) || reach - budget >= 1e-6 ? reach : budget;
+}
+
+/** Where a span would end by `planned`, laid out as `fit` does. */
+function endBy<I, O>(span: Voice<I, O>, planned: Planned<I, O>, local: number): number {
+  const { kids, claim, claims, plan: settled, spilled } = planned;
+  const plan = {
+    ...settled,
+    skip: claims.map((c, i) => c.canSkip !== false && settled.skip[i] === true),
+    rate: kids.map((c, i) => (c.rateWritten ? 1 : (settled.rate[i] as number))),
+  };
+  return endOf(
+    (span.fitting as Fitting).budget,
+    local + layout(claim, claims, plan, spilled).length,
+  );
+}
+
 /**
  * Asks the fit of `child`'s span, before the cue makes it part of the mix, what the cue's own fit
- * will, so a fit that throws refuses the cue with nothing yet changed.
+ * will, so a fit that throws refuses the cue with nothing yet changed. A span whose end that moves
+ * is fitted again by its own span, so that one is asked too, and so on up.
  */
 export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I, O>): void {
   if (span.state === 'done' || span.fitting === null) return;
@@ -216,24 +241,50 @@ export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice
     if (child.state !== 'pending') child.begunSeq = mix.transport.seq;
   }
   children.push(child);
-  tried = null;
+  tried = [];
+  const trials: Trial[] = [];
+  const ends: [Fitting, number][] = [];
+  const floors: [Voice<I, O>, number][] = [];
   try {
     inFitFrame(mix.transport.seq, () => {
-      const local = clockOf(span, mix.sampled);
-      if (ranBackOver(span, local)) return;
-      const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
-      tried = { span, planned: planned as Planned<unknown, unknown> };
+      for (let s: Voice<I, O> | null = span; s?.fitting && s.state !== 'done'; s = s.owner) {
+        const local = clockOf(s, mix.sampled);
+        if (ranBackOver(s, local)) return;
+        for (const c of (s.holding as Holding<Voice<I, O>>).children) floors.push([c, c.floorSeen]);
+        const planned = planFit(mix, s, local, Number.NEGATIVE_INFINITY);
+        trials.push({ span: s, planned: planned as Planned<unknown, unknown> });
+        const end = endBy(s, planned, local);
+        if (end === s.fitting.end) return;
+        ends.push([s.fitting, s.fitting.end]);
+        s.fitting.end = end;
+      }
     });
+    tried = trials;
   } finally {
+    for (const [fitting, end] of ends) fitting.end = end;
+    // Where an anchor moved, only a fit that moves its children may say they have seen it.
+    for (const [c, floor] of floors) c.floorSeen = floor;
     children.splice(children.indexOf(child), 1);
     child.cuedSeq = cuedSeq;
     child.begunSeq = begunSeq;
   }
 }
 
+/** Asks a span its own cue is making, not yet in the mix and holding nothing, for its first fit. */
+export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
+  const local = clockOf(span, mix.sampled);
+  const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
+  return { span, planned: planned as Planned<unknown, unknown> };
+}
+
+/** Has the next fit take `trial` where it asks the same. */
+export function takeTrial(trial: Trial): void {
+  tried.push(trial);
+}
+
 /** Lets go of a trial no fit took. */
 export function dropTrial(): void {
-  tried = null;
+  tried = [];
 }
 
 function sameKids(a: readonly object[], b: readonly object[]): boolean {

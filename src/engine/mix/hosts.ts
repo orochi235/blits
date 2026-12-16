@@ -174,7 +174,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         arg[Arg.WEIGHT] = base * voice.weight;
       } finally {
         if (reading.kept !== kept) {
-          if (!voice.keeping) stateful(mix, voice, subject);
+          stateful(mix, voice, subject);
           if (based) carryLaneBase(held, mix.frame, voice.seeks, base, inputs);
           remember(mix, voice, subject, held);
         }
@@ -269,7 +269,14 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
 
 /** A voice's patch kept state on a record: it is stateful from now on. */
 export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
-  if (voice.keeping) return;
+  if (!voice.keeping) keeps(mix, voice, subject);
+  // Made before anything was kept on it, the record counts from where a voice with no state does. A
+  // later look for a seek back would take the difference for one, and start its state again.
+  const held = voice.sharing ? undefined : voice.subjects.get(subject);
+  if (held?.reaches) held.since = mix.sinceOf(voice, held.delay);
+}
+
+function keeps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   voice.keeping = true;
   if (voice.sharing) mix.share?.unshare(mix, voice, true, subject);
   mix.lanes?.invalidate();

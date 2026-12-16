@@ -40,7 +40,7 @@ import {
 } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
-import { dropTrial, trialFit } from '../time/span-plan.js';
+import { dropTrial, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
@@ -107,17 +107,26 @@ export function cue<I, O>(
   confine(mix, voice);
   motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
+  // Placing it reads marks, which ask `reduce`: asked once, before it joins the mix, so one that
+  // throws leaves nothing behind.
+  const reduced = mix.holdReduced();
   transport.hushed++;
   try {
     if (setup?.blend !== undefined) voice.blend = setup.blend;
+    const own = voice.fitting === null ? null : trialOwn(mix, voice);
     if (owner?.fitting) trialFit(mix, owner, voice);
     enter(mix, voice);
+    if (own !== null) {
+      takeTrial(own);
+      refit(mix, voice);
+    }
     const h = handle(mix, voice) as VoiceHandle<I, O>;
     voice.handle = h;
     if (taping(mix)) recordCue(mix, h);
     return h;
   } finally {
     dropTrial();
+    mix.freeReduced(reduced);
     transport.unhush();
   }
 }

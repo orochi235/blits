@@ -135,6 +135,12 @@ export function retouchRow<I, O>(
   c.hot[h + Hot.FLAGS] = (c.hot[h + Hot.FLAGS] as number) | Flag.VOICE;
 }
 
+/** Works out every row's last sample now, as copying a row needs, before any row is moved. */
+export function fixRows<I, O>(c: Crowd<I, O>): void {
+  // One whose voice has left has no easing to ask, and is copied nowhere.
+  for (let p = 0; p < c.size; p++) if ((c.list[p] as number) >= 0) c.fix(p);
+}
+
 /**
  * Compacts every crowd a quarter or more empty rows, past 64 of them: each fill walks every row,
  * and at half a crowd replacing a voice a frame carried as many empty rows as live ones.
@@ -154,6 +160,7 @@ export function compactSparse<I, O>(lanes: Lanes<I, O>): void {
  * stay in voice order; a qualify did this by rebuilding every crowd, a dropped frame at 10k rows.
  */
 function compact<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>): void {
+  fixRows(c);
   // The rows' stops are copied into a fresh pool, leaving the departed rows' behind.
   const keys = c.keys;
   c.keys = new KeyRows();

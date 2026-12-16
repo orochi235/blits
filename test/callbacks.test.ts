@@ -1,0 +1,702 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { slew } from '../src/engine/mix/signals/follow.js';
+import type { Easing, Mix, MixOptions } from '../src/types.js';
+import { glide, spring, tween } from '../src/values/motion/motion.js';
+import { keys, patch } from '../src/values/motion/patch.js';
+
+// What a host's callback may do to the mix that called it: throw, or read it. `test/hardening/
+// callbacks.test.ts` finds these at random; each here is one it found, cut down.
+
+interface Pose {
+  a: number;
+  b: number;
+  p: number[];
+}
+interface Part {
+  id: number;
+}
+const K = () => kit<Pose>({ a: sum(), b: mul(), p: vec(2, sum()) });
+const parts = (n: number): Part[] => Array.from({ length: n }, (_, id) => ({ id }));
+const past: MixOptions = { history: { ms: 3000, every: 100, tape } };
+const line = (ms: number) => patch<Part, Pose>(ms, (u) => ({ a: 1 + u }), { writes: ['a'] });
+
+/** A hook that runs `act` at its `nth` call once armed, and never inside itself. */
+function hook(nth: number, act: () => void) {
+  let n = 0;
+  let inside = false;
+  const h = {
+    armed: false,
+    ran: false,
+    call(): void {
+      if (!h.armed || inside || ++n !== nth) return;
+      inside = true;
+      h.ran = true;
+      try {
+        act();
+      } finally {
+        inside = false;
+      }
+    },
+  };
+  return h;
+}
+
+const boom = (): never => {
+  throw new Error('boom');
+};
+
+/** Makes a call that its callback throws out of, then makes it again. */
+function twice<R>(fn: () => R): R {
+  expect(fn).toThrow('boom');
+  return fn();
+}
+
+describe('a callback that throws', () => {
+  it('leaves a sync for the next one to finish, at the same timestamp', () => {
+    for (const first of [true, false]) {
+      let throws = false;
+      const m = mix<Part, Pose>(K(), {
+        reduce: () => {
+          if (throws) {
+            throws = false;
+            boom();
+          }
+          return false;
+        },
+      });
+      const [s] = parts(1) as [Part];
+      if (!first) m.sync(0);
+      const h = m.cue({ patch: line(100), start: 0 });
+      throws = true;
+      twice(() => m.sync(100));
+      expect(m.now).toBe(100);
+      expect(h.state).toBe('done');
+      expect(m.probe(s).a).toBe(0);
+      expect(m.played).toBe(first ? 0 : 100);
+    }
+  });
+
+  it('out of a span’s fit in a sync leaves its children to be moved by the next', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    const span = m.span({
+      duration: 300,
+      fit: (_span, _kids, plan) => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    const one = m.cue({ patch: line(100), owner: span });
+    const two = m.cue({ patch: line(100), owner: span });
+    throws = true;
+    twice(() => m.sync(120));
+    expect([one.state, two.state]).toEqual(['done', 'live']);
+    m.sync(250);
+    expect(two.state).toBe('done');
+  });
+
+  it('out of a new span’s fit leaves no span behind', () => {
+    let throws = true;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    twice(() =>
+      m.span({
+        duration: 300,
+        fit: (_span, _kids, plan) => {
+          if (throws) {
+            throws = false;
+            boom();
+          }
+          return plan;
+        },
+      }),
+    );
+    expect(m.voices()).toHaveLength(1);
+    expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
+  });
+
+  it('out of a fit further up, in a cue into a span a span holds, leaves no voice behind', () => {
+    let throws = false;
+    let asked = 0;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    const outer = m.span({
+      duration: 1000,
+      fit: (_span, _kids, plan) => {
+        asked++;
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    const inner = m.span({ owner: outer });
+    const one = m.cue({ patch: line(100), owner: inner });
+    const after = m.cue({ patch: line(100), owner: outer });
+    throws = true;
+    const two = twice(() => m.cue({ patch: line(100), owner: inner }));
+    expect(m.voices()).toEqual([outer, inner, one, after, two]);
+    asked = 0;
+    m.cue({ patch: line(100), owner: inner });
+    // The fit the cue makes takes the trial's answer.
+    expect(asked).toBe(1);
+    m.sync(150);
+    expect([one.state, two.state, after.state]).toEqual(['done', 'live', 'pending']);
+    m.sync(350);
+    expect(after.state).toBe('live');
+  });
+
+  it('out of a fit in a refused cue leaves a child to follow an anchor that moved', () => {
+    for (const nested of [false, true]) {
+      let throws = false;
+      const m = mix<Part, Pose>(K());
+      const lead = m.cue({ patch: line(400), name: 'lead', score: 's' });
+      const outer = m.span({
+        duration: 3000,
+        order: 'together',
+        fit: (_span, _kids, plan) => {
+          if (throws) boom();
+          return plan;
+        },
+      });
+      const inner = nested ? m.span({ owner: outer }) : outer;
+      const after = { name: 'lead', score: 's' };
+      const v = m.cue({ patch: line(300), owner: outer, earliest: { after } });
+      m.sync(0);
+      m.sync(100);
+      // Its 300 ms left take 150: the child starts at 250.
+      lead.rate = 2;
+      throws = true;
+      expect(() => m.cue({ patch: line(500), owner: inner })).toThrow('boom');
+      throws = false;
+      m.sync(240);
+      expect(v.state).toBe('pending');
+      m.sync(260);
+      expect(v.state).toBe('live');
+      const start = m.marks(0, 1000).find((k) => k.voice === v.id && k.mark === 'start');
+      expect(start?.timestamp).toBe(250);
+    }
+  });
+
+  it('out of `reduce` in a cue leaves no voice behind', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K(), {
+      reduce: () => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return false;
+      },
+    });
+    m.sync(0);
+    m.cue({ patch: line(100), name: 'lead' });
+    throws = true;
+    twice(() => m.cue({ patch: line(100), anchor: { start: { after: 'lead' } } }));
+    expect(m.voices()).toHaveLength(2);
+    throws = true;
+    twice(() =>
+      m.blend([line(100), line(100)], () => 0.5, { anchor: { start: { after: 'lead' } } }),
+    );
+    expect(m.voices()).toHaveLength(4);
+    throws = true;
+    twice(() => m.arc({ enter: { patch: line(100) }, exit: { patch: line(100) }, hold: 50 }));
+    expect(m.voices()).toHaveLength(7);
+  });
+
+  it('partway through finding where `from: current` leaves from keeps no part of it', () => {
+    const poses = [0, 1, 2].map((nth) => {
+      const h = hook(nth, boom);
+      h.armed = true;
+      const m = mix<Part, Pose>(K());
+      const [s] = parts(1) as [Part];
+      const stops = [
+        { at: 0, delta: { a: 1 } },
+        { at: 1, delta: { a: 2 } },
+      ];
+      m.cue({ patch: keys(100, stops), from: 'current', subjects: [s], freeze: 'before' });
+      m.cue({ patch: keys(600, stops), from: 'current', weight: 0.25 });
+      m.cue({
+        patch: patch(200, () => ({ a: 3 }), { writes: ['a'] }),
+        weight: () => {
+          h.call();
+          return 1;
+        },
+      });
+      m.sync(0);
+      if (nth > 0) expect(() => m.probe(s)).toThrow('boom');
+      return m.probe(s).a;
+    });
+    expect(poses[1]).toBe(poses[0]);
+    expect(poses[2]).toBe(poses[0]);
+  });
+
+  it('in an easing leaves another subject’s vector keys as they were read', () => {
+    for (const lanes of [true, false]) {
+      // Of its two channels' easings, the second: the array for `p` has been written by then.
+      const h = hook(2, boom);
+      const m = mix<Part, Pose>(K(), { lanes });
+      const [s, other] = parts(2) as [Part, Part];
+      m.cue({
+        patch: keys<Part, Pose>(
+          100,
+          [
+            { at: 0, delta: { p: [0, 0], a: 0 } },
+            { at: 1, delta: { p: [4, 4], a: 1 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u;
+            },
+          },
+        ),
+        stagger: (q) => q.id * 20,
+        // Keeps it off lanes, where each subject is read on its own.
+        remap: {},
+      });
+      m.sync(50);
+      const seen = [...m.probe(s).p];
+      h.armed = true;
+      expect(() => m.probe(other)).toThrow('boom');
+      expect([...m.probe(s).p]).toEqual(seen);
+    }
+  });
+
+  it('in a tween’s easing as the lanes are laid out again leaves every voice on them', () => {
+    const h = hook(1, boom);
+    const m = mix<Part, Pose>(K(), { lanes: true });
+    const all = parts(7);
+    const ease: Easing = (u) => {
+      h.call();
+      return u ** 1.5;
+    };
+    m.sync(0);
+    m.cue({
+      patch: tween('a', { from: 2, to: 1, ms: 200, ease }),
+      subjects: [all[0] as Part],
+      freeze: 'before',
+    });
+    for (const t of [33, 66]) {
+      m.sync(t);
+      m.probe(all[0] as Part);
+    }
+    m.cue({ patch: tween('a', { from: 1, to: 2, ms: 200, ease }), target: (s) => s.id % 2 === 1 });
+    m.sync(82);
+    m.probe(all[5] as Part);
+    // It writes a channel not laned yet, so the lanes are laid out again at the next read.
+    m.cue({
+      patch: keys<Part, Pose>(100, [
+        { at: 0, delta: { a: 1, p: [0, 0] } },
+        { at: 1, delta: { a: 2, p: [1, 1] } },
+      ]),
+      subjects: [6, 4, 5].map((i) => all[i] as Part),
+      stagger: (s) => (s.id % 4) * 20,
+    });
+    m.sync(98);
+    h.armed = true;
+    const read = () => m.pull(all, { a: new Float64Array(7), p: new Float64Array(14) });
+    twice(read);
+    // What its one voice gives it, at 98 of 200 ms.
+    expect(m.probe(all[0] as Part).a).toBeCloseTo(2 - (98 / 200) ** 1.5);
+  });
+
+  it('in a sync that makes the tape’s calls again leaves the clock for the next to finish', () => {
+    let throws = -1;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        if (throws === 0) {
+          throws--;
+          boom();
+        }
+        if (throws > 0) throws--;
+        return false;
+      },
+    });
+    for (const t of [0, 50, 100]) m.sync(t);
+    m.cue({ patch: line(1000) });
+    m.sync(150);
+    m.seek(60);
+    // One move for the frame the cue was made in, and one for the sync's own.
+    throws = 1;
+    twice(() => m.sync(400));
+    expect(m.now).toBe(310);
+  });
+});
+
+describe('a callback that reads the mix', () => {
+  /** What `frames` reads with the read made and without, on both paths. */
+  function same(run: (lanes: boolean, reads: boolean) => unknown): void {
+    for (const lanes of [true, false]) expect(run(lanes, true)).toEqual(run(lanes, false));
+  }
+
+  it('inside a cue does not decide where `from: current` leaves from', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({ patch: patch(0, () => ({ a: 4 }), { writes: ['a'] }) });
+      const stops = [
+        { at: 0, delta: { a: 0 } },
+        { at: 1, delta: { a: 0 } },
+      ];
+      m.cue({ patch: keys(100, stops), from: 'current', subjects: [{ id: 9 }] });
+      m.sync(0);
+      m.probe(s);
+      v.weight = 0.5;
+      h.armed = reads;
+      m.cue({
+        patch: patch(0, () => ({ b: 1 }), { writes: ['b'] }),
+        subjects: [s],
+        stagger: () => {
+          h.call();
+          return 0;
+        },
+      });
+      m.cue({ patch: keys(100, stops), from: 'current' });
+      m.sync(50);
+      expect(h.ran).toBe(reads);
+      return m.probe(s).a;
+    });
+  });
+
+  for (const how of ['probe', 'pull'] as const)
+    it(`by \`${how}\` is where \`from: current\` leaves a subject the host never reads itself`, () => {
+      for (const lanes of [true, false]) {
+        const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+        const [lead, camera] = parts(2) as [Part, Part];
+        const into = { a: new Float64Array(1) };
+        const follow = () => {
+          if (how === 'probe') return m.probe(lead).a;
+          m.pull([lead], into);
+          return into.a[0] as number;
+        };
+        const to = (from: number, end: number) =>
+          keys<Part, Pose>(300, [
+            { at: 0, delta: { a: from } },
+            { at: 1, delta: { a: end } },
+          ]);
+        const v = m.cue({ patch: to(0, 100), subjects: [lead] });
+        m.cue({ patch: patch(0, () => ({ b: follow() }), { writes: ['b'] }), subjects: [camera] });
+        for (const t of [0, 100, 140]) {
+          m.sync(t);
+          m.probe(camera);
+        }
+        v.fade({ over: 0 });
+        m.cue({ patch: to(0, 20), from: 'current', subjects: [lead] });
+        m.sync(160);
+        // It was at 46.7, moving up.
+        expect(m.probe(camera).b).toBeGreaterThan(45);
+      }
+    });
+
+  it('and throws there leaves nothing of where `from: current` leaves from', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, boom);
+      m.cue({ patch: patch(1000, (u) => ({ a: 100 * u }), { writes: ['a'] }) });
+      m.sync(0);
+      m.cue({
+        patch: keys<Part, Pose>(
+          400,
+          [
+            { at: 0, delta: { a: 0 } },
+            { at: 1, delta: { a: 0 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u;
+            },
+          },
+        ),
+        from: 'current',
+        remap: {},
+      });
+      m.sync(20);
+      m.cue({
+        patch: patch(0, () => ({ b: 1 }), { writes: ['b'] }),
+        subjects: [s],
+        stagger: () => {
+          h.armed = reads;
+          if (reads) expect(() => m.probe(s)).toThrow('boom');
+          h.armed = false;
+          return 0;
+        },
+      });
+      return [50, 100, 200].map((t) => {
+        m.sync(t);
+        return m.probe(s).a;
+      });
+    });
+  });
+
+  it('inside a retarget’s landing does not land it twice', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s, other] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(s));
+      const ease: Easing = (u) => {
+        h.call();
+        return u * u;
+      };
+      const v = m.cue({
+        patch: tween('a', { from: 0, to: 10, ms: 200, ease }),
+        stagger: (q) => q.id * 7,
+      });
+      const out: number[] = [];
+      for (const t of [0, 100, 150, 190]) {
+        if (t === 150) v.to(s, -5);
+        m.sync(t);
+        m.probe(other);
+        h.armed = reads && t === 150;
+        out.push(m.probe(s).a);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
+  it('inside a projection reads the present, not the projection’s time', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { ...past, lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({ patch: tween('b', { from: 0, to: 1, ms: 100 }) });
+      m.cue({
+        patch: patch(
+          0,
+          () => {
+            h.call();
+            return { a: 1 };
+          },
+          { writes: ['a'] },
+        ),
+      });
+      for (const t of [0, 50, 100, 150]) {
+        m.sync(t);
+        m.probe(s);
+      }
+      v.to(s, 5);
+      m.sync(200);
+      h.armed = reads;
+      m.project(120).probe(s);
+      h.armed = false;
+      const out = [m.probe(s).b];
+      m.sync(260);
+      out.push(m.probe(s).b);
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
+  it('inside a span’s fit, partway through a sync, keeps nothing of what it saw', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const span = m.span({
+        duration: 800,
+        fit: (_span, _kids, plan) => {
+          h.call();
+          return plan;
+        },
+      });
+      m.cue({ patch: line(200), owner: span, subjects: [{ id: 9 }] });
+      m.cue({ patch: line(500), owner: span, freeze: 'both' });
+      h.armed = reads;
+      // The first child ends, and its fit runs before the sync has started the second.
+      m.sync(1000);
+      expect(h.ran).toBe(reads);
+      return m.probe(s).a;
+    });
+  });
+
+  it('inside a finder does not take a subject it has yet to find for one at rest', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const at = m.place(s);
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({
+        patch: line(0),
+        weight: () => 1,
+        within: {
+          find: (out) => {
+            h.call();
+            out[0] = at;
+            return 1;
+          },
+        },
+      });
+      m.sync(0);
+      m.probe(s);
+      v.fade({ at: 'rest' });
+      h.armed = reads;
+      const out: unknown[] = [];
+      for (const t of [16, 32, 48]) {
+        m.sync(t);
+        out.push(m.probe(s).a, v.state);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
+  it('of a subject at rest, from its own patch, counts it at rest once', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [still, moving] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(still));
+      const v = m.cue({
+        patch: patch(
+          0,
+          (_u, s) => {
+            if (s === still) h.call();
+            return { a: s.id };
+          },
+          { writes: ['a'] },
+        ),
+      });
+      m.sync(0);
+      for (const s of [still, moving]) m.probe(s);
+      v.fade({ at: 'rest' });
+      h.armed = reads;
+      m.sync(16);
+      for (const s of [still, moving]) m.probe(s);
+      m.sync(32);
+      expect(h.ran).toBe(reads);
+      return [v.state, m.probe(moving).a];
+    });
+  });
+
+  it('off the lanes does not fill them again under the read outside it', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const all = parts(4);
+      const h = hook(1, () => {
+        m.probe(all[1] as Part);
+        m.probe(all[2] as Part);
+      });
+      m.cue({
+        loop: true,
+        // A remap keeps it off lanes, so it runs after the fill.
+        remap: { curve: (u) => u },
+        patch: keys<Part, Pose>(
+          100,
+          [
+            { at: 0, delta: { b: 1 } },
+            { at: 1, delta: { b: 2 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u * u;
+            },
+          },
+        ),
+      });
+      m.cue({
+        patch: spring('a', { from: (s) => 2 + s.id, to: 1 }),
+        target: (s) => s.id % 2 === 0,
+        start: 50,
+      });
+      const out: number[] = [];
+      for (const t of [0, 20, 64, 80]) {
+        if (t === 64)
+          // Its first read keeps state, which takes it off its lane and has the lanes fill again.
+          m.cue({
+            patch: glide('b', { from: 1, velocity: 1 }),
+            weight: slew(() => 0.25, { riseMs: 300, from: 0 }),
+          });
+        m.sync(t);
+        h.armed = reads && t === 64;
+        for (const i of [2, 0, 3, 1]) out.push(m.probe(all[i] as Part).a);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+});
+
+it('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
+  const m = mix<Part, Pose>(K());
+  const [s] = parts(1) as [Part];
+  m.sync(0);
+  const owner = m.owns({ rate: 0 });
+  m.sync(100);
+  const v = m.cue({
+    patch: patch(0, () => ({ a: 1 }), { writes: ['a'] }),
+    weight: slew(() => 1, { riseMs: 100, from: 0 }),
+    owner,
+  });
+  for (const t of [116, 216, 316]) {
+    m.sync(t);
+    m.probe(s);
+  }
+  expect(v.weightOf(s)).toBe(1);
+  m.touch();
+  m.sync(332);
+  m.probe(s);
+  expect(v.weightOf(s)).toBe(1);
+});
+
+// Found by the same programs, in code of history's and the records': each fails today. One that
+// starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
+describe('known and not yet fixed', () => {
+  it.fails('a subject read inside its own `target` is met once', () => {
+    const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
+    const [first, s] = parts(2) as [Part, Part];
+    const h = hook(1, () => m.probe(s));
+    m.cue({
+      patch: tween('a', { from: 0, to: 1, ms: 100 }),
+      loop: true,
+      target: () => {
+        h.call();
+        return true;
+      },
+    });
+    m.sync(0);
+    m.probe(first);
+    h.armed = true;
+    m.probe(s);
+    // `held` (`voice/records/held.ts`) makes a second record for it, and counts it seen twice, so a
+    // fade at rest waits for one subject more than there is.
+    expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
+  });
+
+  it.fails('a cue the tape makes again is not lost where its callback throws', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K(), past);
+    m.sync(0);
+    const span = m.span({
+      duration: 2000,
+      fit: (_span, _kids, plan) => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    m.sync(100);
+    const v = m.cue({ patch: line(300), owner: span });
+    m.sync(200);
+    m.seek(50);
+    throws = true;
+    expect(() => m.sync(250)).toThrow('boom');
+    m.sync(270);
+    // Thrown inside the tape's `redo` (`history/tape/tape.ts`, `record`), which lets the entry go.
+    expect(v.state).toBe('live');
+  });
+});

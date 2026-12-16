@@ -103,6 +103,47 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   1.10.0, a seek back, `project`, or a subject first probed after the change counted the fade in and
   a stateful patch's steps from the wrong time, and a later `seek(…, { state: 'keep' })` on a voice
   cued with a `seek` restarted a stateful patch's state in ordinary play.
+- A sync that a `reduce` callback or a span's `fit` throws out of is finished by the next one, at the
+  same timestamp or a later one. It used to leave that frame's starts and ends unmade until the clock
+  next moved, and a span's children could stop advancing for good. `reduce` is asked once a sync, before
+  anything moves.
+- `mix.span` whose `fit` throws leaves no span behind. It left one with no handle.
+- A `cue`, `blend` or `arc` whose `reduce` callback throws while it is placed leaves no voice behind.
+- A patch, signal or other callback that reads the mix no longer changes where a `from: 'current'`
+  voice leaves a subject from, or how fast, and one that throws while that is worked out leaves no part
+  of it behind.
+- A motion's easing that reads its own subject while a retarget lands no longer lands it twice.
+- A callback that reads the live mix while a `project` read runs it gets the present, and no longer
+  leaves a retarget out of that frame.
+- A `within` finder that reads the mix no longer ends a voice fading `at: 'rest'` early.
+- With lanes on, a callback that reads the mix no longer drops a voice starting that frame from the
+  subject being read.
+- A span's child that a later cue's fit skips shows its end at once, not its first frame until the
+  next sync.
+- A staggered subject still waiting when its voice, or its owner, ramps from running back to running
+  forward fades in once its delay is past. It stayed at weight 0.
+- A staggered subject under an owner fades in on time after a fit changes the owner's rate, its anchor
+  moves, or the mix wakes from a sleep the owner was sought in. After a fit it could stay at weight 0.
+- `marks` and bookers follow a voice in a nested span that waits again for its anchor, and one that has
+  left whose owner's clock changed in a sleep or ran back past a rate change.
+- An easing that throws while one subject's keys are read no longer changes a vector or color another
+  subject was already given that frame.
+- With lanes on, a tween's easing that throws as another voice joins no longer leaves voices naming one
+  subject off it for the rest of their time.
+- A span's `fit` that reads the mix during a sync no longer leaves a subject as it stood before the sync
+  for that frame.
+- A patch that reads its own subject as a voice fades `at: 'rest'` no longer has the voice leave before its
+  other subjects rest.
+- A `slew` or other follower weighting a voice under an owner whose clock stands still no longer starts
+  again at a `touch`.
+- A `step` on a span's child shown before its start no longer misses its first steps where the anchor it
+  waits for left partway through the frame it starts in.
+- `project(mix.now)` gives each subject its own vector or color from a `keys` voice. Off lanes it could give
+  the one read last.
+- A cue into a span held by a span whose own `fit` throws leaves no voice behind.
+- A cue refused because a span's `fit` threw no longer keeps the span's waiting children from following an
+  anchor that moved since the last sync. They started where it had been.
+
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
   from earlier subject lives, and mark windows load independently of private marks on other mixes.

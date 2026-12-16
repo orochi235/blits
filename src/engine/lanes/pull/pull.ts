@@ -1,10 +1,12 @@
 import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
+import { enter, leave } from '../../mix/aside.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { laneRestNeedsPose, stampRest, stampRested } from '../../mix/signals/rests.js';
+import { outdate } from '../../mix/touch.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
 import { type Column, columnsOf, overlaps } from './layout.js';
@@ -100,6 +102,8 @@ interface Batch<I, O> {
   scratch: O;
   size: number;
   nested: boolean;
+  /** Whether a callback asked for this pull, and it is an aside for one of its subjects. */
+  inside: boolean;
 }
 
 function pullBatch<I, O>(
@@ -134,6 +138,15 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
+  // The columns are kept as one, so one subject read aside keeps none of them.
+  const aside = mix.aside;
+  let inside = false;
+  if (mix.readDepth > 0)
+    for (const subject of list) {
+      inside = enter(mix, subject);
+      leave(mix);
+      if (inside) break;
+    }
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const overlapping = overlaps(columns, size);
@@ -153,7 +166,7 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, nested };
+  const batch = { was, heads, slots, scratch, size, nested, inside };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -168,10 +181,13 @@ function pullBatch<I, O>(
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
-  const keepsTrail = live && !mix.wantsPose && !mix.projecting;
+  const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
+  const nestedRead = mix.readDepth > 0;
+  if (nestedRead) mix.asking.push(mix.sending.subject);
+  mix.aside = inside;
   // Raised past the iterator, which is the host's own, read before the pull begins.
   mix.readDepth++;
   try {
@@ -187,6 +203,8 @@ function pullBatch<I, O>(
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
     if (!mix.wantsPose && !overlapping) trail?.record(now, was, columns, size, ++mix.sampleOrder);
   } finally {
+    mix.aside = aside;
+    if (nestedRead) leave(mix);
     mix.endRead();
     trail?.end();
   }
@@ -241,7 +259,7 @@ function readAll<I, O>(
   readSubjects?: I[],
   trail?: Trail<I> | null,
 ): void {
-  const { was, heads, slots, scratch, size, nested } = batch;
+  const { was, heads, slots, scratch, size, nested, inside } = batch;
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const version = mix.version;
@@ -337,7 +355,8 @@ function readAll<I, O>(
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
-    mix.keep(subject, pose as O, scratch, head);
+    if (!inside) mix.keep(subject, pose as O, scratch, head);
+    else if (mix.moving) outdate(mix, head);
     stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
     trail?.readThrough(n + 1);

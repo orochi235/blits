@@ -107,7 +107,7 @@ import type { Subject } from '../subject/subject.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
 import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { ownerPatch } from '../time/owner.js';
-import { Fitting, refit } from '../time/spans.js';
+import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
 import type { Dozed, Woke } from '../time/transport/doze.js';
@@ -123,7 +123,7 @@ import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
 import { GoneIndex } from '../voice/gone/gone.js';
 import { Outs } from '../voice/gone/revive.js';
-import { type HandleHost, VoiceHandle } from '../voice/handle.js';
+import type { HandleHost, VoiceHandle } from '../voice/handle.js';
 import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
@@ -266,7 +266,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   poseHost: Mixer<I, O> = this;
   /** Counts chains made stale one subject at a time, which `version` does not. */
   relinks = 0;
-  /** Read once a sync, so a `reduce` function is not called per voice per subject. */
+  /**
+   * Read once a sync, before anything moves, so a `reduce` function is not called per voice per
+   * subject, and one that throws leaves the move to make again.
+   */
   reducedNow = false;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
@@ -703,13 +706,40 @@ export class Mixer<I, O> implements Mix<I, O> {
     return this.transport.replaying;
   }
 
+  /** What a host call under way was answered before it changed anything; null outside one. */
+  private reducedHeld: boolean | null = null;
+
+  /**
+   * Whether motion is reduced: what the host answers now, and all through a move or a cue, what it
+   * answered as that began.
+   */
   get reduced(): boolean {
+    return this.moving ? this.reducedNow : (this.reducedHeld ?? this.askReduced());
+  }
+
+  /** Asks whether motion is reduced, for a host call to hold until `holdReduced` is given `was` back. */
+  holdReduced(): boolean | null {
+    const was = this.reducedHeld;
+    this.reducedHeld = this.reduced;
+    return was;
+  }
+
+  /** Puts back what `holdReduced` gave. */
+  freeReduced(was: boolean | null): void {
+    this.reducedHeld = was;
+  }
+
+  /** Asks the host whether motion is reduced. */
+  askReduced(): boolean {
     const r = this.opts.reduce;
     if (typeof r !== 'function') return r === true;
+    const apart = this.apart;
+    if (this.readDepth === 0) this.apart = true;
     this.readDepth++;
     try {
       return r();
     } finally {
+      this.apart = apart;
       this.endRead();
     }
   }
@@ -779,6 +809,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const of = blendOf<I, O>(by, members.length - 1);
     // Hushed whole, so an onWake listener reads the blend made, not its first members.
     const transport = this.transport;
+    const reduced = this.holdReduced();
     transport.hushed++;
     try {
       return roled.map((own, i) => {
@@ -787,6 +818,7 @@ export class Mixer<I, O> implements Mix<I, O> {
         return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
       });
     } finally {
+      this.freeReduced(reduced);
       transport.unhush();
     }
   }
@@ -819,9 +851,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       );
     this.transport.hushed++;
     try {
-      const handle = this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>));
-      refit(this, VoiceHandle.voiceOf(handle) as Voice<I, O>);
-      return handle as SpanHandle<I>;
+      return this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>)) as SpanHandle<I>;
     } finally {
       this.transport.unhush();
     }
@@ -829,7 +859,12 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
-    return cueArc(this, spec);
+    const reduced = this.holdReduced();
+    try {
+      return cueArc(this, spec);
+    } finally {
+      this.freeReduced(reduced);
+    }
   }
 
   sync(timestamp: number): void {
@@ -1030,6 +1065,13 @@ export class Mixer<I, O> implements Mix<I, O> {
    * a `target`, `stagger` or `reduce` asked. A call that changes the mix throws while it is above 0.
    */
   readDepth = 0;
+
+  /** Whether the read under way is an aside, which keeps nothing a later read would leave from: see `enter`. */
+  aside = false;
+  /** Whether a host call, and no read, is asking its callbacks. */
+  apart = false;
+  /** Per callback's read under way, outermost first, the subject whose callback made it. */
+  readonly asking: I[] = [];
 
   /** Voices whose stop 0 is mid-computation, so a fold for one cannot re-enter itself. */
   readonly folding = new Set<number>();

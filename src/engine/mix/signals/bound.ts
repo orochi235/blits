@@ -23,8 +23,10 @@ export class Bound<I, O> {
   /** By index, the `marks` stamp of the last time the general path found it within: see `marked`. */
   hitAt = new Float64Array(0);
   marks = 0;
-  /** The frame `hitAt` was last marked in. */
+  /** The frame `hitAt` was last marked in, set once the finder has answered. */
   markedIn = Number.NaN;
+  /** While the finder runs: a read it makes finds no subject within, and may keep nothing of that. */
+  finding = false;
   /** The bound's own query results, kept across nested probes. */
   found = new Int32Array(0);
   count = 0;
@@ -178,15 +180,17 @@ function find(finder: Finder, out: Int32Array): number {
 }
 
 function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): number {
-  if (b.markedIn === b.mix.frame) return b.count;
+  if (b.markedIn === b.mix.frame || b.finding) return b.count;
   const n = places.n;
   room(b, Math.max(64, n));
   if (b.hitAt.length < n) b.hitAt = new Float64Array(Math.max(n, b.hitAt.length * 2));
   const out = b.found;
   const hitAt = b.hitAt;
-  b.markedIn = b.mix.frame;
+  const frame = b.mix.frame;
+  b.markedIn = Number.NaN;
   b.count = 0;
   const stamp = ++b.marks;
+  b.finding = true;
   try {
     const count = find(finder, out);
     if (b.vets) vet(b, out, count, n);
@@ -196,9 +200,9 @@ function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): numb
       hitAt[i] = stamp;
       out[b.count++] = i;
     }
-  } catch (error) {
-    b.markedIn = Number.NaN;
-    throw error;
+    b.markedIn = frame;
+  } finally {
+    b.finding = false;
   }
   if (b.checks && b.frames % checkEvery === 0) checkMissed(b, places);
   return b.count;

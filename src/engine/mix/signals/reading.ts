@@ -56,3 +56,22 @@ export const reading = {
    */
   retimed: null as Map<object, number> | null,
 };
+
+/**
+ * Takes what a projection's read has set off `reading`, for a live mix one of its callbacks reads:
+ * left on, that read would answer for the projection's time and keep the answer as its own. Answers
+ * how to put it back.
+ */
+export function readLive(): () => void {
+  const { live, copies, ahead, aheadRuns, traceRuns, back, retimed } = reading;
+  reading.live = true;
+  reading.copies = null;
+  reading.ahead = null;
+  reading.aheadRuns = null;
+  reading.traceRuns = null;
+  reading.back = null;
+  reading.retimed = null;
+  return () => {
+    Object.assign(reading, { live, copies, ahead, aheadRuns, traceRuns, back, retimed });
+  };
+}

@@ -17,6 +17,7 @@ import { clockOf, replacing } from './span-clock.js';
 import {
   begun,
   cuedInFit,
+  endOf,
   goingBack,
   inFitFrame,
   initialElapsed,
@@ -153,6 +154,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.clocks = null;
         c.earlier = null;
         c.later = null;
+        outdate(c);
         moved = true;
       }
     } else {
@@ -173,15 +175,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         moved = true;
       }
     }
-    if (moved) {
-      mix.frame = nextFrame();
-      reorigin(mix, c, mix.sampled);
-      noted(mix, c);
-      if (c.holding !== null) {
-        mix.markIx.clockMoved(mix, c);
-        descendants(c, (v) => scoreTouched(mix, v, true));
-      }
-    }
+    if (moved) replaced(mix, c);
     // One cued in this frame plays in it from where the fit puts it, as a voice cued at its start
     // does: a fit skipping it shows its last frame. Placed later by a later cue's fit, it waits.
     if (!cuedInFit(c)) return;
@@ -199,15 +193,14 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.clocks = null;
     c.earlier = null;
     c.later = null;
-    mix.frame = nextFrame();
-    reorigin(mix, c, mix.sampled);
-    noted(mix, c);
+    outdate(c);
+    replaced(mix, c);
   }
   if (kids.length > 0) mix.lanes?.refill();
   const reach = local + length;
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
   const within = over < 1e-6;
-  const end = !Number.isFinite(fitting.budget) ? reach : within ? fitting.budget : reach;
+  const end = endOf(fitting.budget, reach);
   const was = fitting.report;
   const report = {
     budget: fitting.budget,
@@ -228,6 +221,28 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     report.fell !== was.fell
   )
     noted(mix, span);
+}
+
+/**
+ * Makes what a child's records computed at this mix time stale, for a fit that places it afresh. A
+ * touch, not a seek: a record keeping state is not sent back, and a booker counts no hit again.
+ */
+function outdate<I, O>(c: Voice<I, O>): void {
+  c.seeks++;
+  c.touches++;
+}
+
+/** A fit moved a child's clock, and with it the clock of everything the child holds. */
+function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+  mix.frame = nextFrame();
+  reorigin(mix, c, mix.sampled);
+  noted(mix, c);
+  if (c.holding === null) return;
+  mix.markIx.clockMoved(mix, c);
+  descendants(c, (v) => {
+    reorigin(mix, v, mix.sampled);
+    scoreTouched(mix, v, true);
+  });
 }
 
 /** A child started by its cue this frame, which a later fit placed ahead: it waits again. */
