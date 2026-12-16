@@ -102,7 +102,7 @@ the machine being used.
   appends its rows; `LEDGER_REV` names the commit a `.` stood for, and a change backed out is
   written `(backed out) ...`. `node bench/ledger.mjs [row]` lists each row's entries with the
   product of the kept ones' ratios (2026-10-20).
-- **Time a history row (`kept`, `seek`, `back`) at `FRAMES=1500`.** At the default 300 its 5 s
+- **Time a history row (`kept`, `seek`, `sendkept`, `sendseek`, `back`) at `FRAMES=1500`.** At the default 300 its 5 s
   window fills only as the run ends, so nothing it lets go of is measured.
 - **Allocation is a median over rounds on a fleet node, never one local run.** A row whose patch
   returns an object reads one of two `kB/frame` values run to run on one build: `fn` 10k×3 read
