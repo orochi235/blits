@@ -399,7 +399,16 @@ export class Transport implements TransportApi {
   ): void {
     // No mix had moved, so the clock hadn't either: host time goes back, for the next to move both.
     if (Object.is(this.now, before)) Object.assign(this, host);
-    else if (this.now > before) this.played(before, members);
+    else {
+      if (this.now > before) this.played(before, members);
+      // Calls the tape made again had moved it, and the sync's own move had not begun: host time goes
+      // back to the last of their frames.
+      const stood = this.frames.at(this.now);
+      if (stood !== undefined && stood.at === this.now && stood.u < this.u) {
+        this.u = stood.u;
+        this.last = stood.u + this.offset;
+      }
+    }
     for (const m of this.members) m.stirred = true;
   }
 

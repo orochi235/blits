@@ -245,6 +245,28 @@ describe('a callback that throws', () => {
     expect(m.probe(all[0] as Part).a).toBeCloseTo(2 - (98 / 200) ** 1.5);
   });
 
+  it('in a sync that makes the tape’s calls again leaves the clock for the next to finish', () => {
+    let throws = -1;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        if (throws === 0) {
+          throws--;
+          boom();
+        }
+        if (throws > 0) throws--;
+        return false;
+      },
+    });
+    for (const t of [0, 50, 100]) m.sync(t);
+    m.cue({ patch: line(1000) });
+    m.sync(150);
+    m.seek(60);
+    // One move for the frame the cue was made in, and one for the sync's own.
+    throws = 1;
+    twice(() => m.sync(400));
+    expect(m.now).toBe(310);
+  });
 });
 
 describe('a callback that reads the mix', () => {
