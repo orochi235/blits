@@ -32,13 +32,13 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `fix-seek-origin` | `f942ebc7a` passed review and is in the batch. Its tip `af20f10b5` did not pass | Comes in with `fix-origin-trim` |
 | `fix-lanes-holds-first`, `fix-held-dt` | Passed review, in the batch with the reviewer's text and arc test added | Done |
 | `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
-| `fuzz-callbacks` | Second review at `35cb348b9`: passes but for a fade-in regression in `7d65ebaec`. A fresh agent is fixing it on `fuzz-callbacks-2`, which replaces this branch | Check that fix against the review's repros, merge `fuzz-callbacks-2` |
+| `fuzz-callbacks-2` (replaces `fuzz-callbacks`) | Last regression fixed at `e253be144`; a quick third review is out. Never typechecked at this head | Merge if it passes |
 | `fix-origin-trim` | Import crash and the other findings fixed at `189569e7c`, on top of `fix-seek-origin`; last review out. Never typechecked | Merge if it passes |
 | `timetable` (the API is `mix.timing`) | Passed review at `44f14dda0`, in the batch | Read the score bench in `report-timetable.md`: the reviewer can't rule out a slowdown on the unstaggered rows. Mike's rule: revert the merge if it is significantly slower |
 | `fix-reversed-owners` | Reviewed at `59c7cc9e0`: passes after a small per-frame cost fix. That, the vanishing fade and two smaller points are being done | Check the new commits, merge |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
-`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md` (landed), `report-fuzz-callbacks-2.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md` (landed), `review-origin-trim-2.md`, `report-timetable.md` and
+`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md` (landed), `report-fuzz-callbacks-2.md` (landed), `review-fuzz-callbacks-3.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md` (landed), `review-origin-trim-2.md`, `report-timetable.md` and
 `report-reversed-owners.md` (landed), `review-timetable-2.md` (landed), `report-reversed-owners-2.md`. An agent in a worktree can't write there, so look for its report at the same path
 inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-2026-12-16/`). A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
@@ -82,6 +82,8 @@ Older bugs the reviews found, not fixed or filed yet. Repros for the first three
   (`zz-signal.test.ts`).
 - A seek to a time between a change made asleep and its wake counts the change from the time sought.
 - A fade under an owner running back vanishes as it begins (`Voice.unstarted`): being fixed on `fix-reversed-owners`.
+- The GPU path restarts a waiting child's fade in after a later fit, as the CPU no longer does: `src/gpu/timings.ts` rebuilds
+  the voice's timing block and forgets when the child first showed. `report-fuzz-callbacks-2.md` has the case.
 - The `it.fails` pins and four excluded seeds on `fuzz-callbacks`.
 
 **After the batch,** the designs still owe: `retimed`, `Stamp` and host-callbacks-first from `one-notice-one-stamp`
