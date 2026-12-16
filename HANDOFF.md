@@ -34,12 +34,12 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
 | `fuzz-callbacks` | 14 of 16 fixes passed review; the two regressions are answered by `924093b62..35cb348b9`, in second review. Its agent died of a full context with everything committed, perhaps before removing an `it.fails` that now passes | Merge if it passes |
 | `fix-origin-trim` | Reviewed at `fe15c5538`, on top of `fix-seek-origin`: **the built package throws on import** (`trim.ts:7`, a circular import vitest hides). Sent back with the smaller findings | Check the import fix, review the rest, merge |
-| `timetable` (the API is `mix.timing`) | Fixing review findings 1 to 9 | Review again, merge |
-| `fix-reversed-owners` | Not started: three older engine bugs the `timing` test skips | A second batch |
+| `timetable` (the API is `mix.timing`) | Findings fixed at `44f14dda0`; typechecked; second review out | Merge if it passes. Mike's rule: not if the score bench is significantly slower |
+| `fix-reversed-owners` | Three older engine bugs fixed at `59c7cc9e0`, on top of `timetable`; typechecked; review out | Merge if it passes before the gate, else a second batch |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
-`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md`, `report-timetable.md`,
-`report-reversed-owners.md`. An agent in a worktree can't write there, so look for its report at the same path
+`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md`, `report-timetable.md` and
+`report-reversed-owners.md` (landed), `review-timetable-2.md`. An agent in a worktree can't write there, so look for its report at the same path
 inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-2026-12-16/`). A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
 
@@ -79,6 +79,7 @@ Older bugs the reviews found, not fixed or filed yet. Repros for the first three
 - `handle.landed` differs between lanes and the general path for a motion with a function weight that ran back
   (`zz-signal.test.ts`).
 - A seek to a time between a change made asleep and its wake counts the change from the time sought.
+- A fade under an owner running back vanishes as it begins: `Voice.unstarted` takes a fading voice for one not yet started.
 - The `it.fails` pins and four excluded seeds on `fuzz-callbacks`.
 
 **After the batch,** the designs still owe: `retimed`, `Stamp` and host-callbacks-first from `one-notice-one-stamp`
