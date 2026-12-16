@@ -803,6 +803,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const of = blendOf<I, O>(by, members.length - 1);
     // Hushed whole, so an onWake listener reads the blend made, not its first members.
     const transport = this.transport;
+    const reduced = this.holdReduced();
     transport.hushed++;
     try {
       return roled.map((own, i) => {
@@ -811,6 +812,7 @@ export class Mixer<I, O> implements Mix<I, O> {
         return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
       });
     } finally {
+      this.freeReduced(reduced);
       transport.unhush();
     }
   }
@@ -851,7 +853,12 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
     refuseInRead(this, 'cue an arc');
-    return cueArc(this, spec);
+    const reduced = this.holdReduced();
+    try {
+      return cueArc(this, spec);
+    } finally {
+      this.freeReduced(reduced);
+    }
   }
 
   sync(timestamp: number): void {

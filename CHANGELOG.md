@@ -94,6 +94,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   next moved, and a span's children could stop advancing for good. `reduce` is asked once a sync, before
   anything moves.
 - `mix.span` whose `fit` throws leaves no span behind. It left one with no handle.
+- A `cue`, `blend` or `arc` whose `reduce` callback throws while it is placed leaves no voice behind.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

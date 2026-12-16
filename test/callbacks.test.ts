@@ -122,6 +122,32 @@ describe('a callback that throws', () => {
     expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
   });
 
+  it('out of `reduce` in a cue leaves no voice behind', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K(), {
+      reduce: () => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return false;
+      },
+    });
+    m.sync(0);
+    m.cue({ patch: line(100), name: 'lead' });
+    throws = true;
+    twice(() => m.cue({ patch: line(100), anchor: { start: { after: 'lead' } } }));
+    expect(m.voices()).toHaveLength(2);
+    throws = true;
+    twice(() =>
+      m.blend([line(100), line(100)], () => 0.5, { anchor: { start: { after: 'lead' } } }),
+    );
+    expect(m.voices()).toHaveLength(4);
+    throws = true;
+    twice(() => m.arc({ enter: { patch: line(100) }, exit: { patch: line(100) }, hold: 50 }));
+    expect(m.voices()).toHaveLength(7);
+  });
+
 });
 
 describe('a callback that reads the mix', () => {

@@ -107,6 +107,9 @@ export function cue<I, O>(
   confine(mix, voice);
   motionChannel(mix.kit, patch, true);
   const transport = mix.transport;
+  // Placing it reads marks, which ask `reduce`: asked once, before it joins the mix, so one that
+  // throws leaves nothing behind.
+  const reduced = mix.holdReduced();
   transport.hushed++;
   try {
     if (setup?.blend !== undefined) voice.blend = setup.blend;
@@ -123,6 +126,7 @@ export function cue<I, O>(
     return h;
   } finally {
     dropTrial();
+    mix.freeReduced(reduced);
     transport.unhush();
   }
 }
