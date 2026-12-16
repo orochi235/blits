@@ -3,6 +3,7 @@ import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreL
 import { itemQueryFor, losesAnchor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
+  askedOf,
   authoredClip,
   clipOf,
   drawnFrom,
@@ -177,7 +178,13 @@ function cuedAt(
   const cue = placedOf(built).get(v.id)?.start;
   const owner = h.owner && built.mix.timing(h.owner);
   const opens = owner?.shows?.from ?? owner?.plays?.from;
-  return { played: playedOf(built, v, h, () => subjectsOf(c.stage), opens), cue };
+  // The array the draw asked about, so what the mix said of it then is read again.
+  let subjects = askedOf(built);
+  const over = () => {
+    subjects ??= subjectsOf(c.stage);
+    return subjects;
+  };
+  return { played: playedOf(built, v, h, over, opens), cue };
 }
 
 /**

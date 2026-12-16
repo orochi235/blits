@@ -29,7 +29,22 @@ export interface Played {
   again(loop: number, subjects?: readonly Subject[]): VoiceTiming<Subject>;
 }
 
-/** Voice `v`'s timing in `built` over `subjects`, under a group that opens at `opens`. */
+/**
+ * What each build's mix last said of its voices, and the subjects it was asked about. A score's
+ * build is never written to after its compile, so an answer holds as long as the build does.
+ */
+const told = new WeakMap<
+  Built,
+  { subjects: readonly Subject[]; timings: WeakMap<Voice, VoiceTiming<Subject>> }
+>();
+
+/** The subjects `built`'s voices were last asked about; undefined before any were. */
+export const askedOf = (built: Built): readonly Subject[] | undefined => told.get(built)?.subjects;
+
+/**
+ * Voice `v`'s timing in `built` over `subjects`, under a group that opens at `opens`. Asked again
+ * about the same voice and the same array, it is what the mix said the first time.
+ */
 export function playedOf(
   built: Built,
   v: Voice,
@@ -53,7 +68,15 @@ export function playedOf(
     v,
     h,
     get t() {
-      t ??= ask();
+      if (t !== undefined) return t;
+      const over = subjects();
+      let known = told.get(built);
+      if (known?.subjects !== over) {
+        known = { subjects: over, timings: new WeakMap() };
+        told.set(built, known);
+      }
+      t = known.timings.get(v) ?? ask();
+      known.timings.set(v, t);
       return t;
     },
     each,
