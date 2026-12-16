@@ -30,7 +30,7 @@ has not been checked again.
 1. `one-notice-one-stamp`: its two fuzz operations come first.
 2. `structural-rewind`: starts with two bugs a reviewer reproduced and nobody has fixed: a voice's log out of order within a
    frame, and events sent twice after a seek back. Reproduce each in a test before trusting it.
-3. `plain-state`: write the limit down, cut no code before 2.0.
+3. `plain-state`: done 2026-12-15; the limit is written down, and cutting code is a 2.0 TODO entry.
 4. `timetable`: build now, bench before merging. Its name is Mike's to choose.
 
 What isn't in the drafts:

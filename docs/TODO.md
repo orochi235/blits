@@ -108,6 +108,12 @@ Owner tags:
   `core.types.mix` D50): a kit accepts a channel whose `merge` arithmetic can't handle the values
   its pose holds. Tightening `Channel`'s type breaks kits that typecheck today, so it waits for the
   next major release.
+- **[waiting] Copy only plain data, in 2.0** (decided 2026-12-15;
+  `docs/superpowers/specs/2026-12-15-plain-state-design.md`, approach B): would remove most of
+  `src/engine/mix/debug/clone.ts` and `src/testing/deep.ts`. It withdraws documented promises
+  (`Probed.pose`, the default state clone, shared views in folds, `checkPatch`'s symbol, descriptor,
+  `Map` and buffer checks); folds, `checkDriver` and debugger snapshots would still need an isolating
+  copy; and channels whose values change in place would need a way to be sampled.
 
 ## Speed
 

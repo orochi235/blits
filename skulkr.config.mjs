@@ -47,6 +47,7 @@ export default {
       'Read the repo\'s CLAUDE.md first. A demo or explainer under `site/` or `apps/` that keeps its own clock,',
       'animates in frame-loop math, or leaves a mix unnamed breaks its rules, and that is a defect.',
       'Per docs/decisions.md\'s Behavior entries on callbacks and numbers, a refused input or NaN out from NaN in is not a defect.',
+      'Nor is a copy that differs from structuredClone only past the limit set there under "What blits copies has a limit".',
     ].join(' '),
     fixer: [
       'Every fix a user of the published packages could notice gets a line under "Unreleased" in that package\'s CHANGELOG.md.',

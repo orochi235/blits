@@ -1,6 +1,6 @@
 # What blits copies
 
-**Status: approved by Mike, 2026-12-15.**
+**Status: built 2026-12-15.**
 
 For whoever works on `src/engine/mix/debug/clone.ts`, `src/testing` or the scour rules. Answers: which values the
 engine promises to copy, what is not a defect past that, and which code could go in 2.0.

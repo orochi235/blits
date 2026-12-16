@@ -92,7 +92,9 @@ export interface CheckOptions<I, O, H = unknown> {
  * given; that every field it `reads` is on `host`; and, given a kit, that `cue` would take it.
  * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
  * without `pack`. A frozen class instance with mutable private state can be shared without a
- * diagnostic, and weak collection entries go unchecked. To detect aliases in shared storage,
+ * diagnostic, and weak collection entries go unchecked. A change that shows only through a proxy, an
+ * object from another realm, replaced built-in methods, or a getter whose answer changes may be
+ * missed. To detect aliases in shared storage,
  * the checker briefly writes to shared buffers. The default clone is checked for whether it can
  * copy the state. A
  * callback that throws is a problem too. Meant for a library's own tests:

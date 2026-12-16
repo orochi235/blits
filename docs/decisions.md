@@ -105,6 +105,12 @@ DevTools extension's are in their READMEs.
   (2026-12-08)) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
   booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
   throws still leaves the mix usable: the repairs after a throw stay.
+- **What blits copies has a limit, and past it nothing is a defect** (2026-12-15). The table under
+  "What a mix copies" in the patch library guide says what is promised. A difference from
+  `structuredClone` that shows only with proxies, objects from another realm, replaced built-in
+  methods, getters that change their answer or other values as they are read, or properties added to
+  arrays and buffers is not owed, though what the code does with them today stays. Nor is a mutation
+  `checkPatch` misses in those, in private state, or in weak collections.
 - **Numbers are checked where they are given, not each frame** (2026-12-08, the agent's call on the
   owner's ask for stricter input over fuzzer fixes). A constructor or `cue` refuses an option its
   docs put out of range with a `RangeError`, `blits: <constructor> <option> must be <rule>, got

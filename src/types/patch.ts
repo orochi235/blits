@@ -268,7 +268,8 @@ export interface Patch<I, O, S = void, H = unknown> {
    */
   velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
   /**
-   * Per-subject state, created on the first frame this patch sees a subject. Hand-written patches
+   * Per-subject state, created on the first frame this patch sees a subject. A mix copies it as
+   * `structuredClone` does unless the patch has its own `clone`, so keep it plain data. Hand-written patches
    * must supply this initializer whenever `S` excludes undefined. The `patch()` factory checks
    * that requirement through {@link PatchState}.
    */
@@ -310,7 +311,9 @@ export interface Patch<I, O, S = void, H = unknown> {
   /**
    * A copy of `state` that shares nothing with it, for a read at another time. Default
    * `structuredClone`, which is enough for plain data; a state holding a class instance or a
-   * function needs its own.
+   * function needs its own. The default is not owed to match `structuredClone` for a proxy, an
+   * object from another realm or one whose built-in methods were replaced, a getter whose answer
+   * changes or that changes other values, or properties added to an array or buffer.
    */
   clone?(state: S): S;
   /**
