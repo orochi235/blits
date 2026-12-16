@@ -524,6 +524,10 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
   voice.anchorNow = at;
   voice.lastWay = Math.sign(r.to);
+  // Before the turn, its clock could not say when it would reach a time still ahead after it.
+  reorigin(mix, voice, now);
+  if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, now));
+  mix.markIx.clockMoved(mix, voice);
   noted(mix, voice);
 }
 

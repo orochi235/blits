@@ -106,6 +106,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subject being read.
 - A span's child that a later cue's fit skips shows its end at once, not its first frame until the
   next sync.
+- A staggered subject still waiting when its voice, or its owner, ramps from running back to running
+  forward fades in once its delay is past. It stayed at weight 0.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
