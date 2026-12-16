@@ -20,6 +20,11 @@ export interface Past extends Clock {
   soughtAt?: number;
   /** How many clocks the voice had left before it, those let go included; absent from a store written before it was kept. */
   n?: number;
+  /**
+   * Set in `originPrefix`: how far in this clock still answers for a stateful record, since a later
+   * seek that kept state went back to there.
+   */
+  cut?: number;
 }
 
 /** The most past clocks a voice keeps. */
@@ -66,19 +71,28 @@ export function leave<I, O>(
     const split = past.length - MOST / 2;
     if (reach !== 0) {
       const prior = voice.originPrefix ?? [];
-      voice.originPrefix = compact(prior.concat(past.slice(0, split)), reach, rebuilds);
+      voice.originPrefix = compact(prior, past, split, reach, rebuilds);
     }
     voice.clocks = [...past.slice(split), left];
   } else past.push(left);
 }
 
-/** An evicted clock only stays where it was first to reach part of the retained elapsed range. */
-function compact(past: Past[], reach: number, rebuilds: number): Past[] {
+/**
+ * The first `split` of `past` joined to the clocks evicted before them: one only stays where it was
+ * first to reach part of the retained elapsed range, or first since a seek back into it.
+ */
+function compact(
+  prior: Past[],
+  past: readonly Past[],
+  split: number,
+  reach: number,
+  rebuilds: number,
+): Past[] {
   const all: [number, number][] = [];
-  const current: [number, number][] = [];
+  let current: [number, number][] = [];
   const kept: Past[] = [];
-  for (let i = 0; i < past.length; i++) {
-    const p = past[i] as Past;
+  for (let i = -prior.length; i < split; i++) {
+    const p = (i < 0 ? prior[prior.length + i] : past[i]) as Past;
     const end = elapsedWith(p, p.until);
     const r = p.ramp;
     const turn =
@@ -88,10 +102,23 @@ function compact(past: Past[], reach: number, rebuilds: number): Past[] {
     const peak = turn <= p.until ? elapsedWith(p, turn) : end;
     const lo = Math.min(p.anchorElapsed, end, peak);
     const hi = Math.min(reach, Math.max(p.anchorElapsed, end, peak));
-    if (lo > hi) continue;
-    const general = extendReach(all, lo, hi);
-    const rebuilt = p.rebuilds === rebuilds && extendReach(current, lo, hi);
-    if (general || rebuilt) kept.push(p.n === undefined ? { ...p, n: i } : p);
+    if (lo <= hi) {
+      const general = extendReach(all, lo, hi);
+      const upTo = Math.min(hi, p.cut ?? Infinity);
+      const rebuilt = p.rebuilds === rebuilds && lo <= upTo && extendReach(current, lo, upTo);
+      if (general || rebuilt) kept.push(p.n === undefined ? { ...p, n: i } : p);
+    }
+    if (i < 0 || !p.sought || p.rebuilds !== rebuilds) continue;
+    const entered = (past[i + 1] as Past).anchorElapsed;
+    if (!current.some((range) => range[1] > entered)) continue;
+    current = current
+      .filter((range) => range[0] <= entered)
+      .map(([from, to]) => [from, Math.min(to, entered)]);
+    for (let k = 0; k < kept.length; k++) {
+      const q = kept[k] as Past;
+      if (q.rebuilds === rebuilds && !((q.cut ?? Infinity) <= entered))
+        kept[k] = { ...q, cut: entered };
+    }
   }
   return kept;
 }
@@ -254,7 +281,8 @@ function readingIn(
 ): number {
   for (let i = from; i < clocks.length; i++) {
     const p = clocks[i] as Past;
-    if (rebuilds !== undefined && p.rebuilds !== rebuilds) continue;
+    if (rebuilds !== undefined && (p.rebuilds !== rebuilds || elapsed > (p.cut ?? Infinity)))
+      continue;
     const at = timeWith(p, elapsed);
     // Before its anchor where the clock was entered already past `elapsed`: by a seek, or by a rate
     // change after clocks this walk skipped, let go of, or saw an owner run back over.

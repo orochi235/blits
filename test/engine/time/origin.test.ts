@@ -418,3 +418,23 @@ for (const lanes of [true, false])
       for (const x of read) expect(x).toBeCloseTo(read[0] as number, 9);
       expect(read[0]).toBeCloseTo(seek === undefined ? 244 : 264, 9);
     });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 130])
+    it(`a staggered voice${seek === undefined ? '' : ' cued with a seek and'} sent back before its start keeps its origin past ${MOST} clocks${lanes ? '' : ', without lanes'}`, () => {
+      const calls: Record<number, (h: Handle<Part>[]) => void> = {
+        100: ([h]) => void h?.seek(0, { state: 'keep' }),
+      };
+      for (let k = 0; k < MOST + 44; k++)
+        calls[210 + 10 * k] = ([h]) => {
+          if (h) h.rate = k % 2 ? 1 : 2;
+        };
+      const read = everyWay(
+        (m) => [m.cue({ patch: counted(), start: 0, seek, stagger: () => 50, subjects: [a] })],
+        calls,
+        4000,
+        lanes,
+      );
+      // The seek enters a clock at 0 at 100 ms, which reads the delay at 150, less what does not fill a step.
+      for (const x of read) expect(x).toBeCloseTo(3848, 9);
+    });
