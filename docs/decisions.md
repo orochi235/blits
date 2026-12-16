@@ -47,7 +47,9 @@ DevTools extension's are in their READMEs.
   handle turns it forward, so a nested span sought forward while turned back stays turned back.
 - **A subject's first `dt` counts from its `since`**, where its delay runs out or its voice starts,
   not from when it was first probed (left to the agent, 2026-11-12): a stateful patch already steps
-  from `since`, and a weight signal reading `dt` then sees the same start on both engines.
+  from `since`, and a weight signal reading `dt` then sees the same start on both engines. A subject
+  first read while it holds its first frame on a voice running back gets 0 (2026-12-16): its `since`
+  is ahead, or never comes, which gave `-Infinity`.
 - **A voice keeps its `stagger` answers for as long as history reaches** (left to the agent,
   2026-11-12), in the order it gave them, so a replay or a read ahead hands back what the live mix
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs

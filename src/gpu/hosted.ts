@@ -198,7 +198,7 @@ export class Hosted<I> {
       if (cpu?.reaches && (read === undefined || cpu.probed > read.probed)) read = cpu;
       const stepped =
         read === undefined || Number.isNaN(read.stepped)
-          ? metAt(mix.sinceOf(voice, 0), now, voice.freezesBefore)
+          ? metAt(voice, mix.sinceOf(voice, 0), now)
           : fromOf(read.stepped, read.probed, now);
       s.dt = mix.capped(now - stepped);
       s.weight = weight;

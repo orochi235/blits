@@ -7,6 +7,7 @@ import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
 import { clampWeight, passAt, same, weighed } from '../../time/clock.js';
+import { isUnread } from '../../voice/records/held.js';
 import { Arg, keepProbed, type Lane, type Laned, Per, type Positions, Row } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { owableAlone } from '../meet.js';
@@ -28,6 +29,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
   const lately = lanes.lately;
   const seeks = voice.seeks;
   const elapsedNow = voice.elapsedAt(lanes.now);
+  const before = voice.holdsFirstAt(lanes.now);
   const flat = lane.flat;
   const parts = voice.parts !== null;
   const signal = typeof voice.spec.weight === 'function';
@@ -74,7 +76,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
     }
     const delay = data[o + Row.DELAY] as number;
     const raw = elapsedNow - delay;
-    const elapsed = raw < 0 && voice.freezesBefore ? 0 : raw;
+    const elapsed = raw < 0 && before ? 0 : raw;
     if (!(elapsed >= 0)) {
       unbareLane(lane, p);
       data[o + Row.WEIGHT] = 0;
@@ -114,13 +116,15 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
     }
     data[o + Row.WEIGHT] = w;
     // A silent first read still clears the motion's outstanding staggered subject.
+    // One read only on the first frame it held before its start is met once past it.
     if (data[o + Row.MET] === 0) {
-      if (Number.isNaN((records[p] as Subject<unknown>).probed)) {
+      const rec = records[p] as Subject<unknown>;
+      if (raw < 0 ? Number.isNaN(rec.probed) : isUnread(rec)) {
         unbareLane(lane, p);
         lanes.late.push(slot);
         continue;
       }
-      data[o + Row.MET] = 1;
+      if (!(raw < 0)) data[o + Row.MET] = 1;
     }
     if (!(w > 0)) {
       settle(lanes, lane, p, slot, records[p] as Subject<unknown>);

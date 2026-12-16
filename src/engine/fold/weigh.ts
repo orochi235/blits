@@ -9,6 +9,7 @@ import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { elapsedRange } from '../time/history-range.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
+import { heldBack } from '../voice/records/held.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -41,6 +42,11 @@ export const enum Primed {
   SIZE = 3,
 }
 
+/** On a first read ahead of the subject's `since`, counts it from `now` where `heldBack` says. */
+function countHeld<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number): void {
+  if (heldBack(voice, held.stepped, now)) held.stepped = now;
+}
+
 /** Fills a voice's setting for a call to its patch, the weight aside, from `primed`. */
 export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): void {
   const now = this.primed[Primed.NOW] as number;
@@ -51,7 +57,11 @@ export function prime<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, held: Subject
   // With no step to move it, `stepped` follows the call before this frame's.
   if (voice.patch.step === undefined) {
     if (held.probed < now) held.stepped = held.probed;
-  } else if (held.probed !== now) held.steppedFrom = held.stepped;
+    else if (held.stepped > now) countHeld(voice, held, now);
+  } else if (held.probed !== now) {
+    if (held.stepped > now) countHeld(voice, held, now);
+    held.steppedFrom = held.stepped;
+  }
   setting.dt = this.capped(frameGap(held, now));
   setting.setTimes(elapsed, pass);
   setting.weight = 0;
@@ -73,7 +83,9 @@ export function primeLaned<I, O>(
   const now = this.sampled;
   const setting = voice.setting;
   if (setting.mark !== arg[Arg.MARK]) markSetting(setting, now, arg);
-  if (voice.patch.step === undefined && held.probed < now) held.stepped = held.probed;
+  if (held.probed < now) {
+    if (voice.patch.step === undefined) held.stepped = held.probed;
+  } else if (held.stepped > now) countHeld(voice, held, now);
   setting.dt = this.capped(now - held.stepped);
   setting.weight = 0;
   setting.state = held.state;
