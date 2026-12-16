@@ -302,4 +302,51 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('off the lanes does not fill them again under the read outside it', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const all = parts(4);
+      const h = hook(1, () => {
+        m.probe(all[1] as Part);
+        m.probe(all[2] as Part);
+      });
+      m.cue({
+        loop: true,
+        // A remap keeps it off lanes, so it runs after the fill.
+        remap: { curve: (u) => u },
+        patch: keys<Part, Pose>(
+          100,
+          [
+            { at: 0, delta: { b: 1 } },
+            { at: 1, delta: { b: 2 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u * u;
+            },
+          },
+        ),
+      });
+      m.cue({
+        patch: spring('a', { from: (s) => 2 + s.id, to: 1 }),
+        target: (s) => s.id % 2 === 0,
+        start: 50,
+      });
+      const out: number[] = [];
+      for (const t of [0, 20, 64, 80]) {
+        if (t === 64)
+          // Its first read keeps state, which takes it off its lane and has the lanes fill again.
+          m.cue({
+            patch: glide('b', { from: 1, velocity: 1 }),
+            weight: slew(() => 0.25, { riseMs: 300, from: 0 }),
+          });
+        m.sync(t);
+        h.armed = reads && t === 64;
+        for (const i of [2, 0, 3, 1]) out.push(m.probe(all[i] as Part).a);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
 });

@@ -14,7 +14,12 @@ export interface LaneHost<I, O> {
   /** Whether the mix is a read ahead's copy. */
   readonly projecting: boolean;
   /** The mix itself, for its clock: a getter V8 does not inline would box `sampled` on return. */
-  readonly clock: { readonly sampled: number; readonly frame: number };
+  readonly clock: {
+    readonly sampled: number;
+    readonly frame: number;
+    /** How many reads of the mix are under way, above 1 inside a callback. */
+    readonly readDepth: number;
+  };
   /** Why a voice's patch and spec cannot run on a lane, its channels aside; undefined where they can. */
   unfit(voice: Voice<I, O>): OffLane | undefined;
   /** The voice's record for a subject this probe has already linked it to, from `head` if there. */

@@ -377,7 +377,9 @@ export class Lanes<I, O> implements Watcher<I> {
       this.frameProbes = this.probes;
       this.fresh = true;
     }
-    if (this.filling || this.meeting) return Begin.GENERAL;
+    // A fill from inside a callback would clear what the read outside it still has to fold (`owed`),
+    // or read the voices of a mix partway through a move.
+    if (this.filling || this.meeting || this.host.clock.readDepth > 1) return Begin.GENERAL;
     // Past a qualify that stands, the mix's version moves when a voice over every subject comes,
     // goes, starts or stops waiting, each of which touches it, or stops sharing one record, which
     // moves no voice on or off a lane: so with voices touched it is a set of touches.
