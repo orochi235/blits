@@ -31,7 +31,7 @@ has not been checked again.
 2. `structural-rewind`: starts with two bugs a reviewer reproduced and nobody has fixed: a voice's log out of order within a
    frame, and events sent twice after a seek back. Reproduce each in a test before trusting it.
 3. `plain-state`: done 2026-12-15; the limit is written down, and cutting code is a 2.0 TODO entry.
-4. `timetable`: build now, bench before merging. Its name is Mike's to choose.
+4. `timetable`: build now, bench before merging. Mike named the API `timing` (2026-12-15): `mix.timing(handle)`, `Timing`, `TimingOptions`.
 
 What isn't in the drafts:
 

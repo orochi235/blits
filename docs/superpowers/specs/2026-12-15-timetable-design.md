@@ -1,7 +1,7 @@
 # The engine says when a voice shows
 
 **Status: approved by Mike, 2026-12-15:** "build timetable now and keep it unless it benchmarks significantly slower".
-The name is a working one.
+He named it `timing` the same day; this file keeps its first name.
 
 For whoever plans and builds this in the engine's marks and the playground's score. Answers: what the engine
 reports about a voice's passes, entry and exit, and which playground code goes once it does.
@@ -34,7 +34,7 @@ The case is that each new timing feature has to be written twice, and the second
 
 | Approach | For | Against |
 |---|---|---|
-| **A. `mix.timetable(handle)` (recommended)** | One answer from the code that plays it. Useful outside the playground | New public API to name and keep |
+| **A. `mix.timing(handle)` (recommended)** | One answer from the code that plays it. Useful outside the playground | New public API to keep |
 | B. Read it off `mix.trace` | No new API | A trace gives poses, not passes, and reads an owned, anchored or weighted voice on a grid |
 | C. Add it to `describe()` | One call | An outline is a list of what was cued, kept cheap and free of timings on purpose (`docs/schema.html`, "Describing a mix") |
 | D. Share the clock functions and leave the model in the playground | Smallest | Keeps two models |
@@ -44,10 +44,10 @@ The case is that each new timing feature has to be written twice, and the second
 ```ts
 interface Mix<I, O, H> {
   /** When `voice` plays and shows, as its clock, its owners' and its anchors stand now, as `marks` would say. */
-  timetable(voice: Handle<I>, opts?: TimetableOptions<I>): Timetable<I>;
+  timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I>;
 }
 
-interface TimetableOptions<I> {
+interface TimingOptions<I> {
   /** Work out each of these subjects' times. Default: those the voice names, else none. */
   subjects?: readonly I[];
   /** Answer as if it played this many passes. A span holding it is not fitted again. */
@@ -57,7 +57,7 @@ interface TimetableOptions<I> {
 /** Host timestamps, as `marks` gives; Infinity where open. */
 interface Stretch { readonly from: number; readonly to: number }
 
-interface Timetable<I> {
+interface Timing<I> {
   /** `waiting`: an anchor has no time yet. `never`: placed, but nothing shows. */
   readonly state: 'waiting' | 'never' | 'shows';
   /** Its span's fit jumped it to its end. */
@@ -94,17 +94,16 @@ Calls made here:
 - **`loop` is for editors,** which would otherwise compile once per snap point.
 - **It throws for another mix's handle,** and answers for a voice that has left while `marks` still would.
 
-It lives in `src/engine/marks/timetable.ts` and calls the voice's own clock methods. `timetable` is a working
-name; the owner picks the real one.
+It lives in `src/engine/marks/timing.ts` and calls the voice's own clock methods.
 
 ## The playground
 
-The clip is built from a timetable, the voice's marks and its handle. These go: `playOf`, `passWindow`,
+The clip is built from a timing, the voice's marks and its handle. These go: `playOf`, `passWindow`,
 `staggeredWindow`, `entryOf`, `heldReading`, `assignWindow`, `replay` and `groupHatchOf`. `enteredAt`,
-`passesLeft`, `windowStopsOf` and `stopsOf` become short reads of a timetable, since `applyEdit` uses them. Hit ticks
-come from `elapsed` and `rate`. Group headers take their extent from the owner's timetable.
+`passesLeft`, `windowStopsOf` and `stopsOf` become short reads of a timing, since `applyEdit` uses them. Hit ticks
+come from `elapsed` and `rate`. Group headers take their extent from the owner's timing.
 
-Two cases have no timetable:
+Two cases have no timing:
 
 - **A voice that failed to compile** has no handle, though the rest of the mix exists. It is drawn at its authored
   start, one pass long, with its error, and can still be moved. That is a new, small `authoredClip`.
@@ -122,7 +121,7 @@ Two cases have no timetable:
 
 ## Building it
 
-1. `timetable` and its hardening test.
+1. `timing` and its hardening test.
 2. The playground's clips, then its headers.
 3. The site's reference entry, and a changelog line. It is a minor release.
 
