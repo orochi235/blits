@@ -16,29 +16,72 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | The naming sheet | `docs/vocabulary.json` (semanticore serves it as a page) |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Designs from the defect analysis (2026-12-15, night) — read first
+## The 2026-12-16 batch — read first
 
-Mike, 2026-12-15 evening: "look through our skulkr records. categorize all found defects like we did for windease.
-then analyze them for patterns and see if they suggest architectural changes we should make"; then, offered a design
-for the rewind change first: "yes. design all the changes now, but in whichever order you prefer".
+Mike, 2026-12-15, of the four designs in `docs/superpowers/specs/2026-12-15-*.md`: "yes to all"; "and yeah build
+timetable now and keep it unless it benchmarks significantly slower"; "merge each branch once it passes review"; "go with
+timing". Then, 2026-12-16: "it would normally be fine but we're running a bunch of things in parallel" (of blits' fleet
+use), and "if a bunch of branches are waiting on a fleet gate, let's consolidate them".
 
-Four designs are in `docs/superpowers/specs/2026-12-15-*.md`. **Mike approved all four on 2026-12-15**: "yes to all" to
-approving the first three and closing the outdated defect records, then "build timetable now and keep it unless it
-benchmarks significantly slower". Each was checked against the code by a fresh reader and corrected; the corrected text
-has not been checked again.
+**So:** reviewed branches merge into `batch-2026-12-16` (worktree `.claude/worktrees/batch-2026-12-16`), one fleet gate runs
+on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its own go. Each branch's worktree is in
+`git worktree list`.
 
-1. `one-notice-one-stamp`: its two fuzz operations come first.
-2. `structural-rewind`: starts with two bugs a reviewer reproduced and nobody has fixed: a voice's log out of order within a
-   frame, and events sent twice after a seek back. Reproduce each in a test before trusting it.
-3. `plain-state`: done 2026-12-15; the limit is written down, and cutting code is a 2.0 TODO entry.
-4. `timetable`: build now, bench before merging. Mike named the API `timing` (2026-12-15): `mix.timing(handle)`, `Timing`, `TimingOptions`.
+| Branch | State on 2026-12-16, 01:00 | Next |
+|---|---|---|
+| `fix-seek-origin` | `f942ebc7a` passed review and is in the batch. Its tip `af20f10b5` did not pass | Comes in with `fix-origin-trim` |
+| `fix-lanes-holds-first`, `fix-held-dt` | Passed review, in the batch with the reviewer's text and arc test added | Done |
+| `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
+| `fuzz-callbacks` | 16 engine fixes; first review out | Fix what it finds, merge |
+| `fix-origin-trim` | Fixing four trimming findings and an unbounded clock list. Sits on `fix-seek-origin` | Review, merge |
+| `timetable` (the API is `mix.timing`) | Fixing review findings 1 to 9 | Review again, merge |
+| `fix-reversed-owners` | Not started: three older engine bugs the `timing` test skips | A second batch |
 
-What isn't in the drafts:
+**Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
+`review-rewind-census.md`, `review-fuzz-callbacks.md`, `report-origin-trim.md`, `report-timetable.md`,
+`report-reversed-owners.md`. A missing report means an agent stopped early: look at its branch and start a fresh one. Their
+repro tests are in `repros/` there.
 
-- **The categories** come from `skulkr categorize` (complete for blits), in `~/.local/state/skulkr/blits/categories.json`.
-  Reentrancy is 5% of defects here against 9% in windease, so windease's transactions were not proposed.
-- **The stale records are ruled `fixed`** (2026-12-15): the 12 `clip.ts` defects, nested `priority`, the failed span fit,
-  unlisted mixes, and the explainers' and logo's clocks.
+**Gate.** `.playwright-mcp/batch-2026-12-16/gate.sh` runs lint, typecheck, the suite, the suite with lanes off, hardening and
+bundles. Send the batch's commit with `onto do --ref <sha>`. Hardening should be fully green: its 43 failures on old `main`
+came from the seek and lanes bugs. Then bench against `233f3d25d` with `AB_EACH=1 bench/ab.sh` on `seek`, `back`, `churn^`,
+`tweens^`, `keys`, `glow^`, `glowb^`, `mixed`, `springs^` and `fns`; `sendkept` and `sendseek` (these need
+`AB_BENCH=bench/frame.mjs`); `bench/requalify.mjs`, `bench/start.mjs`; the rows the two reports name; and `bench/same.sh`,
+where every difference should be a correction. With the seek fix and `rewind-census` both in, make
+`test/hardening/events.test.ts` check for repeats without `stepMs` too.
+
+**Fleet rule:** blits work holds at most two slots. Prefix every fleet command with
+`.playwright-mcp/batch-2026-12-16/turn.sh`, in the foreground of a background call. `msb-uai` refuses work 01:00 to 09:00.
+
+**Merge trap:** `fuzz-callbacks` and `rewind-census` conflict in `src/engine/time/spans.ts`. Keep `c.seeks++` where a pending
+child is placed and in the waiting loop, and both paths calling `replaced()` (new frame, origins for the child and its
+descendants, `noted`, `clockMoved`), along with the census branch's `floorSeen` reset.
+
+**Shipped bug:** 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a spring cued with a `seek` at a later
+`keep` seek (`8b79f391c`; fixed by `6c512eafc`). I suggested a patch release to Mike once the batch is in; he hasn't answered.
+
+Decisions not in the code:
+
+- **`dt` is 0** for a subject first read while it holds its first frame (Mike, "ok do that"). It also turns a finite negative
+  into 0 where a later ramp turns the voice forward; its reviewer judged that the same hold.
+- **D41 in `docs/audits/scour/rulings.jsonl` needs amending** once the seek fix is on `main`: "origin never takes an answer
+  from a clock whose earlier clocks were let go or skipped unless none of them reached that elapsed value; a clock a seek
+  entered already past it answers where that clock would have read it, which may be before its anchorNow".
+
+Older bugs the reviews found, not fixed or filed yet. Repros for the first three are in `repros/`:
+
+- A mix can be `inert` with motion left to play: land a 100 ms tween, set `rate = -1` (`mix/signals/rests.ts`;
+  `zz-ship.test.ts`, case A).
+- A stateful patch can step by `-Infinity` and stay broken: `rate: -1, seek: 250`, `ramp(1, 130)`, then `seek(50)` before it
+  turns (`fold/contribution.ts`, where the count resets to `since`; `zz-step.test.ts`).
+- `handle.landed` differs between lanes and the general path for a motion with a function weight that ran back
+  (`zz-signal.test.ts`).
+- A seek to a time between a change made asleep and its wake counts the change from the time sought.
+- The ten `it.fails` pins and four excluded seeds on `fuzz-callbacks`.
+
+**After the batch,** the designs still owe: `retimed`, `Stamp` and host-callbacks-first from `one-notice-one-stamp`
+(`retimed` must also count `seeks` where a clock jumps); and steps 3 to 6 of `structural-rewind`. `plain-state` is done. The
+32 stale defect records are ruled `fixed`.
 
 ## Next up (2026-12-11, night)
 
