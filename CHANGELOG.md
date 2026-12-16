@@ -91,7 +91,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A voice cued with a `seek`, or sought forward, keeps its origin when its rate changes after. Since
   1.10.0, a seek back, `project`, or a subject first probed after the change counted the fade in and
-  a stateful patch's steps from the wrong time.
+  a stateful patch's steps from the wrong time, and a later `seek(…, { state: 'keep' })` on a voice
+  cued with a `seek` restarted a stateful patch's state in ordinary play.
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
   from earlier subject lives, and mark windows load independently of private marks on other mixes.

@@ -68,6 +68,50 @@ function at(
   return pose;
 }
 
+// Counts the ms it is stepped.
+const counted = () =>
+  patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+  });
+
+/**
+ * What `a` shows at `t`, in a mix `cue` fills and `calls` drives, each way to read it: probed every
+ * frame, first probed there, projected back to, and sought back to.
+ */
+function everyWay(
+  cue: (m: Mix<Part, Pose>) => Handle<Part>[],
+  calls: Record<number, (h: Handle<Part>[]) => void>,
+  t: number,
+  lanes: boolean,
+): number[] {
+  const run = (dense: boolean) => {
+    const m = mix<Part, Pose>(K, {
+      stepMs: 4,
+      lanes,
+      history: { ms: 100000, every: 50, tape },
+    });
+    m.sync(0);
+    const h = cue(m);
+    for (let now = 0; now <= t; now += 10) {
+      if (now > 0) m.sync(now);
+      calls[now]?.(h);
+      if (dense || now === t) m.probe(a);
+    }
+    return m;
+  };
+  const m = run(true);
+  const live = m.probe(a).x;
+  m.sync(t + 100);
+  m.probe(a);
+  const projected = m.project(t).probe(a).x;
+  m.seek(t);
+  return [live, run(false).probe(a).x, projected, m.probe(a).x];
+}
+
 const dense = (to: number) => Array.from({ length: to / 10 + 1 }, (_, i) => i * 10);
 
 describe("a subject's origin does not depend on when the host first probes it", () => {
@@ -340,3 +384,15 @@ describe('past clocks', () => {
     expect(pastAt(old, 2)).toEqual(old.slice(0, 2));
   });
 });
+
+for (const lanes of [true, false])
+  it(`a seek that keeps state, on a voice cued with a seek, leaves what it stepped${lanes ? '' : ', without lanes'}`, () => {
+    const read = everyWay(
+      (m) => [m.cue({ patch: counted(), start: 0, seek: 130 })],
+      { 100: ([h]) => void h?.seek(20, { state: 'keep' }) },
+      120,
+      lanes,
+    );
+    // Its clock would have read 0 at -130.
+    for (const x of read) expect(x).toBeCloseTo(248, 9);
+  });
