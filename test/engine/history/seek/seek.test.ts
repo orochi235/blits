@@ -614,6 +614,30 @@ describe('seek', () => {
     expect(m.probe(a).x).toBeCloseTo(Math.sin((225 / 400) * 2 * Math.PI) * 10, 9);
   });
 
+  it('does not book again a hit before the moment that a later frame booked', () => {
+    const m = mix<Part, Pose>(K, kept());
+    const took: number[] = [];
+    m.book({
+      clock: () => m.timestamp,
+      ahead: 0,
+      late: 200,
+      take(item) {
+        if ('hit' in item) took.push(item.timestamp);
+      },
+    });
+    m.sync(0);
+    const hits = [50, 130, 180].map((at) => ({ at, event: at }));
+    m.cue({ patch: wave, loop: false, hits });
+    m.sync(100);
+    m.sync(200);
+    expect(took.splice(0)).toEqual([50, 130, 180]);
+    // Between the two frames: the one at 200 booked the hit at 130.
+    m.seek(155);
+    m.sync(245);
+    expect(m.now).toBe(200);
+    expect(took).toHaveLength(1);
+  });
+
   it('books hits after the moment again as the mix reaches them again', () => {
     const m = mix<Part, Pose>(K, kept());
     let host = 0;
