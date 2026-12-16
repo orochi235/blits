@@ -396,3 +396,25 @@ for (const lanes of [true, false])
     // Its clock would have read 0 at -130.
     for (const x of read) expect(x).toBeCloseTo(248, 9);
   });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 40])
+    it(`a seek back keeps the rebuild an owner's seek gave a child ${seek === undefined ? '' : 'cued with a seek '}after a rate change${lanes ? '' : ', without lanes'}`, () => {
+      const read = everyWay(
+        (m) => {
+          const owner = m.owns({});
+          return [owner, m.cue({ owner, patch: counted(), start: 0, seek })];
+        },
+        {
+          90: ([, child]) => {
+            if (child) child.rate = 2;
+          },
+          160: ([owner]) => void owner?.seek(250),
+        },
+        200,
+        lanes,
+      );
+      // Rebuilt at 160, it steps from where the clock it was on then would have read 0.
+      for (const x of read) expect(x).toBeCloseTo(read[0] as number, 9);
+      expect(read[0]).toBeCloseTo(seek === undefined ? 244 : 264, 9);
+    });

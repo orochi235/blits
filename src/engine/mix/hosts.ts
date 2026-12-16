@@ -3,7 +3,7 @@ import { remapped } from '../../values/motion/easing/remap.js';
 import { readOf } from '../../values/motion/easing/velocity.js';
 import { numericOf } from '../fold/channels.js';
 import { carryLaneBase } from '../fold/weigh.js';
-import { noted, recordBands, remember } from '../history/history.js';
+import { noteControls, noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
 import { record, taping } from '../history/tape/tape.js';
@@ -353,7 +353,11 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         descendants(voice, (v) => {
           if (v.earlier !== null || v.later !== null) restoreFitClock(mix, v, mix.sampled);
           v.seeks++;
-          if (rebuild) v.rebuilds++;
+          if (rebuild) {
+            v.rebuilds++;
+            // A seek back puts the count back, and with it which clocks the records step from.
+            noteControls(mix, v);
+          }
           const d = seekDoubt(mix, v, rebuild);
           if (RANK[d] > RANK[doubt]) doubt = d;
           // A part the seek took its owner to starts now, as a voice cued at its start does,

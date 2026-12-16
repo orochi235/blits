@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back, or `project`, to after an owner's seek steps a stateful child from where that seek
+  rebuilt it, as it played, not from a clock it ran on before.
 - A voice cued with a `seek`, or sought forward, keeps its origin when its rate changes after. Since
   1.10.0, a seek back, `project`, or a subject first probed after the change counted the fade in and
   a stateful patch's steps from the wrong time, and a later `seek(…, { state: 'keep' })` on a voice
