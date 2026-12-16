@@ -89,6 +89,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stateful child that its own seek rebuilt keeps counting from that seek once its owner runs back
+  to before it, however it is read.
 - A stateful voice that a `seek(…, { state: 'keep' })` sent back keeps counting a subject's steps
   from there once its clock has changed more than 256 times, where a late first probe, `project`
   and a seek back counted from before the seek.

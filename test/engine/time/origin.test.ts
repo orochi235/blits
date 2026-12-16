@@ -438,3 +438,26 @@ for (const lanes of [true, false])
       // The seek enters a clock at 0 at 100 ms, which reads the delay at 150, less what does not fill a step.
       for (const x of read) expect(x).toBeCloseTo(3848, 9);
     });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 400])
+    it(`a child rebuilt by its seek keeps its origin once its owner runs back before the seek${seek === undefined ? '' : ', its owner cued with a seek'}${lanes ? '' : ', without lanes'}`, () => {
+      // The owner reads 420 as it turns round, whether it played there or was cued near it.
+      const turned = seek === undefined ? 420 : 20;
+      const read = everyWay(
+        (m) => {
+          const owner = m.owns({ seek });
+          return [owner, m.cue({ owner, patch: counted(), start: 0 })];
+        },
+        {
+          [turned]: ([owner]) => {
+            if (owner) owner.rate = -0.5;
+          },
+          [turned + 110]: ([, child]) => void child?.seek(130),
+        },
+        turned + 180,
+        lanes,
+      );
+      // The clock the seek entered, at 130 as the owner read 365, would have read 0 at 235.
+      for (const x of read) expect(x).toBeCloseTo(364, 9);
+    });

@@ -5,7 +5,7 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt, MOST } from './origin.js';
+import { clockAt, leave, MOST } from './origin.js';
 import { descendants, ownerReading } from './owner.js';
 
 /**
@@ -17,6 +17,9 @@ export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): 
   const t = ownerReading(child.owner as Voice<I, O>, now);
   let moved = false;
   for (let e = child.earlier; e !== null && t < clockBoundary(child); e = child.earlier) {
+    // Records a seek rebuilt count from the clock it entered, which nothing else would list.
+    if (child.rebuilds > 0 && !child.clocks?.some((c) => c.rebuilds === child.rebuilds))
+      leave(child, t);
     child.later = { ...standing(child), prev: child.later };
     take(child, e);
     child.earlier = e.prev;
