@@ -35,9 +35,11 @@ Owner tags:
   (2026-12-16): `still` in `src/engine/mix/signals/rests.ts` answers for a frozen voice before it
   looks at its clock, so a loop that stops on it never plays the voice back.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
-- **[agent] `project` can miss a child in the frame a seek of its owner starts it** (2026-12-16, since
-  the rewind census): `noteBegun` marks a start made after the frame's read as late, and the read
-  back leaves the child out. Scenes for all three are in the review of the waiting fade.
+- **[agent] `project` can step a waiting stateful child that play left alone** (2026-12-16, since
+  1.11.0): a child at `start: 400, freeze: 'both'` turned to rate -1 at 80, its owner turned to -1 at
+  520, shows 0 ms stepped at 540 and projects 60. Seeds 764, 879 and 3236 of 4,000 in the fuzz at
+  `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs` (`project`); 1.11.0 got 182 others wrong that
+  now read right. Cause not traced.
 - **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
   a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
@@ -66,18 +68,6 @@ Owner tags:
   sets it again, so a `slew` weight under a fade in then departed from straight play. It has to come
   back on as play passes the time it first went on. Closes when the `it.fails` test in
   `test/engine/history/seek/seek.test.ts` passes, with the one beside it.
-- **[agent] An owner's keep-state seek back past its child's own seek misdates the child's steps**
-  (2026-12-16): a stateful child sought to 20 at 90, its owner sought to 60 with `state: 'keep'` at
-  210, shows 360 ms of steps at 360 played straight, 140 first probed late, projected or sought back
-  to, where 288 is right. The child goes back to its earlier clock (`unfit`,
-  `src/engine/time/span-clock.ts`), and the one its seek entered is listed only up to where the
-  owner landed, short of where it would have read the child's start. Listing it up to the change
-  instead has the owner's own walk (`backFrom`) look after its seek, and restarts children that
-  should play on. Expected-failure test in `test/engine/time/origin.test.ts`. Older than 1.10.0.
-  Steps can also jump at the seek in ordinary play, where every way of reading agrees on the wrong
-  value: an owner cued at 400, its child sought to 20 at 90, the owner sought to 460 keeping state at
-  210, and the child goes from 128 ms stepped to 608 in one frame. That one read right in 1.11.0. Of
-  1,000 random programs with such a seek, 96 jumped before the seek fixes and 25 do now.
 - **[agent] A subject first probed late reads 0 on a voice that freezes before and runs back**
   (2026-12-16, older than 1.11.0), or whose owner does: an owner at rate -1 with a child that freezes
   both ways, sought to 60 at 170, shows 28.6 ms of steps played straight and 0 first probed late.

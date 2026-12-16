@@ -94,8 +94,13 @@ export function trimmed<I, O>(voice: Voice<I, O>, past: readonly Past[], count: 
     if (reach.add(p) || ending[j]) kept.push(p);
     const i = j - first;
     if (i < 0) continue;
-    const to = (past[i + 1] as Past).anchorElapsed;
-    if (!p.sought || p.rebuilds !== rebuilds || !(to < reach.since)) continue;
+    if (p.leftAt !== undefined)
+      for (let k = 0; k < kept.length; k++) {
+        const q = kept[k] as Past;
+        if (q.rebuilds === rebuilds && q.leftAt === undefined) kept[k] = { ...q, leftAt: p.leftAt };
+      }
+    const to = p.landed ?? (p.sought ? (past[i + 1] as Past).anchorElapsed : Infinity);
+    if (p.rebuilds !== rebuilds || !(to < reach.since)) continue;
     for (let k = 0; k < kept.length; k++) {
       const q = kept[k] as Past;
       if (q.rebuilds === rebuilds && (q.cut ?? peakOf(q)) > to) kept[k] = { ...q, cut: to };
@@ -196,6 +201,7 @@ function join(p: Past, q: Past): Past {
     out.rate = (peak - p.anchorElapsed) / over;
     out.ramp = null;
   }
+  if (p.leftAt !== undefined) out.leftAt = p.leftAt;
   if (p.cut !== undefined) out.cut = Math.min(p.cut, q.cut ?? Infinity);
   return out;
 }

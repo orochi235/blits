@@ -106,8 +106,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   since 1.10.0.
 - A stateful child rebuilt by its own seek or its owner's keeps counting from there once its owner
   runs back past a change to the child's clock, or passes it again, however it is read. A later
-  `seek(…, { state: 'keep' })` of the owner restarted it in ordinary play. One that takes the owner back
-  past the child's own seek can still count the child's steps from the wrong time.
+  `seek(…, { state: 'keep' })` of the owner restarted it in ordinary play.
+- A `seek(…, { state: 'keep' })` that takes an owner back past a seek or rate change of what it holds
+  keeps what a stateful child has stepped. The child could restart, or gain hundreds of milliseconds
+  of steps in one frame, and a late first probe, `project` and a seek back could each count
+  differently.
 - A stateful voice that a `seek(…, { state: 'keep' })` sent back keeps counting a subject's steps
   from there once its clock has changed more than 256 times, where a late first probe, `project`
   and a seek back counted from before the seek.

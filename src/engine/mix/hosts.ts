@@ -358,7 +358,8 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       let doubt = seekDoubt(mix, voice, rebuild);
       if (voice.holding !== null)
         descendants(voice, (v) => {
-          if (v.earlier !== null || v.later !== null) restoreFitClock(mix, v, mix.sampled);
+          if (v.earlier !== null || v.later !== null)
+            restoreFitClock(mix, v, mix.sampled, rebuild ? undefined : voice);
           v.seeks++;
           if (rebuild) {
             v.rebuilds++;

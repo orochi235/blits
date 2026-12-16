@@ -604,8 +604,7 @@ for (const lanes of [true, false]) {
     for (const x of read) expect(x).toBeCloseTo(steps, 9);
   });
 
-  // docs/TODO.md: an owner's keep-state seek back past its child's own.
-  it.fails(`a child keeps what it stepped when its owner goes back past its seek by one that keeps state${without}`, () => {
+  it(`a child keeps what it stepped when its owner goes back past its seek by one that keeps state${without}`, () => {
     const read = everyWay(
       owned,
       { 90: ownedSeek(1, 20), 210: ownedSeek(0, 60, 'keep') },
@@ -616,7 +615,7 @@ for (const lanes of [true, false]) {
     for (const x of read) expect(x).toBeCloseTo(288, 9);
   });
 
-  it.fails(`a seek of its owner that keeps state adds no steps to a child sought since${without}`, () => {
+  it(`a seek of its owner that keeps state adds no steps to a child sought since${without}`, () => {
     const m = mix<Part, Pose>(K, { lanes, stepMs: 4 });
     m.sync(0);
     const owner = m.owns({ seek: 400 });
@@ -640,5 +639,48 @@ for (const lanes of [true, false]) {
       at[t] = m.probe(a).x;
     }
     expect((at[210] as number) - (at[200] as number)).toBeLessThanOrEqual(12);
+  });
+
+  it(`a child under an owner whose rate changed goes on through a keep-state seek back above it${without}`, () => {
+    const cue = (m: Mix<Part, Pose>) => {
+      const top = m.owns({ seek: 400 });
+      const middle = m.owns({ owner: top, start: 0 });
+      return [top, m.cue({ owner: middle, patch: counted(), start: 0, subjects: [a] }), middle];
+    };
+    // The middle owner is back at rate 1 from 210, and at rate 2 again from 290.
+    const calls = {
+      40: ownedRate(2, 2),
+      90: ownedSeek(1, 20),
+      210: ownedSeek(0, 360, 'keep'),
+    };
+    // At rate 2 the clock its seek entered read 0 at 80.
+    for (const t of [200, 210, 250, 360])
+      for (const x of everyWay(cue, calls, t, lanes))
+        expect(x).toBeCloseTo(Math.floor((t - 80) / 4) * 4, 9);
+  });
+
+  // A seek that keeps state, back to before the delay, starts the subject afresh as a rebuild does.
+  it.each([
+    { name: 'a delayed child sought back before its delay', keep: true, owners: 1 },
+    { name: "a child by a seek of its owner's owner", keep: false, owners: 2 },
+  ])(`a keep-state seek back goes on from what $name has stepped${without}`, ({ keep, owners }) => {
+    const cue = (m: Mix<Part, Pose>) => {
+      const top = m.owns({ seek: 400 });
+      const owner = owners === 2 ? m.owns({ owner: top, start: 0 }) : top;
+      const stagger = keep ? () => 50 : undefined;
+      return [top, m.cue({ owner, patch: counted(), start: 0, stagger, subjects: [a] })];
+    };
+    const calls = {
+      90: ownedSeek(1, 20, keep ? 'keep' : undefined),
+      210: ownedSeek(0, 460, 'keep'),
+    };
+    // Its clock read the delay at 120, or 0 at 70, and no seek took it back there since.
+    const since = keep ? 120 : 70;
+    for (const t of [210, 230, 360]) {
+      const steps = Math.floor((t - since) / 4) * 4;
+      // At 240 the owner reaches the child's seek again, which takes it back before the delay.
+      if (keep && t > 240) continue;
+      for (const x of everyWay(cue, calls, t, lanes)) expect(x).toBeCloseTo(steps, 9);
+    }
   });
 }
