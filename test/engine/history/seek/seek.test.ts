@@ -1401,3 +1401,59 @@ describe('seek back, forward past a voice ending, and back again', () => {
     expect(h.state).toBe('live');
   });
 });
+
+describe('a patch that takes to `setting.keep` partway', () => {
+  // Open, in docs/TODO.md: the voice stays marked as keeping state, so its fade in counts from its
+  // last seek. Clearing the mark alone breaks a seek forward past the frames that set it.
+  it.fails('plays as it did before it kept any, sought back to then', () => {
+    const owner = {};
+    const late = patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        if (setting.elapsed > 250) setting.keep(owner, () => 1);
+        return { gain: setting.weight };
+      },
+      { writes: ['gain'] },
+    );
+    const a = { id: 'a' };
+    const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: late, fade: { in: 300 } });
+    const live = new Map<number, number>();
+    for (const t of every(0, 600, 50)) {
+      m.sync(t);
+      if (t === 100) h.seek(50);
+      live.set(t, m.probe(a).gain);
+    }
+    m.seek(150);
+    m.sync(650);
+    expect(m.probe(a).gain).toBe(live.get(200));
+  });
+
+  it('keeps counting from a handle seek after a seek back and forward that read nothing', () => {
+    const run = (seeks: boolean) => {
+      const a = { id: 'a' };
+      const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+      m.sync(0);
+      const h = m.cue({
+        patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }),
+        fade: { in: 300 },
+        weight: slew(() => 1, { riseMs: 400, from: 0 }),
+      });
+      for (const t of [100, 150, 200]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      if (seeks) {
+        m.seek(50);
+        m.seek(200);
+      }
+      h.seek(20);
+      return [250, 300, 350].map((t) => {
+        m.sync(t);
+        return m.probe(a).x;
+      });
+    };
+    expect(run(true)).toEqual(run(false));
+  });
+});

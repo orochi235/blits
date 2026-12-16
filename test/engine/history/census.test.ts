@@ -1,0 +1,443 @@
+// Holds `Mixer`, `Voice` and `Transport` to the census: every field named, and each doing what it says
+// under a seek back and a projection.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  type Fate,
+  type Field,
+  mixFields,
+  transportFields,
+  voiceFields,
+} from '../../../src/engine/history/census.js';
+import { Store } from '../../../src/engine/history/seek/store.js';
+import { Lanes } from '../../../src/engine/lanes/lanes.js';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
+import { Transport } from '../../../src/engine/time/transport/transport.js';
+import { Voice } from '../../../src/engine/voice/voice.js';
+import type { Mix, MixOptions } from '../../../src/types.js';
+import { Motions } from '../../../src/values/motion/motions.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import {
+  type AnyMixer,
+  type AnyVoice,
+  type Part,
+  type Pose,
+  parts,
+  type Scene,
+  scene,
+  type Ways,
+} from './census-scene.js';
+
+type Fields = Readonly<Record<string, Field>>;
+type State = Record<string, unknown>;
+
+/** The mix time the tests seek back to, before the host's later calls, and the one they play to first. */
+const BACK = 200;
+const LATER = 300;
+
+const WAYS: Ways[] = [
+  { lanes: true },
+  { lanes: false },
+  { lanes: true, shared: true },
+  { lanes: true, store: true },
+];
+const said = (w: Ways) =>
+  `lanes ${w.lanes ? 'on' : 'off'}${w.shared ? ', on a transport' : ''}${w.store ? ', with a store' : ''}`;
+
+const state = (o: object) => o as State;
+
+/** How far a departed index had looked, the last view of places a read back made, a seat's crowd. */
+const UNSAID = new Set(['nextFrom', 'viewed', 'crowd']);
+
+/** What a value says, by content, with the engine's own objects and the subjects by name. */
+function digest(v: unknown, depth = 0, above: readonly unknown[] = []): string {
+  if (typeof v === 'function') return 'fn';
+  if (typeof v !== 'object' || v === null) return Object.is(v, -0) ? '-0' : String(v);
+  if (v instanceof Voice) return `voice ${v.id}`;
+  if (v instanceof Mixer) return 'mix';
+  if (v instanceof Transport) return 'transport';
+  // Its changes are rewound by it, and what it works out from them is written by any read.
+  if (v instanceof Motions) return 'motion';
+  // So is what lanes have sampled.
+  if (v instanceof Lanes) return 'lanes';
+  const part = parts.indexOf(v as never);
+  if (part >= 0) return `part ${part}`;
+  if (above.includes(v)) return 'above';
+  if (depth > 5) return '…';
+  const inner = [...above, v];
+  const at = (e: unknown) => digest(e, depth + 1, inner);
+  if (ArrayBuffer.isView(v)) return `[${Array.from(v as Float64Array).join()}]`;
+  if (Array.isArray(v)) return `[${v.map(at).join()}]`;
+  // Only a plain store: one a seek or a projection made fills itself as it is asked.
+  if (v instanceof Store && v.constructor === Store)
+    return `Store{${parts.map((p) => at(v.get(p)))}}`;
+  if (v instanceof Set) return `{${[...v].map(at).join()}}`;
+  if (v instanceof Map) return `{${[...v].map(([k, e]) => `${at(k)}=${at(e)}`).join()}}`;
+  const own = Object.entries(v)
+    .filter(([k]) => !UNSAID.has(k))
+    .map(([k, e]) => `${k}:${at(e)}`);
+  return `${v.constructor?.name ?? ''}{${own.join()}}`;
+}
+
+/** An object's fields as they stand: each value, and what it says. */
+type Taken = Map<string, { value: unknown; says: string }>;
+const take = (o: object): Taken =>
+  new Map(Object.entries(o).map(([k, value]) => [k, { value, says: digest(value) }]));
+
+interface All {
+  mix: Taken;
+  transport: Taken;
+  voices: Map<string, Taken>;
+}
+const takeAll = (s: Scene): All => ({
+  mix: take(s.m),
+  transport: take(s.t),
+  voices: new Map([...s.voices].map(([name, v]) => [name, take(v)])),
+});
+
+const bare = patch<unknown, object>(0, () => ({}), { writes: [] });
+/** What a voice, mix and transport hold before anything has happened to them. */
+const blankVoice = (m: AnyMixer) =>
+  state(
+    new Voice<unknown, unknown>(
+      0,
+      { patch: bare as never },
+      bare as never,
+      {},
+      0,
+      0,
+      m.slotOf,
+      m.channels,
+      undefined,
+      () => {},
+      null,
+    ),
+  );
+const blankMix = (m: AnyMixer, opts: MixOptions = {}, lanes: AnyMixer['lanesOf'] = null) =>
+  state(new Mixer(m.kit, opts, lanes));
+const blankTransport = () => state(new Transport(undefined, true));
+
+const holds = (fields: Fields, back: Fate, stale = false): string[] =>
+  Object.keys(fields).filter(
+    (k) => fields[k]?.back === back && (fields[k]?.stale ?? false) === stale,
+  );
+
+const sys = (s: Scene) => (s.t.shared ? s.t : s.m);
+
+/** Plays past `LATER`, then seeks back, with every field as it stood at each. */
+async function sought(ways: Ways) {
+  const s = scene(ways);
+  s.until(BACK);
+  const was = takeAll(s);
+  const { seq } = s.t;
+  s.until(LATER);
+  const later = takeAll(s);
+  if (ways.store) await sys(s).prepare(BACK);
+  sys(s).seek(BACK);
+  return { s, seq, was, later, back: takeAll(s) };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('the census names every field', () => {
+  for (const ways of WAYS)
+    it(said(ways), async () => {
+      const { s } = await sought(ways);
+      for (const [fields, instances] of [
+        [voiceFields, [...s.voices.values()]],
+        [mixFields, [s.m]],
+        [transportFields, [s.t]],
+      ] as [Fields, object[]][])
+        for (const o of instances)
+          expect(Object.keys(o).sort()).toEqual(Object.keys(fields).sort());
+    });
+
+  it('without history, or anything else', () => {
+    const m = blankMix(scene({ lanes: false }).m);
+    expect(Object.keys(m).sort()).toEqual(Object.keys(mixFields).sort());
+    expect(Object.keys(m.transport as object).sort()).toEqual(Object.keys(transportFields).sort());
+  });
+});
+
+describe('a seek back does to each field what the census says', () => {
+  /** Fields a class's own check below stands in for. */
+  const apart = new Set(['subjects', 'staggers', 'frames', 'places', 'grids', 'dueEntries']);
+  /** Indexes a seek clears where they stand, and how each shows it. */
+  const cleared: Record<string, (m: AnyMixer) => boolean> = {
+    goneIx: (m) => m.goneIx.count === 0 && m.goneIx.general.length === 0,
+    markIx: (m) => state(m.markIx).all === true,
+    scored: (m) => m.scored.cued === null || m.scored.cued === m.cued,
+    due: (m) => m.cued.every((v) => v.dueEntries <= 1),
+    pullTrail: (m) => {
+      const { now, before } = state(m.pullTrail as object) as Record<string, { at: number }>;
+      return Number.isNaN(now?.at) && Number.isNaN(before?.at);
+    },
+    probes: (m) => m.probes === null || state(m.probes).count === 0,
+  };
+
+  for (const ways of WAYS.filter((w) => !w.store))
+    describe(said(ways), () => {
+      const run = sought(ways);
+      /** Each kept voice, the mix and the transport, as each stood. */
+      const each = async () => {
+        const { s, was, later, back } = await run;
+        const blank = take(blankVoice(s.m));
+        const kept = s.m.cued as AnyVoice[];
+        const rows = [...s.voices]
+          .filter(([name, v]) => kept.includes(v) && was.voices.has(name))
+          .map(([name]) => ({
+            name,
+            fields: voiceFields,
+            was: was.voices.get(name) as Taken,
+            later: later.voices.get(name) as Taken,
+            back: back.voices.get(name) as Taken,
+            blank,
+          }));
+        expect(rows.length).toBeGreaterThan(20);
+        return [
+          ...rows,
+          {
+            name: 'mix',
+            fields: mixFields,
+            was: was.mix,
+            later: later.mix,
+            back: back.mix,
+            blank: take(blankMix(s.m)),
+          },
+          {
+            name: 'transport',
+            fields: transportFields,
+            was: was.transport,
+            later: later.transport,
+            back: back.transport,
+            blank: take(blankTransport()),
+          },
+        ];
+      };
+      type Row = Awaited<ReturnType<typeof each>>[number];
+      /** The fields of `fate` that `ok` finds wrong, named by what holds them. */
+      const wrong = async (fate: Fate, ok: (r: Row, k: string) => boolean): Promise<string[]> =>
+        (await each()).flatMap((r) =>
+          holds(r.fields, fate)
+            .filter((k) => !apart.has(k) && !ok(r, k))
+            .map(
+              (k) =>
+                `${r.name}.${k}: ${r.was.get(k)?.says.slice(0, 200)} → ${r.later.get(k)?.says.slice(0, 200)} → ${r.back.get(k)?.says.slice(0, 200)}`,
+            ),
+        );
+      const at = (t: Taken, k: string) => t.get(k) as { value: unknown; says: string };
+
+      it('fixed: the same throughout', async () => {
+        expect(
+          await wrong(
+            'fixed',
+            (r, k) =>
+              Object.is(at(r.was, k).value, at(r.later, k).value) &&
+              Object.is(at(r.later, k).value, at(r.back, k).value),
+          ),
+        ).toEqual([]);
+      });
+
+      it('logged: as it stood at the end of the frame', async () => {
+        expect(await wrong('logged', (r, k) => at(r.was, k).says === at(r.back, k).says)).toEqual(
+          [],
+        );
+        const { s, seq, was, later, back } = await run;
+        const frames = s.t.frames.all();
+        // The seek begins one of its own.
+        expect(frames.filter((f) => f.seq > seq)).toHaveLength(1);
+        expect(frames.filter((f) => f.seq <= seq)).toHaveLength(BACK / 20 + 1);
+        for (const name of was.voices.keys()) {
+          const v = s.voices.get(name) as AnyVoice;
+          if (!s.m.cued.includes(v)) continue;
+          const store = at(later.voices.get(name) as Taken, 'subjects').value;
+          expect(at(back.voices.get(name) as Taken, 'subjects').value, name).not.toBe(store);
+        }
+        expect(s.m.grid).toBe(0);
+        // The subject dropped later has its index back.
+        expect(parts.map((p) => s.m.places?.at.get(p))).toEqual([0, 1, 2, 3]);
+      });
+
+      it('derived: dropped, or worked out again', async () => {
+        const { s } = await run;
+        expect(
+          await wrong('derived', (r, k) => {
+            const now = at(r.back, k);
+            if (r.name === 'mix' && k in cleared)
+              return (cleared[k] as (m: AnyMixer) => boolean)(s.m);
+            const anew =
+              typeof now.value === 'object' &&
+              now.value !== null &&
+              now.value !== at(r.later, k).value;
+            // Linked afresh from what moved: no head is current.
+            if (k === 'chains' || k === 'chained' || k === 'steps')
+              return anew || s.m.version > (at(r.later, 'version').value as number);
+            return anew || now.says === at(r.was, k).says || now.says === at(r.blank, k).says;
+          }),
+        ).toEqual([]);
+      });
+
+      it('host: as it was before the seek', async () => {
+        expect(
+          await wrong('host', (r, k) => Object.is(at(r.later, k).value, at(r.back, k).value)),
+        ).toEqual([]);
+      });
+
+      it('count: never back', async () => {
+        expect(
+          await wrong(
+            'count',
+            (r, k) => !((at(r.back, k).value as number) < (at(r.later, k).value as number)),
+          ),
+        ).toEqual([]);
+      });
+
+      it('clock: no longer as the later frame had it', async () => {
+        expect(
+          await wrong(
+            'clock',
+            (r, k) =>
+              at(r.was, k).says === at(r.later, k).says ||
+              at(r.back, k).says !== at(r.later, k).says,
+          ),
+        ).toEqual([]);
+        const { s } = await run;
+        expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([BACK, BACK, BACK]);
+      });
+
+      it('parks a voice cued later with nothing it worked out', async () => {
+        const { s, later, back } = await run;
+        const was = later.voices.get('late') as Taken;
+        const now = back.voices.get('late') as Taken;
+        const blank = take(blankVoice(s.m));
+        expect(now.get('parked')?.value).toBe(true);
+        for (const k of [...holds(voiceFields, 'fixed'), ...holds(voiceFields, 'host')])
+          expect(now.get(k)?.value, k).toBe(was.get(k)?.value);
+        for (const k of [...holds(voiceFields, 'derived'), ...holds(voiceFields, 'scratch')])
+          if (!apart.has(k)) expect(now.get(k)?.says, k).toBe(blank.get(k)?.says);
+      });
+    });
+});
+
+/** Plays the scene, back and on again, with `touch` let at it after every frame and the seek. */
+async function played(ways: Ways, touch: (s: Scene, sought: boolean) => void): Promise<string[]> {
+  const s = scene(ways);
+  const out: string[] = [];
+  const read = () => {
+    out.push(
+      `${s.m.now}: ${parts
+        .slice(0, 3)
+        .map((p) => JSON.stringify(s.m.probe(p)))
+        .join()}`,
+    );
+    out.push(JSON.stringify(s.m.marks(0, 1000)));
+  };
+  const frame = () => {
+    s.next();
+    read();
+    touch(s, false);
+  };
+  for (let t = 0; t <= LATER; t += 20) frame();
+  if (ways.store) await sys(s).prepare(BACK);
+  sys(s).seek(BACK);
+  touch(s, true);
+  read();
+  for (let t = 0; t < 160; t += 20) frame();
+  out.push(JSON.stringify(s.m.drain().map((e) => [e.timestamp, e.voice, e.event])));
+  return out;
+}
+
+describe('what the census says nothing reads', () => {
+  /** Sets `names` on `o` to what a new one holds. */
+  const clear = (o: object, names: readonly string[], blank: State) => {
+    for (const k of names) state(o)[k] = blank[k];
+  };
+  for (const ways of WAYS)
+    describe(said(ways), () => {
+      const clearing = (fate: Fate | 'stale') => (s: Scene) => {
+        const names = (fields: Fields) =>
+          fate === 'stale'
+            ? Object.keys(fields).filter((k) => fields[k]?.stale)
+            : holds(fields, fate);
+        for (const v of s.voices.values()) clear(v, names(voiceFields), blankVoice(s.m));
+        clear(s.m, names(mixFields), blankMix(s.m));
+        clear(s.t, names(transportFields), blankTransport());
+      };
+
+      it('plays the same with every scratch field cleared between calls', async () => {
+        expect(await played(ways, clearing('scratch'))).toEqual(await played(ways, () => {}));
+      });
+
+      it('plays the same with what a seek leaves stale cleared', async () => {
+        const stale = clearing('stale');
+        expect(
+          await played(ways, (s, sought) => {
+            if (sought) stale(s);
+          }),
+        ).toEqual(await played(ways, () => {}));
+      });
+    });
+});
+
+describe('a projection’s copy takes of each field what the census says', () => {
+  for (const ways of WAYS.filter((w) => !w.store))
+    for (const back of [false, true])
+      it(`${said(ways)}, read ${back ? 'back' : 'at the mix’s own time'}`, () => {
+        const s = scene(ways);
+        s.until(LATER);
+        const copy = vi.spyOn(Voice.prototype, 'copy');
+        const join = vi.spyOn(Transport.prototype, 'join');
+        const before = takeAll(s);
+        const p = s.t.project(back ? BACK : s.t.now).of(s.m as Mix<Part, Pose>);
+        const copies = copy.mock.contexts.map((v, i) => [v, copy.mock.results[i]?.value]) as [
+          object,
+          object,
+        ][];
+        const j = join.mock.calls.findIndex(([m]) => m.name === s.m.name);
+        const mixed = join.mock.calls[j]?.[0] as unknown as AnyMixer;
+        const wrong: string[] = [];
+        const check = (fields: Fields, live: object, of: object, blank: State, name: string) => {
+          for (const [k, { copy: how }] of Object.entries(fields)) {
+            const a = state(live)[k];
+            const b = state(of)[k];
+            const ok =
+              how === 'share'
+                ? Object.is(a, b)
+                : how === 'blank'
+                  ? digest(b) === digest(blank[k])
+                  : typeof a !== 'object' || a === null || a !== b;
+            if (!ok)
+              wrong.push(`${name}.${k} is not ${how}: ${digest(a)} → ${digest(b)}`.slice(0, 400));
+          }
+        };
+        // A read back takes each voice's controls as they stood then; one of now takes them as they are.
+        if (!back) {
+          expect(copies.length).toBeGreaterThan(20);
+          for (const [live, of] of copies)
+            check(voiceFields, live, of, blankVoice(s.m), (live as AnyVoice).spec.name ?? '');
+        } else {
+          check(mixFields, s.m, mixed, blankMix(s.m), 'mix');
+          check(transportFields, s.t, mixed.transport, blankTransport(), 'transport');
+        }
+        expect(wrong).toEqual([]);
+
+        // Reading through the copies writes to them alone.
+        for (const part of parts) {
+          p.probe(part);
+          p.assess(part);
+        }
+        const after = takeAll(s);
+        const moved = (fields: Fields, was: Taken, now: Taken, name: string) =>
+          Object.keys(fields)
+            .filter((k) => fields[k]?.back !== 'scratch' && was.get(k)?.says !== now.get(k)?.says)
+            .map((k) => `${name}.${k}: ${was.get(k)?.says} → ${now.get(k)?.says}`.slice(0, 400));
+        expect([
+          ...moved(mixFields, before.mix, after.mix, 'mix'),
+          ...moved(transportFields, before.transport, after.transport, 'transport'),
+          ...[...before.voices].flatMap(([name, was]) =>
+            moved(voiceFields, was, after.voices.get(name) as Taken, name),
+          ),
+        ]).toEqual([]);
+      });
+});
