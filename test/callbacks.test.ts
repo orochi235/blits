@@ -122,6 +122,38 @@ describe('a callback that throws', () => {
     expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
   });
 
+  it('out of a fit further up, in a cue into a span a span holds, leaves no voice behind', () => {
+    let throws = false;
+    let asked = 0;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    const outer = m.span({
+      duration: 1000,
+      fit: (_span, _kids, plan) => {
+        asked++;
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    const inner = m.span({ owner: outer });
+    const one = m.cue({ patch: line(100), owner: inner });
+    const after = m.cue({ patch: line(100), owner: outer });
+    throws = true;
+    const two = twice(() => m.cue({ patch: line(100), owner: inner }));
+    expect(m.voices()).toEqual([outer, inner, one, after, two]);
+    asked = 0;
+    m.cue({ patch: line(100), owner: inner });
+    // The fit the cue makes takes the trial's answer.
+    expect(asked).toBe(1);
+    m.sync(150);
+    expect([one.state, two.state, after.state]).toEqual(['done', 'live', 'pending']);
+    m.sync(350);
+    expect(after.state).toBe('live');
+  });
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {

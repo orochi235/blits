@@ -17,6 +17,7 @@ import { clockOf, replacing } from './span-clock.js';
 import {
   begun,
   cuedInFit,
+  endOf,
   goingBack,
   inFitFrame,
   initialElapsed,
@@ -199,7 +200,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
   const reach = local + length;
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
   const within = over < 1e-6;
-  const end = !Number.isFinite(fitting.budget) ? reach : within ? fitting.budget : reach;
+  const end = endOf(fitting.budget, reach);
   const was = fitting.report;
   const report = {
     budget: fitting.budget,

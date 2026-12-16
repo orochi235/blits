@@ -124,6 +124,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   again at a `touch`.
 - `project(mix.now)` gives each subject its own vector or color from a `keys` voice. Off lanes it could give
   the one read last.
+- A cue into a span held by a span whose own `fit` throws leaves no voice behind.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
