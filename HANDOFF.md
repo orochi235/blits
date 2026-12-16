@@ -23,30 +23,57 @@ needs its own go. Earlier, of the four designs in `docs/superpowers/specs/2026-1
 timetable now and keep it unless it benchmarks significantly slower"; "merge each branch once it passes review"; "if a
 bunch of branches are waiting on a fleet gate, let's consolidate them".
 
+Mike, 2026-12-16, about 11:00, to "keep `mix.timing`, and profile `backward-move` and `small-redraw` before the release": "ok do that".
+
 **State:** every branch is reviewed and merged into `batch-2026-12-16` (worktree `.claude/worktrees/batch-2026-12-16`), the
-fading voices change included. `fix-older-finds` is the same commit. Nothing is on `main` or pushed. No agent is running.
+fading voices change included. Its source is unchanged since the final gate passed at `be3ae824e`; since then it has a
+stricter events test and merges of `main`. The batch is not on `main`, and nothing is pushed. No agent is running.
 Everything below is in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
-**Fleet results so far** (nothing is running):
+Done since the gate: the events test checks for repeated events without `stepMs` (passes on the batch, fails on `main`), and
+D41 of `core.time.origin` is ruled fixed with the amended rule.
 
-| Job | Log | What to do with it |
+**Is every changed read a correction?** `bench/same.sh` against `233f3d25d`, 1,000 scenes a mode: 6 plain, 2 rate, 15 owns,
+5 seek and 210 wait scenes differ (`B/same-rest.log`). All but one are accounted for:
+
+| Evidence | Log | Says |
 |---|---|---|
-| Final gate at `0040d0edf` | `B/gate-2.log`, grep `STAGE` | Done: all pass but the typecheck, for a type a test never declared. Declared since on the batch; the typecheck alone was rerun as `blits-batch-types`, and it is 0 at `be3ae824e`. `B/gate-1.log` is the gate before the last fixes: its type error, its lanes-off census test and hardening seed 118 are fixed since |
-| Frame cost, `233f3d25d` against `6980b540d` | `B/bench-frame-1.log`, read with `node bench/medians.mjs` | Done: no row is slower beyond noise, geometric mean 0.997 over 13 rows. The last fixes came after it |
-| `mix.timing`, `16314131a` against `44f14dda0` | `B/bench-timing.log`, same reader | Done, mixed, **waiting on Mike**: keep it, fix it first, or revert merge `4549c653a`. Geometric mean 0.897 over 32 score rows. Staggered and backward redraws take 0.29 to 0.69 of the time. Slower, all beyond noise: `small-redraw` 1.46 (0.064 to 0.094 ms), `small-passes` 1.35, `small-move` 1.24, `small-open` 1.14, `large-redraw` 1.26 (0.59 to 0.75 ms), `large-open` 1.11, `large-each-move` 1.25, `backward-passes` 1.38, `backward-move` 4.31 (0.25 to 1.08 ms). Recommended: keep it, and profile `backward-move` and `small-redraw` before the release |
+| Which commit changed each scene | `B/same-blame-2.log` (not `same-blame.log`, which missed branches' fork points) | 6c512eafc, the fix for the shipped seek bug, is behind every scene but six owns ones, which trace to owner fixes (40, 300, 442, 626, 909, 951). 287 traces to both it and f942ebc7a |
+| A build from before the bug (`8b79f391c^`) | `B/same-older.log` | Where 6c512eafc alone changed a scene, it agrees with the batch or with neither, never with the base |
+| `project` to a frame already played, against what that frame showed | `B/same-self.log` | No scene is worse than the base; many are now exact |
+| A projection against really playing to that time | `B/same-played.log` | Batch nearer in 40, 421, 442, 626, 909, 951. 300 is the fade fix working: a mute fades where it cut to nothing |
+
+**The one open: seed 287 of `SAME_OWNS=1`, frame 7.** `project(513.1)`, 300 ms ahead, is exact on the base for subjects 23
+and 25 and off by 0.004 on the batch, so it may be a small regression. `B/same-287.log` has the shrunk scene: history
+without a tape and no `stepMs`, a stateful voice under an owner the host seeks, one earlier `project`, a ramp of the owner to
+0.5, then the projection. f942ebc7a or 6c512eafc changed it. `B/repro-287.test.ts` tries that shape small (copy it to `test/` to
+run it) and does not reproduce it: it lacks the second subject, the weight that varies, and the lanes. Over the whole
+scene the batch is nearer on 54 projections and the base on 20.
+
+**Benches against `233f3d25d`:**
+
+| Rows | Log | Result |
+|---|---|---|
+| `rated`, `rated^` | `B/bench-rest-1.log` | 0.991, 1.014: no change |
+| `sendseek` | same | 301, 292, 295 ms on the base, 313, 390 on the batch; stopped there, as a run takes 8 minutes. Too few runs to call 1.06 a slowdown |
+| `sendkept`, `requalify`, `start`, reversed owners | `B/bench-rest.log`, grep `STAGE`; job `blits-batch-bench-rest` | **Running when this was written.** Read with `node bench/medians.mjs`, `start` by eye. Watch `sendkept`'s `kB`: 1,259 to 1,381 in the first rounds |
+
+**`mix.timing` profiles** (`B/prof-score-2.log`, `B/bench-warm.log`):
+
+- `small-redraw` warm is 0.022 to 0.029 ms, a ratio of 1.29: the 1.46 at 40 runs was partly warm-up. Garbage collection is the top line.
+- `backward-move` is read from the code, as the profile is swamped by the redraw: `startOf` in the playground's `score.ts`
+  asks `mix.timing` about all 4,096 subjects and uses only `plays.from` and `shows.from`. The fix I'd try: `clipsOf` keeps
+  what it asked, by build and voice, and `applyEdit` reads it again where the voice is the same object. `useScore` never
+  writes to that build, so it can't go stale; a test should cover an edit with no draw before it.
+- The redraw itself is 185 ms at 4,096 by 64, 20% of it in `Staggers.next`, a map lookup a subject a call.
 
 **Next, in order:**
 
-1. Get Mike's answer on `mix.timing`; the rest of the list doesn't wait for it.
-2. Run what is left, in one or two jobs: `rated` (`FRAMES=5000 AB_EACH=1 AB_BENCH=bench/frame.mjs bench/ab.sh 233f3d25d <head> 7
-   rated rated^:1000:3`); `sendkept` and `sendseek` (also `AB_BENCH=bench/frame.mjs`); `bench/requalify.mjs`; `bench/start.mjs`;
-   the reversed-owner row in `report-reversed-owners-2.md`; and `bench/same.sh` against `233f3d25d`, where every difference
-   should be a correction.
-3. Make `test/hardening/events.test.ts` check for repeated events without `stepMs` too: both fixes it waited on are in.
-4. Merge `main` into the batch (it has handoff commits the batch lacks), then fast-forward `main`.
-5. Amend D41 in `docs/audits/scour/rulings.jsonl`: "origin never takes an answer from a clock whose earlier clocks were let go
-   or skipped unless none of them reached that elapsed value; a clock a seek entered already past it answers where that clock
-   would have read it, which may be before its anchorNow".
+1. Settle seed 287: reproduce it small, then fix it with a failing test first, or show the batch's answer is right.
+2. Read the benches above; rerun `sendseek` at `FRAMES=300` if its 1.06 needs settling.
+3. Fix `backward-move`, rerun `LINEAGE_BENCH=score.mjs` on `backward small`, and put the runs in `bench/runs/` and `ledger.tsv`.
+4. If any of that changes source, send `B/gate.sh` again.
+5. Merge `main` into the batch, then fast-forward `main`.
 6. Remove the merged worktrees and branches, then ask Mike for the release. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong
    poses after a seek, and restart a spring cued with a `seek` at a later `keep` seek.
 
