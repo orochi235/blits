@@ -118,6 +118,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subject off it for the rest of their time.
 - A span's `fit` that reads the mix during a sync no longer leaves a subject as it stood before the sync
   for that frame.
+- A patch that reads its own subject as a voice fades `at: 'rest'` no longer has the voice leave before its
+  other subjects rest.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

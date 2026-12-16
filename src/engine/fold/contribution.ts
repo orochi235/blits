@@ -302,6 +302,8 @@ function settleAtRest<I, O>(
   seq: number,
 ): null {
   held.weight = 0;
+  // Its own patch read it to rest first: counted once, or the voice leaves before its other subjects.
+  if (isRested(held)) return null;
   held.restedAt = now;
   held.restedSeq = seq;
   voice.restedCount++;

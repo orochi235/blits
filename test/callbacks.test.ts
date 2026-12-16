@@ -417,6 +417,33 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('of a subject at rest, from its own patch, counts it at rest once', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [still, moving] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(still));
+      const v = m.cue({
+        patch: patch(
+          0,
+          (_u, s) => {
+            if (s === still) h.call();
+            return { a: s.id };
+          },
+          { writes: ['a'] },
+        ),
+      });
+      m.sync(0);
+      for (const s of [still, moving]) m.probe(s);
+      v.fade({ at: 'rest' });
+      h.armed = reads;
+      m.sync(16);
+      for (const s of [still, moving]) m.probe(s);
+      m.sync(32);
+      expect(h.ran).toBe(reads);
+      return [v.state, m.probe(moving).a];
+    });
+  });
+
   it('off the lanes does not fill them again under the read outside it', () => {
     same((lanes, reads) => {
       const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
