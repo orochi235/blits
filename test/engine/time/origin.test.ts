@@ -2,14 +2,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import {
-  leave,
-  leftCount,
-  MOST,
-  originOf,
-  type Past,
-  pastAt,
-} from '../../../src/engine/time/origin.js';
+import { MOST } from '../../../src/engine/time/limits.js';
+import { leave, leftCount, originOf, type Past, pastAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -79,7 +73,7 @@ const counted = () =>
   });
 
 /**
- * What `a` shows at `t`, in a mix `cue` fills and `calls` drives, each way to read it: probed every
+ * What `a` shows at `t`, in a mix played `on` ms past it that `cue` fills and `calls` drives, each way to read it: probed every
  * frame, first probed there, projected back to, and sought back to.
  */
 function everyWay(
@@ -87,7 +81,10 @@ function everyWay(
   calls: Record<number, (h: Handle<Part>[]) => void>,
   t: number,
   lanes: boolean,
+  on = 100,
+  frame = 10,
 ): number[] {
+  let hs: Handle<Part>[] = [];
   const run = (dense: boolean) => {
     const m = mix<Part, Pose>(K, {
       stepMs: 4,
@@ -96,7 +93,8 @@ function everyWay(
     });
     m.sync(0);
     const h = cue(m);
-    for (let now = 0; now <= t; now += 10) {
+    if (dense) hs = h;
+    for (let now = 0; now <= t; now += frame) {
       if (now > 0) m.sync(now);
       calls[now]?.(h);
       if (dense || now === t) m.probe(a);
@@ -105,8 +103,11 @@ function everyWay(
   };
   const m = run(true);
   const live = m.probe(a).x;
-  m.sync(t + 100);
-  m.probe(a);
+  for (let now = t + frame; now <= t + on; now += frame) {
+    m.sync(now);
+    calls[now]?.(hs);
+    m.probe(a);
+  }
   const projected = m.project(t).probe(a).x;
   m.seek(t);
   return [live, run(false).probe(a).x, projected, m.probe(a).x];
@@ -319,7 +320,9 @@ describe("a subject's origin does not depend on when the host first probes it", 
 describe('past clocks', () => {
   it('keep the latest once there are more than MOST, so a late origin reads its own clock', () => {
     const voice = {
+      id: 0,
       clocks: null,
+      originPrefix: null,
       holding: null,
       spec: { stagger: {} },
       anchorNow: 0,
@@ -348,7 +351,9 @@ describe('past clocks', () => {
 
   it('count every clock let go, so a voice paged with its count reads all its clocks back', () => {
     const voice = {
+      id: 0,
       clocks: null,
+      originPrefix: null,
       holding: null,
       spec: { stagger: {} },
       anchorNow: 0,
@@ -418,3 +423,215 @@ for (const lanes of [true, false])
       for (const x of read) expect(x).toBeCloseTo(read[0] as number, 9);
       expect(read[0]).toBeCloseTo(seek === undefined ? 244 : 264, 9);
     });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 130])
+    it(`a staggered voice${seek === undefined ? '' : ' cued with a seek and'} sent back before its start keeps its origin past ${MOST} clocks${lanes ? '' : ', without lanes'}`, () => {
+      const calls: Record<number, (h: Handle<Part>[]) => void> = {
+        100: ([h]) => void h?.seek(0, { state: 'keep' }),
+      };
+      for (let k = 0; k < MOST + 44; k++)
+        calls[210 + 10 * k] = ([h]) => {
+          if (h) h.rate = k % 2 ? 1 : 2;
+        };
+      const read = everyWay(
+        (m) => [m.cue({ patch: counted(), start: 0, seek, stagger: () => 50, subjects: [a] })],
+        calls,
+        4000,
+        lanes,
+      );
+      // The seek enters a clock at 0 at 100 ms, which reads the delay at 150, less what does not fill a step.
+      for (const x of read) expect(x).toBeCloseTo(3848, 9);
+    });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 400])
+    it(`a child rebuilt by its seek keeps its origin once its owner runs back before the seek${seek === undefined ? '' : ', its owner cued with a seek'}${lanes ? '' : ', without lanes'}`, () => {
+      // The owner reads 420 as it turns round, whether it played there or was cued near it.
+      const turned = seek === undefined ? 420 : 20;
+      const read = everyWay(
+        (m) => {
+          const owner = m.owns({ seek });
+          return [owner, m.cue({ owner, patch: counted(), start: 0 })];
+        },
+        {
+          [turned]: ([owner]) => {
+            if (owner) owner.rate = -0.5;
+          },
+          [turned + 110]: ([, child]) => void child?.seek(130),
+        },
+        turned + 180,
+        lanes,
+      );
+      // The clock the seek entered, at 130 as the owner read 365, would have read 0 at 235.
+      for (const x of read) expect(x).toBeCloseTo(364, 9);
+    });
+
+const rateAt = (from: number, count: number) => {
+  const calls: Record<number, (h: Handle<Part>[]) => void> = {};
+  for (let k = 0; k < count; k++)
+    calls[from + 10 * k] = ([h]) => {
+      if (h) h.rate = k % 2 ? 1 : 2;
+    };
+  return calls;
+};
+const keepTo =
+  (elapsed: number) =>
+  ([h]: Handle<Part>[]) =>
+    void h?.seek(elapsed, { state: 'keep' });
+
+for (const lanes of [true, false]) {
+  const without = lanes ? '' : ', without lanes';
+
+  it(`a voice sent back and forth past a delay counts it from the last time back${without}`, () => {
+    const read = everyWay(
+      (m) => [m.cue({ patch: counted(), start: 0, seek: 1000, stagger: () => 350, subjects: [a] })],
+      { 300: keepTo(0), 600: keepTo(1000), 700: keepTo(400), ...rateAt(810, MOST + 244) },
+      6200,
+      lanes,
+    );
+    // Sent back at 300 to before the delay, it passed it again by the seek at 600, on a clock that
+    // would have read it at -50. The seek to 400 left it past the delay.
+    for (const x of read) expect(x).toBeCloseTo(6248, 9);
+  });
+
+  for (const seek of [undefined, 130])
+    it(`a seek back to before a rebuild finds the keep-state seek before it${seek === undefined ? '' : ', on a voice cued with a seek'}${without}`, () => {
+      const rebuilt = 210 + 10 * 200;
+      const read = everyWay(
+        (m) => [m.cue({ patch: counted(), start: 0, seek, stagger: () => 50, subjects: [a] })],
+        {
+          100: keepTo(0),
+          ...rateAt(210, 200),
+          [rebuilt + 10]: ([h]) => void h?.seek(500),
+          ...rateAt(rebuilt + 20, 160),
+        },
+        rebuilt,
+        lanes,
+        2000,
+      );
+      for (const x of read) expect(x).toBeCloseTo(2060, 9);
+    });
+
+  it(`a mix seek to before a keep-state seek takes back what that seek cut off${without}`, () => {
+    const run = (dense: boolean) => {
+      const m = mix<Part, Pose>(K, {
+        stepMs: 4,
+        lanes,
+        history: { ms: 100000, every: 50, tape },
+      });
+      m.sync(0);
+      const h = m.cue({ patch: counted(), start: 0, stagger: () => 50, subjects: [a] });
+      const calls: Record<number, (h: Handle<Part>[]) => void> = {
+        70: ([v]) => {
+          if (v) v.rate = 2;
+        },
+        100: keepTo(0),
+        ...rateAt(210, MOST + 44),
+      };
+      for (let t = 0; t <= 4000; t += 10) {
+        if (t > 0) m.sync(t);
+        calls[t]?.([h]);
+        if (dense) m.probe(a);
+      }
+      m.seek(90);
+      m.sync(4005);
+      h.rate = 3;
+      m.sync(4110);
+      return m.probe(a).x;
+    };
+    // At 200 on the mix's clock, its own read the delay at 50.
+    expect(run(true)).toBeCloseTo(148, 9);
+    expect(run(false)).toBeCloseTo(148, 9);
+  });
+}
+
+const ownedRate = (which: number, rate: number) => (h: Handle<Part>[]) => {
+  const voice = h[which];
+  if (voice) voice.rate = rate;
+};
+const ownedSeek =
+  (which: number, to: number, state?: 'keep') =>
+  (h: Handle<Part>[]): void =>
+    void h[which]?.seek(to, state && { state });
+const owned = (m: Mix<Part, Pose>) => {
+  const owner = m.owns({});
+  return [owner, m.cue({ owner, patch: counted(), start: 0 })];
+};
+
+for (const lanes of [true, false]) {
+  const without = lanes ? '' : ', without lanes';
+  // Each reads 0 at `since` on the first clock the child was on once rebuilt.
+  it.each([
+    {
+      name: 'its owner runs back over its seek within a long frame',
+      calls: { 300: ownedRate(0, -1), 330: ownedSeek(1, 20) },
+      since: 250,
+      t: 420,
+      frame: 30,
+    },
+    {
+      name: 'its owner, sought back, passes its rate change again',
+      calls: { 40: ownedRate(1, 2), 150: ownedSeek(0, 20) },
+      since: 130,
+      t: 200,
+      frame: 10,
+    },
+    {
+      name: 'its owner, sought back, passes its own seek again',
+      calls: { 60: ownedSeek(1, 250), 90: ownedSeek(0, 30) },
+      since: 60,
+      t: 200,
+      frame: 10,
+    },
+    {
+      name: 'its owner passes its rate change again by a seek that keeps state',
+      calls: { 120: ownedRate(1, 0.5), 150: ownedSeek(0, 20), 240: ownedSeek(0, 130, 'keep') },
+      since: 130,
+      t: 330,
+      frame: 10,
+    },
+  ])(`a child keeps the origin a seek rebuilt it at when $name${without}`, (at) => {
+    const read = everyWay(owned, at.calls, at.t, lanes, 90, at.frame);
+    const steps = Math.floor((at.t - at.since) / 4) * 4;
+    for (const x of read) expect(x).toBeCloseTo(steps, 9);
+  });
+
+  // docs/TODO.md: an owner's keep-state seek back past its child's own.
+  it.fails(`a child keeps what it stepped when its owner goes back past its seek by one that keeps state${without}`, () => {
+    const read = everyWay(
+      owned,
+      { 90: ownedSeek(1, 20), 210: ownedSeek(0, 60, 'keep') },
+      360,
+      lanes,
+    );
+    // The clock its seek entered would have read 0 at 70.
+    for (const x of read) expect(x).toBeCloseTo(288, 9);
+  });
+
+  it.fails(`a seek of its owner that keeps state adds no steps to a child sought since${without}`, () => {
+    const m = mix<Part, Pose>(K, { lanes, stepMs: 4 });
+    m.sync(0);
+    const owner = m.owns({ seek: 400 });
+    const child = m.cue({
+      patch: patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+        writes: ['x'],
+        state: () => ({ x: 0 }),
+        step: (s, dt) => {
+          s.x += dt;
+        },
+      }),
+      owner,
+      start: 0,
+      subjects: [a],
+    });
+    const at: Record<number, number> = {};
+    for (let t = 0; t <= 210; t += 10) {
+      m.sync(t);
+      if (t === 90) child.seek(20);
+      if (t === 210) owner.seek(460, { state: 'keep' });
+      at[t] = m.probe(a).x;
+    }
+    expect((at[210] as number) - (at[200] as number)).toBeLessThanOrEqual(12);
+  });
+}
