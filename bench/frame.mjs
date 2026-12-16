@@ -263,6 +263,9 @@ const rows = [
   ['swap', 10000, 1],
   // The same with the voice over every subject a keys voice.
   ['swapkeys', 10000, 1],
+  // A stepped voice and flickers that freeze after, under one owner, every clock's rate written each
+  // frame; `FRAMES=5000` plays past the 256 clocks a voice keeps whole.
+  ['rated', 1000, 3],
   ['fns', 10000, 1],
   // Half the subjects a tween voice of their own, half a `fn`, both writing `position`.
   ['mixed', 10000, 1],
@@ -486,8 +489,11 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
   let turn = 0;
   const swapped = kind === 'swap' ? flicker : kind === 'swapkeys' ? pulse : null;
   let shared = swapped === null ? null : m.cue({ patch: swapped(0), loop: true });
+  const clocks = kind === 'rated' ? [m.owns({})] : [];
   const churn = () => {
     if (glow) aim();
+    for (let j = 0; j < clocks.length; j++)
+      clocks[j].rate = 1 + 0.5 * Math.sin(turn++ / 20) + (turn % 2) / 100;
     if (reel !== null && turn++ % 4 === 0) nextSpan(m.now + 2000);
     if (shared !== null) {
       shared.fade({ over: 0 });
@@ -673,18 +679,20 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
                   ? weaselTween()
                   : kind === 'weaselfn'
                     ? weaselFn()
-                    : (scrub || taped) && v === 0
+                    : (scrub || taped || kind === 'rated') && v === 0
                       ? drift()
                       : kind === 'hues'
                         ? hues(v)
                         : flicker(v);
-    m.cue({
+    const cued = m.cue({
+      ...(kind === 'rated' ? { owner: clocks[0], freeze: 'after' } : {}),
       patch: p,
       fade: { in: 100 },
       role: kind === 'role' || kind === 'rolewait' ? 'one' : undefined,
       weight: kind === 'signal' || kind === 'tweensig' ? by : undefined,
       loop: true,
     });
+    if (kind === 'rated') clocks.push(cued);
   }
   // RETARGET=1 cues a `from: 'current'` voice that reaches no subject, so the mix keeps poses as a
   // host that retargets has it do.
