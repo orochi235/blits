@@ -35,11 +35,11 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `fuzz-callbacks-2` (replaces `fuzz-callbacks`) | Passed review at `e253be144`, in the batch | Done |
 | `fix-origin-trim` | Import crash and the other findings fixed at `189569e7c`, on top of `fix-seek-origin`; last review out. Never typechecked | Merge if it passes |
 | `timetable` (the API is `mix.timing`) | Passed review at `44f14dda0`, in the batch | Read the score bench in `report-timetable.md`: the reviewer can't rule out a slowdown on the unstaggered rows. Mike's rule: revert the merge if it is significantly slower |
-| `fix-reversed-owners` | Review fixes and the vanishing fade done at `a56eb3d0b`; final check out. Conflicts with the batch in `src/engine/mix/move.ts` | Merge if it passes, from the review's `repros/move.merged.ts`; bench command in `report-reversed-owners-2.md` |
+| `fix-reversed-owners` | Passed review at `a56eb3d0b`, in the batch | Bench command in `report-reversed-owners-2.md` |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
 `review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md` (landed), `report-fuzz-callbacks-2.md` (landed), `review-fuzz-callbacks-3.md` (landed), `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md` (landed), `review-origin-trim-2.md`, `report-timetable.md` and
-`report-reversed-owners.md` (landed), `review-timetable-2.md` (landed), `report-reversed-owners-2.md` (landed), `review-reversed-owners-3.md`. An agent in a worktree can't write there, so look for its report at the same path
+`report-reversed-owners.md` (landed), `review-timetable-2.md` (landed), `report-reversed-owners-2.md` (landed), `review-reversed-owners-3.md` (landed). An agent in a worktree can't write there, so look for its report at the same path
 inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-2026-12-16/`). A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
 
