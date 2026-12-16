@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../src/engine/mix/mixer.js';
+import { keptEnd } from '../../src/engine/time/end-clock.js';
 import { MOST } from '../../src/engine/time/limits.js';
 import { leftCount, originOf, type Past, pastAt } from '../../src/engine/time/origin.js';
 import type { Voice } from '../../src/engine/voice/voice.js';
@@ -17,8 +18,8 @@ interface Part {
 const K = kit<Pose>({ x: sum() });
 const FRAME = 10;
 const LATEST = 400;
-const counted = () =>
-  patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+const counted = (duration: number) =>
+  patch<Part, Pose, { x: number }>(duration, (_p, _s, st) => ({ x: st.state.x }), {
     writes: ['x'],
     state: () => ({ x: 0 }),
     step: (s, dt) => {
@@ -37,6 +38,7 @@ function run(seed: number): string | null {
   const ms = pick([undefined, 600, 1e6]);
   const back = r() < 0.5;
   const rates = back ? [0, 0.5, 1, 2, 3, -1] : [0, 0.5, 1, 2, 3];
+  const ends = seed % 2 === 0;
   const seeking = pick([0, 0.01, 0.1]);
   const m = mix<Part, Pose>(K, {
     stepMs: 4,
@@ -47,7 +49,8 @@ function run(seed: number): string | null {
   const read = () => met.map((s) => m.probe(s).x);
   m.sync(0);
   const h = m.cue({
-    patch: counted(),
+    patch: counted(ends ? 1500 : 0),
+    freeze: ends ? 'after' : undefined,
     start: 0,
     seek: pick([undefined, 130, 1000]),
     stagger: (s) => s.delay,
@@ -81,6 +84,12 @@ function run(seed: number): string | null {
         if (!Object.is(got, want) && !(Math.abs(got - want) <= 1e-6))
           return `${at}: ${delay} in, ${rebuilt ? 'rebuilt' : 'first'}, at ${got}, not ${want}`;
       }
+    for (const delay of ends ? delays : []) {
+      const got = keptEnd(voice, 1500 + delay, m.now);
+      const want = keptEnd(twin, 1500 + delay, m.now);
+      if (!Object.is(got, want) && !(Math.abs(got - want) <= 1e-6))
+        return `${at}: ended ${delay} in at ${got}, not ${want}`;
+    }
     const x = read();
     shown.push({ at: m.now, x });
     if (r() < 0.01) {

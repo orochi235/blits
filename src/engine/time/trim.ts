@@ -8,12 +8,21 @@ import { localOrigin, type Past } from './origin.js';
 type Zone = [from: number, to: number];
 
 /** The most a past clock read before it was left. */
-export function peakOf(p: Past): number {
+function peakOf(p: Past): number {
   const r = p.ramp;
   const end = Math.max(p.anchorElapsed, elapsedWith(p, p.until));
   if (r === null || !(r.from > 0 && r.to < 0)) return end;
   const turn = p.anchorNow + (r.over * r.from) / (r.from - r.to);
   return turn <= p.until ? Math.max(end, elapsedWith(p, turn)) : end;
+}
+
+/** The least it read. */
+function lowOf(p: Past): number {
+  const r = p.ramp;
+  const end = Math.min(p.anchorElapsed, elapsedWith(p, p.until));
+  if (r === null || !(r.from < 0 && r.to > 0)) return end;
+  const turn = p.anchorNow + (r.over * r.from) / (r.from - r.to);
+  return turn <= p.until ? Math.min(end, elapsedWith(p, turn)) : end;
 }
 
 /**
@@ -68,15 +77,23 @@ class Reach {
 export function trimmed<I, O>(voice: Voice<I, O>, past: readonly Past[], count: number): Past[] {
   // A record is rebuilt at a seek, so only the latest rebuild among these can still be asked for.
   const rebuilds = (past[count] as Past).rebuilds;
-  const kept: Past[] = [];
-  const reach = new Reach(rebuilds);
-  const add = (p: Past) => {
-    if (reach.add(p)) kept.push(p);
-  };
-  for (const p of voice.originPrefix ?? []) add(p);
+  const all = [...(voice.originPrefix ?? [])];
+  const first = all.length;
   for (let i = 0; i < count; i++) {
     const p = past[i] as Past;
-    add(p.n === undefined ? { ...p, n: i } : p);
+    all.push(p.n === undefined ? { ...p, n: i } : p);
+  }
+  let low = Infinity;
+  for (let i = count; i < past.length; i++) low = Math.min(low, lowOf(past[i] as Past));
+  const ends: Ends = { zone: endsOf(voice), low, rebuilds };
+  const ending = endings(all, ends);
+  const kept: Past[] = [];
+  const reach = new Reach(rebuilds);
+  for (let j = 0; j < all.length; j++) {
+    const p = all[j] as Past;
+    if (reach.add(p) || ending[j]) kept.push(p);
+    const i = j - first;
+    if (i < 0) continue;
     const to = (past[i + 1] as Past).anchorElapsed;
     if (!p.sought || p.rebuilds !== rebuilds || !(to < reach.since)) continue;
     for (let k = 0; k < kept.length; k++) {
@@ -86,8 +103,38 @@ export function trimmed<I, O>(voice: Voice<I, O>, past: readonly Past[], count: 
     reach.since = to;
   }
   if (kept.length <= MOST) return kept;
-  const fine = joined(kept, MOST, zonesOf(voice, kept[0] as Past), rebuilds);
-  return fine.length <= LIMIT ? fine : joined(fine, LIMIT, [], rebuilds);
+  const fine = joined(kept, MOST, zonesOf(voice, kept[0] as Past), ends);
+  return fine.length <= LIMIT ? fine : joined(fine, LIMIT, [], { ...ends, zone: null });
+}
+
+/** What `endings` looks for: in `zone`, below the least read since, on the clocks of one rebuild. */
+interface Ends {
+  zone: Zone | null;
+  low: number;
+  rebuilds: number;
+}
+
+/** The elapsed times a voice freezes its subjects after, where it does. */
+function endsOf<I, O>(voice: Voice<I, O>): Zone | null {
+  const { span, soonest, latest } = voice;
+  if (!voice.freezesAfter || !Number.isFinite(span)) return null;
+  return [span + Math.min(0, soonest), span + latest];
+}
+
+/** Which clocks are the last to have been short of a time in the zone, so where it was last reached. */
+function endings(all: readonly Past[], { zone, low, rebuilds }: Ends): boolean[] {
+  const out: boolean[] = new Array(all.length).fill(false);
+  if (zone === null) return out;
+  let least = low;
+  for (let i = all.length - 1; i >= 0 && least > zone[0]; i--) {
+    const p = all[i] as Past;
+    if (p.rebuilds !== rebuilds) break;
+    const from = lowOf(p);
+    if (from >= least) continue;
+    out[i] = from <= zone[1];
+    least = from;
+  }
+  return out;
 }
 
 /**
@@ -95,16 +142,22 @@ export function trimmed<I, O>(voice: Voice<I, O>, past: readonly Past[], count: 
  * joined pair runs straight from where the first began to where the second ended, so an origin on it
  * is off by less than the pair lasted. One answering for a time in `zones` is left as it is.
  */
-function joined(clocks: Past[], most: number, zones: readonly Zone[], rebuilds: number): Past[] {
+function joined(clocks: Past[], most: number, zones: readonly Zone[], ends: Ends): Past[] {
+  const { rebuilds } = ends;
   let all = clocks;
   while (all.length > most) {
     const fixed = dated(all, zones, rebuilds);
+    const ending = endings(all, ends);
     const lasts: number[] = [];
     for (let i = 0; i + 1 < all.length; i++) {
       const p = all[i] as Past;
       const q = all[i + 1] as Past;
       const turns = q.rebuilds === rebuilds && p.rebuilds !== rebuilds;
-      lasts.push(turns || fixed[i] || fixed[i + 1] ? Infinity : q.until - p.anchorNow);
+      lasts.push(
+        turns || fixed[i] || fixed[i + 1] || ending[i] || ending[i + 1]
+          ? Infinity
+          : q.until - p.anchorNow,
+      );
     }
     let over = all.length - most;
     const longest = [...lasts].sort((a, b) => a - b)[Math.min(over, lasts.length) - 1] as number;
@@ -176,10 +229,10 @@ function zonesOf<I, O>(voice: Voice<I, O>, first: Past): Zone[] {
 }
 
 function zonesIn<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
-  const { soonest, latest, span, duration, arc } = voice;
-  const least = Math.min(0, soonest);
-  const zones: Zone[] = [[least, latest]];
-  if (voice.freezesAfter && Number.isFinite(span)) zones.push([span + least, span + latest]);
+  const { soonest, latest, duration, arc } = voice;
+  const zones: Zone[] = [[Math.min(0, soonest), latest]];
+  const ends = endsOf(voice);
+  if (ends !== null) zones.push(ends);
   const marks = voice.spec.marks;
   if (marks !== undefined) {
     // The first pass to hold a mark may be a later one, where the voice was cued with a seek.

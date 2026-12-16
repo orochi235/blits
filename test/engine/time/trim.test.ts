@@ -133,6 +133,30 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     expect(kept).toBeLessThanOrEqual(LIMIT);
   });
 
+  for (const how of ['rate', 'seek', 'seek past'])
+    it(`dates an end reached again from the last time, gone back from by ${how === 'rate' ? 'its rate' : 'a seek'}${how === 'seek past' ? ' and passed by another' : ''}`, () => {
+      const rate = (to: number) => (h: Handle<Part>) => {
+        h.rate = to;
+      };
+      const keep = (to: number) => (h: Handle<Part>) => void h.seek(to, { state: 'keep' });
+      // Past the end at 300 to 400, back to 200, and by it again no further than it read before.
+      const at: Record<number, (h: Handle<Part>) => void> =
+        how === 'rate' ? { 40: rate(-1), 60: rate(1), 73: rate(1.5) } : { 60: keep(100) };
+      if (how === 'seek past') at[70] = keep(350);
+      const scene: Scene = {
+        spec: () => ({ patch: counted(300), freeze: 'after' }),
+        write: (h, i) => {
+          if (i >= 100) h.rate = 1 + (i % 2);
+          else at[i]?.(h);
+        },
+      };
+      const { m } = play(scene, 100 + MOST * 2, { delay: 0 });
+      const whole = play(scene, 100, { delay: 0 });
+      const want = whole.m.probe({ delay: 0 }).x;
+      expect(want).toBeGreaterThan(0.5);
+      expect(m.probe({ delay: 0 }).x).toBeCloseTo(want, 9);
+    });
+
   it('holds a frozen pose still', () => {
     const { shown } = play(scenes['a stepped voice past its end'] as Scene, 2000, { delay: 0 });
     const end = shown[400] as number;

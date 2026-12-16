@@ -90,7 +90,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - A voice whose clock has changed more than 256 times (a `rate` written or a `seek` made every frame)
-  still dates a fade in, a stateful patch's steps and its end from where its clock first got there:
+  still dates a fade in, a stateful patch's steps from where its clock first got there, and its end from where it last did:
   for a subject first probed late on a voice that freezes after, runs back or is scrubbed, and for
   any after a seek back or `project` to before those changes. A stepped pose frozen at its end no
   longer moves on.

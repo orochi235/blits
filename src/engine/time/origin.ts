@@ -9,7 +9,7 @@ import {
   timeWith,
 } from './clock.js';
 import { MOST } from './limits.js';
-import { peakOf, trimmed } from './trim.js';
+import { trimmed } from './trim.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
 export interface Past extends Clock {
@@ -107,21 +107,6 @@ function canRunBack(clock: Clock): boolean {
 export function ranBackOn(clock: Clock, elapsed: number, until: number): number {
   const t = crossingWith(clock, elapsed, -1);
   return Number.isFinite(t) && t <= until ? t : Number.NaN;
-}
-
-/**
- * The local time a voice last reached `elapsed` running forward on the clocks it let go of, where
- * every clock since has been past it; NaN where they do not say.
- */
-export function trimmedEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
-  const old = voice.originPrefix ?? [];
-  for (let i = old.length - 1; i >= 0; i--) {
-    const p = old[i] as Past;
-    if (p.rebuilds !== voice.rebuilds || peakOf(p) < elapsed) break;
-    const t = crossingWith(p, elapsed, 1);
-    if (t <= p.until) return t;
-  }
-  return Number.NaN;
 }
 
 /** How many clocks a voice has left, those let go included. */
