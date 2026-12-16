@@ -350,3 +350,95 @@ describe('a callback that reads the mix', () => {
     });
   });
 });
+
+// Found by the same programs, in code of history's and the records': each fails today. One that
+// starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
+describe('known and not yet fixed', () => {
+  it.fails('a projection of this frame reads a subject probed before another’s vector keys', () => {
+    const m = mix<Part, Pose>(K(), { lanes: false });
+    const [s, other] = parts(2) as [Part, Part];
+    m.cue({
+      patch: keys<Part, Pose>(100, [
+        { at: 0, delta: { p: [0, 0] } },
+        { at: 1, delta: { p: [1, 1] } },
+      ]),
+      stagger: (q) => q.id * 20,
+    });
+    m.sync(50);
+    const seen = [...m.probe(s).p];
+    m.probe(other);
+    // `carry` (`history/tape/copy.ts`) clones `live.delta`, whose array is the voice's scratch, which
+    // the other subject's read has written over since.
+    expect(m.project(m.now).probe(s).p).toEqual(seen);
+  });
+
+  it.fails('a subject read inside its own `target` is met once', () => {
+    const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
+    const [first, s] = parts(2) as [Part, Part];
+    const h = hook(1, () => m.probe(s));
+    m.cue({
+      patch: tween('a', { from: 0, to: 1, ms: 100 }),
+      loop: true,
+      target: () => {
+        h.call();
+        return true;
+      },
+    });
+    m.sync(0);
+    m.probe(first);
+    h.armed = true;
+    m.probe(s);
+    // `held` (`voice/records/held.ts`) makes a second record for it, and counts it seen twice, so a
+    // fade at rest waits for one subject more than there is.
+    expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
+  });
+
+  it.fails('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
+    const m = mix<Part, Pose>(K());
+    const [s] = parts(1) as [Part];
+    m.sync(0);
+    const owner = m.owns({ rate: 0 });
+    m.sync(100);
+    const v = m.cue({
+      patch: patch(0, () => ({ a: 1 }), { writes: ['a'] }),
+      weight: slew(() => 1, { riseMs: 100, from: 0 }),
+      owner,
+    });
+    for (const t of [116, 216, 316]) {
+      m.sync(t);
+      m.probe(s);
+    }
+    expect(v.weightOf(s)).toBe(1);
+    m.touch();
+    m.sync(332);
+    m.probe(s);
+    // `sinceOf` (`voice/records/held.ts`) answers differently once the voice keeps state, which a
+    // follower makes it do at its first read, so the next seek count takes the record as sent back.
+    expect(v.weightOf(s)).toBe(1);
+  });
+
+  it.fails('a cue the tape makes again is not lost where its callback throws', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K(), past);
+    m.sync(0);
+    const span = m.span({
+      duration: 2000,
+      fit: (_span, _kids, plan) => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    m.sync(100);
+    const v = m.cue({ patch: line(300), owner: span });
+    m.sync(200);
+    m.seek(50);
+    throws = true;
+    expect(() => m.sync(250)).toThrow('boom');
+    m.sync(270);
+    // Thrown inside the tape's `redo` (`history/tape/tape.ts`, `record`), which lets the entry go.
+    expect(v.state).toBe('live');
+  });
+});
