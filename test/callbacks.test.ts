@@ -212,4 +212,30 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('inside a retarget’s landing does not land it twice', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s, other] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(s));
+      const ease: Easing = (u) => {
+        h.call();
+        return u * u;
+      };
+      const v = m.cue({
+        patch: tween('a', { from: 0, to: 10, ms: 200, ease }),
+        stagger: (q) => q.id * 7,
+      });
+      const out: number[] = [];
+      for (const t of [0, 100, 150, 190]) {
+        if (t === 150) v.to(s, -5);
+        m.sync(t);
+        m.probe(other);
+        h.armed = reads && t === 150;
+        out.push(m.probe(s).a);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
 });
