@@ -104,7 +104,7 @@ import type { Subject } from '../subject/subject.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
 import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { ownerPatch } from '../time/owner.js';
-import { Fitting, refit } from '../time/spans.js';
+import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
 import type { Dozed, Woke } from '../time/transport/doze.js';
@@ -120,7 +120,7 @@ import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
 import { GoneIndex } from '../voice/gone/gone.js';
 import { Outs } from '../voice/gone/revive.js';
-import { type HandleHost, VoiceHandle } from '../voice/handle.js';
+import type { HandleHost, VoiceHandle } from '../voice/handle.js';
 import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
@@ -843,9 +843,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       );
     this.transport.hushed++;
     try {
-      const handle = this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>));
-      refit(this, VoiceHandle.voiceOf(handle) as Voice<I, O>);
-      return handle as SpanHandle<I>;
+      return this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>)) as SpanHandle<I>;
     } finally {
       this.transport.unhush();
     }

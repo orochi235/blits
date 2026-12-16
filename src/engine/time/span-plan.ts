@@ -158,8 +158,14 @@ export interface Planned<I, O> {
   spilled?: boolean[];
 }
 
+/** A fit asked before its cue changes anything. */
+interface Trial {
+  span: object;
+  planned: Planned<unknown, unknown>;
+}
+
 /** A cue's trial fit, which the fit the cue then makes takes where it asks the same. */
-let tried: { span: object; planned: Planned<unknown, unknown> } | null = null;
+let tried: Trial | null = null;
 
 /** Lines up a span's children at span ms `local` and asks its fit for their plan. */
 export function planFit<I, O>(
@@ -229,6 +235,18 @@ export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice
     child.cuedSeq = cuedSeq;
     child.begunSeq = begunSeq;
   }
+}
+
+/** Asks a span its own cue is making, not yet in the mix and holding nothing, for its first fit. */
+export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
+  const local = clockOf(span, mix.sampled);
+  const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
+  return { span, planned: planned as Planned<unknown, unknown> };
+}
+
+/** Has the next fit take `trial` where it asks the same. */
+export function takeTrial(trial: Trial): void {
+  tried = trial;
 }
 
 /** Lets go of a trial no fit took. */

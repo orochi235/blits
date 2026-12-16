@@ -102,6 +102,26 @@ describe('a callback that throws', () => {
     expect(two.state).toBe('done');
   });
 
+  it('out of a new span’s fit leaves no span behind', () => {
+    let throws = true;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    twice(() =>
+      m.span({
+        duration: 300,
+        fit: (_span, _kids, plan) => {
+          if (throws) {
+            throws = false;
+            boom();
+          }
+          return plan;
+        },
+      }),
+    );
+    expect(m.voices()).toHaveLength(1);
+    expect(m.marks(0, 1000).filter((k) => k.mark === 'start')).toHaveLength(1);
+  });
+
 });
 
 describe('a callback that reads the mix', () => {

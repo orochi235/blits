@@ -40,7 +40,7 @@ import {
 } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
-import { dropTrial, trialFit } from '../time/span-plan.js';
+import { dropTrial, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
@@ -110,8 +110,13 @@ export function cue<I, O>(
   transport.hushed++;
   try {
     if (setup?.blend !== undefined) voice.blend = setup.blend;
+    const own = voice.fitting === null ? null : trialOwn(mix, voice);
     if (owner?.fitting) trialFit(mix, owner, voice);
     enter(mix, voice);
+    if (own !== null) {
+      takeTrial(own);
+      refit(mix, voice);
+    }
     const h = handle(mix, voice) as VoiceHandle<I, O>;
     voice.handle = h;
     if (taping(mix)) recordCue(mix, h);
