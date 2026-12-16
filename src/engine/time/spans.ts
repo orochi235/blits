@@ -153,6 +153,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.clocks = null;
         c.earlier = null;
         c.later = null;
+        // As `startAt`: what a record computed at this mix time is stale.
+        c.seeks++;
         moved = true;
       }
     } else {
@@ -199,9 +201,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.clocks = null;
     c.earlier = null;
     c.later = null;
-    mix.frame = nextFrame();
-    reorigin(mix, c, mix.sampled);
-    noted(mix, c);
+    c.seeks++;
+    replaced(mix, c);
   }
   if (kids.length > 0) mix.lanes?.refill();
   const reach = local + length;

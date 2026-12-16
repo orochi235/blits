@@ -104,6 +104,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `within` finder that reads the mix no longer ends a voice fading `at: 'rest'` early.
 - With lanes on, a callback that reads the mix no longer drops a voice starting that frame from the
   subject being read.
+- A span's child that a later cue's fit skips shows its end at once, not its first frame until the
+  next sync.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
