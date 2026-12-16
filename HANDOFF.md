@@ -31,7 +31,7 @@ Everything below is in `.playwright-mcp/batch-2026-12-16/` (gitignored), called 
 
 | Job | Log | What to do with it |
 |---|---|---|
-| Final gate at `0040d0edf` | `B/gate-2.log`, grep `STAGE` | All eight stages must be 0. `B/gate-1.log` is the gate before the last fixes: its type error, its lanes-off census test and hardening seed 118 are fixed since |
+| Final gate at `0040d0edf` | `B/gate-2.log`, grep `STAGE` | Done: all pass but the typecheck, for a type a test never declared. Declared since on the batch; the typecheck alone was rerun as `blits-batch-types`, so confirm it is 0 (`onto logs --task blits-batch-types`). `B/gate-1.log` is the gate before the last fixes: its type error, its lanes-off census test and hardening seed 118 are fixed since |
 | Frame cost, `233f3d25d` against `6980b540d` | `B/bench-frame-1.log`, read with `node bench/medians.mjs` | Done: no row is slower beyond noise, geometric mean 0.997 over 13 rows. The last fixes came after it |
 | `mix.timing`, `16314131a` against `44f14dda0` | `B/bench-timing.log`, same reader | Revert merge `4549c653a` if it is significantly slower. Its reviewer couldn't rule out the unstaggered rows |
 
