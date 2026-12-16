@@ -383,7 +383,7 @@ it('reopens a shared patch sample after an atRest of another subject', () => {
 });
 
 it('preserves a lane sample when its subject gets a record before a direct probe', () => {
-  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
   const parts = Array.from({ length: 24 }, (_, id) => ({ id }));
   const a = parts[0] as Part;
   const b = parts[1] as Part;

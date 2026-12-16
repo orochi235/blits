@@ -588,10 +588,9 @@ it('restores the outer fold weight after a nested first fold', () => {
 
 it('finds the signless rest inside a vector with a heading', () => {
   type Rotation = [number, number, number, number, number];
-  const m = mix<Part, { rotation: Rotation }>(kit({ rotation: vec([angle(), quat()]) })) as Mixer<
-    Part,
-    { rotation: Rotation }
-  >;
+  const m = mix<Part, { rotation: Rotation }>(kit({ rotation: vec([angle(), quat()]) }), {
+    lanes: true,
+  }) as Mixer<Part, { rotation: Rotation }>;
   const p = patch<Part, { rotation: Rotation }>(100, () => ({ rotation: [0, 0, 0, 1, 0] }), {
     writes: ['rotation'],
   });
@@ -694,7 +693,7 @@ it('keeps a bounded mark when a nested finder probe grows the lane table', () =>
   type XY = Pose & { y: number };
   const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
   const first = parts[0] as Part;
-  const m = mix<Part, XY>(kit({ x: sum(), y: sum() })) as Mixer<Part, XY>;
+  const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes: true }) as Mixer<Part, XY>;
   m.plot(parts, Float64Array.from(parts.flatMap((part) => [part.id, 0])));
   m.sync(0);
   m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]), loop: true });
@@ -727,7 +726,7 @@ it('keeps a bounded mark when a nested finder probe grows the lane table', () =>
 
 it('drops expired event finders when the touch queue compacts', () => {
   const parts = [{ id: 0 }, { id: 1 }];
-  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
   m.plot(parts, Float64Array.from(parts.flatMap((part) => [part.id, 0])));
   m.sync(0);
   m.cue({ patch: keys(1000, [{ at: 0, delta: { x: 1 } }]), loop: true });
@@ -749,7 +748,7 @@ it('clears a last lane weight after a late bound and an off-lane transition', ()
   type XY = Pose & { y: number };
   const parts = [{ id: 0 }, { id: 1 }];
   const target = parts[0] as Part;
-  const m = mix<Part, XY>(kit({ x: sum(), y: sum() })) as Mixer<Part, XY>;
+  const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes: true }) as Mixer<Part, XY>;
   const ball = { x: 0, r: 4 };
   m.sync(0);
   const h = m.cue({

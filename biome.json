@@ -30,7 +30,8 @@
       "*.json",
       "*.ts",
       "!package-lock.json",
-      "!!.claude"
+      "!!.claude",
+      "!!.worktrees"
     ]
   }
 }

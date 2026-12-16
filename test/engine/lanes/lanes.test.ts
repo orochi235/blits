@@ -2906,7 +2906,7 @@ it('keeps a keys signal on its lane when a nested mix initializes state', () => 
   });
   inner.sync(0);
 
-  const m = mix<Part, Pose>(K);
+  const m = mix<Part, Pose>(K, { lanes: true });
   const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
   let nested = false;
   const h = m.cue({
@@ -2929,7 +2929,7 @@ it('keeps a keys signal on its lane when a nested mix initializes state', () => 
 it.each([true, false])(
   'records a keys signal that first keeps state on its lane, throw %s',
   (throws) => {
-    const m = mix<Part, Pose>(K, { history: { ms: 1000, every: 1 } });
+    const m = mix<Part, Pose>(K, { lanes: true, history: { ms: 1000, every: 1 } });
     const parts = Array.from({ length: 8 }, (_, id) => ({ id }));
     const keeper = parts[0] as Part;
     const memory = {};

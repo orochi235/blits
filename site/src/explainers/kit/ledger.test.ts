@@ -34,7 +34,7 @@ it('shows settled weights beside settled values and ignores inherited channels',
           frame: softened,
           channels: ['x', 'constructor'],
           focus: 0,
-          format: { ['constructor']: format },
+          format: { constructor: format },
         }),
       ),
     );

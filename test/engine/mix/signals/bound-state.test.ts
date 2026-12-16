@@ -25,7 +25,7 @@ it.each([true, false])('rejects a negative within radius in all reads, lanes %s'
 });
 
 it.each([true, false])('reuses the finder across a level refill, role %s', (role) => {
-  const m = mix<Dot, Pose>(K);
+  const m = mix<Dot, Pose>(K, { lanes: true });
   const dot = { seed: 0, x: 0, y: 0 };
   const dim = level<Dot>(0);
   m.plot([dot], Float64Array.of(0, 0));
@@ -58,7 +58,7 @@ it.each([true, false])('reuses the finder across a level refill, role %s', (role
 });
 
 it('does not replace a bounded fill’s remaining indices during a nested probe', () => {
-  const m = mix<Dot, Pose>(K);
+  const m = mix<Dot, Pose>(K, { lanes: true });
   const a = { seed: 0, x: 0, y: 0 };
   const b = { seed: 1, x: 1, y: 0 };
   const other = { seed: 2, x: 9, y: 0 };
@@ -223,6 +223,7 @@ it('drops tracked records of bounded voices that always use the general fold', (
         lerp: (a, b, u) => (u < 1 ? a : b),
       },
     }),
+    { lanes: true },
   );
   const dot = { seed: 0, x: 0, y: 0 };
   m.plot([dot], Float64Array.of(0, 0));
@@ -291,7 +292,7 @@ it('uses geometry for an implicitly bounded around ball with a find method', () 
 });
 
 it('clears old bounded lane weights after a fill throws', () => {
-  const m = mix<Dot, Pose>(K);
+  const m = mix<Dot, Pose>(K, { lanes: true });
   const dots = Array.from({ length: 8 }, (_, seed) => ({ seed, x: seed < 4 ? 0 : 10, y: 0 }));
   const left = dots[0] as Dot;
   const right = dots[4] as Dot;

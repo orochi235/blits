@@ -23,7 +23,7 @@ describe('subjectsOf', () => {
 });
 
 it('caps segmentation without splitting grapheme clusters', () => {
-  expect(lettersIn('é👩‍🚀' + 'a'.repeat(300), 2)).toEqual(['é', '👩‍🚀']);
+  expect(lettersIn(`é👩‍🚀${'a'.repeat(300)}`, 2)).toEqual(['é', '👩‍🚀']);
 });
 
 describe('the kit', () => {
