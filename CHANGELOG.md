@@ -114,6 +114,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   left whose owner's clock changed in a sleep or ran back past a rate change.
 - An easing that throws while one subject's keys are read no longer changes a vector or color another
   subject was already given that frame.
+- With lanes on, a tween's easing that throws as another voice joins no longer leaves voices naming one
+  subject off it for the rest of their time.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

@@ -207,6 +207,44 @@ describe('a callback that throws', () => {
     }
   });
 
+  it('in a tween’s easing as the lanes are laid out again leaves every voice on them', () => {
+    const h = hook(1, boom);
+    const m = mix<Part, Pose>(K(), { lanes: true });
+    const all = parts(7);
+    const ease: Easing = (u) => {
+      h.call();
+      return u ** 1.5;
+    };
+    m.sync(0);
+    m.cue({
+      patch: tween('a', { from: 2, to: 1, ms: 200, ease }),
+      subjects: [all[0] as Part],
+      freeze: 'before',
+    });
+    for (const t of [33, 66]) {
+      m.sync(t);
+      m.probe(all[0] as Part);
+    }
+    m.cue({ patch: tween('a', { from: 1, to: 2, ms: 200, ease }), target: (s) => s.id % 2 === 1 });
+    m.sync(82);
+    m.probe(all[5] as Part);
+    // It writes a channel not laned yet, so the lanes are laid out again at the next read.
+    m.cue({
+      patch: keys<Part, Pose>(100, [
+        { at: 0, delta: { a: 1, p: [0, 0] } },
+        { at: 1, delta: { a: 2, p: [1, 1] } },
+      ]),
+      subjects: [6, 4, 5].map((i) => all[i] as Part),
+      stagger: (s) => (s.id % 4) * 20,
+    });
+    m.sync(98);
+    h.armed = true;
+    const read = () => m.pull(all, { a: new Float64Array(7), p: new Float64Array(14) });
+    twice(read);
+    // What its one voice gives it, at 98 of 200 ms.
+    expect(m.probe(all[0] as Part).a).toBeCloseTo(2 - (98 / 200) ** 1.5);
+  });
+
 });
 
 describe('a callback that reads the mix', () => {

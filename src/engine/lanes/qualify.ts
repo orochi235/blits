@@ -19,7 +19,15 @@ import { type RoleKey, roleKey } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { weighAt } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { bury, compactSparse, join, regroup, retouchRow, sameCrowds } from './crowd/rows.js';
+import {
+  bury,
+  compactSparse,
+  fixRows,
+  join,
+  regroup,
+  retouchRow,
+  sameCrowds,
+} from './crowd/rows.js';
 import { settle } from './crowd/sample.js';
 import { seated, seatOf } from './crowd/seat.js';
 import { wake } from './keys/fill.js';
@@ -201,6 +209,15 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     }
     compactSparse(lanes);
     return;
+  }
+  // The rebuild keeps each row's last sample, which runs its easing: worked out while the crowds still
+  // stand, so one that throws leaves the next read to qualify again.
+  try {
+    for (const c of lanes.crowds) fixRows(c);
+  } catch (error) {
+    lanes.qualifiedVersion = Number.NaN;
+    lanes.touched.push(...touched);
+    throw error;
   }
   lanes.laned = [];
   lanes.copier = null;
