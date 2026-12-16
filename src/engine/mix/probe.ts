@@ -6,7 +6,7 @@ import type { Subject } from '../subject/subject.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
-import { reading } from './signals/reading.js';
+import { reading, readLive } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
@@ -25,8 +25,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   if (opts?.role === undefined && restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
-  const copies = reading.copies;
-  if (copies !== null && !this.projecting) reading.copies = null;
+  const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -76,7 +75,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
-    if (copies !== null) reading.copies = copies;
+    if (resume !== null) resume();
   }
 }
 
@@ -121,8 +120,7 @@ export function pull<I, O>(
   if (restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
-  const copies = reading.copies;
-  if (copies !== null && !this.projecting) reading.copies = null;
+  const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
@@ -136,6 +134,6 @@ export function pull<I, O>(
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;
-    if (copies !== null) reading.copies = copies;
+    if (resume !== null) resume();
   }
 }

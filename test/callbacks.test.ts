@@ -238,4 +238,37 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('inside a projection reads the present, not the projection’s time', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { ...past, lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({ patch: tween('b', { from: 0, to: 1, ms: 100 }) });
+      m.cue({
+        patch: patch(
+          0,
+          () => {
+            h.call();
+            return { a: 1 };
+          },
+          { writes: ['a'] },
+        ),
+      });
+      for (const t of [0, 50, 100, 150]) {
+        m.sync(t);
+        m.probe(s);
+      }
+      v.to(s, 5);
+      m.sync(200);
+      h.armed = reads;
+      m.project(120).probe(s);
+      h.armed = false;
+      const out = [m.probe(s).b];
+      m.sync(260);
+      out.push(m.probe(s).b);
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
 });
