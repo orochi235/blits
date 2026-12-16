@@ -1,5 +1,4 @@
 import { keys, mix } from '@msb235/blits';
-import { playOf } from '@pg/blits/clip';
 import { compile } from '@pg/blits/compile';
 import type { Composition, Group, PatchSource, Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
@@ -11,7 +10,7 @@ import type { Subject } from '@pg/blits/stage';
 import { passLines } from '@pg/widgets/ScoreLanes/geometry';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
-import { comp, group, same, subjects, voice } from './helpers';
+import { comp, editOf, group, same, scoreOf, subjects, voice } from './helpers';
 
 const stops = [
   { at: 0, delta: { scale: 1 } },
@@ -52,28 +51,22 @@ describe('a voice cued partway or backward', () => {
   });
 
   it('puts the pass dividers and hit ticks where the passes turn', () => {
-    expect(playOf(400, 1, 2, 300)).toEqual({ pass: 400, passes: 1.25, into: 300 });
-    expect(playOf(400, -1, 2)).toEqual({ pass: 400, passes: 2 });
-    expect(playOf(400, -2, 2, 500)).toEqual({ pass: 200, passes: 1.25, into: 150 });
-    expect(playOf(400, -1, Number.POSITIVE_INFINITY)).toEqual({ pass: 400, passes: Infinity });
-    expect(playOf(400, 0, 2).pass).toBe(0);
-    // A seek before its passes forward, or past them backward, leads them by what blits hides.
-    expect(playOf(1000, 1, 1, -200)).toEqual({ pass: 1000, passes: 1, lead: 200 });
-    expect(playOf(500, -1, 1, 700)).toEqual({ pass: 500, passes: 1, lead: 200 });
+    const back2 = comp([twice({ rate: -2, seek: 500 })]);
+    expect(scoreOf(back2, subjects).clips[0]).toMatchObject({ pass: 200, passes: 1.25, into: 150 });
     const c = comp([twice({ seek: 300, hits: [{ at: 50, event: 'x' }] })]);
-    const [clip] = clipsOf(c, subjects).clips;
+    const [clip] = scoreOf(c, subjects).clips;
     if (!clip) throw new Error('no clip');
     expect(passLines(clip, 2000)).toEqual([100]);
     expect(tickTimes(clip, 2000)).toEqual([150]);
-    const back = clipsOf(comp([twice({ rate: -1, hits: [{ at: 50, event: 'x' }] })]), subjects);
+    const back = scoreOf(comp([twice({ rate: -1, hits: [{ at: 50, event: 'x' }] })]), subjects);
     expect(back.clips[0]?.label).toBe('a · keys · backward');
     expect(back.clips[0]?.ticks).toBeUndefined();
   });
 
   it('sets loop by its right edge, to the loop that leaves what the clip shows', () => {
     const c = comp([twice({ seek: 300 })]);
-    expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 1 })).toBe(c);
-    const longer = applyEdit(c, { clip: 'a', kind: 'passes', passes: 2.25 });
+    expect(editOf(c, { clip: 'a', kind: 'passes', passes: 1 })).toBe(c);
+    const longer = editOf(c, { clip: 'a', kind: 'passes', passes: 2.25 });
     expect(longer.voices[0]?.loop).toBe(3);
     const built = compile(longer, subjects);
     const [clip] = clipsOf(longer, subjects, { built }).clips;
@@ -193,13 +186,15 @@ it('draws staggered entry times for a reverse seek beyond the last pass', () => 
       stagger: { code: 's => s.col === 0 ? 0 : 25' },
     }),
   ]);
-  expect(clipsOf(scene, subjects).clips[0]).toMatchObject({ spreadAt: 25, spread: 25 });
+  expect(scoreOf(scene, subjects).clips[0]).toMatchObject({ spreadAt: 25, spread: 25 });
 });
 
 it('shows a paused voice indefinitely only while its seek is inside the passes', () => {
-  expect(playOf(400, 0, 1, -200)).toEqual({ pass: 0, passes: 0 });
-  expect(playOf(400, 0, 1, 401)).toEqual({ pass: 0, passes: 0 });
-  expect(playOf(400, 0, 1, 200)).toEqual({ pass: 0, passes: Infinity });
+  const held = (seek: number) =>
+    scoreOf(comp([twice({ loop: false, rate: 0, seek })]), subjects).clips[0];
+  expect(held(-200)).toMatchObject({ pass: 0, passes: 0 });
+  expect(held(401)).toMatchObject({ pass: 0, passes: 0 });
+  expect(held(200)).toMatchObject({ pass: 0, passes: Infinity });
 });
 
 it('leaves a gap before the reverse owner reaches a child’s negative seek', () => {

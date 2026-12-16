@@ -6,11 +6,10 @@ import { flowOf } from '@pg/blits/flow';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
 import { load } from '@pg/blits/load';
-import { applyEdit, clipsOf } from '@pg/blits/score';
 import type { Subject } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
 import { describe, expect, it } from 'vitest';
-import { comp, group, same, subjects, voice } from './helpers';
+import { comp, editOf, group, same, scoreOf, subjects, voice } from './helpers';
 
 const stopsOf = (scale: number) => [
   { at: 0, delta: { scale: 1 } },
@@ -61,7 +60,7 @@ describe('a blend', () => {
     const built = compile(c, subjects);
     expect(built.errors).toEqual([]);
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'middle', 'waiting']);
-    expect(clipsOf(c, subjects).clips.map((clip) => clip.id)).toEqual([
+    expect(scoreOf(c, subjects).clips.map((clip) => clip.id)).toEqual([
       'm0',
       'm1',
       'middle',
@@ -220,7 +219,7 @@ describe('editing a blend', () => {
     const c = blended([member(0, { rate: 3 }), voice({ id: 'x', patch: patchOf(7) })]);
     const next = withVoice(c, { ...(c.voices[1] as Voice), role: 'tone' });
     expect(next.voices.map((v) => v.rate)).toEqual([3, 3]);
-    const dragged = applyEdit(c, { clip: 'x', kind: 'group', with: 'm0' });
+    const dragged = editOf(c, { clip: 'x', kind: 'group', with: 'm0' });
     expect(dragged.voices.map((v) => [v.role, v.rate])).toEqual([
       ['tone', 3],
       ['tone', 3],
@@ -232,13 +231,13 @@ describe('editing a blend', () => {
     const lead = member(0, { loop: false, anchor: { start: { after: 'b' } } });
     const c = blended([lead, sibling]);
     expect(withVoice(c, { ...sibling, role: 'tone' })).toBe(c);
-    expect(applyEdit(c, { clip: 'b', kind: 'group', with: 'm0' })).toBe(c);
+    expect(editOf(c, { clip: 'b', kind: 'group', with: 'm0' })).toBe(c);
     const plain = comp([lead, { ...sibling, role: 'tone' }]);
     expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
   });
 
   it('follows a score edit, and drops a blend left with no voices', () => {
-    const moved = applyEdit(three(), { clip: 'm2', kind: 'move', start: 250 });
+    const moved = editOf(three(), { clip: 'm2', kind: 'move', start: 250 });
     expect(moved.voices.map((v) => v.start)).toEqual([250, 250, 250]);
     const c = blended([member(0)]);
     expect(withVoice(c, { ...member(0), role: undefined }).blends).toBeUndefined();
@@ -257,7 +256,7 @@ describe('editing a blend', () => {
     expect(withVoice(active, capture)).toBe(active);
     const ordinary = { ...fn, role: undefined };
     const joined = blended([capture, ordinary]);
-    expect(applyEdit(joined, { clip: ordinary.id, kind: 'group', with: capture.id })).toBe(joined);
+    expect(editOf(joined, { clip: ordinary.id, kind: 'group', with: capture.id })).toBe(joined);
   });
 
   it('blends a role from its first voice, and unblends it', () => {
@@ -294,7 +293,7 @@ describe('a blend elsewhere', () => {
 
   it('labels its clips, and feeds each voice from the one signal in the flow', () => {
     const c = blended([member(0), member(1)], 'level("k")');
-    expect(clipsOf(c, subjects).clips.map((x) => x.label)).toEqual([
+    expect(scoreOf(c, subjects).clips.map((x) => x.label)).toEqual([
       'm0 · keys · blend',
       'm1 · keys · blend',
     ]);

@@ -64,6 +64,10 @@ the machine being used.
   read 0.85–1.04× a row, geometric mean 0.96. `bench/ticker-wakes.mjs [seconds]` counts a ticker's
   animation frames, syncs and `after` calls over one looping voice on a simulated 60 Hz display: in
   10 s, 601 each with no grid, 241 frames and 121 syncs at 12/s, 121 and 61 at 6/s.
+- `bench/score.mjs [scene...]` times the playground's score in node: compiling a composition and
+  drawing its clips (`-open`), drawing them again from that build (`-redraw`), and a right-edge drag
+  and a move (`-passes`, `-move`), from 6 voices over 72 subjects to 64 over 4,096.
+  `LINEAGE_BENCH=score.mjs bench/lineage.sh` compares builds, and `medians.mjs` reads it.
 - `bench/wakes.sh <rounds> <out.jsonl>` times `marks(last, now)` a frame over 10,000 silent timer
   voices with nothing due (`idle`), and with one re-armed by a `seek` each frame (`rearm`), on the
   tree without its uncommitted `src` diff and with it; send it with `--ref $(git rev-parse HEAD)`.

@@ -2,7 +2,7 @@ import { compile } from '@pg/blits/compile';
 import type { Composition } from '@pg/blits/composition';
 import { clipsOf } from '@pg/blits/score';
 import { describe, expect, it } from 'vitest';
-import { comp, group, subjects, voice } from './helpers';
+import { comp, group, scoreOf, subjects, voice } from './helpers';
 
 const keys = { kind: 'keys' as const, period: 400, stops: [{ at: 0, delta: { glow: 1 } }] };
 const laid = (c: Composition) => clipsOf(c, subjects, { built: compile(c, subjects) });
@@ -68,7 +68,7 @@ describe('a span header’s budget', () => {
       [group({ id: 's', kind: 'span', start: 100, seek: 200, span: { duration: 500 } })],
     );
     expect(laid(c).headers[0]?.budget).toBe(400);
-    expect(clipsOf(c, subjects).headers[0]?.budget).toBe(400);
+    expect(scoreOf(c, subjects).headers[0]?.budget).toBe(400);
   });
 });
 

@@ -3,11 +3,10 @@ import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
-import { applyEdit } from '@pg/blits/score';
 import { liveOf } from '@pg/blits/timingLive';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
-import { comp, group, subjects, voice } from './helpers';
+import { comp, editOf, group, subjects, voice } from './helpers';
 
 const keys = { kind: 'keys' as const, period: 500, stops: [{ at: 0, delta: { glow: 1 } }] };
 const base = {
@@ -268,7 +267,7 @@ it.each(['scene', ''])('uses an explicit score to wire across different owners o
   if (next === null) throw new Error('expected a score-qualified wire');
   const anchor = { start: { after: { name: 'source', score } } };
   expect(next.voices[1]?.anchor).toEqual(anchor);
-  const edit = applyEdit(c, {
+  const edit = editOf(c, {
     clip: 'target',
     kind: 'link',
     link: { from: { clip: 'target', edge: 'start' }, to: { clip: 'source', edge: 'end' } },
