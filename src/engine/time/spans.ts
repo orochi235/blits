@@ -1,13 +1,13 @@
 import type { FitResult, SpanSpec, VoiceSpec } from '../../types.js';
 import { remapLength } from '../../values/motion/easing/remap.js';
-import { noted } from '../history/history.js';
+import { noteControls, noted } from '../history/history.js';
 import { arcEnd } from '../marks/arcs.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
-import type { Voice } from '../voice/voice.js';
+import { anchoredEarliest, type Voice } from '../voice/voice.js';
 import { passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
 import { leave } from './origin.js';
@@ -196,6 +196,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     outdate(c);
     replaced(mix, c);
   }
+  for (const c of kids) noteFloor(mix, c);
+  for (const c of waiting) noteFloor(mix, c);
   if (kids.length > 0) mix.lanes?.refill();
   const reach = local + length;
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
@@ -243,6 +245,16 @@ function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
     reorigin(mix, v, mix.sampled);
     scoreTouched(mix, v, true);
   });
+}
+
+/**
+ * Records what a child's `earliest` answered at a fit that did not move it, so a seek back puts back
+ * the answer `refloor` compares the next with.
+ */
+function noteFloor<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+  const last = anchoredEarliest(c.spec) ? c.log?.at(-1) : undefined;
+  if (last !== undefined && !Object.is(last.floorSeen ?? Number.NaN, c.floorSeen))
+    noteControls(mix, c);
 }
 
 /** A child started by its cue this frame, which a later fit placed ahead: it waits again. */

@@ -4,7 +4,7 @@ import { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
-import { cuedEarly, doneEarly, noteCue, noteDone } from '../seek/cut.js';
+import { begunEarly, cuedEarly, doneEarly, noteBegun, noteCue, noteDone } from '../seek/cut.js';
 import { Leavings } from '../seek/leavings.js';
 import { Filled } from '../seek/store.js';
 import { pageForRead, restore } from '../unpage.js';
@@ -139,6 +139,7 @@ function historyVoice(
   );
   noteCue(copy, cuedEarly(voice));
   noteDone(copy, doneEarly(voice));
+  noteBegun(copy, begunEarly(voice));
   if (isolateMotion && voice.motion !== undefined) {
     const motion = voice.motion.copyForHistory();
     Object.assign(copy, { motion, patch: historyPatch(voice.patch, motion) });

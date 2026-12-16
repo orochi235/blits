@@ -6,7 +6,15 @@ import type { Voice } from '../voice/voice.js';
 interface Rebuild {
   seq: number;
   at: number;
+  /** As `rebuildMark` gives it; absent from a store written before it was kept. */
+  n?: number;
 }
+
+/** What a log holds in place of a count for a rebuild made when its voice's `rebuilds` stood at this. */
+export const rebuildMark = (rebuilds: number): number => -1 - rebuilds;
+
+/** Whether a logged count stands for a rebuild: a `rebuildMark`, or 0 from an older store. */
+export const isRebuild = (n: number | undefined): boolean => n !== undefined && n <= 0;
 
 /** Count triples with the last rebuild before their retained entries. */
 export type SendLog = LivesLog & { priorRebuild?: Rebuild };
@@ -24,8 +32,8 @@ export function sentRows(log: SendLog, from: number, to: number) {
     const seq = log[i] as number;
     const at = log[i + 1] as number;
     const n = log[i + 2] as number;
-    if (n === 0) rebuilt = { seq, at };
-    out.push({ seq, at, count: { n, rebuilt } });
+    if (isRebuild(n)) rebuilt = { seq, at, n };
+    out.push({ seq, at, count: { n: isRebuild(n) ? 0 : n, rebuilt } });
   }
   return out;
 }
@@ -48,8 +56,13 @@ export function logSend<I, O>(
     mix.sends.set(held, log);
   }
   const seq = mix.transport.seq;
-  // A rebuild stands as its own entry, a count of 0, which a seek reads.
-  if (log.length > 0 && log[log.length - 3] === seq && n !== 0 && log[log.length - 1] !== 0) {
+  // A rebuild stands as its own entry, which a seek reads.
+  if (
+    log.length > 0 &&
+    log[log.length - 3] === seq &&
+    !isRebuild(n) &&
+    !isRebuild(log[log.length - 1])
+  ) {
     log[log.length - 1] = n;
     return;
   }
@@ -70,7 +83,7 @@ export function logSend<I, O>(
     pageSent(mix, voice, subject, held, log, out, (e) => e.count, reach);
   }
   const reset = lastRebuild(log, head, cut);
-  if (reset >= head) log.priorRebuild = { seq: log[reset] as number, at: log[reset + 1] as number };
+  if (reset >= head) log.priorRebuild = rebuildAt(log, reset);
   log.splice(0, cut, -1, head === 3 ? (log[1] as number) : (log[0] as number), Number.NaN);
 }
 
@@ -89,12 +102,16 @@ function trimHeldFrames<I, O>(log: number[], mix: Mixer<I, O>): void {
   if (before < i) {
     const rebuild = lastRebuild(log, before, i);
     if (rebuild < before) log.splice(before, i - before);
-    else log.splice(before, i - before, log[rebuild] as number, log[rebuild + 1] as number, 0);
+    else log.splice(before, i - before, ...log.slice(rebuild, rebuild + 3));
   }
+}
+
+function rebuildAt(log: readonly number[], i: number): Rebuild {
+  return { seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number };
 }
 
 function lastRebuild(log: readonly number[], from: number, to: number): number {
   let i = to - 3;
-  while (i >= from && log[i + 2] !== 0) i -= 3;
+  while (i >= from && !isRebuild(log[i + 2])) i -= 3;
   return i;
 }

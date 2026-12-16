@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
+import { inspectPage } from '../../../src/engine/history/tape/inspect-page.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
@@ -635,4 +636,28 @@ it('reports stepped after a subject used a different host value earlier in the s
   const projected = m.project(40);
   expect(projected.assess('baseline').x).toBe('exact');
   expect(projected.assess('player').x).toBe('stepped');
+});
+
+it('reads a paged frame in the debugger with a child its owner was sought into after the read', async () => {
+  const m = mix<string, { x: number }>(kit<{ x: number }>({ x: sum() }), {
+    history: { ms: 100, every: 50, tape, store: memoryStore() },
+  });
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({
+    patch: patch<string, { x: number }>(1000, (p) => ({ x: 10 + 100 * p }), { writes: ['x'] }),
+    start: 500,
+    seek: 300,
+    freeze: 'before',
+    owner,
+  });
+  m.sync(100);
+  expect(m.probe('a').x).toBe(40);
+  owner.seek(600);
+  for (let t = 120; t <= 600; t += 20) {
+    m.sync(t);
+    m.probe('a');
+  }
+  await m.prepare(100);
+  expect(inspectPage(m as never, 'a', 100)?.pose).toEqual({ x: 40 });
 });

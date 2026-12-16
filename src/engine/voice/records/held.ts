@@ -1,6 +1,7 @@
 import type { Paged } from '../../../types.js';
 import { isObjectSubject, type Key } from '../../history/page-records.js';
 import { page } from '../../history/paging.js';
+import { noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
@@ -365,11 +366,14 @@ export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
 export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   voice.state = 'live';
   voice.begunSeq = mix.transport.seq;
+  // As `noteControls` has it: a host's seek of its owner after the frame's read starts it late.
+  const early = mix.moving || !mix.looked;
+  if (mix.opts.history !== undefined) noteBegun(voice, early);
   if (voice.anchorElapsed !== 0) {
     voice.seeks++;
     if (!voice.pendingKeep) voice.rebuilds++;
     // Kept with its controls, so a seek back to after this puts back the count its records hold.
-    voice.note(now, mix.transport.seq, true);
+    voice.note(now, mix.transport.seq, early);
   }
   if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
   reorigin(mix, voice, now, true);

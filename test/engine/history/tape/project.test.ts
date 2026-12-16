@@ -5,7 +5,7 @@ import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Mix, MixOptions } from '../../../../src/types.js';
+import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -1428,4 +1428,53 @@ it('projects a detached mix at the same pose as its last probe without history',
   t.sync(100);
   expect(m.project(m.now).probe(a)).toEqual(m.probe(a));
   expect(m.probe(a).x).toBeGreaterThan(0);
+});
+
+describe('a child its owner is sought into after the frame was read', () => {
+  // The child waits showing the frame it was sought to, 40, until its owner reaches 500.
+  const scene = (): { m: Mixer<Part, Pose>; child: Handle<Part>; owner: OwnerHandle<Part> } => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    const child = m.cue({
+      patch: patch<Part, Pose>(1000, (p) => ({ x: 10 + 100 * p }), { writes: ['x'] }),
+      owner,
+      start: 500,
+      seek: 300,
+      freeze: 'before',
+    });
+    m.sync(100);
+    return { m, child, owner };
+  };
+  const a = { id: 'a' };
+
+  it('reads back still waiting, as that frame showed it', () => {
+    const { m, owner } = scene();
+    expect(m.probe(a).x).toBe(40);
+    owner.seek(600);
+    m.sync(200);
+    expect(m.project(100).probe(a).x).toBe(40);
+  });
+
+  it('reads back at the weight that frame showed, whatever was written around the seek', () => {
+    const { m, child, owner } = scene();
+    expect(m.probe(a).x).toBe(40);
+    child.weight = 0.5;
+    owner.seek(600);
+    child.weight = 0.4;
+    child.weight = 0.3;
+    const log = m.cued.find((v) => v.handle === child)?.log ?? [];
+    expect(log.filter((e) => e.seq === m.seq).map((e) => e.sync)).toEqual(Array(4).fill(false));
+    m.sync(200);
+    expect(m.project(100).probe(a).x).toBe(40);
+  });
+
+  it('reads back started where the seek came before the read', () => {
+    const { m, owner } = scene();
+    owner.seek(600);
+    const shown = m.probe(a).x;
+    expect(shown).not.toBe(40);
+    m.sync(200);
+    expect(m.project(100).probe(a).x).toBe(shown);
+  });
 });

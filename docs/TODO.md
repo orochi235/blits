@@ -36,6 +36,14 @@ Owner tags:
   shows the child as if the span read 500 at 360, not 490 (x 25 against 24.29); syncing straight
   to 350 instead reads 24.29. Either the host call after a seek back is stamped at the next sync
   rather than the sought frame, or the reading is right and the docs should say so.
+- **[agent] A seek back to before a voice first called `setting.keep` still treats it as keeping
+  state** (2026-12-15, found by the field census, `src/engine/history/census.ts`): `Voice.keeping`
+  decides where its records count from (`sinceOf`), and neither a seek back nor a read back puts it
+  back, so a fade in counts from the voice's last rebuilding seek instead of its start. Clearing it
+  by the frame that set it was tried and dropped: a seek back and forward that reads nothing never
+  sets it again, so a `slew` weight under a fade in then departed from straight play. It has to come
+  back on as play passes the time it first went on. Closes when the `it.fails` test in
+  `test/engine/history/seek/seek.test.ts` passes, with the one beside it.
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since

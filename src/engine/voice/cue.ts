@@ -16,7 +16,7 @@ import { warnOnce } from '../../warn.js';
 import { checkFold } from '../fold/blank.js';
 import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
-import { beforeRead, noteCue } from '../history/seek/cut.js';
+import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
@@ -437,6 +437,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.opened = mix.sampled;
     if (voice.state !== 'pending') {
       voice.begunSeq = mix.transport.seq;
+      noteBegun(voice, beforeRead(mix));
       if (owner !== null && voice.holding !== null) startedAt(voice, mix.sampled);
     }
   }

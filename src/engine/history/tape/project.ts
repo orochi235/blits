@@ -14,7 +14,7 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
 import { readHostTouches } from '../host-touches.js';
-import { type Cut, cuedEarly, doneEarly, within } from '../seek/cut.js';
+import { begunEarly, type Cut, cuedEarly, doneEarly, noteBegun, within } from '../seek/cut.js';
 import { Store } from '../seek/store.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
@@ -296,6 +296,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         (subject) => recall(mix, v, subject, t, cut, c, copy),
         controlsAt(log, cut),
       );
+      if (!begunEarly(v)) noteBegun(copy, false);
       if (copy.reopen(cut.seq - (cut.strict ? 1 : 0))) unplayed.add(copy.id);
       if (then !== undefined) copy.setting.host = then;
       // Its own, which a fade the copy plays out writes to, as they stood at the cut.

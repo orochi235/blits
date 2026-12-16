@@ -14,7 +14,7 @@ import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
-import { type Cut, within } from '../history/seek/cut.js';
+import { begunEarly, type Cut, within } from '../history/seek/cut.js';
 import type { SeekEffects } from '../history/seek/effects.js';
 import type { Leavings } from '../history/seek/leavings.js';
 import { Filled, Store } from '../history/seek/store.js';
@@ -83,6 +83,11 @@ export interface Controls extends Clock {
   /** Where its anchors had placed it then: start, and the start of an anchored fade out. */
   start: number;
   startFloor?: number;
+  /**
+   * What its anchored `earliest` answered at its span's last fit, null where it had no answer.
+   * Absent without one, and from a store written before a voice kept it.
+   */
+  floorSeen?: number | null;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -90,6 +95,10 @@ export interface Controls extends Clock {
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
+  /** Made in a sleep: the anchor the wake moves to the next sync. */
+  dozedAt?: number;
+  /** The frame a sleeping arc was released in. */
+  releaseOnWake?: number;
   /** How many past clocks the voice had left then, those since let go included. */
   past: number;
   /** The clocks a fit or a rate write replaced; absent from a store written before a voice kept them. */
@@ -119,6 +128,10 @@ export interface Earlier extends Clock {
 }
 
 const noSend = (): void => {};
+
+/** Whether a span's fit waits on an anchor for where this voice may start. */
+export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean =>
+  spec.earliest !== undefined && typeof spec.earliest !== 'number';
 
 interface Writing {
   readonly slots: number[];
@@ -635,12 +648,17 @@ export class Voice<I, O> {
     this.stalls = c.stalls ?? null;
     this.start = c.start;
     this.startFloor = c.startFloor ?? -Infinity;
+    // With none recorded, a child placed by then had the answer it has now, and one waiting had none.
+    if (c.floorSeen !== undefined) this.floorSeen = c.floorSeen ?? Number.NaN;
+    else if (c.start === Number.POSITIVE_INFINITY) this.floorSeen = Number.NaN;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
     this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
     this.hold = c.hold;
+    this.dozedAt = c.dozedAt ?? Number.NaN;
+    this.releaseOnWake = c.releaseOnWake;
     this.earlier = c.earlier ?? null;
     this.later = c.later ?? null;
     const fitted = c.fitted;
@@ -839,7 +857,7 @@ export class Voice<I, O> {
     if (out !== null) return out.stays && t >= out.at + out.over ? 'live' : 'fading';
     if (
       !starts(this, this.owner === null ? t : ownerReading(this.owner, t), t) &&
-      !(cut !== undefined && within(cut, this.begunSeq, true))
+      !(cut !== undefined && within(cut, this.begunSeq, begunEarly(this)))
     )
       return 'pending';
     const elapsed = this.elapsedAt(t);
@@ -1005,12 +1023,17 @@ export class Voice<I, O> {
       stalls: this.stalls,
       start: this.start,
       ...(this.startFloor > -Infinity ? { startFloor: this.startFloor } : {}),
+      ...(anchoredEarliest(this.spec)
+        ? { floorSeen: Number.isNaN(this.floorSeen) ? null : this.floorSeen }
+        : {}),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
       hold: this.hold,
+      ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
+      ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       past: leftCount(this.clocks),
       earlier: this.earlier,
       later: this.later,

@@ -251,6 +251,115 @@ describe('seek', () => {
     expect(m.drain().map((e) => e.event)).toEqual([40]);
   });
 
+  // Sends its count at every step.
+  const counter = () =>
+    patch<Part, Pose, { n: number }>(0, () => ({}), {
+      writes: [],
+      state: () => ({ n: 0 }),
+      step: (s, _dt, _subject, setting) => {
+        s.n++;
+        setting.send(s.n);
+      },
+    });
+
+  it('hands over once each event a later frame stamped before the moment, drained after it', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape }, stepMs: 10 });
+    m.sync(0);
+    m.cue({ patch: counter(), tags: ['count'] });
+    m.cue({ patch: counter(), tags: ['other'] });
+    for (const t of [0, 100, 200]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    // A drain by tag leaves the other voice's events in the queue, each still with its frame.
+    m.drain('other');
+    // Between two frames: the one at 200 sent the steps from 110 on.
+    m.seek(155);
+    m.sync(245);
+    m.probe(a);
+    expect(m.now).toBe(200);
+    expect(m.drain('count').map((e) => e.timestamp)).toEqual(every(10, 200, 10));
+    expect(m.drain('other').map((e) => e.timestamp)).toEqual(every(110, 200, 10));
+  });
+
+  for (const stepMs of [10, undefined])
+    it(`hands over once what a voice cued later in a pause sent (stepMs ${stepMs})`, () => {
+      const m = mix<Part, Pose>(K, { history: { ms: 5000, tape }, stepMs });
+      m.sync(0);
+      m.sync(100);
+      m.rate = 0;
+      m.sync(110);
+      const before = m.seq;
+      m.sync(120);
+      m.cue({ patch: counter(), start: 60 });
+      m.probe(a);
+      m.seek({ frame: before });
+      expect(m.drain()).toEqual([]);
+      for (const t of [130, 140, 150]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      expect(m.drain().map((e) => e.timestamp)).toEqual(stepMs ? [70, 80, 90, 100] : [100]);
+    });
+
+  for (const pause of [false, true])
+    it(`sends what waits on a second handle seek, sought back to before its read (${pause ? 'paused' : 'playing'})`, () => {
+      const run = (seeks: boolean) => {
+        const m = mix<Part, Pose>(K, { history: { ms: 5000, every: 100, tape }, stepMs: 10 });
+        let host = 0;
+        const play = (ms: number, read = true) => {
+          host += ms;
+          m.sync(host);
+          if (read) m.probe(a);
+        };
+        m.sync(0);
+        const h = m.cue({ patch: counter() });
+        play(50);
+        play(50);
+        if (pause) m.rate = 0;
+        h.seek(50);
+        play(20);
+        // Read again only after the frame gone back to, so its steps are still to be sent.
+        h.seek(30);
+        play(20, false);
+        const frame = m.seq;
+        play(20);
+        play(20);
+        if (seeks) {
+          m.seek({ frame });
+          play(20);
+          play(20);
+        }
+        return m.drain().map((e) => `${e.timestamp}:${e.event}`);
+      };
+      expect(run(true)).toEqual(run(false));
+    });
+
+  it('keeps what `at` sent in a later frame of a pause, which is held back by its stamp', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const says = patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        setting.send('at');
+        return {};
+      },
+      { writes: [] },
+    );
+    m.sync(100);
+    m.rate = 0;
+    m.sync(110);
+    const before = m.seq;
+    m.sync(120);
+    m.cue({ patch: says });
+    m.probe(a);
+    m.seek({ frame: before });
+    for (const t of [130, 140]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.drain().map((e) => e.event)).toEqual(['at']);
+  });
+
   for (const lanes of [true, false])
     for (const how of ['seek', 'start', 'handle'] as const)
       it(`sends again an event stamped before the moment but first sent after it (${how}, lanes ${lanes})`, () => {
@@ -503,6 +612,30 @@ describe('seek', () => {
     expect(m.rate).toBe(0.5);
     expect(named()).toEqual(['cue', 'late']);
     expect(m.probe(a).x).toBeCloseTo(Math.sin((225 / 400) * 2 * Math.PI) * 10, 9);
+  });
+
+  it('does not book again a hit before the moment that a later frame booked', () => {
+    const m = mix<Part, Pose>(K, kept());
+    const took: number[] = [];
+    m.book({
+      clock: () => m.timestamp,
+      ahead: 0,
+      late: 200,
+      take(item) {
+        if ('hit' in item) took.push(item.timestamp);
+      },
+    });
+    m.sync(0);
+    const hits = [50, 130, 180].map((at) => ({ at, event: at }));
+    m.cue({ patch: wave, loop: false, hits });
+    m.sync(100);
+    m.sync(200);
+    expect(took.splice(0)).toEqual([50, 130, 180]);
+    // Between the two frames: the one at 200 booked the hit at 130.
+    m.seek(155);
+    m.sync(245);
+    expect(m.now).toBe(200);
+    expect(took).toHaveLength(1);
   });
 
   it('books hits after the moment again as the mix reaches them again', () => {
@@ -1323,5 +1456,135 @@ describe('seek back, forward past a voice ending, and back again', () => {
     expect(m.probe(p).x).toBe(x);
     m.seek(1300);
     expect(h.state).toBe('live');
+  });
+});
+
+describe('a patch that takes to `setting.keep` partway', () => {
+  // Open, in docs/TODO.md: the voice stays marked as keeping state, so its fade in counts from its
+  // last seek. Clearing the mark alone breaks a seek forward past the frames that set it.
+  it.fails('plays as it did before it kept any, sought back to then', () => {
+    const owner = {};
+    const late = patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        if (setting.elapsed > 250) setting.keep(owner, () => 1);
+        return { gain: setting.weight };
+      },
+      { writes: ['gain'] },
+    );
+    const a = { id: 'a' };
+    const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: late, fade: { in: 300 } });
+    const live = new Map<number, number>();
+    for (const t of every(0, 600, 50)) {
+      m.sync(t);
+      if (t === 100) h.seek(50);
+      live.set(t, m.probe(a).gain);
+    }
+    m.seek(150);
+    m.sync(650);
+    expect(m.probe(a).gain).toBe(live.get(200));
+  });
+
+  it('keeps counting from a handle seek after a seek back and forward that read nothing', () => {
+    const run = (seeks: boolean) => {
+      const a = { id: 'a' };
+      const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+      m.sync(0);
+      const h = m.cue({
+        patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }),
+        fade: { in: 300 },
+        weight: slew(() => 1, { riseMs: 400, from: 0 }),
+      });
+      for (const t of [100, 150, 200]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      if (seeks) {
+        m.seek(50);
+        m.seek(200);
+      }
+      h.seek(20);
+      return [250, 300, 350].map((t) => {
+        m.sync(t);
+        return m.probe(a).x;
+      });
+    };
+    expect(run(true)).toEqual(run(false));
+  });
+});
+
+describe('a change made while the mix sleeps, sought back to its frame after the wake', () => {
+  const a = { id: 'a' };
+  /** Sleeps from 2000, changes there, wakes at 3000 and plays on; then again from the change. */
+  const twice = (
+    cue: (m: Mix<Part, Pose>) => () => void,
+  ): { live: number[]; again: number[]; inert: boolean } => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+    m.sync(0);
+    const change = cue(m);
+    for (const t of [500, 1500, 2000]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    const { inert, seq: frame } = m;
+    change();
+    const play = (from: number) =>
+      [1000, 1100, 1200, 1300].map((d) => {
+        m.sync(from + d);
+        return m.probe(a).x;
+      });
+    const live = play(2000);
+    m.seek({ frame });
+    return { live, again: play(3300), inert };
+  };
+  const ramps = (ms: number, from = 0) =>
+    keys<Part, Pose>(ms, [
+      { at: 0, delta: { x: from } },
+      { at: 1, delta: { x: 100 - from } },
+    ]);
+
+  it('counts a handle seek from the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const h = m.cue({ patch: ramps(1000), freeze: 'after' });
+      return () => h.seek(200);
+    });
+    expect(inert).toBe(true);
+    expect(live).toEqual([20, 30, 40, 50]);
+    expect(again).toEqual(live);
+  });
+
+  it('counts a rate from the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const h = m.cue({ patch: ramps(1000), freeze: 'after' });
+      return () => {
+        h.seek(200);
+        h.rate = 0.5;
+      };
+    });
+    expect(inert).toBe(true);
+    expect(again).toEqual(live);
+  });
+
+  it('releases an arc at the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const arc = m.arc({ active: { patch: ramps(100), loop: false }, hold: 'open' });
+      return () => arc.release();
+    });
+    expect(inert).toBe(true);
+    expect(live).toEqual([0, 0, 0, 0]);
+    expect(again).toEqual(live);
+  });
+
+  it('retargets a spring at the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const s = spring<Part, Pose, number>('x', { from: 0, to: 0 });
+      m.cue({ patch: s });
+      return () => s.to(a, 50);
+    });
+    expect(inert).toBe(true);
+    expect(new Set(live).size).toBeGreaterThan(1);
+    expect(again).toEqual(live);
   });
 });

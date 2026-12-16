@@ -35,6 +35,20 @@ export function cuedEarly(voice: object): boolean {
   return !cuedLate.has(voice);
 }
 
+/** Voices that went live after their frame was read, as `cuedLate` holds those cued after it. */
+const begunLate = new WeakSet<object>();
+
+/** Notes whether a voice went live before its frame's read. */
+export function noteBegun(voice: object, early: boolean): void {
+  if (early) begunLate.delete(voice);
+  else begunLate.add(voice);
+}
+
+/** Whether a voice went live before its frame's read. */
+export function begunEarly(voice: object): boolean {
+  return !begunLate.has(voice);
+}
+
 /** Voices that left after their frame was read, as `cuedLate` holds those cued after it. */
 const doneLate = new WeakSet<object>();
 

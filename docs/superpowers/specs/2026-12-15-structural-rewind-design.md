@@ -20,7 +20,7 @@ time: 24% together, ±7 points. Nearly all are fixed. This is mostly about the n
 
 Frames that share a mix time are the second half. A paused mix plays many. `Cut` (`seek/cut.ts`) names a
 frame by `seq`, but some lookups still go by mix time first: `restedBy` in `history.ts`, `doubt.ts`, the replay
-reads in `fold/weigh.ts`, and the `mix.sent` filter in `back()`, whose entries carry no `seq`. (`elapsedThen` in
+reads in `fold/weigh.ts`, and the `mix.sent` filter in `back()`, whose entries carried no `seq` (fixed with the second bug). (`elapsedThen` in
 `history.ts` does too, but nothing calls it; delete it.)
 Pruning by mix time also never advances while paused, which `prunePaused` patches log by log.
 
@@ -53,10 +53,12 @@ landed before the rest, since the refactor would otherwise have to preserve them
 - **Controls out of order within a frame.** A strict read searches a voice's log for the last entry made before the
   frame was read, which assumes early entries come first. `begin` (`voice/records/held.ts`) notes its entry as early
   even after a read: writing a child's weight after a probe and then seeking its owner logged one frame's entries as
-  late, early, late. The search can then land on the wrong one.
+  late, early, late. The search can then land on the wrong one. Fixed: `begin` notes its entry as late there, and
+  `begunSeq` carries the same, since a strict read took the start as early too.
 - **Events sent twice.** With `stepMs: 10` and frames at 100 and 200, a seek back to 155 without draining keeps the
   undrained events up to 155, and playing on sends some of them again. The fix must decide which side gives way: what
-  the queue keeps, or what `resent` holds back.
+  the queue keeps, or what `resent` holds back. Fixed on the queue's side: `sentIn` holds the frame each event was
+  sent in, beside `sent`.
 
 ## Design
 
@@ -71,16 +73,27 @@ export type Fate =
   | 'derived'  // worked out from the rest: lanes, chains, markIx, due. Dropped, then rebuilt
   | 'scratch'  // means nothing between calls: scratch, linkHeld, sending
   | 'host'     // outlives a seek by design: gained, handle, listeners, gpu hooks
-  | 'clock';   // set outright by the seek: now, u, seq, frame
+  | 'clock'    // set outright by the seek, or by a parked voice's cue: now, u, seq, cuedAt
+  | 'count';   // only moves on, so a stamp from before the seek never matches: version, seeks, frame
 
-export interface Field { back: Fate; copy: 'share' | 'own' | 'blank' }
+export interface Field { back: Fate; copy: 'share' | 'own' | 'blank'; stale?: true }
 export const voiceFields: Readonly<Record<string, Field>> = { /* … */ };
 ```
 
 A type can't check these: `keyof Voice` includes methods and getters and leaves out private fields. A test does,
 comparing the tables with `Object.keys` of live instances made with and without history, lanes and a store, both
-ways. Every field is set in the constructor or an initializer, so the keys are all there. A second test checks behavior: after a seek back, each `derived` field is new or empty, each `host`
-field is the same value, and each `scratch` field is blank.
+ways. Every field is set in the constructor or an initializer, so the keys are all there. A second test checks
+behavior: after a seek back, each `logged` field stands as it did at the end of that frame, each `derived` field is
+new, empty or worked out again, and each `host` field is the same value.
+
+Built 2026-12-15, with two changes the code asked for. Some fields keep what a later frame wrote, since nothing
+reads them before they are written again (`decidedAt`, `seat`, `offLane`); those are marked `stale`, and step 5 can
+drop them with the rest. And a `scratch` field is often a buffer that keeps its last contents, so the test clears
+every `scratch` field between calls, and every `stale` one after a seek, and checks the mix plays the same.
+
+The census found two fields no list reset. `floorSeen`, what a span child's `earliest` last answered, is fixed.
+`keeping`, whether a voice has used `setting.keep`, is open: clearing it on a seek back is wrong too, since a seek
+forward that reads nothing never sets it again (`docs/TODO.md`).
 
 `copy` says what a projection's copy takes: the same reference, a copy of its own, or blank. The same test
 makes a projection, writes through the copy, and checks nothing marked `own` changed on the live voice.

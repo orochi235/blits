@@ -199,32 +199,37 @@ function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): 
   const log: SendLog = mix.sends?.get(held) ?? [];
   const head = log[0] === -1 ? 3 : 0;
   const first = (log[head] as number | undefined) ?? Number.POSITIVE_INFINITY;
-  const frames = new Map<number, { at: number; reset: boolean; n?: number }>();
-  const reset = (seq: number, at: number) => {
+  // `reset` is a rebuild's mark, 0 from a store that kept none.
+  const frames = new Map<number, { at: number; reset?: number; n?: number }>();
+  const reset = (seq: number, at: number, mark = 0) => {
     const frame = frames.get(seq);
-    if (frame === undefined) frames.set(seq, { at, reset: true });
-    else frame.reset = true;
+    if (frame === undefined) frames.set(seq, { at, reset: mark });
+    else frame.reset = mark;
   };
   for (const r of records) {
     if (!(r.seq < first)) continue;
     const data = r.data as number | number[] | SentCount;
     if (typeof data === 'object' && !Array.isArray(data)) {
       const rebuilt = data.rebuilt;
-      if (rebuilt !== undefined && rebuilt.seq < first) reset(rebuilt.seq, rebuilt.at);
-      if (data.n === 0) reset(r.seq, r.at);
-      else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset ?? false, n: data.n });
+      if (rebuilt !== undefined && rebuilt.seq < first) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
+      if (data.n === 0) reset(r.seq, r.at, frames.get(r.seq)?.reset);
+      else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset, n: data.n });
     } else {
       const counts = Array.isArray(data) ? data : [data];
       const n = counts.at(-1);
-      frames.set(r.seq, { at: r.at, reset: counts.includes(0), n: n === 0 ? undefined : n });
+      frames.set(r.seq, {
+        at: r.at,
+        reset: counts.includes(0) ? 0 : undefined,
+        n: n === 0 ? undefined : n,
+      });
     }
   }
   if (frames.size === 0) return;
   const prior = log.priorRebuild;
-  if (prior !== undefined) reset(prior.seq, prior.at);
+  if (prior !== undefined) reset(prior.seq, prior.at, prior.n);
   const back: number[] = [];
   for (const [seq, frame] of [...frames].sort(([a], [b]) => a - b)) {
-    if (frame.reset) back.push(seq, frame.at, 0);
+    if (frame.reset !== undefined) back.push(seq, frame.at, frame.reset);
     if (frame.n !== undefined) back.push(seq, frame.at, frame.n);
   }
   mix.sends ??= new WeakMap();

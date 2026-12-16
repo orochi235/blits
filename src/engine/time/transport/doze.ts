@@ -47,6 +47,14 @@ export function dozes<I, O>(mix: Mixer<I, O>): boolean {
   return dozing(mix) || !Number.isNaN(mix.wokeTo);
 }
 
+/** Whether a voice holds a change made in a sleep, which `wakeVoice` is still to count. */
+export function changedAsleep<I, O>(voice: Voice<I, O>): boolean {
+  if (!Number.isNaN(voice.dozedAt) || voice.releaseOnWake !== undefined) return true;
+  if (voice.out?.waking === true || voice.back?.waking === true) return true;
+  if (voice.parts !== null) for (const r of voice.parts.values()) if (r.waking) return true;
+  return false;
+}
+
 /** Counts what a voice was changed by in a sleep from mix time `now`. */
 export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   voice.dozed = false;
@@ -80,6 +88,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
             if (e.seq >= voice.dozedSeq) {
               e.anchorNow = at;
               if (e.clockSince === was) e.clockSince = at;
+              e.dozedAt = undefined;
             }
           }
       }

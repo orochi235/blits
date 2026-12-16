@@ -482,7 +482,15 @@ export class Mixer<I, O> implements Mix<I, O> {
       tags: voice.spec.tags ?? none,
       event,
     });
+    this.sentIn.push(this.resends);
   };
+  /**
+   * Beside each of `sent`, the frame it was sent in where playing that frame again after a seek back
+   * sends it again, whatever its stamp; 0 where a seek holds it back by its stamp.
+   */
+  sentIn: number[] = [];
+  /** What `sentIn` takes for an event sent now: the frame a step under way is taken in, else 0. */
+  resends = 0;
   /** The moment a seek went back to: what a record it put back steps again up to it was sent. */
   sentTo = Number.NEGATIVE_INFINITY;
   /**
@@ -499,8 +507,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   redone: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * Under history, by record, each frame its `stepMs` steps sent in, as that frame's number, its
-   * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a count of
-   * 0: what a seek reads `resent`'s counts and `redone` from.
+   * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a
+   * `rebuildMark`: what a seek reads `resent`'s counts and `redone` from.
    */
   sends: WeakMap<Subject<unknown>, SendLog> | null = null;
   /** Stamps at or before this send nothing: `sentTo`, or while a record steps, its own horizon. */
@@ -1050,12 +1058,22 @@ export class Mixer<I, O> implements Mix<I, O> {
     const all = this.sent;
     if (all.length === 0) return [];
     let out = all;
-    if (tag === undefined) this.sent = [];
-    else {
+    if (tag === undefined) {
+      this.sent = [];
+      this.sentIn = [];
+    } else {
       out = [];
       const kept: Sent<I, unknown>[] = [];
-      for (const e of all) (e.tags.includes(tag) ? out : kept).push(e);
+      const keptIn: number[] = [];
+      all.forEach((e, i) => {
+        if (e.tags.includes(tag)) out.push(e);
+        else {
+          kept.push(e);
+          keptIn.push(this.sentIn[i] as number);
+        }
+      });
       this.sent = kept;
+      this.sentIn = keptIn;
     }
     return out.sort((a, b) => a.timestamp - b.timestamp) as Sent<I, E>[];
   }

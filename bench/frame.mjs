@@ -93,6 +93,17 @@ const drift = () =>
     },
   });
 
+// The same, sending an event at every step.
+const chatter = () =>
+  patch(0, (_p, _s, st) => ({ dark: st.state.x }), {
+    writes: ['dark'],
+    state: () => ({ x: 0 }),
+    step: (st, dt, _s, setting) => {
+      st.x += (1 - st.x) * Math.min(1, dt / 400);
+      setting.send(st.x);
+    },
+  });
+
 // weasel's tween-to-target shape as a spring: each subject heads somewhere of its own.
 const settle = () => spring('position', { from: [0, 0, 0], to: (s) => [s.seed, 1, 0] });
 
@@ -357,6 +368,9 @@ const rows = [
   ['seek', 1000, 3],
   ['kept', 10000, 3],
   ['seek', 10000, 3],
+  // Those two with the stateful voice sending at each 5 ms step, drained every frame.
+  ['sendkept', 1000, 3],
+  ['sendseek', 1000, 3],
 ];
 
 // FRAMES=20000 for a profile long enough to sample a fast row.
@@ -394,7 +408,9 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
   const pulls = form.endsWith('^');
   const kind = off || pulls ? form.slice(0, -1) : form;
   const scrub = kind === 'ahead' || kind === 'back' || kind === 'far' || kind === 'redo';
-  const taped = kind === 'kept' || kind === 'seek' || kind === 'redo';
+  const sends = kind === 'sendkept' || kind === 'sendseek';
+  const seeks = kind === 'seek' || kind === 'sendseek';
+  const taped = kind === 'kept' || seeks || sends || kind === 'redo';
   const inks = kind === 'glowo' || kind === 'glowokeys' || kind === 'hues';
   const four = kind === 'glowk' || kind === 'glowl';
   if (inks && KO === undefined) throw new Error(`${form} needs ink(), which this build lacks`);
@@ -674,7 +690,9 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
                   : kind === 'weaselfn'
                     ? weaselFn()
                     : (scrub || taped) && v === 0
-                      ? drift()
+                      ? sends
+                        ? chatter()
+                        : drift()
                       : kind === 'hues'
                         ? hues(v)
                         : flicker(v);
@@ -721,6 +739,7 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
       }
     else if (pulls) m.pull(list, columns);
     else for (let j = 0; j < list.length; j++) m.probe(list[j], scratch);
+    if (sends) m.drain();
     if (READS === 'read')
       for (let j = 0; j < springs.length; j++) springs[j][0].read(springs[j][1]);
     else if (READS === 'landed') for (let j = 0; j < springs.length; j++) springs[j][0].landed;
@@ -762,7 +781,7 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
     } else {
       t += 16.7;
       churn();
-      if (kind === 'seek') {
+      if (seeks) {
         const now = m.now;
         m.seek(now - 300);
         m.seek(now);
