@@ -27,17 +27,17 @@ bunch of branches are waiting on a fleet gate, let's consolidate them".
 fading voices change included. `fix-older-finds` is the same commit. Nothing is on `main` or pushed. No agent is running.
 Everything below is in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
-**Running on the fleet at the handoff** (`onto jobs`; if a log is missing, start it again):
+**Fleet results so far** (nothing is running):
 
 | Job | Log | What to do with it |
 |---|---|---|
-| Final gate at `0040d0edf` | `B/gate-2.log`, grep `STAGE` | Done: all pass but the typecheck, for a type a test never declared. Declared since on the batch; the typecheck alone was rerun as `blits-batch-types`, so confirm it is 0 (`onto logs --task blits-batch-types`). `B/gate-1.log` is the gate before the last fixes: its type error, its lanes-off census test and hardening seed 118 are fixed since |
+| Final gate at `0040d0edf` | `B/gate-2.log`, grep `STAGE` | Done: all pass but the typecheck, for a type a test never declared. Declared since on the batch; the typecheck alone was rerun as `blits-batch-types`, and it is 0 at `be3ae824e`. `B/gate-1.log` is the gate before the last fixes: its type error, its lanes-off census test and hardening seed 118 are fixed since |
 | Frame cost, `233f3d25d` against `6980b540d` | `B/bench-frame-1.log`, read with `node bench/medians.mjs` | Done: no row is slower beyond noise, geometric mean 0.997 over 13 rows. The last fixes came after it |
-| `mix.timing`, `16314131a` against `44f14dda0` | `B/bench-timing.log`, same reader | Revert merge `4549c653a` if it is significantly slower. Its reviewer couldn't rule out the unstaggered rows |
+| `mix.timing`, `16314131a` against `44f14dda0` | `B/bench-timing.log`, same reader | Done, mixed, **waiting on Mike**: keep it, fix it first, or revert merge `4549c653a`. Geometric mean 0.897 over 32 score rows. Staggered and backward redraws take 0.29 to 0.69 of the time. Slower, all beyond noise: `small-redraw` 1.46 (0.064 to 0.094 ms), `small-passes` 1.35, `small-move` 1.24, `small-open` 1.14, `large-redraw` 1.26 (0.59 to 0.75 ms), `large-open` 1.11, `large-each-move` 1.25, `backward-passes` 1.38, `backward-move` 4.31 (0.25 to 1.08 ms). Recommended: keep it, and profile `backward-move` and `small-redraw` before the release |
 
 **Next, in order:**
 
-1. Read those three.
+1. Get Mike's answer on `mix.timing`; the rest of the list doesn't wait for it.
 2. Run what is left, in one or two jobs: `rated` (`FRAMES=5000 AB_EACH=1 AB_BENCH=bench/frame.mjs bench/ab.sh 233f3d25d <head> 7
    rated rated^:1000:3`); `sendkept` and `sendseek` (also `AB_BENCH=bench/frame.mjs`); `bench/requalify.mjs`; `bench/start.mjs`;
    the reversed-owner row in `report-reversed-owners-2.md`; and `bench/same.sh` against `233f3d25d`, where every difference
