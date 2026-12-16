@@ -97,6 +97,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An endless voice cued backward shows nothing once its owner's own owner runs back past that
+  owner's start, as any other voice there does. It held its first frame for good.
+
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
   from earlier subject lives, and mark windows load independently of private marks on other mixes.

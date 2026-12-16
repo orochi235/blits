@@ -34,8 +34,6 @@ const on = (duration: number): Patch<number, Pose> => ({
  * `timing` to. Each is a bug of the engine's: take its line out with the fix.
  */
 const ENGINE_BUGS = {
-  /** An endless voice cued backward shows on once its owner's owner runs back past that owner's start. */
-  endlessPastOwnerStart: (s: Scene) => s.depth === 2 && s.endlessBack,
   /**
    * Under history, a span's child past its passes as it starts, shed or sought there, comes back a
    * frame later for a subject staggered later than any met, where it names none.
@@ -57,7 +55,6 @@ interface Scene {
   spanned: boolean;
   /** Whether an owner above the span runs back. */
   back: boolean;
-  endlessBack: boolean;
   named: boolean;
   staggered: boolean;
   /** Whether it is cued standing still. */
@@ -122,7 +119,6 @@ function scene(seed: number): Scene {
   }
   log.push({ ...spec, duration: spec.patch.duration, delays, aimed, named });
   const h = m.cue(owner ? { ...spec, owner } : spec);
-  const endless = spec.patch.duration === 0 || spec.loop === true;
   return {
     m,
     h,
@@ -131,7 +127,6 @@ function scene(seed: number): Scene {
     depth,
     spanned,
     back,
-    endlessBack: endless && (spec.rate ?? 1) < 0,
     named,
     staggered: spec.stagger !== undefined,
     still: spec.rate === 0,

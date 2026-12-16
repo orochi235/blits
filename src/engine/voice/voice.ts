@@ -862,7 +862,8 @@ export class Voice<I, O> {
     const end = this.span + this.latest;
     const way = heading(this, now);
     if (at > end || (at === end && way >= 0)) return true;
-    return !this.beginless && (at < this.soonest || (at === this.soonest && way <= 0));
+    if (this.beginless) return at === Number.NEGATIVE_INFINITY;
+    return at < this.soonest || (at === this.soonest && way <= 0);
   }
 
   /**
@@ -956,7 +957,8 @@ export class Voice<I, O> {
 
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
   shownAt(raw: number, now: number): number {
-    if (this.beginless) return raw;
+    // No first pass, but no time at all either while an owner's owner is back before its start.
+    if (this.beginless) return raw === Number.NEGATIVE_INFINITY ? Number.NaN : raw;
     if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
     return frozenTime(raw, this.holdsFirstAt(now), this.freezesAfter, this.span);
   }
