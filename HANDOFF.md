@@ -32,16 +32,12 @@ listed as worse than 1.11.0; he hasn't confirmed that reading. `sendseek` was lo
 
 **Next:**
 
-1. **`sendseek`.** All of the slowdown comes in at `1eedef39d`, not across the census (`B/blame-census.log`). Two fixes are being
-   timed on the fleet into `B/bench-variants.log`, which ends with `STAGE variants`: `10029046d` (branch `sendseek-cost`)
-   skips a later frame's events unread, and `857b005e7` (a trial on no branch) also builds a fresh array. Against
-   `ed1ddb0b0`, keep the one that helps, or neither; `6083d179b` is in the run to show the `keep` fix costs nothing. Then gate
-   it, record the run in `bench/runs/` and `bench/ledger.tsv`, and fix or retire the Speed entry in `docs/TODO.md`.
-   `node B/med.mjs <log>` prints the medians. If the log has no `STAGE` line and no job is running, `B/bench-variants.sh` restarts it.
-2. **Push, which Mike was asked about and hasn't answered.** The site did not deploy from the last push: run 49896683921 timed out on a
+1. **Push, which Mike was asked about and hasn't answered.** The site did not deploy from the last push: run 49896683921 timed out on a
    light-board test, which `f6e9014f0` is for. The deploy before it failed two browser checks (reference search, narrow
    explainers); both areas have had fixes since, but no run has reached those checks yet.
-3. Remove `.worktrees/worse-cases` and its branches once the bench is done; the jobs run from it.
+
+`sendseek` is settled: what is left is 1% on teitou and 3% on msb-uai, from `1eedef39d`, a correctness fix. Two ways to cut it
+did nothing and were dropped (`bench/README.md`; patches in `B/sendseek-*.patch`). The `keep` fix costs it nothing.
 
 **The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that is not
 the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a spring cued with a `seek` at

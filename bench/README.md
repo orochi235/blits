@@ -218,6 +218,7 @@ rows where one was timed.
 | One `Seat` per crowd voice (`eed156c`); skipping the due-queue push of a voice retiring at once (2026-10-29) | no change to a stop |
 | Pooling everything per voice (2026-10-05); cutting churned-voice garbage from 21.5 to 11.7 KB (2026-10-24) | no row moved; weasel's lever is blits' per-frame work, not bytes per voice |
 | A motion patch's `runs` as a plain array | `tweens^` 6% slower; copying into a Float64Array first made `weasel^` 15% slower |
+| Dropping a later frame's undrained events on a seek back without reading each, and into a fresh array (2026-12-16, `runs/2026-12-16-sendseek-variants.txt`) | `sendseek` flat against `ed1ddb0b0`; what `1eedef39d`, which drops them, still costs is 1% on teitou and 3% on msb-uai |
 | The keys search inside `fold` | `fold` stopped inlining and boxed each row's phase (+155 kB a frame) |
 | Skipping `pullRun`'s `FILLED`/`IDLE`/`SEEN` checks behind a write counter (2026-11-03, reverted in `4a80fd1`) | `tweens^` −3%, but `turnover^` and `churn^` +4–5% |
 | Counting `pullRun`'s probes in locals; answering `runMotion`'s same-`since` check before `same`; inlining `linked` into `probe`/`atRest`; moving `popDue`'s loop out; skipping `atRest`'s second `chains.get` | no change |

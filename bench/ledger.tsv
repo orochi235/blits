@@ -1040,3 +1040,7 @@ date	node	base	rev	rounds	frames	row	base ms	ms	ratio	U	base kB	kB	change	raw
 2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-second N=10000 V=1	4.000	4.300	1.075	23.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
 2026-12-16	msb-uai	392742b1a	ed1ddb0b0	7	300	sendseek N=1000 V=3	52.778	51.404	0.974	2.0	96161.9	79585.5	keep the frames events were sent in as runs	bench/runs/2026-12-16-sent-runs-sendseek.txt
 2026-12-16	msb-uai	392742b1a	ed1ddb0b0	7	1500	sendkept N=1000 V=3	1.317	1.307	0.992	19.5	1380.5	1274.3	keep the frames events were sent in as runs	bench/runs/2026-12-16-sent-runs-sendkept.txt
+2026-12-16	teitou	d4a8550f1	ed1ddb0b0	7	300	sendseek N=1000 V=3	37.955	38.277	1.008	4.0	79630.4	79619.2	the rewind census, with events' frames kept as runs	bench/runs/2026-12-16-sendseek-variants.txt
+2026-12-16	teitou	ed1ddb0b0	6083d179b	7	300	sendseek N=1000 V=3	38.277	38.498	1.006	22.0	79619.2	79588.1	keep what a child stepped through its owner's keep seek back	bench/runs/2026-12-16-sendseek-variants.txt
+2026-12-16	teitou	ed1ddb0b0	10029046d	7	300	sendseek N=1000 V=3	38.277	38.471	1.005	24.0	79619.2	79631.8	drop a later frame's events unread (not kept)	bench/runs/2026-12-16-sendseek-variants.txt
+2026-12-16	teitou	ed1ddb0b0	857b005e7	7	300	sendseek N=1000 V=3	38.277	38.403	1.003	24.0	79619.2	79639.0	and into a fresh array (not kept)	bench/runs/2026-12-16-sendseek-variants.txt

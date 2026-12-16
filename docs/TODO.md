@@ -159,12 +159,6 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
-- **[agent] `sendseek` is 3% slower since the rewind census** (2026-12-16): 49.9 to 51.4 ms a frame
-  at 1,000 subjects, in all 7 rounds (`bench/runs/2026-12-16-sent-runs-sendseek.txt`). It comes in at
-  the merge `aa9f5498a` (d3fe79907, just before it, wasn't timed apart), and is not allocation:
-  that went back to the base's with `ed1ddb0b0`. Time that branch's commits one at a time, then
-  profile the one that moved it.
-
 - **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes
   for `'kind'`, since lanes vouch only stock numeric ops. A lane needs a running weight per subject
   and slot beside its value, and `pull`'s copy-out the NaN for an unwritten one that `last` uses.
