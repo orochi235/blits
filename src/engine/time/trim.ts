@@ -1,10 +1,8 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
-import { localOrigin, MOST, type Past } from './origin.js';
-
-/** Where `zonesOf` would keep more clocks than this, they are joined whatever it says. */
-const LIMIT = MOST * 16;
+import { LIMIT, MOST } from './limits.js';
+import { localOrigin, type Past } from './origin.js';
 
 /** A stretch of elapsed time, its ends included. */
 type Zone = [from: number, to: number];

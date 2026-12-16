@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
-import { MOST } from '../../../src/engine/time/origin.js';
+import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -118,6 +118,20 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       }
     });
   }
+
+  it('keeps no more than the limit where the delays in use would need more', () => {
+    const scene = scenes['a staggered voice'] as Scene;
+    const slow: Scene = {
+      spec: scene.spec,
+      write: (voice, i) => {
+        voice.rate = 1 + (i % 2) / 100;
+      },
+    };
+    const { m } = play(slow, LIMIT + 3 * MOST, { delay: 100000 });
+    const kept = m.cued[0]?.originPrefix?.length ?? 0;
+    expect(kept).toBeGreaterThan(LIMIT / 2);
+    expect(kept).toBeLessThanOrEqual(LIMIT);
+  });
 
   it('holds a frozen pose still', () => {
     const { shown } = play(scenes['a stepped voice past its end'] as Scene, 2000, { delay: 0 });

@@ -2,14 +2,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import {
-  leave,
-  leftCount,
-  MOST,
-  originOf,
-  type Past,
-  pastAt,
-} from '../../../src/engine/time/origin.js';
+import { MOST } from '../../../src/engine/time/limits.js';
+import { leave, leftCount, originOf, type Past, pastAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';

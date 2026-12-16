@@ -5,7 +5,8 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt, leave, MOST } from './origin.js';
+import { MOST } from './limits.js';
+import { clockAt, leave } from './origin.js';
 import { descendants, ownerReading } from './owner.js';
 
 /**

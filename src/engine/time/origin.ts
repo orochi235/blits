@@ -8,6 +8,7 @@ import {
   elapsedWith,
   timeWith,
 } from './clock.js';
+import { MOST } from './limits.js';
 import { peakOf, trimmed } from './trim.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
@@ -24,9 +25,6 @@ export interface Past extends Clock {
   /** For one in `originPrefix`: a later seek that kept state went back to here, and what lies past it starts afresh. */
   cut?: number;
 }
-
-/** The most past clocks a voice keeps whole, beyond those a seek back could return to. */
-export const MOST = 256;
 
 /**
  * Keeps the clock a voice is leaving at its local time `u`, ahead of a rate change, ramp or seek,

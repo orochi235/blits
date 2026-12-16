@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { kit, max, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { condense } from '../src/engine/time/fit.js';
-import { MOST } from '../src/engine/time/origin.js';
+import { MOST } from '../src/engine/time/limits.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Earlier, Voice } from '../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../src/types.js';
