@@ -32,13 +32,13 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `fix-seek-origin` | `f942ebc7a` passed review and is in the batch. Its tip `af20f10b5` did not pass | Comes in with `fix-origin-trim` |
 | `fix-lanes-holds-first`, `fix-held-dt` | Passed review, in the batch with the reviewer's text and arc test added | Done |
 | `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
-| `fuzz-callbacks` | 16 engine fixes; first review out | Fix what it finds, merge |
+| `fuzz-callbacks` | Reviewed: 14 of 16 fixes pass; `7d1855e70` and `ae49d49c0` are regressions, being fixed | Review those two again, merge |
 | `fix-origin-trim` | Fixing four trimming findings and an unbounded clock list. Sits on `fix-seek-origin` | Review, merge |
 | `timetable` (the API is `mix.timing`) | Fixing review findings 1 to 9 | Review again, merge |
 | `fix-reversed-owners` | Not started: three older engine bugs the `timing` test skips | A second batch |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
-`review-rewind-census.md`, `review-fuzz-callbacks.md`, `report-origin-trim.md`, `report-timetable.md`,
+`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `report-fuzz-callbacks.md`, `report-origin-trim.md`, `report-timetable.md`,
 `report-reversed-owners.md`. A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
 
@@ -53,8 +53,8 @@ where every difference should be a correction. With the seek fix and `rewind-cen
 **Fleet rule:** blits work holds at most two slots. Prefix every fleet command with
 `.playwright-mcp/batch-2026-12-16/turn.sh`, in the foreground of a background call. `msb-uai` refuses work 01:00 to 09:00.
 
-**Merge trap:** `fuzz-callbacks` and `rewind-census` conflict in `src/engine/time/spans.ts`. Keep `c.seeks++` where a pending
-child is placed and in the waiting loop, and both paths calling `replaced()` (new frame, origins for the child and its
+**Merge trap:** `fuzz-callbacks` and `rewind-census` conflict in `src/engine/time/spans.ts`. `ae49d49c0`'s `c.seeks++` there is
+one of the regressions, so follow `report-fuzz-callbacks.md` on it. Keep both paths calling `replaced()` (new frame, origins for the child and its
 descendants, `noted`, `clockMoved`), along with the census branch's `floorSeen` reset.
 
 **Shipped bug:** 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a spring cued with a `seek` at a later
@@ -77,7 +77,7 @@ Older bugs the reviews found, not fixed or filed yet. Repros for the first three
 - `handle.landed` differs between lanes and the general path for a motion with a function weight that ran back
   (`zz-signal.test.ts`).
 - A seek to a time between a change made asleep and its wake counts the change from the time sought.
-- The ten `it.fails` pins and four excluded seeds on `fuzz-callbacks`.
+- The `it.fails` pins and four excluded seeds on `fuzz-callbacks`.
 
 **After the batch,** the designs still owe: `retimed`, `Stamp` and host-callbacks-first from `one-notice-one-stamp`
 (`retimed` must also count `seeks` where a clock jumps); and steps 3 to 6 of `structural-rewind`. `plain-state` is done. The
