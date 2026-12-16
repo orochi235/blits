@@ -76,6 +76,8 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   decidedAt?: number;
   opened: number;
+  /** Absent from a store written before a voice kept it. */
+  waitedShown?: boolean;
   pinned: number;
   /** Absent from a store written before a voice kept it. */
   offset?: number;
@@ -312,6 +314,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     doneEarly: doneEarly(voice),
     decidedAt: voice.decidedAt,
     opened: voice.opened,
+    waitedShown: voice.waitedShown,
     pinned: voice.pinned,
     offset: voice.offset,
     latest: voice.latest,
@@ -404,6 +407,7 @@ export function reviveVoice<I, O>(
   noteDone(voice, d.doneEarly ?? true);
   voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
+  voice.waitedShown = d.waitedShown ?? false;
   voice.pinned = d.pinned;
   const anchor = spec.anchor;
   voice.placing = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);

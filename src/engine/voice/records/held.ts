@@ -305,7 +305,8 @@ export function sinceOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, delay: numb
 /**
  * The mix time a subject's fade in counts from: `since`, but no earlier than its voice starts,
  * where a voice sought ahead of its start has a subject's delay run out before it; and from when
- * the voice first showed, for one freezing before. Its start is where its owners' clocks first
+ * the voice first showed, for one freezing before, wherever a seek or a fit moved its start once it
+ * had. Its start is where its owners' clocks first
  * read it, as `since` is, not where they would by their controls now.
  */
 export function shownOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, since: number): number {
@@ -314,6 +315,7 @@ export function shownOf<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, since: numb
 
 /** As `shownOf`, for a caller with no mix at hand, or one that worked out `startedAt` already. */
 export function shownFrom<I, O>(voice: Voice<I, O>, since: number, start: number): number {
+  if (voice.waitedShown) return voice.opened;
   const from = since < start ? start : since;
   return voice.freezesBefore && voice.opened < from ? voice.opened : from;
 }
@@ -386,6 +388,15 @@ export function origin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject
   if (!stepped && (held.stepped > held.since || held.stepped === was)) held.stepped = held.since;
 }
 
+/** Whether a voice freezing before its start, and waiting for it until `now`, has shown already. */
+function hasShown<I, O>(voice: Voice<I, O>, now: number): boolean {
+  if (voice.opened < now) return true;
+  // Read in the frame it opened, then moved in it.
+  if (voice.early !== null)
+    for (const held of voice.early) if (held.shown <= now && held.probed <= now) return true;
+  return false;
+}
+
 /**
  * A voice's start or clock moved, or it went live at `now`: the records whose `since` was still
  * ahead count from where its clock now puts them. `waited` is whether it waited to start till now.
@@ -398,13 +409,10 @@ export function reorigin<I, O>(
 ): void {
   mix.reorigined?.(voice, now);
   const early = voice.early;
+  if (waited && voice.freezesBefore && !voice.waitedShown) voice.waitedShown = hasShown(voice, now);
   if (early === null) return;
   for (const held of early) {
-    const { since, shown } = held;
     origin(mix, voice, held);
-    // Shown while it waits, a subject has been fading in since: a fit that puts its start behind
-    // `now` more than once moves where it steps from, not where its fade counts from.
-    if (waited && voice.freezesBefore && since <= now) held.shown = shown;
     // One waiting to start has reached nothing: a later fit can still move it.
     if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
   }

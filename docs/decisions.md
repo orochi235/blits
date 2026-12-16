@@ -45,6 +45,9 @@ DevTools extension's are in their READMEs.
 - **A seek moves a voice's position, never its speed or direction** (left to the agent,
   2026-11-11): a span's refit leaves a playing child its handle turned back alone until its
   handle turns it forward, so a nested span sought forward while turned back stays turned back.
+- **A seek doesn't move the fade in of a waiting voice that already shows** (2026-12-16): nor does a
+  fit. Whatever moves its start, it counts from when the voice first showed, for every subject, so
+  one first read later matches the rest.
 - **A subject's first `dt` counts from its `since`**, where its delay runs out or its voice starts,
   not from when it was first probed (left to the agent, 2026-11-12): a stateful patch already steps
   from `since`, and a weight signal reading `dt` then sees the same start on both engines. A subject

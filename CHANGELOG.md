@@ -122,6 +122,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   next sync.
 - A staggered subject still waiting when its voice, or its owner, ramps from running back to running
   forward fades in once its delay is past. It stayed at weight 0.
+- A voice with `freeze: 'before'` and a `fade.in`, showing while it waits to start, keeps fading in
+  from when it first showed once its start moves. A `seek` of its span that put its start in the past
+  took it to full weight in one frame, on the CPU and the GPU.
 - A staggered subject under an owner fades in on time after a fit changes the owner's rate, its anchor
   moves, or the mix wakes from a sleep the owner was sought in. After a fit it could stay at weight 0.
 - `marks` and bookers follow a voice in a nested span that waits again for its anchor, and one that has
