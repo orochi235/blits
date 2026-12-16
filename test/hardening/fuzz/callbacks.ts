@@ -66,6 +66,13 @@ export interface CallbackOptions {
   history?: boolean;
   /** Put voices under owners and spans. */
   owners?: boolean;
+  /** Put followers under owners and spans too. */
+  followers?: boolean;
+  /**
+   * Leave some subjects out of some frames. For throws alone: a read inside a callback of a subject the
+   * host has left out is the first to meet it, which may rightly change what follows.
+   */
+  sparse?: boolean;
 }
 
 type PatchDesc =
@@ -183,6 +190,8 @@ function fitted(op: CueOp, r: Rng): void {
 /** The program `seed` makes under `options`: pure data, so it can be printed and shrunk. */
 export function program(seed: number, options: CallbackOptions = {}): Program {
   const r = rng(seed * 7919 + 13);
+  // Its own, so a sparse program is the full one with reads left out.
+  const left = rng(seed * 7919 + 17);
   const parts = 2 + r.i(6);
   const frames: Frame[] = [];
   let t = r.pick([0, 1000]);
@@ -215,9 +224,8 @@ export function program(seed: number, options: CallbackOptions = {}): Program {
     if (r.p(0.2)) op.role = r.pick(['x', 'y']);
     if (op.patch.kind === 'keys' && r.p(0.2)) op.current = true;
     if ((op.patch.kind === 'fn' || op.patch.kind === 'keys') && r.p(0.1)) op.remap = true;
-    // A follower under an owner standing still at its cue is started afresh by any later `touch` or
-    // seek (pinned in test/callbacks.test.ts), so none is held by one.
-    const slews = typeof op.weight === 'object' && op.weight.kind === 'slew';
+    // Left out unless asked for, so the seeds pinned before they were allowed keep their programs.
+    const slews = !options.followers && typeof op.weight === 'object' && op.weight.kind === 'slew';
     if (owners.length > 0 && !slews && r.p(0.6)) {
       op.owner = r.i(owners.length);
       if (owners[op.owner]) fitted(op, r);
@@ -295,7 +303,7 @@ export function program(seed: number, options: CallbackOptions = {}): Program {
     frames.push({
       t,
       ops,
-      order,
+      order: options.sparse ? order.filter(() => left.p(0.6)) : order,
       reduced: r.p(0.08),
       pull: r.p(0.3),
       inert: r.p(0.2),
@@ -743,7 +751,7 @@ export function play(
       }
     }
     if (drop.has(`${f}x`)) return;
-    const last = parts[fr.order[0] as number] as Part;
+    const last = parts[fr.order[0] ?? 0] as Part;
     const now = call('project', () => m.project(m.now).probe(last));
     out.push(`f${f} now ${now === undefined ? '-' : snap(now)}`);
     if (fr.pull) {

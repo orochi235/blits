@@ -22,6 +22,16 @@ const SWEEPS: { name: string; options: CallbackOptions; seeds: number }[] = [
     options: { owners: true, history: true },
     seeds: 60,
   },
+  { name: 'followers under owners', options: { owners: true, followers: true }, seeds: 100 },
+];
+/** As `SWEEPS`, for throws alone. */
+const SPARSE: typeof SWEEPS = [
+  { name: 'sparse reads', options: { sparse: true }, seeds: 60 },
+  {
+    name: 'sparse reads, owners, followers and history',
+    options: { owners: true, followers: true, history: true, sparse: true },
+    seeds: 60,
+  },
 ];
 
 /**
@@ -30,22 +40,16 @@ const SWEEPS: { name: string; options: CallbackOptions; seeds: number }[] = [
  */
 const OPEN: { seed: number; options: CallbackOptions; what: 'throws' | 'peeks'; why: string }[] = [
   {
-    seed: 1958,
-    options: { history: true },
-    what: 'throws',
-    why: 'an easing throws in the first read after a seek, under two voices from `current`',
-  },
-  {
     seed: 2297,
     options: { owners: true },
     what: 'throws',
-    why: 'a span’s fit throws in a sync',
+    why: 'a span’s fit throws in a sync, and an earlier child’s marks stay 96 ms early',
   },
   {
     seed: 2297,
     options: { owners: true, history: true },
     what: 'throws',
-    why: 'a span’s fit throws in a sync',
+    why: 'a span’s fit throws in a sync, and an earlier child’s marks stay 96 ms early',
   },
   {
     seed: 2406,
@@ -81,7 +85,10 @@ async function sweep(
 }
 
 const same = (a: CallbackOptions, b: CallbackOptions): boolean =>
-  a.owners === b.owners && a.history === b.history;
+  a.owners === b.owners &&
+  a.history === b.history &&
+  a.followers === b.followers &&
+  a.sparse === b.sparse;
 
 /** How program `seed` differs from its plain run, with lanes on and off. */
 async function tried(
@@ -111,7 +118,7 @@ async function tried(
 const hint = 'shrink one with shrink(program(seed, options), lanes, meddle) in fuzz/callbacks.ts';
 
 describe('a callback that throws once leaves nothing behind once the call is made again', () => {
-  for (const { name, options, seeds } of SWEEPS)
+  for (const { name, options, seeds } of [...SWEEPS, ...SPARSE])
     it(`${name}: seeds 1..${seeds}`, async () => {
       expect((await sweep(options, seeds, 'throws')).slice(0, 3), hint).toEqual([]);
     }, 3_600_000);
