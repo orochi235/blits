@@ -14,7 +14,7 @@ import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
-import { type Cut, within } from '../history/seek/cut.js';
+import { begunEarly, type Cut, within } from '../history/seek/cut.js';
 import type { SeekEffects } from '../history/seek/effects.js';
 import type { Leavings } from '../history/seek/leavings.js';
 import { Filled, Store } from '../history/seek/store.js';
@@ -830,7 +830,7 @@ export class Voice<I, O> {
     if (out !== null) return out.stays && t >= out.at + out.over ? 'live' : 'fading';
     if (
       !starts(this, this.owner === null ? t : ownerReading(this.owner, t), t) &&
-      !(cut !== undefined && within(cut, this.begunSeq, true))
+      !(cut !== undefined && within(cut, this.begunSeq, begunEarly(this)))
     )
       return 'pending';
     const elapsed = this.elapsedAt(t);

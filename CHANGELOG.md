@@ -199,6 +199,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   live mix.
 - Under `retargets: true`, a host probing an object subject into its own object no longer keeps
   that subject alive for good when a channel's value is, or refers back to, the subject itself.
+- `project` of a frame shows a child as that frame showed it where the host sought its owner to the
+  child's start after the frame was read. It read the child as already started, and could read a
+  `weight` written to it after the read too.
 
 ## 1.11.0
 
