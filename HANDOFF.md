@@ -33,13 +33,14 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `fix-lanes-holds-first`, `fix-held-dt` | Passed review, in the batch with the reviewer's text and arc test added | Done |
 | `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
 | `fuzz-callbacks` | Reviewed: 14 of 16 fixes pass; `7d1855e70` and `ae49d49c0` are regressions, being fixed | Review those two again, merge |
-| `fix-origin-trim` | Fixing four trimming findings and an unbounded clock list. Sits on `fix-seek-origin` | Review, merge |
+| `fix-origin-trim` | Built at `fe15c5538`, on top of `fix-seek-origin`; review out. `src/engine/time/trim.ts` never typechecked | Merge if it passes |
 | `timetable` (the API is `mix.timing`) | Fixing review findings 1 to 9 | Review again, merge |
 | `fix-reversed-owners` | Not started: three older engine bugs the `timing` test skips | A second batch |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
-`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `report-fuzz-callbacks.md`, `report-origin-trim.md`, `report-timetable.md`,
-`report-reversed-owners.md`. A missing report means an agent stopped early: look at its branch and start a fresh one. Their
+`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `report-fuzz-callbacks.md`, `report-origin-trim.md` (landed), `review-origin-trim.md`, `report-timetable.md`,
+`report-reversed-owners.md`. An agent in a worktree can't write there, so look for its report at the same path
+inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-2026-12-16/`). A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
 
 **Gate.** `.playwright-mcp/batch-2026-12-16/gate.sh` runs lint, typecheck, the suite, the suite with lanes off, hardening and
@@ -64,6 +65,7 @@ Decisions not in the code:
 
 - **`dt` is 0** for a subject first read while it holds its first frame (Mike, "ok do that"). It also turns a finite negative
   into 0 where a later ramp turns the voice forward; its reviewer judged that the same hold.
+- **For Mike to look over:** what the clock bound gives up, in `docs/decisions.md` on `fix-origin-trim` (left to the agent).
 - **D41 in `docs/audits/scour/rulings.jsonl` needs amending** once the seek fix is on `main`: "origin never takes an answer
   from a clock whose earlier clocks were let go or skipped unless none of them reached that elapsed value; a clock a seek
   entered already past it answers where that clock would have read it, which may be before its anchorNow".
