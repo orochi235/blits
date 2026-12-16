@@ -6,6 +6,7 @@ import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
+import { enter, leave } from '../aside.js';
 import type { Mixer } from '../mixer.js';
 import { reading, readLive } from './reading.js';
 import { followed, reporters, steadyAt } from './signals.js';
@@ -26,10 +27,15 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   const sentSubject = this.sending.subject;
   const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   reading.mix = this;
+  const aside = this.aside;
+  const nested = this.readDepth > 0;
+  this.aside = nested && enter(this, subject);
   this.readDepth++;
   try {
     return restsNow(this, subject);
   } finally {
+    this.aside = aside;
+    if (nested) leave(this);
     if (resume !== null) resume();
     // As in `probe`: `endRead` only with a wake to give.
     if (this.readDepth === 1 && this.unwoken) this.endRead();

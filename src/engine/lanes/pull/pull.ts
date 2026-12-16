@@ -1,6 +1,7 @@
 import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
+import { enter, leave } from '../../mix/aside.js';
 import { copySample } from '../../mix/debug/clone.js';
 import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -101,7 +102,7 @@ interface Batch<I, O> {
   scratch: O;
   size: number;
   nested: boolean;
-  /** Whether a callback asked for this pull, inside another read. */
+  /** Whether a callback asked for this pull, and it is an aside for one of its subjects. */
   inside: boolean;
 }
 
@@ -137,8 +138,15 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
-  // As a probe's, a pose read inside a callback is none a retarget leaves from.
-  const inside = mix.readDepth > 0;
+  // The columns are kept as one, so one subject read aside keeps none of them.
+  const aside = mix.aside;
+  let inside = false;
+  if (mix.readDepth > 0)
+    for (const subject of list) {
+      inside = enter(mix, subject);
+      leave(mix);
+      if (inside) break;
+    }
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const overlapping = overlaps(columns, size);
@@ -177,6 +185,9 @@ function pullBatch<I, O>(
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
+  const nestedRead = mix.readDepth > 0;
+  if (nestedRead) mix.asking.push(mix.sending.subject);
+  mix.aside = inside;
   // Raised past the iterator, which is the host's own, read before the pull begins.
   mix.readDepth++;
   try {
@@ -192,6 +203,8 @@ function pullBatch<I, O>(
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
     if (!mix.wantsPose && !overlapping) trail?.record(now, was, columns, size, ++mix.sampleOrder);
   } finally {
+    mix.aside = aside;
+    if (nestedRead) leave(mix);
     mix.endRead();
     trail?.end();
   }

@@ -730,10 +730,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   askReduced(): boolean {
     const r = this.opts.reduce;
     if (typeof r !== 'function') return r === true;
+    const apart = this.apart;
+    if (this.readDepth === 0) this.apart = true;
     this.readDepth++;
     try {
       return r();
     } finally {
+      this.apart = apart;
       this.endRead();
     }
   }
@@ -1055,6 +1058,13 @@ export class Mixer<I, O> implements Mix<I, O> {
    * a `target`, `stagger` or `reduce` asked. A call that changes the mix throws while it is above 0.
    */
   readDepth = 0;
+
+  /** Whether the read under way is an aside, which keeps nothing a later read would leave from: see `enter`. */
+  aside = false;
+  /** Whether a host call, and no read, is asking its callbacks. */
+  apart = false;
+  /** Per callback's read under way, outermost first, the subject whose callback made it. */
+  readonly asking: I[] = [];
 
   /** Voices whose stop 0 is mid-computation, so a fold for one cannot re-enter itself. */
   readonly folding = new Set<number>();

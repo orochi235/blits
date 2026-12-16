@@ -186,12 +186,12 @@ export function contribution<I, O>(
 
   const keptBefore = reading.kept;
   const history = this.opts.history;
-  // Read inside a callback, or inside the fold that finds this very base, what the subject leaves from
-  // lacks a voice still being read under it.
+  // Read aside, or inside the fold that finds this very base, what the subject leaves from may lack a
+  // voice still being read under it.
   const provisional =
     voice.spec.from === 'current' &&
     held.base === undefined &&
-    (this.readDepth > 1 || this.folding.has(voice.id));
+    (this.aside || this.folding.has(voice.id));
   if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
     recordHost(this, subject, now);
   // Only a motion reads it.
@@ -241,7 +241,7 @@ export function contribution<I, O>(
   if (silent(voice, weight) && (voice.built === null || voice.spec.role === undefined)) {
     member = voice.spec.role !== undefined;
     // A `from: 'current'` voice takes its base on its first read, silent or not.
-    if (voice.built && voice.spec.from === 'current' && held.base === undefined) {
+    if (voice.built && voice.spec.from === 'current' && held.base === undefined && !provisional) {
       leaveFrom(this, voice, subject, held, now);
     }
   } else if (voice.built) {
@@ -249,7 +249,17 @@ export function contribution<I, O>(
       remap === null
         ? phaseOf(elapsed, duration, voice.passes)
         : sourcePhase(source, voice.patch.duration);
-    delta = this.keyed(voice, subject, held);
+    try {
+      delta = this.keyed(voice, subject, held);
+    } finally {
+      // The next read of its own takes the subject's base, and its delta from there.
+      if (provisional) {
+        held.base = undefined;
+        held.slope = undefined;
+        held.keyDerivatives = undefined;
+        held.delta = null;
+      }
+    }
   } else if (voice.motion !== undefined) {
     delta = moved(
       voice.motion,
@@ -268,13 +278,7 @@ export function contribution<I, O>(
     if (voice.unchecked) checkWrites(voice, delta);
     held.deltaWeight = weight;
   }
-  if (provisional) {
-    // The next read of its own takes the subject's base, and its delta from there.
-    held.base = undefined;
-    held.slope = undefined;
-    held.keyDerivatives = undefined;
-    held.delta = null;
-  } else {
+  if (!provisional) {
     held.delta = delta;
     held.probed = now;
     held.seeks = voice.seeks;

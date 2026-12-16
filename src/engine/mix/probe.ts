@@ -3,6 +3,7 @@ import { laneOwnerWeights } from '../fold/weigh.js';
 import { projectAll, projectStopped } from '../history/tape/project.js';
 import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import type { Subject } from '../subject/subject.js';
+import { enter, leave } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
@@ -30,6 +31,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  const aside = this.aside;
+  this.aside = restore !== undefined && enter(this, subject);
   // Only a host's own probe of a gridded mix keeps its pose: one from inside a read may see a
   // setting saved for it, and an ungridded mix moves every frame.
   const holds =
@@ -57,8 +60,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       if (poses !== null && !Number.isNaN(this.sampled))
         poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
     }
-    // Nor is it a pose a retarget leaves from: one read inside a motion's start lacks that motion.
-    if (restore === undefined) this.keep(subject, pose, out, head);
+    if (!this.aside) this.keep(subject, pose, out, head);
     // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
     else if (this.moving) outdate(this, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
@@ -71,7 +73,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
     if (this.readDepth === 1 && this.unwoken) this.endRead();
     else this.readDepth--;
+    this.aside = aside;
     if (restore !== undefined) {
+      leave(this);
       for (const setting of restore) setting();
     }
     reading.kept = kept;

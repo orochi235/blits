@@ -305,6 +305,78 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  for (const how of ['probe', 'pull'] as const)
+    it(`by \`${how}\` is where \`from: current\` leaves a subject the host never reads itself`, () => {
+      for (const lanes of [true, false]) {
+        const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+        const [lead, camera] = parts(2) as [Part, Part];
+        const into = { a: new Float64Array(1) };
+        const follow = () => {
+          if (how === 'probe') return m.probe(lead).a;
+          m.pull([lead], into);
+          return into.a[0] as number;
+        };
+        const to = (from: number, end: number) =>
+          keys<Part, Pose>(300, [
+            { at: 0, delta: { a: from } },
+            { at: 1, delta: { a: end } },
+          ]);
+        const v = m.cue({ patch: to(0, 100), subjects: [lead] });
+        m.cue({ patch: patch(0, () => ({ b: follow() }), { writes: ['b'] }), subjects: [camera] });
+        for (const t of [0, 100, 140]) {
+          m.sync(t);
+          m.probe(camera);
+        }
+        v.fade({ over: 0 });
+        m.cue({ patch: to(0, 20), from: 'current', subjects: [lead] });
+        m.sync(160);
+        // It was at 46.7, moving up.
+        expect(m.probe(camera).b).toBeGreaterThan(45);
+      }
+    });
+
+  it('and throws there leaves nothing of where `from: current` leaves from', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, boom);
+      m.cue({ patch: patch(1000, (u) => ({ a: 100 * u }), { writes: ['a'] }) });
+      m.sync(0);
+      m.cue({
+        patch: keys<Part, Pose>(
+          400,
+          [
+            { at: 0, delta: { a: 0 } },
+            { at: 1, delta: { a: 0 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u;
+            },
+          },
+        ),
+        from: 'current',
+        remap: {},
+      });
+      m.sync(20);
+      m.cue({
+        patch: patch(0, () => ({ b: 1 }), { writes: ['b'] }),
+        subjects: [s],
+        stagger: () => {
+          h.armed = reads;
+          if (reads) expect(() => m.probe(s)).toThrow('boom');
+          h.armed = false;
+          return 0;
+        },
+      });
+      return [50, 100, 200].map((t) => {
+        m.sync(t);
+        return m.probe(s).a;
+      });
+    });
+  });
+
   it('inside a retarget’s landing does not land it twice', () => {
     same((lanes, reads) => {
       const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
