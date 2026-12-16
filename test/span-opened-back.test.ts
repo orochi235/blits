@@ -56,4 +56,28 @@ describe.each([false, true])('a span opened by an owner running back (history %s
       expect(m.probe(0)).toEqual({ x: t >= 500 && t < 900 ? 1 : 0, y: 0 });
     }
   });
+
+  it.each([
+    ['opened by an owner running back', undefined],
+    ['turned back by its owner', 'outer'],
+    ['turned back itself', 'span'],
+  ] as const)('%s never pulls in a child it has yet to come to', (_, turned) => {
+    for (const duration of [undefined, 900]) {
+      const m = mix<number, Pose>(
+        { x: sum(), y: sum() },
+        history ? { history: { ms: 1e5, tape: createHistory } } : {},
+      );
+      const outer = m.owns(turned === undefined ? { rate: -1, seek: 350 } : {});
+      const owner = m.span({ owner: outer, duration });
+      m.cue({ owner, patch: on('x', 200) });
+      // Staggered, it leaves a gap before the last, which starts at 450.
+      m.cue({ owner, patch: on('x', 200), subjects: [0], stagger: () => 50 });
+      m.cue({ owner, patch: on('y', 200) });
+      for (let t = 0; t <= 1500; t += 5) {
+        if (t === 350 && turned !== undefined) (turned === 'span' ? owner : outer).rate = -1;
+        m.sync(t);
+        expect(m.probe(0).y, `at ${t}, budget ${duration}`).toBe(0);
+      }
+    }
+  });
 });

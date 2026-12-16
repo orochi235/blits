@@ -97,6 +97,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span running back keeps its layout as its children leave. Without `history`, one leaving had the
+  span fitted again, which pulled a child it had yet to come to in to play at once.
+
 - A voice fading out while an owner running back is behind its start fades to the end. It vanished as
   the fade began. A `seek` or `rate` written to it there takes hold at once, as before the fade.
 

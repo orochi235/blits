@@ -21,6 +21,7 @@ import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import {
   type Holding,
+  heading,
   keeps,
   mixTime,
   orphan,
@@ -593,8 +594,14 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     const owner = orphan(voice, now);
     if (owner !== null && !lingers(owner, voice.doneAt)) retire(mix, owner, voice.doneAt);
     // A child the fit skipped had no time in it, so the rest of the fit stands: fitting again
-    // between siblings skipped together would play the ones still to leave.
-    else if (span.fitting !== null && span.state !== 'done' && !voice.skipped)
+    // between siblings skipped together would play the ones still to leave. One running back keeps
+    // the layout it runs back over, where a fit would pull in to now a child still behind its clock.
+    else if (
+      span.fitting !== null &&
+      span.state !== 'done' &&
+      !voice.skipped &&
+      heading(span, now, true) >= 0
+    )
       refit(mix, span, voice.doneAt, voice.out?.authored === true);
   }
 }
