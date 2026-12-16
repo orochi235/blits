@@ -33,17 +33,17 @@ on it, and it fast-forwards `main`. Nothing is pushed, and a release needs its o
 | `fix-lanes-holds-first`, `fix-held-dt` | Passed review, in the batch with the reviewer's text and arc test added | Done |
 | `rewind-census` | Six review findings fixed; second review out. Never typechecked | Merge if it passes |
 | `fuzz-callbacks` | 14 of 16 fixes passed review; the two regressions are answered by `924093b62..35cb348b9`, in second review. Its agent died of a full context with everything committed, perhaps before removing an `it.fails` that now passes | Merge if it passes |
-| `fix-origin-trim` | Built at `fe15c5538`, on top of `fix-seek-origin`; review out. `src/engine/time/trim.ts` never typechecked | Merge if it passes |
+| `fix-origin-trim` | Reviewed at `fe15c5538`, on top of `fix-seek-origin`: **the built package throws on import** (`trim.ts:7`, a circular import vitest hides). Sent back with the smaller findings | Check the import fix, review the rest, merge |
 | `timetable` (the API is `mix.timing`) | Fixing review findings 1 to 9 | Review again, merge |
 | `fix-reversed-owners` | Not started: three older engine bugs the `timing` test skips | A second batch |
 
 **Agents were still running at the handoff.** They write to `.playwright-mcp/batch-2026-12-16/` (gitignored):
-`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, not yet acted on), `report-timetable.md`,
+`review-rewind-census.md`, `review-fuzz-callbacks.md` (landed), `review-fuzz-callbacks-2.md`, `report-origin-trim.md` (landed), `review-origin-trim.md` (landed, sent back), `report-origin-trim-2.md`, `report-timetable.md`,
 `report-reversed-owners.md`. An agent in a worktree can't write there, so look for its report at the same path
 inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-2026-12-16/`). A missing report means an agent stopped early: look at its branch and start a fresh one. Their
 repro tests are in `repros/` there.
 
-**Gate.** `.playwright-mcp/batch-2026-12-16/gate.sh` runs lint, typecheck, the suite, the suite with lanes off, hardening and
+**Gate.** `.playwright-mcp/batch-2026-12-16/gate.sh` runs lint, typecheck, a build, an import of each built entry, the suite, the suite with lanes off, hardening and
 bundles. Send the batch's commit with `onto do --ref <sha>`. Hardening should be fully green: its 43 failures on old `main`
 came from the seek and lanes bugs. Then bench against `233f3d25d` with `AB_EACH=1 bench/ab.sh` on `seek`, `back`, `churn^`,
 `tweens^`, `keys`, `glow^`, `glowb^`, `mixed`, `springs^` and `fns`; `sendkept` and `sendseek` (these need
