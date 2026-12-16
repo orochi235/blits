@@ -310,7 +310,7 @@ describe('writes made as it plays', () => {
   });
 });
 
-it('a fade under an owner running back is cut where that owner is behind the voice’s start', () => {
+it('a fade under an owner running back counts to its end, past the voice’s start', () => {
   const m = made();
   const owner = m.owns({ rate: -0.5, seek: 1075, start: 225 });
   const h = m.cue({
@@ -323,10 +323,12 @@ it('a fade under an owner running back is cut where that owner is behind the voi
     subjects: [0],
     stagger: () => 300,
   });
-  expect(m.timing(h).shows?.to).toBe(1275);
+  expect(m.timing(h).shows?.to).toBe(1525);
   for (const t of [0, 900, 1270]) m.sync(t);
   expect(m.probe(0).x).toBe(1);
-  m.sync(1280);
+  m.sync(1500);
+  expect(m.probe(0).x).toBeCloseTo(0.1, 6);
+  m.sync(1530);
   expect(m.probe(0).x).toBe(0);
 });
 

@@ -97,6 +97,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice fading out while an owner running back is behind its start fades to the end. It vanished as
+  the fade began. A `seek` or `rate` written to it there takes hold at once, as before the fade.
+
 - A span that an owner running back opens past its children's end plays them back, as a plain owner
   does. Its children ended at once, unplayed.
 - Under `history`, a voice in an owner or span whose passes ran out no longer shows again for a

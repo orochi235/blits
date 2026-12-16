@@ -882,11 +882,14 @@ export class Voice<I, O> {
     return Number.isNaN(t) ? pastRunBack(this, elapsed) : t;
   }
 
-  /** Whether it has yet to start at mix time `now`: pending, or fading out from before its start. */
+  /**
+   * Whether it has yet to start at mix time `now`: pending, or fading out from before its start. One
+   * that had begun fades on where it plays, though its owner's clock runs back past its start.
+   */
   unstarted(now: number): boolean {
     const state = this.state;
     if (state === 'pending') return true;
-    if (state !== 'fading') return false;
+    if (state !== 'fading' || this.begunSeq !== Number.POSITIVE_INFINITY) return false;
     return !((this.owner === null ? now : ownerReading(this.owner, now)) >= this.start);
   }
 

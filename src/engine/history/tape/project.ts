@@ -335,6 +335,9 @@ export function stateAt<I, O>(c: Mixer<I, O>, t: number, cut?: Cut): void {
   for (let i = c.cued.length - 1; i >= 0; i--) {
     const copy = c.cued[i] as Voice<I, O>;
     copy.state = copy.stateAt(t, cut);
+    // One that began since had yet to, as a fade from before its start reads.
+    if (cut !== undefined && !within(cut, copy.begunSeq, true))
+      copy.begunSeq = Number.POSITIVE_INFINITY;
   }
 }
 

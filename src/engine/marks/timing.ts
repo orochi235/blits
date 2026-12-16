@@ -422,11 +422,10 @@ function cutAt<I, O>(
   const by = (t: number | undefined): void => {
     if (t !== undefined && t < cut) cut = t;
   };
-  /** A fade from `at` to `end`: a fading voice shows nothing while its owner's clock is behind its start. */
+  /** A fade from `at` to `end`: one begun before its voice does shows only while its owner's clock is past its start. */
   const fades = (v: Voice<I, O>, at: number, end: number): void => {
-    const since = Math.max(at, opens);
-    if (v !== voice || started === null) by(end);
-    else by(Math.min(end, started.find(([lo, hi]) => lo <= since && hi > since)?.[1] ?? since));
+    if (v !== voice || started === null || at >= opens) by(end);
+    else by(Math.min(end, started.find(([lo, hi]) => lo <= opens && hi > opens)?.[1] ?? opens));
   };
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));

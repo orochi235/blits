@@ -607,22 +607,26 @@ it('reads a shared motion at a given time after one of its voices leaves', () =>
   expect(first.read(a, 20)).toBeDefined();
 });
 
-it('replaces a fading child’s discarded future clock with a write before its start', () => {
-  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
-  m.sync(0);
-  const owner = m.owns({});
-  const child = m.cue({ patch: ten(), start: 100, owner });
-  m.sync(200);
-  child.rate = 2;
-  child.fade({ over: 1000 });
-  owner.seek(50);
-  m.sync(210);
-  child.seek(25);
-  child.rate = 3;
-  m.sync(360);
-  expect(child.rate).toBe(3);
-  expect(child.elapsed).toBeCloseTo(355);
-});
+it.each([true, false])(
+  'replaces a child’s discarded future clock with a write before its start (fading %s)',
+  (fading) => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const owner = m.owns({});
+    const child = m.cue({ patch: ten(), start: 100, owner });
+    m.sync(200);
+    child.rate = 2;
+    if (fading) child.fade({ over: 1000 });
+    owner.seek(50);
+    m.sync(210);
+    child.seek(25);
+    child.rate = 3;
+    m.sync(360);
+    expect(child.rate).toBe(3);
+    // It had begun, so it runs on from where it was sought, as its owner reads 60, not from its start.
+    expect(child.elapsed).toBeCloseTo(475);
+  },
+);
 
 it.each([1, -1])('ends a named voice at its last subject at rate %s', (rate) => {
   const m = mix<string, { x: number }>(kit({ x: sum() }));
