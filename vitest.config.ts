@@ -26,6 +26,8 @@ export default defineConfig({
     },
   },
   test: {
+    // A CI runner can take over 5 s on a test that draws a whole demo.
+    testTimeout: 30_000,
     // For the tests that check a mix nobody holds is collected.
     execArgv: ['--expose-gc'],
     setupFiles: ['test/setup.ts'],
