@@ -25,6 +25,21 @@ Owner tags:
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
+- **[agent] A change made asleep replays from the time sought, not from its wake** (2026-12-16, older
+  than 1.11.0): seek back to between the change and the wake, or to the sleep's own frame and then
+  forward past the wake, and the voice counts the change from wherever the mix next moves. With a
+  wake at 3000 and a seek to 3200 it shows 20 where live play showed 40. Scrubbing back and forward
+  hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
+  `history/history.ts`) should close it.
+- **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
+  a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
+  (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
+- **[agent] A voice faded before it starts vanishes once its owner runs back past that start**
+  (2026-12-16), where its owner started it mid-fade. A voice faded after its start fades out whole.
+- **[maintainer] Does `landed` count a subject nothing has read?** (2026-12-16): a spring weighted by a
+  function, cued running back with a staggered subject, then turned forward. With lanes on it reads
+  true once the lane has played that subject to its target; with lanes off it stays false until the
+  subject is read. Recommended: true in both, since the subject's next read shows it landed.
 - **[agent] `timing` misses an `out` or `end` anchored to another voice while an owner's ramp is
   turning it back** (2026-12-16): one given as a number is placed where the turn will put it
   (`outOf` in `src/engine/marks/timing.ts`), but one resolved from a sibling's mark is read as the
