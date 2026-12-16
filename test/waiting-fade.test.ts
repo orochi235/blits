@@ -7,7 +7,7 @@ import { mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { Timings } from '../src/gpu/timings.js';
 import { weighsOf } from '../src/gpu/weight.js';
-import type { Handle, Span } from '../src/index.js';
+import type { Handle, SpanHandle } from '../src/index.js';
 import { kit, mix, patch, sum } from '../src/index.js';
 
 // A voice that freezes before its start shows while it waits, and fades in from when it first showed,
@@ -59,7 +59,7 @@ function waiting(lanes: boolean) {
   return { span, lead, v, at };
 }
 
-const moves: [string, (span: Span<C>, lead: Handle<C>) => void][] = [
+const moves: [string, (span: SpanHandle<C>, lead: Handle<C>) => void][] = [
   ['its span is sought past its start', (span) => span.seek(700)],
   ['the voice it waits on is sought to its end', (_, lead) => lead.seek(400)],
   ['the voice it waits on is cut', (_, lead) => lead.fade({ over: 0 })],
