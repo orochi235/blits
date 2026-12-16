@@ -364,6 +364,24 @@ describe('an anchored end under an owner a ramp is turning back', () => {
   });
 });
 
+// docs/TODO.md: an end anchored to another voice, while a ramp has yet to turn its owner back.
+it.fails('an end anchored to a sibling under an owner a ramp is turning back ends where it will', () => {
+  const m = made();
+  const owner = m.owns({});
+  m.cue({ owner, patch: on(), start: 600, name: 'later' });
+  const h = m.cue({ owner, start: 25, patch: on(0), anchor: { out: { with: 'later' } } });
+  m.sync(0);
+  m.sync(290);
+  owner.ramp(-1, 200);
+  const said = m.timing(h).shows?.to as number;
+  let last = 0;
+  for (let t = 290; t < 2000; t += 1) {
+    m.sync(t);
+    if (m.probe(1).x !== 0) last = t;
+  }
+  expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
+});
+
 it('waits while the mix stands still before its start', () => {
   const m = made();
   m.sync(0);

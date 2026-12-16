@@ -25,6 +25,11 @@ Owner tags:
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
+- **[agent] `timing` misses an `out` or `end` anchored to another voice while an owner's ramp is
+  turning it back** (2026-12-16): one given as a number is placed where the turn will put it
+  (`outOf` in `src/engine/marks/timing.ts`), but one resolved from a sibling's mark is read as the
+  last sync left it. The expected failure is in `test/timing.test.ts`. Either resolve the anchor
+  there as `place` does, without writing what it resolves, or say in the docs that it waits a sync.
 - **[agent] A handle seek right after a mix seek back lands one frame late** (2026-12-11, read
   from a run, cause not traced): in `test/place-edges.test.ts`'s span fixture (a span turned back
   at 250, a child cued into it), syncing to 380, `m.seek(350)`, then `s.seek(500)` and `sync(360)`

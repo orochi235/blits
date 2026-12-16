@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { keys, mix, sum } from '../src/index.js';
 
 const patch = () =>
-  keys<{ x: number }>(400, [
+  keys<string, { x: number }>(400, [
     { at: 0, delta: { x: 1 } },
     { at: 1, delta: { x: 1 } },
   ]);
