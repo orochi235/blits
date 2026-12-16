@@ -153,8 +153,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },
-  // Left set by a seek out of the sleep, it wakes a voice with nothing waiting.
-  dozed: { back: 'host', copy: 'share' },
+  dozed: { back: 'logged', copy: 'share' },
   releaseOnWake: { back: 'logged', copy: 'share' },
   dozedAt: { back: 'logged', copy: 'share' },
   dozedSeq: { back: 'logged', copy: 'share' },
@@ -172,7 +171,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   // Its answers after the frame sought stay, marked to be given again.
   staggers: { back: 'logged', copy: 'blank' },
   unreached: { back: 'derived', copy: 'blank' },
+  // Only without history, as a voice under it keeps a record for each subject it does not reach.
   unreachedBits: { back: 'derived', copy: 'blank' },
+  // Only without history, as are `shared` to `deltas`: a voice under it shares no record.
   sharing: { back: 'derived', copy: 'own' },
   // An index's positions are the host's, and not recorded.
   bound: { back: 'host', copy: 'own' },
@@ -259,12 +260,14 @@ export const mixFields: Readonly<Record<string, Field>> = {
   pulledSlots: { back: 'derived', copy: 'blank' },
   pulledVersion: { back: 'derived', copy: 'blank' },
   pulledRelinks: { back: 'derived', copy: 'blank' },
-  pullColumns: { back: 'derived', copy: 'blank' },
+  // What each channel named so far looks like, the same whenever it is asked.
+  pullColumns: { back: 'host', copy: 'blank' },
   pullTrail: { back: 'derived', copy: 'blank' },
   probes: { back: 'derived', copy: 'blank' },
   poseHost: { back: 'fixed', copy: 'share' },
   relinks: { back: 'count', copy: 'blank' },
-  reducedNow: { back: 'derived', copy: 'share' },
+  // The host's answer as last asked, which is not recorded.
+  reducedNow: { back: 'host', copy: 'share' },
   stirred: { back: 'clock', copy: 'blank' },
   gained: { back: 'host', copy: 'share' },
   reorigined: { back: 'host', copy: 'blank' },
@@ -278,7 +281,9 @@ export const mixFields: Readonly<Record<string, Field>> = {
   asleep: { back: 'host', copy: 'blank' },
   inputs: { back: 'host', copy: 'blank' },
   self: { back: 'host', copy: 'blank' },
-  waking: { back: 'host', copy: 'share' },
+  // Set by a seek back to a change made in a sleep; left set, it wakes voices with nothing waiting.
+  waking: { back: 'clock', copy: 'share', stale: true },
+  // A change woken since the frame sought keeps the time its wake gave it.
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
   wokeTo: { back: 'scratch', copy: 'blank' },

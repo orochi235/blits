@@ -26,6 +26,7 @@ import {
   scene,
   type Ways,
 } from './census-scene.js';
+import { type Small, smalls } from './census-scenes.js';
 
 type Fields = Readonly<Record<string, Field>>;
 type State = Record<string, unknown>;
@@ -86,11 +87,14 @@ const take = (o: object): Taken =>
 interface All {
   mix: Taken;
   transport: Taken;
+  /** The transport's second mix, where the scene has one. */
+  other: Taken | undefined;
   voices: Map<string, Taken>;
 }
-const takeAll = (s: Scene): All => ({
+const takeAll = (s: Pick<Scene, 'm' | 't' | 'voices' | 'other'>): All => ({
   mix: take(s.m),
   transport: take(s.t),
+  other: s.other === undefined ? undefined : take(s.other),
   voices: new Map([...s.voices].map(([name, v]) => [name, take(v)])),
 });
 
@@ -121,6 +125,39 @@ const holds = (fields: Fields, back: Fate, stale = false): string[] =>
     (k) => fields[k]?.back === back && (fields[k]?.stale ?? false) === stale,
   );
 
+const kind = (fields: Fields) =>
+  fields === voiceFields ? 'voice' : fields === mixFields ? 'mix' : 'transport';
+
+/**
+ * The `logged` and `derived` fields no scene here changes between the frame sought and the seek, so
+ * the checks below say nothing of them. One that comes to move, or a new one that never does, fails
+ * until this says so.
+ */
+const UNMOVED: string[] = [
+  // A voice under history shares no record, and has one for each subject it does not reach.
+  'mix.sharers',
+  'mix.unshared',
+  'voice.deltas',
+  'voice.everyone',
+  'voice.shared',
+  'voice.sharing',
+  'voice.sighted',
+  'voice.stamps',
+  'voice.unreachedBits',
+  'voice.weights',
+  // Moved only once history lets a voice go, or by a second seek.
+  'mix.departed',
+  'voice.spares',
+  // Held by record or replaced whole, so their contents say nothing here: the checks below and in
+  // seek.test.ts read what they give.
+  'mix.lanes',
+  'mix.lastPoses',
+  'mix.sends',
+  // Empty again by the end of every sync.
+  'mix.retired',
+  'mix.unbooked',
+];
+
 const sys = (s: Scene) => (s.t.shared ? s.t : s.m);
 
 /** Plays past `LATER`, then seeks back, with every field as it stood at each. */
@@ -133,6 +170,18 @@ async function sought(ways: Ways) {
   const later = takeAll(s);
   if (ways.store) await sys(s).prepare(BACK);
   sys(s).seek(BACK);
+  return { s, seq, was, later, back: takeAll(s) };
+}
+
+/** As `sought`, for a small mix, whose frame may hold changes made in the sleep after it. */
+async function soughtSmall(small: Small) {
+  const s = { ...small, t: small.m.transport };
+  s.first();
+  const was = takeAll(s);
+  const { seq } = s.t;
+  s.on();
+  const later = takeAll(s);
+  s.m.seek({ frame: seq });
   return { s, seq, was, later, back: takeAll(s) };
 }
 
@@ -163,6 +212,10 @@ describe('the census names every field', () => {
 describe('a seek back does to each field what the census says', () => {
   /** Fields a class's own check below stands in for. */
   const apart = new Set(['subjects', 'staggers', 'frames', 'places', 'grids', 'dueEntries']);
+  /** What a seek sets these to, wherever they stood. */
+  const outright: State = { looked: false, stirred: true, woken: true };
+  /** Those whose contents a digest cannot see, which a seek replaces. */
+  const replaced = new Set(['lanes', 'lastPoses']);
   /** Indexes a seek clears where they stand, and how each shows it. */
   const cleared: Record<string, (m: AnyMixer) => boolean> = {
     goneIx: (m) => m.goneIx.count === 0 && m.goneIx.general.length === 0,
@@ -170,15 +223,29 @@ describe('a seek back does to each field what the census says', () => {
     scored: (m) => m.scored.cued === null || m.scored.cued === m.cued,
     due: (m) => m.cued.every((v) => v.dueEntries <= 1),
     pullTrail: (m) => {
+      if (m.pullTrail === null) return true;
       const { now, before } = state(m.pullTrail as object) as Record<string, { at: number }>;
       return Number.isNaN(now?.at) && Number.isNaN(before?.at);
     },
     probes: (m) => m.probes === null || state(m.probes).count === 0,
   };
 
-  for (const ways of WAYS.filter((w) => !w.store))
-    describe(said(ways), () => {
-      const run = sought(ways);
+  /** Fields some run below changes after the frame it seeks back to, in what outlives the seek. */
+  const moved = new Set<string>();
+  const runs: {
+    name: string;
+    main: boolean;
+    run: ReturnType<typeof soughtSmall | typeof sought>;
+  }[] = [
+    ...WAYS.filter((w) => !w.store).map((w) => ({ name: said(w), main: true, run: sought(w) })),
+    ...smalls.map((make) => {
+      const small = make();
+      return { name: small.name, main: false, run: soughtSmall(small) };
+    }),
+  ];
+
+  for (const { name, main, run } of runs)
+    describe(name, () => {
       /** Each kept voice, the mix and the transport, as each stood. */
       const each = async () => {
         const { s, was, later, back } = await run;
@@ -194,8 +261,8 @@ describe('a seek back does to each field what the census says', () => {
             back: back.voices.get(name) as Taken,
             blank,
           }));
-        expect(rows.length).toBeGreaterThan(20);
-        return [
+        expect(rows.length).toBeGreaterThan(main ? 20 : 2);
+        const all = [
           ...rows,
           {
             name: 'mix',
@@ -214,6 +281,19 @@ describe('a seek back does to each field what the census says', () => {
             blank: take(blankTransport()),
           },
         ];
+        if (was.other !== undefined)
+          all.push({
+            name: 'other mix',
+            fields: mixFields,
+            was: was.other,
+            later: later.other as Taken,
+            back: back.other as Taken,
+            blank: take(blankMix(s.m)),
+          });
+        for (const r of all)
+          for (const k of Object.keys(r.fields))
+            if (r.was.get(k)?.says !== r.later.get(k)?.says) moved.add(`${kind(r.fields)}.${k}`);
+        return all;
       };
       type Row = Awaited<ReturnType<typeof each>>[number];
       /** The fields of `fate` that `ok` finds wrong, named by what holds them. */
@@ -240,9 +320,15 @@ describe('a seek back does to each field what the census says', () => {
       });
 
       it('logged: as it stood at the end of the frame', async () => {
-        expect(await wrong('logged', (r, k) => at(r.was, k).says === at(r.back, k).says)).toEqual(
-          [],
-        );
+        // A voice sought while it slept at its end says so until it wakes, and a motion change woken
+        // since keeps the time the wake gave it.
+        const moves = (r: Row, k: string) =>
+          name === 'woken' &&
+          ((r.name === 'sleeps' && k === 'state') || (r.fields === mixFields && k === 'dozed'));
+        expect(
+          await wrong('logged', (r, k) => moves(r, k) || at(r.was, k).says === at(r.back, k).says),
+        ).toEqual([]);
+        if (!main) return;
         const { s, seq, was, later, back } = await run;
         const frames = s.t.frames.all();
         // The seek begins one of its own.
@@ -264,8 +350,11 @@ describe('a seek back does to each field what the census says', () => {
         expect(
           await wrong('derived', (r, k) => {
             const now = at(r.back, k);
-            if (r.name === 'mix' && k in cleared)
-              return (cleared[k] as (m: AnyMixer) => boolean)(s.m);
+            if (r.fields === mixFields && k in cleared) {
+              const of = r.name === 'mix' ? s.m : (s as Scene).other;
+              return (cleared[k] as (m: AnyMixer) => boolean)(of as AnyMixer);
+            }
+            if (replaced.has(k) && now.value !== null) return now.value !== at(r.later, k).value;
             const anew =
               typeof now.value === 'object' &&
               now.value !== null &&
@@ -295,18 +384,19 @@ describe('a seek back does to each field what the census says', () => {
 
       it('clock: no longer as the later frame had it', async () => {
         expect(
-          await wrong(
-            'clock',
-            (r, k) =>
-              at(r.was, k).says === at(r.later, k).says ||
-              at(r.back, k).says !== at(r.later, k).says,
+          await wrong('clock', (r, k) =>
+            k in outright
+              ? at(r.back, k).value === outright[k]
+              : at(r.was, k).says === at(r.later, k).says ||
+                at(r.back, k).says !== at(r.later, k).says,
           ),
         ).toEqual([]);
-        const { s } = await run;
-        expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([BACK, BACK, BACK]);
+        const { s, seq } = await run;
+        const t = s.t.frames.numbered(seq)?.at;
+        expect([s.t.now, s.m.sentTo, s.m.heldTo]).toEqual([t, t, t]);
       });
 
-      it('parks a voice cued later with nothing it worked out', async () => {
+      it.runIf(main)('parks a voice cued later with nothing it worked out', async () => {
         const { s, later, back } = await run;
         const was = later.voices.get('late') as Taken;
         const now = back.voices.get('late') as Taken;
@@ -318,6 +408,17 @@ describe('a seek back does to each field what the census says', () => {
           if (!apart.has(k)) expect(now.get(k)?.says, k).toBe(blank.get(k)?.says);
       });
     });
+
+  it('changes every field it can, but those listed', () => {
+    const fates: Fate[] = ['logged', 'derived'];
+    const still = [voiceFields, mixFields, transportFields].flatMap((fields) =>
+      fates
+        .flatMap((fate) => holds(fields, fate))
+        .map((k) => `${kind(fields)}.${k}`)
+        .filter((k) => !moved.has(k) && !apart.has(k.slice(k.indexOf('.') + 1))),
+    );
+    expect(still.sort()).toEqual([...UNMOVED].sort());
+  });
 });
 
 /** Plays the scene, back and on again, with `touch` let at it after every frame and the seek. */

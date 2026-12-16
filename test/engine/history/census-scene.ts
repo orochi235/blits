@@ -48,6 +48,8 @@ export interface Ways {
 export interface Scene {
   m: AnyMixer;
   t: Transport;
+  /** The second mix on a shared transport, dropped partway. */
+  other?: AnyMixer;
   /** The voices by name, including those that have left. */
   voices: Map<string, AnyVoice>;
   /** Plays the next frame: the sync, the host's calls at it, and its reads. */
@@ -279,6 +281,7 @@ export function scene(ways: Ways): Scene {
   return {
     m,
     t: m.transport,
+    ...(other === undefined ? {} : { other: other as AnyMixer }),
     voices,
     next,
     until: (time) => {
