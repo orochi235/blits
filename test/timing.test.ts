@@ -332,6 +332,38 @@ it('a fade under an owner running back counts to its end, past the voice’s sta
   expect(m.probe(0).x).toBe(0);
 });
 
+describe('an anchored end under an owner a ramp is turning back', () => {
+  it.each([
+    [{ out: 1000 }, 290],
+    [{ out: 150 }, 120],
+    [{ end: 1000 }, 290],
+    [{ end: 150 }, 120],
+  ])('%j ends where it will once turned', (anchor, at) => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({
+      owner,
+      start: 25,
+      patch: on(),
+      loop: true,
+      seek: 5000,
+      fade: { out: 100 },
+      anchor,
+    });
+    m.sync(0);
+    // Turned before its clock gets to the anchor's time, so it meets that only running back, if at all.
+    m.sync(at);
+    owner.ramp(-1, 200);
+    const said = m.timing(h).shows?.to as number;
+    let last = 0;
+    for (let t = at; t < 2000; t += 1) {
+      m.sync(t);
+      if (m.probe(0).x !== 0) last = t;
+    }
+    expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
+  });
+});
+
 it('waits while the mix stands still before its start', () => {
   const m = made();
   m.sync(0);

@@ -15,6 +15,7 @@ import {
   courseOf,
   type Leg,
   meet,
+  onceTurned,
   opening,
   paceAt,
   pastStart,
@@ -127,7 +128,9 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   let exit = Number.POSITIVE_INFINITY;
   const playing = voice.state === 'live' || voice.state === 'frozen';
   const since = other || !playing ? opens : Math.max(opens, now);
-  const fades = ranOut(voice) ? Number.POSITIVE_INFINITY : (voice.out?.at ?? voice.outAt);
+  const fades = ranOut(voice)
+    ? Number.POSITIVE_INFINITY
+    : (voice.out?.at ?? outOf(mix, course)?.at ?? Number.POSITIVE_INFINITY);
   const spent =
     (other || !playing) &&
     !(voice.out !== null && fades < opens) &&
@@ -407,17 +410,48 @@ function returns<I, O>(
 }
 
 /**
+ * The fade out set for a voice and not begun: where the host or its anchor puts it. One anchored to a
+ * time on its owner's clock is put by that clock as it stands, as the next sync will. While a ramp has
+ * yet to turn an owner back, such a time can have none, and is put where the turn will.
+ */
+function outOf<I, O>(
+  mix: Mixer<I, O>,
+  { voice, above }: Course<I, O>,
+): { at: number; end: number } | undefined {
+  const { outAt, outOver } = voice;
+  const over = fadeMsFor(mix, voice.fade.out ?? 0);
+  const anchor = voice.spec.anchor;
+  const t = anchor?.out ?? anchor?.end;
+  if (typeof t !== 'number' || above === null || voice.outSet || voice.out !== null)
+    return Number.isFinite(outAt)
+      ? { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) }
+      : undefined;
+  let by = mixTime(above.voice, t);
+  let start = startOf(voice);
+  if (!Number.isFinite(by)) {
+    const turned = onceTurned(above, [t, voice.start]);
+    if (turned === undefined) return undefined;
+    [by, start] = turned as [number, number];
+  }
+  // As `place` sets it: no earlier than the start, and an `end` is where the fade is over.
+  if (!Number.isFinite(start)) start = by;
+  const at = Math.max(start, anchor?.out === undefined ? by - over : by);
+  return { at, end: anchor?.out === undefined ? Math.max(by, start) : at + over };
+}
+
+/**
  * The mix time at which a voice is gone for another reason than its passes running out: a fade
  * set or under way, its arc's blend, or its leaving, or the same of any owner. With `other`, asked as
  * if it looped otherwise, one that left as its passes ran out has not.
  */
 function cutAt<I, O>(
   mix: Mixer<I, O>,
-  { voice }: Course<I, O>,
+  course: Course<I, O>,
   started: readonly Span[] | null,
   opens: number,
   other: boolean,
 ): number {
+  const { voice } = course;
   let cut = Number.POSITIVE_INFINITY;
   const by = (t: number | undefined): void => {
     if (t !== undefined && t < cut) cut = t;
@@ -427,7 +461,8 @@ function cutAt<I, O>(
     if (v !== voice || started === null || at >= opens) by(end);
     else by(Math.min(end, started.find(([lo, hi]) => lo <= opens && hi > opens)?.[1] ?? opens));
   };
-  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+  for (let c: Course<I, O> | null = course; c !== null; c = c.above) {
+    const v = c.voice;
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;
@@ -438,12 +473,10 @@ function cutAt<I, O>(
     if (faded) {
       // One kept past its passes is brought back by its clock, and one out of them has left already.
       if (!out.stays) fades(v, out.at, out.at + (out.rest ? (out.deadline ?? Infinity) : out.over));
-    } else if (Number.isFinite(v.outAt) && (out === null || ran))
-      fades(
-        v,
-        v.outAt,
-        v.outAt + fadeMsFor(mix, Number.isNaN(v.outOver) ? (v.fade.out ?? 0) : v.outOver),
-      );
+    } else if (out === null || ran) {
+      const set = outOf(mix, c);
+      if (set !== undefined) fades(v, set.at, set.end);
+    }
   }
   // A fit jumps a voice to its end where its clock is anchored, or before it plays at all.
   if (jumped(voice) && voice.owner !== null)
