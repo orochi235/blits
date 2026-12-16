@@ -29,10 +29,16 @@ function range(seeds: number): [number, number] {
   return given?.length === 2 ? (given as [number, number]) : [1, seeds];
 }
 
-function sweep(options: CallbackOptions, seeds: number, what: 'throws' | 'peeks'): string[] {
+async function sweep(
+  options: CallbackOptions,
+  seeds: number,
+  what: 'throws' | 'peeks',
+): Promise<string[]> {
   const failed: string[] = [];
   const [from, to] = range(seeds);
   for (let seed = from; seed <= to; seed++) {
+    // A `WeakRef` holds its target until a macrotask turn, so a wide range fills memory without one.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const p = program(seed, options);
     for (const lanes of [true, false]) {
       const plain = play(p, lanes);
@@ -56,14 +62,14 @@ const hint = 'shrink one with shrink(program(seed, options), lanes, meddle) in f
 
 describe('a callback that throws once leaves nothing behind once the call is made again', () => {
   for (const { name, options, seeds } of SWEEPS)
-    it(`${name}: seeds 1..${seeds}`, () => {
-      expect(sweep(options, seeds, 'throws').slice(0, 3), hint).toEqual([]);
-    }, 600_000);
+    it(`${name}: seeds 1..${seeds}`, async () => {
+      expect((await sweep(options, seeds, 'throws')).slice(0, 3), hint).toEqual([]);
+    }, 3_600_000);
 });
 
 describe('a callback that reads the mix changes nothing', () => {
   for (const { name, options, seeds } of SWEEPS)
-    it(`${name}: seeds 1..${seeds}`, () => {
-      expect(sweep(options, seeds, 'peeks').slice(0, 3), hint).toEqual([]);
-    }, 600_000);
+    it(`${name}: seeds 1..${seeds}`, async () => {
+      expect((await sweep(options, seeds, 'peeks')).slice(0, 3), hint).toEqual([]);
+    }, 3_600_000);
 });
