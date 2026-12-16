@@ -343,7 +343,7 @@ export function waits<I, O>(
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
   const early = voice.early;
-  if (early === null) return;
+  if (early === null || voice.state === 'pending') return;
   for (const h of early) if (!stillEarly(h, now)) early.delete(h);
   if (early.size === 0) voice.early = null;
 }
@@ -387,7 +387,8 @@ export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number
   if (early === null) return;
   for (const held of early) {
     origin(mix, voice, held);
-    if (!stillEarly(held, now)) early.delete(held);
+    // One waiting to start has reached nothing: a second fit in this frame can still move it.
+    if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
   }
   if (early.size === 0) voice.early = null;
   mix.lanes?.reshown(voice.id);

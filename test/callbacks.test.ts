@@ -565,6 +565,28 @@ describe('a callback that reads the mix', () => {
   });
 });
 
+it('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
+  const m = mix<Part, Pose>(K());
+  const [s] = parts(1) as [Part];
+  m.sync(0);
+  const owner = m.owns({ rate: 0 });
+  m.sync(100);
+  const v = m.cue({
+    patch: patch(0, () => ({ a: 1 }), { writes: ['a'] }),
+    weight: slew(() => 1, { riseMs: 100, from: 0 }),
+    owner,
+  });
+  for (const t of [116, 216, 316]) {
+    m.sync(t);
+    m.probe(s);
+  }
+  expect(v.weightOf(s)).toBe(1);
+  m.touch();
+  m.sync(332);
+  m.probe(s);
+  expect(v.weightOf(s)).toBe(1);
+});
+
 // Found by the same programs, in code of history's and the records': each fails today. One that
 // starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
 describe('known and not yet fixed', () => {
@@ -605,30 +627,6 @@ describe('known and not yet fixed', () => {
     // `held` (`voice/records/held.ts`) makes a second record for it, and counts it seen twice, so a
     // fade at rest waits for one subject more than there is.
     expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
-  });
-
-  it.fails('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
-    const m = mix<Part, Pose>(K());
-    const [s] = parts(1) as [Part];
-    m.sync(0);
-    const owner = m.owns({ rate: 0 });
-    m.sync(100);
-    const v = m.cue({
-      patch: patch(0, () => ({ a: 1 }), { writes: ['a'] }),
-      weight: slew(() => 1, { riseMs: 100, from: 0 }),
-      owner,
-    });
-    for (const t of [116, 216, 316]) {
-      m.sync(t);
-      m.probe(s);
-    }
-    expect(v.weightOf(s)).toBe(1);
-    m.touch();
-    m.sync(332);
-    m.probe(s);
-    // `sinceOf` (`voice/records/held.ts`) answers differently once the voice keeps state, which a
-    // follower makes it do at its first read, so the next seek count takes the record as sent back.
-    expect(v.weightOf(s)).toBe(1);
   });
 
   it.fails('a cue the tape makes again is not lost where its callback throws', () => {

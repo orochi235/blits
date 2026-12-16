@@ -147,6 +147,34 @@ it('a child a later fit skips shows its end in the frame the fit is made in', ()
   }
 });
 
+it('a follower on a child shown before its start carries on as a fit moves that start', () => {
+  for (const lanes of [true, false])
+    for (const change of ['rate', 'seek', 'cue'] as const) {
+      const m = mix<Part, Pose>(K(), { lanes });
+      const [s, other] = pair();
+      const span = m.span({ duration: 3000 });
+      const lead = m.cue({ patch: one(400), owner: span, subjects: [other], name: 'lead' });
+      m.cue({
+        patch: one(400),
+        owner: span,
+        subjects: [s],
+        freeze: 'before',
+        earliest: { after: 'lead' },
+        weight: slew(() => 1, { riseMs: 100, from: 0 }),
+      });
+      for (let t = 0; t <= 480; t += 16) {
+        // Two fits in the sync that follows: the lead's new end, then its leaving.
+        if (t === 384 && change === 'rate') lead.rate = 4;
+        if (t === 160 && change === 'seek') lead.seek(390);
+        if (t === 160 && change === 'cue')
+          m.cue({ patch: one(100), owner: span, subjects: [other], rank: -1 });
+        m.sync(t);
+        const { a } = m.probe(s);
+        if (t >= 112) expect(a, `${change} at ${t}`).toBe(1);
+      }
+    }
+});
+
 describe('the mark index follows an owner’s clock', () => {
   it('for a span its own span’s fit has wait again', () => {
     const m = mix<Part, Pose>(K());

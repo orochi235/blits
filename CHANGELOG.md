@@ -120,6 +120,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   for that frame.
 - A patch that reads its own subject as a voice fades `at: 'rest'` no longer has the voice leave before its
   other subjects rest.
+- A `slew` or other follower weighting a voice under an owner whose clock stands still no longer starts
+  again at a `touch`.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
