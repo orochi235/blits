@@ -175,6 +175,66 @@ it('a follower on a child shown before its start carries on as a fit moves that 
     }
 });
 
+describe('a fit that places a child before it plays is no seek of it', () => {
+  it('so a follower partway up carries on', () => {
+    for (const lanes of [true, false])
+      for (const change of ['cut', 'seek', 'cue'] as const) {
+        const m = mix<Part, Pose>(K(), { lanes });
+        const [s, other] = pair();
+        const span = m.span({ duration: 600, order: 'stagger' });
+        const ms = change === 'cue' ? 100 : 400;
+        const required = { owner: span, subjects: [other], priority: 'required' } as const;
+        const lead = m.cue({ ...required, patch: one(ms), name: 'lead' });
+        if (change === 'cue') lead.ramp(3, 60);
+        const child = { patch: one(400), owner: span, subjects: [s], freeze: 'before' } as const;
+        const weight = slew<Part>(() => 1, { riseMs: 100, from: 0 });
+        const v = m.cue({ ...child, earliest: { after: 'lead' }, weight });
+        m.sync(0);
+        m.probe(s);
+        if (change === 'cue') m.cue({ ...child });
+        m.sync(20);
+        m.probe(s);
+        if (change === 'cut') lead.fade({ over: 20 });
+        if (change === 'seek') lead.seek(10);
+        for (const t of [40, 60, 80, 100]) {
+          m.sync(t);
+          m.probe(s);
+          expect(v.weightOf(s), `${change} at ${t}`).toBeCloseTo(t / 100);
+        }
+      }
+  });
+
+  it('so a booker takes a hit it has taken no second time', () => {
+    const m = mix<Part, Pose>(K());
+    const took: string[] = [];
+    let host = 0;
+    m.book({
+      clock: () => host,
+      ahead: 0,
+      late: 40,
+      take(item) {
+        if ('hit' in item) took.push(`${item.event} at ${host}`);
+      },
+    });
+    // Cued before the first sync, under an owner, the child starts a frame after its hit is due.
+    const span = m.span({ duration: 600, order: 'together', owner: m.owns({}) });
+    m.cue({ patch: one(400), owner: span, name: 'lead' });
+    const v = m.cue({
+      patch: one(400),
+      owner: span,
+      earliest: { after: 'lead' },
+      hits: [{ at: 0, event: 'tick' }],
+    });
+    const states: string[] = [];
+    for (host of [0, 50, 100]) {
+      m.sync(host);
+      states.push(v.state);
+    }
+    expect(states).toEqual(['pending', 'live', 'live']);
+    expect(took).toEqual(['tick at 0']);
+  });
+});
+
 it('a child shown before its start fades in from when it showed as its span turns', () => {
   for (const lanes of [true, false]) {
     const m = mix<Part, Pose>(K(), { lanes });
