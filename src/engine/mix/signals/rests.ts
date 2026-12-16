@@ -134,7 +134,10 @@ export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number):
   if (!steadyWeight(this, voice) || voice.parts !== null || Number.isFinite(voice.outAt))
     return false;
   const fadeIn = this.reducedNow ? 0 : (voice.fade.in ?? 0);
-  if (fadeIn > 0 && now - this.sinceOf(voice, voice.latest) < fadeIn) return false;
+  if (fadeIn > 0) {
+    const since = this.sinceOf(voice, voice.latest);
+    if (now - Math.max(since, this.shownOf(voice, since)) < fadeIn) return false;
+  }
   if (voice.state === 'frozen' || voice.holding !== null) return true;
   if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
   return !runsBack(voice, now) && landed(this, voice, now);
@@ -144,14 +147,17 @@ export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number):
 function runsBack<I, O>(voice: Voice<I, O>, now: number): boolean {
   let way = 1;
   let then = 1;
+  let turns = false;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     const rate = v.rateAt(v.owner === null ? now : ownerReading(v.owner, now));
     const to = v.ramp?.to ?? rate;
-    if (rate * to < 0) return true;
+    // Nothing under a clock that stands still moves, whatever ramps wait on it.
+    if (rate === 0 && to === 0) return false;
+    turns ||= rate * to < 0;
     way *= rate;
     then *= to;
   }
-  return way < 0 || then < 0;
+  return turns || way < 0 || then < 0;
 }
 
 /**

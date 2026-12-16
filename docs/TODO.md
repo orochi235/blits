@@ -31,6 +31,13 @@ Owner tags:
   wake at 3000 and a seek to 3200 it shows 20 where live play showed 40. Scrubbing back and forward
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
+- **[agent] `mix.inert` is true for a voice frozen at its end and ramped back, until the ramp turns**
+  (2026-12-16): `still` in `src/engine/mix/signals/rests.ts` answers for a frozen voice before it
+  looks at its clock, so a loop that stops on it never plays the voice back.
+- **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
+- **[agent] `project` can miss a child in the frame a seek of its owner starts it** (2026-12-16, since
+  the rewind census): `noteBegun` marks a start made after the frame's read as late, and the read
+  back leaves the child out. Scenes for all three are in the review of the waiting fade.
 - **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
   a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
