@@ -47,7 +47,9 @@ export function leave<I, O>(
       ? Number.POSITIVE_INFINITY
       : 0;
   // A seek that keeps state leaves the clock a frozen record's end is found on: see `keptEnd`.
+  // Where `reach` has no end no clock reaches it, and looking would cost more the more are kept.
   if (
+    reach === 0 &&
     !sought &&
     !kept &&
     !voice.freezesAfter &&
@@ -63,9 +65,11 @@ export function leave<I, O>(
   if (soughtAt !== undefined) left.soughtAt = soughtAt;
   if (past === null) voice.clocks = [left];
   else {
-    // Half at a time, so the work comes once every MOST / 2 clocks, not on each.
-    const spare = past.length >= MOST ? Math.min(past.length - MOST / 2, settled(voice, past)) : 0;
-    if (spare < MOST / 2) past.push(left);
+    // Half at a time, so the work comes once every MOST / 2 clocks, not on each; the first time
+    // sooner by the voice's id, so voices written every frame together don't all do it in one.
+    const early = voice.originPrefix === null ? voice.id % (MOST / 2) : 0;
+    const spare = Math.min(past.length - MOST / 2, settled(voice, past));
+    if (spare < MOST / 2 - early) past.push(left);
     else {
       voice.originPrefix = trimmed(voice, past, spare);
       voice.clocks = [...past.slice(spare), left];

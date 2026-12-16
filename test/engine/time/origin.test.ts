@@ -320,7 +320,9 @@ describe("a subject's origin does not depend on when the host first probes it", 
 describe('past clocks', () => {
   it('keep the latest once there are more than MOST, so a late origin reads its own clock', () => {
     const voice = {
+      id: 0,
       clocks: null,
+      originPrefix: null,
       holding: null,
       spec: { stagger: {} },
       anchorNow: 0,
@@ -349,7 +351,9 @@ describe('past clocks', () => {
 
   it('count every clock let go, so a voice paged with its count reads all its clocks back', () => {
     const voice = {
+      id: 0,
       clocks: null,
+      originPrefix: null,
       holding: null,
       spec: { stagger: {} },
       anchorNow: 0,

@@ -157,6 +157,21 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       expect(m.probe({ delay: 0 }).x).toBeCloseTo(want, 9);
     });
 
+  it('spreads the work of voices written every frame together over many frames', () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const voices = Array.from({ length: MOST / 4 }, () => m.cue({ patch: counted() }));
+    let most = 0;
+    for (let i = 1; i <= MOST * 3; i++) {
+      m.sync(i * FRAME);
+      const before = m.cued.map((v) => v.originPrefix);
+      for (const h of voices) h.rate = wobble(i);
+      most = Math.max(most, m.cued.filter((v, k) => v.originPrefix !== before[k]).length);
+    }
+    expect(m.cued.every((v) => v.originPrefix !== null)).toBe(true);
+    expect(most).toBe(1);
+  });
+
   it('holds a frozen pose still', () => {
     const { shown } = play(scenes['a stepped voice past its end'] as Scene, 2000, { delay: 0 });
     const end = shown[400] as number;
