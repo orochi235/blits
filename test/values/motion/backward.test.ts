@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { VoiceSpec } from '../../../src/types.js';
-import { tween } from '../../../src/values/motion/motion.js';
+import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -247,6 +247,56 @@ describe.each([true, false])('a voice playing backward, lanes %s', (lanes) => {
     expect(h.state).toBe('live');
     m.sync(410);
     expect(h.state).toBe('done');
+  });
+
+  // Cued 130 ms in and running back, with `late` past its start all along and `a` until 130.
+  const late = { id: 'late' };
+  const stagger = (s: Part) => (s.id === 'late' ? 200 : 0);
+  const motions = {
+    tween: () => tween<Part, Pose>('x', { from: 100, to: 400, ms: 300 }),
+    spring: () => spring<Part, Pose>('x', { from: 100, to: 400 }),
+  };
+  describe.each(['tween', 'spring'] as const)('a staggered %s', (kind) => {
+    it('holds its first frame past its start', () => {
+      const m = mix<Part, Pose>(K, { lanes });
+      m.sync(0);
+      m.cue({ patch: motions[kind](), rate: -1, seek: 130, stagger });
+      for (const t of [0, 40, 80, 120]) {
+        m.sync(t);
+        m.probe(a);
+        expect(m.probe(late).x).toBe(100);
+      }
+    });
+
+    it('holds its first frame sent back past its start, the one subject named', () => {
+      const m = mix<Part, Pose>(K, { lanes });
+      m.sync(0);
+      const h = m.cue({ patch: motions[kind](), stagger, subjects: [late] });
+      for (const t of [0, 300, 320, 340]) {
+        m.sync(t);
+        m.probe(late);
+      }
+      h.rate = -1;
+      h.seek(100);
+      expect(m.probe(late).x).toBe(100);
+    });
+
+    // A voice naming one subject plays as a crowd's row, any other as a lane.
+    it.each([
+      ['every subject', undefined],
+      ['one subject named', [late]],
+    ])('rests once it turns and lands after holding, %s', (_, subjects) => {
+      const m = mix<Part, Pose>(K, { lanes });
+      m.sync(0);
+      const h = m.cue({ patch: motions[kind](), rate: -1, seek: 130, stagger, subjects });
+      expect(m.probe(late).x).toBe(100);
+      h.rate = 3;
+      for (const t of [5000, 5016]) {
+        m.sync(t);
+        expect(m.probe(late).x).toBeCloseTo(400, 6);
+      }
+      expect(m.inert).toBe(true);
+    });
   });
 });
 

@@ -5,6 +5,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import type { Scratch } from '../../../values/motion/patch.js';
 import type { Subject } from '../../subject/subject.js';
 import { clampWeight, passAt, phaseAt, weighed } from '../../time/clock.js';
+import { isUnread } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import { KeyRows } from '../keys/keyrows.js';
 import { Arg, keepProbed, type Laned, Per, type Positions, Row, SPARSE } from '../lane.js';
@@ -338,7 +339,8 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     const elapsedNow = fast ? clock(hot, h, now) : voice.elapsedAt(now);
     let elapsed = elapsedNow - delay;
     // Its freezes applied as `one` applies them, written out: a function for it stays out of line.
-    if ((f & Flag.FREEZES) !== 0)
+    // A row before its start asks whatever its flags, since a motion running back holds its first frame.
+    if ((f & Flag.FREEZES) !== 0 || !(elapsed >= 0))
       elapsed = !(elapsed >= 0)
         ? voice.holdsFirstAt(now)
           ? 0
@@ -396,12 +398,15 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       lanes.row(c, p, voice, slot);
       continue;
     }
+    // Met as `runMotion` meets one.
     if (data[o + Row.MET] === 0) {
-      if (Number.isNaN((c.records[p] as Subject<unknown>).probed)) {
+      const rec = c.records[p] as Subject<unknown>;
+      const waits = elapsedNow - delay < 0;
+      if (waits ? Number.isNaN(rec.probed) : isUnread(rec)) {
         lanes.late.push(slot);
         continue;
       }
-      data[o + Row.MET] = 1;
+      if (!waits) data[o + Row.MET] = 1;
     }
     if (!(w > 0)) {
       move(lanes, c, c.motions[p] as Motions<I>, p, slot, record);
