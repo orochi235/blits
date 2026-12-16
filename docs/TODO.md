@@ -70,8 +70,7 @@ Owner tags:
   ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a
   Promise); glide's `ms` (a time constant) beside tween's (a duration); `lag`'s `floor` beside the
-  motions' `settle`; `SpanSpec.share` beside the `share` signal; `SpanSpec.priority` meaning two
-  things on a nested span; `blendMode()` returning CSS names; `Ticker.now()` a method where every
+  motions' `settle`; `SpanSpec.share` beside the `share` signal; `blendMode()` returning CSS names; `Ticker.now()` a method where every
   other `now` is a property; `Ticker.hold()` returning a function where `Watched.hold()` returns a
   `Hold`; the teardown verbs (tone's `cancel`, the panel's `dispose`, quarks' driver with none);
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
@@ -282,9 +281,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   Closes when one of the two descriptions gives way in `both.ts`, by a call on which reads better.
 - **[maintainer] Scour questions on the playground and the engine, waiting on names** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
-  - `core.types.voice` D4 (decided 2026-12-08: add it; name to choose): on a nested span, one
-    `priority` field sets both how firmly its own budget holds and how firmly it holds against its
-    parent's. Split it into two fields; the new public field needs a name.
   - `site.src.live.examples.blend-modes` D7 (decided 2026-12-08: add it; name to choose): the CPU
     white-balance path rounds to 8 bits before dividing, so a channel can differ from WebGPU by one
     step. Add an engine function that lays a color over an unrounded one; it needs a name.

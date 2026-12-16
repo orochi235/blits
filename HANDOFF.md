@@ -16,7 +16,31 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | The naming sheet | `docs/vocabulary.json` (semanticore serves it as a page) |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Next up (2026-12-11, night) — read first
+## Designs from the defect analysis (2026-12-15, night) — read first
+
+Mike, 2026-12-15 evening: "look through our skulkr records. categorize all found defects like we did for windease.
+then analyze them for patterns and see if they suggest architectural changes we should make"; then, offered a design
+for the rewind change first: "yes. design all the changes now, but in whichever order you prefer".
+
+Four designs are in `docs/superpowers/specs/2026-12-15-*.md`. **Mike approved all four on 2026-12-15**: "yes to all" to
+approving the first three and closing the outdated defect records, then "build timetable now and keep it unless it
+benchmarks significantly slower". Each was checked against the code by a fresh reader and corrected; the corrected text
+has not been checked again.
+
+1. `one-notice-one-stamp`: its two fuzz operations come first.
+2. `structural-rewind`: starts with two bugs a reviewer reproduced and nobody has fixed: a voice's log out of order within a
+   frame, and events sent twice after a seek back. Reproduce each in a test before trusting it.
+3. `plain-state`: write the limit down, cut no code before 2.0.
+4. `timetable`: build now, bench before merging. Its name is Mike's to choose.
+
+What isn't in the drafts:
+
+- **The categories** come from `skulkr categorize` (complete for blits), in `~/.local/state/skulkr/blits/categories.json`.
+  Reentrancy is 5% of defects here against 9% in windease, so windease's transactions were not proposed.
+- **The stale records are ruled `fixed`** (2026-12-15): the 12 `clip.ts` defects, nested `priority`, the failed span fit,
+  unlisted mixes, and the explainers' and logo's clocks.
+
+## Next up (2026-12-11, night)
 
 Mike, 2026-12-11, in order: "can we implement that todo? and any others that are ready? spawn new
 iterm tabs as needed to do it efficiently"; "take your recommendations. do another pass through
