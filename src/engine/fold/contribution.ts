@@ -73,7 +73,8 @@ function rebuild<I, O>(
 
 /** Whether a seek since its last read moved a stateful record's origin, as one back before it does. */
 function sentBack<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): boolean {
-  if (!voiceKeeps(voice)) return false;
+  // One that has only been touched has nowhere to have been sent back from.
+  if (voice.jumps === 0 || !voiceKeeps(voice)) return false;
   return mix.sinceOf(voice, held.delay) !== held.since;
 }
 

@@ -153,8 +153,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.clocks = null;
         c.earlier = null;
         c.later = null;
-        // As `startAt`: what a record computed at this mix time is stale.
-        c.seeks++;
+        outdate(c);
         moved = true;
       }
     } else {
@@ -193,7 +192,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.clocks = null;
     c.earlier = null;
     c.later = null;
-    c.seeks++;
+    outdate(c);
     replaced(mix, c);
   }
   if (kids.length > 0) mix.lanes?.refill();
@@ -221,6 +220,15 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     report.fell !== was.fell
   )
     noted(mix, span);
+}
+
+/**
+ * Makes what a child's records computed at this mix time stale, for a fit that places it afresh. A
+ * touch, not a seek: a record keeping state is not sent back, and a booker counts no hit again.
+ */
+function outdate<I, O>(c: Voice<I, O>): void {
+  c.seeks++;
+  c.touches++;
 }
 
 /** A fit moved a child's clock, and with it the clock of everything the child holds. */

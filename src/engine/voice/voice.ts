@@ -261,7 +261,10 @@ export class Voice<I, O> {
   cueSeeks = 0;
   /** Whether the host has written to its handle, so it no longer plays as it was cued. */
   written = false;
-  /** How many of `seeks` were the mix's `touch`, which moves no clock. */
+  /**
+   * How many of `seeks` were the mix's `touch`, which moves no clock, or a span's fit placing the
+   * voice before it has played, which jumps nothing it showed.
+   */
   touches = 0;
   /** How many times its clock has jumped, which a booker counts hits again from. */
   get jumps(): number {
