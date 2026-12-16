@@ -1490,3 +1490,77 @@ describe('a patch that takes to `setting.keep` partway', () => {
     expect(run(true)).toEqual(run(false));
   });
 });
+
+describe('a change made while the mix sleeps, sought back to its frame after the wake', () => {
+  const a = { id: 'a' };
+  /** Sleeps from 2000, changes there, wakes at 3000 and plays on; then again from the change. */
+  const twice = (
+    cue: (m: Mix<Part, Pose>) => () => void,
+  ): { live: number[]; again: number[]; inert: boolean } => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1e6, tape } });
+    m.sync(0);
+    const change = cue(m);
+    for (const t of [500, 1500, 2000]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    const { inert, seq: frame } = m;
+    change();
+    const play = (from: number) =>
+      [1000, 1100, 1200, 1300].map((d) => {
+        m.sync(from + d);
+        return m.probe(a).x;
+      });
+    const live = play(2000);
+    m.seek({ frame });
+    return { live, again: play(3300), inert };
+  };
+  const ramps = (ms: number, from = 0) =>
+    keys<Part, Pose>(ms, [
+      { at: 0, delta: { x: from } },
+      { at: 1, delta: { x: 100 - from } },
+    ]);
+
+  it('counts a handle seek from the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const h = m.cue({ patch: ramps(1000), freeze: 'after' });
+      return () => h.seek(200);
+    });
+    expect(inert).toBe(true);
+    expect(live).toEqual([20, 30, 40, 50]);
+    expect(again).toEqual(live);
+  });
+
+  it('counts a rate from the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const h = m.cue({ patch: ramps(1000), freeze: 'after' });
+      return () => {
+        h.seek(200);
+        h.rate = 0.5;
+      };
+    });
+    expect(inert).toBe(true);
+    expect(again).toEqual(live);
+  });
+
+  it('releases an arc at the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const arc = m.arc({ active: { patch: ramps(100), loop: false }, hold: 'open' });
+      return () => arc.release();
+    });
+    expect(inert).toBe(true);
+    expect(live).toEqual([0, 0, 0, 0]);
+    expect(again).toEqual(live);
+  });
+
+  it('retargets a spring at the wake again', () => {
+    const { live, again, inert } = twice((m) => {
+      const s = spring<Part, Pose, number>('x', { from: 0, to: 0 });
+      m.cue({ patch: s });
+      return () => s.to(a, 50);
+    });
+    expect(inert).toBe(true);
+    expect(new Set(live).size).toBeGreaterThan(1);
+    expect(again).toEqual(live);
+  });
+});

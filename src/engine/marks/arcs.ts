@@ -1,4 +1,4 @@
-import { noted } from '../history/history.js';
+import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { crossing, elapsedAt, originOf } from '../time/origin.js';
@@ -135,6 +135,7 @@ export function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now?: number
   if (voice.state === 'done' || voice.state === 'fading') return;
   if (now === undefined && dozes(mix)) {
     voice.releaseOnWake = mix.transport.seq;
+    noteControls(mix, voice);
     doze(mix, voice);
     return;
   }

@@ -213,6 +213,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A seek back to the frame a mark was announced in, where a span's child waits on that mark through
   `earliest`, plays the child again when the mix moves on. The span compared the mark with the
   answer it had after that frame, saw no change, and never placed the child.
+- A handle's `seek` or `rate`, or an arc's `release`, made while the mix sleeps counts from the wake
+  again after a seek back to its frame. The seek or rate counted from when it was made, and the arc
+  was never released.
 
 ## 1.11.0
 

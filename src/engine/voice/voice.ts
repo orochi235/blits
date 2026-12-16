@@ -95,6 +95,10 @@ export interface Controls extends Clock {
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
+  /** Made in a sleep: the anchor the wake moves to the next sync. */
+  dozedAt?: number;
+  /** The frame a sleeping arc was released in. */
+  releaseOnWake?: number;
   /** How many past clocks the voice had left then, those since let go included. */
   past: number;
   /** The clocks a fit or a rate write replaced; absent from a store written before a voice kept them. */
@@ -645,6 +649,8 @@ export class Voice<I, O> {
     this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
     this.hold = c.hold;
+    this.dozedAt = c.dozedAt ?? Number.NaN;
+    this.releaseOnWake = c.releaseOnWake;
     this.earlier = c.earlier ?? null;
     this.later = c.later ?? null;
     const fitted = c.fitted;
@@ -1011,6 +1017,8 @@ export class Voice<I, O> {
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
       hold: this.hold,
+      ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
+      ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       past: leftCount(this.clocks),
       earlier: this.earlier,
       later: this.later,

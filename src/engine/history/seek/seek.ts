@@ -15,6 +15,7 @@ import type { Snap, Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { place } from '../../time/place.js';
+import { changedAsleep } from '../../time/transport/doze.js';
 import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { schedule } from '../../voice/due.js';
@@ -236,11 +237,6 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
   voice.take(c);
-  if ((voice.releaseOnWake ?? -Infinity) > seq) voice.releaseOnWake = undefined;
-  if (voice.dozedSeq > seq) {
-    voice.dozedAt = Number.NaN;
-    voice.dozedSeq = 0;
-  }
   if (voice.reopen(seq) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
   voice.doneSeq = Number.POSITIVE_INFINITY;
@@ -264,6 +260,10 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.spares = null;
   const left = voice.left?.all() ?? [];
   fadesThen(voice, voice.left?.after(cut) ?? [], cut);
+  // Changed in a sleep the frame sought had yet to end, it wakes at the next sync again.
+  voice.dozedSeq = Number.isNaN(voice.dozedAt) ? 0 : c.seq;
+  voice.dozed = changedAsleep(voice);
+  if (voice.dozed) mix.waking = true;
   voice.left = Leavings.from(left.filter((e) => e.seq <= seq));
   const future = Leavings.from(left.filter((e) => e.seq > seq));
   // Those that left after it are back, under the keys a store pages them by.
