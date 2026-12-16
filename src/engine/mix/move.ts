@@ -320,9 +320,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     // An owner run back to its start stays for what it holds, and leaves with its last child.
     const holds = voice.holding !== null && keeps(voice, now);
     // One its fit skipped has no pass to play back: it was put at its end where it starts.
-    const spent = voice.skipped && !voice.rateWritten && voice.holding === null;
     const over = back
-      ? (atStart || spent) && !holds
+      ? (atStart || (voice.skipped && !voice.rateWritten && voice.holding === null)) && !holds
       : Number.isFinite(voice.span) && at >= voice.span + voice.latest;
     if (over) {
       voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
@@ -406,8 +405,9 @@ function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number, leapt = false
   if (out !== null && !(out.stays === true && out.back === true)) return false;
   const at = t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
   const edge = out === null ? voice.span + voice.latest : voice.soonest;
+  if (!(at >= edge)) return false;
   const way = heading(voice, now);
-  return way > 0 ? at >= edge : (leapt || way === 0) && at > edge;
+  return way > 0 || ((leapt || way === 0) && at > edge);
 }
 
 /**
