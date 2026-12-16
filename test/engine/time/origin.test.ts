@@ -562,7 +562,7 @@ const owned = (m: Mix<Part, Pose>) => {
 for (const lanes of [true, false]) {
   const without = lanes ? '' : ', without lanes';
   // Each reads 0 at `since` on the first clock the child was on once rebuilt.
-  it.each([
+  it.each<OwnedCase>([
     {
       name: 'its owner runs back over its seek within a long frame',
       calls: { 300: ownedRate(0, -1), 330: ownedSeek(1, 20) },

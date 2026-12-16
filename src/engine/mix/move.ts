@@ -29,7 +29,7 @@ import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice
 import { expireGone } from '../voice/gone/gone.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
-import { begin, reorigin, trimMeetings } from '../voice/records/held.js';
+import { begin, openWaiting, reorigin, trimMeetings } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
@@ -254,7 +254,10 @@ function ahead<I, O>(
  * and answers true where the child `meets` now, to wait its turn.
  */
 function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait = false): boolean {
-  if (Number.isNaN(voice.opened)) voice.opened = now;
+  if (Number.isNaN(voice.opened)) {
+    voice.opened = now;
+    if (voice.freezesBefore) openWaiting(mix, voice);
+  }
   if (voice.earlier !== null || voice.later !== null) unfit(mix, voice, now);
   const t = voice.owner === null ? now : ownerReading(voice.owner, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
