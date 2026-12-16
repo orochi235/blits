@@ -1,6 +1,14 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { type Mix, mix, type Patch, sum, tween, type VoiceSpec } from '../src/index.js';
+import {
+  type Handle,
+  type Mix,
+  mix,
+  type Patch,
+  sum,
+  tween,
+  type VoiceSpec,
+} from '../src/index.js';
 
 interface Pose {
   x: number;
@@ -226,6 +234,107 @@ describe('loop', () => {
     for (const loop of [0, 1.5, Number.NaN, -1])
       expect(() => m.timing(h, { loop })).toThrow(/loop/);
   });
+});
+
+describe('writes made as it plays', () => {
+  it.each([
+    ['seek', (h: Handle<number>) => h.seek(100)],
+    ['rate', (h: Handle<number>) => (h.rate = -1)],
+  ])('to a child by its %s are undone by an owner running back', (_, write) => {
+    const m = made();
+    const h = m.cue({ owner: m.owns({ rate: -1, seek: 2000 }), patch: on() });
+    m.sync(0);
+    m.sync(500);
+    write(h);
+    const all = { from: 1600, to: 2000 };
+    expect(m.timing(h)).toMatchObject({ plays: all, shows: all });
+  });
+
+  it('do not bring back a voice whose passes ran out before its clock turned', () => {
+    for (const owned of [false, true]) {
+      const m = made();
+      const h = m.cue({ patch: on(), ...(owned ? { owner: m.owns({}) } : {}) });
+      m.sync(0);
+      m.sync(350);
+      h.ramp(-1, 225);
+      expect(m.timing(h).shows?.to).toBeCloseTo(425, 6);
+    }
+  });
+
+  it('let a child its paused clock held leave as its owner takes it back to its start', () => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: on(), rate: 0 });
+    m.sync(0);
+    m.sync(300);
+    h.rate = 1;
+    m.sync(500);
+    owner.rate = -1;
+    expect(m.timing(h).shows).toEqual({ from: 0, to: 700 });
+  });
+
+  it('never start a child its owner ran back past 0 without', () => {
+    const m = made();
+    const owner = m.owns({ rate: -0.5, seek: 100 });
+    const h = m.cue({ owner, patch: on(), start: 125 });
+    m.sync(0);
+    m.sync(175);
+    owner.ramp(0.5, 175);
+    expect(m.timing(h).state).toBe('never');
+  });
+
+  it('leave a gap while an owner sits before its own start', () => {
+    const m = made();
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer, start: 300 });
+    const h = m.cue({ owner: inner, patch: on(), start: 100 });
+    m.sync(0);
+    m.sync(500);
+    outer.seek(0);
+    expect(m.timing(h).shows).toEqual({ from: 400, to: 1300 });
+    m.sync(600);
+    expect(m.probe(0).x).toBe(0);
+    m.sync(950);
+    expect(m.probe(0).x).toBe(1);
+  });
+
+  it('keep what it showed before a seek past its end', () => {
+    const m = made();
+    const h = m.cue({ patch: on(), start: 100 });
+    m.sync(0);
+    m.sync(300);
+    h.seek(500);
+    m.sync(310);
+    expect(h.state).toBe('done');
+    expect(m.timing(h).shows).toEqual({ from: 100, to: 300 });
+  });
+});
+
+it('a fade under an owner running back is cut where that owner is behind the voice’s start', () => {
+  const m = made();
+  const owner = m.owns({ rate: -0.5, seek: 1075, start: 225 });
+  const h = m.cue({
+    owner,
+    patch: on(),
+    rate: -1,
+    start: 650,
+    fade: { out: 250 },
+    anchor: { out: 550 },
+    subjects: [0],
+    stagger: () => 300,
+  });
+  expect(m.timing(h).shows?.to).toBe(1275);
+  for (const t of [0, 900, 1270]) m.sync(t);
+  expect(m.probe(0).x).toBe(1);
+  m.sync(1280);
+  expect(m.probe(0).x).toBe(0);
+});
+
+it('waits while the mix stands still before its start', () => {
+  const m = made();
+  m.sync(0);
+  m.rate = 0;
+  expect(m.timing(m.cue({ patch: on(), start: 200 })).state).toBe('waiting');
 });
 
 describe('owners', () => {

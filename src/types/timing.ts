@@ -19,7 +19,8 @@ export interface TimingOptions<I> {
 /**
  * A stretch of host time, as {@link Mix.marks | `marks`} gives it. `to` is Infinity where it never
  * ends, and `from` is -Infinity where it has no beginning, as for an endless voice under an owner
- * running back.
+ * running back. It runs from the first time to the last, and can hold gaps: a seek, or a clock
+ * turned around, can take a voice out of its passes and back.
  *
  * @category score
  */
@@ -48,8 +49,8 @@ export interface SubjectTiming<I> extends Stretch {
  */
 export interface Timing<I> {
   /**
-   * `waiting`: its start has no time yet, as where an anchor has yet to resolve or its owner
-   * stands still before it. `never`: it has a start, but none of its passes show; a freeze, or
+   * `waiting`: its start has no time yet, as where an anchor has yet to resolve, or its owner or
+   * the mix stands still before it. `never`: it has a start, but none of its passes show; a freeze, or
    * a clock held outside them, may still hold a frame. `shows`: some of its passes do.
    */
   readonly state: 'waiting' | 'never' | 'shows';
@@ -68,7 +69,12 @@ export interface Timing<I> {
    * Undefined while waiting.
    */
   readonly plays: Stretch | undefined;
-  /** The part of `plays` its owners, anchors and fade leave. Undefined unless `state` is `shows`. */
+  /**
+   * The part of `plays` its owners, anchors and fade leave. A fade out that begins during the
+   * passes, as an anchored `out` or the host's `fade` does, counts until it is over. One that
+   * follows the last pass does not, though the voice holds its last frame through it: its `end`
+   * mark says when that is over. Undefined unless `state` is `shows`.
+   */
   readonly shows: Stretch | undefined;
   /**
    * What its own clock reads at `shows.from`, before any stagger, or at `plays.from` where none of
