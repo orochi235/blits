@@ -140,6 +140,7 @@ import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
 import { refuseInRead } from './refuse.js';
+import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
@@ -475,6 +476,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly send = (event: unknown): void => {
     const { voice, subject } = this.sending;
     if (voice === null || this.projecting || voice.setting.timestamp <= this.heldTo) return;
+    noteSent(this.sentIn, this.sent.length, this.resends);
     this.sent.push({
       timestamp: voice.setting.timestamp,
       subject,
@@ -482,11 +484,11 @@ export class Mixer<I, O> implements Mix<I, O> {
       tags: voice.spec.tags ?? none,
       event,
     });
-    this.sentIn.push(this.resends);
   };
   /**
-   * Beside each of `sent`, the frame it was sent in where playing that frame again after a seek back
-   * sends it again, whatever its stamp; 0 where a seek holds it back by its stamp.
+   * For each of `sent`, the frame it was sent in where playing that frame again after a seek back
+   * sends it again, whatever its stamp; 0 where a seek holds it back by its stamp. Kept as the runs
+   * `noteSent` makes.
    */
   sentIn: number[] = [];
   /** What `sentIn` takes for an event sent now: the frame a step under way is taken in, else 0. */
@@ -1063,17 +1065,12 @@ export class Mixer<I, O> implements Mix<I, O> {
       this.sentIn = [];
     } else {
       out = [];
-      const kept: Sent<I, unknown>[] = [];
-      const keptIn: number[] = [];
-      all.forEach((e, i) => {
-        if (e.tags.includes(tag)) out.push(e);
-        else {
-          kept.push(e);
-          keptIn.push(this.sentIn[i] as number);
-        }
+      const taken = out;
+      sift(all, this.sentIn, (e) => {
+        if (!e.tags.includes(tag)) return true;
+        taken.push(e);
+        return false;
       });
-      this.sent = kept;
-      this.sentIn = keptIn;
     }
     return out.sort((a, b) => a.timestamp - b.timestamp) as Sent<I, E>[];
   }

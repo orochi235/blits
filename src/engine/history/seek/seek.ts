@@ -1,5 +1,4 @@
 import type { Sought } from '../../../types/mix.js';
-import type { Sent } from '../../../types/patch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
@@ -10,6 +9,7 @@ import { moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
+import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
@@ -621,10 +621,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   mix.hostLog = mix.hostLog.filter((e) => e.seq <= seq);
   for (const frame of mix.hostTouches.keys()) if (frame > seq) mix.hostTouches.delete(frame);
   // An event stamped by `t` but first sent in a later frame goes too: playing on sends it again.
-  const { sent, sentIn } = mix;
-  const stays = (i: number) => (sent[i] as Sent<I>).timestamp <= t && (sentIn[i] as number) <= seq;
-  mix.sent = sent.filter((_, i) => stays(i));
-  mix.sentIn = sentIn.filter((_, i) => stays(i));
+  sift(mix.sent, mix.sentIn, (e, frame) => e.timestamp <= t && frame <= seq);
   mix.sentTo = t;
   mix.heldTo = t;
   mix.pins = null;
