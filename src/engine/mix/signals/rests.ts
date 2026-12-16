@@ -4,6 +4,7 @@ import { restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
+import { ownerReading } from '../../time/owner.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave } from '../aside.js';
@@ -136,7 +137,21 @@ export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number):
   if (fadeIn > 0 && now - this.sinceOf(voice, voice.latest) < fadeIn) return false;
   if (voice.state === 'frozen' || voice.holding !== null) return true;
   if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
-  return landed(this, voice, now);
+  return !runsBack(voice, now) && landed(this, voice, now);
+}
+
+/** Whether a voice's clock runs back at `now`, or a ramp on it or on an owner will turn it. */
+function runsBack<I, O>(voice: Voice<I, O>, now: number): boolean {
+  let way = 1;
+  let then = 1;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const rate = v.rateAt(v.owner === null ? now : ownerReading(v.owner, now));
+    const to = v.ramp?.to ?? rate;
+    if (rate * to < 0) return true;
+    way *= rate;
+    then *= to;
+  }
+  return way < 0 || then < 0;
 }
 
 /**

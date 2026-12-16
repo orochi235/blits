@@ -213,7 +213,8 @@ export function contribution<I, O>(
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;
     if (!Number.isNaN(to)) {
-      if (held.stepped < held.since) {
+      // Where its clock, running back, never reaches the start, it counts from this read, as in `meet`.
+      if (held.stepped < held.since && held.since !== Number.POSITIVE_INFINITY) {
         held.stepped = held.since;
         setting.dt = this.capped(now - held.since);
       }
