@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -65,6 +66,50 @@ function at(
     if (frames.includes(t) || t === end) pose = { ...m.probe(subject) };
   }
   return pose;
+}
+
+// Counts the ms it is stepped.
+const counted = () =>
+  patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+  });
+
+/**
+ * What `a` shows at `t`, in a mix `cue` fills and `calls` drives, each way to read it: probed every
+ * frame, first probed there, projected back to, and sought back to.
+ */
+function everyWay(
+  cue: (m: Mix<Part, Pose>) => Handle<Part>[],
+  calls: Record<number, (h: Handle<Part>[]) => void>,
+  t: number,
+  lanes: boolean,
+): number[] {
+  const run = (dense: boolean) => {
+    const m = mix<Part, Pose>(K, {
+      stepMs: 4,
+      lanes,
+      history: { ms: 100000, every: 50, tape },
+    });
+    m.sync(0);
+    const h = cue(m);
+    for (let now = 0; now <= t; now += 10) {
+      if (now > 0) m.sync(now);
+      calls[now]?.(h);
+      if (dense || now === t) m.probe(a);
+    }
+    return m;
+  };
+  const m = run(true);
+  const live = m.probe(a).x;
+  m.sync(t + 100);
+  m.probe(a);
+  const projected = m.project(t).probe(a).x;
+  m.seek(t);
+  return [live, run(false).probe(a).x, projected, m.probe(a).x];
 }
 
 const dense = (to: number) => Array.from({ length: to / 10 + 1 }, (_, i) => i * 10);
@@ -195,6 +240,51 @@ describe("a subject's origin does not depend on when the host first probes it", 
     });
   }
 
+  // A voice cued with a `seek`, or sought forward, enters its clock already past a subject's delay: the
+  // origin is where that clock would have read it, whatever clocks come after.
+  const entered: [string, () => VoiceSpec<Part, Pose>, Record<number, Call>, Partial<Pose>][] = [
+    [
+      'a stateful voice cued with a seek, then given a rate',
+      () => ({ patch: drift(), start: 0, seek: 130, rate: 2 }),
+      { 60: (_m, h) => (h.rate = 0.5) },
+      // Its first clock would have read 0 at -65: 41 steps by 100.
+      { x: 50 * (1 - 0.98 ** 41) },
+    ],
+    [
+      'a stateful voice sought forward, then given a rate',
+      () => ({ patch: drift(), start: 0 }),
+      { 40: (_m, h) => void h.seek(130), 60: (_m, h) => (h.rate = 3) },
+      // The clock the seek entered would have read 0 at -90: 47 steps by 100.
+      { x: 50 * (1 - 0.98 ** 47) },
+    ],
+    [
+      'a fading voice cued with a seek, then stopped',
+      () => ({ patch: fall, start: 0, seek: 130, fade: { in: 200 } }),
+      { 60: (_m, h) => (h.rate = 0) },
+      // Faded in from its start, half way by 100, with its clock held at 190.
+      { gain: 1 - 0.5 * (0.8 * (190 / 300)) },
+    ],
+  ];
+  for (const [name, spec, calls, want] of entered)
+    it(`${name}, keeps its origin when first probed late and when sought back to`, () => {
+      const opts = (): MixOptions => ({ stepMs: 4, history: { ms: 10000, every: 50, tape } });
+      const [key, value] = Object.entries(want)[0] as [keyof Pose, number];
+      expect(at(spec, calls, dense(100), 100, a, opts())[key]).toBeCloseTo(value, 9);
+      expect(at(spec, calls, [], 100, a, opts())[key]).toBeCloseTo(value, 9);
+
+      const m = mix<Part, Pose>(K, opts());
+      let h: Handle<Part> | undefined;
+      for (let t = 0; t <= 400; t += 10) {
+        m.sync(t);
+        h ??= m.cue(spec());
+        calls[t]?.(m, h);
+        m.probe(a);
+      }
+      expect(m.project(100).probe(a)[key]).toBeCloseTo(value, 9);
+      m.seek(100);
+      expect(m.probe(a)[key]).toBeCloseTo(value, 9);
+    });
+
   it('project ahead steps a stateful voice whose anchored start falls inside the window', () => {
     const run = () => {
       const m = mix<Part, Pose>(K, { stepMs: 4 });
@@ -294,3 +384,37 @@ describe('past clocks', () => {
     expect(pastAt(old, 2)).toEqual(old.slice(0, 2));
   });
 });
+
+for (const lanes of [true, false])
+  it(`a seek that keeps state, on a voice cued with a seek, leaves what it stepped${lanes ? '' : ', without lanes'}`, () => {
+    const read = everyWay(
+      (m) => [m.cue({ patch: counted(), start: 0, seek: 130 })],
+      { 100: ([h]) => void h?.seek(20, { state: 'keep' }) },
+      120,
+      lanes,
+    );
+    // Its clock would have read 0 at -130.
+    for (const x of read) expect(x).toBeCloseTo(248, 9);
+  });
+
+for (const lanes of [true, false])
+  for (const seek of [undefined, 40])
+    it(`a seek back keeps the rebuild an owner's seek gave a child ${seek === undefined ? '' : 'cued with a seek '}after a rate change${lanes ? '' : ', without lanes'}`, () => {
+      const read = everyWay(
+        (m) => {
+          const owner = m.owns({});
+          return [owner, m.cue({ owner, patch: counted(), start: 0, seek })];
+        },
+        {
+          90: ([, child]) => {
+            if (child) child.rate = 2;
+          },
+          160: ([owner]) => void owner?.seek(250),
+        },
+        200,
+        lanes,
+      );
+      // Rebuilt at 160, it steps from where the clock it was on then would have read 0.
+      for (const x of read) expect(x).toBeCloseTo(read[0] as number, 9);
+      expect(read[0]).toBeCloseTo(seek === undefined ? 244 : 264, 9);
+    });
