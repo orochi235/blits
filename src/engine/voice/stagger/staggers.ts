@@ -135,6 +135,8 @@ export class Staggers<I> {
    * meeting after it next leaves. Undefined where it has none.
    */
   next(subject: I, left = false, at?: number): number | undefined {
+    // Nothing is ahead of a mix that never went back, and nothing left standing.
+    if (!left && this.sought === Number.NEGATIVE_INFINITY) return this.reserved.get(subject)?.delay;
     const queue = this.ahead.get(subject);
     let from = 0;
     let past = !left;
@@ -198,7 +200,10 @@ export class Staggers<I> {
       this.last.set(subject, this.push(subject, at, seq, Number.NaN, GIVEN, reach, first, true));
   }
 
-  /** Keeps an answer for the next meeting of `subject` to take, as a replay's would be. */
+  /**
+   * Keeps an answer for the next meeting of `subject` to take, as a replay's would be; `swept`
+   * where the caller has just let go of those history no longer reaches.
+   */
   hold(
     subject: I,
     at: number,
@@ -207,8 +212,9 @@ export class Staggers<I> {
     reach: number,
     first = -Infinity,
     trace?: true,
+    swept = false,
   ): void {
-    this.prune(reach, first);
+    if (!swept) this.prune(reach, first);
     this.takeReservation(subject);
     this.reserved.set(subject, {
       subject,

@@ -58,13 +58,15 @@ export function staggerMet<I, O>(
 
 /**
  * The answer `delayOf` gives at the voice's next meeting of `subject`, without meeting it. With
- * `hold`, one asked now is kept for that meeting to take, so `stagger` is asked once for both.
+ * `hold`, one asked now is kept for that meeting to take, so `stagger` is asked once for both;
+ * `swept` where the voice's kept answers have just been swept, as for the second of many subjects.
  */
 export function delayAhead<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   hold: boolean | 'trace',
+  swept = false,
 ): number {
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
@@ -85,6 +87,7 @@ export function delayAhead<I, O>(
       mix.transport.memoryFrom(),
       mix.transport.frames.first?.seq,
       hold === 'trace' ? true : undefined,
+      swept,
     );
   else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);

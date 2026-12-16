@@ -77,6 +77,17 @@ for (const next of m.marks(m.timestamp, m.timestamp + 2000)) if (next.mark === '
 
 Asking costs what lies in the window, not what the mix holds. The mix keeps every voice's marks in time order and works out only the voices something has touched since the last ask, so a host can ask each frame what came due since the last one, `m.marks(last, now)`, and pay next to nothing for the voices waiting far ahead. A mix whose own clock can run back is the exception: there `marks` reads every voice.
 
+## When a voice plays
+
+Marks are moments. [`mix.timing(handle)`](Mix.timing) gives what lies between them: the stretch a voice's passes take, the part of it that shows once its owners, anchors and fade have cut it, how long one pass lasts, and how fast its clock runs through every owner above it.
+
+```ts
+const { shows, pass, rate } = m.timing(h);
+if (shows) drawBar(shows.from, shows.to, { dividers: pass, backward: rate < 0 });
+```
+
+A timeline draws a voice's bar from it, as the playground's score does. Give it `subjects` and it adds each one's own passes, staggered. Give it `loop` and it answers as if the voice played that many, which is what an editor asks while its right edge is being dragged.
+
 ## Waking at a time
 
 A host that wants telling when a time comes, on a clock that pauses and changes speed, needs no timer of its own. A **timer** is a voice that writes nothing, with a mark on its clock:

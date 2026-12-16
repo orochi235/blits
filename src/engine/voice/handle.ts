@@ -123,6 +123,11 @@ export class VoiceHandle<I, O> implements Handle<I> {
     return h.#voice;
   }
 
+  /** What a handle asks of its mix, which is one per mix. */
+  static hostOf<I, O>(h: VoiceHandle<I, O>): HandleHost<I, O> {
+    return h.#host;
+  }
+
   /** Lets go of a voice a history store paged out. */
   static page<I, O>(h: VoiceHandle<I, O>, gone: Gone): void {
     h.#voice = null;
