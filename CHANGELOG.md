@@ -149,6 +149,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   single-element vectors read by `pull`.
 - Dropping subjects no longer scans every row `pull` kept for the last two frames: a churning
   10,000-subject `pull` frame reads 1.25x faster.
+- A subject first read while it holds its first frame on a voice running back, or fading out from its
+  start after one, gets a `dt` of 0. Its patch or weight signal was handed `-Infinity`.
 
 - Role-only probes use isolated records, skip other roles and can report the weights they read.
   Projections apply the mix’s current gain, and held grid poses use the channel’s own copy method.

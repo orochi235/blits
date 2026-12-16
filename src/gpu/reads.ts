@@ -1,5 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import { passAt } from '../engine/time/clock.js';
+import { heldBack } from '../engine/voice/records/held.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Signal } from '../types.js';
 import { type Answers, varies } from './answers.js';
@@ -50,10 +51,12 @@ export const fromOf = (stepped: number, probed: number, now: number): number =>
 
 /**
  * Where a subject first read at `now` counts from, as `meet` has it: its start, or now for one shown
- * frozen before it.
+ * frozen before it, or holding its first frame as `heldBack` says.
  */
-export const metAt = (since: number, now: number, freezesBefore: boolean): number =>
-  since < now || (since > now && !freezesBefore) ? since : now;
+export const metAt = <I>(voice: Voice<I, unknown>, since: number, now: number): number =>
+  since < now || (since > now && !voice.freezesBefore && !heldBack(voice, since, now))
+    ? since
+    : now;
 
 /** The setting a read passes its signal: its own, so `keep` and `send` reach nothing on the CPU. */
 interface ReadSetting {
@@ -336,8 +339,7 @@ export class Reads<I> {
       precise.fill(0);
       return;
     }
-    if (Number.isNaN(held.stepped))
-      held.stepped = metAt(mix.sinceOf(voice, 0), now, voice.freezesBefore);
+    if (Number.isNaN(held.stepped)) held.stepped = metAt(voice, mix.sinceOf(voice, 0), now);
     held.stepped = fromOf(held.stepped, held.probed, now);
     held.probed = now;
     const s = this.setting;
@@ -397,8 +399,7 @@ export class Reads<I> {
         continue;
       }
       let stepped = steps[i] as number;
-      if (Number.isNaN(stepped))
-        stepped = metAt(mix.sinceOf(voice, delay), now, voice.freezesBefore);
+      if (Number.isNaN(stepped)) stepped = metAt(voice, mix.sinceOf(voice, delay), now);
       stepped = fromOf(stepped, probes[i] as number, now);
       steps[i] = stepped;
       probes[i] = now;

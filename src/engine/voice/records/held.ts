@@ -276,6 +276,14 @@ export function meet<I, O>(
   return held.stepped > since;
 }
 
+/**
+ * Whether a subject first read at `now` before its `since` counts from that read: it holds its first
+ * frame while the voice's clock runs back, or stands where it will never reach the subject's delay.
+ */
+export function heldBack<I, O>(voice: Voice<I, O>, since: number, now: number): boolean {
+  return since === Number.POSITIVE_INFINITY || voice.directionAt(now) < 0;
+}
+
 /** Whether a patch keeps state of its own between reads, through `state` or `step`. */
 export const patchKeeps = (patch: { state?: unknown; step?: unknown }): boolean =>
   patch.state !== undefined || patch.step !== undefined;
