@@ -540,3 +540,20 @@ describe('what a seek leaves alone', () => {
     expect(await h.played).toBe(true);
   });
 });
+
+it.each([true, false])(
+  'rests once a staggered motion read before its start lands, lanes %s',
+  (lanes) => {
+    const m = mix<Part, Pose>(K, { lanes });
+    m.sync(0);
+    m.arc({
+      active: { patch: tween<Part, Pose>('x', { from: 0, to: 100, ms: 100 }), stagger: () => 200 },
+    });
+    for (const t of [0, 50, 250, 3000, 3016, 3032]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.probe(a).x).toBeCloseTo(100, 9);
+    expect(m.inert).toBe(true);
+  },
+);
