@@ -34,12 +34,6 @@ const on = (duration: number): Patch<number, Pose> => ({
  * `timing` to. Each is a bug of the engine's: take its line out with the fix.
  */
 const ENGINE_BUGS = {
-  /**
-   * Under history, a span's child past its passes as it starts, shed or sought there, comes back a
-   * frame later for a subject staggered later than any met, where it names none.
-   */
-  spanChildBackForLateSubject: (s: Scene, t: Timing<number>) =>
-    s.spanned && !s.named && t.state === 'never',
   /** A span that an owner running back opens at or past its budget is over at once, its child unplayed. */
   spanOpenedBackPastBudget: (s: Scene) => s.spanned && s.back,
 };

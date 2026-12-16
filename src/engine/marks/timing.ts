@@ -116,7 +116,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   const quiet = voice.state === 'live' && voice.out?.stays === true && voice.quietAt(now);
   let soon = voice.soonest;
   let late = voice.latest;
-  if (met !== undefined && !quiet)
+  if (met !== undefined && (!quiet || still.skipped))
     for (const { delay } of met) {
       if (delay < soon) soon = delay;
       if (delay > late) late = delay;

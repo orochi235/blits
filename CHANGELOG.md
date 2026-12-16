@@ -97,6 +97,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Under `history`, a voice in an owner or span whose passes ran out no longer shows again for a
+  subject staggered later that it first meets after that. Without `history` it never did.
+
 - An endless voice cued backward shows nothing once its owner's own owner runs back past that
   owner's start, as any other voice there does. It held its first frame for good.
 

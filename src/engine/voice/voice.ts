@@ -183,6 +183,9 @@ export interface Ramp {
    * and quiet with its owner, which brings it back by taking its clock back into its passes.
    */
   stays?: boolean;
+  /** For one that `stays`, the least and longest stagger it ran out by: one met since is none it played. */
+  soon?: number;
+  late?: number;
 }
 
 /**
@@ -859,11 +862,12 @@ export class Voice<I, O> {
     // A fit that skipped it put it at its end at its start, so before its start it plays nothing.
     if (this.skipped && ownerReading(this.owner as Voice<I, O>, now) < this.start) return true;
     const at = this.elapsedAt(now);
-    const end = this.span + this.latest;
+    const end = this.span + (out.late ?? this.latest);
+    const soon = out.soon ?? this.soonest;
     const way = heading(this, now);
     if (at > end || (at === end && way >= 0)) return true;
     if (this.beginless) return at === Number.NEGATIVE_INFINITY;
-    return at < this.soonest || (at === this.soonest && way <= 0);
+    return at < soon || (at === soon && way <= 0);
   }
 
   /**

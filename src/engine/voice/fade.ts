@@ -311,7 +311,11 @@ export function beginFade<I, O>(
   if (at === undefined && dozes(mix)) voice.out.waking = true;
   if (opts.back) voice.out.back = true;
   if (opts.opening) voice.out.opening = true;
-  if (opts.stays) voice.out.stays = true;
+  if (opts.stays) {
+    voice.out.stays = true;
+    voice.out.soon = voice.soonest;
+    voice.out.late = voice.latest;
+  }
   if (opts.authored) voice.out.authored = true;
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
