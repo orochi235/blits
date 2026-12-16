@@ -1,0 +1,113 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { slew } from '../src/engine/mix/signals/follow.js';
+import type { Easing, Mix, MixOptions } from '../src/types.js';
+import { glide, spring, tween } from '../src/values/motion/motion.js';
+import { keys, patch } from '../src/values/motion/patch.js';
+
+// What a host's callback may do to the mix that called it: throw, or read it. `test/hardening/
+// callbacks.test.ts` finds these at random; each here is one it found, cut down.
+
+interface Pose {
+  a: number;
+  b: number;
+  p: number[];
+}
+interface Part {
+  id: number;
+}
+const K = () => kit<Pose>({ a: sum(), b: mul(), p: vec(2, sum()) });
+const parts = (n: number): Part[] => Array.from({ length: n }, (_, id) => ({ id }));
+const past: MixOptions = { history: { ms: 3000, every: 100, tape } };
+const line = (ms: number) => patch<Part, Pose>(ms, (u) => ({ a: 1 + u }), { writes: ['a'] });
+
+/** A hook that runs `act` at its `nth` call once armed, and never inside itself. */
+function hook(nth: number, act: () => void) {
+  let n = 0;
+  let inside = false;
+  const h = {
+    armed: false,
+    ran: false,
+    call(): void {
+      if (!h.armed || inside || ++n !== nth) return;
+      inside = true;
+      h.ran = true;
+      try {
+        act();
+      } finally {
+        inside = false;
+      }
+    },
+  };
+  return h;
+}
+
+const boom = (): never => {
+  throw new Error('boom');
+};
+
+/** Makes a call that its callback throws out of, then makes it again. */
+function twice<R>(fn: () => R): R {
+  expect(fn).toThrow('boom');
+  return fn();
+}
+
+describe('a callback that throws', () => {
+  it('leaves a sync for the next one to finish, at the same timestamp', () => {
+    for (const first of [true, false]) {
+      let throws = false;
+      const m = mix<Part, Pose>(K(), {
+        reduce: () => {
+          if (throws) {
+            throws = false;
+            boom();
+          }
+          return false;
+        },
+      });
+      const [s] = parts(1) as [Part];
+      if (!first) m.sync(0);
+      const h = m.cue({ patch: line(100), start: 0 });
+      throws = true;
+      twice(() => m.sync(100));
+      expect(m.now).toBe(100);
+      expect(h.state).toBe('done');
+      expect(m.probe(s).a).toBe(0);
+      expect(m.played).toBe(first ? 0 : 100);
+    }
+  });
+
+  it('out of a span’s fit in a sync leaves its children to be moved by the next', () => {
+    let throws = false;
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    const span = m.span({
+      duration: 300,
+      fit: (_span, _kids, plan) => {
+        if (throws) {
+          throws = false;
+          boom();
+        }
+        return plan;
+      },
+    });
+    const one = m.cue({ patch: line(100), owner: span });
+    const two = m.cue({ patch: line(100), owner: span });
+    throws = true;
+    twice(() => m.sync(120));
+    expect([one.state, two.state]).toEqual(['done', 'live']);
+    m.sync(250);
+    expect(two.state).toBe('done');
+  });
+
+});
+
+describe('a callback that reads the mix', () => {
+  /** What `frames` reads with the read made and without, on both paths. */
+  function same(run: (lanes: boolean, reads: boolean) => unknown): void {
+    for (const lanes of [true, false]) expect(run(lanes, true)).toEqual(run(lanes, false));
+  }
+
+});

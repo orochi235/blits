@@ -263,7 +263,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   poseHost: Mixer<I, O> = this;
   /** Counts chains made stale one subject at a time, which `version` does not. */
   relinks = 0;
-  /** Read once a sync, so a `reduce` function is not called per voice per subject. */
+  /**
+   * Read once a sync, before anything moves, so a `reduce` function is not called per voice per
+   * subject, and one that throws leaves the move to make again.
+   */
   reducedNow = false;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
@@ -700,7 +703,31 @@ export class Mixer<I, O> implements Mix<I, O> {
     return this.transport.replaying;
   }
 
+  /** What a host call under way was answered before it changed anything; null outside one. */
+  private reducedHeld: boolean | null = null;
+
+  /**
+   * Whether motion is reduced: what the host answers now, and all through a move or a cue, what it
+   * answered as that began.
+   */
   get reduced(): boolean {
+    return this.moving ? this.reducedNow : (this.reducedHeld ?? this.askReduced());
+  }
+
+  /** Asks whether motion is reduced, for a host call to hold until `holdReduced` is given `was` back. */
+  holdReduced(): boolean | null {
+    const was = this.reducedHeld;
+    this.reducedHeld = this.reduced;
+    return was;
+  }
+
+  /** Puts back what `holdReduced` gave. */
+  freeReduced(was: boolean | null): void {
+    this.reducedHeld = was;
+  }
+
+  /** Asks the host whether motion is reduced. */
+  askReduced(): boolean {
     const r = this.opts.reduce;
     if (typeof r !== 'function') return r === true;
     this.readDepth++;

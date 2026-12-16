@@ -65,6 +65,9 @@ export function move<I, O>(mix: Mixer<I, O>, now: number): void {
 }
 
 function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
+  // Asked while the mix stands whole at its last time, so a read inside it sees that, and a throw
+  // leaves the next sync the whole move to make.
+  mix.reducedNow = mix.askReduced();
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
   if (Number.isNaN(mix.sampled)) {
@@ -78,7 +81,6 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
     detour(mix);
   }
   mix.frame = nextFrame();
-  mix.reducedNow = mix.reduced;
   if (mix.waking) wake(mix, now);
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
@@ -96,16 +98,17 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
         held.push(voice);
       }
     }
+    const back = mix.leapt === null && held === null ? null : turnedBack(mix, held, now);
+    if (back === null) settle(mix, held, now);
+    else ahead(mix, back, held, now);
+    mix.leapt = null;
   } catch (error) {
+    // A span's fit can throw while its children wait their turn, so those are filed again too.
     if (queued) for (const voice of visit) if (voice.state !== 'done') schedule(mix, voice);
     throw error;
   } finally {
     if (queued) mix.due.finishEvery();
   }
-  const back = mix.leapt === null && held === null ? null : turnedBack(mix, held, now);
-  mix.leapt = null;
-  if (back === null) settle(mix, held, now);
-  else ahead(mix, back, held, now);
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
   if (mix.asleep) mix.roused();

@@ -89,6 +89,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A sync that a `reduce` callback or a span's `fit` throws out of is finished by the next one, at the
+  same timestamp or a later one. It used to leave that frame's starts and ends unmade until the clock
+  next moved, and a span's children could stop advancing for good. `reduce` is asked once a sync, before
+  anything moves.
+
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
   from earlier subject lives, and mark windows load independently of private marks on other mixes.
