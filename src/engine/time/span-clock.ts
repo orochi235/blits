@@ -32,6 +32,8 @@ export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): 
   mix.frame = nextFrame();
   reorigin(mix, child, now);
   if (child.holding !== null) descendants(child, (voice) => reorigin(mix, voice, now));
+  // A voice it held that has left is on no list a sync visits, and its marks read this clock too.
+  mix.markIx.clockMoved(mix, child);
   noted(mix, child);
   mix.lanes?.refill();
 }

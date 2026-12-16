@@ -175,15 +175,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         moved = true;
       }
     }
-    if (moved) {
-      mix.frame = nextFrame();
-      reorigin(mix, c, mix.sampled);
-      noted(mix, c);
-      if (c.holding !== null) {
-        mix.markIx.clockMoved(mix, c);
-        descendants(c, (v) => scoreTouched(mix, v, true));
-      }
-    }
+    if (moved) replaced(mix, c);
     // One cued in this frame plays in it from where the fit puts it, as a voice cued at its start
     // does: a fit skipping it shows its last frame. Placed later by a later cue's fit, it waits.
     if (!cuedInFit(c)) return;
@@ -229,6 +221,19 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     report.fell !== was.fell
   )
     noted(mix, span);
+}
+
+/** A fit moved a child's clock, and with it the clock of everything the child holds. */
+function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+  mix.frame = nextFrame();
+  reorigin(mix, c, mix.sampled);
+  noted(mix, c);
+  if (c.holding === null) return;
+  mix.markIx.clockMoved(mix, c);
+  descendants(c, (v) => {
+    reorigin(mix, v, mix.sampled);
+    scoreTouched(mix, v, true);
+  });
 }
 
 /** A child started by its cue this frame, which a later fit placed ahead: it waits again. */

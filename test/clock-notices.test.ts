@@ -41,6 +41,27 @@ const deep = (m: Mix<Part, Pose>): string =>
 
 describe('a subject still waiting counts from where the clock now puts it', () => {
   for (const lanes of [true, false]) {
+    it(`under a span its own span’s fit sped up, lanes ${lanes}`, () => {
+      const m = mix<Part, Pose>(K(), { lanes });
+      const two = pair();
+      m.sync(0);
+      const outer = m.span({
+        duration: 1000,
+        fit: (_span, kids, plan) => ({ ...plan, rate: kids.map(() => (kids.length > 1 ? 2 : 1)) }),
+      });
+      const inner = m.span({ owner: outer, faster: 3 });
+      const v = m.cue({
+        patch: one(400),
+        owner: inner,
+        stagger: (s) => s.id * 400,
+        fade: { in: 100 },
+      });
+      weights(m, v, two, [0, 100]);
+      m.cue({ patch: one(100), owner: outer, faster: 3 });
+      // 400 ms in at twice the rate from 100 on: at 250, its fade in over 100 ms.
+      expect(weights(m, v, two, [200, 250, 275, 300, 350])).toEqual([0, 0, 0.25, 0.5, 1]);
+    });
+
     for (const owned of [false, true])
       it(`once a ramp through 0 turns ${owned ? 'its owner' : 'it'} around, lanes ${lanes}`, () => {
         const m = mix<Part, Pose>(K(), { lanes });
@@ -61,6 +82,51 @@ describe('a subject still waiting counts from where the clock now puts it', () =
         expect(weights(m, v, two, [300, 400])).toEqual([1, 1]);
       });
 
+    it(`under an owner sought while the mix slept, lanes ${lanes}`, () => {
+      const m = mix<Part, Pose>(K(), { lanes });
+      const two = pair();
+      const owner = m.owns({});
+      const v = m.cue({
+        patch: tween('a', { from: 0, to: 1, ms: 50 }),
+        owner,
+        stagger: (s) => s.id * 100,
+        fade: { in: 100 },
+        weight: slew(level(1), { riseMs: 10 }),
+      });
+      for (let t = 0; t <= 400; t += 20) weights(m, v, two, [t]);
+      expect(m.inert).toBe(true);
+      owner.seek(0);
+      for (const s of two) m.probe(s);
+      // The seek counts from the sync that ends the sleep, so the subject's delay is out at 1100.
+      expect(weights(m, v, two, [1000, 1100, 1150, 1250])).toEqual([0, 0, 0.5, 1]);
+    });
+
+    it(`under an owner still to start whose anchor moved, lanes ${lanes}`, () => {
+      const m = mix<Part, Pose>(K(), { lanes });
+      const two = pair();
+      const owner = m.owns({ start: 150 });
+      m.sync(50);
+      m.sync(100);
+      m.cue({ patch: one(200), name: 'lead', score: 's' });
+      const span = m.span({ owner, anchor: { start: { after: { name: 'lead', score: 's' } } } });
+      owner.rate = 0;
+      m.sync(100);
+      m.sync(200);
+      const v = m.cue({
+        patch: one(200),
+        owner: span,
+        stagger: (s) => s.id * 150,
+        fade: { in: 50 },
+      });
+      for (const s of two) m.probe(s);
+      weights(m, v, two, [216, 266]);
+      owner.rate = 2;
+      const [, at380, at400, at440] = weights(m, v, two, [300, 380, 400, 440]);
+      // The span starts at 300, and its clock reads 150 at 375.
+      expect(at380).toBeCloseTo(0.1);
+      expect(at400).toBeCloseTo(0.5);
+      expect(at440).toBe(1);
+    });
   }
 });
 
@@ -82,6 +148,20 @@ it('a child a later fit skips shows its end in the frame the fit is made in', ()
 });
 
 describe('the mark index follows an owner’s clock', () => {
+  it('for a span its own span’s fit has wait again', () => {
+    const m = mix<Part, Pose>(K());
+    const lead = m.cue({ patch: one(200), name: 'lead', score: 's' });
+    const outer = m.span({ duration: 5000 });
+    m.sync(0);
+    const earliest = { after: { name: 'lead', score: 's' } };
+    m.cue({ patch: one(100), owner: outer, earliest });
+    const inner = m.span({ owner: outer, duration: 300 });
+    m.cue({ patch: one(100), owner: inner, name: 'deep' });
+    expect(deep(m)).toContain('start 300');
+    lead.rate = 0;
+    m.cue({ patch: one(100), owner: outer });
+    expect(deep(m)).toBe('');
+  });
 
   /** A voice cued and cut while the mix slept, in a span `owner` holds, which history keeps. */
   function left(m: Mix<Part, Pose>, at: number) {
@@ -93,6 +173,29 @@ describe('the mark index follows an owner’s clock', () => {
     m.sync(at);
     return { owner, span };
   }
+
+  it('for a voice that has left, when a change made asleep counts from the waking sync', () => {
+    const m = mix<Part, Pose>(K(), past);
+    const { owner } = left(m, 100);
+    expect(m.inert).toBe(true);
+    owner.rate = 2;
+    expect(deep(m)).toContain('start 50');
+    m.sync(150);
+    expect(deep(m)).toContain('start 100');
+  });
+
+  it('for a voice that has left, when its owner runs back to before a rate write', () => {
+    const m = mix<Part, Pose>(K(), past);
+    const { owner, span } = left(m, 50);
+    expect(m.inert).toBe(true);
+    m.sync(100);
+    owner.rate = -1;
+    m.sync(150);
+    span.rate = -1;
+    expect(deep(m)).toContain('start 100');
+    m.sync(250);
+    expect(deep(m)).toContain('start 200');
+  });
 
   it('for a voice that has left, once a ramp through 0 turns its owner around', () => {
     const m = mix<Part, Pose>(K(), past);
@@ -116,5 +219,32 @@ describe('the mark index follows an owner’s clock', () => {
   });
 
   // In `src/engine/marks`: each fails today. One that starts to pass is fixed: make it an `it`.
+  it.fails('for a voice that ended since the last sync', () => {
+    const m = mix<Part, Pose>(K());
+    const owner = m.owns({});
+    m.sync(0);
+    m.cue({ patch: one(1000), owner });
+    const v = m.cue({ patch: one(400), owner, name: 'deep' });
+    m.sync(100);
+    v.fade({ over: 0 });
+    deep(m);
+    // Done, it is off its owner’s list of children, and not yet on the mix’s of those gone, the two
+    // `clockMoved` looks through.
+    owner.rate = 0.5;
+    deep(m);
+  });
 
+  it.fails('for a coast whose crossing a later frame finds elsewhere', () => {
+    const m = mix<Part, Pose>(K());
+    m.sync(0);
+    const v = m.cue({ patch: one(200), fade: { in: 50, out: 60 }, name: 'deep' });
+    m.sync(200);
+    v.rate = -1;
+    m.sync(216);
+    v.rate = 2;
+    deep(m);
+    // `coastOf` searches up to the mix's time, so the mark moves with no change to its voice.
+    m.sync(232);
+    deep(m);
+  });
 });

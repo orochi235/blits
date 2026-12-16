@@ -7,7 +7,7 @@ import { schedule } from '../../voice/due.js';
 import { reorigin } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
-import { ownerReading } from '../owner.js';
+import { descendants, ownerReading } from '../owner.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -84,6 +84,9 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
           }
       }
       reorigin(mix, voice, mix.sampled);
+      // What an owner holds reads its clock, whether it plays on or has left.
+      if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, mix.sampled));
+      mix.markIx.clockMoved(mix, voice);
     }
   }
   if (voice.releaseOnWake !== undefined) {
