@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { kit, mul, sum } from '../src/engine/fold/channels.js';
+import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { patch } from '../src/values/motion/patch.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   gain: number;
@@ -790,5 +790,27 @@ describe('handle.ramp', () => {
     h.rate = 1;
     m.sync(150);
     expect(m.probe(part).crawl).toBeCloseTo(175, 9);
+  });
+});
+
+describe('a projection of the frame being shown', () => {
+  it('gives each subject its own vector keys, whichever was read last', () => {
+    const kept = { history: { ms: 1000 } };
+    for (const opts of [{}, { lanes: false }, kept]) {
+      const m = mix<{ id: number }, { p: number[] }>(kit({ p: vec(2, sum()) }), opts);
+      const parts = [0, 1, 2].map((id) => ({ id }));
+      m.cue({
+        patch: keys(100, [
+          { at: 0, delta: { p: [0, 0] } },
+          { at: 1, delta: { p: [1, 2] } },
+        ]),
+        stagger: (s) => s.id * 20,
+      });
+      m.sync(50);
+      const shown = parts.map((s) => [...m.probe(s).p]);
+      const again = m.project(m.now);
+      expect(parts.map((s) => again.probe(s).p)).toEqual(shown);
+      expect(parts.map((s) => m.project(m.now).probe(s).p)).toEqual(shown);
+    }
   });
 });

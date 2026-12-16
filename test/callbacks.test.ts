@@ -590,24 +590,6 @@ it('a follower under an owner standing still at its cue keeps its state through 
 // Found by the same programs, in code of history's and the records': each fails today. One that
 // starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
 describe('known and not yet fixed', () => {
-  it.fails('a projection of this frame reads a subject probed before another’s vector keys', () => {
-    const m = mix<Part, Pose>(K(), { lanes: false });
-    const [s, other] = parts(2) as [Part, Part];
-    m.cue({
-      patch: keys<Part, Pose>(100, [
-        { at: 0, delta: { p: [0, 0] } },
-        { at: 1, delta: { p: [1, 1] } },
-      ]),
-      stagger: (q) => q.id * 20,
-    });
-    m.sync(50);
-    const seen = [...m.probe(s).p];
-    m.probe(other);
-    // `carry` (`history/tape/copy.ts`) clones `live.delta`, whose array is the voice's scratch, which
-    // the other subject's read has written over since.
-    expect(m.project(m.now).probe(s).p).toEqual(seen);
-  });
-
   it.fails('a subject read inside its own `target` is met once', () => {
     const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
     const [first, s] = parts(2) as [Part, Part];

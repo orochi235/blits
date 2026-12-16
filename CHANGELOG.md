@@ -122,6 +122,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   other subjects rest.
 - A `slew` or other follower weighting a voice under an owner whose clock stands still no longer starts
   again at a `touch`.
+- `project(mix.now)` gives each subject its own vector or color from a `keys` voice. Off lanes it could give
+  the one read last.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

@@ -743,9 +743,7 @@ export function play(
       }
     }
     if (drop.has(`${f}x`)) return;
-    // Of the subject probed last: a projection of this frame copies an earlier one's vector keys from
-    // the scratch the later probes wrote over (pinned in test/callbacks.test.ts).
-    const last = parts[fr.order.at(-1) as number] as Part;
+    const last = parts[fr.order[0] as number] as Part;
     const now = call('project', () => m.project(m.now).probe(last));
     out.push(`f${f} now ${now === undefined ? '-' : snap(now)}`);
     if (fr.pull) {
