@@ -18,64 +18,22 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-Mike, 2026-12-16, 08:28: "resume. do the fading voices change. we'll release once everything is sorted". A release still
-needs its own go. Earlier, of the four designs in `docs/superpowers/specs/2026-12-15-*.md`: "yes to all"; "and yeah build
-timetable now and keep it unless it benchmarks significantly slower"; "merge each branch once it passes review"; "if a
-bunch of branches are waiting on a fleet gate, let's consolidate them".
+**State:** the batch is on local `main`, which is not pushed. The full gate passed at `ed1ddb0b0`; only docs and bench
+records changed after it. Its branches and worktrees are gone. Logs and scripts are in
+`.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
-Mike, 2026-12-16, about 11:00, to "keep `mix.timing`, and profile `backward-move` and `small-redraw` before the release": "ok do that".
+**Next:** the release, which needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that is not
+the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a spring cued with a `seek` at
+a later `keep` seek. Unreleased has **Breaking** entries, so it is a major version.
 
-**State:** every branch is reviewed and merged into `batch-2026-12-16` (worktree `.claude/worktrees/batch-2026-12-16`), the
-fading voices change included. Its source is unchanged since the final gate passed at `be3ae824e`; since then it has a
-stricter events test and merges of `main`. The batch is not on `main`, and nothing is pushed. No agent is running.
-Everything below is in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+**Settled since the last handoff:**
 
-Done since the gate: the events test checks for repeated events without `stepMs` (passes on the batch, fails on `main`), and
-D41 of `core.time.origin` is ruled fixed with the amended rule.
-
-**Is every changed read a correction?** `bench/same.sh` against `233f3d25d`, 1,000 scenes a mode: 6 plain, 2 rate, 15 owns,
-5 seek and 210 wait scenes differ (`B/same-rest.log`). All but one are accounted for:
-
-| Evidence | Log | Says |
-|---|---|---|
-| Which commit changed each scene | `B/same-blame-2.log` (not `same-blame.log`, which missed branches' fork points) | 6c512eafc, the fix for the shipped seek bug, is behind every scene but six owns ones, which trace to owner fixes (40, 300, 442, 626, 909, 951). 287 traces to both it and f942ebc7a |
-| A build from before the bug (`8b79f391c^`) | `B/same-older.log` | Where 6c512eafc alone changed a scene, it agrees with the batch or with neither, never with the base |
-| `project` to a frame already played, against what that frame showed | `B/same-self.log` | No scene is worse than the base; many are now exact |
-| A projection against really playing to that time | `B/same-played.log` | Batch nearer in 40, 421, 442, 626, 909, 951. 300 is the fade fix working: a mute fades where it cut to nothing |
-
-**The one open: seed 287 of `SAME_OWNS=1`, frame 7.** `project(513.1)`, 300 ms ahead, is exact on the base for subjects 23
-and 25 and off by 0.004 on the batch, so it may be a small regression. `B/same-287.log` has the shrunk scene: history
-without a tape and no `stepMs`, a stateful voice under an owner the host seeks, one earlier `project`, a ramp of the owner to
-0.5, then the projection. f942ebc7a or 6c512eafc changed it. `B/repro-287.test.ts` tries that shape small (copy it to `test/` to
-run it) and does not reproduce it: it lacks the second subject, the weight that varies, and the lanes. Over the whole
-scene the batch is nearer on 54 projections and the base on 20.
-
-**Benches against `233f3d25d`:**
-
-| Rows | Log | Result |
-|---|---|---|
-| `rated`, `rated^` | `B/bench-rest-1.log` | 0.991, 1.014: no change |
-| `sendseek` | same | 301, 292, 295 ms on the base, 313, 390 on the batch; stopped there, as a run takes 8 minutes. Too few runs to call 1.06 a slowdown |
-| `sendkept`, `requalify`, `start`, reversed owners | `B/bench-rest.log`, grep `STAGE`; job `blits-batch-bench-rest` | **Running when this was written.** Read with `node bench/medians.mjs`, `start` by eye. Watch `sendkept`'s `kB`: 1,259 to 1,381 in the first rounds |
-
-**`mix.timing` profiles** (`B/prof-score-2.log`, `B/bench-warm.log`):
-
-- `small-redraw` warm is 0.022 to 0.029 ms, a ratio of 1.29: the 1.46 at 40 runs was partly warm-up. Garbage collection is the top line.
-- `backward-move` is read from the code, as the profile is swamped by the redraw: `startOf` in the playground's `score.ts`
-  asks `mix.timing` about all 4,096 subjects and uses only `plays.from` and `shows.from`. The fix I'd try: `clipsOf` keeps
-  what it asked, by build and voice, and `applyEdit` reads it again where the voice is the same object. `useScore` never
-  writes to that build, so it can't go stale; a test should cover an edit with no draw before it.
-- The redraw itself is 185 ms at 4,096 by 64, 20% of it in `Staggers.next`, a map lookup a subject a call.
-
-**Next, in order:**
-
-1. Settle seed 287: reproduce it small, then fix it with a failing test first, or show the batch's answer is right.
-2. Read the benches above; rerun `sendseek` at `FRAMES=300` if its 1.06 needs settling.
-3. Fix `backward-move`, rerun `LINEAGE_BENCH=score.mjs` on `backward small`, and put the runs in `bench/runs/` and `ledger.tsv`.
-4. If any of that changes source, send `B/gate.sh` again.
-5. Merge `main` into the batch, then fast-forward `main`.
-6. Remove the merged worktrees and branches, then ask Mike for the release. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong
-   poses after a seek, and restart a spring cued with a `seek` at a later `keep` seek.
+- Every changed read is a correction, seed 287 included: the builds only divide a catch-up into steps differently there, and
+  the scene's step depends on how time is divided. With steps and weights that don't, the batch's projections ahead match
+  really playing there to 2e-15 in all eight scenes, where the base is off by up to 0.72.
+- `backward-move` is 0.08 ms, from 0.83, and 0.19 before `mix.timing` (`ba9c71473`). `mix.timing` stays (Mike: "ok do that").
+- `sendseek` was 5% slower and allocated 21% more. `ed1ddb0b0` took back the allocation and half the time; the 3% left is
+  in `docs/TODO.md` under Speed.
 
 **Fleet rules:** prefix every fleet command with `B/turn.sh`, which holds blits to two slots. Send a commit with
 `onto do --ref <sha>`; the gate goes as `-- bash -c "$(cat B/gate.sh)"`. `msb-uai` refuses work 01:00 to 09:00. A hook refuses

@@ -1038,3 +1038,5 @@ date	node	base	rev	rounds	frames	row	base ms	ms	ratio	U	base kB	kB	change	raw
 2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-cue N=10000 V=1	11.800	12.700	1.076	16.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
 2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-first N=10000 V=1	26.600	26.800	1.008	35.0			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
 2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-second N=10000 V=1	4.000	4.300	1.075	23.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	392742b1a	ed1ddb0b0	7	300	sendseek N=1000 V=3	52.778	51.404	0.974	2.0	96161.9	79585.5	keep the frames events were sent in as runs	bench/runs/2026-12-16-sent-runs-sendseek.txt
+2026-12-16	msb-uai	392742b1a	ed1ddb0b0	7	1500	sendkept N=1000 V=3	1.317	1.307	0.992	19.5	1380.5	1274.3	keep the frames events were sent in as runs	bench/runs/2026-12-16-sent-runs-sendkept.txt
