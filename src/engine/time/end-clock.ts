@@ -1,7 +1,7 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
-import { crossing, originOf } from './origin.js';
+import { crossing, originOf, trimmedEnd } from './origin.js';
 
 interface KeptEnd {
   local: number;
@@ -29,7 +29,9 @@ function keptLocalEnd<I, O>(
       return { local: i === 0 ? p.anchorNow : p.until, until: p.soughtAt };
     at = p.anchorNow;
   }
-  return undefined;
+  if (direction < 0) return undefined;
+  const local = trimmedEnd(voice, elapsed);
+  return Number.isNaN(local) ? undefined : { local };
 }
 
 /**

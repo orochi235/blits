@@ -79,7 +79,7 @@ const counted = () =>
   });
 
 /**
- * What `a` shows at `t`, in a mix `cue` fills and `calls` drives, each way to read it: probed every
+ * What `a` shows at `t`, in a mix played `on` ms past it that `cue` fills and `calls` drives, each way to read it: probed every
  * frame, first probed there, projected back to, and sought back to.
  */
 function everyWay(
@@ -87,7 +87,9 @@ function everyWay(
   calls: Record<number, (h: Handle<Part>[]) => void>,
   t: number,
   lanes: boolean,
+  on = 100,
 ): number[] {
+  let hs: Handle<Part>[] = [];
   const run = (dense: boolean) => {
     const m = mix<Part, Pose>(K, {
       stepMs: 4,
@@ -96,6 +98,7 @@ function everyWay(
     });
     m.sync(0);
     const h = cue(m);
+    if (dense) hs = h;
     for (let now = 0; now <= t; now += 10) {
       if (now > 0) m.sync(now);
       calls[now]?.(h);
@@ -105,8 +108,11 @@ function everyWay(
   };
   const m = run(true);
   const live = m.probe(a).x;
-  m.sync(t + 100);
-  m.probe(a);
+  for (let now = t + 10; now <= t + on; now += 10) {
+    m.sync(now);
+    calls[now]?.(hs);
+    m.probe(a);
+  }
   const projected = m.project(t).probe(a).x;
   m.seek(t);
   return [live, run(false).probe(a).x, projected, m.probe(a).x];
@@ -461,3 +467,82 @@ for (const lanes of [true, false])
       // The clock the seek entered, at 130 as the owner read 365, would have read 0 at 235.
       for (const x of read) expect(x).toBeCloseTo(364, 9);
     });
+
+const rateAt = (from: number, count: number) => {
+  const calls: Record<number, (h: Handle<Part>[]) => void> = {};
+  for (let k = 0; k < count; k++)
+    calls[from + 10 * k] = ([h]) => {
+      if (h) h.rate = k % 2 ? 1 : 2;
+    };
+  return calls;
+};
+const keepTo =
+  (elapsed: number) =>
+  ([h]: Handle<Part>[]) =>
+    void h?.seek(elapsed, { state: 'keep' });
+
+for (const lanes of [true, false]) {
+  const without = lanes ? '' : ', without lanes';
+
+  it(`a voice sent back and forth past a delay counts it from the last time back${without}`, () => {
+    const read = everyWay(
+      (m) => [m.cue({ patch: counted(), start: 0, seek: 1000, stagger: () => 350, subjects: [a] })],
+      { 300: keepTo(0), 600: keepTo(1000), 700: keepTo(400), ...rateAt(810, MOST + 244) },
+      6200,
+      lanes,
+    );
+    // Sent back at 300 to before the delay, it passed it again by the seek at 600, on a clock that
+    // would have read it at -50. The seek to 400 left it past the delay.
+    for (const x of read) expect(x).toBeCloseTo(6248, 9);
+  });
+
+  for (const seek of [undefined, 130])
+    it(`a seek back to before a rebuild finds the keep-state seek before it${seek === undefined ? '' : ', on a voice cued with a seek'}${without}`, () => {
+      const rebuilt = 210 + 10 * 200;
+      const read = everyWay(
+        (m) => [m.cue({ patch: counted(), start: 0, seek, stagger: () => 50, subjects: [a] })],
+        {
+          100: keepTo(0),
+          ...rateAt(210, 200),
+          [rebuilt + 10]: ([h]) => void h?.seek(500),
+          ...rateAt(rebuilt + 20, 160),
+        },
+        rebuilt,
+        lanes,
+        2000,
+      );
+      for (const x of read) expect(x).toBeCloseTo(2060, 9);
+    });
+
+  it(`a mix seek to before a keep-state seek takes back what that seek cut off${without}`, () => {
+    const run = (dense: boolean) => {
+      const m = mix<Part, Pose>(K, {
+        stepMs: 4,
+        lanes,
+        history: { ms: 100000, every: 50, tape },
+      });
+      m.sync(0);
+      const h = m.cue({ patch: counted(), start: 0, stagger: () => 50, subjects: [a] });
+      const calls: Record<number, (h: Handle<Part>[]) => void> = {
+        70: ([v]) => {
+          if (v) v.rate = 2;
+        },
+        100: keepTo(0),
+        ...rateAt(210, MOST + 44),
+      };
+      for (let t = 0; t <= 4000; t += 10) {
+        if (t > 0) m.sync(t);
+        calls[t]?.([h]);
+        if (dense) m.probe(a);
+      }
+      m.seek(90);
+      m.sync(4005);
+      h.rate = 3;
+      m.sync(4110);
+      return m.probe(a).x;
+    };
+    // At 200 on the mix's clock, its own read the delay at 50.
+    expect(run(true)).toBeCloseTo(148, 9);
+    expect(run(false)).toBeCloseTo(148, 9);
+  });
+}

@@ -358,7 +358,7 @@ export class Voice<I, O> {
   leaps: { seq: number; at: number; pending: Voice<I, O>[] }[] | null = null;
   /** The clocks it ran on before its current one, where a subject's origin may lie; null for none. */
   clocks: Past[] | null = null;
-  /** Expired clocks that still supply a first crossing. */
+  /** What it keeps of the clocks before those, for a first crossing: see `trimmed`. */
   originPrefix: Past[] | null = null;
   /**
    * The clocks a fit or its handle's rate write replaced, latest first, and no more than `MOST`
@@ -641,7 +641,15 @@ export class Voice<I, O> {
       this.fitting.report = fitted.report;
     }
     if (this.clocks !== null) this.clocks = pastAt(this.clocks, c.past);
-    if (this.originPrefix !== null) this.originPrefix = pastAt(this.originPrefix, c.past);
+    // Only a store's controls reach back past the clocks kept whole.
+    if (this.clocks === null && this.originPrefix !== null) {
+      const past = pastAt(this.originPrefix, c.past)?.slice() ?? null;
+      const last = past?.pop();
+      if (past !== null && last !== undefined)
+        past.push({ ...last, until: Math.min(last.until, c.anchorNow), n: c.past - 1 });
+      this.clocks = past;
+      this.originPrefix = null;
+    }
   }
 
   /**

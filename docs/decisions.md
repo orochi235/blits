@@ -53,6 +53,13 @@ DevTools extension's are in their READMEs.
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs
   promise, and its replay gets that second answer. Not until the voice ends: a long voice would
   keep an entry for every subject ever dropped.
+- **A voice's past clocks are kept whole only so far back** (left to the agent, 2026-12-16): its
+  latest 128 to 256, and every one a seek back within `history.ms` could return to. Of older ones it
+  keeps those an origin can lie on, and past 256 of these joins neighbors, the shortest first. Times
+  already in use stay exact: delays up to the longest met, where a voice freezes, its marks, and its
+  children's own. Given up: a subject first met later with a longer delay than any before it is dated
+  within the span of one joined pair, as is anything a history store seeks back to from before
+  `history.ms`; and where the times in use alone need more than 4096 clocks, they are joined too.
 - **Every valid spring constant has a closed form** (2026-11-25). Only a non-positive mass, a
   negative constant or a non-finite one is refused. Stiffness 0 coasts as a glide of
   `ms = 1000 · mass / damping`, its target ignored; stiffness and damping both 0 drift at the
