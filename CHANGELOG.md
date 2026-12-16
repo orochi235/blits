@@ -202,6 +202,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `project` of a frame shows a child as that frame showed it where the host sought its owner to the
   child's start after the frame was read. It read the child as already started, and could read a
   `weight` written to it after the read too.
+- A seek back without a `drain` drops every event whose frame plays again, not only those stamped
+  after the moment sought, so `drain` hands each over once. Under `stepMs`, a seek to 155 between
+  frames at 100 and 200 kept the events the frame at 200 had stamped 110 to 150 and sent them again
+  on the way forward, and so did a seek to an earlier frame of a pause.
 
 ## 1.11.0
 

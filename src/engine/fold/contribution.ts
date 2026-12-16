@@ -104,6 +104,7 @@ export function contribution<I, O>(
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
+  let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
   if (
@@ -112,6 +113,7 @@ export function contribution<I, O>(
   ) {
     rebuild(this, voice, subject, now, held);
     waits(voice, subject, held, now);
+    afresh = true;
   }
 
   const raw = voice.rawAt(now, held.delay);
@@ -208,10 +210,15 @@ export function contribution<I, O>(
       else if (still === 0 ? now !== held.stepped : to > held.stepped) {
         if (still !== 0) setting.dt = this.capped(to - held.stepped);
         this.heldTo = heldToFor(this, held);
+        // Met or begun afresh in this frame, it steps again when the frame is played again.
+        const { seq } = this.transport;
+        const outer = this.resends;
+        this.resends = afresh || held.metSeq === seq ? seq : 0;
         try {
           voice.patch.step(held.state as never, setting.dt, subject, setting as never);
         } finally {
           this.heldTo = this.sentTo;
+          this.resends = outer;
         }
         held.stepped = to;
         const interval = voice.spec.stepMs ?? this.opts.stepMs;
@@ -478,6 +485,8 @@ export function tick<I, O>(
   const counted = !Number.isNaN(sent);
   this.heldTo = counted ? Number.NEGATIVE_INFINITY : heldToFor(this, held);
   const logs = this.opts.history !== undefined && !this.projecting;
+  const outer = this.resends;
+  this.resends = this.transport.seq;
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     let from = held.ticks;
@@ -503,6 +512,7 @@ export function tick<I, O>(
     setting.dt = frameDt;
     setting.setTimes(frameElapsed, framePass);
     this.heldTo = this.sentTo;
+    this.resends = outer;
   }
 }
 

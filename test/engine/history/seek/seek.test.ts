@@ -251,6 +251,82 @@ describe('seek', () => {
     expect(m.drain().map((e) => e.event)).toEqual([40]);
   });
 
+  // Sends its count at every step.
+  const counter = () =>
+    patch<Part, Pose, { n: number }>(0, () => ({}), {
+      writes: [],
+      state: () => ({ n: 0 }),
+      step: (s, _dt, _subject, setting) => {
+        s.n++;
+        setting.send(s.n);
+      },
+    });
+
+  it('hands over once each event a later frame stamped before the moment, drained after it', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape }, stepMs: 10 });
+    m.sync(0);
+    m.cue({ patch: counter(), tags: ['count'] });
+    m.cue({ patch: counter(), tags: ['other'] });
+    for (const t of [0, 100, 200]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    // A drain by tag leaves the other voice's events in the queue, each still with its frame.
+    m.drain('other');
+    // Between two frames: the one at 200 sent the steps from 110 on.
+    m.seek(155);
+    m.sync(245);
+    m.probe(a);
+    expect(m.now).toBe(200);
+    expect(m.drain('count').map((e) => e.timestamp)).toEqual(every(10, 200, 10));
+    expect(m.drain('other').map((e) => e.timestamp)).toEqual(every(110, 200, 10));
+  });
+
+  for (const stepMs of [10, undefined])
+    it(`hands over once what a voice cued later in a pause sent (stepMs ${stepMs})`, () => {
+      const m = mix<Part, Pose>(K, { history: { ms: 5000, tape }, stepMs });
+      m.sync(0);
+      m.sync(100);
+      m.rate = 0;
+      m.sync(110);
+      const before = m.seq;
+      m.sync(120);
+      m.cue({ patch: counter(), start: 60 });
+      m.probe(a);
+      m.seek({ frame: before });
+      expect(m.drain()).toEqual([]);
+      for (const t of [130, 140, 150]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      expect(m.drain().map((e) => e.timestamp)).toEqual(stepMs ? [70, 80, 90, 100] : [100]);
+    });
+
+  it('keeps what `at` sent in a later frame of a pause, which is held back by its stamp', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const says = patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        setting.send('at');
+        return {};
+      },
+      { writes: [] },
+    );
+    m.sync(100);
+    m.rate = 0;
+    m.sync(110);
+    const before = m.seq;
+    m.sync(120);
+    m.cue({ patch: says });
+    m.probe(a);
+    m.seek({ frame: before });
+    for (const t of [130, 140]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.drain().map((e) => e.event)).toEqual(['at']);
+  });
+
   for (const lanes of [true, false])
     for (const how of ['seek', 'start', 'handle'] as const)
       it(`sends again an event stamped before the moment but first sent after it (${how}, lanes ${lanes})`, () => {
