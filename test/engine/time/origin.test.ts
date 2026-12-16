@@ -546,6 +546,13 @@ for (const lanes of [true, false]) {
   });
 }
 
+interface OwnedCase {
+  name: string;
+  calls: Record<number, (h: Handle<Part>[]) => void>;
+  since: number;
+  t: number;
+  frame: number;
+}
 const ownedRate = (which: number, rate: number) => (h: Handle<Part>[]) => {
   const voice = h[which];
   if (voice) voice.rate = rate;
