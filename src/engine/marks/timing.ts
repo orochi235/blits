@@ -1,0 +1,457 @@
+import { refuse } from '../../refuse.js';
+import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../../types.js';
+import type { Mixer } from '../mix/mixer.js';
+import { exitBeforeTurn } from '../mix/turn-exit.js';
+import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
+import { nowSoFar } from '../time/now.js';
+import { mixTime } from '../time/owner.js';
+import { startOf } from '../time/place.js';
+import { VoiceHandle } from '../voice/handle.js';
+import { delayAhead } from '../voice/stagger/delay.js';
+import type { Voice } from '../voice/voice.js';
+import { partEnd } from './arcs.js';
+import {
+  type Course,
+  courseOf,
+  type Leg,
+  meet,
+  opening,
+  paceAt,
+  pastStart,
+  reachStage,
+  readStage,
+  running,
+  type Span,
+  stageAt,
+  straight,
+} from './course.js';
+import { hostOf, markOf } from './marks.js';
+
+/** `mix.timing`: see `Mix.timing`. */
+export function timingOf<I, O>(
+  mix: Mixer<I, O>,
+  handle: Handle<I>,
+  opts: TimingOptions<I> = {},
+): Timing<I> {
+  const voice = voiceIn(mix, handle);
+  const loop = opts.loop;
+  if (loop !== undefined && loop !== true && !(Number.isInteger(loop) && loop >= 1))
+    refuse('timing', 'loop', 'true or a whole number of passes', loop);
+  mix.readDepth++;
+  try {
+    return work(mix, voice, opts);
+  } finally {
+    mix.endRead();
+  }
+}
+
+function voiceIn<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
+  const voice =
+    handle instanceof VoiceHandle
+      ? (VoiceHandle.voiceOf(handle as VoiceHandle<I, O>) as Voice<I, O> | null)
+      : undefined;
+  if (voice === null)
+    throw new Error('blits: timing cannot answer for a voice that left and was paged out');
+  if (voice === undefined || VoiceHandle.hostOf(handle as VoiceHandle<I, O>) !== mix.handles)
+    throw new Error('blits: timing takes a handle this mix returned');
+  return voice;
+}
+
+function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>): Timing<I> {
+  const owner = voice.owner;
+  const now = nowSoFar(mix);
+  const still = {
+    skipped: jumped(voice),
+    freeze: freezeOf(voice),
+    ownersFreeze: owner === null || voice.motion !== undefined ? undefined : freezeOf(owner),
+  };
+  const passes = opts.loop === undefined ? voice.passes : passesOf(opts.loop);
+  const owns = voice.holding !== null;
+  const span = spanOf(voice.duration, passes);
+  /** Asked as if it looped otherwise. */
+  const other = span !== voice.span;
+  const endless = beginless(voice, span);
+  const { own, by } = clockFor(voice, span);
+  const course = courseOf(voice, now, own, by);
+  const { stages } = course;
+
+  const opens = opening(mix, course, now);
+  // An owner that opens past its start, and stands still there, never marks that start.
+  const marked = Number.isFinite(voice.start) ? startOf(voice, true) : Number.POSITIVE_INFINITY;
+  const begun = Number.isFinite(marked) ? marked : opens;
+  const start = hostOf(mix, begun);
+  const pace = paceAt(
+    mix,
+    course,
+    Math.max(Number.isFinite(opens) ? opens : Number.isFinite(begun) ? begun : 0, now),
+  );
+  const pass =
+    owns || pace.bent || !(voice.duration > 0 && voice.duration < Number.POSITIVE_INFINITY)
+      ? undefined
+      : voice.duration / Math.abs(pace.rate);
+  if (!Number.isFinite(start))
+    return {
+      state: 'waiting',
+      ...still,
+      rate: pace.rate,
+      pass,
+      plays: undefined,
+      shows: undefined,
+      elapsed: Number.NaN,
+      subjects: [],
+    };
+
+  // Its start cuts it, but for an owner running back, which plays it on through its start.
+  const started = course.above === null ? null : pastStart(voice, course.above);
+  let least = started === null ? begun : (started[0]?.[0] ?? Number.POSITIVE_INFINITY);
+  if (least === Number.POSITIVE_INFINITY || (least === Number.NEGATIVE_INFINITY && held(course)))
+    least = Number.isFinite(opens) ? opens : begun;
+  else if (voice.startFloor > least) least = voice.startFloor;
+  // A write can start one at a time its owner's clock then leaves again.
+  if (opens < least) least = opens;
+
+  const asked = owns ? undefined : (opts.subjects ?? voice.named?.list);
+  const met = asked === undefined ? undefined : delaysOf(mix, voice, asked);
+  // One its owner keeps quiet past its passes has met none it would come back for.
+  const quiet = voice.state === 'live' && voice.out?.stays === true && voice.quietAt(now);
+  let soon = voice.soonest;
+  let late = voice.latest;
+  if (met !== undefined && !quiet)
+    for (const { delay } of met) {
+      if (delay < soon) soon = delay;
+      if (delay > late) late = delay;
+    }
+
+  // Where its clock takes it past its passes it leaves, whatever the clock does after. One playing
+  // has not yet, whatever is made of how it got here.
+  let exit = Number.POSITIVE_INFINITY;
+  const playing = voice.state === 'live' || voice.state === 'frozen';
+  const since = other || !playing ? opens : Math.max(opens, now);
+  const fades = ranOut(voice) ? Number.POSITIVE_INFINITY : (voice.out?.at ?? voice.outAt);
+  const spent =
+    (other || !playing) &&
+    !(voice.out !== null && fades < opens) &&
+    // A ramp that took its clock out of its passes and turned before its owner opened counts too.
+    (spentAt(course, opens, span, endless) || exitBeforeTurn(voice, opens) !== undefined);
+  if (!owns && !spent && Number.isFinite(opens)) {
+    exit = exitOf(course, since, endless ? Infinity : soon, endless ? Infinity : span + late);
+    // One already fading stays through its fade, its clock in its passes or not.
+    if (fades < exit || returns(course, exit, keptTo(mix, voice, exit), soon, span + late))
+      exit = Number.POSITIVE_INFINITY;
+  }
+
+  const on = running(owns ? course : course.above);
+  let until = spent ? opens : Math.min(exit, cutAt(mix, course, started, opens, other));
+  if (!owns) {
+    const taken = takenAt(course, on, since);
+    if (taken < until && !(keptTo(mix, voice, taken) > taken)) until = taken;
+  }
+  let shown: readonly Span[] = until > opens ? [[Math.max(opens, least), until]] : [];
+  if (on !== null) shown = meet(shown, on);
+  // One kept quiet past its passes shows nothing until its clock takes it back into them.
+  if (quiet)
+    shown = meet(shown, [
+      [-Infinity, voice.out?.at ?? now],
+      [now, Infinity],
+    ]);
+
+  let first = Number.POSITIVE_INFINITY;
+  let last = Number.NEGATIVE_INFINITY;
+  let enters = Number.POSITIVE_INFINITY;
+  let leaves = Number.NEGATIVE_INFINITY;
+  let from = Number.POSITIVE_INFINITY;
+  let to = Number.NEGATIVE_INFINITY;
+  const visit = (a: number, b: number): void => {
+    const lo = a > least ? a : least;
+    const hi = b < exit ? b : exit;
+    if (!(hi > lo)) return;
+    if (lo < from) from = lo;
+    if (hi > to) to = hi;
+    for (const [x, y] of shown) {
+      const shownLo = lo > x ? lo : x;
+      const shownHi = hi < y ? hi : y;
+      if (!(shownHi > shownLo)) continue;
+      if (shownLo < enters) enters = shownLo;
+      if (shownHi > leaves) leaves = shownHi;
+    }
+  };
+  /** Takes in the passes of subjects `soon` to `late` into the voice, leaving theirs in `from` and `to`. */
+  const take = (soonest: number, latest: number): void => {
+    from = Number.POSITIVE_INFINITY;
+    to = Number.NEGATIVE_INFINITY;
+    const lo = endless ? Number.NEGATIVE_INFINITY : soonest;
+    const hi = endless ? Number.POSITIVE_INFINITY : latest + span;
+    for (const s of stages) {
+      if (s.way === 0) {
+        const e = readStage(s, s.from === -Infinity ? s.to : s.from);
+        // Standing at the edge it last ran toward, it is over; at the one it ran from, yet to play.
+        if (s.turn > 0 ? lo <= e && e < hi : lo < e && e <= hi) visit(s.from, s.to);
+        continue;
+      }
+      const a = reachStage(s, s.way > 0 ? lo : hi);
+      const b = reachStage(s, s.way > 0 ? hi : lo);
+      visit(a > s.from ? a : s.from, b < s.to ? b : s.to);
+    }
+    if (from < first) first = from;
+    if (to > last) last = to;
+  };
+
+  const subjects: SubjectTiming<I>[] = [];
+  if (owns) {
+    visit(least, markOf(mix, voice, 'end') ?? Number.POSITIVE_INFINITY);
+    first = from;
+    last = to;
+  } else if (met === undefined || met.length === 0) take(voice.soonest, voice.latest);
+  else
+    for (const { subject, delay } of met) {
+      take(delay, delay);
+      const none = !(to > from);
+      subjects.push({
+        subject,
+        delay,
+        from: none ? start : hostOf(mix, from),
+        to: none ? start : hostOf(mix, to),
+      });
+    }
+
+  const reached = met === undefined || met.length > 0;
+  const shows: Stretch | undefined =
+    reached && leaves > enters ? { from: hostOf(mix, enters), to: hostOf(mix, leaves) } : undefined;
+  const none = !(last > first);
+  const plays: Stretch = none
+    ? { from: start, to: start }
+    : { from: hostOf(mix, first), to: hostOf(mix, last) };
+  const read = shows !== undefined ? enters : none ? begun : first;
+  return {
+    state: shows === undefined ? 'never' : 'shows',
+    ...still,
+    rate: pace.rate,
+    pass,
+    plays,
+    shows,
+    elapsed: readStage(stageAt(stages, read), read),
+    subjects,
+  };
+}
+
+/** The subjects of `asked` the voice reaches, each with its `stagger`. */
+function delaysOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  asked: readonly I[],
+): { subject: I; delay: number }[] {
+  const out: { subject: I; delay: number }[] = [];
+  const staggers = voice.spec.stagger !== undefined;
+  // One asked before the first frame is kept for it, where a trace's would be swept as it comes.
+  const hold = Number.isNaN(mix.sampled) ? true : 'trace';
+  let swept = false;
+  for (const subject of asked) {
+    const met = voice.subjects.get(subject);
+    if (!(met?.reaches ?? mix.aims(voice, subject))) continue;
+    let delay = voice.sharing ? undefined : met?.delay;
+    if (delay === undefined) {
+      delay = staggers ? delayAhead(mix, voice, subject, hold, swept) : 0;
+      swept = true;
+    }
+    out.push({ subject, delay });
+  }
+  return out;
+}
+
+/**
+ * Whether the fade a voice is in, or left by, began as its passes ran out. It is put where its clock
+ * now says they did, which a seek past its end puts before frames it showed.
+ */
+const ranOut = <I, O>(voice: Voice<I, O>): boolean =>
+  voice.passed &&
+  voice.out !== null &&
+  voice.out.at === Math.max(startOf(voice), voice.endsAt()) &&
+  voice.out.at !== voice.outAt;
+
+/** Whether a fit jumped a voice to its end, where the host has not moved its clock since. */
+const jumped = <I, O>(voice: Voice<I, O>): boolean =>
+  voice.skipped && !voice.rateWritten && !(voice.anchorElapsed < voice.span);
+
+/** The freeze a voice plays with, by its two edges. */
+function freezeOf<I, O>(voice: Voice<I, O>): Timing<I>['freeze'] {
+  if (voice.freezesBefore) return voice.freezesAfter ? 'both' : 'before';
+  return voice.freezesAfter ? 'after' : undefined;
+}
+
+/** Whether the voice, its passes lasting `span`, has no first pass to start from: see `Voice.beginless`. */
+const beginless = <I, O>(voice: Voice<I, O>, span: number): boolean =>
+  span === voice.span
+    ? voice.beginless
+    : (voice.spec.rate ?? 1) < 0 && !Number.isFinite(span) && voice.motion === undefined;
+
+/** What the voice asked about runs on, its passes lasting `span`: a clock in place of its own, or its own read further on. */
+function clockFor<I, O>(voice: Voice<I, O>, span: number): { own?: Leg; by: number } {
+  const ends = (ms: number): number => (Number.isFinite(ms) ? ms : 0);
+  const sought = voice.spec.seek;
+  const back = (voice.spec.rate ?? 1) < 0;
+  if (jumped(voice) && voice.holding === null) {
+    const e = sought ?? (back ? ends(span) : 0);
+    return { own: straight(voice.start, e, voice.spec.rate ?? 1), by: 0 };
+  }
+  // Cued backward it starts at its last pass's end, wherever the loop asked about puts that.
+  const moved = back && sought === undefined && !voice.written && span !== voice.span;
+  return { by: moved ? ends(span) - ends(voice.span) : 0 };
+}
+
+/** Whether an owner's clock stands still for good, so what it holds has no time to start from but its own. */
+function held<I, O>(course: Course<I, O>): boolean {
+  for (let c = course.above; c !== null; c = c.above)
+    if (c.stages.every((s) => s.leg.rate === 0)) return true;
+  return false;
+}
+
+/**
+ * Whether a voice leaves as it goes live, at mix time `opens`: its clock is past the last pass it
+ * knows of. A subject staggered later that its spec doesn't name is met only after.
+ */
+function spentAt<I, O>(
+  { voice, stages }: Course<I, O>,
+  opens: number,
+  span: number,
+  endless: boolean,
+): boolean {
+  if (voice.holding !== null || !Number.isFinite(opens)) return false;
+  const s = stageAt(stages, opens);
+  const e = readStage(s, opens);
+  if (s.turn < 0) return !endless && e <= voice.soonest;
+  return Number.isFinite(span) && e >= span + voice.latest;
+}
+
+/**
+ * The first mix time from `from` on that the voice's clock takes it out of its passes: back to
+ * `soon` or on to `late`. One that freezes there stays, for its clock to bring back.
+ */
+function exitOf<I, O>(
+  { voice, stages }: Course<I, O>,
+  from: number,
+  soon: number,
+  late: number,
+): number {
+  for (const s of stages) {
+    if (!(s.to > from) || (s.turn < 0 ? voice.freezesBefore : voice.freezesAfter)) continue;
+    const edge = s.turn < 0 ? soon : late;
+    if (!Number.isFinite(edge)) continue;
+    const a = Math.max(s.from, from);
+    if ((readStage(s, a) - edge) * s.turn >= 0) return a;
+    if (s.way !== 0 && (readStage(s, s.to) - edge) * s.turn >= 0)
+      return Math.max(a, reachStage(s, edge));
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/**
+ * The first mix time from `from` on that an owner's owner is back before that owner's start with the
+ * voice's clock running back, which takes the voice with it: it reads no time from then on.
+ */
+function takenAt<I, O>(
+  { voice, stages }: Course<I, O>,
+  on: readonly Span[] | null,
+  from: number,
+): number {
+  if (on === null || voice.freezesBefore) return Number.POSITIVE_INFINITY;
+  for (const s of stages) {
+    if (!(s.to > from) || s.turn > 0) continue;
+    let off = Math.max(s.from, from);
+    for (const [lo, hi] of on) if (lo <= off && hi > off) off = hi;
+    if (off < s.to) return off;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/**
+ * The mix time until which a voice out of its passes at `at` stays quiet with its owner, for its
+ * clock to bring back, rather than leave: under history, while its owner holds another still to
+ * end, or its budget runs.
+ */
+function keptTo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): number {
+  const owner = voice.owner;
+  if (!mix.holdsQuiet || owner === null || !Number.isFinite(at)) return Number.NEGATIVE_INFINITY;
+  let to = Number.NEGATIVE_INFINITY;
+  for (const c of owner.holding?.children ?? [])
+    if (c !== voice && c.state !== 'done') to = Math.max(to, markOf(mix, c, 'end') ?? Infinity);
+  const budget = owner.fitting?.budget ?? Infinity;
+  if (Number.isFinite(budget)) to = Math.max(to, owner.timeAt(budget));
+  // An owner let go quiet stays as long as its own owner keeps it.
+  return to > at ? to : keptTo(mix, owner, at);
+}
+
+/**
+ * Whether a voice out of its passes at mix time `at` comes back into them, its owner keeping it
+ * until `to`, or for as long as its clock runs back toward its end.
+ */
+function returns<I, O>(
+  { stages }: Course<I, O>,
+  at: number,
+  to: number,
+  soon: number,
+  late: number,
+): boolean {
+  for (const s of stages) {
+    if (!(s.to > at) || s.way === 0) continue;
+    const a = Math.max(s.from, at);
+    if (a > to) return false;
+    const e = readStage(s, a);
+    if (s.way > 0 ? e >= late : e <= soon) continue;
+    const outside = s.way > 0 ? e < soon : e > late;
+    if (!outside || (s.way < 0 && Number.isFinite(late))) {
+      if (!outside || (readStage(s, s.to) - late) * s.way > 0) return true;
+      to = Infinity;
+    } else if ((readStage(s, s.to) - soon) * s.way > 0) return reachStage(s, soon) <= to;
+  }
+  return false;
+}
+
+/**
+ * The mix time at which a voice is gone for another reason than its passes running out: a fade
+ * set or under way, its arc's blend, or its leaving, or the same of any owner. With `other`, asked as
+ * if it looped otherwise, one that left as its passes ran out has not.
+ */
+function cutAt<I, O>(
+  mix: Mixer<I, O>,
+  { voice }: Course<I, O>,
+  started: readonly Span[] | null,
+  opens: number,
+  other: boolean,
+): number {
+  let cut = Number.POSITIVE_INFINITY;
+  const by = (t: number | undefined): void => {
+    if (t !== undefined && t < cut) cut = t;
+  };
+  /** A fade from `at` to `end`: a fading voice shows nothing while its owner's clock is behind its start. */
+  const fades = (v: Voice<I, O>, at: number, end: number): void => {
+    const since = Math.max(at, opens);
+    if (v !== voice || started === null) by(end);
+    else by(Math.min(end, started.find(([lo, hi]) => lo <= since && hi > since)?.[1] ?? since));
+  };
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end'));
+    if (v.part >= 0) by(partEnd(mix, v));
+    const out = v.out;
+    const ran = other && v.passed;
+    const faded = out !== null && !ran && !ranOut(v);
+    // It showed until the frame that decided it, though a seek can put its leaving further back.
+    if (v.state === 'done' && !ran) by(Number.isFinite(v.decidedAt) ? v.decidedAt : v.doneAt);
+    if (faded) {
+      // One kept past its passes is brought back by its clock, and one out of them has left already.
+      if (!out.stays) fades(v, out.at, out.at + (out.rest ? (out.deadline ?? Infinity) : out.over));
+    } else if (Number.isFinite(v.outAt) && (out === null || ran))
+      fades(
+        v,
+        v.outAt,
+        v.outAt + fadeMsFor(mix, Number.isNaN(v.outOver) ? (v.fade.out ?? 0) : v.outOver),
+      );
+  }
+  // A fit jumps a voice to its end where its clock is anchored, or before it plays at all.
+  if (jumped(voice) && voice.owner !== null)
+    by(
+      voice.anchorNow === voice.start
+        ? Number.NEGATIVE_INFINITY
+        : mixTime(voice.owner, voice.anchorNow, true),
+    );
+  return cut;
+}

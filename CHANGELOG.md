@@ -16,6 +16,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `mix.timing(handle)` says when a voice plays its passes and when they show, in host time, as its
+  clock, its owners' and its anchors stand now: how long a pass lasts, how fast and which way its
+  clock runs, what its owners, anchors and fade cut off, and the freeze that applies. `subjects`
+  asks for each subject's own passes too, and `loop` answers as if the voice played that many. An
+  editor draws a voice's bar from it, and a scheduler reads ahead with it, without working out
+  seeks, rates and owners again. Exported types `Timing`, `TimingOptions`, `SubjectTiming` and
+  `Stretch`.
+
 - Nested spans can set `parentPriority` independently of their own fit priority. A blend member
   can be `muted` to retain its playback and rest timing while its pose contribution is omitted.
 

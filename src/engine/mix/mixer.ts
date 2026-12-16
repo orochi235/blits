@@ -22,6 +22,8 @@ import type {
   SpanHandle,
   SpanSpec,
   Tape,
+  Timing,
+  TimingOptions,
   Trace,
   TraceOptions,
   Value,
@@ -99,6 +101,7 @@ import type { Arc } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
 import { ScoreIndex } from '../marks/scored.js';
+import { timingOf } from '../marks/timing.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
@@ -907,6 +910,10 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   marks(from: number, to: number): Marked[] {
     return listed(this, from, to).map(({ order: _, ...m }) => m);
+  }
+
+  timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I> {
+    return timingOf(this, voice, opts);
   }
 
   rebase(): void {

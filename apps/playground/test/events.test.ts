@@ -21,7 +21,7 @@ import { clipsOf } from '@pg/blits/score';
 import { subjectsOf } from '@pg/blits/stage';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
-import { comp, play as playTo, subjects, voice } from './helpers';
+import { comp, play as playTo, scoreOf, subjects, voice } from './helpers';
 
 const KEYS: PatchSource = {
   kind: 'keys',
@@ -173,7 +173,7 @@ describe('marks, tags, and announced marks', () => {
     expect(placed.get('d')?.start).toBe(900);
     const marks = built.mix.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
     expect(marks.find((m) => m.name === 'beat' && m.voice === undefined)?.timestamp).toBe(900);
-    expect(clipsOf(c, subjects).marks).toEqual([{ at: 900, label: 'beat' }]);
+    expect(scoreOf(c, subjects).marks).toEqual([{ at: 900, label: 'beat' }]);
   });
 
   it('keeps a voice in its own score from a bare name in another', () => {
@@ -336,7 +336,7 @@ describe('hits and marks elsewhere', () => {
     const c = comp([
       voice({ id: 'a', patch: KEYS, loop: 2, rate: 2, hits: [{ at: 100, event: 'x' }] }),
     ]);
-    const [clip] = clipsOf(c, subjects).clips;
+    const [clip] = scoreOf(c, subjects).clips;
     expect(clip?.ticks).toEqual([50]);
     expect(clip && tickTimes(clip, 2000)).toEqual([50, 250]);
   });

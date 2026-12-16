@@ -1,0 +1,403 @@
+# teitou, onto do --kind bench: LINEAGE_BENCH=score.mjs bench/lineage.sh 5 16314131a e092f8ff4 -- small small-stagger large partway large-stagger large-each large-target backward
+built 16314131a
+built e092f8ff4
+== round 1/5 16314131a
+  1/1  small-open N=72 V=6  0.3203 ms/frame
+  1/1  small-redraw N=72 V=6  0.0514 ms/frame
+  1/1  small-passes N=72 V=6  0.0157 ms/frame
+  1/1  small-move N=72 V=6  0.0123 ms/frame
+== round 1/5 16314131a
+  1/1  small-stagger-open N=72 V=6  1.0242 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.5019 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0894 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0118 ms/frame
+== round 1/5 16314131a
+  1/1  large-open N=4096 V=64  1.6430 ms/frame
+  1/1  large-redraw N=4096 V=64  0.5120 ms/frame
+  1/1  large-passes N=4096 V=64  0.1630 ms/frame
+  1/1  large-move N=4096 V=64  0.0987 ms/frame
+== round 1/5 16314131a
+  1/1  partway-open N=4096 V=64  1.5608 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.8608 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1572 ms/frame
+  1/1  partway-move N=4096 V=64  0.0809 ms/frame
+== round 1/5 16314131a
+  1/1  large-stagger-open N=4096 V=64  207.3934 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  212.2188 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  2.8720 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1215 ms/frame
+== round 1/5 16314131a
+  1/1  large-each-open N=4096 V=64  185.9704 ms/frame
+  1/1  large-each-redraw N=4096 V=64  182.6496 ms/frame
+  1/1  large-each-passes N=4096 V=64  2.9665 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1073 ms/frame
+== round 1/5 16314131a
+  1/1  large-target-open N=4096 V=64  2.2221 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.8636 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1655 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0774 ms/frame
+== round 1/5 16314131a
+  1/1  backward-open N=4096 V=64  261.5177 ms/frame
+  1/1  backward-redraw N=4096 V=64  263.4085 ms/frame
+  1/1  backward-passes N=4096 V=64  2.2492 ms/frame
+  1/1  backward-move N=4096 V=64  0.3283 ms/frame
+== round 1/5 e092f8ff4
+  1/1  small-open N=72 V=6  0.3744 ms/frame
+  1/1  small-redraw N=72 V=6  0.0750 ms/frame
+  1/1  small-passes N=72 V=6  0.0187 ms/frame
+  1/1  small-move N=72 V=6  0.0142 ms/frame
+== round 1/5 e092f8ff4
+  1/1  small-stagger-open N=72 V=6  0.7341 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.2277 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0488 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0104 ms/frame
+== round 1/5 e092f8ff4
+  1/1  large-open N=4096 V=64  2.2405 ms/frame
+  1/1  large-redraw N=4096 V=64  0.6865 ms/frame
+  1/1  large-passes N=4096 V=64  0.1514 ms/frame
+  1/1  large-move N=4096 V=64  0.1156 ms/frame
+== round 1/5 e092f8ff4
+  1/1  partway-open N=4096 V=64  1.4627 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.6540 ms/frame
+  1/1  partway-passes N=4096 V=64  0.0965 ms/frame
+  1/1  partway-move N=4096 V=64  0.0777 ms/frame
+== round 1/5 e092f8ff4
+  1/1  large-stagger-open N=4096 V=64  69.0103 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  50.7678 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  1.1009 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1197 ms/frame
+== round 1/5 e092f8ff4
+  1/1  large-each-open N=4096 V=64  203.5230 ms/frame
+  1/1  large-each-redraw N=4096 V=64  168.7741 ms/frame
+  1/1  large-each-passes N=4096 V=64  4.5696 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1359 ms/frame
+== round 1/5 e092f8ff4
+  1/1  large-target-open N=4096 V=64  2.4793 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.6429 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1634 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0897 ms/frame
+== round 1/5 e092f8ff4
+  1/1  backward-open N=4096 V=64  202.2408 ms/frame
+  1/1  backward-redraw N=4096 V=64  174.2414 ms/frame
+  1/1  backward-passes N=4096 V=64  3.3219 ms/frame
+  1/1  backward-move N=4096 V=64  0.9333 ms/frame
+== round 2/5 e092f8ff4
+  1/1  small-open N=72 V=6  0.2142 ms/frame
+  1/1  small-redraw N=72 V=6  0.0513 ms/frame
+  1/1  small-passes N=72 V=6  0.0138 ms/frame
+  1/1  small-move N=72 V=6  0.0110 ms/frame
+== round 2/5 e092f8ff4
+  1/1  small-stagger-open N=72 V=6  0.9769 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.3118 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0650 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0130 ms/frame
+== round 2/5 e092f8ff4
+  1/1  large-open N=4096 V=64  2.3137 ms/frame
+  1/1  large-redraw N=4096 V=64  0.7820 ms/frame
+  1/1  large-passes N=4096 V=64  0.1510 ms/frame
+  1/1  large-move N=4096 V=64  0.1254 ms/frame
+== round 2/5 e092f8ff4
+  1/1  partway-open N=4096 V=64  1.3569 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.6575 ms/frame
+  1/1  partway-passes N=4096 V=64  0.0897 ms/frame
+  1/1  partway-move N=4096 V=64  0.0718 ms/frame
+== round 2/5 e092f8ff4
+  1/1  large-stagger-open N=4096 V=64  78.9055 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  60.3323 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  1.1816 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1264 ms/frame
+== round 2/5 e092f8ff4
+  1/1  large-each-open N=4096 V=64  228.2474 ms/frame
+  1/1  large-each-redraw N=4096 V=64  192.6759 ms/frame
+  1/1  large-each-passes N=4096 V=64  4.6370 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1370 ms/frame
+== round 2/5 e092f8ff4
+  1/1  large-target-open N=4096 V=64  1.9047 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.5538 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1322 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0723 ms/frame
+== round 2/5 e092f8ff4
+  1/1  backward-open N=4096 V=64  184.3861 ms/frame
+  1/1  backward-redraw N=4096 V=64  169.6935 ms/frame
+  1/1  backward-passes N=4096 V=64  3.0919 ms/frame
+  1/1  backward-move N=4096 V=64  0.9173 ms/frame
+== round 2/5 16314131a
+  1/1  small-open N=72 V=6  0.2136 ms/frame
+  1/1  small-redraw N=72 V=6  0.0439 ms/frame
+  1/1  small-passes N=72 V=6  0.0115 ms/frame
+  1/1  small-move N=72 V=6  0.0094 ms/frame
+== round 2/5 16314131a
+  1/1  small-stagger-open N=72 V=6  0.8100 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.4159 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0746 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0095 ms/frame
+== round 2/5 16314131a
+  1/1  large-open N=4096 V=64  1.4357 ms/frame
+  1/1  large-redraw N=4096 V=64  0.4261 ms/frame
+  1/1  large-passes N=4096 V=64  0.1306 ms/frame
+  1/1  large-move N=4096 V=64  0.0976 ms/frame
+== round 2/5 16314131a
+  1/1  partway-open N=4096 V=64  1.7243 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.8880 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1532 ms/frame
+  1/1  partway-move N=4096 V=64  0.0814 ms/frame
+== round 2/5 16314131a
+  1/1  large-stagger-open N=4096 V=64  159.6613 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  158.8291 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  2.4959 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1106 ms/frame
+== round 2/5 16314131a
+  1/1  large-each-open N=4096 V=64  193.0387 ms/frame
+  1/1  large-each-redraw N=4096 V=64  191.0302 ms/frame
+  1/1  large-each-passes N=4096 V=64  3.0684 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1138 ms/frame
+== round 2/5 16314131a
+  1/1  large-target-open N=4096 V=64  2.3132 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.8588 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1703 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0845 ms/frame
+== round 2/5 16314131a
+  1/1  backward-open N=4096 V=64  231.6100 ms/frame
+  1/1  backward-redraw N=4096 V=64  225.7150 ms/frame
+  1/1  backward-passes N=4096 V=64  1.8755 ms/frame
+  1/1  backward-move N=4096 V=64  0.2275 ms/frame
+== round 3/5 16314131a
+  1/1  small-open N=72 V=6  0.2135 ms/frame
+  1/1  small-redraw N=72 V=6  0.0433 ms/frame
+  1/1  small-passes N=72 V=6  0.0120 ms/frame
+  1/1  small-move N=72 V=6  0.0100 ms/frame
+== round 3/5 16314131a
+  1/1  small-stagger-open N=72 V=6  0.8290 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.4040 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0690 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0098 ms/frame
+== round 3/5 16314131a
+  1/1  large-open N=4096 V=64  1.7240 ms/frame
+  1/1  large-redraw N=4096 V=64  0.5335 ms/frame
+  1/1  large-passes N=4096 V=64  0.1505 ms/frame
+  1/1  large-move N=4096 V=64  0.0938 ms/frame
+== round 3/5 16314131a
+  1/1  partway-open N=4096 V=64  1.2186 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.7150 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1188 ms/frame
+  1/1  partway-move N=4096 V=64  0.0663 ms/frame
+== round 3/5 16314131a
+  1/1  large-stagger-open N=4096 V=64  130.6057 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  129.3760 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  2.1435 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.0774 ms/frame
+== round 3/5 16314131a
+  1/1  large-each-open N=4096 V=64  187.8418 ms/frame
+  1/1  large-each-redraw N=4096 V=64  189.4666 ms/frame
+  1/1  large-each-passes N=4096 V=64  2.8773 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1083 ms/frame
+== round 3/5 16314131a
+  1/1  large-target-open N=4096 V=64  2.4996 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.8818 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1839 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0878 ms/frame
+== round 3/5 16314131a
+  1/1  backward-open N=4096 V=64  558.4777 ms/frame
+  1/1  backward-redraw N=4096 V=64  569.8697 ms/frame
+  1/1  backward-passes N=4096 V=64  2.3896 ms/frame
+  1/1  backward-move N=4096 V=64  0.3255 ms/frame
+== round 3/5 e092f8ff4
+  1/1  small-open N=72 V=6  0.3979 ms/frame
+  1/1  small-redraw N=72 V=6  0.0841 ms/frame
+  1/1  small-passes N=72 V=6  0.0220 ms/frame
+  1/1  small-move N=72 V=6  0.0184 ms/frame
+== round 3/5 e092f8ff4
+  1/1  small-stagger-open N=72 V=6  1.1933 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.3098 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0702 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0134 ms/frame
+== round 3/5 e092f8ff4
+  1/1  large-open N=4096 V=64  2.0060 ms/frame
+  1/1  large-redraw N=4096 V=64  0.6230 ms/frame
+  1/1  large-passes N=4096 V=64  0.1303 ms/frame
+  1/1  large-move N=4096 V=64  0.1048 ms/frame
+== round 3/5 e092f8ff4
+  1/1  partway-open N=4096 V=64  1.7819 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.8120 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1220 ms/frame
+  1/1  partway-move N=4096 V=64  0.0875 ms/frame
+== round 3/5 e092f8ff4
+  1/1  large-stagger-open N=4096 V=64  68.9187 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  47.3958 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  1.0392 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1240 ms/frame
+== round 3/5 e092f8ff4
+  1/1  large-each-open N=4096 V=64  195.3983 ms/frame
+  1/1  large-each-redraw N=4096 V=64  167.1520 ms/frame
+  1/1  large-each-passes N=4096 V=64  3.7113 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1221 ms/frame
+== round 3/5 e092f8ff4
+  1/1  large-target-open N=4096 V=64  2.0634 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.6008 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1471 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0808 ms/frame
+== round 3/5 e092f8ff4
+  1/1  backward-open N=4096 V=64  185.9439 ms/frame
+  1/1  backward-redraw N=4096 V=64  163.7834 ms/frame
+  1/1  backward-passes N=4096 V=64  3.1394 ms/frame
+  1/1  backward-move N=4096 V=64  0.8218 ms/frame
+== round 4/5 e092f8ff4
+  1/1  small-open N=72 V=6  0.2905 ms/frame
+  1/1  small-redraw N=72 V=6  0.0680 ms/frame
+  1/1  small-passes N=72 V=6  0.0155 ms/frame
+  1/1  small-move N=72 V=6  0.0130 ms/frame
+== round 4/5 e092f8ff4
+  1/1  small-stagger-open N=72 V=6  0.6575 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.2203 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0545 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0104 ms/frame
+== round 4/5 e092f8ff4
+  1/1  large-open N=4096 V=64  1.4261 ms/frame
+  1/1  large-redraw N=4096 V=64  0.4648 ms/frame
+  1/1  large-passes N=4096 V=64  0.0962 ms/frame
+  1/1  large-move N=4096 V=64  0.0867 ms/frame
+== round 4/5 e092f8ff4
+  1/1  partway-open N=4096 V=64  1.1919 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.5987 ms/frame
+  1/1  partway-passes N=4096 V=64  0.0872 ms/frame
+  1/1  partway-move N=4096 V=64  0.0705 ms/frame
+== round 4/5 e092f8ff4
+  1/1  large-stagger-open N=4096 V=64  65.1663 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  46.5294 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  1.0677 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1126 ms/frame
+== round 4/5 e092f8ff4
+  1/1  large-each-open N=4096 V=64  184.0880 ms/frame
+  1/1  large-each-redraw N=4096 V=64  165.5473 ms/frame
+  1/1  large-each-passes N=4096 V=64  4.0102 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1251 ms/frame
+== round 4/5 e092f8ff4
+  1/1  large-target-open N=4096 V=64  1.6992 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.4618 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1254 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0732 ms/frame
+== round 4/5 e092f8ff4
+  1/1  backward-open N=4096 V=64  208.9335 ms/frame
+  1/1  backward-redraw N=4096 V=64  184.3352 ms/frame
+  1/1  backward-passes N=4096 V=64  3.2661 ms/frame
+  1/1  backward-move N=4096 V=64  0.9134 ms/frame
+== round 4/5 16314131a
+  1/1  small-open N=72 V=6  0.2740 ms/frame
+  1/1  small-redraw N=72 V=6  0.0528 ms/frame
+  1/1  small-passes N=72 V=6  0.0153 ms/frame
+  1/1  small-move N=72 V=6  0.0113 ms/frame
+== round 4/5 16314131a
+  1/1  small-stagger-open N=72 V=6  1.0942 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.5970 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.1027 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0128 ms/frame
+== round 4/5 16314131a
+  1/1  large-open N=4096 V=64  2.3494 ms/frame
+  1/1  large-redraw N=4096 V=64  0.6718 ms/frame
+  1/1  large-passes N=4096 V=64  0.1972 ms/frame
+  1/1  large-move N=4096 V=64  0.1455 ms/frame
+== round 4/5 16314131a
+  1/1  partway-open N=4096 V=64  1.7562 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.8373 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1559 ms/frame
+  1/1  partway-move N=4096 V=64  0.0832 ms/frame
+== round 4/5 16314131a
+  1/1  large-stagger-open N=4096 V=64  163.1043 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  161.6676 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  2.6735 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1108 ms/frame
+== round 4/5 16314131a
+  1/1  large-each-open N=4096 V=64  195.0849 ms/frame
+  1/1  large-each-redraw N=4096 V=64  196.3394 ms/frame
+  1/1  large-each-passes N=4096 V=64  3.0195 ms/frame
+  1/1  large-each-move N=4096 V=64  0.0998 ms/frame
+== round 4/5 16314131a
+  1/1  large-target-open N=4096 V=64  2.1232 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.7968 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1515 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0730 ms/frame
+== round 4/5 16314131a
+  1/1  backward-open N=4096 V=64  263.2450 ms/frame
+  1/1  backward-redraw N=4096 V=64  261.1882 ms/frame
+  1/1  backward-passes N=4096 V=64  2.3350 ms/frame
+  1/1  backward-move N=4096 V=64  0.3380 ms/frame
+== round 5/5 16314131a
+  1/1  small-open N=72 V=6  0.3437 ms/frame
+  1/1  small-redraw N=72 V=6  0.0625 ms/frame
+  1/1  small-passes N=72 V=6  0.0172 ms/frame
+  1/1  small-move N=72 V=6  0.0122 ms/frame
+== round 5/5 16314131a
+  1/1  small-stagger-open N=72 V=6  1.2847 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.6787 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.1166 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0152 ms/frame
+== round 5/5 16314131a
+  1/1  large-open N=4096 V=64  1.7329 ms/frame
+  1/1  large-redraw N=4096 V=64  0.5271 ms/frame
+  1/1  large-passes N=4096 V=64  0.1558 ms/frame
+  1/1  large-move N=4096 V=64  0.1023 ms/frame
+== round 5/5 16314131a
+  1/1  partway-open N=4096 V=64  2.0062 ms/frame
+  1/1  partway-redraw N=4096 V=64  1.0836 ms/frame
+  1/1  partway-passes N=4096 V=64  0.1645 ms/frame
+  1/1  partway-move N=4096 V=64  0.0973 ms/frame
+== round 5/5 16314131a
+  1/1  large-stagger-open N=4096 V=64  179.6296 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  181.2334 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  2.8163 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.1100 ms/frame
+== round 5/5 16314131a
+  1/1  large-each-open N=4096 V=64  171.2803 ms/frame
+  1/1  large-each-redraw N=4096 V=64  172.3971 ms/frame
+  1/1  large-each-passes N=4096 V=64  2.8418 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1019 ms/frame
+== round 5/5 16314131a
+  1/1  large-target-open N=4096 V=64  2.1245 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.8323 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1595 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0765 ms/frame
+== round 5/5 16314131a
+  1/1  backward-open N=4096 V=64  229.8448 ms/frame
+  1/1  backward-redraw N=4096 V=64  227.2668 ms/frame
+  1/1  backward-passes N=4096 V=64  1.8819 ms/frame
+  1/1  backward-move N=4096 V=64  0.2365 ms/frame
+== round 5/5 e092f8ff4
+  1/1  small-open N=72 V=6  0.3327 ms/frame
+  1/1  small-redraw N=72 V=6  0.0653 ms/frame
+  1/1  small-passes N=72 V=6  0.0191 ms/frame
+  1/1  small-move N=72 V=6  0.0133 ms/frame
+== round 5/5 e092f8ff4
+  1/1  small-stagger-open N=72 V=6  0.6533 ms/frame
+  1/1  small-stagger-redraw N=72 V=6  0.2154 ms/frame
+  1/1  small-stagger-passes N=72 V=6  0.0506 ms/frame
+  1/1  small-stagger-move N=72 V=6  0.0096 ms/frame
+== round 5/5 e092f8ff4
+  1/1  large-open N=4096 V=64  1.3682 ms/frame
+  1/1  large-redraw N=4096 V=64  0.4433 ms/frame
+  1/1  large-passes N=4096 V=64  0.0970 ms/frame
+  1/1  large-move N=4096 V=64  0.0874 ms/frame
+== round 5/5 e092f8ff4
+  1/1  partway-open N=4096 V=64  1.0937 ms/frame
+  1/1  partway-redraw N=4096 V=64  0.5449 ms/frame
+  1/1  partway-passes N=4096 V=64  0.0843 ms/frame
+  1/1  partway-move N=4096 V=64  0.0698 ms/frame
+== round 5/5 e092f8ff4
+  1/1  large-stagger-open N=4096 V=64  55.4169 ms/frame
+  1/1  large-stagger-redraw N=4096 V=64  40.7474 ms/frame
+  1/1  large-stagger-passes N=4096 V=64  0.8548 ms/frame
+  1/1  large-stagger-move N=4096 V=64  0.0915 ms/frame
+== round 5/5 e092f8ff4
+  1/1  large-each-open N=4096 V=64  177.2376 ms/frame
+  1/1  large-each-redraw N=4096 V=64  152.4328 ms/frame
+  1/1  large-each-passes N=4096 V=64  4.2775 ms/frame
+  1/1  large-each-move N=4096 V=64  0.1245 ms/frame
+== round 5/5 e092f8ff4
+  1/1  large-target-open N=4096 V=64  2.4603 ms/frame
+  1/1  large-target-redraw N=4096 V=64  0.6498 ms/frame
+  1/1  large-target-passes N=4096 V=64  0.1544 ms/frame
+  1/1  large-target-move N=4096 V=64  0.0829 ms/frame
+== round 5/5 e092f8ff4
+  1/1  backward-open N=4096 V=64  173.1643 ms/frame
+  1/1  backward-redraw N=4096 V=64  162.6694 ms/frame
+  1/1  backward-passes N=4096 V=64  3.2356 ms/frame
+  1/1  backward-move N=4096 V=64  0.8292 ms/frame

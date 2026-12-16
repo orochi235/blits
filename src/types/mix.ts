@@ -5,6 +5,7 @@ import type { Value } from './motion.js';
 import type { Outline } from './outline.js';
 import type { Band, Easing, Patch, Sent, Signal } from './patch.js';
 import type { Booker, BookOptions, Marked } from './place.js';
+import type { Timing, TimingOptions } from './timing.js';
 import type { Trace, TraceOptions } from './trace.js';
 import type { Transport } from './transport.js';
 import type {
@@ -680,6 +681,19 @@ export interface Mix<I, O, H = unknown> {
    * history is prepared.
    */
   marks(from: number, to: number): Marked[];
+  /**
+   * When a voice plays its passes and when they show, in host time, as its clock, its owners' and
+   * its anchors stand now. Where `marks` gives the moments a voice passes, this gives what lies
+   * between them: how long a pass lasts, which way and how fast its clock runs, what its owners and
+   * anchors cut off, and each subject's own passes. Pass the subjects to ask about where a voice
+   * staggers or targets subjects it doesn't name. Their `stagger` and
+   * `target` are asked as `trace` asks them. The mix may ask either again when it meets a subject, so
+   * one that doesn't always answer alike can play by another answer than this gave. Nothing in the
+   * mix moves. A clock the host turns or stops later makes a new answer, and so does a span fitting
+   * its children again as one starts or ends. Throws for a handle another mix returned, or for a voice that left and
+   * a history store paged out.
+   */
+  timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I>;
   /**
    * Every event patches have sent since the last drain, earliest first. Where two share a
    * timestamp, they come in the order they were sent. A subject's events are made while it catches

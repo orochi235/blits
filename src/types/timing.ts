@@ -1,0 +1,90 @@
+import type { VoiceSpec } from './voice.js';
+
+/**
+ * What {@link Mix.timing | `timing`} takes besides its voice.
+ *
+ * @category score
+ */
+export interface TimingOptions<I> {
+  /** Work out each of these subjects' times. Default: those the voice names, else none. */
+  subjects?: readonly I[];
+  /**
+   * Answer as if the voice played this many passes, as {@link VoiceSpec.loop | `loop`} counts them.
+   * A voice cued backward with no seek starts from that many passes' end. A span holding the voice
+   * is not fitted again.
+   */
+  loop?: number | true;
+}
+
+/**
+ * A stretch of host time, as {@link Mix.marks | `marks`} gives it. `to` is Infinity where it never
+ * ends, and `from` is -Infinity where it has no beginning, as for an endless voice under an owner
+ * running back. It runs from the first time to the last, and can hold gaps: a seek, or a clock
+ * turned around, can take a voice out of its passes and back.
+ *
+ * @category score
+ */
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * When one subject plays a voice's passes: all of them, as if nothing cut them. It is not all the
+ * time the subject is on screen: past its passes it holds its last frame until the voice's last
+ * subject ends, and a freeze holds it longer.
+ *
+ * @category score
+ */
+export interface SubjectTiming<I> extends Stretch {
+  readonly subject: I;
+  /** Its {@link VoiceSpec.stagger | `stagger`}, voice ms. */
+  readonly delay: number;
+}
+
+/**
+ * When a voice plays its passes and when they show, as {@link Mix.timing | `timing`} answers.
+ *
+ * @category score
+ */
+export interface Timing<I> {
+  /**
+   * `waiting`: its start has no time yet, as where an anchor has yet to resolve, or its owner or
+   * the mix stands still before it. `never`: it has a start, but none of its passes show; a freeze, or
+   * a clock held outside them, may still hold a frame. `shows`: some of its passes do.
+   */
+  readonly state: 'waiting' | 'never' | 'shows';
+  /** Whether its span's fit jumped it to its end. Its `plays`, `pass` and `rate` are then those it would have had. */
+  readonly skipped: boolean;
+  /** Its clock's ms per host ms, through every owner and the mix's rate: below 0 running back, 0 held. */
+  readonly rate: number;
+  /**
+   * Host ms a pass lasts, Infinity while its clock is held. Undefined for a voice with no passes,
+   * or where a ramp or an owner's eased remap bends it.
+   */
+  readonly pass: number | undefined;
+  /**
+   * All its passes from its start on, the first subject's entry to the last one's end, as if no
+   * owner, anchor or fade cut them. For an owner, span or arc, when its clock runs what it holds.
+   * Undefined while waiting.
+   */
+  readonly plays: Stretch | undefined;
+  /**
+   * The part of `plays` its owners, anchors and fade leave. A fade out that begins during the
+   * passes, as an anchored `out` or the host's `fade` does, counts until it is over. One that
+   * follows the last pass does not, though the voice holds its last frame through it: its `end`
+   * mark says when that is over. Undefined unless `state` is `shows`.
+   */
+  readonly shows: Stretch | undefined;
+  /**
+   * What its own clock reads at `shows.from`, before any stagger, or at `plays.from` where none of
+   * it shows. NaN while waiting.
+   */
+  readonly elapsed: number;
+  /** The freeze that applies: its own, or the one its owners give it. */
+  readonly freeze: VoiceSpec<unknown, unknown>['freeze'];
+  /** The freeze its owners would give it without its own. */
+  readonly ownersFreeze: VoiceSpec<unknown, unknown>['freeze'];
+  /** Each subject asked for that the voice reaches. Empty while waiting. */
+  readonly subjects: readonly SubjectTiming<I>[];
+}

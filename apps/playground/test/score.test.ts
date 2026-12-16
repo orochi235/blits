@@ -1,11 +1,12 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
+import { linksOf } from '@pg/blits/scoreLinks';
 import { subjectsOf } from '@pg/blits/stage';
 import { type Clip, type ClipEdit, hatchOf } from '@pg/widgets/ScoreLanes';
 import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
 import { describe, expect, it } from 'vitest';
-import { comp, group, voice } from './helpers';
+import { comp, editOf, group, scoreOf, voice } from './helpers';
 
 const v = (x: Partial<Voice> & Pick<Voice, 'id'>): Voice => ({
   name: x.id,
@@ -36,7 +37,7 @@ const at = (d: Composition, id: string) => d.voices.find((x) => x.id === id);
 
 describe('clipsOf', () => {
   it('maps a voice to a clip', () => {
-    const { clips } = clipsOf(c, subjects);
+    const { clips } = scoreOf(c, subjects);
     expect(clips[0]).toMatchObject({
       id: 'a',
       lane: 0,
@@ -59,14 +60,14 @@ describe('clipsOf', () => {
   });
   it('a spread starts at the smallest stagger', () => {
     const d = { ...c, voices: [v({ id: 'x', stagger: { code: '(s) => 100 + s.col * 50' } })] };
-    expect(clipsOf(d, subjects).clips[0]).toMatchObject({ spreadAt: 100, spread: 150 });
-    expect(clipsOf(c, subjects).clips[0]).not.toHaveProperty('spreadAt');
+    expect(scoreOf(d, subjects).clips[0]).toMatchObject({ spreadAt: 100, spread: 150 });
+    expect(scoreOf(c, subjects).clips[0]).not.toHaveProperty('spreadAt');
   });
   it('an anchor naming its own voice links to another voice of that name, or none', () => {
     const self = v({ id: 'x', name: 'n', anchor: { start: { after: 'n' } } });
-    expect(clipsOf({ ...c, voices: [self] }, subjects).links).toEqual([]);
+    expect(linksOf({ ...c, voices: [self] })).toEqual([]);
     const twin = v({ id: 'y', name: 'n' });
-    expect(clipsOf({ ...c, voices: [self, twin] }, subjects).links).toEqual([
+    expect(linksOf({ ...c, voices: [self, twin] })).toEqual([
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'y', edge: 'end' } },
     ]);
   });
@@ -76,11 +77,11 @@ describe('clipsOf', () => {
       target: { code: '(s) => s.col === 0' },
       stagger: { code: '(s) => s.col * 100' },
     });
-    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]?.spread).toBe(0);
+    expect(scoreOf({ ...c, voices: [x] }, subjects).clips[0]?.spread).toBe(0);
   });
   it('a spread starts where the voice starts from: a seek reaches some delays at the cue', () => {
     const fwd = v({ id: 'x', seek: 200, stagger: { code: '(s) => (s.col ? 300 : 100)' } });
-    const clip = clipsOf({ ...c, voices: [fwd] }, subjects).clips[0];
+    const clip = scoreOf({ ...c, voices: [fwd] }, subjects).clips[0];
     expect(clip?.spread).toBe(100);
     expect(clip).not.toHaveProperty('spreadAt');
   });
@@ -91,11 +92,11 @@ describe('clipsOf', () => {
       loop: false,
       stagger: { code: '(s) => (s.col ? 100 : 0)' },
     });
-    expect(clipsOf({ ...c, voices: [back] }, subjects).clips[0]?.spread).toBe(0);
+    expect(scoreOf({ ...c, voices: [back] }, subjects).clips[0]?.spread).toBe(0);
   });
   it('a stagger answering what is not a number spreads as the mix runs it, from 0', () => {
     const x = v({ id: 'x', stagger: { code: '(s) => (s.col ? Symbol() : 100)' } });
-    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]).toMatchObject({ spread: 100 });
+    expect(scoreOf({ ...c, voices: [x] }, subjects).clips[0]).toMatchObject({ spread: 100 });
   });
   it('a stagger reading around spreads as the player reads it, with the pointer centered', () => {
     const code = '(() => { const near = around(3); return (s) => 100 * near(s); })()';
@@ -112,7 +113,7 @@ describe('clipsOf', () => {
       patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } },
     });
     const d = { ...c, groups: [g], voices: [v({ id: 'x', owner: 'g' }), spring] };
-    const [x, y] = clipsOf(d, subjects).clips;
+    const [x, y] = scoreOf(d, subjects).clips;
     expect(x).toMatchObject({ freezeBefore: true, freezeAfter: true, groupHatch: 'both' });
     expect(y).toMatchObject({ freezeBefore: false, freezeAfter: false });
   });
@@ -124,13 +125,13 @@ describe('clipsOf', () => {
       groups: [g, inner],
       voices: [v({ id: 'x', owner: 'inner', freeze: 'after' })],
     };
-    expect(clipsOf(d, subjects).clips[0]).toMatchObject({
+    expect(scoreOf(d, subjects).clips[0]).toMatchObject({
       freezeBefore: false,
       freezeAfter: true,
       groupHatch: 'both',
     });
-    const cleared = applyEdit(d, { clip: 'x', kind: 'hatch', hatch: null });
-    expect(clipsOf(cleared, subjects).clips[0]).toMatchObject({
+    const cleared = editOf(d, { clip: 'x', kind: 'hatch', hatch: null });
+    expect(scoreOf(cleared, subjects).clips[0]).toMatchObject({
       freezeBefore: true,
       freezeAfter: true,
       inheritedHatch: true,
@@ -140,23 +141,23 @@ describe('clipsOf', () => {
   it('draws no fades when the composition reduces motion, as blits snaps them', () => {
     const g = group({ id: 'g', fade: { in: 300, out: 300 } });
     const d = { ...c, mix: { reduce: true }, groups: [g], voices: [v({ id: 'x', owner: 'g' })] };
-    const score = clipsOf(d, subjects);
+    const score = scoreOf(d, subjects);
     expect(score.clips[0]).toMatchObject({ fadeIn: 0, fadeOut: 0 });
     expect(score.headers[0]).not.toHaveProperty('fadeIn');
   });
   it('a stagger that fails to compile spreads nothing', () => {
     const d = { ...c, voices: [v({ id: 'x', stagger: { code: '(s) =>' } })] };
-    expect(clipsOf(d, subjects).clips[0]?.spread).toBe(0);
+    expect(scoreOf(d, subjects).clips[0]?.spread).toBe(0);
   });
   it('draws anchors as links, from the start or end they place', () => {
-    expect(clipsOf(c, subjects).links).toEqual([
+    expect(scoreOf(c, subjects).links).toEqual([
       { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
       { from: { clip: 'd', edge: 'end' }, to: { clip: 'c', edge: 'start', mark: 'in' } },
     ]);
   });
   it('an anchor naming a missing voice draws no link', () => {
     const d = { ...c, voices: [v({ id: 'x', anchor: { start: { after: 'nobody' } } })] };
-    expect(clipsOf(d, subjects).links).toEqual([]);
+    expect(scoreOf(d, subjects).links).toEqual([]);
   });
   it('an anchor naming a voice outside its group or score draws no link, as blits never finds it', () => {
     const d = comp(
@@ -174,7 +175,7 @@ describe('clipsOf', () => {
       ],
       [group({ id: 'g' })],
     );
-    expect(clipsOf(d, subjects).links).toEqual([
+    expect(scoreOf(d, subjects).links).toEqual([
       { from: { clip: 'f', edge: 'start' }, to: { clip: 'c', edge: 'end' } },
     ]);
   });
@@ -185,17 +186,17 @@ describe('clipsOf', () => {
       kind: 'link',
       link: { from: { clip: 'a', edge: 'start' }, to: { clip: 'b', edge: 'end' } },
     };
-    expect(applyEdit(d, edit)).toBe(d);
+    expect(editOf(d, edit)).toBe(d);
   });
   it('a link from a group header writes the group anchor, and a voice links to a group', () => {
     const d = comp([v({ id: 'a' }), v({ id: 'b', owner: 'g' })], [group({ id: 'g' })]);
-    const fromGroup = applyEdit(d, {
+    const fromGroup = editOf(d, {
       clip: 'g',
       kind: 'link',
       link: { from: { clip: 'g', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
     });
     expect(fromGroup.groups?.[0]?.anchor).toEqual({ start: { after: 'a' } });
-    const toGroup = applyEdit(d, {
+    const toGroup = editOf(d, {
       clip: 'a',
       kind: 'link',
       link: { from: { clip: 'a', edge: 'start' }, to: { clip: 'g', edge: 'end' } },
@@ -207,7 +208,7 @@ describe('clipsOf', () => {
       kind: 'link',
       link: { from: { clip: 'g', edge: 'start' }, to: { clip: 'b', edge: 'end' } },
     };
-    expect(applyEdit(d, onChild)).toBe(d);
+    expect(editOf(d, onChild)).toBe(d);
   });
   it('a join anchor links from each voice it waits on, all or any', () => {
     const d = {
@@ -219,7 +220,7 @@ describe('clipsOf', () => {
         v({ id: 'y', anchor: { end: { any: [{ after: 'a' }, { after: { tag: 't' } }] } } }),
       ],
     };
-    expect(clipsOf(d, subjects).links).toEqual([
+    expect(scoreOf(d, subjects).links).toEqual([
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'all' },
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'b', edge: 'start' }, join: 'all' },
       { from: { clip: 'y', edge: 'end' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
@@ -236,7 +237,7 @@ describe('clipsOf', () => {
         ...c,
         voices: [v({ id: 'a' }), v({ id: 'b' }), v({ id: 'z', anchor: { start: { all } } })],
       };
-      expect(clipsOf(d, subjects).links).toContainEqual({
+      expect(scoreOf(d, subjects).links).toContainEqual({
         from: { clip: 'z', edge: 'start' },
         to: { clip: 'a', edge: 'end' },
         join: 'all',
@@ -253,7 +254,7 @@ describe('clipsOf', () => {
       ],
       groups: [group({ id: 'g', name: 'G', anchor: { start: { after: 'a' } } })],
     };
-    expect(clipsOf(d, subjects).links).toEqual([
+    expect(scoreOf(d, subjects).links).toEqual([
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'g', edge: 'start' } },
       { from: { clip: 'g', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
       { from: { clip: 'y', edge: 'start' }, to: { clip: 'g', edge: 'end' }, join: 'all' },
@@ -271,7 +272,7 @@ describe('clipsOf', () => {
         v({ id: 'z', anchor: { start: { after: { tag: 'nobody' } } } }),
       ],
     };
-    expect(clipsOf(d, subjects).links).toEqual([
+    expect(scoreOf(d, subjects).links).toEqual([
       {
         from: { clip: 'x', edge: 'start', mark: 'in' },
         to: { clip: 'a', edge: 'end', mark: 'coast' },
@@ -293,7 +294,7 @@ describe('a clip’s rate', () => {
       ...c,
       voices: [v({ id: 'x', start: 100, rate: 2, patch: { ...KEYS, period: 500 } })],
     };
-    expect(clipEnd(clipsOf(d, subjects).clips[0] as Clip)).toBe(600 + 50);
+    expect(clipEnd(scoreOf(d, subjects).clips[0] as Clip)).toBe(600 + 50);
   });
   // blits runs `fade.in` and `fade.out` on mix time whatever the voice's or its owners' rates, so
   // the score draws and drags them in score ms as they are.
@@ -320,9 +321,9 @@ describe('a clip’s rate', () => {
   });
   it('at 0 never ends and has no passes; backward for ever it keeps its passes', () => {
     const still = { ...c, voices: [v({ id: 'x', rate: 0 })] };
-    expect(clipsOf(still, subjects).clips[0]).toMatchObject({ pass: 0, passes: Infinity });
+    expect(scoreOf(still, subjects).clips[0]).toMatchObject({ pass: 0, passes: Infinity });
     const back = { ...c, voices: [v({ id: 'x', rate: -1, loop: true })] };
-    const clip = clipsOf(back, subjects).clips[0];
+    const clip = scoreOf(back, subjects).clips[0];
     expect(clip).toMatchObject({ pass: 400, passes: Infinity });
     expect(clip?.stops?.slice(0, 2)).toEqual([1, 2]);
   });
@@ -424,15 +425,6 @@ describe('groups on the score', () => {
     expect(s?.budget).toBe(350);
     expect(s?.over).toBeGreaterThan(0);
   });
-  it('without a build, places by the composition’s own fields', () => {
-    const plain = clipsOf(g, subjects);
-    expect(plain.clips.find((x) => x.id === 'b')).toMatchObject({ start: 0, locked: true });
-    expect(plain.headers[1]).toMatchObject({
-      start: 0,
-      end: Number.POSITIVE_INFINITY,
-      budget: 700,
-    });
-  });
   it('a folded group hides everything under it', () => {
     const folded = clipsOf(g, subjects, { built, folded: new Set(['s']) });
     expect(folded.headers.map((h) => [h.id, h.folded])).toEqual([
@@ -440,7 +432,7 @@ describe('groups on the score', () => {
       ['s', true],
     ]);
     expect(folded.clips.map((x) => [x.id, x.lane])).toEqual([['x', 2]]);
-    const outer = clipsOf(g, subjects, { folded: new Set(['o']) });
+    const outer = clipsOf(g, subjects, { built, folded: new Set(['o']) });
     expect(outer.headers.map((h) => h.id)).toEqual(['o']);
     expect(outer.clips.map((x) => x.id)).toEqual(['x']);
   });
@@ -448,14 +440,14 @@ describe('groups on the score', () => {
 
 describe('applyEdit', () => {
   it('writes drawn passes as loop, a move as start, and fades as fade', () => {
-    let d = applyEdit(c, { clip: 'a', kind: 'passes', passes: 3.75 });
-    d = applyEdit(d, { clip: 'a', kind: 'move', start: 250 });
-    d = applyEdit(d, { clip: 'a', kind: 'fadeOut', ms: 80 });
+    let d = editOf(c, { clip: 'a', kind: 'passes', passes: 3.75 });
+    d = editOf(d, { clip: 'a', kind: 'move', start: 250 });
+    d = editOf(d, { clip: 'a', kind: 'fadeOut', ms: 80 });
     expect(d.voices[0]).toMatchObject({ loop: 3, start: 250, fade: { in: 100, out: 80 } });
     expect(c.voices[0]?.loop).toBe(2);
   });
   it('writes a link as an anchor on the voice it starts from', () => {
-    const d = applyEdit(c, {
+    const d = editOf(c, {
       clip: 'c',
       kind: 'link',
       link: { from: { clip: 'c', edge: 'start' }, to: { clip: 'a', edge: 'start' } },
@@ -463,7 +455,7 @@ describe('applyEdit', () => {
     expect(at(d, 'c')?.anchor).toEqual({ start: { with: 'a' } });
   });
   it('a link from an end edge anchors the end, replacing an out anchor', () => {
-    const e = applyEdit(
+    const e = editOf(
       { ...c, voices: [...c.voices, v({ id: 'e', anchor: { out: 5 } })] },
       {
         clip: 'e',
@@ -481,7 +473,7 @@ describe('applyEdit', () => {
         kind: 'link',
         link: { from: { clip: 'lead', edge: 'start' }, to: { clip: 'intro', edge: 'start' } },
       };
-      return [d, applyEdit(d, edit)] as const;
+      return [d, editOf(d, edit)] as const;
     };
     const [, moved] = link({ start: { before: 'intro', by: 200 } });
     expect(at(moved, 'lead')?.anchor).toEqual({ start: { with: 'intro' } });
@@ -499,7 +491,7 @@ describe('applyEdit', () => {
       kind: 'link',
       link: { from: { clip: 'p', edge: 'start' }, to: { clip: 'q', edge: 'start' } },
     };
-    expect(applyEdit(d, edit)).toBe(d);
+    expect(editOf(d, edit)).toBe(d);
   });
   it('refuses a link that would make two voices wait on each other', () => {
     const d = {
@@ -511,41 +503,41 @@ describe('applyEdit', () => {
       kind: 'link',
       link: { from: { clip: 'a', edge }, to: { clip: to, edge: 'end' } },
     });
-    expect(applyEdit(d, link('start', 'b'))).toBe(d);
-    expect(applyEdit(d, link('end', 'b'))).toBe(d);
-    expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
+    expect(editOf(d, link('start', 'b'))).toBe(d);
+    expect(editOf(d, link('end', 'b'))).toBe(d);
+    expect(at(editOf(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
   });
   it('rejects a display link to a named mark as an edge edit', () => {
     const d = comp([v({ id: 'a' }), v({ id: 'b', anchor: { start: { of: 'a', mark: 'coast' } } })]);
-    const link = clipsOf(d, subjects).links.find((link) => link.from.clip === 'b');
+    const link = scoreOf(d, subjects).links.find((link) => link.from.clip === 'b');
     expect(link?.to.mark).toBe('coast');
     if (link === undefined) throw new Error('missing coast link');
     // @ts-expect-error A display link can name marks that the edge editor cannot apply.
-    expect(applyEdit(d, { clip: 'b', kind: 'link', link })).toBe(d);
+    expect(editOf(d, { clip: 'b', kind: 'link', link })).toBe(d);
   });
 
   it('does not offer or save a hatch on a motion clip', () => {
-    expect(clipsOf(c, subjects).clips.find((clip) => clip.id === 'c')).toMatchObject({
+    expect(scoreOf(c, subjects).clips.find((clip) => clip.id === 'c')).toMatchObject({
       canHatch: false,
       freezeBefore: false,
       freezeAfter: false,
     });
-    expect(applyEdit(c, { clip: 'c', kind: 'hatch', hatch: 'both' })).toBe(c);
+    expect(editOf(c, { clip: 'c', kind: 'hatch', hatch: 'both' })).toBe(c);
   });
 
   it('writes a hatch as freeze, and none removes it', () => {
-    expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
-    expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(
+    expect(at(editOf(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
+    expect(at(editOf(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(
       'freeze',
     );
   });
   it('joining a grouped clip takes its role', () => {
-    const d = applyEdit(c, { clip: 'c', kind: 'group', with: 'a' });
+    const d = editOf(c, { clip: 'c', kind: 'group', with: 'a' });
     expect(at(d, 'c')?.role).toBe('g');
     expect(at(d, 'a')?.role).toBe('g');
   });
   it('joining an ungrouped clip gives both a fresh role', () => {
-    const d = applyEdit(
+    const d = editOf(
       { ...c, voices: [...c.voices, v({ id: 'e', role: 'group 1' })] },
       { clip: 'b', kind: 'group', with: 'c' },
     );
@@ -553,30 +545,28 @@ describe('applyEdit', () => {
     expect(at(d, 'c')?.role).toBe('group 2');
   });
   it('a fresh role skips one a saved blend is keyed by', () => {
-    const d = applyEdit(
+    const d = editOf(
       { ...c, blends: { 'group 1': { code: '0.5' } } },
       { clip: 'b', kind: 'group', with: 'c' },
     );
     expect(at(d, 'b')?.role).toBe('group 2');
   });
   it('leaving a group removes the role', () => {
-    expect(at(applyEdit(c, { clip: 'a', kind: 'group', with: null }), 'a')).not.toHaveProperty(
-      'role',
-    );
+    expect(at(editOf(c, { clip: 'a', kind: 'group', with: null }), 'a')).not.toHaveProperty('role');
   });
   it('a group left with one voice is dissolved', () => {
     const pair = { ...c, voices: [...c.voices, v({ id: 'e', role: 'g' })] };
-    const left = applyEdit(pair, { clip: 'e', kind: 'group', with: null });
+    const left = editOf(pair, { clip: 'e', kind: 'group', with: null });
     expect(left.voices.filter((x) => x.role !== undefined)).toEqual([]);
-    const moved = applyEdit(pair, { clip: 'e', kind: 'group', with: 'b' });
+    const moved = editOf(pair, { clip: 'e', kind: 'group', with: 'b' });
     expect(at(moved, 'a')).not.toHaveProperty('role');
     expect([at(moved, 'e')?.role, at(moved, 'b')?.role]).toEqual(['group 1', 'group 1']);
     const trio = { ...pair, voices: [...pair.voices, v({ id: 'f', role: 'g' })] };
-    expect(at(applyEdit(trio, { clip: 'e', kind: 'group', with: null }), 'a')?.role).toBe('g');
+    expect(at(editOf(trio, { clip: 'e', kind: 'group', with: null }), 'a')?.role).toBe('g');
   });
   it('an edit naming no voice changes nothing', () => {
-    expect(applyEdit(c, { clip: 'nobody', kind: 'move', start: 5 })).toBe(c);
-    expect(applyEdit(c, { clip: 'a', kind: 'group', with: 'nobody' })).toBe(c);
+    expect(editOf(c, { clip: 'nobody', kind: 'move', start: 5 })).toBe(c);
+    expect(editOf(c, { clip: 'a', kind: 'group', with: 'nobody' })).toBe(c);
   });
 });
 
@@ -620,10 +610,10 @@ describe('voice → clip → edit → voice', () => {
     ],
   };
   it('an edit carrying a clip’s own values leaves its voice unchanged', () => {
-    const all = clipsOf(grouped, subjects);
+    const all = scoreOf(grouped, subjects);
     for (const clip of all.clips)
       for (const edit of sameEdits(clip, all))
-        expect(applyEdit(grouped, edit), `${clip.id} ${edit.kind}`).toBe(grouped);
+        expect(editOf(grouped, edit), `${clip.id} ${edit.kind}`).toBe(grouped);
   });
   it('an edited voice reads back as the edited clip', () => {
     const edits: ClipEdit[] = [
@@ -635,8 +625,8 @@ describe('voice → clip → edit → voice', () => {
       { clip: 'c', kind: 'group', with: 'b' },
     ];
     let d = c;
-    for (const edit of edits) d = applyEdit(d, edit);
-    const [a, b, cc, dd] = clipsOf(d, subjects).clips;
+    for (const edit of edits) d = editOf(d, edit);
+    const [a, b, cc, dd] = scoreOf(d, subjects).clips;
     expect(a).toMatchObject({ start: 120, fadeOut: 10 });
     expect(b).toMatchObject({ passes: 4, group: cc?.group });
     expect(dd).toMatchObject({ freezeBefore: true, freezeAfter: false });
@@ -648,7 +638,7 @@ describe('voice → clip → edit → voice', () => {
       ...c,
       voices: [v({ id: 'f', seek: 300 }), v({ id: 'g', rate: -1 }), v({ id: 'h', seek: 900 })],
     };
-    const [f, g, h] = clipsOf(d, subjects).clips;
+    const [f, g, h] = scoreOf(d, subjects).clips;
     expect(f?.stops?.slice(0, 3)).toEqual([0.25, 1.25, 2.25]);
     expect(g?.stops?.slice(0, 3)).toEqual([1, 2, 3]);
     expect(h?.stops?.slice(0, 2)).toEqual([0.75, 1.75]);
@@ -658,18 +648,18 @@ describe('voice → clip → edit → voice', () => {
       { clip: 'h', kind: 'passes', passes: 0.75 },
     ];
     let e = d;
-    for (const edit of edits) e = applyEdit(e, edit);
+    for (const edit of edits) e = editOf(e, edit);
     expect(e.voices.map((x) => x.loop)).toEqual([4, 5, 3]);
-    expect(clipsOf(e, subjects).clips.map((x) => x.passes)).toEqual([3.25, 5, 0.75]);
-    expect(applyEdit(d, { clip: 'f', kind: 'passes', passes: 2 })).toBe(d);
+    expect(scoreOf(e, subjects).clips.map((x) => x.passes)).toEqual([3.25, 5, 0.75]);
+    expect(editOf(d, { clip: 'f', kind: 'passes', passes: 2 })).toBe(d);
   });
   it('a backward clip with a seek stops where the seek leaves no more to add', () => {
     const d = { ...c, voices: [v({ id: 'h', rate: -1, seek: 500, loop: 1 })] };
-    const [h] = clipsOf(d, subjects).clips;
+    const [h] = scoreOf(d, subjects).clips;
     expect(h?.stops).toEqual([1, 1.25]);
-    const longer = applyEdit(d, { clip: 'h', kind: 'passes', passes: 1.25 });
+    const longer = editOf(d, { clip: 'h', kind: 'passes', passes: 1.25 });
     expect(at(longer, 'h')?.loop).toBe(2);
-    expect(clipsOf(longer, subjects).clips[0]?.passes).toBe(1.25);
+    expect(scoreOf(longer, subjects).clips[0]?.passes).toBe(1.25);
   });
 });
 
@@ -678,7 +668,7 @@ it('keeps join links to voices with multiline ids', () => {
     v({ id: 'first\npart', tags: ['lead'] }),
     v({ id: 'follower', anchor: { start: { all: [{ with: { tag: 'lead' } }] } } }),
   ]);
-  expect(clipsOf(c, []).links).toContainEqual({
+  expect(scoreOf(c, []).links).toContainEqual({
     from: { clip: 'follower', edge: 'start' },
     to: { clip: 'first\npart', edge: 'start' },
     join: 'any',
@@ -698,7 +688,7 @@ it('keeps a score grouping edit from stranding a sibling anchor', () => {
     ),
     blends: { mixed: { code: '() => 0.5' } },
   };
-  expect(applyEdit(c, { kind: 'group', clip: 'moving', with: 'a' })).toBe(c);
+  expect(editOf(c, { kind: 'group', clip: 'moving', with: 'a' })).toBe(c);
 });
 
 it('keeps a playable span blend when a score grouping edit adds a motion voice', () => {
@@ -714,7 +704,7 @@ it('keeps a playable span blend when a score grouping edit adds a motion voice',
     blends: { mixed: { code: '() => 0.5' } },
   };
   expect(compile(c, subjects).errors).toEqual([]);
-  expect(applyEdit(c, { kind: 'group', clip: 'motion', with: 'a' })).toBe(c);
+  expect(editOf(c, { kind: 'group', clip: 'motion', with: 'a' })).toBe(c);
 });
 
 it.each([undefined, { code: '() => 0' }])(
@@ -723,7 +713,7 @@ it.each([undefined, { code: '() => 0' }])(
     const composition = comp([
       v({ id: 'a', loop: false, target: { code: '(s) => s.row === 1' }, stagger }),
     ]);
-    const score = clipsOf(composition, subjects);
+    const score = scoreOf(composition, subjects);
     expect(score.clips[0]).toMatchObject({ empty: true, passes: 0 });
   },
 );

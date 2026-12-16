@@ -1,9 +1,12 @@
 import type { Mix, Transport } from '@msb235/blits';
+import { compile } from '@pg/blits/compile';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import type { Mixed } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
+import { applyEdit, clipsOf } from '@pg/blits/score';
 import { type Subject, subjectsOf } from '@pg/blits/stage';
+import type { ClipEdit } from '@pg/widgets/ScoreLanes';
 import { expect } from 'vitest';
 
 export const voice = (v: Partial<Voice> & Pick<Voice, 'id' | 'patch'>): Voice => ({
@@ -39,6 +42,14 @@ export const comp = (voices: Voice[], groups?: Group[]): Composition => ({
 });
 
 export const subjects = subjectsOf({ kind: 'dots', cols: 3, rows: 2 });
+
+/** The score of `c`, compiled for it as the app compiles one. */
+export const scoreOf = (c: Composition, on: readonly Subject[]) =>
+  clipsOf(c, on, { built: compile(c, on, { listed: false }) });
+
+/** `edit` applied to `c`, against a build of `c` as it stood. */
+export const editOf = (c: Composition, edit: ClipEdit) =>
+  applyEdit(c, edit, compile(c, subjectsOf(c.stage), { listed: false }));
 
 /** Plays `p` `n` frames, syncing its transport a frame's time apart, as the animation frame does. */
 export function step(p: Player, n = 1) {

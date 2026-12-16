@@ -294,10 +294,14 @@ header, and folds from its chevron; the ruler scrubs with the arrow keys, Home a
 A voice whose period is 0, an aperiodic `fn` or a motion voice, has no passes, so its right edge
 does not drag. A voice at rate 0 never ends, and neither does one cued backward that loops for
 good, which has no end to start from. A voice backward with a `seek` stops growing at its right
-edge once the loop reaches the seek. `playOf` in `src/blits/clip.ts` works out what a `seek` and
-a rate leave to play, and a test holds it to blits' `coast` mark. Placements come from the compiled mix's marks (`mix.marks`) at its first frame, at 0,
-so the score draws the fit blits made at cue, and a voice anchored to one cued after it where
-blits places it at that first sync.
+edge once the loop reaches the seek.
+
+A clip is drawn from what the compiled mix says of its voice (`mix.timing`) and where it put the
+voice's marks (`mix.marks`), at its first frame, at 0. So the score draws the fit blits made at cue,
+and a voice anchored to one cued after it where blits places it at that first sync. `clip.ts` in
+`src/blits` works out no clock of its own. The Timing tab's `timing.ts` beside it is another thing:
+it reads what waits on what from the composition. A voice that failed to compile is drawn at its own
+start, one pass long, to move but not to loop.
 
 The dotted links come from `timingOf`, so the score and the Timing tab agree on which voices an
 anchor could wait on. A link is `all` only when every step from the anchor to that voice is an
@@ -566,8 +570,7 @@ Calls made while building, each the owner's to overturn, with how to reverse it.
   so the score agrees with the Timing tab; `targetOf` in `score.ts` holds it (2026-10-17).
 - **A partway clip's right edge snaps to what each whole `loop` leaves** (`stopsOf` in `clip.ts`),
   and the edit sets the fewest loops that leave that much; backward with a `seek`, the edge stops
-  at the seek (2026-10-17). Reverse by restoring the `startsPartway` early return in `score.ts`'s
-  `passes` case.
+  at the seek (2026-10-17). Reverse by having `stopsOf` answer undefined for one.
 - **The read-ahead is saved in the composition** as `book.ahead`, 0 to `MAX_AHEAD` (5000 ms), while
   the book-and-drain tag stays per session on the `EventLog` (2026-10-17). Moving the tag to
   `book.tag` would save and share it too.

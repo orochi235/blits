@@ -1,37 +1,32 @@
-import type { Mark, Placement, SpanHandle } from '@msb235/blits';
+import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
 import { itemQueryFor, losesAnchor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
+  authoredClip,
   clipOf,
-  enteredAt,
+  drawnFrom,
   freezeOf,
-  groupHatchOf,
-  passesLeft,
-  passesOf,
-  placeFrom,
-  startsPartway,
-  stopsOf,
-  windowStopsOf,
+  heldBy,
+  loopAt,
+  type Played,
+  playedOf,
 } from './clip';
 import type { Built } from './compile';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
-import { scopeOf } from './expr';
-import { ancestorsOf, rowsOf, underSpan } from './groups';
+import { rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { clockOf, placedOf } from './placed';
 import { sameJson } from './same';
 import { cutUnder, headerOf, type Laying } from './scoreHeaders';
 import { linksOf } from './scoreLinks';
 import { type Subject, subjectsOf } from './stage';
-import { delaysIn } from './stagger';
 
 export interface ScoreOptions {
   /**
-   * The composition compiled and never synced, to place every clip and each group's extent where
-   * blits put them. Without it, everything sits where its own fields say.
+   * The composition compiled and never synced, whose mix says when every voice and group plays.
    */
-  built?: Built;
+  built: Built;
   /** Groups whose members are hidden. */
   folded?: ReadonlySet<string>;
 }
@@ -45,14 +40,11 @@ export interface Score {
 }
 
 /** The score of `c`: a lane per voice and per group, in `rowsOf` order, less what folds hide. */
-export function clipsOf(
-  c: Composition,
-  subjects: readonly Subject[],
-  opts: ScoreOptions = {},
-): Score {
-  const scope = opts.built?.scope ?? scopeOf(c.levels);
+export function clipsOf(c: Composition, subjects: readonly Subject[], opts: ScoreOptions): Score {
+  const { built } = opts;
   const o: Laying = {
-    ...(opts.built ? { built: opts.built, placed: placedOf(opts.built) } : {}),
+    built,
+    placed: placedOf(built),
     ...(c.mix?.reduce ? { reduce: true } : {}),
   };
   const voices = new Map(c.voices.map((v) => [v.id, v]));
@@ -75,31 +67,21 @@ export function clipsOf(
       above.push(header);
       if (folded) hideBelow = row.depth;
     } else if (v) {
-      const h = o.built?.handles.get(v.id);
-      const p = o.placed?.get(v.id);
-      const fitted = underSpan(c, v.id);
-      const delays = delaysIn(v, subjects, scope);
-      const clip = clipOf(v, lane, delays, h ? clockOf(h) : v.rate, groupHatchOf(groups, v));
+      const h = built.handles.get(v.id);
+      const owner = above.at(-1);
+      const fitted = groups.get(v.owner ?? '')?.kind === 'span';
+      const clip = h
+        ? clipOf(
+            playedOf(built, v, h, () => subjects, owner?.entry ?? owner?.start),
+            lane,
+            o.placed.get(v.id) ?? {},
+            fitted,
+          )
+        : authoredClip(v, lane);
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
       if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
-      const owner = above.at(-1);
-      if (h && p?.start !== undefined) {
-        const fit = fitted ? (h.owner as SpanHandle<Subject> | undefined)?.result : undefined;
-        const shed =
-          (fit?.skipped ?? 0) > 0 && v.anchor?.end === undefined && v.anchor?.out === undefined;
-        placeFrom(clip, v, h, p, {
-          from: owner?.entry ?? owner?.start,
-          delays: delays ?? undefined,
-          fitted,
-          shed,
-        });
-      } else if (h && o.placed !== undefined) {
-        clip.pending = true;
-        delete clip.ticks;
-        delete clip.tickStart;
-      }
       const cut = cutUnder(above);
       if (
         cut &&
@@ -109,7 +91,7 @@ export function clipsOf(
       clips.push(clip);
     }
   }
-  const links = linksOf(c, opts.built);
+  const links = linksOf(c, built);
   const marks = (c.announced ?? []).map((a) => ({ at: a.at, label: a.name }));
   return { clips, links, headers, marks };
 }
@@ -127,7 +109,7 @@ function edited(
   c: Composition,
   v: Voice,
   edit: Exclude<ClipEdit, { kind: 'group' }>,
-  built: Built | undefined,
+  built: Built,
   cued?: (id: string) => boolean,
 ): Voice {
   switch (edit.kind) {
@@ -137,32 +119,9 @@ function edited(
       return start === v.start ? v : { ...v, start };
     }
     case 'passes': {
-      const h = built?.handles.get(v.id);
-      const placed = h && built ? placedOf(built) : undefined;
-      const start = placed?.get(v.id)?.start;
-      const from = built && placed && h?.owner ? ownerEntry(c, v, built, placed) : undefined;
-      if (built && h && start !== undefined && (clockOf(h.owner) < 0 || (from ?? start) > start)) {
-        const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
-        const stops = windowStopsOf(v, h, start, from, delays);
-        if (v.loop !== true) {
-          // Every loop whose interval is clipped to the same size shares one stop.
-          const loop = passesOf(v);
-          const current = [...stops].reverse().find((stop) => stop.loop <= loop);
-          if (current && Math.abs(current.passes - edit.passes) < 1e-9) return v;
-        }
-        const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
-        return stop ? { ...v, loop: stop.loop } : v;
-      }
-      const delays = delaysIn(v, subjectsOf(c.stage), built?.scope ?? scopeOf(c.levels));
-      if (!startsPartway(v) && delays === null) {
-        if (edit.passes === passesOf(v)) return v;
-        return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
-      }
-      // Its clip shows what is left to play, so the loop is the fewest that leave that much.
-      const visible = (loop: number) => passesLeft(v, loop, delays);
-      if (edit.passes === visible(passesOf(v))) return v;
-      const stop = stopsOf(v, visible).find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
-      return stop && stop.loop !== v.loop ? { ...v, loop: stop.loop } : v;
+      const at = cuedAt(c, v, built);
+      const loop = at === undefined ? v.loop : loopAt(at.played, at.cue ?? Number.NaN, edit.passes);
+      return loop === v.loop || (v.loop === false && loop === 1) ? v : { ...v, loop };
     }
     case 'fadeIn':
       return edit.ms === (v.fade.in ?? 0) ? v : { ...v, fade: { ...v.fade, in: edit.ms } };
@@ -207,43 +166,34 @@ function linkedAnchor(
   return waitsOnSelf(c, x, anchor, cued) ? null : anchor;
 }
 
+/** Voice `v` as `built` plays it, with the score ms of its cue where that has one; undefined where it failed to compile. */
+function cuedAt(
+  c: Composition,
+  v: Voice,
+  built: Built,
+): { played: Played; cue: number | undefined } | undefined {
+  const h = built.handles.get(v.id);
+  if (h === undefined) return undefined;
+  const cue = placedOf(built).get(v.id)?.start;
+  const owner = h.owner && built.mix.timing(h.owner);
+  const opens = owner?.shows?.from ?? owner?.plays?.from;
+  return { played: playedOf(built, v, h, () => subjectsOf(c.stage), opens), cue };
+}
+
 /**
  * The `start` a clip moved to score ms `to` gives voice `v`: the move from where `built` drew it,
  * on the voice's owner's clock.
  */
-function startOf(c: Composition, v: Voice, to: number, built: Built | undefined): number {
-  const h = built?.handles.get(v.id);
-  const placed = built && placedOf(built);
-  const start = placed?.get(v.id)?.start;
-  if (!h || !placed || start === undefined) return to;
-  const ownerClock = clockOf(h.owner);
-  const from = h.owner ? ownerEntry(c, v, built, placed) : undefined;
-  if (ownerClock >= 0) {
-    if (to === (from === undefined ? start : Math.max(from, start))) return v.start;
-    return Math.max(0, v.start + (to - start) * ownerClock);
-  }
-  const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
-  const drawn = enteredAt(v, h, start, from, delays) ?? start;
-  if (to === drawn) return v.start;
-  const entry = enteredAt(v, h, start, undefined, delays) ?? start;
-  return Math.max(0, v.start + (to - entry) * ownerClock);
-}
-
-function ownerEntry(
-  c: Composition,
-  v: Voice,
-  built: Built,
-  placed: ReturnType<typeof placedOf>,
-): number | undefined {
-  let header: Header | undefined;
-  for (const [depth, owner] of ancestorsOf(c, v.id).entries()) {
-    header = headerOf(owner, depth, depth, false, { built, placed }, header);
-  }
-  return header?.entry ?? header?.start;
+function startOf(c: Composition, v: Voice, to: number, built: Built): number {
+  const at = cuedAt(c, v, built);
+  if (at?.cue === undefined) return to;
+  const { played, cue } = at;
+  if (to === drawnFrom(played, cue)) return v.start;
+  return Math.max(0, v.start + (to - heldBy(played, cue)) * clockOf(played.h.owner));
 }
 
 /** `edit` applied to `c`; `built` is the build `clipsOf` drew from, so a move is read as it was. */
-export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Composition {
+export function applyEdit(c: Composition, edit: ClipEdit, built: Built): Composition {
   if (edit.kind === 'group') {
     const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
     const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
@@ -252,7 +202,7 @@ export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Compos
       : next;
   }
   const cued =
-    edit.kind === 'link' && built
+    edit.kind === 'link'
       ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
       : undefined;
   const group = edit.kind === 'link' ? c.groups?.find((g) => g.id === edit.clip) : undefined;
