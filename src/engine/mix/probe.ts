@@ -20,8 +20,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       : projectAll(this.transport, at, undefined, undefined, opts).of<I, O, unknown>(this);
     return projection.probe(subject, out);
   }
-  if (opts?.role === undefined) this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  // A callback's read is not the host's: a change made after it still shows in this frame.
+  if (opts?.role === undefined && restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
   const copies = reading.copies;
@@ -56,7 +57,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       if (poses !== null && !Number.isNaN(this.sampled))
         poses.hold(this, head as Subject<unknown>, pose as Record<string, unknown>, epoch);
     }
-    this.keep(subject, pose, out, head);
+    // Nor is it a pose a retarget leaves from: one read inside a motion's start lacks that motion.
+    if (restore === undefined) this.keep(subject, pose, out, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
     stampRest(this, subject, pose);
@@ -115,8 +117,8 @@ export function pull<I, O>(
   into: Columns<O>,
   read?: PullRead<I>,
 ): void {
-  this.looked = true;
   const restore = this.readDepth > 0 ? this.cued.map((voice) => voice.setting.save()) : undefined;
+  if (restore === undefined) this.looked = true;
   const kept = reading.kept;
   const outer = reading.mix;
   const copies = reading.copies;

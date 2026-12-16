@@ -148,6 +148,32 @@ describe('a callback that throws', () => {
     expect(m.voices()).toHaveLength(7);
   });
 
+  it('partway through finding where `from: current` leaves from keeps no part of it', () => {
+    const poses = [0, 1, 2].map((nth) => {
+      const h = hook(nth, boom);
+      h.armed = true;
+      const m = mix<Part, Pose>(K());
+      const [s] = parts(1) as [Part];
+      const stops = [
+        { at: 0, delta: { a: 1 } },
+        { at: 1, delta: { a: 2 } },
+      ];
+      m.cue({ patch: keys(100, stops), from: 'current', subjects: [s], freeze: 'before' });
+      m.cue({ patch: keys(600, stops), from: 'current', weight: 0.25 });
+      m.cue({
+        patch: patch(200, () => ({ a: 3 }), { writes: ['a'] }),
+        weight: () => {
+          h.call();
+          return 1;
+        },
+      });
+      m.sync(0);
+      if (nth > 0) expect(() => m.probe(s)).toThrow('boom');
+      return m.probe(s).a;
+    });
+    expect(poses[1]).toBe(poses[0]);
+    expect(poses[2]).toBe(poses[0]);
+  });
 });
 
 describe('a callback that reads the mix', () => {
@@ -155,5 +181,35 @@ describe('a callback that reads the mix', () => {
   function same(run: (lanes: boolean, reads: boolean) => unknown): void {
     for (const lanes of [true, false]) expect(run(lanes, true)).toEqual(run(lanes, false));
   }
+
+  it('inside a cue does not decide where `from: current` leaves from', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({ patch: patch(0, () => ({ a: 4 }), { writes: ['a'] }) });
+      const stops = [
+        { at: 0, delta: { a: 0 } },
+        { at: 1, delta: { a: 0 } },
+      ];
+      m.cue({ patch: keys(100, stops), from: 'current', subjects: [{ id: 9 }] });
+      m.sync(0);
+      m.probe(s);
+      v.weight = 0.5;
+      h.armed = reads;
+      m.cue({
+        patch: patch(0, () => ({ b: 1 }), { writes: ['b'] }),
+        subjects: [s],
+        stagger: () => {
+          h.call();
+          return 0;
+        },
+      });
+      m.cue({ patch: keys(100, stops), from: 'current' });
+      m.sync(50);
+      expect(h.ran).toBe(reads);
+      return m.probe(s).a;
+    });
+  });
 
 });

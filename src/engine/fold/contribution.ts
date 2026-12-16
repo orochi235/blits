@@ -179,6 +179,12 @@ export function contribution<I, O>(
 
   const keptBefore = reading.kept;
   const history = this.opts.history;
+  // Read inside a callback, or inside the fold that finds this very base, what the subject leaves from
+  // lacks a voice still being read under it.
+  const provisional =
+    voice.spec.from === 'current' &&
+    held.base === undefined &&
+    (this.readDepth > 1 || this.folding.has(voice.id));
   if (history?.inputs && voice.patch.reads !== undefined && !this.projecting)
     recordHost(this, subject, now);
   // Only a motion reads it.
@@ -229,8 +235,7 @@ export function contribution<I, O>(
     member = voice.spec.role !== undefined;
     // A `from: 'current'` voice takes its base on its first read, silent or not.
     if (voice.built && voice.spec.from === 'current' && held.base === undefined) {
-      held.base = this.baseFor(voice, subject);
-      held.slope = this.slopeFor(voice, subject, now);
+      leaveFrom(this, voice, subject, held, now);
     }
   } else if (voice.built) {
     held.phase =
@@ -256,10 +261,18 @@ export function contribution<I, O>(
     if (voice.unchecked) checkWrites(voice, delta);
     held.deltaWeight = weight;
   }
-  held.delta = delta;
-  held.probed = now;
-  held.seeks = voice.seeks;
-  if (history !== undefined) remember(this, voice, subject, held);
+  if (provisional) {
+    // The next read of its own takes the subject's base, and its delta from there.
+    held.base = undefined;
+    held.slope = undefined;
+    held.keyDerivatives = undefined;
+    held.delta = null;
+  } else {
+    held.delta = delta;
+    held.probed = now;
+    held.seeks = voice.seeks;
+    if (history !== undefined) remember(this, voice, subject, held);
+  }
   if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
     if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
@@ -289,6 +302,23 @@ function settleAtRest<I, O>(
   return null;
 }
 
+/**
+ * Takes where a `from: 'current'` voice leaves a subject from, and how fast. Both are worked out
+ * before either is kept: finding the speed runs a remap's curve, which can throw, or read the subject.
+ */
+function leaveFrom<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  now: number,
+): void {
+  const base = mix.baseFor(voice, subject);
+  const slope = mix.slopeFor(voice, subject, now);
+  held.base = base;
+  held.slope = slope;
+}
+
 /** Reads a keys voice's stops at `held.phase` into the subject's delta, through the voice's scratch. */
 export function keyed<I, O>(
   this: Mixer<I, O>,
@@ -299,8 +329,7 @@ export function keyed<I, O>(
   let base: Record<string, unknown> | undefined;
   if (voice.spec.from === 'current') {
     if (held.base === undefined) {
-      held.base = this.baseFor(voice, subject);
-      held.slope = this.slopeFor(voice, subject, this.primed[Primed.NOW] as number);
+      leaveFrom(this, voice, subject, held, this.primed[Primed.NOW] as number);
     }
     base = held.base;
   }

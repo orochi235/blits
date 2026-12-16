@@ -95,6 +95,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   anything moves.
 - `mix.span` whose `fit` throws leaves no span behind. It left one with no handle.
 - A `cue`, `blend` or `arc` whose `reduce` callback throws while it is placed leaves no voice behind.
+- A patch, signal or other callback that reads the mix no longer changes where a `from: 'current'`
+  voice leaves a subject from, or how fast, and one that throws while that is worked out leaves no part
+  of it behind.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

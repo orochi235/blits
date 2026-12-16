@@ -100,6 +100,8 @@ interface Batch<I, O> {
   scratch: O;
   size: number;
   nested: boolean;
+  /** Whether a callback asked for this pull, inside another read. */
+  inside: boolean;
 }
 
 function pullBatch<I, O>(
@@ -134,6 +136,8 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
+  // As a probe's, a pose read inside a callback is none a retarget leaves from.
+  const inside = mix.readDepth > 0;
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const overlapping = overlaps(columns, size);
@@ -153,7 +157,7 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, nested };
+  const batch = { was, heads, slots, scratch, size, nested, inside };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -168,7 +172,7 @@ function pullBatch<I, O>(
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
-  const keepsTrail = live && !mix.wantsPose && !mix.projecting;
+  const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
@@ -241,7 +245,7 @@ function readAll<I, O>(
   readSubjects?: I[],
   trail?: Trail<I> | null,
 ): void {
-  const { was, heads, slots, scratch, size, nested } = batch;
+  const { was, heads, slots, scratch, size, nested, inside } = batch;
   const lanes = nested ? null : mix.lanes;
   const now = mix.sampled;
   const version = mix.version;
@@ -337,7 +341,7 @@ function readAll<I, O>(
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
-    mix.keep(subject, pose as O, scratch, head);
+    if (!inside) mix.keep(subject, pose as O, scratch, head);
     stampRest(mix, subject, pose as O);
     for (const c of columns) writeValue(c, pose[c.key], n);
     trail?.readThrough(n + 1);
