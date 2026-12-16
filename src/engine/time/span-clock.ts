@@ -5,8 +5,9 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt, MOST } from './origin.js';
-import { descendants, ownerReading } from './owner.js';
+import { MOST } from './limits.js';
+import { clockAt, leave } from './origin.js';
+import { descendants, heading, ownerReading } from './owner.js';
 
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
@@ -14,15 +15,19 @@ import { descendants, ownerReading } from './owner.js';
  * forward; and once the owner's clock reaches that change again, takes the change again.
  */
 export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
-  const t = ownerReading(child.owner as Voice<I, O>, now);
+  const owner = child.owner as Voice<I, O>;
+  const t = ownerReading(owner, now);
   let moved = false;
   for (let e = child.earlier; e !== null && t < clockBoundary(child); e = child.earlier) {
+    // Run back, the owner's clock read all the child's did from the change on down; sought, none of it.
+    listed(child, heading(owner, now, true) < 0 ? clockBoundary(child) : t);
     child.later = { ...standing(child), prev: child.later };
     take(child, e);
     child.earlier = e.prev;
     moved = true;
   }
   for (let e = child.later; e !== null && t >= clockBoundary(e); e = child.later) {
+    listed(child, clockBoundary(e));
     child.earlier = { ...standing(child), prev: child.earlier };
     take(child, e);
     child.later = e.prev;
@@ -36,6 +41,15 @@ export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): 
   mix.markIx.clockMoved(mix, child);
   noted(mix, child);
   mix.lanes?.refill();
+}
+
+/**
+ * Lists the clock a child is leaving at owner time `u`, where it is the first since a seek rebuilt
+ * its records, which count from it.
+ */
+function listed<I, O>(child: Voice<I, O>, u: number): void {
+  if (child.rebuilds > 0 && !child.clocks?.some((c) => c.rebuilds === child.rebuilds))
+    leave(child, u);
 }
 
 /**

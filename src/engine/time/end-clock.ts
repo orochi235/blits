@@ -1,7 +1,7 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
-import { crossing, originOf } from './origin.js';
+import { crossing, originOf, type Past } from './origin.js';
 
 interface KeptEnd {
   local: number;
@@ -20,16 +20,38 @@ function keptLocalEnd<I, O>(
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i];
     if (p === undefined || p.until !== at || p.rebuilds !== voice.rebuilds) return undefined;
-    const last = elapsedWith(p, p.until);
-    if ((last - elapsed) * direction < 0)
-      return p.sought ? { local: at, at: p.soughtAt } : undefined;
-    const hit = crossingWith(p, elapsed, direction);
-    if (hit <= p.until) return { local: hit, until: p.soughtAt };
-    if (p.anchorElapsed === elapsed && last === elapsed && rateWith(p, p.anchorNow) === 0)
-      return { local: i === 0 ? p.anchorNow : p.until, until: p.soughtAt };
+    const end = endOn(p, elapsed, at, direction, (p.n ?? i) === 0);
+    if (end !== null) return end;
+    at = p.anchorNow;
+  }
+  // Of the clocks let go of, the last one short of each end it freezes at is kept.
+  const old = voice.originPrefix;
+  if (direction < 0 || old === null) return undefined;
+  for (let i = old.length - 1; i >= 0; i--) {
+    const p = old[i] as Past;
+    if (p.rebuilds !== voice.rebuilds) return undefined;
+    const end = endOn(p, elapsed, at, direction, p.n === 0);
+    if (end !== null) return end;
     at = p.anchorNow;
   }
   return undefined;
+}
+
+/** Where `p` got to `elapsed`, the clocks after it, from `at` on, being past it; null where `p` is too. */
+function endOn(
+  p: Past,
+  elapsed: number,
+  at: number,
+  direction: number,
+  oldest: boolean,
+): KeptEnd | null | undefined {
+  const last = elapsedWith(p, p.until);
+  if ((last - elapsed) * direction < 0) return p.sought ? { local: at, at: p.soughtAt } : undefined;
+  const hit = crossingWith(p, elapsed, direction);
+  if (hit <= p.until) return { local: hit, until: p.soughtAt };
+  if (p.anchorElapsed === elapsed && last === elapsed && rateWith(p, p.anchorNow) === 0)
+    return { local: oldest ? p.anchorNow : p.until, until: p.soughtAt };
+  return null;
 }
 
 /**

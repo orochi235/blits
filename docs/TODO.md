@@ -59,6 +59,21 @@ Owner tags:
   sets it again, so a `slew` weight under a fade in then departed from straight play. It has to come
   back on as play passes the time it first went on. Closes when the `it.fails` test in
   `test/engine/history/seek/seek.test.ts` passes, with the one beside it.
+- **[agent] An owner's keep-state seek back past its child's own seek misdates the child's steps**
+  (2026-12-16): a stateful child sought to 20 at 90, its owner sought to 60 with `state: 'keep'` at
+  210, shows 360 ms of steps at 360 played straight, 140 first probed late, projected or sought back
+  to, where 288 is right. The child goes back to its earlier clock (`unfit`,
+  `src/engine/time/span-clock.ts`), and the one its seek entered is listed only up to where the
+  owner landed, short of where it would have read the child's start. Listing it up to the change
+  instead has the owner's own walk (`backFrom`) look after its seek, and restarts children that
+  should play on. Expected-failure test in `test/engine/time/origin.test.ts`. Older than 1.10.0.
+  Steps can also jump at the seek in ordinary play, where every way of reading agrees on the wrong
+  value: an owner cued at 400, its child sought to 20 at 90, the owner sought to 460 keeping state at
+  210, and the child goes from 128 ms stepped to 608 in one frame. That one read right in 1.11.0. Of
+  1,000 random programs with such a seek, 96 jumped before the seek fixes and 25 do now.
+- **[agent] A subject first probed late reads 0 on a voice that freezes before and runs back**
+  (2026-12-16, older than 1.11.0), or whose owner does: an owner at rate -1 with a child that freezes
+  both ways, sought to 60 at 170, shows 28.6 ms of steps played straight and 0 first probed late.
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
