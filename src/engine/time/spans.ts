@@ -7,7 +7,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
-import type { Voice } from '../voice/voice.js';
+import { anchoredEarliest, type Voice } from '../voice/voice.js';
 import { passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
 import { leave } from './origin.js';
@@ -237,7 +237,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
  * the answer `refloor` compares the next with.
  */
 function noteFloor<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
-  const last = c.log?.at(-1);
+  const last = anchoredEarliest(c.spec) ? c.log?.at(-1) : undefined;
   if (last !== undefined && !Object.is(last.floorSeen ?? Number.NaN, c.floorSeen))
     noteControls(mix, c);
 }

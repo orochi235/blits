@@ -660,3 +660,49 @@ it('keeps each mix’s endpoint for a locally inherited score after archiving', 
   t.sync(260);
   expect(h.elapsed).toBe(240);
 });
+
+describe('a store written before a span child kept what its `earliest` had answered', () => {
+  for (const order of ['queue', 'together'] as const)
+    for (const to of [160, 200, 220, 260])
+      it(`plays the child as it played (${order}, sought to ${to})`, async () => {
+        const inner = memoryStore();
+        let stripped = 0;
+        const strip = (v: unknown): void => {
+          if (v === null || typeof v !== 'object') return;
+          if ('floorSeen' in v) {
+            stripped++;
+            delete v.floorSeen;
+          }
+          for (const e of Object.values(v)) strip(e);
+        };
+        const store = {
+          ...inner,
+          async load(t: number) {
+            const out = await inner.load(t);
+            strip(out);
+            return out;
+          },
+        };
+        const m = mix<string, P>(K, { history: { ms: 100, every: 50, tape, store } });
+        m.sync(0);
+        const owner = m.span({ duration: 3000, score: 's', order });
+        m.cue({ patch: ramp(100), owner });
+        const bell = { name: 'bell', score: 's' };
+        const child = m.cue({ patch: ramp(300), owner, earliest: { after: bell, by: 30 } });
+        const live = new Map<number, number>();
+        for (let t = 20; t <= 800; t += 20) {
+          m.sync(t);
+          // Controls written often, so the store holds some from each side of the answer.
+          if (t % 40 === 0) child.weight = t % 80 === 0 ? 0.5 : 1;
+          live.set(t, m.probe('a').x);
+          if (t === 200) m.announce('bell', { score: 's' });
+        }
+        await m.prepare(to);
+        expect(stripped).toBeGreaterThan(0);
+        m.seek(to);
+        for (let t = to + 20; t <= 560; t += 20) {
+          m.sync(800 + t - to);
+          expect(m.probe('a').x, `at ${t}`).toBe(live.get(t));
+        }
+      });
+});

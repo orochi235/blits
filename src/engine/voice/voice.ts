@@ -83,8 +83,11 @@ export interface Controls extends Clock {
   /** Where its anchors had placed it then: start, and the start of an anchored fade out. */
   start: number;
   startFloor?: number;
-  /** What its `earliest` answered at its span's last fit; absent where it had not. */
-  floorSeen?: number;
+  /**
+   * What its anchored `earliest` answered at its span's last fit, null where it had no answer.
+   * Absent without one, and from a store written before a voice kept it.
+   */
+  floorSeen?: number | null;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -121,6 +124,10 @@ export interface Earlier extends Clock {
 }
 
 const noSend = (): void => {};
+
+/** Whether a span's fit waits on an anchor for where this voice may start. */
+export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean =>
+  spec.earliest !== undefined && typeof spec.earliest !== 'number';
 
 interface Writing {
   readonly slots: number[];
@@ -629,7 +636,9 @@ export class Voice<I, O> {
     this.stalls = c.stalls ?? null;
     this.start = c.start;
     this.startFloor = c.startFloor ?? -Infinity;
-    this.floorSeen = c.floorSeen ?? Number.NaN;
+    // With none recorded, a child placed by then had the answer it has now, and one waiting had none.
+    if (c.floorSeen !== undefined) this.floorSeen = c.floorSeen ?? Number.NaN;
+    else if (c.start === Number.POSITIVE_INFINITY) this.floorSeen = Number.NaN;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
@@ -993,7 +1002,9 @@ export class Voice<I, O> {
       stalls: this.stalls,
       start: this.start,
       ...(this.startFloor > -Infinity ? { startFloor: this.startFloor } : {}),
-      ...(Number.isNaN(this.floorSeen) ? {} : { floorSeen: this.floorSeen }),
+      ...(anchoredEarliest(this.spec)
+        ? { floorSeen: Number.isNaN(this.floorSeen) ? null : this.floorSeen }
+        : {}),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,
