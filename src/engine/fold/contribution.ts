@@ -29,7 +29,7 @@ import { checkWrites, type Voice } from '../voice/voice.js';
 
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
-import { logSend } from './step-sends.js';
+import { logSend, rebuildMark } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import { frameGap, Primed } from './weigh.js';
 
@@ -65,7 +65,7 @@ function rebuild<I, O>(
   held.probed = Number.NaN;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
-    logSend(mix, voice, subject, held, 0);
+    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
     const sent = again ? (mix.resent?.get(held) ?? 0) : 0;
     if (sent > 0) logSend(mix, voice, subject, held, sent);
   }

@@ -302,6 +302,39 @@ describe('seek', () => {
       expect(m.drain().map((e) => e.timestamp)).toEqual(stepMs ? [70, 80, 90, 100] : [100]);
     });
 
+  for (const pause of [false, true])
+    it(`sends what waits on a second handle seek, sought back to before its read (${pause ? 'paused' : 'playing'})`, () => {
+      const run = (seeks: boolean) => {
+        const m = mix<Part, Pose>(K, { history: { ms: 5000, every: 100, tape }, stepMs: 10 });
+        let host = 0;
+        const play = (ms: number, read = true) => {
+          host += ms;
+          m.sync(host);
+          if (read) m.probe(a);
+        };
+        m.sync(0);
+        const h = m.cue({ patch: counter() });
+        play(50);
+        play(50);
+        if (pause) m.rate = 0;
+        h.seek(50);
+        play(20);
+        // Read again only after the frame gone back to, so its steps are still to be sent.
+        h.seek(30);
+        play(20, false);
+        const frame = m.seq;
+        play(20);
+        play(20);
+        if (seeks) {
+          m.seek({ frame });
+          play(20);
+          play(20);
+        }
+        return m.drain().map((e) => `${e.timestamp}:${e.event}`);
+      };
+      expect(run(true)).toEqual(run(false));
+    });
+
   it('keeps what `at` sent in a later frame of a pause, which is held back by its stamp', () => {
     const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
     const says = patch<Part, Pose>(

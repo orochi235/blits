@@ -2,7 +2,7 @@ import type { Sought } from '../../../types/mix.js';
 import type { Sent } from '../../../types/patch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
-import type { SendLog } from '../../fold/step-sends.js';
+import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
@@ -155,14 +155,15 @@ function restore<I, O>(
 function lastSent(log: readonly number[] | undefined): number {
   if (log === undefined || log.length === 0) return 0;
   const n = log[log.length - 1] as number;
-  return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
+  return Number.isNaN(n) ? Number.POSITIVE_INFINITY : Math.max(0, n);
 }
 
 /**
  * Notes a record as put back from `live` at the end of frame `seq` with the count of steps play
  * had sent from by then, which send nothing again, NaN where `live`'s log of them has let go of
  * that frame, and keeps of the log what came by then. Copied at the end of frame `copied`, it is
- * noted as `redone` where play rebuilt it after that and by `seq`.
+ * noted as `redone` where play rebuilt it after that and by `seq`, and no handle seek since that
+ * rebuild had it wait for another, whose steps were yet to be sent.
  */
 function putBack<I, O>(
   mix: Mixer<I, O>,
@@ -179,15 +180,21 @@ function putBack<I, O>(
     let end = log.length;
     while (end > 0 && (log[end - 3] as number) > seq) end -= 3;
     if (end > 0)
-      sent = log[0] === -1 && end === 3 && seq < (log[1] as number) ? 0 : (log[end - 1] as number);
-    for (let i = end - 3; !redone && i >= 0 && (log[i] as number) > copied; i -= 3)
-      redone = log[i + 2] === 0;
+      sent =
+        log[0] === -1 && end === 3 && seq < (log[1] as number)
+          ? 0
+          : Math.max(0, log[end - 1] as number);
+    let rebuilt: number | undefined;
+    for (let i = end - 3; rebuilt === undefined && i >= 0 && (log[i] as number) > copied; i -= 3)
+      if (isRebuild(log[i + 2])) rebuilt = log[i + 2];
     const prior = log.priorRebuild;
     const kept: SendLog = h === live ? log : log.slice(0, end);
     kept.length = end;
     kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
     if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
-    if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied) redone = true;
+    if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied)
+      rebuilt ??= kept.priorRebuild.n ?? 0;
+    redone = rebuilt === 0 || rebuilt === rebuildMark(voice.rebuilds);
     mix.sends?.set(h, kept);
   }
   if (mix.resent === null) mix.resent = new WeakMap();

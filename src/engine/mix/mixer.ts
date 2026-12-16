@@ -501,8 +501,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   redone: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * Under history, by record, each frame its `stepMs` steps sent in, as that frame's number, its
-   * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a count of
-   * 0: what a seek reads `resent`'s counts and `redone` from.
+   * mix time and the count of steps taken by its end, oldest first, and each rebuild, as a
+   * `rebuildMark`: what a seek reads `resent`'s counts and `redone` from.
    */
   sends: WeakMap<Subject<unknown>, SendLog> | null = null;
   /** Stamps at or before this send nothing: `sentTo`, or while a record steps, its own horizon. */

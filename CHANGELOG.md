@@ -202,10 +202,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `project` of a frame shows a child as that frame showed it where the host sought its owner to the
   child's start after the frame was read. It read the child as already started, and could read a
   `weight` written to it after the read too.
-- A seek back without a `drain` drops every event whose frame plays again, not only those stamped
-  after the moment sought, so `drain` hands each over once. Under `stepMs`, a seek to 155 between
-  frames at 100 and 200 kept the events the frame at 200 had stamped 110 to 150 and sent them again
-  on the way forward, and so did a seek to an earlier frame of a pause.
+- A seek back drops the undrained events that playing on sends again, whatever they are stamped.
+  Under `stepMs`, a seek to 155 between frames at 100 and 200 kept the events the frame at 200 had
+  stamped 110 to 150, and they came out of `drain` twice; so did a later-cued voice's events after a
+  seek to an earlier frame of a pause. An event sent from a patch's `at` is held back by its stamp
+  instead, and stays queued.
+- Under `stepMs`, a seek back to a frame where a subject had yet to be read since a second handle
+  `seek` sends the steps that read takes, instead of holding back as many as were sent after the
+  first.
 - A seek back to the frame a mark was announced in, where a span's child waits on that mark through
   `earliest`, plays the child again when the mix moves on. The span compared the mark with the
   answer it had after that frame, saw no change, and never placed the child.

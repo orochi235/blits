@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
 import { packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
@@ -76,7 +77,7 @@ it('restores the rebuild boundary from one compact sent row', async () => {
   expect(cover(m.transport, 80)).toBe(true);
   const held = m.cued[0]?.subjects.get('player');
   const sends = held === undefined ? undefined : m.sends?.get(held);
-  expect(sends?.slice(3, 9)).toEqual([rebuilt, 50, 0, saved.seq, 80, 3]);
+  expect(sends?.slice(3, 9)).toEqual([rebuilt, 50, rebuildMark(1), saved.seq, 80, 3]);
 });
 
 it('restores the count of a life that sent in the frame an earlier life of its subject left', async () => {
