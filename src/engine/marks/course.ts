@@ -285,6 +285,28 @@ export function pastStart<I, O>(voice: Voice<I, O>, above: Course<I, O>): Span[]
   return out;
 }
 
+/**
+ * When a child's clock reads each of `times` once a ramp that has yet to turn its owner's back has:
+ * at the turn, for one the owner never gets to. Undefined with no such ramp.
+ */
+export function onceTurned<I, O>(
+  above: Course<I, O>,
+  times: readonly number[],
+): number[] | undefined {
+  let turning = false;
+  for (let c: Course<I, O> | null = above; c !== null; c = c.above) turning ||= c.voice.turns;
+  const { stages } = above;
+  let first = stages.length;
+  while (first > 0 && (stages[first - 1] as Stage<I, O>).way < 0) first--;
+  if (!turning || first === stages.length) return undefined;
+  return times.map((t) => {
+    const s =
+      stages.find((x, i) => i >= first && childTime(x, above.voice, x.to) <= t) ??
+      (stages[stages.length - 1] as Stage<I, O>);
+    return Math.max(s.from, reachChild(s, above.voice, t));
+  });
+}
+
 /** What two lists of stretches, each in order, share. */
 export function meet(a: readonly Span[], b: readonly Span[]): Span[] {
   const out: Span[] = [];

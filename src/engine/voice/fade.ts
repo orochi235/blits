@@ -21,6 +21,7 @@ import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import {
   type Holding,
+  heading,
   keeps,
   mixTime,
   orphan,
@@ -311,7 +312,11 @@ export function beginFade<I, O>(
   if (at === undefined && dozes(mix)) voice.out.waking = true;
   if (opts.back) voice.out.back = true;
   if (opts.opening) voice.out.opening = true;
-  if (opts.stays) voice.out.stays = true;
+  if (opts.stays) {
+    voice.out.stays = true;
+    voice.out.soon = voice.soonest;
+    voice.out.late = voice.latest;
+  }
   if (opts.authored) voice.out.authored = true;
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
@@ -589,8 +594,14 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     const owner = orphan(voice, now);
     if (owner !== null && !lingers(owner, voice.doneAt)) retire(mix, owner, voice.doneAt);
     // A child the fit skipped had no time in it, so the rest of the fit stands: fitting again
-    // between siblings skipped together would play the ones still to leave.
-    else if (span.fitting !== null && span.state !== 'done' && !voice.skipped)
+    // between siblings skipped together would play the ones still to leave. One running back keeps
+    // the layout it runs back over, where a fit would pull in to now a child still behind its clock.
+    else if (
+      span.fitting !== null &&
+      span.state !== 'done' &&
+      !voice.skipped &&
+      heading(span, now, true) >= 0
+    )
       refit(mix, span, voice.doneAt, voice.out?.authored === true);
   }
 }

@@ -143,6 +143,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A cue into a span held by a span whose own `fit` throws leaves no voice behind.
 - A cue refused because a span's `fit` threw no longer keeps the span's waiting children from following an
   anchor that moved since the last sync. They started where it had been.
+- A span running back keeps its layout as its children leave. Without `history`, one leaving had the
+  span fitted again, which pulled a child it had yet to come to in to play at once.
+
+- A voice fading out while an owner running back is behind its start fades to the end. It vanished as
+  the fade began. A `seek` or `rate` written to it there takes hold at once, as before the fade.
+
+- A span that an owner running back opens past its children's end plays them back, as a plain owner
+  does. Its children ended at once, unplayed.
+- Under `history`, a voice in an owner or span whose passes ran out no longer shows again for a
+  subject staggered later that it first meets after that. Without `history` it never did.
+
+- An endless voice cued backward shows nothing once its owner's own owner runs back past that
+  owner's start, as any other voice there does. It held its first frame for good.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

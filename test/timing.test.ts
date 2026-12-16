@@ -310,7 +310,7 @@ describe('writes made as it plays', () => {
   });
 });
 
-it('a fade under an owner running back is cut where that owner is behind the voice’s start', () => {
+it('a fade under an owner running back counts to its end, past the voice’s start', () => {
   const m = made();
   const owner = m.owns({ rate: -0.5, seek: 1075, start: 225 });
   const h = m.cue({
@@ -323,11 +323,63 @@ it('a fade under an owner running back is cut where that owner is behind the voi
     subjects: [0],
     stagger: () => 300,
   });
-  expect(m.timing(h).shows?.to).toBe(1275);
+  expect(m.timing(h).shows?.to).toBe(1525);
   for (const t of [0, 900, 1270]) m.sync(t);
   expect(m.probe(0).x).toBe(1);
-  m.sync(1280);
+  m.sync(1500);
+  expect(m.probe(0).x).toBeCloseTo(0.1, 6);
+  m.sync(1530);
   expect(m.probe(0).x).toBe(0);
+});
+
+describe('an anchored end under an owner a ramp is turning back', () => {
+  it.each([
+    [{ out: 1000 }, 290],
+    [{ out: 150 }, 120],
+    [{ end: 1000 }, 290],
+    [{ end: 150 }, 120],
+  ])('%j ends where it will once turned', (anchor, at) => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({
+      owner,
+      start: 25,
+      patch: on(),
+      loop: true,
+      seek: 5000,
+      fade: { out: 100 },
+      anchor,
+    });
+    m.sync(0);
+    // Turned before its clock gets to the anchor's time, so it meets that only running back, if at all.
+    m.sync(at);
+    owner.ramp(-1, 200);
+    const said = m.timing(h).shows?.to as number;
+    let last = 0;
+    for (let t = at; t < 2000; t += 1) {
+      m.sync(t);
+      if (m.probe(0).x !== 0) last = t;
+    }
+    expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
+  });
+});
+
+// docs/TODO.md: an end anchored to another voice, while a ramp has yet to turn its owner back.
+it.fails('an end anchored to a sibling under an owner a ramp is turning back ends where it will', () => {
+  const m = made();
+  const owner = m.owns({});
+  m.cue({ owner, patch: on(), start: 600, name: 'later' });
+  const h = m.cue({ owner, start: 25, patch: on(0), anchor: { out: { with: 'later' } } });
+  m.sync(0);
+  m.sync(290);
+  owner.ramp(-1, 200);
+  const said = m.timing(h).shows?.to as number;
+  let last = 0;
+  for (let t = 290; t < 2000; t += 1) {
+    m.sync(t);
+    if (m.probe(1).x !== 0) last = t;
+  }
+  expect(Math.abs(said - last)).toBeLessThanOrEqual(1);
 });
 
 it('waits while the mix stands still before its start', () => {

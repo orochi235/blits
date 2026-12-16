@@ -29,25 +29,6 @@ const on = (duration: number): Patch<number, Pose> => ({
   at: () => ({ x: 1 }),
 });
 
-/**
- * Where the engine plays what its own rules say it would not, so there is no right answer to hold
- * `timing` to. Each is a bug of the engine's: take its line out with the fix.
- */
-const ENGINE_BUGS = {
-  /** An endless voice cued backward shows on once its owner's owner runs back past that owner's start. */
-  endlessPastOwnerStart: (s: Scene) => s.depth === 2 && s.endlessBack,
-  /**
-   * Under history, a span's child past its passes as it starts, shed or sought there, comes back a
-   * frame later for a subject staggered later than any met, where it names none.
-   */
-  spanChildBackForLateSubject: (s: Scene, t: Timing<number>) =>
-    s.spanned && !s.named && t.state === 'never',
-  /** A span that an owner running back opens at or past its budget is over at once, its child unplayed. */
-  spanOpenedBackPastBudget: (s: Scene) => s.spanned && s.back,
-};
-const excluded = (s: Scene, t: Timing<number>): boolean =>
-  Object.values(ENGINE_BUGS).some((is) => is(s, t));
-
 interface Scene {
   m: Mix<number, Pose>;
   h: Handle<number>;
@@ -55,9 +36,6 @@ interface Scene {
   said: string;
   depth: number;
   spanned: boolean;
-  /** Whether an owner above the span runs back. */
-  back: boolean;
-  endlessBack: boolean;
   named: boolean;
   staggered: boolean;
   /** Whether it is cued standing still. */
@@ -78,7 +56,6 @@ function scene(seed: number): Scene {
   let owner: OwnerHandle<number> | undefined;
   const owners: OwnerHandle<number>[] = [];
   let spanned = false;
-  let back = false;
   const depth = pick([0, 0, 1, 1, 2]);
   for (let i = 0; i < depth; i++) {
     const last = i === depth - 1;
@@ -97,7 +74,6 @@ function scene(seed: number): Scene {
       log.push({ first });
       m.cue({ owner, patch: { ...on(first), at: () => ({ x: 0 }) } });
     } else {
-      back ||= spec.rate < 0;
       log.push({ ...spec, owner: undefined });
       owner = m.owns(spec);
     }
@@ -122,7 +98,6 @@ function scene(seed: number): Scene {
   }
   log.push({ ...spec, duration: spec.patch.duration, delays, aimed, named });
   const h = m.cue(owner ? { ...spec, owner } : spec);
-  const endless = spec.patch.duration === 0 || spec.loop === true;
   return {
     m,
     h,
@@ -130,8 +105,6 @@ function scene(seed: number): Scene {
     said: `seed ${seed} ${JSON.stringify(log)}`,
     depth,
     spanned,
-    back,
-    endlessBack: endless && (spec.rate ?? 1) < 0,
     named,
     staggered: spec.stagger !== undefined,
     still: spec.rate === 0,
@@ -151,7 +124,8 @@ describe('timing says what plays', () => {
         const before = m.timing(h, { subjects: SUBJECTS });
         m.sync(0);
         const t = m.timing(h, { subjects: SUBJECTS });
-        if (excluded(made, t)) continue;
+        // Its span standing still before it, only a fit to come, as another child leaves, can start it.
+        if (made.spanned && t.state === 'waiting') continue;
         const what = `${said}\n${JSON.stringify(t)}`;
         if (t.state === 'shows') shown++;
         else never++;
@@ -250,7 +224,7 @@ function written(seed: number): boolean {
   }
   // Each start and end of a span's children has it fitted again, by what was written by then: what
   // that will come to, `timing` leaves to a `project`.
-  if (t === undefined || made.spanned || excluded(made, t)) return false;
+  if (t === undefined || made.spanned) return false;
   const what = `${said}\n${JSON.stringify(t)}`;
   const { shows } = t;
   const rates = writes.every((w) => w.kind === 'rate');

@@ -183,6 +183,9 @@ export interface Ramp {
    * and quiet with its owner, which brings it back by taking its clock back into its passes.
    */
   stays?: boolean;
+  /** For one that `stays`, the least and longest stagger it ran out by: one met since is none it played. */
+  soon?: number;
+  late?: number;
 }
 
 /**
@@ -862,10 +865,12 @@ export class Voice<I, O> {
     // A fit that skipped it put it at its end at its start, so before its start it plays nothing.
     if (this.skipped && ownerReading(this.owner as Voice<I, O>, now) < this.start) return true;
     const at = this.elapsedAt(now);
-    const end = this.span + this.latest;
+    const end = this.span + (out.late ?? this.latest);
+    const soon = out.soon ?? this.soonest;
     const way = heading(this, now);
     if (at > end || (at === end && way >= 0)) return true;
-    return !this.beginless && (at < this.soonest || (at === this.soonest && way <= 0));
+    if (this.beginless) return at === Number.NEGATIVE_INFINITY;
+    return at < soon || (at === soon && way <= 0);
   }
 
   /**
@@ -880,11 +885,14 @@ export class Voice<I, O> {
     return Number.isNaN(t) ? pastRunBack(this, elapsed) : t;
   }
 
-  /** Whether it has yet to start at mix time `now`: pending, or fading out from before its start. */
+  /**
+   * Whether it has yet to start at mix time `now`: pending, or fading out from before its start. One
+   * that had begun fades on where it plays, though its owner's clock runs back past its start.
+   */
   unstarted(now: number): boolean {
     const state = this.state;
     if (state === 'pending') return true;
-    if (state !== 'fading') return false;
+    if (state !== 'fading' || this.begunSeq !== Number.POSITIVE_INFINITY) return false;
     return !((this.owner === null ? now : ownerReading(this.owner, now)) >= this.start);
   }
 
@@ -959,7 +967,8 @@ export class Voice<I, O> {
 
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
   shownAt(raw: number, now: number): number {
-    if (this.beginless) return raw;
+    // No first pass, but no time at all either while an owner's owner is back before its start.
+    if (this.beginless) return raw === Number.NEGATIVE_INFINITY ? Number.NaN : raw;
     if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
     return frozenTime(raw, this.holdsFirstAt(now), this.freezesAfter, this.span);
   }
