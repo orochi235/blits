@@ -175,6 +175,73 @@ it('a follower on a child shown before its start carries on as a fit moves that 
     }
 });
 
+it('a child shown before its start fades in from when it showed as its span turns', () => {
+  for (const lanes of [true, false]) {
+    const m = mix<Part, Pose>(K(), { lanes });
+    const two = pair();
+    const span = m.span({ duration: 500, order: 'together' });
+    m.sync(80);
+    span.rate = 0;
+    m.sync(110);
+    const required = { owner: span, subjects: two, priority: 'required', faster: 3 } as const;
+    m.cue({ ...required, patch: one(200), name: 'lead' });
+    const v = m.cue({
+      ...required,
+      patch: one(400),
+      earliest: { after: 'lead' },
+      stagger: (s) => s.id * 150,
+      freeze: 'before',
+      fade: { in: 200 },
+    });
+    // Shown from 110. Running back, each frame's fit places it behind where the clock is.
+    const shown = (times: number[]) =>
+      times.map((t) => {
+        m.sync(t);
+        for (const s of two) m.probe(s);
+        return two.map((s) => v.weightOf(s));
+      });
+    expect(shown([110, 120, 130]).flat()).toEqual([0, 0, 0.05, 0.05, 0.1, 0.1]);
+    span.rate = -1;
+    expect(shown([140, 150, 160, 170]).flat()).toEqual([
+      0.15, 0.15, 0.2, 0.2, 0.25, 0.25, 0.3, 0.3,
+    ]);
+    expect(v.state).toBe('pending');
+    span.rate = 1;
+    expect(shown([180, 190, 210, 230]).flat()).toEqual([0.35, 0.35, 0.4, 0.4, 0.5, 0.5, 0.6, 0.6]);
+  }
+});
+
+it('a child two fits place in one sync steps from where the later puts its start', () => {
+  for (const freeze of ['before', undefined] as const) {
+    const m = mix<Part, Pose>(K());
+    const [s] = pair();
+    const span = m.span({ duration: 3000, order: 'together' });
+    const lead = m.cue({ patch: one(1000), owner: span, name: 'lead' });
+    const v = m.cue({
+      patch: patch(1000, (_u, _s, { state }) => ({ a: state.ms }), {
+        writes: ['a'],
+        state: () => ({ ms: 0 }),
+        step: (state, dt) => {
+          state.ms += dt;
+        },
+      }),
+      owner: span,
+      earliest: { after: 'lead' },
+      fade: { in: 100 },
+      freeze,
+    });
+    m.sync(0);
+    m.probe(s);
+    lead.fade({ over: 50 });
+    // Waiting on an anchor with no answer, then placed at 100, then at 50 where the lead left.
+    m.sync(100);
+    m.probe(s);
+    expect(v.weightOf(s), `freeze ${freeze}`).toBe(freeze === 'before' ? 1 : 0.5);
+    m.sync(150);
+    expect(m.probe(s).a, `freeze ${freeze}`).toBe(100);
+  }
+});
+
 describe('the mark index follows an owner’s clock', () => {
   it('for a span its own span’s fit has wait again', () => {
     const m = mix<Part, Pose>(K());

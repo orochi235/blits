@@ -362,7 +362,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
     voice.note(now, mix.transport.seq, true);
   }
   if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
-  reorigin(mix, voice, now);
+  reorigin(mix, voice, now, true);
   changed(mix, voice);
 }
 
@@ -380,15 +380,24 @@ export function origin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject
 
 /**
  * A voice's start or clock moved, or it went live at `now`: the records whose `since` was still
- * ahead count from where its clock now puts them.
+ * ahead count from where its clock now puts them. `waited` is whether it waited to start till now.
  */
-export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
+export function reorigin<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  waited = voice.state === 'pending',
+): void {
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
   for (const held of early) {
+    const { since, shown } = held;
     origin(mix, voice, held);
-    // One waiting to start has reached nothing: a second fit in this frame can still move it.
+    // Shown while it waits, a subject has been fading in since: a fit that puts its start behind
+    // `now` more than once moves where it steps from, not where its fade counts from.
+    if (waited && voice.freezesBefore && since <= now) held.shown = shown;
+    // One waiting to start has reached nothing: a later fit can still move it.
     if (voice.state !== 'pending' && !stillEarly(held, now)) early.delete(held);
   }
   if (early.size === 0) voice.early = null;

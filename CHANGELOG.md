@@ -122,6 +122,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   other subjects rest.
 - A `slew` or other follower weighting a voice under an owner whose clock stands still no longer starts
   again at a `touch`.
+- A `step` on a span's child shown before its start no longer misses its first steps where the anchor it
+  waits for left partway through the frame it starts in.
 - `project(mix.now)` gives each subject its own vector or color from a `keys` voice. Off lanes it could give
   the one read last.
 - A cue into a span held by a span whose own `fit` throws leaves no voice behind.
