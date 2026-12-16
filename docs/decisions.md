@@ -57,8 +57,10 @@ DevTools extension's are in their READMEs.
   latest 128 to 256, and every one a seek back within `history.ms` could return to. Of older ones it
   keeps those an origin can lie on, and past 256 of these joins neighbors, the shortest first. Times
   already in use stay exact: delays up to the longest met, where a voice freezes, its marks, and its
-  children's own. Given up: a subject first met later with a longer delay than any before it is dated
-  within the span of one joined pair, as is anything a history store seeks back to from before
+  children's own. Given up: a subject first met later with a longer delay than any before it, or a
+  child cued later at a start its owner has long passed, is dated within the span of one joined
+  pair, which grows with how long the voice has played (about 0.25 s after a minute of a rate
+  written every frame, 8 s after twenty), as is anything a history store seeks back to from before
   `history.ms`; and where the times in use alone need more than 4096 clocks, they are joined too.
 - **Every valid spring constant has a closed form** (2026-11-25). Only a non-positive mass, a
   negative constant or a non-finite one is refused. Stiffness 0 coasts as a glide of
