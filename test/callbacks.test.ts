@@ -174,6 +174,39 @@ describe('a callback that throws', () => {
     expect(poses[1]).toBe(poses[0]);
     expect(poses[2]).toBe(poses[0]);
   });
+
+  it('in an easing leaves another subject’s vector keys as they were read', () => {
+    for (const lanes of [true, false]) {
+      // Of its two channels' easings, the second: the array for `p` has been written by then.
+      const h = hook(2, boom);
+      const m = mix<Part, Pose>(K(), { lanes });
+      const [s, other] = parts(2) as [Part, Part];
+      m.cue({
+        patch: keys<Part, Pose>(
+          100,
+          [
+            { at: 0, delta: { p: [0, 0], a: 0 } },
+            { at: 1, delta: { p: [4, 4], a: 1 } },
+          ],
+          {
+            ease: (u) => {
+              h.call();
+              return u;
+            },
+          },
+        ),
+        stagger: (q) => q.id * 20,
+        // Keeps it off lanes, where each subject is read on its own.
+        remap: {},
+      });
+      m.sync(50);
+      const seen = [...m.probe(s).p];
+      h.armed = true;
+      expect(() => m.probe(other)).toThrow('boom');
+      expect([...m.probe(s).p]).toEqual(seen);
+    }
+  });
+
 });
 
 describe('a callback that reads the mix', () => {

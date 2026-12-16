@@ -347,6 +347,8 @@ export function keyed<I, O>(
     starts = held.keyDerivatives = { base, list: [] };
   const nested = this.readDepth > 1;
   const scratch = nested ? [] : voice.scratch;
+  // Its arrays are written as the stops are read, so an easing that throws leaves them no record's.
+  if (!nested) voice.holder = null;
   const delta = readKeys(
     voice.built as Built,
     held.phase,

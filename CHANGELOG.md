@@ -112,6 +112,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   moves, or the mix wakes from a sleep the owner was sought in. After a fit it could stay at weight 0.
 - `marks` and bookers follow a voice in a nested span that waits again for its anchor, and one that has
   left whose owner's clock changed in a sleep or ran back past a rate change.
+- An easing that throws while one subject's keys are read no longer changes a vector or color another
+  subject was already given that frame.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts
