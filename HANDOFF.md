@@ -44,7 +44,7 @@ inside its own worktree first (`.claude/worktrees/agent-*/.playwright-mcp/batch-
 repro tests are in `repros/` there.
 
 **Gate.** `.playwright-mcp/batch-2026-12-16/gate.sh` runs lint, typecheck, a build, an import of each built entry, the suite, the suite with lanes off, hardening and
-bundles. Send the batch's commit with `onto do --ref <sha>`. Hardening should be fully green: its 43 failures on old `main`
+bundles. Send the batch's commit with `onto do --ref <sha>`; the script is gitignored, so it needs passing as `-- bash -c "$(cat …/gate.sh)"`. Hardening should be fully green: its 43 failures on old `main`
 came from the seek and lanes bugs. Then bench against `233f3d25d` with `AB_EACH=1 bench/ab.sh` on `seek`, `back`, `churn^`,
 `tweens^`, `keys`, `glow^`, `glowb^`, `mixed`, `springs^` and `fns`; `sendkept` and `sendseek` (these need
 `AB_BENCH=bench/frame.mjs`); `bench/requalify.mjs`, `bench/start.mjs`; the rows the two reports name; and `bench/same.sh`,
