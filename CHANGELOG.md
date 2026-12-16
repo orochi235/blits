@@ -101,6 +101,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A motion's easing that reads its own subject while a retarget lands no longer lands it twice.
 - A callback that reads the live mix while a `project` read runs it gets the present, and no longer
   leaves a retarget out of that frame.
+- A `within` finder that reads the mix no longer ends a voice fading `at: 'rest'` early.
 
 - Mix gain scales clamped voice weights uniformly, including in roles and on the GPU, so mean
   channels keep the same blend at every positive gain. Archive retries preserve step-send counts

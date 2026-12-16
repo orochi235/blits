@@ -100,7 +100,9 @@ export function contribution<I, O>(
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
   if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
+    // Not from inside its own finder, which has yet to say whether the subject is within.
+    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -172,6 +174,11 @@ export function contribution<I, O>(
     held.seeks === voice.seeks &&
     (voice.built !== null || voice.motion !== undefined || held.deltaWeight === weight)
   ) {
+    // Read by its own weight signal, it came to rest there.
+    if (voice.out?.rest && isRested(held)) {
+      held.weight = 0;
+      return null;
+    }
     if (voice.holder !== held && voice.scratch.length > 0) this.keyed(voice, subject, held);
     this.w = weight;
     return held.delta;
@@ -275,7 +282,8 @@ export function contribution<I, O>(
   }
   if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
-    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now, this.seq);
+    if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
+      return settleAtRest(voice, held, now, this.seq);
     if (!member) return null;
     this.w = weight;
     return NOTHING;

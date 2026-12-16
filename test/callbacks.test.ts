@@ -271,4 +271,35 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('inside a finder does not take a subject it has yet to find for one at rest', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const at = m.place(s);
+      const h = hook(1, () => m.probe(s));
+      const v = m.cue({
+        patch: line(0),
+        weight: () => 1,
+        within: {
+          find: (out) => {
+            h.call();
+            out[0] = at;
+            return 1;
+          },
+        },
+      });
+      m.sync(0);
+      m.probe(s);
+      v.fade({ at: 'rest' });
+      h.armed = reads;
+      const out: unknown[] = [];
+      for (const t of [16, 32, 48]) {
+        m.sync(t);
+        out.push(m.probe(s).a, v.state);
+      }
+      expect(h.ran).toBe(reads);
+      return out;
+    });
+  });
+
 });
