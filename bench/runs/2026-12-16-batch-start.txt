@@ -1,0 +1,57 @@
+# msb-uai, onto do --kind bench: LINEAGE_BENCH=start.mjs bench/lineage.sh 9 233f3d25d ba9c71473 -- '10000 7 keyses named'
+built 233f3d25d
+built ba9c71473
+== round 1/9 233f3d25d
+1/2  keyses   N=10000  cue    33.7 ms  first frame    37.1 ms  second     2.5 ms  (medians of 7)
+2/2  named    N=10000  cue    11.1 ms  first frame    24.5 ms  second     3.9 ms  (medians of 7)
+== round 1/9 ba9c71473
+1/2  keyses   N=10000  cue    42.8 ms  first frame    46.3 ms  second     3.1 ms  (medians of 7)
+2/2  named    N=10000  cue    12.7 ms  first frame    29.1 ms  second     4.4 ms  (medians of 7)
+== round 2/9 ba9c71473
+1/2  keyses   N=10000  cue    24.7 ms  first frame    36.0 ms  second     2.8 ms  (medians of 7)
+2/2  named    N=10000  cue    15.0 ms  first frame    24.6 ms  second     4.0 ms  (medians of 7)
+== round 2/9 233f3d25d
+1/2  keyses   N=10000  cue    43.2 ms  first frame    40.8 ms  second     3.9 ms  (medians of 7)
+2/2  named    N=10000  cue    14.1 ms  first frame    28.3 ms  second     4.0 ms  (medians of 7)
+== round 3/9 233f3d25d
+1/2  keyses   N=10000  cue    24.7 ms  first frame    35.2 ms  second     2.8 ms  (medians of 7)
+2/2  named    N=10000  cue    11.7 ms  first frame    25.7 ms  second     3.8 ms  (medians of 7)
+== round 3/9 ba9c71473
+1/2  keyses   N=10000  cue    36.2 ms  first frame    38.3 ms  second     2.8 ms  (medians of 7)
+2/2  named    N=10000  cue    12.1 ms  first frame    26.3 ms  second     4.5 ms  (medians of 7)
+== round 4/9 ba9c71473
+1/2  keyses   N=10000  cue    27.4 ms  first frame    35.2 ms  second     3.1 ms  (medians of 7)
+2/2  named    N=10000  cue    12.3 ms  first frame    27.9 ms  second     4.8 ms  (medians of 7)
+== round 4/9 233f3d25d
+1/2  keyses   N=10000  cue    34.1 ms  first frame    35.1 ms  second     2.6 ms  (medians of 7)
+2/2  named    N=10000  cue    11.8 ms  first frame    25.3 ms  second     4.1 ms  (medians of 7)
+== round 5/9 233f3d25d
+1/2  keyses   N=10000  cue    23.8 ms  first frame    33.9 ms  second     3.2 ms  (medians of 7)
+2/2  named    N=10000  cue    12.6 ms  first frame    28.2 ms  second     4.5 ms  (medians of 7)
+== round 5/9 ba9c71473
+1/2  keyses   N=10000  cue    25.8 ms  first frame    34.8 ms  second     2.9 ms  (medians of 7)
+2/2  named    N=10000  cue    13.5 ms  first frame    27.1 ms  second     4.3 ms  (medians of 7)
+== round 6/9 ba9c71473
+1/2  keyses   N=10000  cue    40.2 ms  first frame    39.5 ms  second     3.9 ms  (medians of 7)
+2/2  named    N=10000  cue    14.1 ms  first frame    27.1 ms  second     3.9 ms  (medians of 7)
+== round 6/9 233f3d25d
+1/2  keyses   N=10000  cue    33.2 ms  first frame    38.2 ms  second     2.6 ms  (medians of 7)
+2/2  named    N=10000  cue    11.8 ms  first frame    25.7 ms  second     4.3 ms  (medians of 7)
+== round 7/9 233f3d25d
+1/2  keyses   N=10000  cue    25.0 ms  first frame    39.0 ms  second     3.3 ms  (medians of 7)
+2/2  named    N=10000  cue    10.5 ms  first frame    28.7 ms  second     3.7 ms  (medians of 7)
+== round 7/9 ba9c71473
+1/2  keyses   N=10000  cue    43.5 ms  first frame    40.4 ms  second     3.9 ms  (medians of 7)
+2/2  named    N=10000  cue    13.2 ms  first frame    24.3 ms  second     4.3 ms  (medians of 7)
+== round 8/9 ba9c71473
+1/2  keyses   N=10000  cue    24.9 ms  first frame    35.7 ms  second     3.0 ms  (medians of 7)
+2/2  named    N=10000  cue    12.7 ms  first frame    25.6 ms  second     4.1 ms  (medians of 7)
+== round 8/9 233f3d25d
+1/2  keyses   N=10000  cue    42.4 ms  first frame    43.4 ms  second     3.8 ms  (medians of 7)
+2/2  named    N=10000  cue    12.4 ms  first frame    29.8 ms  second     3.8 ms  (medians of 7)
+== round 9/9 233f3d25d
+1/2  keyses   N=10000  cue    25.6 ms  first frame    34.2 ms  second     3.1 ms  (medians of 7)
+2/2  named    N=10000  cue    10.8 ms  first frame    26.6 ms  second     4.5 ms  (medians of 7)
+== round 9/9 ba9c71473
+1/2  keyses   N=10000  cue    26.4 ms  first frame    35.9 ms  second     3.2 ms  (medians of 7)
+2/2  named    N=10000  cue    11.5 ms  first frame    26.8 ms  second     4.4 ms  (medians of 7)

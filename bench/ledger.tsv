@@ -1015,3 +1015,26 @@ date	node	base	rev	rounds	frames	row	base ms	ms	ratio	U	base kB	kB	change	raw
 2026-12-16	teitou	16314131a	e092f8ff4	7	5000	keys N=10000 V=3	2.974	1.878	0.631	23.0	159.6	159.6	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
 2026-12-16	teitou	16314131a	e092f8ff4	7	5000	mixed N=10000 V=1	3.602	3.039	0.844	23.0	1022.4	1023.0	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
 2026-12-16	teitou	16314131a	e092f8ff4	7	5000	churn^ N=10000 V=1	0.356	0.245	0.688	11.0	269.4	270.2	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	backward-open N=4096 V=64	193.147	192.872	0.999	12.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	backward-redraw N=4096 V=64	175.999	146.109	0.830	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	backward-passes N=4096 V=64	3.179	2.574	0.810	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	backward-move N=4096 V=64	0.830	0.079	0.095	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-open N=72 V=6	0.290	0.313	1.078	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-redraw N=72 V=6	0.080	0.058	0.724	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-passes N=72 V=6	0.020	0.017	0.873	5.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-move N=72 V=6	0.015	0.016	1.109	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-stagger-open N=72 V=6	0.686	0.692	1.009	12.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-stagger-redraw N=72 V=6	0.264	0.195	0.739	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-stagger-passes N=72 V=6	0.057	0.034	0.593	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	small-stagger-move N=72 V=6	0.011	0.011	0.973	6.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	large-stagger-open N=4096 V=64	66.400	65.073	0.980	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	large-stagger-redraw N=4096 V=64	48.650	27.057	0.556	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	large-stagger-passes N=4096 V=64	1.044	0.418	0.400	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	16416e3e0	ba9c71473	5	40	large-stagger-move N=4096 V=64	0.089	0.085	0.950	0.0			keep what a playground draw asked mix.timing for its edits	bench/runs/2026-12-16-score-asks.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	7	300	sendseek N=1000 V=3	50.197	52.820	1.052	0.0	79596.7	96216.4	the 2026-12-16 batch	bench/runs/2026-12-16-batch-sendseek.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	keyses-cue N=10000 V=1	33.200	27.400	0.825	34.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	keyses-first N=10000 V=1	37.100	36.000	0.970	34.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	keyses-second N=10000 V=1	3.100	3.100	1.000	34.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-cue N=10000 V=1	11.800	12.700	1.076	16.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-first N=10000 V=1	26.600	26.800	1.008	35.0			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt
+2026-12-16	msb-uai	233f3d25d	ba9c71473	9	300	named-second N=10000 V=1	4.000	4.300	1.075	23.5			the 2026-12-16 batch	bench/runs/2026-12-16-batch-start.txt

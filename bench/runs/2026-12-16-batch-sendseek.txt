@@ -1,0 +1,31 @@
+# msb-uai, onto do --kind bench: FRAMES=300 AB_EACH=1 AB_BENCH=bench/frame.mjs bench/ab.sh 233f3d25d ba9c71473 7 sendseek
+built 233f3d25d (233f3d25d7cb355ea7889f1e6337cb0221fb5470)
+built ba9c71473 (ba9c71473)
+== round 1/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    51.450 ms/frame  17150 ns/subject·voice  p50   51.489  p99  112.916  worst  155.639  first    11.7 ms  gc  284  461.1 ms   79596.7 kB/frame
+== round 1/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    52.308 ms/frame  17436 ns/subject·voice  p50   51.173  p99  110.200  worst  137.740  first    11.8 ms  gc  346  564.6 ms   96116.6 kB/frame
+== round 2/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    52.804 ms/frame  17601 ns/subject·voice  p50   52.251  p99  117.862  worst  128.974  first    12.2 ms  gc  358  657.8 ms   96265.8 kB/frame
+== round 2/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    50.054 ms/frame  16685 ns/subject·voice  p50   47.604  p99  111.556  worst  138.578  first    11.8 ms  gc  282  466.1 ms   79572.1 kB/frame
+== round 3/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    50.364 ms/frame  16788 ns/subject·voice  p50   48.801  p99  101.748  worst  112.611  first    11.8 ms  gc  271  423.6 ms   79636.4 kB/frame
+== round 3/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    52.974 ms/frame  17658 ns/subject·voice  p50   53.311  p99  110.658  worst  147.244  first    11.8 ms  gc  367  618.7 ms   96268.0 kB/frame
+== round 4/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    52.820 ms/frame  17607 ns/subject·voice  p50   51.492  p99  110.665  worst  138.413  first    11.7 ms  gc  312  556.1 ms   96246.3 kB/frame
+== round 4/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    49.821 ms/frame  16607 ns/subject·voice  p50   49.122  p99  104.792  worst  126.297  first    12.2 ms  gc  303  479.7 ms   79608.7 kB/frame
+== round 5/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    50.197 ms/frame  16732 ns/subject·voice  p50   48.864  p99  109.287  worst  127.288  first    11.7 ms  gc  298  463.8 ms   79595.3 kB/frame
+== round 5/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    52.485 ms/frame  17495 ns/subject·voice  p50   52.737  p99  109.086  worst  118.977  first    12.6 ms  gc  373  625.9 ms   96216.4 kB/frame
+== round 6/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    53.159 ms/frame  17720 ns/subject·voice  p50   53.653  p99  105.182  worst  128.539  first    12.0 ms  gc  314  591.9 ms   96162.3 kB/frame
+== round 6/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    50.195 ms/frame  16732 ns/subject·voice  p50   48.655  p99  107.439  worst  120.940  first    12.3 ms  gc  285  448.8 ms   79590.9 kB/frame
+== round 7/7 233f3d25d
+ 1/1  sendseek   N=  1000 V=3    50.347 ms/frame  16782 ns/subject·voice  p50   48.308  p99  111.856  worst  134.478  first    11.7 ms  gc  328  519.9 ms   79645.1 kB/frame
+== round 7/7 ba9c71473
+ 1/1  sendseek   N=  1000 V=3    53.039 ms/frame  17680 ns/subject·voice  p50   51.960  p99  115.158  worst  168.738  first    12.0 ms  gc  376  590.2 ms   96213.4 kB/frame
