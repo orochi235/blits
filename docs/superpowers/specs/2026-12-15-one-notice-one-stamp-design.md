@@ -43,12 +43,15 @@ be stale through it. The waiting loop is the part of the refit that sends a chil
 | Descendants' scores | h | h | h | yes, h | yes, h | h | h | h | h | h |
 | Lanes filled again | yes | i | i | yes | yes | yes | yes | yes | i | yes |
 
-- **a.** It runs inside a move, which began a frame before it and lets no host read in, or inside a cue, where what
-  moves is still waiting to start. What a frame alone stamps is a blend's read, a bound's, and an owner's weight,
-  and none of those is read for a voice that shows nothing.
+- **a.** It runs inside a move, which began a frame before it, or inside a cue, where what moves is still waiting to
+  start. A span's fit can read the mix in either, and what it reads in a move is not kept (`outdate`,
+  `mix/touch.ts`). What a frame alone stamps is a blend's read, a bound's, and an owner's weight, and none of those
+  is read for a voice that shows nothing.
 - **b.** The clock reads the same at this moment on either side of the change, or the mix time has moved since any
   delta was read. A handle's `seek`, the one write that jumps, counts `seeks` itself, for its descendants too.
-- **c.** A floor changes only while its voice waits, and `begin` works out its origins as it starts.
+- **c.** A floor changes only while its voice waits, and `begin` works out its origins as it starts. A child can play
+  under a waiting owner, but its own origin comes from the owner's start, which `startAt` moves, not from its floor.
+  Argued from the code, not tested for a floor that changes alone.
 - **d.** The fit moves the child's clock first, and that gives these notices. `unbegin` changes only its state.
 - **e.** It counts `seeks` where a fit skipped the child on one clock and not on the other, the one case that jumps.
 - **f.** Closed with the rest of the refit, by one function. No stale read was found here: 12,000 random programs
@@ -59,8 +62,10 @@ be stale through it. The waiting loop is the part of the refit that sends a chil
 - **i.** The voice is waiting, and one waiting is on no lane. Where a child plays under it already, the lanes
   fill again as the cue that placed it joins, or as it starts. A turn reads the same on either side.
 
-`retimed` should count `seeks` where the clock jumps, which its design below leaves out. `startAt` and the refit do it
-beside the write today.
+`retimed` should also make stale what was read at this mix time, which its design below leaves out. `startAt` counts a
+seek. The refit counts a touch (`seeks` and `touches` both), since placing a child that has not played jumps nothing
+it showed: counted as a seek, it sent a follower back to its start and had a booker count hits again. A record of a
+voice still to start stays on `early`, as a second fit in the same sync can move it.
 
 Two stale marks are left, both in `src/engine/marks` and pinned in the same file: `clockMoved` misses a voice that ended
 since the last sync, which is off its owner's list and not yet on the mix's of those gone; and `coastOf` searches up
