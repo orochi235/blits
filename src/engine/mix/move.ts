@@ -102,7 +102,8 @@ function moveTo<I, O>(mix: Mixer<I, O>, clock: number): void {
   } finally {
     if (queued) mix.due.finishEvery();
   }
-  const back = mix.leapt === null && held === null ? null : turnedBack(mix, held, now);
+  const back =
+    mix.leapt === null && held === null ? null : turnedBack(mix, held, now, mix.leapt !== null);
   mix.leapt = null;
   if (back === null) settle(mix, held, now);
   else ahead(mix, back, held, now);
@@ -147,10 +148,14 @@ function turnedBack<I, O>(
   mix: Mixer<I, O>,
   held: Voice<I, O>[] | null,
   now: number,
+  leapt: boolean,
 ): Voice<I, O>[] | null {
   let back: Voice<I, O>[] | null = null;
   if (mix.leapt !== null) for (const o of mix.leapt) back = up(o, now, back);
-  if (held !== null) for (const v of held) back = up(v.owner, now, back);
+  // With no seek, a clock running back took none of them ahead: they play back from where it opened.
+  if (held !== null)
+    for (const v of held)
+      if (leapt || heading(v.owner as Voice<I, O>, now, true) >= 0) back = up(v.owner, now, back);
   return back;
 }
 
@@ -262,7 +267,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       voice.outAt,
     );
   else {
-    if (wait && meetsAt(voice, t, now)) return true;
+    if (wait && meetsAt(voice, t, now, mix.leapt !== null)) return true;
     if (willStart) begin(mix, voice, now);
     // Under history a child leaves only with its owner: here, one held by nothing that keeps it.
     else if (
@@ -314,8 +319,10 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       : at <= voice.soonest;
     // An owner run back to its start stays for what it holds, and leaves with its last child.
     const holds = voice.holding !== null && keeps(voice, now);
+    // One its fit skipped has no pass to play back: it was put at its end where it starts.
+    const spent = voice.skipped && !voice.rateWritten && voice.holding === null;
     const over = back
-      ? atStart && !holds
+      ? (atStart || spent) && !holds
       : Number.isFinite(voice.span) && at >= voice.span + voice.latest;
     if (over) {
       voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
@@ -377,7 +384,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
  * Whether a span's child starts, comes back, or reaches the end of its passes by `now`: a fit from
  * an end earlier in the frame can move any of these, so they wait for the ends before them. One
  * kept quiet at its start comes back as its clock passes it. Past its end, or its start, on a clock
- * not running forward, a seek of an owner took it there going forward. Takes first the changes a
+ * standing still, a seek of an owner took it there going forward; on one running back it has its
+ * passes still to play. Takes first the changes a
  * fit made to it that its owner's clock has come back to, as `visitOne` would.
  */
 function meets<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
@@ -385,8 +393,11 @@ function meets<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean
   return meetsAt(voice, ownerReading(voice.owner as Voice<I, O>, now), now);
 }
 
-/** `meets`, given what its owner's clock reads at `now`, `t`. */
-function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
+/**
+ * `meets`, given what its owner's clock reads at `now`, `t`, and whether a seek of an owner is still
+ * to be settled, which can have taken it past its end whichever way its clock runs.
+ */
+function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number, leapt = false): boolean {
   if (voice.state === 'pending') return starts(voice, t, now);
   if (voice.state !== 'live') return false;
   const out = voice.out;
@@ -395,7 +406,8 @@ function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
   if (out !== null && !(out.stays === true && out.back === true)) return false;
   const at = t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
   const edge = out === null ? voice.span + voice.latest : voice.soonest;
-  return at > edge || (at === edge && heading(voice, now) > 0);
+  const way = heading(voice, now);
+  return way > 0 ? at >= edge : (leapt || way === 0) && at > edge;
 }
 
 /**

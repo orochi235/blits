@@ -97,6 +97,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span that an owner running back opens past its children's end plays them back, as a plain owner
+  does. Its children ended at once, unplayed.
 - Under `history`, a voice in an owner or span whose passes ran out no longer shows again for a
   subject staggered later that it first meets after that. Without `history` it never did.
 
