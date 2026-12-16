@@ -82,6 +82,7 @@ function everyWay(
   t: number,
   lanes: boolean,
   on = 100,
+  frame = 10,
 ): number[] {
   let hs: Handle<Part>[] = [];
   const run = (dense: boolean) => {
@@ -93,7 +94,7 @@ function everyWay(
     m.sync(0);
     const h = cue(m);
     if (dense) hs = h;
-    for (let now = 0; now <= t; now += 10) {
+    for (let now = 0; now <= t; now += frame) {
       if (now > 0) m.sync(now);
       calls[now]?.(h);
       if (dense || now === t) m.probe(a);
@@ -102,7 +103,7 @@ function everyWay(
   };
   const m = run(true);
   const live = m.probe(a).x;
-  for (let now = t + 10; now <= t + on; now += 10) {
+  for (let now = t + frame; now <= t + on; now += frame) {
     m.sync(now);
     calls[now]?.(hs);
     m.probe(a);
@@ -538,5 +539,69 @@ for (const lanes of [true, false]) {
     // At 200 on the mix's clock, its own read the delay at 50.
     expect(run(true)).toBeCloseTo(148, 9);
     expect(run(false)).toBeCloseTo(148, 9);
+  });
+}
+
+const ownedRate = (which: number, rate: number) => (h: Handle<Part>[]) => {
+  const voice = h[which];
+  if (voice) voice.rate = rate;
+};
+const ownedSeek =
+  (which: number, to: number, state?: 'keep') =>
+  (h: Handle<Part>[]): void =>
+    void h[which]?.seek(to, state && { state });
+const owned = (m: Mix<Part, Pose>) => {
+  const owner = m.owns({});
+  return [owner, m.cue({ owner, patch: counted(), start: 0 })];
+};
+
+for (const lanes of [true, false]) {
+  const without = lanes ? '' : ', without lanes';
+  // Each reads 0 at `since` on the first clock the child was on once rebuilt.
+  it.each([
+    {
+      name: 'its owner runs back over its seek within a long frame',
+      calls: { 300: ownedRate(0, -1), 330: ownedSeek(1, 20) },
+      since: 250,
+      t: 420,
+      frame: 30,
+    },
+    {
+      name: 'its owner, sought back, passes its rate change again',
+      calls: { 40: ownedRate(1, 2), 150: ownedSeek(0, 20) },
+      since: 130,
+      t: 200,
+      frame: 10,
+    },
+    {
+      name: 'its owner, sought back, passes its own seek again',
+      calls: { 60: ownedSeek(1, 250), 90: ownedSeek(0, 30) },
+      since: 60,
+      t: 200,
+      frame: 10,
+    },
+    {
+      name: 'its owner passes its rate change again by a seek that keeps state',
+      calls: { 120: ownedRate(1, 0.5), 150: ownedSeek(0, 20), 240: ownedSeek(0, 130, 'keep') },
+      since: 130,
+      t: 330,
+      frame: 10,
+    },
+  ])(`a child keeps the origin a seek rebuilt it at when $name${without}`, (at) => {
+    const read = everyWay(owned, at.calls, at.t, lanes, 90, at.frame);
+    const steps = Math.floor((at.t - at.since) / 4) * 4;
+    for (const x of read) expect(x).toBeCloseTo(steps, 9);
+  });
+
+  // docs/TODO.md: an owner's keep-state seek back past its child's own.
+  it.fails(`a child keeps what it stepped when its owner goes back past its seek by one that keeps state${without}`, () => {
+    const read = everyWay(
+      owned,
+      { 90: ownedSeek(1, 20), 210: ownedSeek(0, 60, 'keep') },
+      360,
+      lanes,
+    );
+    // The clock its seek entered would have read 0 at 70.
+    for (const x of read) expect(x).toBeCloseTo(288, 9);
   });
 }

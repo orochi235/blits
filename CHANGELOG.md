@@ -90,14 +90,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - A voice whose clock has changed more than 256 times (a `rate` written or a `seek` made every frame)
-  still dates a fade in, a stateful patch's steps from where its clock first got there, and its end from where it last did:
-  for a subject first probed late on a voice that freezes after, runs back or is scrubbed, and for
-  any after a seek back or `project` to before those changes. A stepped pose frozen at its end no
-  longer moves on.
+  still dates a fade in and a stateful patch's steps from where its clock first got there, and its
+  end from where it last did: for a subject first probed late on a voice that freezes after, runs
+  back or is scrubbed, and for any after a seek back or `project` to before those changes. A stepped
+  pose frozen at its end no longer moves on.
 - Such a voice no longer keeps every clock it ran on, as a staggered or stepped one, or an owner, has
   since 1.10.0.
-- A stateful child that its own seek rebuilt keeps counting from that seek once its owner runs back
-  to before it, however it is read.
+- A stateful child rebuilt by its own seek or its owner's keeps counting from there once its owner
+  runs back past a change to the child's clock, or passes it again, however it is read. A later
+  `seek(…, { state: 'keep' })` of the owner restarted it in ordinary play.
 - A stateful voice that a `seek(…, { state: 'keep' })` sent back keeps counting a subject's steps
   from there once its clock has changed more than 256 times, where a late first probe, `project`
   and a seek back counted from before the seek.

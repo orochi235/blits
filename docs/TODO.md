@@ -31,6 +31,14 @@ Owner tags:
   shows the child as if the span read 500 at 360, not 490 (x 25 against 24.29); syncing straight
   to 350 instead reads 24.29. Either the host call after a seek back is stamped at the next sync
   rather than the sought frame, or the reading is right and the docs should say so.
+- **[agent] An owner's keep-state seek back past its child's own seek misdates the child's steps**
+  (2026-12-16): a stateful child sought to 20 at 90, its owner sought to 60 with `state: 'keep'` at
+  210, shows 360 ms of steps at 360 played straight, 140 first probed late, projected or sought back
+  to, where 288 is right. The child goes back to its earlier clock (`unfit`,
+  `src/engine/time/span-clock.ts`), and the one its seek entered is listed only up to where the
+  owner landed, short of where it would have read the child's start. Listing it up to the change
+  instead has the owner's own walk (`backFrom`) look after its seek, and restarts children that
+  should play on. Expected-failure test in `test/engine/time/origin.test.ts`. Older than 1.10.0.
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
