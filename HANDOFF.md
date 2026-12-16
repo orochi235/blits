@@ -18,22 +18,37 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-**State:** the batch is on local `main`, which is not pushed. The full gate passed at `ed1ddb0b0`; only docs and bench
-records changed after it. Its branches and worktrees are gone. Logs and scripts are in
-`.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+**State:** the batch is on `origin/main` (Mike: "push"). Two later commits are on local `main` only: `6083d179b`, the
+`keep` seek fix, whose full gate passed (`B/gate-5.log`), and `f6e9014f0`, a 30 s test timeout, checked on one test file.
+Logs and scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
-**Next:** the release, which needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that is not
+**What Mike asked, 2026-12-16 afternoon:** "push. anything we can do about those two slow cases?" Taken as the two rare cases
+listed as worse than 1.11.0; he hasn't confirmed that reading. `sendseek` was looked at too.
+
+- The `keep` seek jump is fixed. The number it moves is programs that jump, of 1,000: 25 before, 0 now. The fuzz files are in
+  `B/keep-seek-fuzz/`; each goes in `test/` to run, with `R2OUT` naming its output.
+- `project` missing a child in the frame a seek starts it is not a bug: it shows a frame as first read, and
+  `B/repros-4/proj.mjs` compared it with a read made after the seek.
+
+**Next:**
+
+1. **`sendseek`.** All of the slowdown comes in at `1eedef39d`, not across the census (`B/blame-census.log`). Two fixes are being
+   timed on the fleet into `B/bench-variants.log`, which ends with `STAGE variants`: `10029046d` (branch `sendseek-cost`)
+   skips a later frame's events unread, and `857b005e7` (a trial on no branch) also builds a fresh array. Against
+   `ed1ddb0b0`, keep the one that helps, or neither; `6083d179b` is in the run to show the `keep` fix costs nothing. Then gate
+   it, record the run in `bench/runs/` and `bench/ledger.tsv`, and fix or retire the Speed entry in `docs/TODO.md`.
+   `node B/med.mjs <log>` prints the medians. If the log has no `STAGE` line and no job is running, `B/bench-variants.sh` restarts it.
+2. **Push, which Mike was asked about and hasn't answered.** The site did not deploy from the last push: run 49896683921 timed out on a
+   light-board test, which `f6e9014f0` is for. The deploy before it failed two browser checks (reference search, narrow
+   explainers); both areas have had fixes since, but no run has reached those checks yet.
+3. Remove `.worktrees/worse-cases` and its branches once the bench is done; the jobs run from it.
+
+**The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that is not
 the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a spring cued with a `seek` at
 a later `keep` seek. Unreleased has **Breaking** entries, so it is a major version.
 
-**Settled since the last handoff:**
-
-- Every changed read is a correction, seed 287 included: the builds only divide a catch-up into steps differently there, and
-  the scene's step depends on how time is divided. With steps and weights that don't, the batch's projections ahead match
-  really playing there to 2e-15 in all eight scenes, where the base is off by up to 0.72.
-- `backward-move` is 0.08 ms, from 0.83, and 0.19 before `mix.timing` (`ba9c71473`). `mix.timing` stays (Mike: "ok do that").
-- `sendseek` was 5% slower and allocated 21% more. `ed1ddb0b0` took back the allocation and half the time; the 3% left is
-  in `docs/TODO.md` under Speed.
+**Settled earlier:** `mix.timing` stays (Mike: "ok do that"). Every read the batch changed was judged a correction, but three of
+4,000 `project` scenes have since turned up that 1.11.0 read right; they are in `docs/TODO.md`.
 
 **Fleet rules:** prefix every fleet command with `B/turn.sh`, which holds blits to two slots. Send a commit with
 `onto do --ref <sha>`; the gate goes as `-- bash -c "$(cat B/gate.sh)"`. `msb-uai` refuses work 01:00 to 09:00. A hook refuses
@@ -52,11 +67,6 @@ Decisions not in the code:
 
 - What the clock bound gives up is in `docs/decisions.md` (left to the agent); he hasn't looked it over.
 - Whether `landed` counts a subject nothing has read is a `[maintainer]` entry in `docs/TODO.md`. Recommended yes.
-
-**Two things the batch makes worse than 1.11.0, both rare and both in `docs/TODO.md`:** an owner's keep-state seek back past
-its child's own seek can jump the child's steps where it used to be right (25 of 1,000 random programs jump now, 96 did, 14 of
-the 25 are new), and `project` can miss a child in the frame a seek starts it. I judged neither worth holding the release for;
-Mike has been told of the first only.
 
 **After the batch,** the designs still owe: `retimed`, `Stamp` and host-callbacks-first from `one-notice-one-stamp`
 (`retimed` must also count `seeks` where a clock jumps); and steps 3 to 6 of `structural-rewind`. The `it.fails` pins and four
