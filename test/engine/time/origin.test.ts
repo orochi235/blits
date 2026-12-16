@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -194,6 +195,51 @@ describe("a subject's origin does not depend on when the host first probes it", 
       expect(late.x).toBeCloseTo(probed.x, 9);
     });
   }
+
+  // A voice cued with a `seek`, or sought forward, enters its clock already past a subject's delay: the
+  // origin is where that clock would have read it, whatever clocks come after.
+  const entered: [string, () => VoiceSpec<Part, Pose>, Record<number, Call>, Partial<Pose>][] = [
+    [
+      'a stateful voice cued with a seek, then given a rate',
+      () => ({ patch: drift(), start: 0, seek: 130, rate: 2 }),
+      { 60: (_m, h) => (h.rate = 0.5) },
+      // Its first clock would have read 0 at -65: 41 steps by 100.
+      { x: 50 * (1 - 0.98 ** 41) },
+    ],
+    [
+      'a stateful voice sought forward, then given a rate',
+      () => ({ patch: drift(), start: 0 }),
+      { 40: (_m, h) => void h.seek(130), 60: (_m, h) => (h.rate = 3) },
+      // The clock the seek entered would have read 0 at -90: 47 steps by 100.
+      { x: 50 * (1 - 0.98 ** 47) },
+    ],
+    [
+      'a fading voice cued with a seek, then stopped',
+      () => ({ patch: fall, start: 0, seek: 130, fade: { in: 200 } }),
+      { 60: (_m, h) => (h.rate = 0) },
+      // Faded in from its start, half way by 100, with its clock held at 190.
+      { gain: 1 - 0.5 * (0.8 * (190 / 300)) },
+    ],
+  ];
+  for (const [name, spec, calls, want] of entered)
+    it(`${name}, keeps its origin when first probed late and when sought back to`, () => {
+      const opts = (): MixOptions => ({ stepMs: 4, history: { ms: 10000, every: 50, tape } });
+      const [key, value] = Object.entries(want)[0] as [keyof Pose, number];
+      expect(at(spec, calls, dense(100), 100, a, opts())[key]).toBeCloseTo(value, 9);
+      expect(at(spec, calls, [], 100, a, opts())[key]).toBeCloseTo(value, 9);
+
+      const m = mix<Part, Pose>(K, opts());
+      let h: Handle<Part> | undefined;
+      for (let t = 0; t <= 400; t += 10) {
+        m.sync(t);
+        h ??= m.cue(spec());
+        calls[t]?.(m, h);
+        m.probe(a);
+      }
+      expect(m.project(100).probe(a)[key]).toBeCloseTo(value, 9);
+      m.seek(100);
+      expect(m.probe(a)[key]).toBeCloseTo(value, 9);
+    });
 
   it('project ahead steps a stateful voice whose anchored start falls inside the window', () => {
     const run = () => {

@@ -256,7 +256,9 @@ function readingIn(
     const p = clocks[i] as Past;
     if (rebuilds !== undefined && p.rebuilds !== rebuilds) continue;
     const at = timeWith(p, elapsed);
-    if (at >= p.anchorNow && at <= p.until) return at;
+    // Before its anchor only where a seek entered the clock already past `elapsed`: a clock that a
+    // rate change began past it follows one that answered.
+    if (at <= p.until) return at;
   }
   return Number.NaN;
 }
