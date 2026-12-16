@@ -89,9 +89,7 @@ for (const fixed of [true, false])
       if (got.shown !== want.shown) continue;
       compared++;
       const missing = want.sent.filter((e) => !got.sent.includes(e));
-      // With no fixed step, a record whose origin a rate write moved may step again.
-      const same = !fixed || got.sent.join() === want.sent.join();
-      if (missing.length > 0 || !same)
+      if (missing.length > 0 || got.sent.join() !== want.sent.join())
         wrong.push(
           `seed ${seed}: ${want.sent.length} sent, ${got.sent.length} after, missing ${missing}`,
         );
