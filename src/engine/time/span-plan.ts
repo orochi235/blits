@@ -244,11 +244,13 @@ export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice
   tried = [];
   const trials: Trial[] = [];
   const ends: [Fitting, number][] = [];
+  const floors: [Voice<I, O>, number][] = [];
   try {
     inFitFrame(mix.transport.seq, () => {
       for (let s: Voice<I, O> | null = span; s?.fitting && s.state !== 'done'; s = s.owner) {
         const local = clockOf(s, mix.sampled);
         if (ranBackOver(s, local)) return;
+        for (const c of (s.holding as Holding<Voice<I, O>>).children) floors.push([c, c.floorSeen]);
         const planned = planFit(mix, s, local, Number.NEGATIVE_INFINITY);
         trials.push({ span: s, planned: planned as Planned<unknown, unknown> });
         const end = endBy(s, planned, local);
@@ -260,6 +262,8 @@ export function trialFit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice
     tried = trials;
   } finally {
     for (const [fitting, end] of ends) fitting.end = end;
+    // Where an anchor moved, only a fit that moves its children may say they have seen it.
+    for (const [c, floor] of floors) c.floorSeen = floor;
     children.splice(children.indexOf(child), 1);
     child.cuedSeq = cuedSeq;
     child.begunSeq = begunSeq;

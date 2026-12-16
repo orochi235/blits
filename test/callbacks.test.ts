@@ -154,6 +154,38 @@ describe('a callback that throws', () => {
     expect(after.state).toBe('live');
   });
 
+  it('out of a fit in a refused cue leaves a child to follow an anchor that moved', () => {
+    for (const nested of [false, true]) {
+      let throws = false;
+      const m = mix<Part, Pose>(K());
+      const lead = m.cue({ patch: line(400), name: 'lead', score: 's' });
+      const outer = m.span({
+        duration: 3000,
+        order: 'together',
+        fit: (_span, _kids, plan) => {
+          if (throws) boom();
+          return plan;
+        },
+      });
+      const inner = nested ? m.span({ owner: outer }) : outer;
+      const after = { name: 'lead', score: 's' };
+      const v = m.cue({ patch: line(300), owner: outer, earliest: { after } });
+      m.sync(0);
+      m.sync(100);
+      // Its 300 ms left take 150: the child starts at 250.
+      lead.rate = 2;
+      throws = true;
+      expect(() => m.cue({ patch: line(500), owner: inner })).toThrow('boom');
+      throws = false;
+      m.sync(240);
+      expect(v.state).toBe('pending');
+      m.sync(260);
+      expect(v.state).toBe('live');
+      const start = m.marks(0, 1000).find((k) => k.voice === v.id && k.mark === 'start');
+      expect(start?.timestamp).toBe(250);
+    }
+  });
+
   it('out of `reduce` in a cue leaves no voice behind', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), {
