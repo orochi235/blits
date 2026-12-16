@@ -971,3 +971,47 @@ date	node	base	rev	rounds	frames	row	base ms	ms	ratio	U	base kB	kB	change	raw
 2026-11-25	studio	07de7aab	77c36416	8	-	turn- N=10000 V=3	8.140	7.233	0.889	29.0	3496.1	3482.9	solve stiffness 0 and drift springs, and move motions in their channel space	bench/runs/2026-11-25-springs-spaces-ab.txt
 2026-11-26	teitou	48ad597d	96a4a1ce	5	5000	springs^ READS=read N=1000 V=1	0.268	0.144	0.537	-	1052.2	215.8	read a motion from its run and a handle at its own voice's frame	bench/runs/2026-11-26-spring-reads-handle.txt
 2026-11-26	teitou	48ad597d	96a4a1ce	5	5000	springs^ READS=read N=10000 V=1	3.591	2.199	0.612	-	10381.0	2114.9	read a motion from its run and a handle at its own voice's frame	bench/runs/2026-11-26-spring-reads-handle.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-open N=72 V=6	0.274	0.333	1.214	6.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-redraw N=72 V=6	0.051	0.068	1.323	3.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-passes N=72 V=6	0.015	0.019	1.222	5.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-move N=72 V=6	0.011	0.013	1.177	3.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-stagger-open N=72 V=6	1.024	0.734	0.717	6.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-stagger-redraw N=72 V=6	0.502	0.228	0.454	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-stagger-passes N=72 V=6	0.089	0.054	0.610	1.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	small-stagger-move N=72 V=6	0.012	0.010	0.881	12.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-open N=4096 V=64	1.724	2.006	1.164	12.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-redraw N=4096 V=64	0.527	0.623	1.182	9.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-passes N=4096 V=64	0.156	0.130	0.836	4.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-move N=4096 V=64	0.099	0.105	1.062	12.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	partway-open N=4096 V=64	1.724	1.357	0.787	6.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	partway-redraw N=4096 V=64	0.861	0.654	0.760	1.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	partway-passes N=4096 V=64	0.156	0.090	0.575	1.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	partway-move N=4096 V=64	0.081	0.072	0.882	8.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-stagger-open N=4096 V=64	163.104	68.919	0.423	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-stagger-redraw N=4096 V=64	161.668	47.396	0.293	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-stagger-passes N=4096 V=64	2.674	1.068	0.399	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-stagger-move N=4096 V=64	0.111	0.120	1.082	6.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-each-open N=4096 V=64	187.842	195.398	1.040	8.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-each-redraw N=4096 V=64	189.467	167.152	0.882	4.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-each-passes N=4096 V=64	2.966	4.277	1.442	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-each-move N=4096 V=64	0.107	0.125	1.166	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-target-open N=4096 V=64	2.222	2.063	0.929	8.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-target-redraw N=4096 V=64	0.859	0.601	0.700	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-target-passes N=4096 V=64	0.166	0.147	0.889	3.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	large-target-move N=4096 V=64	0.077	0.081	1.044	12.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	backward-open N=4096 V=64	261.518	185.944	0.711	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	backward-redraw N=4096 V=64	261.188	169.694	0.650	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	backward-passes N=4096 V=64	2.249	3.236	1.439	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	teitou	16314131a	e092f8ff4	5	40	backward-move N=4096 V=64	0.326	0.913	2.806	0.0			draw the playground's score from mix.timing	bench/runs/2026-12-16-timing-score.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	tweens^ N=10000 V=1	0.375	0.346	0.923	25.0	102.6	103.0	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	keys N=1000 V=1	0.153	0.157	1.026	33.0	45.7	51.7	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	keys N=1000 V=3	0.178	0.177	0.994	37.5	46.1	47.6	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	keys N=10000 V=3	1.795	1.779	0.991	32.0	163.3	165.5	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	mixed N=10000 V=1	3.296	2.953	0.896	39.0	671.7	674.2	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	studio	16314131a	e092f8ff4	9	300	churn^ N=10000 V=1	0.507	0.536	1.057	33.0	176.0	208.1	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	tweens^ N=10000 V=1	0.201	0.225	1.119	23.5	88.1	87.7	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	keys N=1000 V=1	0.080	0.093	1.162	23.5	38.0	22.7	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	keys N=1000 V=3	0.107	0.134	1.252	15.0	36.7	36.5	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	keys N=10000 V=3	2.974	1.878	0.631	23.0	159.6	159.6	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	mixed N=10000 V=1	3.602	3.039	0.844	23.0	1022.4	1023.0	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
+2026-12-16	teitou	16314131a	e092f8ff4	7	5000	churn^ N=10000 V=1	0.356	0.245	0.688	11.0	269.4	270.2	add mix.timing, for mixes that never ask	bench/runs/2026-12-16-timing-engine-long.txt
