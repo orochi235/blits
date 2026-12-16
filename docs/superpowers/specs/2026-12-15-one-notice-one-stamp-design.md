@@ -23,9 +23,48 @@ waiting loop and `unbegin` (`time/spans.ts`), `unfit` (`time/span-clock.ts`), `w
 | ...and its descendants' | yes | no | no | yes |
 | Mark index: descendants | yes | yes | yes | **no** |
 | Descendants' scores | no | no | yes | no |
-| Lanes filled again | yes | through `schedule` | yes | yes |
+| Lanes filled again | yes | no | yes | yes |
 
-Some gaps may be right. Nothing records which.
+Some gaps may be right. Nothing recorded which until the table was settled.
+
+### The table, settled (2026-12-15)
+
+Every place that moves a clock, from the code. **Fixed** is a gap that showed a stale read and is closed, each
+with a test in `test/clock-notices.test.ts` that failed before. A letter is a gap that stays, and why nothing can
+be stale through it. The waiting loop is the part of the refit that sends a child back to wait for its anchor.
+
+| | `changed` | `startAt` | floor | refit | waiting loop | `unbegin` | `unfit` | `wakeVoice` | `turn` | `ahead` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| New mix frame | yes | a | a | yes | yes | yes | yes | a | a | yes |
+| Deltas read at this mix time (`seeks`) | b | yes | c | **fixed** | **fixed** | d | e | b | b | b |
+| The voice's origins | yes | yes | c | yes | yes | yes | yes | yes | **fixed** | yes |
+| Its descendants' origins | yes | **fixed** | c | **fixed** | closed, f | d | yes | **fixed** | **fixed** | yes |
+| Mark index: descendants | yes | yes | yes | yes | **fixed** | d | **fixed** | **fixed** | **fixed** | g |
+| Descendants' scores | h | h | h | yes, h | yes, h | h | h | h | h | h |
+| Lanes filled again | yes | i | i | yes | yes | yes | yes | yes | i | yes |
+
+- **a.** It runs inside a move, which began a frame before it and lets no host read in, or inside a cue, where what
+  moves is still waiting to start. What a frame alone stamps is a blend's read, a bound's, and an owner's weight,
+  and none of those is read for a voice that shows nothing.
+- **b.** The clock reads the same at this moment on either side of the change, or the mix time has moved since any
+  delta was read. A handle's `seek`, the one write that jumps, counts `seeks` itself, for its descendants too.
+- **c.** A floor changes only while its voice waits, and `begin` works out its origins as it starts.
+- **d.** The fit moves the child's clock first, and that gives these notices. `unbegin` changes only its state.
+- **e.** It counts `seeks` where a fit skipped the child on one clock and not on the other, the one case that jumps.
+- **f.** Closed with the rest of the refit, by one function. No stale read was found here: 12,000 random programs
+  weighted toward it showed none with it left out.
+- **g.** The clocks it ran forward are put back before anything can ask for marks, so what the index holds is right.
+- **h.** `pickMark` (`time/resolve.ts`) keeps no pick from a score's voices where one it matched has an owner, and
+  reads a departed child's marks through its owner's clock each time. The refit's notice does nothing.
+- **i.** The voice is waiting, and one waiting is on no lane. Where a child plays under it already, the lanes
+  fill again as the cue that placed it joins, or as it starts. A turn reads the same on either side.
+
+`retimed` should count `seeks` where the clock jumps, which its design below leaves out. `startAt` and the refit do it
+beside the write today.
+
+Two stale marks are left, both in `src/engine/marks` and pinned in the same file: `clockMoved` misses a voice that ended
+since the last sync, which is off its owner's list and not yet on the mix's of those gone; and `coastOf` searches up
+to the mix's own time, so a coast can move with no change to its voice, which no notice would catch.
 
 **A stamp is written in whatever order its author chose.** `markBounds` (`lanes/off.ts`) does it safely: it
 clears `boundsAt`, guards against being entered again, does the work, then stamps. Other caches each have
@@ -68,7 +107,8 @@ exception: its records can hold an origin still ahead, which a new start moves.
 
 `noted` stays for a change that isn't a clock's, such as a fade or a weight. Two places are exempt, and say so where
 they are: `ahead`, which suspends clocks for a moment and rewrites its own log entries after, and `wakeVoice`, which
-edits entries in place. Recording controls there would add history. They call `retold`, the same function without
+keeps its own: a new entry where the wake is in a later frame than the write, and an edit in place where the tape
+replays both in one. Recording controls there as well would add history. They call `retold`, the same function without
 `noted`.
 
 `markIx.clockMoved` is then called only from this file, and a test that searches the source holds that. `reorigin` is
