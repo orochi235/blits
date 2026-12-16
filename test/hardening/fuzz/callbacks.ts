@@ -360,6 +360,7 @@ export function play(
   let doing = '';
   /** The furthest the clock has been, behind which a sync makes the tape's calls again. */
   let front = Number.NEGATIVE_INFINITY;
+  let sought = false;
   let reduced = false;
   // A read inside a call between frames, or where a sync asks `reduce` before it moves, comes before
   // the frame that shows what changed since the last one. A follower starts, a retarget lands, a
@@ -376,7 +377,7 @@ export function play(
     calls[kind]++;
     total++;
     // A call the tape makes again is lost where it throws (pinned in test/callbacks.test.ts).
-    const replaying = doing === 'sync' && m.now < front;
+    const replaying = doing === 'sync' && sought && m.now <= front;
     const t = meddle.throws;
     if (t !== undefined && !spent && !replaying && t.kind === kind && calls[kind] >= t.nth) {
       spent = true;
@@ -700,6 +701,7 @@ export function play(
           m.rate = pick([0.5, 1, 2]);
           break;
         case 'mseek': {
+          sought = true;
           m.seek(stood - pick([30, 120, 300]));
           break;
         }
@@ -727,6 +729,7 @@ export function play(
     });
     between = false;
     call('sync', () => m.sync(fr.t));
+    if (m.now > front) sought = false;
     front = Math.max(front, m.now);
     for (const i of fr.order) {
       if (drop.has(`${f}p${i}`)) continue;
