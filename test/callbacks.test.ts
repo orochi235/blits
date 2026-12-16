@@ -342,6 +342,28 @@ describe('a callback that reads the mix', () => {
     });
   });
 
+  it('inside a span’s fit, partway through a sync, keeps nothing of what it saw', () => {
+    same((lanes, reads) => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });
+      const [s] = parts(1) as [Part];
+      const h = hook(1, () => m.probe(s));
+      const span = m.span({
+        duration: 800,
+        fit: (_span, _kids, plan) => {
+          h.call();
+          return plan;
+        },
+      });
+      m.cue({ patch: line(200), owner: span, subjects: [{ id: 9 }] });
+      m.cue({ patch: line(500), owner: span, freeze: 'both' });
+      h.armed = reads;
+      // The first child ends, and its fit runs before the sync has started the second.
+      m.sync(1000);
+      expect(h.ran).toBe(reads);
+      return m.probe(s).a;
+    });
+  });
+
   it('inside a finder does not take a subject it has yet to find for one at rest', () => {
     same((lanes, reads) => {
       const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes });

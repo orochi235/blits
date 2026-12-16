@@ -8,6 +8,7 @@ import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
 import { reading, readLive } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
+import { outdate } from './touch.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
   if (opts?.role !== undefined) opts.roleWeights?.clear();
@@ -58,6 +59,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     }
     // Nor is it a pose a retarget leaves from: one read inside a motion's start lacks that motion.
     if (restore === undefined) this.keep(subject, pose, out, head);
+    // Read from inside a move, a voice it has yet to reach still stands where the last frame left it.
+    else if (this.moving) outdate(this, head);
     if (head === null && Number.isNaN(this.sampled) && !this.projecting) readEarly(this, subject);
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
     stampRest(this, subject, pose);

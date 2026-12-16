@@ -21,17 +21,19 @@ export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
         voice.touches++;
       }
   } else {
-    // No voice's `seeks` is below 0, so no record stamped with it reads as current.
-    const subject = subjects[0] as I;
-    const head = headOf(mix, subject);
-    for (let held: Subject<unknown> | null = head ?? null; held !== null; held = held.next)
-      held.seeks = -1;
-    const slot = head?.slot ?? -1;
-    for (const voice of mix.cued)
-      if (voice.sharing || voice.stamps !== null) mix.share?.restamp(voice, slot);
+    outdate(mix, headOf(mix, subjects[0] as I) ?? null);
   }
   mix.lanes?.refill();
   mix.stir();
+}
+
+/** Makes stale every delta read this frame for the subject whose chain begins at `head`. */
+export function outdate<I, O>(mix: Mixer<I, O>, head: Subject<unknown> | null): void {
+  // No voice's `seeks` is below 0, so no record stamped with it reads as current.
+  for (let held = head; held !== null; held = held.next) held.seeks = -1;
+  const slot = head?.slot ?? -1;
+  for (const voice of mix.cued)
+    if (voice.sharing || voice.stamps !== null) mix.share?.restamp(voice, slot);
 }
 
 /**
