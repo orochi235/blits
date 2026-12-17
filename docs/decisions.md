@@ -54,6 +54,10 @@ DevTools extension's are in their READMEs.
   first read while it holds its first frame on a voice running back gets 0 (2026-12-16): its `since`
   is ahead, or never comes, which gave `-Infinity`. A voice running forward as it fades back keeps
   its negative `dt`.
+- **`landed` counts a met subject not read since as its next read would show it** (Mike, 2026-12-16:
+  yes; how, left to the agent, 2026-12-17). One the motion has numbered is judged by the run it
+  holds; one it has not, by the stretch its first read would start (`Motions.ahead`), made and
+  dropped at each ask, so a `from` or `velocity` that is not deterministic may be asked again.
 - **A voice keeps its `stagger` answers for as long as history reaches** (left to the agent,
   2026-11-12), in the order it gave them, so a replay or a read ahead hands back what the live mix
   asked rather than asking again. A subject dropped and met again live is asked again, as the docs

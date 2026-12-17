@@ -1,11 +1,17 @@
 import type { Channel } from '../../../types.js';
-import { motionLanded, motionLandsIn } from '../../../values/motion/landing.js';
+import {
+  freshLanded,
+  freshLandsIn,
+  motionLanded,
+  motionLandsIn,
+} from '../../../values/motion/landing.js';
 import { restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
 import { ownerReading } from '../../time/owner.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
+import { unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave } from '../aside.js';
 import type { Mixer } from '../mixer.js';
@@ -177,6 +183,7 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
   if (voice.state === 'pending' || voice.state === 'done') return false;
   // A subject met inside its stagger and not read since has no run yet, and moves once it is. A
   // drop takes it out of `met`, and its record, listed in `early`, goes once its origin passes.
+  // Past its origin, it counts as landed where the stretch its first read starts would be.
   unearly(voice, now);
   const met = voice.met;
   if (met !== null) {
@@ -184,8 +191,16 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     let waiting = false;
     for (const subject of met) {
       const h = voice.subjects.get(subject);
-      if (!h?.reaches) continue;
-      if (h.since > now || isUnread(h)) {
+      // One a seek back put back from after the frame sought is not met yet.
+      if (!h?.reaches || unmet(h)) continue;
+      if (h.since > now) {
+        waiting = true;
+        break;
+      }
+      if (isUnread(h)) {
+        // A subject the motion numbered plays its run, which `motionLanded` asks after.
+        if (motion.known(subject) !== undefined) continue;
+        if (freshLanded(motion, subject, motion.frame(subject))) continue;
         waiting = true;
         break;
       }
@@ -205,9 +220,22 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
 export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): number {
   const motion = voice.motion;
   if (motion === undefined || voice.state === 'done') return Number.POSITIVE_INFINITY;
-  if (!landed(mix, voice, now) && voice.state !== 'pending' && voice.met === null)
-    return motionLandsIn(motion, (subject) => mix.aims(voice, subject));
-  return 0;
+  if (landed(mix, voice, now) || voice.state === 'pending') return 0;
+  let most = 0;
+  // A subject met and not read since counts by the stretch its first read starts.
+  const met = voice.met;
+  if (met !== null)
+    for (const subject of met) {
+      const h = voice.subjects.get(subject);
+      if (!h?.reaches || unmet(h)) continue;
+      if (h.since > now) return 0;
+      if (!isUnread(h) || motion.known(subject) !== undefined) continue;
+      const left = freshLandsIn(motion, subject, motion.frame(subject));
+      if (left === 0) return 0;
+      most = Math.max(most, left);
+    }
+  const rest = motionLandsIn(motion, (subject) => mix.aims(voice, subject));
+  return rest === 0 && most === 0 ? 0 : Math.max(most, rest);
 }
 
 /** Whether the lanes' values alone say if the subject at `slot` rests: see `Lanes.alone`. */

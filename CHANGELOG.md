@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- A motion voice's `landed` and `landsIn` count a staggered subject met and not read since by the
+  stretch its first read starts. Off lanes, and on lanes until a lane played it, `landed` stayed
+  false and `landsIn` 0 until something read the subject, and the mix did not go inert before then.
+
 ## 2.0.0
 
 ### Breaking
