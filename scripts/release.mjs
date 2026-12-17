@@ -231,6 +231,12 @@ if (pending.length) {
       `### Changed\n\n- Built and tested against engine ${version}.`,
     );
   }
+  // While @weasel-js's peer range leaves out this engine's major, the root overrides it.
+  const root = readJson('package.json');
+  if (root.overrides?.[ENGINE]) {
+    root.overrides[ENGINE] = version;
+    writeJson('package.json', root);
+  }
   sh('npm', ['install', '--package-lock-only', '--ignore-scripts']);
   const names = pending.map((p) => `${p.name.replace('@msb235/', '')} ${p.to}`);
   const list =

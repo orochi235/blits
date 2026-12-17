@@ -90,5 +90,8 @@
     "site",
     "packages/*",
     "apps/*"
-  ]
+  ],
+  "overrides": {
+    "@msb235/blits": "2.0.0"
+  }
 }
