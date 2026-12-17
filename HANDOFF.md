@@ -19,21 +19,24 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-**State:** the batch is on `origin/main` and the site deployed from it (run 49956078539). Two speed fixes
-are on local `main` only, unpushed: `307cb21bf` (the sampled time boxed on every probe), whose full gate
-passed, and the lanes' gain held in a field, whose gate log is `.playwright-mcp/gate-sampled.log`. Batch logs
-and scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+**State:** the batch and two speed fixes (`307cb21bf`, `79996e666`) are on `origin/main`; the full gate passed
+on the second. The push's site run is 49968823725: check it deployed. Batch logs and scripts are in
+`.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
 **What Mike asked, 2026-12-16 evening:** "see if anything is still meaningfully slower than the last release."
 `main` read 5% slower than 1.11.0 and reads 3% slower with the two fixes. The numbers are each row's median
 ms and kB a frame over v1.11.0: `node bench/medians.mjs` on the output of `.playwright-mcp/vs-1.11.0.sh`.
 Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
 
-**Next:**
+**Next:** Mike said yes (2026-12-16) to one more round on `signal`, `rated` and `glow` before the release, and
+not to hold it for `keys-`.
 
-1. **Push, when Mike says so.** Check the second fix's gate passed first.
-2. **The rows still over 5%** are a `docs/TODO.md` Speed entry, "What is still slower than v1.11.0".
-   Whether to chase them before the release is Mike's call.
+1. **Read `.playwright-mcp/bisect-rest.log`**, from `bisect-rest.sh` beside it: `rated` on kB and on ms, then
+   `glow` and `signal`, each build with both fixes already in (`BISECT_EDIT` in `bench/bisect.sh`). A commit that
+   makes one clean step is a cause; a creep is not.
+2. **Fix each clear cause**, re-time with `.playwright-mcp/vs-1.11.0.sh`, run the gate
+   (`.playwright-mcp/gate-sampled.sh`, its `--ref` set to the commit), and update the `docs/TODO.md` Speed entry
+   "What is still slower than v1.11.0". Mike's yes to a push was for the two fixes above; ask again.
 
 **The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that
 is not the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a

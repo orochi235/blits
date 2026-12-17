@@ -7,8 +7,10 @@
 # every build it tries is one main stood at; a culprit that is a merge prints its branch range to
 # bisect next. Each build is a `git archive` into a temporary directory, removed on exit.
 # BISECT_ON=kB splits on kB allocated a frame instead of ms, for a row whose time is too noisy to split.
+# BISECT_EDIT=<script> runs `bash <script>` in each build's directory before it compiles, to put a fix already
+# found into every build, so the bisect finds what else slowed the row.
 set -euo pipefail
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
 case "${1:-}" in -h | --help) usage; exit 0 ;; esac
 if (($# < 3)); then usage >&2; exit 2; fi
 good="$1"; bad="$2"; row="$3"; rounds="${4:-3}"
@@ -30,6 +32,7 @@ timeOf() {
     git -C "$root" archive "$rev" | tar -x -C "$dir"
     ln -s "$root/node_modules" "$dir/node_modules"
     cp "$root/bench/frame.mjs" "$dir/bench/frame.mjs"
+    if [[ -n "${BISECT_EDIT:-}" ]]; then (cd "$dir" && bash "$root/$BISECT_EDIT") >&2; fi
     (cd "$dir" && npx tsc -b) >&2
   fi
   for ((r = 0; r < rounds; r++)); do
