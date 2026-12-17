@@ -94,29 +94,67 @@ describe('a number line', () => {
 });
 
 describe('a dashed trace', () => {
-  it('carries its dash pattern on unbroken across each join of a sloped series', () => {
+  const box = { x: 0, y: 0, w: 400, h: 200 };
+  const traced = (
+    points: [number, number][],
+    t: number,
+    more: { unread?: { from: number; to: number }[] } = {},
+  ) => {
     const { ctx, calls } = recorder();
-    const points: [number, number][] = [0, 100, 200, 300, 400].map((t, i) => [t, i % 2]);
-    trace(ctx, { x: 0, y: 0, w: 400, h: 200 }, ink, [{ color: 'red', points, dash: [4, 4] }], {
-      t: 400,
-      span: 400,
-    });
-    const pieces = calls.filter(
+    trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span: 400 });
+    return calls.filter(
       (c) => c.name === 'stroke' && c.args[0] instanceof Path && c.args[0].points.length > 0,
     );
-    expect(pieces).toHaveLength(4);
-    // How far into its pattern, as a fraction of one repeat, a piece starts and ends.
-    const phase = (c: Call, end: boolean) => {
-      const [[x0, y0], [x1, y1]] = (c.args[0] as Path).points as [
-        [number, number],
-        [number, number],
-      ];
-      const period = c.dash.reduce((a, b) => a + b, 0);
-      return (c.offset + (end ? Math.hypot(x1 - x0, y1 - y0) : 0)) / period;
-    };
-    for (let i = 1; i < pieces.length; i++) {
-      const gap = phase(pieces[i - 1] as Call, true) - phase(pieces[i] as Call, false);
-      expect(gap - Math.round(gap)).toBeCloseTo(0);
-    }
+  };
+
+  it('keeps its dashes their own length up a jump, so none of it falls in one long gap', () => {
+    const strokes = traced(
+      [
+        [0, 0],
+        [100, 0],
+        [101, 1],
+        [200, 1],
+      ],
+      400,
+    );
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]?.dash).toEqual([6, 3]);
+    expect(((strokes[0] as Call).args[0] as Path).points).toEqual([
+      [0, 200],
+      [100, 200],
+      [101, 0],
+      [200, 0],
+    ]);
+  });
+
+  it('holds its dashes still on the line as the window scrolls', () => {
+    const points: [number, number][] = [
+      [0, 0],
+      [100, 1],
+      [200, 0],
+    ];
+    const [a] = traced(points, 200);
+    const [b] = traced(points, 237);
+    expect(a?.offset).toBe(b?.offset);
+  });
+
+  it('dots an unread stretch and takes its own dashes up again after it', () => {
+    const strokes = traced(
+      [
+        [0, 0],
+        [100, 0],
+        [200, 0],
+        [300, 0],
+      ],
+      400,
+      {
+        unread: [{ from: 100, to: 200 }],
+      },
+    );
+    expect(strokes.map((s) => [s.dash, s.offset])).toEqual([
+      [[6, 3], 0],
+      [[1.5, 3.5], 100],
+      [[6, 3], 200],
+    ]);
   });
 });
