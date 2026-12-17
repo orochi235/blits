@@ -36,10 +36,21 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
   return true;
 }
 
+/**
+ * Whether a subject the motion has not numbered would sit where it heads at voice time `t`, played
+ * from the stretch its first read starts: worked out without numbering it or keeping the stretch.
+ */
+export function freshLanded<I>(motion: Motions<I>, subject: I, t: number): boolean {
+  const seg = motion.ahead(subject, t);
+  if (seg === undefined || t < seg.at) return false;
+  const steppedEnd = motion.lawBuf[0] === EASED ? lastStepOf(motion.ease) : 1;
+  if (steppedEnd < 1) return t >= seg.at + seg.ms * steppedEnd;
+  return motion.evaluateSegment(seg, t, motion.xs, motion.vs);
+}
+
 /** The most any reached subject may still need before landing, or 0 if a change may land first. */
 export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => boolean): number {
-  const { numbers, runs, lawBuf: law, space, xs, vs, n } = motion;
-  const steppedEnd = law[0] === EASED ? lastStepOf(motion.ease) : 1;
+  const { numbers, runs } = motion;
   let most = 0;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
@@ -51,20 +62,32 @@ export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => bo
     }
     const flags = runs[motion.base(s) + RunField.FLAGS] as number;
     if (flags & RunFlag.PENDING) return 0;
-    const seg = motion.playing(s, t);
-    if (t < seg.at) return 0;
-    if (law[0] === EASED) {
-      most = Math.max(most, seg.at + seg.ms * steppedEnd - t);
-      continue;
-    }
-    if (space !== null && space.landsAfter === undefined) return 0;
-    if (motion.evaluateSegment(seg, t, xs, vs)) continue;
-    if (space?.landsAfter !== undefined) {
-      most = Math.max(most, space.landsAfter(law, xs, 0, vs, 0, seg.to, 0));
-    } else {
-      for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (seg.to[i] as number);
-      most = Math.max(most, landsAfter(law, n, xs, vs));
-    }
+    const left = segmentLandsIn(motion, motion.playing(s, t), t);
+    if (Number.isNaN(left)) return 0;
+    most = Math.max(most, left);
   }
   return most;
+}
+
+/**
+ * `motionLandsIn` for a subject the motion has not numbered, played from the stretch its first read
+ * starts, kept nowhere: 0 where it cannot be told.
+ */
+export function freshLandsIn<I>(motion: Motions<I>, subject: I, t: number): number {
+  const seg = motion.ahead(subject, t);
+  if (seg === undefined || Number.isNaN(t)) return 0;
+  const left = segmentLandsIn(motion, seg, t);
+  return Number.isNaN(left) ? 0 : left;
+}
+
+/** The ms a stretch needs from `t` to land: 0 once it has, NaN where it cannot be told. */
+function segmentLandsIn<I>(motion: Motions<I>, seg: Segment, t: number): number {
+  const { lawBuf: law, space, xs, vs, n } = motion;
+  if (t < seg.at) return Number.NaN;
+  if (law[0] === EASED) return Math.max(0, seg.at + seg.ms * lastStepOf(motion.ease) - t);
+  if (space !== null && space.landsAfter === undefined) return Number.NaN;
+  if (motion.evaluateSegment(seg, t, xs, vs)) return 0;
+  if (space?.landsAfter !== undefined) return space.landsAfter(law, xs, 0, vs, 0, seg.to, 0);
+  for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (seg.to[i] as number);
+  return landsAfter(law, n, xs, vs);
 }

@@ -42,12 +42,6 @@ Owner tags:
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
 - **[agent] A voice faded before it starts vanishes once its owner runs back past that start**
   (2026-12-16), where its owner started it mid-fade. A voice faded after its start fades out whole.
-- **[agent] `landed` counts a subject nothing has read** (2026-12-16; Mike ruled yes the same day): a spring weighted by
-  a function, cued running back with a staggered subject, then turned forward. With lanes on it reads true once the
-  lane has played that subject to its target; with lanes off it stays false until the subject is read. It should be
-  true in both, since the subject's next read shows it landed. `landed` in `src/engine/mix/signals/rests.ts` stops at
-  `isUnread`; off lanes the subject has no stretch yet, so the answer needs the stretch its first read would start,
-  worked out without keeping it. `landsIn` follows.
 - **[agent] `timing` misses an `out` or `end` anchored to another voice while an owner's ramp is
   turning it back** (2026-12-16): one given as a number is placed where the turn will put it
   (`outOf` in `src/engine/marks/timing.ts`), but one resolved from a sibling's mark is read as the

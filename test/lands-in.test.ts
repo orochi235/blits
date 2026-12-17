@@ -49,3 +49,56 @@ describe("a handle's landsIn", () => {
     expect(h.landsIn).toBe(0);
   });
 });
+
+describe('a staggered subject met and not read since', () => {
+  const b = { id: 'b' };
+  const late = (s: Part) => (s === b ? 200 : 0);
+
+  for (const lanes of [false, true])
+    it(`counts by the stretch its first read starts, lanes ${lanes ? 'on' : 'off'}`, () => {
+      const m = mix<Part, Pose>(K, { lanes });
+      m.sync(0);
+      const h = m.cue({
+        patch: tween<Part, Pose>('x', { from: 100, to: 400, ms: 300 }),
+        stagger: late,
+      });
+      m.probe(a);
+      m.probe(b);
+      const seen: string[] = [];
+      for (let t = 200; t <= 600; t += 100) {
+        m.sync(t);
+        m.probe(a);
+        seen.push(`${h.landed} ${h.landsIn}`);
+      }
+      expect(seen).toEqual(['false 300', 'false 200', 'false 100', 'true 0', 'true 0']);
+      expect(m.inert).toBe(true);
+      expect(m.probe(b).x).toBe(400);
+    });
+
+  for (const lanes of [false, true])
+    it(`lands under a weight signal once turned forward from running back, lanes ${lanes ? 'on' : 'off'}`, () => {
+      const m = mix<Part, Pose>(K, { lanes });
+      m.sync(0);
+      const h = m.cue({
+        patch: spring<Part, Pose>('x', { from: 100, to: 400 }),
+        weight: () => 1,
+        stagger: late,
+        rate: -1,
+        seek: 100,
+      });
+      m.probe(a);
+      m.probe(b);
+      for (const t of [16, 32]) {
+        m.sync(t);
+        m.probe(a);
+      }
+      h.rate = 1;
+      for (let t = 48; t < 6000; t += 16) {
+        m.sync(t);
+        m.probe(a);
+      }
+      expect(h.landed).toBe(true);
+      expect(m.probe(b).x).toBe(400);
+      expect(h.landed).toBe(true);
+    });
+});
