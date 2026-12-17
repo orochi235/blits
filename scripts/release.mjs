@@ -16,7 +16,8 @@ const PACKAGES = [
   { dir: 'packages/panel', tag: 'panel-v', lockstep: true },
   { dir: 'packages/quarks', tag: 'quarks-v' },
   { dir: 'packages/tone', tag: 'tone-v' },
-  { dir: 'packages/rapier', tag: 'rapier-v' },
+  // Its peer floor rises with the engine's: it reads what only that engine has.
+  { dir: 'packages/rapier', tag: 'rapier-v', floor: true },
 ];
 
 const args = process.argv.slice(2);
@@ -147,7 +148,7 @@ const plan = PACKAGES.map((p) => {
     unreleased(log) === undefined &&
     new RegExp(`^## ${pkg.version.replaceAll('.', '\\.')}$`, 'm').test(readFileSync(log, 'utf8'));
   const next = p.lockstep ? version : done ? pkg.version : bump(pkg.version, unreleased(log));
-  if (!p.lockstep && !takes(pkg.peerDependencies[ENGINE], version)) {
+  if (!p.lockstep && !p.floor && !takes(pkg.peerDependencies[ENGINE], version)) {
     throw new Error(
       `${pkg.name}'s peer range ${pkg.peerDependencies[ENGINE]} does not take ${version}; widen it first`,
     );
@@ -222,6 +223,7 @@ if (pending.length) {
     pkg.version = p.to;
     pkg.devDependencies[ENGINE] = version;
     if (p.lockstep) pkg.peerDependencies[ENGINE] = version;
+    if (p.floor) pkg.peerDependencies[ENGINE] = `^${version}`;
     writeJson(f, pkg);
     stamp(
       `${p.dir}/CHANGELOG.md`,
@@ -240,4 +242,7 @@ if (pending.length) {
   sh('git', ['push', '-q', 'origin', 'main']);
 }
 for (const p of plan) await ship(`${p.tag}${p.to}`, p.name, p.to);
+// The DevTools extension is the panel, loaded unpacked from this build: one behind the engine warns on every page.
+sh('npm', ['run', 'build', '-w', '@blits/devtools']);
+console.log('rebuilt the DevTools extension; press its reload button in chrome://extensions');
 console.log(`released ${ENGINE} ${version} and ${plan.map((p) => `${p.name} ${p.to}`).join(', ')}`);
