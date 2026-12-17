@@ -41,6 +41,11 @@ Owner tags:
   throws on either. Run `plan(seed)` for the full scene. Not traced.
 - **[agent] Seven scenes read differently under `project` than in play** (2026-12-17, 1.11.0 too):
   seeds 608, 2180, 2406, 2410, 3211, 3328, and 3597 of 4,000 in the same fuzz (`project`). Not traced.
+- **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
+  (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
+  rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then
+  makes a new clock carrying the old stamp, so `endFor` takes no kept end, reading `endOrigin` alone
+  until the next rebuild. No fuzz seed reaches it; decide whether the new clock takes `rebuilds`.
 - **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
   a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
