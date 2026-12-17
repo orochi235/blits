@@ -19,27 +19,13 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-**State:** the batch and three speed fixes (`307cb21bf`, `79996e666`, `fd7dfcb02`) are on `origin/main`, each gated.
-Batch logs and scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+**State:** 2.0.0 is released (2026-12-17), from the batch, the speed fixes and the 2.0 removals. Batch logs and
+scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here. Speed against 1.11.0, with
+causes, is in `bench/README.md`, "Regressions since v1.11.0".
 
-**What Mike asked, 2026-12-16 evening:** "see if anything is still meaningfully slower than the last release."
-`main` read 5% slower than 1.11.0 and reads 3% slower with the two fixes. The numbers are each row's median
-ms and kB a frame over v1.11.0: `node bench/medians.mjs` on the output of `.playwright-mcp/vs-1.11.0.sh`.
-Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
-
-**Next:**
-
-1. **Check the site deployed** from the push of `0ef2f2f23`.
-2. **The quick TODO entries Mike said yes to are done**: the 2.0-only removals, `mix.inert` on a frozen voice, and a
-   release script that takes 2.0.0 (it refused the companions' `^1.3.0` peers) and rebuilds the DevTools extension.
-   `landed` is ruled (yes, it counts an unread subject) but not built.
-3. **The release waits on Mike.** The last speed round he asked for before it is done; what is left is a
-   `docs/TODO.md` Speed entry, "What is still slower than v1.11.0", and he said not to hold it for `keys-`.
-
-**The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that
-is not the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a
-spring cued with a `seek` at a later `keep` seek. Unreleased has **Breaking** entries, so it is a major
-version.
+**Next:** consumers move to 2.0. weasel goes first (`alpo bump blits` there): its animator's peer is `^1.11.0`,
+which blocks any repo that installs it from npm. In this repo a root override stands in (`docs/TODO.md`).
+`landed` is ruled (yes, it counts an unread subject) but not built.
 
 **Settled:** `mix.timing` stays (Mike: "ok do that"). Every read the batch changed was judged a
 correction, but three of 4,000 `project` scenes have since turned up that 1.11.0 read right; they are in
@@ -68,8 +54,8 @@ looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.m
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-11: engine and blits-panel
-  1.11.0, blits-quarks 0.17.16, blits-tone 0.12.17, blits-rapier 0.7.16.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-17: engine and blits-panel
+  2.0.0, blits-quarks 0.18.0, blits-tone 0.13.0, blits-rapier 0.8.0.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no

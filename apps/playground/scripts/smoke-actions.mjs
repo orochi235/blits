@@ -18,9 +18,13 @@ export async function actions(browser, origin, shots) {
     await page.getByRole('switch', { name: 'live', checked: true }).waitFor();
     await page.getByLabel('ramp or mute over, ms').fill('300');
     await page.getByRole('button', { name: 'mute' }).click();
-    await page.waitForTimeout(800);
-    const rest = await page.getByText(/^subject 0 (at rest|away from rest)$/).textContent();
-    if (rest !== 'subject 0 at rest') errors.push(`after a mute over 300 ms, "${rest}"`);
+    // A slow runner draws few frames, so this waits for the rest rather than a set time; the second
+    // look tells a mute that holds from a wave passing through rest.
+    const atRest = page.getByText('subject 0 at rest', { exact: true });
+    await atRest.waitFor({ timeout: 10_000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    if (!(await atRest.isVisible()))
+      errors.push('after a mute over 300 ms, subject 0 is away from rest');
 
     await page.getByRole('tab', { name: 'Voice' }).click();
     const [download] = await Promise.all([

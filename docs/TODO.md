@@ -114,6 +114,10 @@ Owner tags:
   `Hold`; the teardown verbs (tone's `cancel`, the panel's `dispose`, quarks' driver with none);
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
   colliding with quarks'.
+- **[waiting] Drop the root `overrides` on `@msb235/blits`** (2026-12-17): `@weasel-js/animator` 2.1.0 peers on blits
+  `^1.11.0`, so npm refuses weasel beside 2.0. The override is dev-only; the published panel bundles weasel. Closes
+  when a weasel whose peers take `^2.0.0` is installed here, and the override and its lines in
+  `scripts/release.mjs` are gone. weasel's side is its own TODO entry on the animator's `face`.
 - **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
@@ -122,11 +126,11 @@ Owner tags:
   gives a paged mix, past which placements and drops are dropped (`core.history.seek.places` D21);
   `setting<S, H>()` requiring `state` and `host` (`core.testing` D55); contravariant patch subject
   parameters with `cue` generic over a narrower subject type (`core.types.voice` D39). Parked for the next major release (decided 2026-12-11).
-- **[waiting] Kits reject a channel narrower than the pose's values, in 2.0** (ruled 2026-12-11,
+- **[waiting] Kits reject a channel narrower than the pose's values, in 3.0** (ruled 2026-12-11,
   `core.types.mix` D50): a kit accepts a channel whose `merge` arithmetic can't handle the values
   its pose holds. Tightening `Channel`'s type breaks kits that typecheck today, so it waits for the
   next major release.
-- **[waiting] Copy only plain data, in 2.0** (decided 2026-12-15;
+- **[waiting] Copy only plain data, in 3.0** (decided 2026-12-15;
   `docs/superpowers/specs/2026-12-15-plain-state-design.md`, approach B): would remove most of
   `src/engine/mix/debug/clone.ts` and `src/testing/deep.ts`. It withdraws documented promises
   (`Probed.pose`, the default state clone, shared views in folds, `checkPatch`'s symbol, descriptor,
