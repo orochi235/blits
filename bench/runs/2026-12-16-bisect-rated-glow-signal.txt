@@ -1,0 +1,117 @@
+# teitou, --solo, BISECT_EDIT=bench/edit-1.11-fixes.sh: the kB bisect of rated holds; the ms ones do not, as the node sped up partway
+  waiting for room
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to postbuild-batch-2026-12-16v)
+  waiting: teitou unknown (behind windease-drive268-270-integration-r2 in line, which has no estimate)
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to postbuild-batch-2026-12-16v)
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to weasel-batch-2026-12-16w-tests-rest-89d0)
+  waiting for room
+  waiting: teitou ~9s (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 72%)
+  waiting: teitou ~8m (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 by its past runs)
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to skulkr-cycles-dash-typecheck)
+  waiting: teitou unknown (it wants the node to itself, and job bf0ff706 is running there)
+  waiting: teitou ~32s (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 78%)
+  waiting: teitou ~34s (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 78%)
+  waiting: teitou ~35s (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 78%)
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to windease-scour-fix-269-react.gesture-binding-b-verify-af5278cb3d)
+  waiting: teitou ~40s (it wants the node to itself, and job bf0ff706 is running there, weasel-batch-2026-12-16w-tests-rest-89d0 78%)
+  base   79996e66
+  delta  3 file(s), 0 deleted
+  sent   1 new file(s), 2 already there
+  updated blits-wt1 on teitou at 1149fef5
+  loaded 2.7s: sync blits apply 0.8s, other 0.8s, sync blits check 0.7s, sync blits diff 0.4s, start 0.0s, sync blits upload 0.0s, gate 0.0s
+  job    41a0d942 on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good cfe35f130: 1180.9 kB
+onto: progress 1/11
+bad origin/main: 1244.4 kB
+onto: progress 2/11
+threshold 1212.65 kB (rated, median of 3)
+c1ab25fde settle a frozen span's played at its coast: 1182.2 kB, good
+onto: progress 3/11
+3d369cc75 title a boxed group with its name alone, its timing summary on a row: 1230.4 kB, bad
+onto: progress 4/11
+4b0e37997 shape the playground's channel nodes by their fold rule; delete the fold-shapes spike: 1228.4 kB, bad
+onto: progress 5/11
+1a5af353d let a playground composition place its dots off the grid over time: 1228.0 kB, bad
+onto: progress 6/11
+a0822c0d3 hold a staggered subject's first frame running back, as its last forward: 1228.3 kB, bad
+onto: progress 7/11
+2b01c6073 document that angle and vec angle axes answer unwrapped: 1182.8 kB, good
+onto: progress 8/11
+3c190fa49 add Ticker.close, and count each add of one mix apart: 1180.2 kB, good
+onto: progress 9/11
+be5e26fa6 file whether an owner running back stays for its quiet children: 1186.1 kB, good
+onto: progress 10/11
+first slow: a0822c0d3 2026-12-11 15:14:22 -0500 hold a staggered subject's first frame running back, as its last forward
+good cfe35f130: 0.585 ms
+onto: progress 1/11
+bad origin/main: 0.633 ms
+onto: progress 2/11
+threshold 0.609 ms (rated, median of 7)
+c1ab25fde settle a frozen span's played at its coast: 0.671 ms, bad
+onto: progress 3/11
+12c8c9cf5 Merge branch 'scour353-group-b1' into batch/2026-12-11-scour353: 0.560 ms, good
+onto: progress 4/11
+5c6ee3ef3 rule fix on scour panel.ui.Panel D49: 0.567 ms, good
+onto: progress 5/11
+49510b9cc rule fix on scour rapier.frames D11: 0.560 ms, good
+onto: progress 6/11
+ecc9c2e46 correct the handoff's count of ruled defects: 0.544 ms, good
+onto: progress 7/11
+39c1bcc37 handoff: six sessions on the ready TODO entries: 0.543 ms, good
+onto: progress 8/11
+5edb64187 end a quiet child at its own fade when its owner takes it along under history: 0.540 ms, good
+onto: progress 9/11
+2a5125fb1 retire the two-ordinals TODO: f8f5e5e50 already numbers releases with changes' ordOf: 0.542 ms, good
+onto: progress 10/11
+3dde5d593 retire the exotic-pose getter TODO: 861b52e5c already reads each getter once: 0.555 ms, good
+onto: progress 11/11
+first slow: c1ab25fde 2026-12-11 15:10:11 -0500 settle a frozen span's played at its coast
+good cfe35f130: 1.996 ms
+onto: progress 1/11
+bad origin/main: 2.189 ms
+onto: progress 2/11
+threshold 2.0925 ms (glow, median of 7)
+c1ab25fde settle a frozen span's played at its coast: 2.241 ms, bad
+onto: progress 3/11
+12c8c9cf5 Merge branch 'scour353-group-b1' into batch/2026-12-11-scour353: 2.137 ms, bad
+onto: progress 4/11
+1206adfb7 rule fix on scour site.src.live.loop D56: 2.129 ms, bad
+onto: progress 5/11
+5c07a6f7d rule fix on scour site.src.explainers.score D22: 2.036 ms, good
+onto: progress 6/11
+34e1a1763 rule filed on scour site.src.live.examples.threshold-wipe D37: 2.095 ms, bad
+onto: progress 7/11
+7dd4fbc74 rule dismiss on scour site.src.live.examples.light-board D42: 1.968 ms, good
+onto: progress 8/11
+13bb4affd rule fixed on scour site.src.live.examples.preview-picks D37: 2.051 ms, good
+onto: progress 9/11
+f30e85623 rule fix on scour site.src.live.examples.threshold-wipe D36: 2.171 ms, bad
+onto: progress 10/11
+first slow: f30e85623 2026-12-11 13:33:47 -0500 rule fix on scour site.src.live.examples.threshold-wipe D36
+good cfe35f130: 4.278 ms
+onto: progress 1/11
+bad origin/main: 5.091 ms
+onto: progress 2/11
+threshold 4.6845 ms (signal, median of 9)
+c1ab25fde settle a frozen span's played at its coast: 5.360 ms, bad
+onto: progress 3/11
+12c8c9cf5 Merge branch 'scour353-group-b1' into batch/2026-12-11-scour353: 3.750 ms, good
+onto: progress 4/11
+5c6ee3ef3 rule fix on scour panel.ui.Panel D49: 3.962 ms, good
+onto: progress 5/11
+49510b9cc rule fix on scour rapier.frames D11: 3.804 ms, good
+onto: progress 6/11
+ecc9c2e46 correct the handoff's count of ruled defects: 3.728 ms, good
+onto: progress 7/11
+39c1bcc37 handoff: six sessions on the ready TODO entries: 3.761 ms, good
+onto: progress 8/11
+5edb64187 end a quiet child at its own fade when its owner takes it along under history: 3.758 ms, good
+onto: progress 9/11
+2a5125fb1 retire the two-ordinals TODO: f8f5e5e50 already numbers releases with changes' ordOf: 3.841 ms, good
+onto: progress 10/11
+3dde5d593 retire the exotic-pose getter TODO: 861b52e5c already reads each getter once: 3.732 ms, good
+onto: progress 11/11
+first slow: c1ab25fde 2026-12-11 15:10:11 -0500 settle a frozen span's played at its coast

@@ -999,7 +999,9 @@ export class Voice<I, O> {
     // No first pass, but no time at all either while an owner's owner is back before its start.
     if (this.beginless) return raw === Number.NEGATIVE_INFINITY ? Number.NaN : raw;
     if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
-    return frozenTime(raw, this.holdsFirstAt(now), this.freezesAfter, this.span);
+    // Asked only before its start: the call boxes `now`, 16 B a subject a frame (`rated`, 2026-12-16).
+    const before = !(raw >= 0) && this.holdsFirstAt(now);
+    return frozenTime(raw, before, this.freezesAfter, this.span);
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */

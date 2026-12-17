@@ -495,8 +495,15 @@ already had it. Time a release against the last release.
   in a field `setGain` writes. `role` 10,000×3 1.07 → 0.99 of v1.11.0, `blend` 1.07 → 1.03
   (`runs/2026-12-16-role-gain-variants.txt`, `runs/2026-12-16-v1.11.0-vs-lane-gain.txt`; the commit by
   `runs/2026-12-16-bisect-role-keys.txt` and `runs/2026-12-16-bisect-role-merge.txt`).
-- **What is left is 1.03× by geometric mean, and `keys-` has no one cause**: its bisect crept 4.28 → 4.50 ms over
-  many commits, so the commit it names (`a4c7f41d6`) is only where the creep crossed the threshold.
+- **`shownAt` asking `holdsFirstAt(now)` for every subject** (`a0822c0d3`, hold a staggered subject's first frame
+  running back): only a subject before its start needs the answer, and the call boxes `now`. Asked only then,
+  `rated` 1,000×3 1,244 → 1,194 kB a frame (1,181 at v1.11.0) and 1.056 → 1.027 in ms, `keys-` 1.036 → 1.008
+  (`runs/2026-12-16-rated-first-frame-ab.txt`).
+- **What is left is `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **A bisect on ms is only as good as its node is steady.** `signal`'s read v1.11.0 at 4.28 ms and later builds at
+  3.75 as teitou sped up, and named the last build timed before that
+  (`runs/2026-12-16-bisect-rated-glow-signal.txt`). Check a culprit against what it changes, and settle it
+  with an interleaved `bench/lineage.sh`; a kB bisect does not have this problem.
 
 ## Still allocating
 

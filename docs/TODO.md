@@ -176,11 +176,9 @@ Owner tags:
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
 - **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
-  about 3% by geometric mean. Above 5% in both runs since the first fix: `signal` (1.08, 1.14), `keys-`
-  (1.09, 1.07), `glow` (1.07, 1.07), `rated` (1.09, 1.08, and 5% more kB), `spring` (1.06, 1.07). `fns`'s
-  second frame after cueing reads 2.0 to 2.4 ms against 2.8 to 3.1. `signal`, `glow`, `rated` and `fns-second`
-  have not been bisected; `keys-` has, and has no one cause. Closes when each is within 5% or has a
-  README bullet saying why not.
+  `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
+  bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes
+  when each is within 5% or has a README bullet saying why not.
 - **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes
   for `'kind'`, since lanes vouch only stock numeric ops. A lane needs a running weight per subject
   and slot beside its value, and `pull`'s copy-out the NaN for an unwritten one that `last` uses.
