@@ -16,7 +16,10 @@ export function setGain<I, O>(mix: Mixer<I, O>, g: number): void {
   mix.frame = nextFrame();
   const lanes = mix.lanes;
   // A crowd keeps each row's weight as it copied it.
-  if (lanes !== null) for (const voice of mix.cued) lanes.voiceChanged(voice);
-  lanes?.refill();
+  if (lanes !== null) {
+    lanes.gain = g;
+    for (const voice of mix.cued) lanes.voiceChanged(voice);
+    lanes.refill();
+  }
   mix.stir();
 }

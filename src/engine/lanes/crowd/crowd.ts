@@ -325,7 +325,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     let f = hot[h + Hot.FLAGS] as number;
     if (p > first && bare(f)) break;
     if (data[p * Row.STRIDE + Row.SAMPLED] === Sampled.BARE) unbare(c, p);
-    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.host.gain());
+    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
     if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
@@ -378,7 +378,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
           voice.weight,
           lanes.host.envelope(voice, data[o + Row.SINCE] as number),
           lanes.parting(voice, slot),
-        ) * lanes.host.gain();
+        ) * lanes.gain;
     data[o + Row.WEIGHT] = w;
     if ((f & Flag.FLAT) !== 0) {
       if (w > 0)

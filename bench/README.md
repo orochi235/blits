@@ -490,6 +490,14 @@ already had it. Time a release against the last release.
   with no grid (`runs/2026-12-16-sampled-allocs.txt`, `runs/2026-12-16-bisect-tween-kb.txt`). The gridded
   case is now a method of its own: `tween` 10,000×1 171 → 13 kB a frame, as at v1.11.0.
 
+- **The mix's gain asked of the host for every subject** (`1834deee1`, a defect fix: scale clamped weights by
+  `mix.gain`): `gather.ts` and `keys/fill.ts` called `host.gain()` once a subject a voice. The lanes now hold it
+  in a field `setGain` writes. `role` 10,000×3 1.07 → 0.99 of v1.11.0, `blend` 1.07 → 1.03
+  (`runs/2026-12-16-role-gain-variants.txt`, `runs/2026-12-16-v1.11.0-vs-lane-gain.txt`; the commit by
+  `runs/2026-12-16-bisect-role-keys.txt` and `runs/2026-12-16-bisect-role-merge.txt`).
+- **What is left is 1.03× by geometric mean, and `keys-` has no one cause**: its bisect crept 4.28 → 4.50 ms over
+  many commits, so the commit it names (`a4c7f41d6`) is only where the creep crossed the threshold.
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,

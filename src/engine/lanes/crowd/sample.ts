@@ -35,7 +35,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
   const signal = typeof voice.spec.weight === 'function';
   // On a frame's first fill no probe has read a subject yet, so none needs `move` for that.
   const probed = lanes.probes !== from;
-  const gain = lanes.host.gain();
+  const gain = lanes.gain;
   const whole = clampWeight(voice.weight) * gain;
   const arg = lanes.arg;
   const n = run.n;

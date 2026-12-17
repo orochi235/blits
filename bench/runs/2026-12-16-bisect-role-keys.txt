@@ -1,0 +1,59 @@
+# teitou, --solo: FRAMES=1500 bench/bisect.sh cfe35f130 3580d40e1, keys- then role, 7 rounds
+  waiting for room
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to weasel-batch-2026-12-16t-tests-browser-92a2)
+  base   3580d40e
+  delta  6 file(s), 0 deleted
+  sent   4 new file(s), 2 already there
+  updated blits-wt1 on teitou at 307cb21b
+  loaded 2.6s: sync blits apply 0.7s, sync blits check 0.7s, other 0.6s, start 0.4s, sync blits diff 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    8782c2ac on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good cfe35f130: 4.336 ms
+onto: progress 1/11
+bad origin/main: 4.675 ms
+onto: progress 2/11
+threshold 4.5055 ms (keys-, median of 7)
+3dde5d593 retire the exotic-pose getter TODO: 861b52e5c already reads each getter once: 4.278 ms, good
+onto: progress 3/11
+6d64963c0 bump @weasel-js/* to 2.1.0: 4.544 ms, bad
+onto: progress 4/11
+7957289c6 show explainer source reached through @brand/* and @pg/*, and refuse other aliases: 4.503 ms, good
+onto: progress 5/11
+5759bb9ed clear a seek back's redone mark at the voice's next handle seek: 4.437 ms, good
+onto: progress 6/11
+545cfc9d1 skip a replayed mix drop once the mix is off the transport: 4.484 ms, good
+onto: progress 7/11
+389d12f0a delete four engine TODO entries ruled done or not reproducible: 4.553 ms, bad
+onto: progress 8/11
+a4c7f41d6 take a mix off the transport when a call replaces the branch it joined on: 4.519 ms, bad
+onto: progress 9/11
+1e2748cac refuse a cue whose span fit throws before its voice exists: 4.502 ms, good
+onto: progress 10/11
+first slow: a4c7f41d6 2026-12-11 15:30:48 -0500 take a mix off the transport when a call replaces the branch it joined on
+good cfe35f130: 2.855 ms
+onto: progress 1/11
+bad origin/main: 3.132 ms
+onto: progress 2/11
+threshold 2.9935 ms (role, median of 7)
+3dde5d593 retire the exotic-pose getter TODO: 861b52e5c already reads each getter once: 2.797 ms, good
+onto: progress 3/11
+6d64963c0 bump @weasel-js/* to 2.1.0: 3.054 ms, bad
+onto: progress 4/11
+7957289c6 show explainer source reached through @brand/* and @pg/*, and refuse other aliases: 2.809 ms, good
+onto: progress 5/11
+5759bb9ed clear a seek back's redone mark at the voice's next handle seek: 2.853 ms, good
+onto: progress 6/11
+545cfc9d1 skip a replayed mix drop once the mix is off the transport: 2.861 ms, good
+onto: progress 7/11
+389d12f0a delete four engine TODO entries ruled done or not reproducible: 2.810 ms, good
+onto: progress 8/11
+af5151051 handoff: tabs on the TODO entries, questions pass: 2.810 ms, good
+onto: progress 9/11
+90cc166e0 list a flow box's parameters on rows under its name: 2.837 ms, good
+onto: progress 10/11
+0da007824 merge main into flow-box-rows: 3.063 ms, bad
+onto: progress 11/11
+first slow: 0da007824 2026-12-14 14:04:48 -0500 merge main into flow-box-rows
+a merge: bisect its branch with bench/bisect.sh 90cc166e07 91851944a2 'role'

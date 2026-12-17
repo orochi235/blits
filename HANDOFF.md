@@ -19,17 +19,21 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-**State:** the batch and the fixes after it are on `main`. Logs and scripts are in
-`.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+**State:** the batch is on `origin/main` and the site deployed from it (run 49956078539). Two speed fixes
+are on local `main` only, unpushed: `307cb21bf` (the sampled time boxed on every probe), whose full gate
+passed, and the lanes' gain held in a field, whose gate log is `.playwright-mcp/gate-sampled.log`. Batch logs
+and scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
+
+**What Mike asked, 2026-12-16 evening:** "see if anything is still meaningfully slower than the last release."
+`main` read 5% slower than 1.11.0 and reads 3% slower with the two fixes. The numbers are each row's median
+ms and kB a frame over v1.11.0: `node bench/medians.mjs` on the output of `.playwright-mcp/vs-1.11.0.sh`.
+Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
 
 **Next:**
 
-1. **Check that the site deployed.** The push of 2026-12-16 evening carries `f6e9014f0`, a 30 s test
-   timeout, for the light-board test that timed out run 49896683921. The deploy before that one
-   failed two browser checks (reference search, narrow explainers); both areas have had fixes since.
-2. **Read the timing against 1.11.0.** `.playwright-mcp/vs-1.11.0.log`, from `vs-1.11.0.sh` beside
-   it, is the first run of `main` against the release itself: the batch's own benches start at
-   `233f3d25d`, 53 source commits later. Reduce it with `node bench/lineage.mjs <log> kB`.
+1. **Push, when Mike says so.** Check the second fix's gate passed first.
+2. **The rows still over 5%** are a `docs/TODO.md` Speed entry, "What is still slower than v1.11.0".
+   Whether to chase them before the release is Mike's call.
 
 **The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that
 is not the go. It fixes a shipped bug: 1.10.0 and 1.11.0 read wrong poses after a seek, and restart a

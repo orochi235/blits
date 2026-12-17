@@ -31,7 +31,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   const hides = voice.hidesPastAt(lanes.now);
   const flat = lane.flat;
   const parts = voice.parts !== null;
-  const gain = lanes.host.gain();
+  const gain = lanes.gain;
   const whole = clampWeight(voice.weight) * gain;
   let width = 0;
   for (let i = 0; i < n; i++) width += (chans[i] as Laned).axes;

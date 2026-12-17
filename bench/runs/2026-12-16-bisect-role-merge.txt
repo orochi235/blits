@@ -1,0 +1,39 @@
+# teitou, --solo: FRAMES=1500 bench/bisect.sh 90cc166e0 91851944a role 7
+  waiting for room
+  waiting: teitou unknown (it wants the node to itself, and the node is promised to p3-svg-marker-lifetime-gate)
+  waiting: teitou ~15m (behind p3-snap-screen-reach-bench in line)
+  waiting: teitou ~15m (job 7bf30bd6 has the node to itself, p3-snap-screen-reach-bench by its past runs)
+  waiting: teitou ~14m (job 7bf30bd6 has the node to itself, p3-snap-screen-reach-bench by its past runs)
+  waiting: teitou ~13m (job 7bf30bd6 has the node to itself, p3-snap-screen-reach-bench by its past runs)
+  waiting: teitou ~12m (job 7bf30bd6 has the node to itself, p3-snap-screen-reach-bench by its past runs)
+  waiting: teitou ~11m (job 7bf30bd6 has the node to itself, p3-snap-screen-reach-bench by its past runs)
+  waiting: teitou unknown (p3-snap-screen-reach-bench has the node to itself)
+  base   3580d40e
+  delta  6 file(s), 0 deleted
+  updated blits-wt1 on teitou at 307cb21b
+  loaded 2.2s: sync blits apply 0.7s, sync blits check 0.6s, start 0.3s, sync blits diff 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    6f4dfca9 on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good 90cc166e0: 2.865 ms
+onto: progress 1/9
+bad 91851944a: 3.114 ms
+onto: progress 2/9
+threshold 2.9895 ms (role, median of 7)
+9a1356ca1 rule fixed on scour panel.agent D33: 2.883 ms, good
+onto: progress 3/9
+070678a50 Merge branch 'scour385-group-b1' into batch/2026-12-11-scour385: 2.852 ms, good
+onto: progress 4/9
+2ec82e10e rule fix on scour core.marks.marks D63: 2.845 ms, good
+onto: progress 5/9
+d6ec2117b Merge branch 'main' into the batch: 2.889 ms, good
+onto: progress 6/9
+bd8733c0b Merge branch 'scour390-group-b1' into batch/2026-12-12-scour390: 3.059 ms, bad
+onto: progress 7/9
+968e774bc Merge branch 'scour389-group-b1' into batch/2026-12-12-scour389: 3.086 ms, bad
+onto: progress 8/9
+922bf0679 Use a stagger callback in the Show compatibility regression: 2.874 ms, good
+onto: progress 9/9
+first slow: 968e774bc 2026-12-11 19:10:25 -0500 Merge branch 'scour389-group-b1' into batch/2026-12-12-scour389
+a merge: bisect its branch with bench/bisect.sh 922bf0679d 944556f948 'role'

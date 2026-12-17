@@ -101,6 +101,11 @@ export class Lanes<I, O> implements Watcher<I> {
   folds: number[] = [];
   foldsFill = -1;
   rec: Subject<unknown> | null = null;
+  /**
+   * The mix's gain, as its host says it: `setGain` writes both. Held here because a fill reads it for
+   * every subject, and asking the host each time cost a role frame 8% (`role`, 2026-12-16).
+   */
+  gain = 1;
   /** The numbers a fill's methods hand each other: see `Arg`. */
   readonly arg = new Float64Array(Arg.SIZE);
   /** While a fill gathers a role: that role and the member gathering, where folds go instead. */
@@ -238,6 +243,7 @@ export class Lanes<I, O> implements Watcher<I> {
     readonly host: LaneHost<I, O>,
     from?: Lanes<I, O>,
   ) {
+    this.gain = host.gain();
     if (from === undefined) {
       this.numbers = new Numbers<I>(this);
       return;

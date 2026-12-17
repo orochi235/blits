@@ -216,7 +216,7 @@ export function signalled<I, O>(
       arg[Arg.WEIGHT] as number,
       fade,
       voice.parts === null ? 1 : this.host.parting(voice, subject),
-    ) * this.host.gain();
+    ) * this.gain;
   // The next signal measures dt from this read. A motion delta already read at this time
   // still belongs to the subject, even when another fill asks its weight again.
   if (
@@ -259,7 +259,7 @@ export function reset<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
   // With no fade in or out the envelope is 1 for every subject, which is what it would return.
   // The uneased progress says whether every subject finished its fade, even if the curve hits 1 early.
   lane.flat =
-    this.host.gain() === 1 &&
+    this.gain === 1 &&
     voice.out === null &&
     voice.back === null &&
     voice.owner === null &&
@@ -397,7 +397,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
       return false;
     }
     w = arg[Arg.WEIGHT] as number;
-  } else w = weighed(voice.weight, lane.fade, this.parting(voice, slot)) * host.gain();
+  } else w = weighed(voice.weight, lane.fade, this.parting(voice, slot)) * this.gain;
   data[o + Row.WEIGHT] = w;
   if (!(w > 0)) unbandAt(this, lane.records[p], slot);
   this.folding = lane;
