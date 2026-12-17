@@ -131,12 +131,7 @@ describe('a tween on ink()', () => {
     expect(copy.ink).not.toBe(ink);
     const old = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      for (const channel of [
-        copy.ink(),
-        copy.ink(last()),
-        copy.color({ lerp: 'oklch' }),
-        copy.color(last(), { lerp: 'oklch' }),
-      ]) {
+      for (const channel of [copy.ink(), copy.ink(last())]) {
         const m = made(channel, false);
         m.cue({
           patch: tween<Part, Pose, number[]>('tint', {

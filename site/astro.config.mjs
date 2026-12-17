@@ -45,12 +45,7 @@ export default defineConfig({
   site: process.env.BLITS_SITE_URL ?? 'https://michaelbaker.tech',
   base,
   trailingSlash: 'always',
-  integrations: [
-    react(),
-    mdx(),
-    sitemap({ filter: (page) => !page.endsWith('/locus/') }),
-    freshApi(),
-  ],
+  integrations: [react(), mdx(), sitemap(), freshApi()],
   outDir: process.env.BLITS_SITE_OUT ?? './dist',
   markdown: {
     processor: satteri({ mdastPlugins: [linkExports(base.replace(/\/?$/, '/')), wrapTables] }),

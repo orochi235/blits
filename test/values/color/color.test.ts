@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, numericOf, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { color, css, ink, mixHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { angle } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -83,31 +83,6 @@ describe('color()', () => {
 
   it('lerps per OKLab axis', () => {
     expect(toHex(color().lerp(oklab(RED), oklab(CYAN), 0.5))).toBe(0xd2a993);
-  });
-
-  it("keeps the deprecated lerp: 'oklch' overlapping straight and traveling round the hue, warning once", () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const round = color({ lerp: 'oklch' });
-    expect(round.kind).toBe('color(sum, oklch)');
-    expect(numericOf(round)).toEqual({ op: 'own', axes: 4, folds: 'sum' });
-    expect(toHex(round.lerp(oklab(RED), oklab(CYAN), 0.5))).toBe(mixHex(RED, CYAN, 0.5));
-    expect(color({ lerp: 'oklab' }).kind).toBe('color(sum)');
-    expect(color(last(), { lerp: 'oklch' }).kind).toBe('color(last, oklch)');
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0]?.[0])).toMatch(/deprecated.*ink\(\)/);
-    warn.mockRestore();
-    for (const lanes of [false, true]) {
-      const m = mix<Part, Pose>(kit<Pose>({ tint: round }), { lanes });
-      m.cue({ patch: holds(oklab(RED)) });
-      m.cue({ patch: holds(oklab(BLUE)), weight: 0.5 });
-      m.sync(0);
-      const pose = m.probe(part).tint;
-      const r = oklab(RED);
-      const b = oklab(BLUE);
-      expect(pose.length).toBe(4);
-      for (let i = 0; i < 4; i++)
-        expect(pose[i], `lanes ${lanes}`).toBeCloseTo((r[i] as number) + 0.5 * (b[i] as number), 9);
-    }
   });
 
   it('crossfades two keyframes through the channel lerp, on lanes and off', () => {

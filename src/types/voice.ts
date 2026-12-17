@@ -229,8 +229,6 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * shows one performance, not two stacked. The mix folds them through each channel's `lerp`.
    */
   role?: string;
-  /** @deprecated Renamed `role`. Taken as `role`, with a warning outside production. */
-  locus?: string;
 
   /**
    * A `keys` voice whose first stop reads wherever this subject is now. It leaves at the subject's

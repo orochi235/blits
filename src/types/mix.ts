@@ -47,8 +47,6 @@ export interface MixOptions<H = unknown, I = any> {
    * {@link VoiceSpec.role | `role`} named that tag.
    */
   roles?: readonly string[];
-  /** @deprecated Renamed `roles`. Taken as `roles`, with a warning outside production. */
-  loci?: readonly string[];
   /**
    * The most {@link Setting.dt | `dt`} a {@link Patch.step | `step`} or signal is handed, however long the gap. Off by default, since a
    * patch with a closed form wants the whole gap; an integrator wants this set.
@@ -221,10 +219,10 @@ export interface Mix<I, O, H = unknown> {
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
     members: readonly (Patch<I, O, any, H> | BlendMember<I, O, H>)[],
     by: Signal<I, H>,
-    spec?: Omit<
-      VoiceSpec<I, O, H>,
-      'patch' | 'weight' | 'role' | 'locus' | 'within' | 'replaces' | 'as'
-    > & { replaces?: never; as?: never },
+    spec?: Omit<VoiceSpec<I, O, H>, 'patch' | 'weight' | 'role' | 'within' | 'replaces' | 'as'> & {
+      replaces?: never;
+      as?: never;
+    },
   ): Handle<I>[];
 
   /**
@@ -640,8 +638,6 @@ export interface Mix<I, O, H = unknown> {
    * `axes` numbers a subject.
    */
   plot(subjects: readonly I[], xy: Float64Array, opts?: PlotOptions): void;
-  /** @deprecated `cell` is an option now: `plot(subjects, xy, { cell })`. */
-  plot(subjects: readonly I[], xy: Float64Array, cell: number): void;
   /** Says the host wrote new positions into the array it gave `plot`. The next frame reads them. */
   moved(): void;
   /**

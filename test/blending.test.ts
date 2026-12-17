@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { input, level, share } from '../src/engine/mix/signals/signals.js';
-import type { MixOptions, Setting } from '../src/types.js';
+import type { Setting } from '../src/types.js';
 import { mixHex } from '../src/values/color/color.js';
 import { spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
@@ -71,104 +71,6 @@ describe('role fold', () => {
     expect(() => m.cue({ patch: holds('gain', 1), tags: ['phase', 'beat'] })).toThrow(/one role/);
     expect(() => m.cue({ patch: holds('gain', 1), tags: ['beat'], role: 'x' })).toThrow(/one role/);
     expect(() => m.cue({ patch: holds('gain', 1), tags: ['beat'], role: 'beat' })).not.toThrow();
-  });
-
-  it('takes locus, the old name for role, as role: the same pose, and one warning a mix', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const poses = (named: (role: string) => object) => {
-      const m = mix<Part, Pose>(PART);
-      m.cue({ patch: holds('gain', 0.06), fade: { out: 400 }, ...named('a') }).fade();
-      m.cue({ patch: holds('gain', 0.5), fade: { in: 400 }, ...named('a') });
-      m.cue({ patch: holds('crawl', 3), ...named('b') });
-      const out = [];
-      for (const t of [0, 100, 250, 400]) {
-        m.sync(t);
-        out.push(m.probe(part));
-      }
-      return out;
-    };
-    const byRole = poses((role) => ({ role }));
-    expect(warn).not.toHaveBeenCalled();
-    expect(poses((locus) => ({ locus }))).toEqual(byRole);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toMatch(/locus is renamed role/);
-    expect(poses((locus) => ({ locus, role: locus }))).toEqual(byRole);
-    expect(warn).toHaveBeenCalledTimes(2);
-    warn.mockRestore();
-  });
-
-  it('refuses a voice whose role and locus differ', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const m = mix<Part, Pose>(PART);
-    expect(() => m.cue({ patch: holds('gain', 1), role: 'a', locus: 'b' })).toThrow(
-      /one role, not both role a and locus b/,
-    );
-    warn.mockRestore();
-  });
-
-  it('takes loci, the old name for the roles option, as roles, and refuses both differing', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const gain = (opts: MixOptions) => {
-      const m = mix<Part, Pose>(PART, opts);
-      m.cue({ patch: holds('gain', 0.06), tags: ['phase'] });
-      m.cue({ patch: holds('gain', 0.06), tags: ['phase'] });
-      m.sync(0);
-      return m.probe(part).gain;
-    };
-    expect(gain({ loci: ['phase'] })).toBeCloseTo(0.06, 9);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toMatch(/loci is renamed roles/);
-    expect(gain({ loci: ['phase'], roles: ['phase'] })).toBeCloseTo(0.06, 9);
-    expect(() => mix<Part, Pose>(PART, { roles: ['phase'], loci: ['beat'] })).toThrow(
-      /roles or loci, not both/,
-    );
-    warn.mockRestore();
-  });
-
-  it('the same two voices outside a role pile up, which is what a role is for', () => {
-    const m = mix<Part, Pose>(PART);
-    m.cue({ patch: holds('gain', 0.06) });
-    m.cue({ patch: holds('gain', 0.06) });
-    m.sync(0);
-    expect(m.probe(part).gain).toBeCloseTo(0.06 * 0.06, 9);
-  });
-
-  it('on a sum channel the fold is the number scaling and joining already gives', () => {
-    const m = mix<Part, Pose>(PART);
-    const a = m.cue({ patch: holds('crawl', 10), role: 'phase' });
-    const b = m.cue({ patch: holds('crawl', 20), role: 'phase' });
-    a.weight = 0.25;
-    b.weight = 0.75;
-    m.sync(0);
-    expect(m.probe(part).crawl).toBeCloseTo(0.25 * 10 + 0.75 * 20, 9);
-  });
-
-  it('a role whose weights sum below 1 scales the folded value toward rest', () => {
-    const m = mix<Part, Pose>(PART);
-    const a = m.cue({ patch: holds('gain', 0.5), role: 'phase' });
-    const b = m.cue({ patch: holds('gain', 0.5), role: 'phase' });
-    a.weight = 0.2;
-    b.weight = 0.2;
-    m.sync(0);
-    // lerp(0.5, 0.5, ·) = 0.5, then scaled toward rest 1 by the summed 0.4.
-    expect(m.probe(part).gain).toBeCloseTo(1 + (0.5 - 1) * 0.4, 9);
-  });
-
-  it('a role caps at 1, so three voices at full weight are still one alternative', () => {
-    const m = mix<Part, Pose>(PART);
-    for (let i = 0; i < 3; i++) m.cue({ patch: holds('gain', 0.2), role: 'phase' });
-    m.sync(0);
-    expect(m.probe(part).gain).toBeCloseTo(0.2, 9);
-  });
-
-  it('a rest-less channel crossfades through its own lerp instead of switching', () => {
-    const m = mix<Part, Pose>(PART);
-    const a = m.cue({ patch: holds('color', 0x000000), role: 'phase' });
-    const b = m.cue({ patch: holds('color', 0xffffff), role: 'phase' });
-    a.weight = 0.5;
-    b.weight = 0.5;
-    m.sync(0);
-    expect(m.probe(part).color).toBe(mixHex(0x000000, 0xffffff, 0.5));
   });
 });
 

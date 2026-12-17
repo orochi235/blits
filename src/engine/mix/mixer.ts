@@ -115,7 +115,7 @@ import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import { checkCue, checkFitted, checkPlaced, cue, ownerOf, roleTags } from '../voice/cue.js';
+import { checkCue, checkFitted, checkPlaced, cue, ownerOf } from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
@@ -591,7 +591,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       throw new Error("blits: '@msb235/blits/lean' has no lanes; take mix from '@msb235/blits'");
     this.share = lanesOf?.share ?? null;
     this.name = opts.name;
-    this.roleTags = roleTags(opts);
+    this.roleTags = opts.roles;
     const shared = opts.transport as Transport | undefined;
     if (shared !== undefined) {
       if (opts.history !== undefined)
@@ -773,7 +773,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   blend(
     members: readonly (Patch<I, O, unknown> | BlendMember<I, O>)[],
     by: Signal<I>,
-    spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within' | 'as'> = {},
+    spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'within' | 'as'> = {},
   ): Handle<I>[] {
     refuseInRead(this, 'blend');
     this.attached();

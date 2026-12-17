@@ -31,9 +31,6 @@ Owner tags:
   wake at 3000 and a seek to 3200 it shows 20 where live play showed 40. Scrubbing back and forward
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
-- **[agent] `mix.inert` is true for a voice frozen at its end and ramped back, until the ramp turns**
-  (2026-12-16): `still` in `src/engine/mix/signals/rests.ts` answers for a frozen voice before it
-  looks at its clock, so a loop that stops on it never plays the voice back.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
 - **[agent] `project` can step a waiting stateful child that play left alone** (2026-12-16, since
   1.11.0): a child at `start: 400, freeze: 'both'` turned to rate -1 at 80, its owner turned to -1 at
@@ -45,10 +42,12 @@ Owner tags:
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
 - **[agent] A voice faded before it starts vanishes once its owner runs back past that start**
   (2026-12-16), where its owner started it mid-fade. A voice faded after its start fades out whole.
-- **[maintainer] Does `landed` count a subject nothing has read?** (2026-12-16): a spring weighted by a
-  function, cued running back with a staggered subject, then turned forward. With lanes on it reads
-  true once the lane has played that subject to its target; with lanes off it stays false until the
-  subject is read. Recommended: true in both, since the subject's next read shows it landed.
+- **[agent] `landed` counts a subject nothing has read** (2026-12-16; Mike ruled yes the same day): a spring weighted by
+  a function, cued running back with a staggered subject, then turned forward. With lanes on it reads true once the
+  lane has played that subject to its target; with lanes off it stays false until the subject is read. It should be
+  true in both, since the subject's next read shows it landed. `landed` in `src/engine/mix/signals/rests.ts` stops at
+  `isUnread`; off lanes the subject has no stretch yet, so the answer needs the stretch its first read would start,
+  worked out without keeping it. `landsIn` follows.
 - **[agent] `timing` misses an `out` or `end` anchored to another voice while an owner's ramp is
   turning it back** (2026-12-16): one given as a number is placed where the turn will put it
   (`outOf` in `src/engine/marks/timing.ts`), but one resolved from a sibling's mark is read as the
@@ -115,27 +114,6 @@ Owner tags:
   `Hold`; the teardown verbs (tone's `cancel`, the panel's `dispose`, quarks' driver with none);
   rapier's `Body.drop`/`Body.drive` against quarks' and tone's; the panel's `Source` and `wire`
   colliding with quarks'.
-- **[waiting] Raise rapier's blits peer floor to the engine release that ships `probe`'s `role`**
-  (2026-12-11): rapier's hand-back reads `m.probe(body, shown, { role })`, and an engine without
-  it ignores the option, so the outside voice counts twice again. The floor can't rise before that
-  engine is on npm, since rapier's devDependency pins the published engine and `scripts/release.mjs`
-  raises only the devDependency. At that release, set `peerDependencies["@msb235/blits"]` in
-  `packages/rapier/package.json` to its version. Rapier now also imports `mean`, added in the same
-  unreleased engine, so on an older engine it fails at import rather than degrading.
-- **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
-  them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
-  for the next major. What goes then:
-  - `plot(subjects, xy, cell)`, `cell` as a third argument: the overload in `src/types/mix.ts`, the
-    warning in `src/engine/mix/plot.ts` (a number there throws instead), its test in `test/plot-axes.test.ts`,
-    the line in `docs/schema.html`, and `{ cell }` in `bench/frame.mjs`, `bench/recaddr.mjs` and
-    `bench/plotleak.mjs`.
-  - `locus` on a voice and `loci` on a mix, renamed `role` and `roles` in 0.15.0: the fields in
-    `src/types/voice.ts` and `src/types/mix.ts`, the translation and warnings in `src/engine/voice/cue.ts`, the
-    tests and fuzz ops that still cue with them (`grep -rn 'locus\|loci' test`), and the site's
-    `locus` redirect page and glossary entry.
-  - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
-    `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
-    `test/values/color/color.test.ts`.
 - **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
   their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
   to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
@@ -188,14 +166,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   pass added a field and a band-change log to every record, and a per-record send log under
   history, without timing or weighing them. Run the record-heavy benches against `62ce1c10`.
 
-- **[agent] `redo` at 1,000 subjects and 32 voices: an audit slowdown that did not reproduce.**
-  Three runs read the end of the 2026-11-09 audit (`41628a3b`) slower than its base (`efc4950`):
-  +4.8%, +2.4% and +3.7% (`bench/runs/2026-11-11-audit-redo-quiet.txt`). Three later solo runs did
-  not: +1.5% on keiei, −1.5% on studio, −0.6% on teitou
-  (`bench/runs/2026-11-11-redo-bisect-*.txt`, 2026-11-12). Each audit branch tip alone, and each
-  merge on main, read within spread of the base, so no commit carries it. Any real effect is under
-  about 2%, less than one build's run-to-run spread on this row (7–11 ms). Reopen only if a new
-  run reads it above 3% again.
 - **[agent] A host probing into its own object under `retargets: true`** keeps two poses a
   subject in `Probes` (`src/engine/lanes/pull/trail.ts`), costing a 10,000-subject probe frame 8–22%, about 14 ns a
   probe: `keys` 1.033 against 1.172 ms, `tweens` 0.608 against 0.745 (measured: teitou, 7 rounds,
@@ -317,8 +287,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   number cannot fix it, which needs numbers swapped between live subjects. Under history, roles or
   a bound `src/engine/subject/renumber.ts` still declines; extending it there needs tests proving each store it
   would carry.
-- **[agent] Running back past a voice's end costs `own` and `keys` 1–3%** (`4a6cc4e`, accepted
-  under the tuning bound, 2026-10-17).
 - **[agent] A probe pays for every channel in the kit, written or not**; skipping unwritten ones
   needs the pose to stop promising rest in every channel.
 - **[agent] Work nobody will see**: astv's `typing` shape (2% probed) spends 55% in the general
@@ -372,9 +340,6 @@ built and what is deliberately not offered.
   (ircam-ismm/node-web-audio-api issue 80); `packages/tone/test/render.ts` copies them until fixed.
 - **[waiting] blits-rapier: a seek's catch-up steps read a log the world keeps itself** (2026-12-11):
   it can go if blits ever replays recorded host input.
-- **[agent] The DevTools extension stays unpacked** (decided 2026-12-08). `page.ts` warns "page
-  runs a newer blits; rebuild the extension" when it sees a newer `watch/N` key than its own. Add
-  the DevTools rebuild to the panel-lockstep release steps.
 
 ## Site and diagrams
 

@@ -30,7 +30,9 @@ Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
 **Next:**
 
 1. **Check the site deployed** from the push of `0ef2f2f23`.
-2. **Mike was asked which quick TODO entries to do before the release**, the 2.0-only removals among them.
+2. **The quick TODO entries Mike said yes to are done**: the 2.0-only removals, `mix.inert` on a frozen voice, and a
+   release script that takes 2.0.0 (it refused the companions' `^1.3.0` peers) and rebuilds the DevTools extension.
+   `landed` is ruled (yes, it counts an unread subject) but not built.
 3. **The release waits on Mike.** The last speed round he asked for before it is done; what is left is a
    `docs/TODO.md` Speed entry, "What is still slower than v1.11.0", and he said not to hold it for `keys-`.
 

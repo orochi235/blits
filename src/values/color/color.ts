@@ -11,7 +11,6 @@ import {
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
-import { warnOnce } from '../../warn.js';
 import { blendCss, blendHex, blending, modeOf } from './blend-modes.js';
 import { CANCEL, HUES, lchPair, shortWay } from './lch.js';
 import { fromLab, LAB, lab } from './oklab.js';
@@ -71,19 +70,6 @@ function hueAt(ah: number, ac: number, bh: number, bc: number, u: number): numbe
   shortWay(ah, ac, bh, bc);
   return (HUES[0] as number) + (HUES[1] as number) * u;
 }
-
-/**
- * What `color` took before `ink` existed: `lerp: 'oklch'` overlaps straight across OKLab and
- * travels round the hue.
- *
- * @category channel
- */
-export interface ColorOptions {
-  /** @deprecated `'oklch'` is `ink()`, which also blends overlapping voices round the hue; `'oklab'` is `color()`. */
-  lerp?: 'oklab' | 'oklch';
-}
-
-const LERP = {};
 
 const PAIR = new Float64Array(8);
 
@@ -239,42 +225,19 @@ function replacing(kind: string, lerp: Channel<number[]>['lerp']): Channel<numbe
  *
  * @category channel
  */
-export function color(opts?: ColorOptions): Channel<number[]>;
-export function color(
-  of: Channel<number> | Channel<unknown>,
-  opts?: ColorOptions,
-): Channel<number[]>;
-export function color(
-  ofOrOpts?: Channel<number> | Channel<unknown> | ColorOptions,
-  maybe?: ColorOptions,
-): Channel<number[]> {
-  const of = ofOrOpts !== undefined && 'merge' in ofOrOpts ? ofOrOpts : undefined;
-  const opts = of === undefined ? (ofOrOpts as ColorOptions | undefined) : maybe;
-  if (opts?.lerp !== undefined)
-    warnOnce(
-      LERP,
-      "color({ lerp }) is deprecated: 'oklch' is ink(), which also blends overlapping voices round the hue, and 'oklab' is color()",
-    );
-  const round = opts?.lerp === 'oklch';
-  const space = round ? ', oklch' : '';
+export function color(of?: Channel<number> | Channel<unknown>): Channel<number[]> {
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
-    channel.kind = `color(sum${space})`;
-    if (!round) {
-      channel.lerp = lerpLab;
-      lerpsInPlace(channel, lerpLabInto);
-      vouch(channel, { op: 'sum', axes: 4 });
-      return channel;
-    }
-    const turning: Channel<number[]> = { ...channel, lerp: lerpLch };
-    vouch(turning, { op: 'own', axes: 4, folds: 'sum' });
-    return turning;
+    channel.kind = 'color(sum)';
+    channel.lerp = lerpLab;
+    lerpsInPlace(channel, lerpLabInto);
+    vouch(channel, { op: 'sum', axes: 4 });
+    return channel;
   }
   const own = of as Channel<unknown>;
-  const travel = round ? lerpLch : lerpLab;
-  if (own.kind === 'last') return replacing(`color(last${space})`, travel);
+  if (own.kind === 'last') return replacing('color(last)', lerpLab);
   const mode = modeOf(own);
-  if (mode !== undefined) return blending(mode, `color(${mode}${space})`, travel, own, round);
+  if (mode !== undefined) return blending(mode, `color(${mode})`, lerpLab, own, false);
   throw refuse('color', own);
 }
 

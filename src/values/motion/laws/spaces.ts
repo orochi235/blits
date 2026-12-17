@@ -102,7 +102,7 @@ export type LandsAfterIn = (
   ti: number,
 ) => number;
 
-/** Round the hue, as `ink` and `color({ lerp: 'oklch' })` travel. */
+/** Round the hue, as `ink` travels. */
 export const HUE: Space = {
   is: 'goes round the hue',
   values: 'oklab() values, four numbers each',

@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- The deprecated names are gone. A voice's `locus` is `role`, and a mix's `loci` is `roles`. `plot`'s cell is an
+  option, `plot(subjects, xy, { cell })`, and a bare number there throws. `color({ lerp: 'oklch' })` is `ink()`,
+  which also blends overlapping voices round the hue, `color({ lerp: 'oklab' })` is `color()`, and the type
+  `ColorOptions` is removed.
+
 - Motion channels must accept the full range of interpolated values and match tuple widths.
   Arc parts reject placement fields that the surrounding arc supplies.
 
@@ -97,6 +102,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `mix.inert` is false while a voice frozen at its end is about to run back, or one frozen at its start to run on.
+  A loop that stopped on it never played the voice.
 - A voice whose clock has changed more than 256 times (a `rate` written or a `seek` made every frame)
   still dates a fade in and a stateful patch's steps from where its clock first got there, and its
   end from where it last did: for a subject first probed late on a voice that freezes after, runs
