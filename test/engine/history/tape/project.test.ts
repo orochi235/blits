@@ -1547,4 +1547,29 @@ describe('a stateful child stepped where its owner moves it', () => {
     held(seen, 23, 60);
     readsBack(m, seen);
   });
+
+  it('steps a child rebuilt at its end no further once its owner runs back past the seek', () => {
+    const m = mix<Part, Pose>(K, options);
+    m.sync(0);
+    const owner = m.owns({ name: 'owner', start: 60, freeze: 'both' });
+    const child = m.cue({
+      patch: counter(300),
+      owner,
+      freeze: 'after',
+      stagger: () => 50,
+      name: 'child',
+    });
+    // The owner, turning back, reads 426 at 320, where the child is sought past its end, and is
+    // below it by 340: the child runs on its clock from before the seek again.
+    const seen = run(m, 380, {
+      120: () => owner.seek(0),
+      180: () => owner.seek(350),
+      240: () => owner.ramp(-1, 100),
+      320: () => child.seek(350),
+    });
+    // Rebuilt, it steps its whole run once, to the end that run reaches, and holds there.
+    expect(seen[17]).toBeGreaterThan(300);
+    held(seen, 17, seen[17] as number);
+    readsBack(m, seen);
+  });
 });

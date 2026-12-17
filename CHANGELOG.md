@@ -14,7 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A stateful child now reads back under `project` as it played: stepped to where it ran back past a
   start it reached after the copy the read began from, and kept, not started afresh, when its owner
   turns back while it runs back. A child sought past its end holds the state the seek rebuilt, where
-  it stepped on to an end it had reached on the clock before the seek.
+  it stepped on to an end it had reached on the clock before the seek, and once its owner runs back
+  past that seek, it steps no further than the end its rebuilt run reaches.
 
 ## 2.0.0
 

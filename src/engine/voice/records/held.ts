@@ -371,7 +371,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
   if (mix.opts.history !== undefined) noteBegun(voice, early);
   if (voice.anchorElapsed !== 0) {
     voice.seeks++;
-    if (!voice.pendingKeep) voice.rebuilds++;
+    if (!voice.pendingKeep) voice.clockRebuilds = ++voice.rebuilds;
     // Kept with its controls, so a seek back to after this puts back the count its records hold.
     voice.note(now, mix.transport.seq, early);
   }
