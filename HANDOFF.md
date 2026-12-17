@@ -19,10 +19,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## The 2026-12-16 batch — read first
 
-**State:** the batch and two speed fixes (`307cb21bf`, `79996e666`) are on `origin/main`, gated, and the site
-deployed from them. A third fix, `shownAt` in `voice/voice.ts`, is on local `main`; its gate log is
-`.playwright-mcp/gate-sampled.log`. Batch logs and scripts are in `.playwright-mcp/batch-2026-12-16/`
-(gitignored), called `B` here.
+**State:** the batch and three speed fixes (`307cb21bf`, `79996e666`, `fd7dfcb02`) are on `origin/main`, each gated.
+Batch logs and scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here.
 
 **What Mike asked, 2026-12-16 evening:** "see if anything is still meaningfully slower than the last release."
 `main` read 5% slower than 1.11.0 and reads 3% slower with the two fixes. The numbers are each row's median
@@ -31,8 +29,9 @@ Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
 
 **Next:**
 
-1. **Push the third fix, when Mike says so.** Its full gate passed (`fd7dfcb02`).
-2. **The release waits on Mike.** The last speed round he asked for before it is done; what is left is a
+1. **Check the site deployed** from the push of `0ef2f2f23`.
+2. **Mike was asked which quick TODO entries to do before the release**, the 2.0-only removals among them.
+3. **The release waits on Mike.** The last speed round he asked for before it is done; what is left is a
    `docs/TODO.md` Speed entry, "What is still slower than v1.11.0", and he said not to hold it for `keys-`.
 
 **The release** needs Mike's go. He said on 2026-12-16 "we'll release once everything is sorted"; that
