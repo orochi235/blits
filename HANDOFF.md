@@ -31,7 +31,7 @@ Numbers and causes are in `bench/README.md`, "Regressions since v1.11.0".
 
 **Next:**
 
-1. **Push the third fix, when Mike says so**, after checking its gate passed.
+1. **Push the third fix, when Mike says so.** Its full gate passed (`fd7dfcb02`).
 2. **The release waits on Mike.** The last speed round he asked for before it is done; what is left is a
    `docs/TODO.md` Speed entry, "What is still slower than v1.11.0", and he said not to hold it for `keys-`.
 
