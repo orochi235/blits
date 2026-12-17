@@ -110,7 +110,7 @@ function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
     rateWritten,
     pendingSeek,
     pendingKeep,
-    rebuilds,
+    clockRebuilds: rebuilds,
   } = c;
   return {
     anchorNow,
@@ -138,6 +138,7 @@ function take<I, O>(c: Voice<I, O>, e: Earlier): void {
   c.rate = e.rate;
   c.ramp = e.ramp;
   c.rateWritten = e.rateWritten ?? false;
+  c.clockRebuilds = e.rebuilds ?? c.rebuilds;
   if (c.skipped !== e.skipped) c.seeks++;
   c.skipped = e.skipped;
 }

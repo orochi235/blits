@@ -387,7 +387,9 @@ export function keyed<I, O>(
 
 /** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
 function endFor<I, O>(voice: Voice<I, O>, end: number, now: number, stepped: number): number {
-  const kept = keptEnd(voice, end, now);
+  // On a clock from before the seek that rebuilt its records, an end it kept is one the records
+  // the seek replaced reached, not these.
+  const kept = voice.clockRebuilds === voice.rebuilds ? keptEnd(voice, end, now) : Number.NaN;
   if (voice.owner === null) return Number.isNaN(kept) ? voice.timeAt(end) : kept;
   return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
 }

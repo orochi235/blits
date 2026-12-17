@@ -354,7 +354,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         if (!mix.leapt.has(voice) && mix.opts.history !== undefined) leap(mix, voice);
         mix.leapt.add(voice);
       }
-      if (rebuild) voice.rebuilds++;
+      if (rebuild) voice.clockRebuilds = ++voice.rebuilds;
       let doubt = seekDoubt(mix, voice, rebuild);
       if (voice.holding !== null)
         descendants(voice, (v) => {
@@ -362,7 +362,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
             restoreFitClock(mix, v, mix.sampled, rebuild ? undefined : voice);
           v.seeks++;
           if (rebuild) {
-            v.rebuilds++;
+            v.clockRebuilds = ++v.rebuilds;
             // A seek back puts the count back, and with it which clocks the records step from.
             noteControls(mix, v);
           }

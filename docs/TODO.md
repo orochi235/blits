@@ -32,15 +32,15 @@ Owner tags:
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
-- **[agent] A child rebuilt at its end steps again once its owner runs back past the seek**
-  (2026-12-17, since 1.11.0): an owner at `start: 60, freeze: 'both'` sought to 0 at 120 and to 350
-  at 180, then ramped to -1 over 100 ms at 240, and a stateful child with a 50 ms stagger, frozen
-  after, sought to 350 at 320. Play steps the rebuilt record 224 ms to its end at 340, then 80 more at
-  360; `project(360)` reads 224. The owner running back below the seek puts the child back on the
-  clock it had before it (`unfit` in `src/engine/time/span-clock.ts`), which `take` does not mark
-  with the rebuild, so `keptEnd` finds its end at 180 one frame and `endOrigin` at 260 the next.
-  Seed 394 of the `project` fuzz at `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs`; nine
-  others in 4,000 fail there on 1.11.0 as well.
+- **[agent] A stateful patch is handed a `dt` of `Infinity` or a negative one** (2026-12-17, 1.11.0
+  too): seed 153 of the fuzz at `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs` gives
+  `Infinity` under every check (a free child at `start: 400`, frozen after, with a 50 ms stagger,
+  turned to rate -1 at 60, then sought to 350 at 320 and ramped at 400). Seed 2131 gives -80 under
+  `project` and `back` (a child at `start: 100`, frozen both, under an owner sought to 0 at 160 and
+  to 700 at 180, the child sought to 700 at 420 while the owner runs at rate 2). The fuzz's `step`
+  throws on either. Run `plan(seed)` for the full scene. Not traced.
+- **[agent] Seven scenes read differently under `project` than in play** (2026-12-17, 1.11.0 too):
+  seeds 608, 2180, 2406, 2410, 3211, 3328, and 3597 of 4,000 in the same fuzz (`project`). Not traced.
 - **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
   a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.

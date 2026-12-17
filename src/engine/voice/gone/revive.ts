@@ -43,6 +43,7 @@ interface PackedVoice {
   pendingKeep?: boolean;
   clockSince?: number;
   lastWay?: number;
+  clockRebuilds?: number;
   laneDecision?: true | OffLane;
   ramp: { from: number; to: number; over: number } | null;
   weight: number;
@@ -288,6 +289,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     pendingKeep: voice.pendingKeep,
     clockSince: voice.clockSince,
     lastWay: voice.lastWay,
+    clockRebuilds: voice.clockRebuilds,
     laneDecision: voice.laneDecision,
     ramp: voice.ramp,
     weight: voice.weight,

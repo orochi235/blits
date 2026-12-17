@@ -68,6 +68,8 @@ export const none: readonly string[] = Object.freeze([]);
 
 /** A voice's clock, weight and fade from one mix time on, kept under `history`. */
 export interface Controls extends Clock {
+  /** `rebuilds` when its clock was made; absent from a store written before it was kept. */
+  clockRebuilds?: number;
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
@@ -292,6 +294,11 @@ export class Voice<I, O> {
   seekJumps = 0;
   /** Seeks that rebuild state; a record stamped with fewer makes its state again before stepping. */
   rebuilds = 0;
+  /**
+   * `rebuilds` when the clock it runs on was made. Below `rebuilds`, an owner running back put it
+   * back on a clock from before the seek that rebuilt its records, which ran none of them.
+   */
+  clockRebuilds = 0;
   /** A handle seek while waiting also sets the frame held before starting. */
   pendingSeek = false;
   pendingKeep = false;
@@ -635,6 +642,7 @@ export class Voice<I, O> {
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
+    this.clockRebuilds = c.clockRebuilds ?? c.rebuilds;
     this.anchorElapsed = c.anchorElapsed;
     this.pendingSeek = c.pendingSeek ?? false;
     this.pendingKeep = c.pendingKeep ?? false;
@@ -1022,6 +1030,7 @@ export class Voice<I, O> {
       anchorNow: this.anchorNow,
       clockSince: this.clockSince,
       lastWay: this.lastWay,
+      clockRebuilds: this.clockRebuilds,
       anchorElapsed: this.anchorElapsed,
       rate: this.rate,
       rateWritten: this.rateWritten,
