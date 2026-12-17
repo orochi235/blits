@@ -1,0 +1,73 @@
+# teitou: allocs.mjs, inlines.sh and variants.sh on tween, at 3580d40e1; `small` is the getter as kept
+  waiting for room
+  base   3580d40e
+  delta  2 file(s), 0 deleted
+  sent   1 new file(s), 1 already there
+  updated blits-wt2 on teitou at 3580d40e + 2 uncommitted file(s)
+  loaded 2.6s: sync blits apply 0.9s, sync blits check 0.7s, start 0.4s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    bdb9c5bd on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+ 1/1  tween      N= 10000 V=1     0.813 ms/frame     81 ns/subject·voice  p50    0.803  p99    1.014  worst    3.562  first    25.1 ms  gc   15    3.0 ms     173.0 kB/frame
+ 81.1%  get sampled  mixer.js:535
+  2.9%  runMotion  sample.js:14
+  1.8%  wholeRecord  record.js:10
+  1.1%  fresh  motions.js:272
+  0.8%  moved  moved.js:10
+  0.7%  decode  encoding:498
+  0.5%  set  :0
+  0.5%  URL  url:894
+  0.5%  register  :0
+  0.5%  next  :0
+  0.4%  compileSourceTextModule  utils:339
+  0.4%  WeakRef  :0
+  0.4%  normalizeString  node:path:92
+  0.3%  syncLink  module_job:312
+  46   - target:  { get sampled}, bytecode size: 110
+  10 Considering  { get sampled} for inlining with  { <FeedbackVector[30]>}
+   6   - target:  { prepare}, bytecode size: 342, existing opt code's inlined bytecode size: 54
+   6   - target:  { filled}, bytecode size: 77, existing opt code's inlined bytecode size: 94
+   3 Considering  { filled} for inlining with  { <FeedbackVector[37]>}
+   3 Considering  { filled} for inlining with  { <FeedbackVector[20]>}
+   3 Considering  { current} for inlining with  { <FeedbackVector[18]>}
+   3   - target:  { filled}, bytecode size: 194
+   3   - target:  { current}, bytecode size: 94
+   2 Inlining  { get sampled} into  { prepare}
+   2 Inlining  { get sampled} into  { foldWith}
+   2 Considering  { prepare} for inlining with  { <FeedbackVector[93]>}
+   2   - target:  { linked}, bytecode size: 227, existing opt code's inlined bytecode size: 49
+   1 Inlining  { probedThisFrame} into  { prepare}
+   1 Inlining  { probedThisFrame} into  { linked}
+   1 Inlining  { prepare} into  { probe} (inside try-block)
+   1 Inlining  { prepare} into  { linked}
+   1 Inlining  { linked} into  { probe} (inside try-block)
+   1 Inlining  { isReference} into  { linked}
+   1 Inlining  { get} into  { linked}
+   1 Inlining  { get sampled} into  { probe} (inside try-block)
+   1 Inlining  { get sampled} into  { linked}
+   1 Inlining  { get sampled} into  { filled}
+   1 Inlining  { get linked} into  { linkAll}
+   1 Inlining  { filled} into  { prepare}
+   1 Inlining  { filled} into  { linked}
+   1 Inlining  { filled} into  { foldWith}
+   1 Inlining  { filled} into  { copy}
+   1 Inlining  { filled} into  { copyLaned}
+   1 Inlining  { current} into  { prepare}
+   1 Inlining  { current} into  { linked}
+   1 Inlining  { current} into  { filled}
+   1 Inlining  { chain} into  { linked}
+   1 Considering  { linked} for inlining with  { <FeedbackVector[55]>}
+   1 Considering  { get linked} for inlining with  { <FeedbackVector[4]>}
+built base
+built small
+built early
+built readearly
+base            1/1  tween      N= 10000 V=1     0.778 ms/frame     78 ns/subject·voice  p50    0.766  p99    0.923  worst    2.505  first    19.1 ms  gc   15    1.5 ms     170.6 kB/frame
+small           1/1  tween      N= 10000 V=1     0.743 ms/frame     74 ns/subject·voice  p50    0.736  p99    0.835  worst    2.664  first    19.2 ms  gc    1    0.4 ms      15.1 kB/frame
+early           1/1  tween      N= 10000 V=1     0.783 ms/frame     78 ns/subject·voice  p50    0.766  p99    1.005  worst    2.462  first    19.7 ms  gc   15    1.7 ms     170.0 kB/frame
+readearly       1/1  tween      N= 10000 V=1     0.776 ms/frame     78 ns/subject·voice  p50    0.765  p99    0.883  worst    2.336  first    19.0 ms  gc   15    1.4 ms     173.7 kB/frame
+base            1/1  tween      N= 10000 V=1     0.781 ms/frame     78 ns/subject·voice  p50    0.770  p99    0.898  worst    2.313  first    18.9 ms  gc   15    1.5 ms     171.8 kB/frame
+small           1/1  tween      N= 10000 V=1     0.743 ms/frame     74 ns/subject·voice  p50    0.728  p99    0.868  worst    2.822  first    19.0 ms  gc    1    0.4 ms      13.4 kB/frame
+early           1/1  tween      N= 10000 V=1     0.785 ms/frame     79 ns/subject·voice  p50    0.770  p99    0.910  worst    2.586  first    19.9 ms  gc   15    1.5 ms     174.0 kB/frame
+readearly       1/1  tween      N= 10000 V=1     0.758 ms/frame     76 ns/subject·voice  p50    0.751  p99    0.846  worst    2.336  first    18.8 ms  gc   15    1.4 ms     172.8 kB/frame

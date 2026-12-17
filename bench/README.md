@@ -477,6 +477,19 @@ noise.
   `fold/blank.ts`, and `filled`). Ms ×0.93–0.97 more on the same rows, `swap` level
   (`runs/2026-12-10-frozen-catch.txt`).
 
+## Regressions since v1.11.0 (2026-12-16)
+
+On teitou, solo, 5 rounds of 30 frame rows and the start rows: `34d8cee25` read 1.05× v1.11.0 by geometric mean,
+`named`, `rest`, `role`, `signal` and `rated` worst at 1.10 to 1.12
+(`runs/2026-12-16-v1.11.0-vs-34d8cee25.txt`); with the fix below, 1.03×
+(`runs/2026-12-16-v1.11.0-vs-short-sampled.txt`). The batch's own benches missed it: their base, `233f3d25d`,
+already had it. Time a release against the last release.
+
+- **`Mixer.sampled` too long to inline** (`500947b53`, the `grid` merge): every probe reads the time through
+  this getter, and at 110 bytes of bytecode V8 called it, boxing the double it answers, 16 B a probe on a mix
+  with no grid (`runs/2026-12-16-sampled-allocs.txt`, `runs/2026-12-16-bisect-tween-kb.txt`). The gridded
+  case is now a method of its own: `tween` 10,000×1 171 → 13 kB a frame, as at v1.11.0.
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,

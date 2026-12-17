@@ -638,8 +638,14 @@ export class Mixer<I, O> implements Mix<I, O> {
    * The time every sampling read takes: the clock rounded down onto the grid in force, and the
    * clock itself with none. Moving the voices, folds, steps, signals and the records history keeps
    * of them all read this; `now` stays the exact clock, which the host and the transport read.
+   * Short so that V8 inlines it into every probe: a call that answers a double boxes it.
    */
   get sampled(): number {
+    return this.grids === null && this.transport.grids === null && !this.dropped
+      ? this.transport.now
+      : this.rounded();
+  }
+  private rounded(): number {
     const t = this.dropped ? this.droppedAt : this.transport.now;
     if (this.grids === null && this.transport.grids === null) return t;
     const rev = gridRevision();

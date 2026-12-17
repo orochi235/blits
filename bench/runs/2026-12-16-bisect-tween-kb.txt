@@ -1,0 +1,34 @@
+# teitou: BISECT_ON=kB FRAMES=1500 bench/bisect.sh cfe35f130 3580d40e1 tween 1
+  waiting for room
+  base   3580d40e
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  updated blits-wt1 on teitou at 3580d40e + 1 uncommitted file(s)
+  loaded 2.4s: sync blits apply 0.8s, sync blits check 0.6s, start 0.4s, sync blits diff 0.1s, sync blits upload 0.0s, gate 0.0s
+  job    653a4a9a on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+good cfe35f130: 14.7 kB
+onto: progress 1/11
+bad origin/main: 170.9 kB
+onto: progress 2/11
+threshold 92.8 kB (tween, median of 1)
+3dde5d593 retire the exotic-pose getter TODO: 861b52e5c already reads each getter once: 169.3 kB, bad
+onto: progress 3/11
+8721f7e4d record scour fix 350 on site.src.snippets.guides.scrubbing: 10.1 kB, good
+onto: progress 4/11
+eb818f226 rule dismiss on scour apps.stress.scenarios.feed D12: 170.7 kB, bad
+onto: progress 5/11
+9f2b5a3a4 record scour fix 359 on site.src.components.Source, site.src.snippets.guides: 11.4 kB, good
+onto: progress 6/11
+34231a5af Merge branch 'scour361-group-b1' into batch/2026-12-11-scour361: 15.6 kB, good
+onto: progress 7/11
+ba13c4fd6 stop the logo while Home's paused clock stands still: 172.8 kB, bad
+onto: progress 8/11
+500947b53 merge grid: quantize a mix's clock onto a grid: 174.6 kB, bad
+onto: progress 9/11
+0d458ce24 record scour fix 361 on site.src.live.demo, site.src.live.guides.three: 13.8 kB, good
+onto: progress 10/11
+first slow: 500947b53 2026-12-11 14:19:40 -0500 merge grid: quantize a mix's clock onto a grid
+a merge: bisect its branch with bench/bisect.sh 0d458ce24a 7b5aa985ca 'tween'
