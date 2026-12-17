@@ -11,6 +11,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A motion voice's `landed` and `landsIn` count a staggered subject met and not read since by the
   stretch its first read starts. Off lanes, and on lanes until a lane played it, `landed` stayed
   false and `landsIn` 0 until something read the subject, and the mix did not go inert before then.
+- A stateful child now reads back under `project` as it played: stepped to where it ran back past a
+  start it reached after the copy the read began from, and kept, not started afresh, when its owner
+  turns back while it runs back. A child sought past its end holds the state the seek rebuilt, where
+  it stepped on to an end it had reached on the clock before the seek.
 
 ## 2.0.0
 

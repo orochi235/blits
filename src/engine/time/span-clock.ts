@@ -110,6 +110,7 @@ function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
     rateWritten,
     pendingSeek,
     pendingKeep,
+    rebuilds,
   } = c;
   return {
     anchorNow,
@@ -122,6 +123,7 @@ function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
     rateWritten,
     pendingSeek,
     pendingKeep,
+    rebuilds,
   };
 }
 

@@ -53,6 +53,8 @@ export interface PackedRecord {
   ticks: number;
   rebuilt: number;
   copied?: true;
+  /** A copy's seeks seen, where it had seen any; absent from an older store. */
+  seeks?: number;
   metSeq?: number;
   lifeOrder?: number;
   /**
@@ -115,6 +117,7 @@ export function packHeld<I, O>(
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
   }
   if (h.copied) p.copied = true;
+  if (sample && h.seeks !== 0) p.seeks = h.seeks;
   if (h.metSeq >= 0) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
   if (h.base !== undefined) p.base = clone(h.base);
@@ -158,6 +161,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.ticks = p.ticks;
   h.rebuilt = p.rebuilt;
   h.copied = p.copied === true;
+  if (p.seeks !== undefined) h.seeks = p.seeks;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
   if (p.kept !== null) restoreKeeps(patch, h, p, clone(p.kept));

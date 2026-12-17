@@ -369,6 +369,7 @@ export function recall<I, O>(
     snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
+    h.seeks = snap.held.seeks;
     restedBy(h, live.restedAt, live.restedSeq, live.rests, t, cut.seq, cut.strict);
     bandsAt(h, live.bandLog, cut.seq);
     // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
