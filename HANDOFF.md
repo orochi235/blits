@@ -34,7 +34,7 @@ first read (`B/repros-4/proj.mjs`). The fuzz for the `keep` seek fix is in `B/ke
 file goes in `test/` to run, with `R2OUT` naming its output.
 
 **Fleet rules:** prefix every fleet command with `B/turn.sh`, which holds blits to two slots. Send a
-commit with `onto do --ref <sha>`; the gate goes as `-- bash -c "$(cat B/gate.sh)"`. `msb-uai` refuses
+commit with `onto do --ref <sha> --kind test`, plus the `--task`, `--about`, and `--expect` it asks for; the gate goes as `-- bash -c "$(cat B/gate.sh)"`. `msb-uai` refuses
 work 01:00 to 09:00. A hook refuses `tsc`, suite scripts and more than one test file per command on this
 machine.
 
