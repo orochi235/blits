@@ -46,8 +46,8 @@ Owner tags:
   (2026-12-17, measured; 1.11.0 fails every one too, and 85 and 70 in all): `back` seeds 28, 82,
   93, 166, 248, 652, 879, 963, 985, 1031, 1050, 1093, 1243, 1316, 1696, 1730, 1790, 1853, 2804,
   3148, 3524, and 3784; `project` seeds 166, 248, 394, 608, 2410, 2971, 3165, 3328, and 3597, of
-  4,000 in the same fuzz. Every one needs a handle `seek` among its calls, as far as sampled (400
-  seeds with one call kind at a time). Not traced. Before 2026-12-17 `back` counted 1,337: it
+  4,000 in the same fuzz. With one kind of host call kept at a time, no kind fails more than 3 of
+  4,000 seeds, so most need two kinds together. Not traced. Before 2026-12-17 `back` counted 1,337: it
   compared a replay with the pose read before a frame's calls, but a seek back lands on the frame
   after them, as a probe made after the call reads it (`fuzz-v1.mjs` is the old check).
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
