@@ -138,13 +138,20 @@ export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number):
     const since = this.sinceOf(voice, voice.latest);
     if (now - Math.max(since, this.shownOf(voice, since)) < fadeIn) return false;
   }
-  if (voice.state === 'frozen' || voice.holding !== null) return true;
+  if (voice.holding !== null) return true;
+  if (voice.state === 'frozen') return !leavesEdge(voice, now);
   if (voice.motion === undefined || !(voice.elapsedAt(now) >= voice.latest)) return false;
-  return !runsBack(voice, now) && landed(this, voice, now);
+  return !runs(voice, now, -1) && landed(this, voice, now);
 }
 
-/** Whether a voice's clock runs back at `now`, or a ramp on it or on an owner will turn it. */
-function runsBack<I, O>(voice: Voice<I, O>, now: number): boolean {
+/** Whether a voice frozen at its end runs back off it, or one frozen at its start runs on. */
+function leavesEdge<I, O>(voice: Voice<I, O>, now: number): boolean {
+  const atEnd = voice.freezesAfter && voice.elapsedAt(now) >= voice.span + voice.latest;
+  return runs(voice, now, atEnd ? -1 : 1);
+}
+
+/** Whether a voice's clock runs the way `dir` signs at `now`, or a ramp on it or on an owner will turn it. */
+function runs<I, O>(voice: Voice<I, O>, now: number, dir: 1 | -1): boolean {
   let way = 1;
   let then = 1;
   let turns = false;
@@ -157,7 +164,7 @@ function runsBack<I, O>(voice: Voice<I, O>, now: number): boolean {
     way *= rate;
     then *= to;
   }
-  return turns || way < 0 || then < 0;
+  return turns || way * dir > 0 || then * dir > 0;
 }
 
 /**

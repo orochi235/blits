@@ -48,6 +48,25 @@ describe('inert', () => {
     expect(m.live).toBe(false);
   });
 
+  it('is not inert while a voice frozen at its end is to run back, and is once it freezes at its start', () => {
+    const m = mix<Part, Pose>(PART);
+    const h = m.cue({ patch: ramp(), freeze: 'both' });
+    for (const t of [0, 100, 200]) m.sync(t);
+    expect(m.inert).toBe(true);
+    h.ramp(-1, 400);
+    expect(m.inert).toBe(false);
+    m.sync(210);
+    expect(m.inert).toBe(false);
+    for (let t = 220; t <= 2000; t += 20) m.sync(t);
+    expect(m.probe(part).crawl).toBe(10);
+    expect(m.inert).toBe(true);
+    h.rate = 1;
+    expect(m.inert).toBe(false);
+    for (let t = 2020; t <= 6000; t += 20) m.sync(t);
+    expect(m.probe(part).crawl).toBe(20);
+    expect(m.inert).toBe(true);
+  });
+
   it('is inert with no voices, and never while a voice loops for good', () => {
     const m = mix<Part, Pose>(PART);
     expect(m.inert).toBe(true);
