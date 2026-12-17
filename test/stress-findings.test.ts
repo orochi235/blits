@@ -851,10 +851,11 @@ test('a read ahead over a span sought forward while turned back reads as the nex
   expect(read).toEqual(parts.map((p) => m.probe(p).x));
 });
 
-// A motion subject met inside its stagger and not read once the stagger ran out has no run yet, so
-// the mix is not inert; a seek back to after the stagger ran out finds it so again.
+// A motion subject met inside its stagger and not read once the stagger ran out has no run yet, but
+// its next read shows it landed, so the mix is inert; a seek back to after the stagger ran out finds
+// it so again (ruled 2026-12-16; it was not inert before).
 for (const lanes of [true, false])
-  test(`a motion subject met inside its stagger and never read keeps the mix awake after a seek back, lanes ${lanes ? 'on' : 'off'}`, () => {
+  test(`a motion subject met inside its stagger and never read lets the mix sleep once its first read would show it landed, after a seek back too, lanes ${lanes ? 'on' : 'off'}`, () => {
     const awake = (seekTo?: number) => {
       const m = mix<Part, Pose>(K, { lanes, history: { ms: 10_000, tape } });
       m.sync(0);
@@ -868,14 +869,14 @@ for (const lanes of [true, false])
       if (seekTo !== undefined) m.seek(seekTo);
       m.sync(410);
       const before = m.inert;
-      // Read, it starts its run, lands, and the mix may sleep.
+      // Read, it starts its run, already landed, and the mix still may sleep.
       m.probe(a);
       m.sync(1000);
       m.probe(a);
       return [before, m.inert];
     };
-    expect(awake()).toEqual([false, true]);
-    expect(awake(300)).toEqual([false, true]);
+    expect(awake()).toEqual([true, true]);
+    expect(awake(300)).toEqual([true, true]);
   });
 
 // CHANGELOG 0.16.0: turning an owner back "reverses completely". A child the host sped up partway

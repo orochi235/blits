@@ -1,7 +1,7 @@
 import { absent } from '../../engine/subject/numbers.js';
 import { lastStepOf } from './easing/easing.js';
 import { EASED, landsAfter } from './laws/closed.js';
-import { RunFlag } from './laws/stretch.js';
+import { RunFlag, type Segment } from './laws/stretch.js';
 import { type Motions, RunField } from './motions.js';
 
 /** Whether the motion's reached subjects are still at their current voice times. */

@@ -11,6 +11,7 @@ import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
 import { ownerReading } from '../../time/owner.js';
 import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
+import { unmet } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { enter, leave } from '../aside.js';
 import type { Mixer } from '../mixer.js';
@@ -190,7 +191,8 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     let waiting = false;
     for (const subject of met) {
       const h = voice.subjects.get(subject);
-      if (!h?.reaches) continue;
+      // One a seek back put back from after the frame sought is not met yet.
+      if (!h?.reaches || unmet(h)) continue;
       if (h.since > now) {
         waiting = true;
         break;
@@ -225,7 +227,7 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
   if (met !== null)
     for (const subject of met) {
       const h = voice.subjects.get(subject);
-      if (!h?.reaches) continue;
+      if (!h?.reaches || unmet(h)) continue;
       if (h.since > now) return 0;
       if (!isUnread(h) || motion.known(subject) !== undefined) continue;
       const left = freshLandsIn(motion, subject, motion.frame(subject));

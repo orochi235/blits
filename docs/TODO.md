@@ -42,6 +42,12 @@ Owner tags:
   (`visitOne` in `src/engine/mix/move.ts`). A span opened past its children's end is already fixed.
 - **[agent] A voice faded before it starts vanishes once its owner runs back past that start**
   (2026-12-16), where its owner started it mid-fade. A voice faded after its start fades out whole.
+- **[agent] A seek back leaves a voice's `latest` where subjects met after the frame sought raised it**
+  (2026-12-17): `restoreVoice` in `src/engine/history/seek/seek.ts` puts back records, `met` and
+  fades, but not the longest stagger, so `still` waits for those subjects and the mix reads not
+  inert where straight play was. The `it.fails` in `test/values/motion/motion-edges.test.ts` shows
+  it. The same `latest` sets a voice's end and the marks an anchor reads, so putting it back needs
+  them checked too.
 - **[agent] `timing` misses an `out` or `end` anchored to another voice while an owner's ramp is
   turning it back** (2026-12-16): one given as a number is placed where the turn will put it
   (`outOf` in `src/engine/marks/timing.ts`), but one resolved from a sibling's mark is read as the
