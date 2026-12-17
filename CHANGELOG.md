@@ -4,6 +4,15 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- A stateful child now reads back under `project` as it played: stepped to where it ran back past a
+  start it reached after the copy the read began from, and kept, not started afresh, when its owner
+  turns back while it runs back. A child sought past its end holds the state the seek rebuilt, where
+  it stepped on to an end it had reached on the clock before the seek.
+
 ## 2.0.0
 
 ### Breaking

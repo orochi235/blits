@@ -1480,3 +1480,71 @@ describe('a child its owner is sought into after the frame was read', () => {
     expect(m.project(100).probe(a).x).toBe(shown);
   });
 });
+
+describe('a stateful child stepped where its owner moves it', () => {
+  // Counts the ms it has stepped, so a projection that steps it differently reads differently.
+  const counter = (ms: number) =>
+    patch<Part, Pose, { n: number }>(ms, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s, dt) => {
+        s.n += dt;
+      },
+    });
+  const a = { id: 'a' };
+  const options = { history: { ms: 100_000, every: 100, tape } };
+
+  /** Plays to `until` in 20 ms frames, calling `at[frame]` after that frame's probe. */
+  const run = (m: Mix<Part, Pose>, until: number, at: Record<number, () => void>) => {
+    const seen: number[] = [];
+    for (let t = 0; t <= until; t += 20) {
+      m.sync(t);
+      seen.push(m.probe(a).x);
+      at[t]?.();
+    }
+    return seen;
+  };
+  /** Every frame from the second on reads back as it played. */
+  const readsBack = (m: Mix<Part, Pose>, seen: number[]) => {
+    for (let i = 1; i < seen.length; i++)
+      expect(m.project(i * 20).probe(a).x).toBeCloseTo(seen[i] as number, 9);
+  };
+  const held = (seen: number[], from: number, n: number) => {
+    for (const x of seen.slice(from)) expect(x).toBeCloseTo(n, 9);
+  };
+
+  it('steps a child a copy holds waiting to where it ran back past its start', () => {
+    const m = mix<Part, Pose>(K, options);
+    m.sync(0);
+    const span = m.span({ duration: 2000, name: 'span' });
+    m.cue({ patch: counter(60), owner: span, earliest: 400, freeze: 'before', name: 'child' });
+    // The span reaches the child's start at 110 and turns back past it at 130.
+    const seen = run(m, 180, { 60: () => span.seek(350), 120: () => (span.rate = -1) });
+    held(seen, 7, 20);
+    readsBack(m, seen);
+  });
+
+  it('holds a child sought past its end at the state its seek rebuilt', () => {
+    const m = mix<Part, Pose>(K, options);
+    m.sync(0);
+    const owner = m.owns({ name: 'owner' });
+    const child = m.cue({ patch: counter(60), owner, start: 400, freeze: 'both', name: 'child' });
+    const seen = run(m, 500, { 320: () => (owner.rate = 2), 440: () => child.seek(700) });
+    // Rebuilt at 440, it steps its 60 ms to its end, and no further: it reached its end at 390
+    // on the clock before the seek, which counts nothing toward the record the seek made.
+    held(seen, 23, 60);
+    readsBack(m, seen);
+  });
+
+  it('reads back a child running back from its end under an owner turned back', () => {
+    const m = mix<Part, Pose>(K, options);
+    m.sync(0);
+    const owner = m.owns({ name: 'owner' });
+    const child = m.cue({ patch: counter(60), owner, start: 400, freeze: 'both', name: 'child' });
+    // It plays its 60 ms from 400 to 460 running back, then holds its first frame; the owner
+    // turned back at 520 takes it no nearer its start until 580.
+    const seen = run(m, 560, { 80: () => (child.rate = -1), 520: () => (owner.rate = -1) });
+    held(seen, 23, 60);
+    readsBack(m, seen);
+  });
+});

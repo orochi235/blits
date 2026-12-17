@@ -491,6 +491,9 @@ function snapOf<I, O>(
   const spare = voice.spares?.pop() ?? gone;
   const copied =
     spare === undefined ? copyHeld(voice, held) : copyHeldInto(voice, held, spare.held);
+  // The seeks it had seen, so a record put back from the copy is checked for one sent back only
+  // where a seek came after the copy, as the record it copies would be.
+  copied.seeks = held.seeks;
   // A sampler may have already advanced kept state to produce this delta.
   if (held.kept !== null && held.delta !== null) {
     copied.delta = clone(held.delta);

@@ -203,12 +203,16 @@ export function contribution<I, O>(
   if (voice.patch.step && held.probed !== now) {
     // Frozen after, it steps once more to where its last pass ended, and no further; run back
     // past its start, to where it reached it. Before a start it has yet to reach, it does not step.
+    // An edge is looked for from where it last stepped, or from where it started if that is later,
+    // as for a record put back from a copy made while it waited, so a start crossed since counts.
+    const from =
+      held.stepped < held.since && Number.isFinite(held.since) ? held.since : held.stepped;
     const to =
       still === 0
         ? now
         : still === 1
-          ? endFor(voice, held.delay + voice.span, now, held.stepped)
-          : voice.ranBackTo(held.delay, now, held.stepped);
+          ? endFor(voice, held.delay + voice.span, now, from)
+          : voice.ranBackTo(held.delay, now, from);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;

@@ -1,5 +1,5 @@
 import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
-import type { Voice } from '../voice/voice.js';
+import type { Earlier, Voice } from '../voice/voice.js';
 import {
   backWith,
   type Clock,
@@ -366,7 +366,10 @@ export function crossing<I, O>(
   }
   if (voice.owner !== null && (historical || voice.earlier !== null || voice.later !== null)) {
     // Owned clocks change at a local anchor and are restored when the owner crosses it again.
-    // A displaced clock still describes that portion of the owner's walk.
+    // A displaced clock still describes that portion of the owner's walk, unless a seek rebuilt
+    // the voice's records since it ran on it: they start afresh, and crossed nothing on it.
+    const ran = (clock: Earlier): boolean =>
+      historical || clock.rebuilds === undefined || clock.rebuilds === voice.rebuilds;
     let until = Infinity;
     for (let later = voice.later; later !== null; later = later.prev) {
       if (historical) on(later, later.prev === null ? Infinity : clockBoundary(later.prev));
@@ -375,7 +378,7 @@ export function crossing<I, O>(
     on(voice, until);
     until = clockBoundary(voice);
     for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
-      on(earlier, until);
+      if (ran(earlier)) on(earlier, until);
       until = clockBoundary(earlier);
     }
   } else {

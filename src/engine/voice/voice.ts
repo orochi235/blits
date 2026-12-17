@@ -120,6 +120,8 @@ export interface Controls extends Clock {
  * In `later`, one its owner ran back before, taken again where the owner's clock reaches it.
  */
 export interface Earlier extends Clock {
+  /** The voice's `rebuilds` while it ran on this clock; absent from a store written before it was kept. */
+  readonly rebuilds?: number;
   readonly rateWritten?: boolean;
   readonly skipped: boolean;
   readonly pendingSeek?: boolean;
