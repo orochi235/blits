@@ -148,6 +148,20 @@ DevTools extension's are in their READMEs.
 - **The lane cases of "unmet since the seek" (`metSeq`) are dropped** (2026-12-11): they did not
   reproduce, and every lane read that computes a delta stamps the mark through `remember`.
 
+- **`grid` is a rounding layer, writable like `rate`** (2026-12-11), named over `snap`, `frames` and
+  `quantize`. An ambiguous grid is an error. Steps follow the rounded gap, and a host call is stamped
+  at the rounded time, so a cue between grid points shows from its cell's start. A grid write after a
+  seek back keeps the tape ahead, as a rate write does.
+- **A kit refuses channels named for inherited properties, and a delta's inherited fields count**
+  (Mike, 2026-12-08), as at 1.8.2.
+
+## Source layout
+
+- **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders
+  of at most 10 files, over a flat layout, coarse layers, or the import graph's own clusters. A test
+  named for a source file sits beside it under `test/`; one that reaches only the public entry stays
+  at the top.
+
 ## Releases
 
 - **Semver from 0.1.1** (2026-09-30). Below 1.0.0 a break bumps the minor. 1.0.0 only on the
@@ -165,6 +179,12 @@ DevTools extension's are in their READMEs.
 - **An explainer settles to rest on blur over the frame it stopped on** (2026-11-08): its own mix
   (`site/src/explainers/kit/settle.ts`) fades the held poses to rest over 400 ms while explainer time
   holds, so the run its player replays never holds a fade.
+- **The logo draws through blinken, paler in dark mode than the old vendored copy** (2026-12-11): Mike
+  compared both and prefers it.
+- **The logo runs at 30 frames a second and stops after 30 s idle** (2026-12-02, the agent's call).
+- **blinken keeps its own authoring shape** (`EffectSpec`, pieces `{ move | mod }`) and compiles it to
+  a blits show (2026-12-09, the agent's call): renaming pieces to `kind:` would touch about 46 files
+  and saved links, and change nothing that plays.
 - **The time explainer's twin stays a mix of its own** (2026-11-21), not on a shared `transport()`
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.

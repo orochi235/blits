@@ -21,7 +21,7 @@ Owner tags:
   (`bench/runs/2026-12-11-scour-cost.txt`), but that range is 4,811 commits, not the scour's
   checks alone. Profiles of both (`churn^`, `tweens^`, `fns-`) put the growth in `Trail.forget`
   (fixed: `churn^` 0.80x), `drop`'s own time, and `keepProbed`'s extra write, which is a behavior
-  fix. The handoff's candidates (`VoiceSetting` getters, `apply`'s array checks, a follower's `dt`
+  fix. The earlier candidates (`VoiceSetting` getters, `apply`'s array checks, a follower's `dt`
   branches, `contribution`'s slope checks) are factory-time `refuse` calls or NaN/infinite-`dt`
   behavior, not checks to remove. Next: profile `drop` by line under `churn^`, and bisect `mixed`
   and `glowb^` over the range with `bench/ab.sh`.
@@ -154,6 +154,22 @@ Owner tags:
   (`Probed.pose`, the default state clone, shared views in folds, `checkPatch`'s symbol, descriptor,
   `Map` and buffer checks); folds, `checkDriver` and debugger snapshots would still need an isolating
   copy; and channels whose values change in place would need a way to be sampled.
+
+- **[agent] Finish the one-notice design** (2026-12-16,
+  `docs/superpowers/specs/2026-12-15-one-notice-one-stamp-design.md`): `retimed`, `Stamp` and
+  host-callbacks-first are unbuilt. `retimed` must also count `seeks` where a clock jumps.
+- **[agent] Finish the structural rewind** (2026-12-16,
+  `docs/superpowers/specs/2026-12-15-structural-rewind-design.md`, "Building it"): steps 3 to 6 are
+  unbuilt.
+- **[agent] What the callback fuzz found and nothing has fixed** (2026-12-16): the `it.fails` tests in
+  `test/callbacks.test.ts` and `test/clock-notices.test.ts`, and the seeds under `OPEN` in
+  `test/hardening/callbacks.test.ts`. Each says what is wrong; closes when all of them pass.
+- **[agent] Split `src/testing.ts`** (agreed with Mike 2026-12-09): move it to `src/testing/index.ts`
+  and split it and `src/testing/deep.ts` into `setting.ts`, `check.ts` (`checkPatch` by stage),
+  `state.ts` (`checkClone`, `checkPack`), `brands.ts`, `snapshot.ts`, `equal.ts` and `shared.ts`.
+  Update `package.json`'s exports, the `vitest.config.ts` alias and `site/tsconfig.json`. First check
+  that no fix run is queued for `core.testing` or `core.deep`: skulkr names areas by path, so moving
+  the files orphans their ledgers.
 
 ## Speed
 
@@ -359,6 +375,9 @@ built and what is deliberately not offered.
 ## Site and diagrams
 
 
+- **[agent] Check `/examples/blend-modes/` under `?panel`** (2026-12-09): pick two modes, hold the
+  clock, and scrub back past the second pick; the large preview should switch back. Headless Chrome
+  lost the demo's GPU context, so it needs a real browser.
 - **[agent] A theme change rebuilds the logo's mix mid-score, so scrubbing Home back past it
   loses the logo's hue** (2026-12-11, `site.src.explainers.Home` D32): `playLogo`
   (`site/src/live/logo.ts`) destroys the sign and makes a new one when `prefers-color-scheme`

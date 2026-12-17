@@ -106,6 +106,13 @@ the machine being used.
   appends its rows; `LEDGER_REV` names the commit a `.` stood for, and a change backed out is
   written `(backed out) ...`. `node bench/ledger.mjs [row]` lists each row's entries with the
   product of the kept ones' ratios (2026-10-20).
+- **Judge a small gap by kB, or by ms from a `--solo` run.** Ms from a run sharing its node is good to
+  ±10% at best, and one row can move ±5 to 10% between two solo runs, so settle a suspect row with an
+  interleaved `bench/ab.sh` (2026-12-10).
+- **Give `bench/variants.sh` and `bench/allocab.sh` at least `--max-cores 2`**: at 1, `tar` alone stops
+  the job (2026-12-08).
+- **A helper that reads a property shares one lookup cache across its callers**, so moving a check
+  into one can cost more than the check (2026-12-08).
 - **Time a history row (`kept`, `seek`, `sendkept`, `sendseek`, `back`) at `FRAMES=1500`.** At the default 300 its 5 s
   window fills only as the run ends, so nothing it lets go of is measured.
 - **Allocation is a median over rounds on a fleet node, never one local run.** A row whose patch
