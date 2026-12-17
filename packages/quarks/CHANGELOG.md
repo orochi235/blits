@@ -6,9 +6,9 @@ section here.
 
 ## Unreleased
 
-### Changed
+### Breaking
 
-- **Breaking (types only):** `wire` and `particles` fail to typecheck on a driver whose mix's subject
+- **Types only:** `wire` and `particles` fail to typecheck on a driver whose mix's subject
   type can't hold an `Emitter`. Such a mix took one before and threw once a patch read a field
   the emitter doesn't have. A mix of `unknown`, or of a union with `Emitter`, is unchanged.
 

@@ -6,6 +6,10 @@ section here.
 
 ## Unreleased
 
+### Breaking
+
+- Needs `@msb235/blits` 2.x: it reads `mean` and `probe`'s `role`, which 1.x lacks.
+
 ### Changed
 
 - `goal` and `facing` are the engine's new `mean` channels, where they were `last`: voices writing

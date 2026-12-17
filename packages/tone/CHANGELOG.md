@@ -6,6 +6,12 @@ section here.
 
 ## Unreleased
 
+### Breaking
+
+- **Types only:** `wire`, `synth`, `polySynth`, `oscillator` and `noise` fail to typecheck on a driver whose mix's subject
+  type can't hold a `Sound`. Such a mix took one before and threw once a patch read a field
+  the sound doesn't have. A mix of `unknown`, or of a union with `Sound`, is unchanged.
+
 ### Fixed
 
 - Automation preserves the curve leading into a seek and steps after a gap. Decibel fitting
@@ -19,12 +25,6 @@ section here.
 - A spring, glide, or fling is written as ramps that follow its curve until it settles, on an
   engine whose `mix.trace` knows them (the engine's next release), rather than read every `grid`
   ms. A glide with bounds and an undamped spring still are.
-
-### Changed
-
-- **Breaking (types only):** `wire`, `synth`, `polySynth`, `oscillator` and `noise` fail to typecheck on a driver whose mix's subject
-  type can't hold a `Sound`. Such a mix took one before and threw once a patch read a field
-  the sound doesn't have. A mix of `unknown`, or of a union with `Sound`, is unchanged.
 
 ## 0.12.17
 
