@@ -33,14 +33,23 @@ Owner tags:
   `history/history.ts`) should close it.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
 - **[agent] A stateful patch is handed a `dt` of `Infinity` or a negative one** (2026-12-17, 1.11.0
-  too): seed 153 of the fuzz at `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs` gives
-  `Infinity` under every check (a free child at `start: 400`, frozen after, with a 50 ms stagger,
-  turned to rate -1 at 60, then sought to 350 at 320 and ramped at 400). Seed 2131 gives -80 under
-  `project` and `back` (a child at `start: 100`, frozen both, under an owner sought to 0 at 160 and
-  to 700 at 180, the child sought to 700 at 420 while the owner runs at rate 2). The fuzz's `step`
-  throws on either. Run `plan(seed)` for the full scene. Not traced.
-- **[agent] Seven scenes read differently under `project` than in play** (2026-12-17, 1.11.0 too):
-  seeds 608, 2180, 2406, 2410, 3211, 3328, and 3597 of 4,000 in the same fuzz (`project`). Not traced.
+  too, measured): under `back` and `project` in the fuzz at
+  `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs`, seed 153 gives `Infinity` (a free child at
+  `start: 400`, frozen after, with a 50 ms stagger, turned to rate -1 at 60, then sought to 350 at
+  320 and ramped at 400), and seeds 881, 2131, 2180, 2406, 2533, 2554, 3211, 3942, and 3951 give
+  -20 to -320 (2131: a child at `start: 100`, frozen both, under an owner sought to 0 at 160 and to
+  700 at 180, the child sought to 700 at 420 while the owner runs at rate 2). Several show only
+  since the fuzz reads each frame again after its host calls, so a probe after a seek is part of
+  the cause. The fuzz's `step` throws on either. `node why.mjs <bundle> back 1-4000` there lists
+  them; `plan(seed)` gives a scene. Not traced.
+- **[agent] 22 scenes replay differently after a seek back, and 9 read differently under `project`**
+  (2026-12-17, measured; 1.11.0 fails every one too, and 85 and 70 in all): `back` seeds 28, 82,
+  93, 166, 248, 652, 879, 963, 985, 1031, 1050, 1093, 1243, 1316, 1696, 1730, 1790, 1853, 2804,
+  3148, 3524, and 3784; `project` seeds 166, 248, 394, 608, 2410, 2971, 3165, 3328, and 3597, of
+  4,000 in the same fuzz. Every one needs a handle `seek` among its calls, as far as sampled (400
+  seeds with one call kind at a time). Not traced. Before 2026-12-17 `back` counted 1,337: it
+  compared a replay with the pose read before a frame's calls, but a seek back lands on the frame
+  after them, as a probe made after the call reads it (`fuzz-v1.mjs` is the old check).
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then
