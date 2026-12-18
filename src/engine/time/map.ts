@@ -161,7 +161,7 @@ function metOn<I, O>(
 ): number {
   const stints = voice.stints as readonly Stint[];
   const from = Math.max(lo, (stints[i] as Stint).since);
-  if (by.before === true && from >= hi && from > lo) return got;
+  if (by.before === true && past(from) >= hi && from > lo) return got;
   let to = hi;
   for (let j = i + 1; j < stints.length; j++) {
     const next = stints[j] as Stint;
@@ -386,7 +386,11 @@ function datedOn<I, O>(
   const own = ownTimeFor(owner, t);
   const { rebuiltAt } = owner;
   const from = (before ? rebuiltAt < by : rebuiltAt <= by) ? Math.max(since, rebuiltAt) : since;
-  const ran = search(owner, own, 1, from, by, before ? LAST_BEFORE : LAST, -Infinity);
+  // A crossing at `by` itself can round to just past it.
+  const ran = Math.min(
+    by,
+    search(owner, own, 1, from, past(by), before ? LAST_BEFORE : LAST, -Infinity),
+  );
   const jumped = lastJump(owner, own, Math.max(ran, from), by, 1, before);
   if (jumped > Math.max(ran, from)) return datedOn(owner, own, jumped, 'sought', since);
   if (ran > -Infinity) return ran;
