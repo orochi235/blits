@@ -343,8 +343,8 @@ describe('what a mix lets go of, nothing in the engine holds', () => {
       stays.cue({ patch: still() });
       const dot = { id: 'a' };
       const refs = Object.values(plays).map((play, i) => {
-        const m = mix<Dot, Pose>(K, { ...opts, transport: shared, name: `m${i}` }) as unknown as M;
-        play(m, [dot, { id: 'b' }, { id: 'c' }]);
+        const m = mix<Dot, Pose>(K, { ...opts, transport: shared, name: `m${i}` });
+        play(m as unknown as M, [dot, { id: 'b' }, { id: 'c' }]);
         shared.sync(i * 20 + 10);
         m.probe(dot);
         shared.drop(m);
