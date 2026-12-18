@@ -32,9 +32,10 @@ The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' 
 1. **Landed on local `main`, not pushed:** `scour-unions`, `scour-demo-harness`, `scour-retire`, and `scour-gpu-twins`,
    gated together at `b40eea614`. `fade({ subject: undefined })` throws (Mike: "yes to throw"). Don't push or release:
    Mike says when.
-2. **Its benchmark** against `3ce64667f`, cueing (`bench/start.mjs`) and frames, is logged in
-   `/private/tmp/claude-501/s/987772669048/scratchpad/land/bench-1.log`. Option sets are now read at each cue, so read
-   the cueing rows first.
+2. **Its benchmark** against `3ce64667f`: cueing is no slower. `fns` frames read 1.025× over 15 rounds on studio
+   (U 38.5, significant), and 1.23× over 7 on keiei (U 3.5), which nobody has explained or repeated there. The other
+   rows that read slow on keiei, `named`, `springs`, and `swapkeys`, read 0.87–1.03× on studio. Compare a later `fns`
+   slowdown against `3ce64667f` before blaming a later step, and don't tune it now.
 3. **Branch `scour-lifecycle`** (`.worktrees/scour-lifecycle`, off `0b236ac85`): an agent of the session of 2026-12-18 is
    building lifecycle phases, the last entry. If that session was cleared, look at the branch's commits and
    its spec, `docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
