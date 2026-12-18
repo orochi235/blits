@@ -45,13 +45,12 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   - **Done:** tasks 1 and 2. In task 3, every query is on the one search in `map.ts`: `crossing`, `lastRunBack`, `originOf`,
     and `endReached`, which replaced `keptEnd` and `endOrigin`. The old walks are gone, but for `localOrigin`, `backFrom`, and
     `readingIn`, which `ownerZone` (trimming) uses until task 4.
-  - **Task 3 is left with scenes to judge.** At `fe976a9f1` the gate failed in two tests only, both task 4's:
+  - **Task 3 is left with scenes to judge.** At `23076e8bf` the gate (`gate12.log`) fails in two tests only, both task 4's:
     `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in `stints.ts` drops stints an origin needs), and
     `test/engine/time/origin.test.ts`, "keep the latest once there are more than MOST" (builds a voice with no `stints`).
-    `gate11.log` in the ledger folder is the same gate for `96b874d65`; check it first.
   - **The number to move: the scenes that differ from `7da35e5f4`,** by `judge-scene.sh <sha> <n>` in the ledger folder. It runs
     `same.mjs`'s `owns`, `wait`, and `all` sets on the fleet and scores both builds' origins against what each clock read;
-    `grep -c '^seed' judge<n>.log` counts them. 70 at `fe976a9f1`, 30 at `96b874d65` (`judge11.log`: `owns` 3, `wait` 0, `all` 27).
+    `grep -c '^seed' judge<n>.log` counts them. 70 at `fe976a9f1`, 30 at `23076e8bf` (`judge12.log`: `owns` 3, `wait` 0, `all` 27).
     Each ends as a bug fixed with a test, or a correction the log bears out, noted in the ledger. Take them in this order:
     1. "old ok new WRONG", likely bugs in the new code, none traced: `owns` 183; `all` 385, 468, 722, and 1216.
        Most are dated later than the log has them read.
