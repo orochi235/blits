@@ -68,4 +68,24 @@ describe('a rebuild is dated when the clock it was for began', () => {
       m.seek(200);
       expect(times.map(read)).toEqual(shown);
     });
+
+  for (const owned of [false, true])
+    for (const between of [true, false])
+      it(`by a seek${owned ? ' of its owner' : ''}, then another in that frame that keeps state, read ${between ? 'between them' : 'after them'}`, () => {
+        const m = mix<object, Pose>(kit<Pose>({ y: sum() }));
+        m.sync(0);
+        const owner = m.owns({ rate: 0.5 });
+        const h = m.cue({ patch: counter(0), ...(owned ? { owner } : { rate: 0.5 }) });
+        for (let t = 0; t <= 80; t += 20) {
+          m.sync(t);
+          m.probe(subject);
+        }
+        (owned ? owner : h).seek(90);
+        if (between) m.probe(subject);
+        (owned ? owner : h).seek(10, { state: 'keep' });
+        // 90 at half rate is 180 ms of mix time.
+        expect(m.probe(subject).y).toBe(180);
+        m.sync(100);
+        expect(m.probe(subject).y).toBe(200);
+      });
 });

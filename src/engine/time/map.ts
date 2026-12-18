@@ -345,22 +345,38 @@ function readingIn(
   return Number.NaN;
 }
 
-/** Which of the writes made at a mix time a clock is read after: none, those up to a seek made then, or all. */
-type Writes = 'before' | 'sought' | 'after';
+/**
+ * Which of the writes made at a mix time a clock is read after: none; the first seek made then to
+ * take it past the time asked, or with `restarted`, the first since one that started its records over; or all.
+ */
+type Writes = 'before' | 'sought' | 'restarted' | 'after';
 
-/** The clock a voice was on at mix time `by`, its local time `t`. */
-function clockThen<I, O>(voice: Voice<I, O>, t: number, by: number, writes: Writes): Clock {
+/** The clock that a voice, its local time `t`, was past `elapsed` on at mix time `by`. */
+function clockThen<I, O>(
+  voice: Voice<I, O>,
+  t: number,
+  by: number,
+  writes: Writes,
+  elapsed: number,
+): Clock {
   const stints = voice.stints;
-  if (stints === null || writes !== 'sought') return clockAt(voice, t, by, writes === 'before');
-  let last = -1;
-  for (let i = stints.length - 1; i >= 0 && (stints[i] as Stint).since >= by; i--)
-    if (last < 0 && (stints[i] as Stint).since === by && (stints[i] as Stint).sought) last = i;
-  for (let i = stints.length - 1; i > 0; i--) {
+  if (stints === null || writes === 'before' || writes === 'after')
+    return clockAt(voice, t, by, writes === 'before');
+  let first = stints.length;
+  while (first > 0 && (stints[first - 1] as Stint).since >= by) first--;
+  let on: Clock | null = null;
+  for (let i = first; i < stints.length; i++) {
     const s = stints[i] as Stint;
-    if ((s.since < by || (s.since === by && i <= last)) && t >= s.from)
-      return s.n === voice.stint ? voice : s;
+    if (s.since !== by) break;
+    if (!s.sought) continue;
+    const clock = s.n === voice.stint ? voice : s;
+    const rebuilds = s.n === voice.stint ? voice.clockRebuilds : s.rebuilds;
+    const over = writes === 'restarted' && i > 0 && rebuilds !== (stints[i - 1] as Stint).rebuilds;
+    const past = elapsedWith(clock, t) >= elapsed;
+    // State kept over a later seek made then is state from this one.
+    if (on === null || over || (writes === 'restarted' && !past)) on = past ? clock : null;
   }
-  return voice.stint === 0 ? voice : (stints[0] as Stint);
+  return on ?? clockAt(voice, t, by);
 }
 
 /**
@@ -378,7 +394,7 @@ function datedOn<I, O>(
   const owner = voice.owner;
   const before = writes === 'before';
   const local = owner === null ? by : ownerReadingAt(owner, by, before);
-  const t = timeWith(clockThen(voice, local, by, writes), elapsed);
+  const t = timeWith(clockThen(voice, local, by, writes, elapsed), elapsed);
   if (!Number.isFinite(t)) return by;
   // Set while it waited, and taken back before it was to start, the clock is read from there on.
   if (owner !== null && t > local) return firstPast(owner, ownTimeFor(owner, t), by, 'after');
@@ -396,7 +412,7 @@ function datedOn<I, O>(
   if (ran > -Infinity) return ran;
   if (from > -Infinity)
     return ownerReadingAt(owner, from) > -Infinity
-      ? datedOn(owner, own, from, 'sought')
+      ? datedOn(owner, own, from, 'restarted')
       : datedOn(owner, own, by, writes, from);
   const opened = openedAt(owner);
   return opened <= by ? datedOn(owner, own, opened, 'before') : by;
@@ -504,7 +520,7 @@ function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean):
   if (!Number.isFinite(opened)) return opened;
   if (sent >= opened)
     return elapsedAt(voice, sent) >= elapsed
-      ? datedOn(voice, elapsed, sent, 'sought')
+      ? datedOn(voice, elapsed, sent, rebuilt ? 'restarted' : 'sought')
       : firstSince(voice, elapsed, sent);
   // Nothing it was sought to while it waited is read before it opens.
   if (elapsedAt(voice, opened, true) >= elapsed)
