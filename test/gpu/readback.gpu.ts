@@ -292,17 +292,21 @@ async function waiting(side: GpuSide<C>, x: Made): Promise<{ r: Promise<GpuRead<
   return { r };
 }
 
-test('readback: a lost device resolves a waiting read with null', async () => {
-  const own = await ownDevice();
-  const g = make(gpu({ device: own }));
-  const side = await warm(g);
-  const { r } = await waiting(side, g);
-  (own as unknown as { destroy(): void }).destroy();
-  if ((await r) !== null) throw new Error('a read waiting at the loss did not resolve null');
-  await own.lost;
-  step(g, 2);
-  if ((await side.read('s')) !== null) throw new Error('a read after the loss was not null');
-});
+test(
+  'readback: a lost device resolves a waiting read with null',
+  async () => {
+    const own = await ownDevice();
+    const g = make(gpu({ device: own }));
+    const side = await warm(g);
+    const { r } = await waiting(side, g);
+    (own as unknown as { destroy(): void }).destroy();
+    if ((await r) !== null) throw new Error('a read waiting at the loss did not resolve null');
+    await own.lost;
+    step(g, 2);
+    if ((await side.read('s')) !== null) throw new Error('a read after the loss was not null');
+  },
+  { browser: 'it asks the browser for a device of its own' },
+);
 
 test('readback: close() while a read waits', async (d) => {
   const g = make(gpu({ device: d }));

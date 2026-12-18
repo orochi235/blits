@@ -1,12 +1,18 @@
 import type { GpuBuffer, GpuDevice } from '../../src/gpu/webgpu.js';
 
-type Test = { name: string; fn: (device: GpuDevice) => Promise<void> };
-const tests: Test[] = [];
+type Test = {
+  name: string;
+  fn: (device: GpuDevice) => Promise<void>;
+  /** Why only a real GPU runs it. */
+  browser?: string;
+};
+/** Every test registered, for the page here and for `gpu-soft.test.ts` in Node. */
+export const tests: Test[] = [];
 const say = (e: object) => console.log(`__gpu__ ${JSON.stringify(e)}`);
 
 /** Registers a test; it runs with the page's one device. */
-export function test(name: string, fn: Test['fn']): void {
-  tests.push({ name, fn });
+export function test(name: string, fn: Test['fn'], only: Pick<Test, 'browser'> = {}): void {
+  tests.push({ name, fn, ...only });
 }
 
 /** Throws where `got` is not within f32 tolerance of `want`. */

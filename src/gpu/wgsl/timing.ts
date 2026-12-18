@@ -60,7 +60,8 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   let exact_start = e == start && abs(f32(pass_base)) < 8388608.0;
   if (at_start || exact_start) { return BlitsClock(true, e, 0.0, 0i); }
   var q = floor(e / duration);
-  var r = e - q * duration;
+  // Fused: far from its base a pass's start is past what an f32 holds, and rounding it moves the phase.
+  var r = fma(-q, duration, e);
   if (r < 0.0) { r += duration; q -= 1.0; }
   if (r >= duration) {
     let seam = (q + 1.0) * duration;
