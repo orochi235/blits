@@ -44,6 +44,7 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in that worktree.
   - **Done:** tasks 1 and 2, and in task 3 the search itself (`search` in `map.ts`), with `crossing` and `lastRunBack` on it.
     `crossing` is right on all 12,000 random chains tried. The search took 1031, 1696, 3784, and 2971 off `back.test.ts`.
+    At `7da35e5f4` the gate is clean, and of 9,000 scenes two differ from before step 3, both corrections.
   - **Next is `originOf`,** then `keptEnd`, then deleting `crossed`, `crossedOn`, `backFrom`, `enteredAt`, `ranOn`, and `found`.
     `.superpowers/sdd/2026-12-17-one-clock-list/origin-wip/` has a first try: `originNew` at the end of `map.ts` (that file
     predates the last edit to `lastRunBack`, so copy only its new functions), and `zz-origin.test.ts`, which counts where it
@@ -58,7 +59,9 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
     this tree.
   - **To check a commit:** the ledger folder's `launch.sh gate|same <sha> <n>`, in the background, logs to `gate<n>.log` and
-    `same<n>.log` there. `same` shrinks each scene that differs from `7fd6a2f26`. A hook refuses `tsc` and more than one
+    `same<n>.log` there. `same` shrinks each scene that differs from `7da35e5f4`. `judge.sh`
+    there says which build reads a differing scene as it plays without its round-trip mix seeks; its seeds, settings and
+    base are written in it. A hook refuses `tsc` and more than one
     test file a command here. `t.sh <file> <log>` there runs one hardening test; a plain `vitest run` skips that folder.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
