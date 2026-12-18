@@ -64,8 +64,8 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Worktrees:** `.worktrees/transport-stints` is merged and can go. `.worktrees/clock-list` is kept as said above.
 - **The hold ruling is built** (2026-12-18): a child's `seek` or `rate` written while its owner runs back is listed as
   applying from -Infinity, so nothing it ran on before comes back. `test/held-writes.test.ts` checks it against a voice
-  with no owner. **Open, for Mike:** once the owner turns forward past such a write the child goes on with it, as it
-  did before; the other choice is to play what it played the first time (`docs/decisions.md`).
+  with no owner. Once the owner
+  turns forward past such a write the child goes on with it (`docs/decisions.md`).
 - **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
   and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
   exactly, so a fix has to take its own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.
