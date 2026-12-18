@@ -56,7 +56,7 @@ export function stintsGiven(c: OldControls, left: Stint[] | null): Given | null 
     const stints = stintsAt(left, past + 1) ?? [];
     if (stintCount(stints) <= past) {
       const from = clockBoundary(c);
-      stints.push({ ...standingOf(c), from, since: from, n: past, sought: false });
+      stints.push({ ...standingOf(c), from, since: from, n: past, sought: false, soughtBy: from });
     }
     const rebuilt = c.rebuilds > 0 ? stints.find(({ rebuilds }) => rebuilds === c.rebuilds) : null;
     return { stints, stint: past, rebuiltAt: rebuilt?.since ?? Number.NEGATIVE_INFINITY };
@@ -74,6 +74,7 @@ export function stintsGiven(c: OldControls, left: Stint[] | null): Given | null 
       since: Number.NEGATIVE_INFINITY,
       n,
       sought: false,
+      soughtBy: Number.NEGATIVE_INFINITY,
     }),
   );
   return { stints, stint: before.length, rebuiltAt: Number.NEGATIVE_INFINITY };
@@ -106,16 +107,17 @@ export function stintsLeft(
         since: from,
         n: stintCount(stints),
         sought: false,
+        soughtBy: from,
       });
       from = p.anchorNow;
       sought = rebuilt;
     }
     if (prior?.cut !== undefined) sought = true;
-    stints.push({ ...standingOf(p), from, since: from, n, sought });
+    stints.push({ ...standingOf(p), from, since: from, n, sought, soughtBy: from });
     prior = p;
   });
   const { until, sought } = prior as unknown as Past;
   const n = stintCount(stints);
-  stints.push({ ...standingOf(d), from: until, since: until, n, sought });
+  stints.push({ ...standingOf(d), from: until, since: until, n, sought, soughtBy: until });
   return stints;
 }

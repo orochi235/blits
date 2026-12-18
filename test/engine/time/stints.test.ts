@@ -13,6 +13,7 @@ const list = (...all: [from: number, since: number][]): Stint[] =>
     n,
     rebuilds: 0,
     sought: false,
+    soughtBy: Number.NEGATIVE_INFINITY,
     skipped: false,
     rateWritten: false,
     pendingSeek: false,

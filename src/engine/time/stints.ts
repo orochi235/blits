@@ -28,6 +28,8 @@ export interface Stint extends Standing {
   readonly n: number;
   /** Whether a seek put the voice on it. */
   readonly sought: boolean;
+  /** The mix time of the last one a seek made, of it and those before it, or later; -Infinity for none. */
+  readonly soughtBy: number;
   /** For one written in a sleep, as it was before the sync that ended it. */
   readonly asleep?: Stint;
 }
@@ -141,7 +143,17 @@ export function stintsBy(
   // Only a store's controls reach back past the stints kept whole, to where some are joined.
   if (list === null || stintCount(list) === count) return list;
   const from = clockBoundary(c);
-  return [...list, { ...standingOf(c), from, since: c.at ?? from, n: count - 1, sought: false }];
+  return [
+    ...list,
+    {
+      ...standingOf(c),
+      from,
+      since: c.at ?? from,
+      n: count - 1,
+      sought: false,
+      soughtBy: (list[list.length - 1] as Stint).soughtBy,
+    },
+  ];
 }
 
 /** Where in a voice's list the stint it runs on is. */
@@ -202,18 +214,25 @@ function add<I, O>(
 ): void {
   if (voice.stints === null) {
     const first = Number.NEGATIVE_INFINITY;
-    voice.stints = [{ ...was, from: first, since: first, n: 0, sought: false }];
+    voice.stints = [{ ...was, from: first, since: first, n: 0, sought: false, soughtBy: first }];
     voice.stint = 0;
   } else leaving(voice, was);
   const stints = voice.stints as Stint[];
   const n = stintCount(stints);
   // Before the mix first plays there is no mix time to give.
-  const last = (stints[stints.length - 1] as Stint).since;
-  const since = now > last ? now : last;
+  const last = stints[stints.length - 1] as Stint;
+  const since = now > last.since ? now : last.since;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
   const replaces = voice.owner !== null && clockBoundary(was) === from;
   const { from: left } = stints[running(voice, stints)] as Stint;
-  const stint: Stint = { ...standing(voice), from: replaces ? left : from, since, n, sought };
+  const stint: Stint = {
+    ...standing(voice),
+    from: replaces ? left : from,
+    since,
+    n,
+    sought,
+    soughtBy: sought ? since : last.soughtBy,
+  };
   stints.push(stint);
   voice.stint = n;
 }
@@ -244,9 +263,12 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
   }
   add(voice, was, from, now, false);
   const list = voice.stints as Stint[];
-  const { since } = list[list.length - 1] as Stint;
-  for (let i = ahead.length - 1; i >= 0; i--)
-    list.push({ ...(ahead[i] as Stint), since, n: stintCount(list) });
+  let { since, soughtBy } = list[list.length - 1] as Stint;
+  for (let i = ahead.length - 1; i >= 0; i--) {
+    const again = ahead[i] as Stint;
+    if (again.sought) soughtBy = since;
+    list.push({ ...again, since, n: stintCount(list), soughtBy });
+  }
   trim(voice, before);
 }
 
@@ -298,6 +320,7 @@ export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, no
       ...s,
       from: s.from === was ? at : s.from,
       since: now,
+      soughtBy: s.soughtBy === since ? now : s.soughtBy,
       anchorNow: s.anchorNow === was ? at : s.anchorNow,
       clockSince: s.clockSince === was ? at : s.clockSince,
       asleep: s,
