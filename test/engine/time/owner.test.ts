@@ -511,12 +511,13 @@ it('owners reject subject-specific and at-rest fades', () => {
   expect(() => owner.fade({ at: 'rest' })).toThrow(/owner fades as a whole/);
 });
 
-it('schedules a whole-voice fade with an explicitly undefined subject', () => {
+it('schedules a whole-voice fade, and refuses one whose subject is undefined', () => {
   const m = mix<Part, Pose>(K);
   const h = m.cue({ patch: ten, loop: true });
   m.sync(0);
   expect(m.probe(a).y).toBe(10);
-  h.fade({ subject: undefined, at: 100, over: 100 });
+  expect(() => h.fade({ subject: undefined, at: 100, over: 100 })).toThrow(/subject is undefined/);
+  h.fade({ at: 100, over: 100 });
   m.sync(150);
   expect(m.probe(a).y).toBe(5);
 });
