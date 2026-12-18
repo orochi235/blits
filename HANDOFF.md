@@ -31,10 +31,10 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
-**Next:** "Turning a time back into a mix time is written six ways". Nothing is started. Write a short design first: it
-replaces the engine's core timing, so it has to match today's results to the bit (`bench/same.sh`) and not cost a
-frame anything (`bench/ab.sh`). Another session was fixing how far a stateful patch is stepped on 2026-12-17, in
-`fold/contribution.ts` and `time/end-clock.ts`; check `git log` and ask it before changing those.
+**Next:** "Turning a time back into a mix time is written six ways". The design is
+`docs/superpowers/specs/2026-12-17-one-time-map-design.md`, proposed and waiting on Mike's approval; no code is
+started. Once he approves, plan it and start at its step 1. The fixes to how far a stateful patch is stepped landed on
+2026-12-17 (`55e3a1d22`); check `git log` on `fold/contribution.ts` and `src/engine/time` for more before starting.
 
 **Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
 types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.
