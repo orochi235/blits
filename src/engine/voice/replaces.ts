@@ -1,8 +1,9 @@
-import type { Channel, VoiceSpec } from '../../types.js';
+import type { Channel } from '../../types.js';
 import { lends, velocityUnder } from '../../values/motion/easing/velocity.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Cued } from '../time/anchor.js';
 import { nowFor } from '../time/now.js';
 import { beginFade, fadeSubject, part, retire } from './fade.js';
 import type { Voice } from './voice.js';
@@ -13,7 +14,7 @@ import type { Voice } from './voice.js';
  * subject already, so its first stretch would not take the velocity. `starts` says whether the
  * voice starts at its cue.
  */
-export function checkReplaces<I, O>(spec: VoiceSpec<I, O>, starts: boolean): void {
+export function checkReplaces<I, O>(spec: Cued<I, O>, starts: boolean): void {
   const tag = spec.replaces;
   if (tag === undefined) return;
   if (typeof tag !== 'string') throw new TypeError('blits: replaces names one tag, a string');

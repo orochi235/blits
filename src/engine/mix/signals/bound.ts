@@ -1,10 +1,11 @@
-import type { Ball, Finder, VoiceSpec } from '../../../types.js';
+import type { Ball, Finder } from '../../../types.js';
 import { production } from '../../../warn.js';
 import type { Places } from '../../history/seek/places.js';
 import { unbandAt } from '../../lanes/keys/fill.js';
 import { keepProbed, type Lane, Per, Row } from '../../lanes/lane.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Subject } from '../../subject/subject.js';
+import type { Cued } from '../../time/anchor.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 import { carried } from './around.js';
@@ -79,7 +80,7 @@ const isFinder = (area: Ball | Finder): area is Finder =>
   typeof (area as Finder).find === 'function';
 
 /** Refuses a cue's `within` where the mix has handed out no indices, or on a voice with no signal. */
-export function checkWithin<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
+export function checkWithin<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   const area = spec.within;
   if (area === undefined) return;
   if (typeof area !== 'object' || area === null)

@@ -1,4 +1,4 @@
-import type { FitResult, SpanSpec, VoiceSpec } from '../../types.js';
+import type { FitResult, SpanSpec } from '../../types.js';
 import { remapLength } from '../../values/motion/easing/remap.js';
 import { noteControls, noted } from '../history/history.js';
 import { arcEnd } from '../marks/arcs.js';
@@ -8,6 +8,7 @@ import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
 import { anchoredEarliest, type Voice } from '../voice/voice.js';
+import type { Cued } from './anchor.js';
 import { passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
 import { descendants, ownerReading, plays, starts } from './owner.js';
@@ -57,7 +58,7 @@ export class Fitting {
 }
 
 /** Refuses a voice a span cannot fit: one it would not own the timing of, or one with no end. */
-export function checkChild<I, O>(spec: VoiceSpec<I, O>, child: Voice<I, O>): void {
+export function checkChild<I, O>(spec: Cued<I, O>, child: Voice<I, O>): void {
   unplaced(spec);
   if (child.arc !== null) {
     if (!Number.isFinite(arcEnd(child)))
@@ -69,14 +70,14 @@ export function checkChild<I, O>(spec: VoiceSpec<I, O>, child: Voice<I, O>): voi
 }
 
 /** As `checkChild`, for a patch's voice not yet made, so `blend` can refuse a member before any is cued. */
-export function checkPatchChild<I, O>(spec: VoiceSpec<I, O>): void {
+export function checkPatchChild<I, O>(spec: Cued<I, O>): void {
   unplaced(spec);
   const length =
     spec.remap === undefined ? spec.patch.duration : remapLength(spec.remap, spec.patch.duration);
   if (!Number.isFinite(spanOf(length, passesOf(spec.loop)))) throw endless();
 }
 
-function unplaced<I, O>(spec: VoiceSpec<I, O>): void {
+function unplaced<I, O>(spec: Cued<I, O>): void {
   if (spec.start !== undefined || spec.anchor?.start !== undefined || spec.anchor?.in !== undefined)
     throw new Error('blits: a span places the voices it holds, so one takes no start of its own');
   if ((spec.rate ?? 1) < 0)

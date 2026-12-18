@@ -1,5 +1,6 @@
 import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
-import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
+import { anchorOf, type Placed, type Target } from '../time/anchor.js';
+import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
@@ -17,29 +18,24 @@ function copyQuery(query: string | Query): string | Query {
   };
 }
 
-function copyAnchor(anchor: Anchor): Anchor;
-function copyAnchor(anchor: number | Anchor): number | Anchor;
-function copyAnchor(anchor: number | Anchor): number | Anchor {
-  if (typeof anchor === 'number') return anchor;
-  if (anchor.all !== undefined)
-    return { all: Array.from(anchor.all, (member) => copyAnchor(member)) };
-  if (anchor.any !== undefined)
-    return { any: Array.from(anchor.any, (member) => copyAnchor(member)) };
-  const { by } = anchor;
-  const offset = by === undefined ? {} : { by };
-  if (anchor.of !== undefined) return { of: copyQuery(anchor.of), mark: anchor.mark, ...offset };
-  if (anchor.after !== undefined) return { after: copyQuery(anchor.after), ...offset };
-  if (anchor.with !== undefined) return { with: copyQuery(anchor.with), ...offset };
-  return { before: copyQuery(anchor.before), ...offset };
+/** A time as the host wrote it, with every query in it copied. */
+function copyTime(at: number | Target): number | Anchor {
+  return typeof at === 'number' ? at : anchorOf(copyTarget(at));
 }
 
-function copyPlacement(placement: Placement): Placement {
+function copyTarget(t: Target): Target {
+  return t.form === 'all' || t.form === 'any'
+    ? { form: t.form, members: t.members.map(copyTarget) }
+    : { ...t, query: copyQuery(t.query) };
+}
+
+function copyPlacement(placement: Placed): Placement {
   const { start, in: fadeIn, out, end } = placement;
   return {
-    ...(start === undefined ? {} : { start: copyAnchor(start) }),
-    ...(fadeIn === undefined ? {} : { in: copyAnchor(fadeIn) }),
-    ...(out === undefined ? {} : { out: copyAnchor(out) }),
-    ...(end === undefined || cueLayerEnd(end) ? {} : { end: copyAnchor(end) }),
+    ...(start === undefined ? {} : { start: copyTime(start) }),
+    ...(fadeIn === undefined ? {} : { in: copyTime(fadeIn) }),
+    ...(out === undefined ? {} : { out: copyTime(out) }),
+    ...(end === undefined || cueLayersOf(end) !== undefined ? {} : { end: copyTime(end) }),
   };
 }
 
@@ -64,14 +60,10 @@ function outlineOf<I, O>(
   const { spec } = voice;
   const earliest = voice.owner?.fitting != null ? spec.earliest : undefined;
   const writes = new Set(voice.patch.writes as readonly string[]);
-  const end = spec.anchor?.end;
-  const endLayers = cueLayerEnd(end)
-    ? end.all.flatMap(({ after }) => {
-        const token = after[cueLayer];
-        const id = token === undefined ? undefined : layers.get(token);
-        return id === undefined ? [] : [id];
-      })
-    : undefined;
+  const endLayers = cueLayersOf(spec.anchor?.end)?.flatMap((token) => {
+    const id = layers.get(token);
+    return id === undefined ? [] : [id];
+  });
   return {
     id: voice.id,
     name: spec.name,
@@ -89,7 +81,7 @@ function outlineOf<I, O>(
     tags: [...(spec.tags ?? [])],
     anchor: spec.anchor === undefined ? undefined : copyPlacement(spec.anchor),
     ...(endLayers === undefined ? {} : { endLayers }),
-    ...(earliest === undefined ? {} : { earliest: copyAnchor(earliest) }),
+    ...(earliest === undefined ? {} : { earliest: copyTime(earliest) }),
     marks: spec.marks === undefined ? undefined : { ...spec.marks },
     lane: laneOf(mix, voice),
   };

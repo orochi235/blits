@@ -12,7 +12,11 @@ import { stampRest } from './signals/rests.js';
 import { outdate } from './touch.js';
 
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: ProbeOptions): O {
-  if (opts?.role !== undefined) opts.roleWeights?.clear();
+  if (opts !== undefined) {
+    if (opts.role !== undefined) opts.roleWeights?.clear();
+    else if (opts.roleWeights !== undefined)
+      throw new Error('blits: a probe takes roleWeights only with the role they are for');
+  }
   if (opts?.role !== undefined && !this.projecting) {
     const at = this.now;
     if (Number.isNaN(at) || this.roleVoices === 0)

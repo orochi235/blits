@@ -1,10 +1,11 @@
-import type { Anchor, MarkName, Placement, Query } from '../../types.js';
+import type { MarkName, Query } from '../../types.js';
 import { noteControls } from '../history/history.js';
 import { markOf } from '../marks/marks.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import type { Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { nowSoFar } from './now.js';
 import { ownerAnchor, ownerReadingAt } from './origin.js';
@@ -39,7 +40,7 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
  */
 export function resolve<I, O>(
   mix: Mixer<I, O>,
-  a: number | NonNullable<Placement['start']>,
+  a: number | Target,
   self: Voice<I, O>,
   before?: number,
   path = 'start',
@@ -57,7 +58,7 @@ interface Answer {
 /** Resolves an anchored start, keeping the absolute time a stationary owner would collapse. */
 export function resolveStart<I, O>(
   mix: Mixer<I, O>,
-  a: NonNullable<Placement['start']>,
+  a: number | Target,
   self: Voice<I, O>,
 ): Answer {
   return answer(mix, a, self, undefined, 'start');
@@ -65,21 +66,20 @@ export function resolveStart<I, O>(
 
 function answer<I, O>(
   mix: Mixer<I, O>,
-  a: number | Anchor,
+  a: number | Target,
   self: Voice<I, O>,
   before: number | undefined,
   path: string,
 ): Answer {
   const o = self.owner;
   if (typeof a === 'number') return { time: o === null ? mixAt(mix, a - self.offset) : a };
-  const join = a.all ?? a.any;
-  if (join !== undefined) {
-    const all = a.all !== undefined;
+  if (a.form === 'all' || a.form === 'any') {
+    const all = a.form === 'all';
     let known: Answer | undefined;
     let lower = all ? -Infinity : Infinity;
     let unknown = false;
     let gone = false;
-    for (const [i, m] of join.entries()) {
+    for (const [i, m] of a.members.entries()) {
       const result = member(mix, m, self, before, `${path}.${i}`);
       const t = result.time;
       const bound = result.lower ?? t ?? -Infinity;
@@ -102,23 +102,7 @@ function answer<I, O>(
       return { time: undefined, lower };
     return all && known.floor !== undefined ? { ...known, lower } : known;
   }
-  let query: string | Query;
-  let mark: MarkName;
-  let by = a.by ?? 0;
-  if (a.of !== undefined) {
-    query = a.of;
-    mark = a.mark;
-  } else if (a.after !== undefined) {
-    query = a.after;
-    mark = 'end';
-  } else if (a.with !== undefined) {
-    query = a.with;
-    mark = 'start';
-  } else if (a.before !== undefined) {
-    query = a.before;
-    mark = 'start';
-    by = -by;
-  } else return { time: undefined };
+  const { query, mark, shift: by } = a;
   const picked = pickMark(mix, query, mark, self);
   const t = picked.answer();
   if (t === undefined || t === null || t === Infinity) {
@@ -151,7 +135,7 @@ function answer<I, O>(
  */
 function member<I, O>(
   mix: Mixer<I, O>,
-  a: Anchor,
+  a: Target,
   self: Voice<I, O>,
   before: number | undefined,
   path: string,

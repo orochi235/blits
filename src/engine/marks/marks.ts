@@ -1,7 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
-import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
+import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, originOf } from '../time/map.js';
 
 import { clockAt } from '../time/origin.js';
@@ -72,8 +72,8 @@ export function markOf<I, O>(
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
   if (mark === 'in' || !(voiceMarks as readonly string[]).includes(mark)) {
-    const end = voice.spec.anchor?.end;
-    if (cueLayerEnd(end)) return layerMark(mix, end.all, mark);
+    const layers = cueLayersOf(voice.spec.anchor?.end);
+    if (layers !== undefined) return layerMark(mix, layers, mark);
   }
   if (mark === 'in') return inOf(mix, voice, start);
   if (mark === 'coast') return coastOf(mix, voice, start);
@@ -121,12 +121,11 @@ export function markOf<I, O>(
 /** When every layer is in, or when the first layer defining a custom mark reaches it. */
 function layerMark<I, O>(
   mix: Mixer<I, O>,
-  layers: readonly { after: CueLayer }[],
+  layers: readonly symbol[],
   mark: MarkName,
 ): number | undefined {
   let last = -Infinity;
-  for (const { after } of layers) {
-    const token = after[cueLayer];
+  for (const token of layers) {
     const matches = (v: Voice<I, O>) => (v.spec as CueLayer)[cueLayer] === token;
     const layer = mix.cued.find(matches) ?? mix.gone.find(matches);
     let departed: Departed | undefined;

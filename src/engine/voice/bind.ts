@@ -8,7 +8,10 @@ import { VoiceHandle } from './handle.js';
  *
  * @category mix
  */
-export type BoundSpec<I, O, H = unknown> = Omit<VoiceSpec<I, O, H>, 'subjects' | 'target'>;
+export type BoundSpec<I, O, H = unknown> = Omit<VoiceSpec<I, O, H>, 'subjects' | 'target'> & {
+  subjects?: never;
+  target?: never;
+};
 
 /**
  * A subject's own `cue` and `drop`, from {@link bind}.
@@ -36,11 +39,11 @@ export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<
   return {
     cue(spec) {
       if (dropped) throw new Error('blits: that bound subject is dropped');
-      if ('subjects' in spec)
+      if (spec.subjects !== undefined)
         throw new Error('blits: a bound subject names its own subject; cue it without `subjects`');
-      if ('target' in spec)
+      if (spec.target !== undefined)
         throw new Error('blits: a bound subject names its own subject; cue it without `target`');
-      const h = mix.cue({ ...spec, subjects: [subject] } as VoiceSpec<I, O, H>);
+      const h = mix.cue({ ...spec, subjects: [subject] });
       cued.add(h);
       if (dropped) {
         cut(h);

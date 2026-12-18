@@ -1,3 +1,4 @@
+import { anchorOf, readAnchor, type Target } from './engine/time/anchor.js';
 import { type CueLayer, cueLayer } from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
@@ -47,12 +48,14 @@ type AnyPatch<I, O, H> = Patch<I, O, any, H>;
 
 /** `anchor` moved later by `ms`. Every form takes it: `before` counts back from its target's start. */
 function shifted(anchor: Anchor, ms: number): Anchor {
-  if (anchor.all !== undefined) return { all: anchor.all.map((a) => shifted(a, ms)) };
-  if (anchor.any !== undefined) return { any: anchor.any.map((a) => shifted(a, ms)) };
-  if (anchor.of !== undefined) return { ...anchor, by: (anchor.by ?? 0) + ms };
-  if (anchor.after !== undefined) return { after: anchor.after, by: (anchor.by ?? 0) + ms };
-  if (anchor.with !== undefined) return { with: anchor.with, by: (anchor.by ?? 0) + ms };
-  return { with: anchor.before, by: ms - (anchor.by ?? 0) };
+  return anchorOf(later(readAnchor(anchor, 'start'), ms));
+}
+
+function later(t: Target, ms: number): Target {
+  if (t.form === 'all' || t.form === 'any')
+    return { form: t.form, members: t.members.map((m) => later(m, ms)) };
+  const by = t.form === 'before' ? ms - (t.by ?? 0) : (t.by ?? 0) + ms;
+  return { ...t, form: t.form === 'before' ? 'with' : t.form, by, shift: by };
 }
 
 /**
@@ -131,7 +134,7 @@ function known(
       throw new Error(`blits: ${where} has "${key}", which ${what} does not take`);
 }
 
-const isKindCue = (cue: Cue): cue is KindCue => 'kind' in cue && cue.kind !== undefined;
+const isKindCue = (cue: Cue): cue is KindCue => cue.kind !== undefined;
 
 /** How long a kind cue lasts: its `length`, or to its numeric `end` or the show's end from a numeric start. */
 function lengthOf(cue: KindCue, show: Show): number | undefined {

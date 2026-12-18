@@ -494,7 +494,8 @@ export interface SpanHandle<I = unknown> extends OwnerHandle<I> {
 }
 
 /**
- * How a voice leaves when it is faded. It fades the whole voice, or one subject.
+ * How a voice leaves when it is faded. It fades the whole voice, or one subject. An option left
+ * undefined is one left out, so `{ subject: undefined }` fades the whole voice.
  *
  * @category blending
  */
@@ -520,8 +521,7 @@ export type VoiceFade =
       subject?: never;
     }
   | {
-      /** Only `Mix.mute` accepts this with a rest fade, as the owners' ramp in ms. */
-      over?: number;
+      over?: never;
       /**
        * Leave per subject when its contribution first comes to rest. A frame decides it, so a
        * `project` ahead, which skips the frames between the events it reads at, cannot see the
@@ -529,6 +529,23 @@ export type VoiceFade =
        */
       at: 'rest';
       /** Ms after which the voice leaves even if a subject has yet to rest. */
+      deadline?: number;
+      subject?: never;
+    };
+
+/**
+ * What {@link Mix.mute | `mute`} takes: a fade of every whole voice. At rest it also takes `over`,
+ * the owners' ramp, since an owner has no pose to come to rest.
+ *
+ * @category blending
+ */
+export type MuteOptions =
+  | VoiceFade
+  | {
+      /** The owners' ramp, ms, which begins at once. Defaults to each owner's own `fade.out`. */
+      over?: number;
+      at: 'rest';
+      /** As a {@link VoiceFade}'s, for every voice but the owners. */
       deadline?: number;
       subject?: never;
     };

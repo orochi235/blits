@@ -1,12 +1,4 @@
-import type {
-  Channel,
-  FadeSpec,
-  FitResult,
-  Handle,
-  OffLane,
-  Patch,
-  VoiceSpec,
-} from '../../types.js';
+import type { Channel, FadeSpec, FitResult, Handle, OffLane, Patch } from '../../types.js';
 import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
@@ -721,7 +713,7 @@ export class Voice<I, O> {
 
   constructor(
     readonly id: number,
-    readonly spec: VoiceSpec<I, O>,
+    readonly spec: Cued<I, O>,
     readonly patch: Patch<I, O, unknown>,
     readonly fade: FadeSpec,
     now: number,

@@ -1,6 +1,6 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
+import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -198,11 +198,7 @@ export class MarkIndex<I, O> {
   }
 
   private trackBoundary(voice: Voice<I, O>, add: boolean): void {
-    const end = voice.spec.anchor?.end;
-    if (!cueLayerEnd(end)) return;
-    for (const { after } of end.all) {
-      const token = after[cueLayer];
-      if (token === undefined) continue;
+    for (const token of cueLayersOf(voice.spec.anchor?.end) ?? []) {
       if (add) this.boundaries.set(token, voice);
       else this.boundaries.delete(token);
     }

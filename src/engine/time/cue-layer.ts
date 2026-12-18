@@ -1,4 +1,5 @@
-import type { Anchor, Query } from '../../types.js';
+import type { Query } from '../../types.js';
+import type { Target } from './anchor.js';
 
 export const cueLayer = Symbol('cue layer');
 
@@ -12,14 +13,15 @@ export function matchesCueLayer(query: Query, candidate?: object): boolean {
   return layer === undefined || layer === (candidate as CueLayer | undefined)?.[cueLayer];
 }
 
-/** Whether this is an internally assembled boundary, which has no public query representation. */
-export function cueLayerEnd(
-  end: Anchor | number | undefined,
-): end is { all: readonly { after: Query & CueLayer }[] } {
-  return (
-    typeof end === 'object' &&
-    end.all !== undefined &&
-    end.all.length > 0 &&
-    end.all.every((a) => typeof a.after === 'object' && !matchesCueLayer(a.after))
-  );
+/** The layers an internally assembled boundary ends with, undefined for an end the host gave. */
+export function cueLayersOf(end: number | Target | undefined): readonly symbol[] | undefined {
+  if (typeof end !== 'object' || end.form !== 'all' || end.members.length === 0) return undefined;
+  const layers: symbol[] = [];
+  for (const m of end.members) {
+    const query = m.form === 'after' ? m.query : undefined;
+    const layer = typeof query === 'object' ? (query as Query & CueLayer)[cueLayer] : undefined;
+    if (layer === undefined) return undefined;
+    layers.push(layer);
+  }
+  return layers;
 }

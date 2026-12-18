@@ -20,6 +20,7 @@ import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
+import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
@@ -370,7 +371,7 @@ export function reviveVoice<I, O>(
 } {
   const revive = mix.opts.history?.revive;
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
-  let spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
+  let spec = readSpec(roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as }));
   const supplied = motionOf<I>(spec.patch);
   const shared =
     supplied !== undefined &&

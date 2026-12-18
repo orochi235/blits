@@ -17,6 +17,7 @@ import { handle } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Blend, blendOf } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
+import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
 import {
@@ -54,7 +55,7 @@ export function cue<I, O>(
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
   if (owner?.arc && setup?.part === undefined)
     throw new Error('blits: an arc can own only the parts given to mix.arc');
-  if (anchor) checkPlacement(mix, spec, anchor, owner);
+  if (anchor) checkPlacement(mix, spec, owner);
 
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
@@ -125,7 +126,7 @@ export function cue<I, O>(
 /** Where an unplaced cue first sits on its owner's clock (or the mix clock). */
 export function cueStart<I, O>(
   mix: Mixer<I, O>,
-  spec: Pick<VoiceSpec<I, O>, 'start' | 'anchor'>,
+  spec: { start?: number; anchor?: { start?: unknown; in?: unknown } },
   owner: Voice<I, O> | null,
   local: number,
   anchored = spec.anchor?.start !== undefined || spec.anchor?.in !== undefined,
@@ -147,18 +148,17 @@ export function cueStart<I, O>(
 
 /**
  * Refuses a spec for what it decides by itself, before its owner or placement are looked at, and
- * gives it with its role set. A cue made of several voices asks it of each before it cues any.
+ * gives it as the engine reads it, with its role set. A cue made of several voices asks it of each
+ * before it cues any.
  */
 export function checkCue<I, O>(
   mix: Mixer<I, O>,
   given: VoiceSpec<I, O>,
   blend = false,
-): VoiceSpec<I, O> {
+): Cued<I, O> {
   mix.checkEngine(given.patch);
-  const spec = blend ? given : roleOf(mix, given);
+  const spec = readSpec(blend ? given : roleOf(mix, given));
   checkPatch(mix, spec);
-  if (spec.subjects !== undefined && spec.target !== undefined)
-    throw new Error('blits: a voice takes target or subjects, not both');
   checkWithin(mix, spec);
   if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
   if (spec.fade?.out !== undefined) rampTime(spec.fade.out);
@@ -222,7 +222,7 @@ export function roleOf<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): VoiceSpec
  * Refuses a spec for what its patch decides: one the mix cannot play, or whose `from`, `hits` or
  * `marks` the patch does not fit. A blend asks it of every member before it cues any.
  */
-export function checkPatch<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
+export function checkPatch<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   const patch = spec.patch;
   waveWrites(patch);
   playable(mix, spec);
@@ -256,7 +256,7 @@ export function hostLacks<I, O, S, H>(patch: Patch<I, O, S, H>, host: unknown): 
 const NONE: readonly string[] = [];
 
 /** Refuses a spec whose patch the mix cannot play, or whose state its history cannot keep. */
-export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
+export function playable<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   const patch = spec.patch;
   const loop = spec.loop;
   if (typeof loop === 'number' && !(Number.isInteger(loop) && loop >= 1))
@@ -458,7 +458,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 /** Refuses, before its voice is made, a patch's voice its owner's span could not fit, as `cue` would. */
-export function checkFitted<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
+export function checkFitted<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   if (spec.owner === undefined) return;
   const owner = ownerOf(mix, spec.owner);
   if (owner.arc) throw new Error('blits: an arc can own only the parts given to mix.arc');
@@ -468,12 +468,12 @@ export function checkFitted<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void
 /** Refuses, before its voice is made, a placement `cue` would, `pending` cued just before it. */
 export function checkPlaced<I, O>(
   mix: Mixer<I, O>,
-  spec: VoiceSpec<I, O>,
-  pending: readonly VoiceSpec<I, O>[],
+  spec: Cued<I, O>,
+  pending: readonly Cued<I, O>[],
 ): void {
   if (spec.anchor === undefined) return;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
-  checkPlacement(mix, spec, spec.anchor, owner, pending);
+  checkPlacement(mix, spec, owner, pending);
 }
 
 /** The owner a handle names, refused where it is not one of this mix's or has left. */

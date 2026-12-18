@@ -87,6 +87,7 @@ export type {
   Mix,
   MixOptions,
   MotionSpec,
+  MuteOptions,
   NumberChannel,
   OffLane,
   Outline,

@@ -1,4 +1,3 @@
-import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noteControls, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
@@ -32,38 +31,28 @@ import { lingers, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from './due.js';
+import type { Fade } from './fade-options.js';
 import { changed, headOf, slotOf, unlink } from './records/chain.js';
 import { begin, unkey, unmeet } from './records/held.js';
 import { isRested } from './records/record.js';
 import { unreach } from './records/unreached.js';
 import type { Ramp, Voice } from './voice.js';
 
-/** Fades a voice, or one subject out of it, as `Handle.fade` takes its options. */
-export function fadeVoice<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  opts: FadeOptions<I> | undefined,
-): void {
-  const at = opts !== undefined && 'at' in opts ? opts.at : undefined;
-  const deadline = opts !== undefined && 'deadline' in opts ? opts.deadline : undefined;
-  const bySubject =
-    opts !== undefined &&
-    'subject' in opts &&
-    (opts.subject !== undefined ||
-      (voice.holding === null && at === undefined && !('deadline' in opts)));
-  if (bySubject && (at !== undefined || deadline !== undefined))
-    throw new Error('blits: a subject fade takes neither at nor deadline');
-  if (deadline !== undefined && at !== 'rest')
-    throw new Error("blits: a fade deadline requires at: 'rest'");
-  if (voice.holding !== null && (bySubject || at === 'rest'))
+/** Fades a voice, or one subject out of it. */
+export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<I>): void {
+  if (voice.holding !== null && fade.kind !== 'voice')
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
-  if (opts?.over !== undefined) rampTime(opts.over);
-  if (!bySubject && voice.outSet) return;
+  if (fade.kind === 'subject') {
+    forkStaggers(mix);
+    fadeSubject(mix, voice, fade.subject, fade.over);
+    return;
+  }
+  if (voice.outSet) return;
   forkStaggers(mix);
-  if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
-  else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
-  else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
-  if (!bySubject) voice.written = true;
+  if (fade.kind === 'rest') beginFade(mix, voice, { ...fade, at: 'rest' });
+  else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
+  else beginFade(mix, voice, fade);
+  voice.written = true;
 }
 
 /** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */
@@ -485,7 +474,6 @@ export function fadeAt<I, O>(
   at: number,
   over: number | undefined,
 ): void {
-  if (Number.isNaN(at)) throw new RangeError('blits: fade time cannot be NaN');
   if (voice.state === 'done' || voice.state === 'fading') return;
   const now = nowSoFar(mix);
   if (at <= now) {

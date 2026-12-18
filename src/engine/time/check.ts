@@ -1,7 +1,8 @@
-import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.js';
+import type { MarkName, Query } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
+import type { Cued, Target } from './anchor.js';
 import { matchesCueLayer } from './cue-layer.js';
 import { hears } from './resolve.js';
 
@@ -9,11 +10,11 @@ import { hears } from './resolve.js';
 type Side = 'start' | 'out';
 
 /** What a placement check knows of a voice, cued or about to be. */
-interface Placed<I, O> {
+interface Waiting<I, O> {
   id: number;
   /** The voice itself; null for the one being cued. */
   voice: Voice<I, O> | null;
-  spec: VoiceSpec<I, O>;
+  spec: Cued<I, O>;
   owner: Voice<I, O> | null;
   slot: number;
   writes: readonly unknown[];
@@ -23,35 +24,16 @@ interface Placed<I, O> {
 }
 
 /**
- * Refuses a placement that names a mark twice on one side, or that waits on itself. `pending`
- * are voices about to be cued before this one, on the same owner, counted as if cued already.
+ * Refuses a placement that waits on itself. `pending` are voices about to be cued before this one,
+ * on the same owner, counted as if cued already.
  */
 export function checkPlacement<I, O>(
   mix: Mixer<I, O>,
-  spec: VoiceSpec<I, O>,
-  anchor: Placement,
+  spec: Cued<I, O>,
   owner: Voice<I, O> | null,
-  pending: readonly VoiceSpec<I, O>[] = [],
+  pending: readonly Cued<I, O>[] = [],
 ): void {
-  if (anchor.start !== undefined && anchor.in !== undefined)
-    throw new Error('blits: a placement anchors start or in, not both');
-  if (anchor.out !== undefined && anchor.end !== undefined)
-    throw new Error('blits: a placement anchors out or end, not both');
-  if (spec.start !== undefined && (anchor.start !== undefined || anchor.in !== undefined))
-    throw new Error('blits: a voice takes start or an anchored start, not both');
-  const offsets = (side: string, a: Anchor): void => {
-    if (a.all !== undefined) for (const m of a.all) offsets(side, m);
-    else if (a.any !== undefined) for (const m of a.any) offsets(side, m);
-    else if (a.by !== undefined && !Number.isFinite(a.by))
-      throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${a.by}`);
-  };
-  for (const side of ['start', 'in', 'out', 'end'] as const) {
-    const a = anchor[side];
-    if (Number.isNaN(a))
-      throw new RangeError(`blits: a placement's ${side} is a time in ms or an anchor, not NaN`);
-    if (typeof a === 'object') offsets(side, a);
-  }
-  const placed = (s: VoiceSpec<I, O>, i: number): Placed<I, O> => ({
+  const placed = (s: Cued<I, O>, i: number): Waiting<I, O> => ({
     id: mix.nextId + i,
     voice: null,
     spec: s,
@@ -62,7 +44,7 @@ export function checkPlacement<I, O>(
     outFixed: false,
   });
   const self = placed(spec, pending.length);
-  const voices: Placed<I, O>[] = [self, ...pending.map(placed)];
+  const voices: Waiting<I, O>[] = [self, ...pending.map(placed)];
   for (const m of mix.transport.members)
     for (const list of [m.gone, m.cued] as Voice<I, O>[][])
       for (const v of list)
@@ -83,7 +65,7 @@ export function checkPlacement<I, O>(
         if (departedMatches(d, q, score, anywhere, owner?.id ?? -1)) return true;
     return false;
   };
-  const announcesTo = (asker: Placed<I, O>, q: Query) =>
+  const announcesTo = (asker: Waiting<I, O>, q: Query) =>
     mix.announced.filter((a) =>
       hears(
         a,
@@ -101,8 +83,8 @@ export function checkPlacement<I, O>(
   // can never be placed. A join of all waits where any member does; a join of any, or a query
   // picking by time among several voices, only where every one does.
   let from: Side = 'start';
-  const done = { start: new Map<Placed<I, O>, boolean>(), out: new Map<Placed<I, O>, boolean>() };
-  const waits = (p: Placed<I, O>, side: Side): boolean => {
+  const done = { start: new Map<Waiting<I, O>, boolean>(), out: new Map<Waiting<I, O>, boolean>() };
+  const waits = (p: Waiting<I, O>, side: Side): boolean => {
     if (p === self && side === from) return true;
     const known = done[side].get(p);
     if (known !== undefined) return known;
@@ -112,7 +94,7 @@ export function checkPlacement<I, O>(
     done[side].set(p, w);
     return w;
   };
-  const sideWaits = (p: Placed<I, O>, side: Side): boolean => {
+  const sideWaits = (p: Waiting<I, O>, side: Side): boolean => {
     if (side === 'start' ? p.startFixed : p.outFixed) return false;
     const a = p.spec.anchor;
     const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
@@ -125,26 +107,19 @@ export function checkPlacement<I, O>(
         if (c.owner !== null && c.owner === p.voice && waits(c, 'out')) return true;
     return false;
   };
-  const holds = (p: Placed<I, O>): boolean =>
+  const holds = (p: Waiting<I, O>): boolean =>
     p.voice !== null && p.voice.holding !== null && p.voice.fitting === null;
   // Where the marks a query asks for are fixed: a voice's start, in and inner marks by its start's
   // anchors, its out and end by its out's anchors and its start; its coast by its start's, or a
   // plain owner's by its children's.
-  const sideOf = (v: Placed<I, O>, mark: MarkName): Side =>
+  const sideOf = (v: Waiting<I, O>, mark: MarkName): Side =>
     mark === 'out' || mark === 'end' || (mark === 'coast' && holds(v)) ? 'out' : 'start';
-  const anchorWaits = (asker: Placed<I, O>, a: Anchor): boolean => {
-    if (a.all !== undefined) return a.all.some((m) => anchorWaits(asker, m));
-    if (a.any !== undefined) return a.any.length > 0 && a.any.every((m) => anchorWaits(asker, m));
-    const given =
-      a.of !== undefined
-        ? a.of
-        : a.after !== undefined
-          ? a.after
-          : a.with !== undefined
-            ? a.with
-            : a.before;
-    const mark = a.of !== undefined ? a.mark : a.after !== undefined ? 'end' : 'start';
-    const q = typeof given === 'string' ? { name: given } : given;
+  const anchorWaits = (asker: Waiting<I, O>, a: Target): boolean => {
+    if (a.form === 'all') return a.members.some((m) => anchorWaits(asker, m));
+    if (a.form === 'any')
+      return a.members.length > 0 && a.members.every((m) => anchorWaits(asker, m));
+    const { mark, query } = a;
+    const q = typeof query === 'string' ? { name: query } : query;
     const score = q.score ?? asker.spec.score;
     const anywhere = q.score !== undefined;
     const met = voices.filter(

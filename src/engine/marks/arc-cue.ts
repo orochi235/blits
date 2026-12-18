@@ -115,11 +115,9 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
       const at = starts[p] as number;
-      checkReplaces(
-        checkCue(mix, child),
-        immediate && (at < elapsed || (at === elapsed && !backward)),
-      );
-      checkPlaced(mix, child, []);
+      const checked = checkCue(mix, child);
+      checkReplaces(checked, immediate && (at < elapsed || (at === elapsed && !backward)));
+      checkPlaced(mix, checked, []);
       children.push([child, p]);
     }
   });

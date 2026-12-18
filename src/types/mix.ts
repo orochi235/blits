@@ -12,11 +12,11 @@ import type {
   Ball,
   BlendMember,
   Handle,
+  MuteOptions,
   OwnerHandle,
   OwnerSpec,
   SpanHandle,
   SpanSpec,
-  VoiceFade,
   VoiceSpec,
 } from './voice.js';
 
@@ -172,18 +172,20 @@ export interface Projection<I, O> {
  *
  * @category mix
  */
-export interface ProbeOptions {
-  /**
-   * Folds only the voices in this role over the rest pose, at the weights the whole fold gives
-   * them, so a host can read one role's blend without the voices outside it: a physics hand-back
-   * placing a body where its role shows it, say. A role no voice plays gives the rest pose. The
-   * read is a side read: it keeps nothing for later frames (the speed `from: 'current'` reads, a
-   * rest, history), and the mix's own `probe` is unchanged by it.
-   */
-  role?: string;
-  /** Optional output for a role read. It receives the contributing weights by voice ID. */
-  roleWeights?: Map<number, number>;
-}
+export type ProbeOptions =
+  | {
+      /**
+       * Folds only the voices in this role over the rest pose, at the weights the whole fold gives
+       * them, so a host can read one role's blend without the voices outside it: a physics hand-back
+       * placing a body where its role shows it, say. A role no voice plays gives the rest pose. The
+       * read is a side read: it keeps nothing for later frames (the speed `from: 'current'` reads, a
+       * rest, history), and the mix's own `probe` is unchanged by it.
+       */
+      role: string;
+      /** Receives the contributing weights by voice ID, emptied first. Only with a `role`. */
+      roleWeights?: Map<number, number>;
+    }
+  | { role?: string; roleWeights?: never };
 
 /**
  * Arrays for `pull` to write, one per channel it reads. It reads any channel whose value is a
@@ -607,7 +609,7 @@ export interface Mix<I, O, H = unknown> {
    * With `at: 'rest'`, `over` sets the ramp for owners, which begin fading immediately. Other
    * voices leave when they rest or reach the deadline.
    */
-  mute(opts?: VoiceFade): void;
+  mute(opts?: MuteOptions): void;
   /**
    * Drops the subject's state, including motion patch state and any fade out of a voice. The last
    * `pull` may still hold the subject until another pull, and history can retain it for a seek.

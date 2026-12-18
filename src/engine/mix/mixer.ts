@@ -11,6 +11,7 @@ import type {
   Marked,
   Mix,
   MixOptions,
+  MuteOptions,
   Outline,
   OwnerHandle,
   OwnerSpec,
@@ -28,7 +29,6 @@ import type {
   TraceOptions,
   Value,
   VelocityQuery,
-  VoiceFade,
   VoiceSpec,
 } from '../../types.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
@@ -104,6 +104,7 @@ import { ScoreIndex } from '../marks/scored.js';
 import { timingOf } from '../marks/timing.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
+import type { Cued } from '../time/anchor.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
 import { joinGrid, nextFrameAt } from '../time/grid-set.js';
 import { ownerPatch } from '../time/owner.js';
@@ -119,6 +120,7 @@ import { checkCue, checkFitted, checkPlaced, cue, ownerOf } from '../voice/cue.j
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
+import { muteFade } from '../voice/fade-options.js';
 import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
 import { GoneIndex } from '../voice/gone/gone.js';
@@ -799,14 +801,14 @@ export class Mixer<I, O> implements Mix<I, O> {
       return own;
     });
     // Every member is checked before any is cued, so a refused one leaves none playing.
-    const roled: VoiceSpec<I, O>[] = [];
+    const checked: Cued<I, O>[] = [];
     for (const [i, own] of owns.entries()) {
       try {
-        const checked = checkCue(this, own, true);
-        axisWeights(checked.axes, checked.patch.writes, this.slotOf, this.channels);
-        checkFitted(this, checked);
-        checkPlaced(this, checked, roled);
-        roled.push(checked);
+        const spec = checkCue(this, own, true);
+        axisWeights(spec.axes, spec.patch.writes, this.slotOf, this.channels);
+        checkFitted(this, spec);
+        checkPlaced(this, spec, checked);
+        checked.push(spec);
       } catch (cause) {
         const name = own.name === undefined ? '' : ` (${JSON.stringify(own.name)})`;
         const reason = cause instanceof Error ? cause.message : String(cause);
@@ -828,7 +830,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const reduced = this.holdReduced();
     transport.hushed++;
     try {
-      return roled.map((own, i) => {
+      return owns.map((own, i) => {
         const member = members[i];
         const muted = member !== undefined && 'patch' in member && member.muted;
         return cue(this, own, { blend: { of, i, ...(muted && { muted: true as const }) } });
@@ -1033,18 +1035,21 @@ export class Mixer<I, O> implements Mix<I, O> {
     unregister(this as unknown as Mixer<unknown, unknown>);
   }
 
-  mute(opts?: VoiceFade): void {
+  mute(opts?: MuteOptions): void {
     refuseInRead(this, 'mute');
     this.attached();
-    const fade = opts === undefined ? undefined : { ...opts };
-    const owners: VoiceFade | undefined = fade?.at === 'rest' ? { over: fade.over } : fade;
+    this.muteAs(muteFade(opts));
+  }
+
+  private muteAs(fade: ReturnType<typeof muteFade>): void {
+    const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
     this.transport.hushed++;
     try {
       for (const voice of this.cued) {
         voice.written = true;
         fadeVoice(this, voice, voice.holding === null ? fade : owners);
       }
-      record(this, 'mute', (stage) => stage.mix(this)?.mute(fade));
+      record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));
     } finally {
       this.transport.unhush();
     }

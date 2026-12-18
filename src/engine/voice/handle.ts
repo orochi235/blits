@@ -12,6 +12,7 @@ import { type Motion, motionOf, type Value } from '../../values/motion/motion.js
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
 import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
+import { type Fade, handleFade } from './fade-options.js';
 import type { Voice } from './voice.js';
 
 /** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */
@@ -29,7 +30,7 @@ export interface HandleHost<I, O> {
    * state is made again for where they now are. How sure that leaves it.
    */
   sought(voice: Voice<I, O>, rebuild: boolean, ahead: boolean): Doubt;
-  fade(voice: Voice<I, O>, opts: FadeOptions<I> | undefined): void;
+  fade(voice: Voice<I, O>, fade: Fade<I>): void;
   rise(voice: Voice<I, O>, opts: RiseOptions | undefined): boolean;
   cutQuiet(voice: Voice<I, O>): boolean;
   release(voice: Voice<I, O>): void;
@@ -85,18 +86,6 @@ function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
 function appliesFrom<I, O>(voice: Voice<I, O>, now: number, mixNow: number): number {
   const { owner } = voice;
   return owner !== null && heading(owner, mixNow, true) < 0 ? Number.NEGATIVE_INFINITY : now;
-}
-
-/** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
-function fadeOptions<I>(opts: FadeOptions<I>): FadeOptions<I> {
-  const control = {
-    over: opts.over,
-    ...('at' in opts ? { at: opts.at } : {}),
-    ...('deadline' in opts ? { deadline: opts.deadline } : {}),
-  };
-  return (
-    'subject' in opts ? { ...control, subject: opts.subject as I } : control
-  ) as FadeOptions<I>;
 }
 
 /** What a handle answers for a voice a history store paged out, which left long ago. */
@@ -332,16 +321,24 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.writable('fade');
     const voice = this.#cued;
     if (voice === null) return;
-    const options = opts === undefined ? undefined : fadeOptions(opts);
-    if (options?.at === 'rest' && options.over !== undefined)
-      throw new Error('blits: a rest fade takes no over');
+    this.#fade(voice, handleFade(opts));
+  }
+
+  #fade(voice: Voice<I, O>, fade: Fade<I>): void {
     this.#host.hush();
     try {
-      this.#host.fade(voice, options);
-      if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(options));
+      this.#host.fade(voice, fade);
+      if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.#again(fade));
     } finally {
       this.#host.unhush();
     }
+  }
+
+  /** Makes a recorded fade once more, as `fade` made it. */
+  #again(fade: Fade<I>): void {
+    this.#host.writable('fade');
+    const voice = this.#cued;
+    if (voice !== null) this.#fade(voice, fade);
   }
 
   rise(opts?: RiseOptions): void {

@@ -4,6 +4,7 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
+import type { Placed } from './anchor.js';
 import { fadeMsFor, same } from './clock.js';
 import { mixTime, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
@@ -127,7 +128,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
       }
       if (voice.state !== 'fading' && !voice.outSet) {
         const by = anchor.out ?? anchor.end;
-        const length = (anchor as ShowPlacement)[END_LENGTH];
+        const length = (anchor as Placed & { [END_LENGTH]?: number })[END_LENGTH];
         const t =
           length !== undefined && voice.state !== 'pending'
             ? voice.start + length

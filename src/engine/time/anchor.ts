@@ -1,0 +1,121 @@
+import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.js';
+
+/**
+ * An anchor as the engine reads it, its form told once, where the host gave it. `shift` is how far
+ * past the mark it answers, which `before` counts back; `by` is as it was written.
+ */
+export type Target =
+  | { readonly form: 'all' | 'any'; readonly members: readonly Target[] }
+  | {
+      readonly form: 'of' | 'after' | 'with' | 'before';
+      readonly query: string | Query;
+      readonly mark: MarkName;
+      readonly by: number | undefined;
+      readonly shift: number;
+    };
+
+/** A placement with its anchors read. It sets one of `start` and `in`, and one of `out` and `end`. */
+export type Placed = { readonly [K in keyof Placement]: number | Target };
+
+/** A voice's spec as the engine keeps it: what the host gave, with its anchors read. */
+export type Cued<I, O> = Omit<VoiceSpec<I, O>, 'anchor' | 'earliest'> & {
+  readonly anchor?: Placed;
+  readonly earliest?: number | Target;
+};
+
+const FORMS = ['of', 'after', 'with', 'before', 'all', 'any'] as const;
+const SIDES = ['start', 'in', 'out', 'end'] as const;
+
+/**
+ * Reads the form of an anchor the host gave as `side`, and refuses one that has none, has two, or
+ * sets a field its form does not take. A field left undefined is one left out. The only place an
+ * `Anchor`'s fields are told apart.
+ */
+export function readAnchor(a: Anchor, side: string): Target {
+  let form: (typeof FORMS)[number] | undefined;
+  if (typeof a === 'object' && a !== null)
+    for (const f of FORMS) {
+      if (a[f] === undefined) continue;
+      if (form !== undefined)
+        throw new Error(`blits: an anchor takes one form, not both ${form} and ${f}`);
+      form = f;
+    }
+  if (form === undefined)
+    throw new TypeError(
+      `blits: ${side}: an anchor takes one of of, after, with, before, all and any`,
+    );
+  const { mark, by } = a;
+  if (form === 'all' || form === 'any') {
+    for (const [field, value] of [
+      ['mark', mark],
+      ['by', by],
+    ])
+      if (value !== undefined)
+        throw new Error(`blits: an anchor with ${form} takes no ${field}; give it to its members`);
+    return { form, members: (a[form] as readonly Anchor[]).map((m) => readAnchor(m, side)) };
+  }
+  if (form === 'of' && mark === undefined) throw new Error('blits: an anchor with of names a mark');
+  if (form !== 'of' && mark !== undefined)
+    throw new Error(`blits: an anchor with ${form} takes no mark; use of to name one`);
+  if (by !== undefined && !Number.isFinite(by))
+    throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${by}`);
+  return {
+    form,
+    query: a[form] as string | Query,
+    mark: form === 'of' ? (mark as MarkName) : form === 'after' ? 'end' : 'start',
+    by,
+    shift: form === 'before' ? -(by ?? 0) : (by ?? 0),
+  };
+}
+
+function readTime(a: number | Anchor, side: string): number | Target {
+  if (typeof a !== 'number') return readAnchor(a, side);
+  if (Number.isNaN(a))
+    throw new RangeError(`blits: a placement's ${side} is a time in ms or an anchor, not NaN`);
+  return a;
+}
+
+/** The anchor a target was read from, for a host to read or cue again. */
+export function anchorOf(t: Target): Anchor {
+  if (t.form === 'all' || t.form === 'any')
+    return { [t.form]: t.members.map(anchorOf) } as unknown as Anchor;
+  const { form, by } = t;
+  return {
+    [form]: t.query,
+    ...(form === 'of' && { mark: t.mark }),
+    ...(by !== undefined && { by }),
+  } as unknown as Anchor;
+}
+
+/**
+ * Reads what a spec's host gave it: the anchors of its placement and its `earliest`, refusing two
+ * starts, two ends, and two ways of naming its subjects. Every spec a voice is made from comes
+ * through here, whether cued, blended, or revived by a history store.
+ */
+export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
+  const { anchor, earliest } = given;
+  if (given.subjects !== undefined && given.target !== undefined)
+    throw new Error('blits: a voice takes target or subjects, not both');
+  if (anchor === undefined && earliest === undefined) return given as Cued<I, O>;
+  let placed: Placed | undefined;
+  if (anchor !== undefined) {
+    if (anchor.start !== undefined && anchor.in !== undefined)
+      throw new Error('blits: a placement anchors start or in, not both');
+    if (anchor.out !== undefined && anchor.end !== undefined)
+      throw new Error('blits: a placement anchors out or end, not both');
+    if (given.start !== undefined && (anchor.start !== undefined || anchor.in !== undefined))
+      throw new Error('blits: a voice takes start or an anchored start, not both');
+    // Spread, so a show's private length stays on it.
+    const sides: Record<string, unknown> = { ...anchor };
+    for (const side of SIDES) {
+      const a = anchor[side];
+      if (a !== undefined) sides[side] = readTime(a, side);
+    }
+    placed = sides as Placed;
+  }
+  return {
+    ...given,
+    anchor: placed,
+    earliest: earliest === undefined ? undefined : readTime(earliest, 'earliest'),
+  };
+}
