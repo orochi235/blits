@@ -29,12 +29,12 @@ The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' 
 
 **In flight (2026-12-18):**
 
-1. **Branch `scour-landing`** (`.worktrees/scour-landing`) merges four finished branches, each reviewed and gated alone:
-   `scour-unions`, `scour-demo-harness`, `scour-retire`, and `scour-gpu-twins`. The combined gate on `0b236ac85` is four
-   fleet jobs, logged in `/private/tmp/claude-501/s/987772669048/scratchpad/land/*-1.log`; every `STAGE` line has to end
-   in 0. Then fast-forward local `main` to it. Don't push or release: Mike says when.
-2. **Then benchmark it** against `3ce64667f`, alone on a node: `bench/start.mjs`, since option sets are now read at each
-   cue and nobody has timed that, and the usual `frame.mjs` rows. `bench/README.md` has the method.
+1. **Landed on local `main`, not pushed:** `scour-unions`, `scour-demo-harness`, `scour-retire`, and `scour-gpu-twins`,
+   gated together at `b40eea614`. `fade({ subject: undefined })` throws (Mike: "yes to throw"). Don't push or release:
+   Mike says when.
+2. **Its benchmark** against `3ce64667f`, cueing (`bench/start.mjs`) and frames, is logged in
+   `/private/tmp/claude-501/s/987772669048/scratchpad/land/bench-1.log`. Option sets are now read at each cue, so read
+   the cueing rows first.
 3. **Branch `scour-lifecycle`** (`.worktrees/scour-lifecycle`, off `0b236ac85`): an agent of the session of 2026-12-18 is
    building lifecycle phases, the last entry. If that session was cleared, look at the branch's commits and
    its spec, `docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
@@ -42,8 +42,7 @@ The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' 
 **After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
 bug that shows in the physics demo, so it comes before new features.
 
-**Worktrees:** `hold-writes`, `transport-stints`, and the four `scour-*` branches merged above can go once `main` has
-`scour-landing`. `clock-list` is kept, as said below. The `/private/tmp` scratchpad is not kept for good.
+**Worktrees:** `hold-writes`, `transport-stints`, `scour-landing`, and the four `scour-*` branches merged above can go. `clock-list` is kept, as said below. The `/private/tmp` scratchpad is not kept for good.
 
 **Done 2026-12-18**, each with a spec of that date in `docs/superpowers/specs/`: exclusive options are read once
 (`test/option-readers.test.ts`), demos paint from the mix (`test/demos.test.ts`), a voice is let go of in one place
