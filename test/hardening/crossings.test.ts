@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crossing, lastRunBack } from '../../src/engine/time/map.js';
+import { crossing, lastRunBack, originOf } from '../../src/engine/time/map.js';
 import { type Chain, chain, crossings, type Log, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
@@ -57,6 +57,27 @@ const last: (way: 1 | -1) => Law = (way) => (c, e) => {
 const LAWS: Record<string, Law> = {
   'crossing, forward': last(1),
   'crossing, backward': last(-1),
+  // Its records were rebuilt, so nothing it crossed before counts.
+  'crossing, since a rebuild': (c, e) => {
+    for (const way of [1, -1]) {
+      const got = crossing(c.voice, e, -Infinity, now(c), way);
+      if (got < c.rebuiltAt * TICK && got !== -Infinity) return `${got}, rebuilt at ${c.rebuiltAt}`;
+    }
+    return null;
+  },
+  originOf: (c, e) => {
+    // Run only forward, the clock has one answer; run back, or entered past it, there are several.
+    const { opened, closed } = c.log;
+    for (let i = 1; i < opened.length; i++)
+      if (!((opened[i] as number) >= (closed[i - 1] as number)) || closed[i] !== opened[i])
+        return null;
+    const want = crossings(c.log, e, 1)[0];
+    if (want === undefined || want.jumped) return null;
+    const got = originOf(c.voice, e, true);
+    if (got >= want.lo * TICK - 1e-6 && (got <= want.hi * TICK + 1e-6 || readsAt(c.log, e, got)))
+      return null;
+    return `${got}, first crossed by ${want.lo}..${want.hi}`;
+  },
   lastRunBack: (c, e, seed) => {
     if (c.voice.owner === null) return null;
     const from = rng(seed).i(c.log.opened.length - 1);
@@ -103,6 +124,12 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
   },
   // A crossing found hides a jump after it.
   lastRunBack: { seeds: [1303], chains: { behind: 18, rebuilt: 32, sought: 19, still: 30 } },
+  // A child put back on a clock from before the seek is asked about it all the same.
+  'crossing, since a rebuild': {
+    seeds: [],
+    chains: { behind: 10, rebuilt: 18, sought: 9, still: 7 },
+  },
+  originOf: { seeds: [], chains: { still: 1 } },
   reaches: { seeds: [], chains: {} },
 };
 
@@ -120,7 +147,10 @@ function wrong(): Record<string, { seeds: Record<number, string>; known: Record<
     for (const [name, law] of Object.entries(LAWS)) {
       if (name === 'reaches') c.on(es);
       let why: string | null = null;
-      for (const e of es) why ??= law(c, e, seed);
+      for (const e of es) {
+        const said = why === null ? law(c, e, seed) : null;
+        if (said !== null) why = `for ${e}: ${said}`;
+      }
       if (why === null) continue;
       const got = out[name] as (typeof out)[string];
       if (c.lost.size === 0) got.seeds[seed] = `${why}\n${c.said}`;

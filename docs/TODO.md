@@ -40,7 +40,7 @@ Owner tags:
   `.playwright-mcp/batch-2026-12-16/repros-4/`, `node shrink2.mjs <seeds>` gives the smallest scene
   that fails.
   - `back` 1696 and 3784: a child that ran back past its start under a reversed owner is stepped
-    again at the frame its own rate is written. `ownedRunBack` (`src/engine/time/origin.ts`) looks
+    again at the frame its own rate is written. `lastRunBack` (`src/engine/time/map.ts`) looks
     for the crossing on the new clock, at a mix time before that clock was written. 1031 may be the
     same.
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
@@ -52,6 +52,9 @@ Owner tags:
   shows 400 in that frame and 1960 ten ms later, and `rate = 3` changes nothing. An owner that runs
   back over a child's change takes the change back (`unfit` in `src/engine/time/span-clock.ts`), and
   the next frame is already behind it. The change comes back if the owner runs forward past it.
+- **[agent] `owns({ start: -Infinity, rate: -1 })` throws at the next sync** (2026-12-17, measured):
+  "Cannot read properties of undefined (reading 'owner')", from `visitOne` in
+  `src/engine/mix/move.ts`. Refuse the start, or let it play.
 - **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
   started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
@@ -68,7 +71,7 @@ Owner tags:
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then
-  makes a new clock carrying the old stamp, so `endFor` takes no kept end, reading `endOrigin` alone
+  makes a new clock carrying the old stamp, so `endReached` takes no kept end, reading `endOrigin` alone
   until the next rebuild. No fuzz seed reaches it; decide whether the new clock takes `rebuilds`.
 - **[agent] A seek of an owner's owner can lose a span's children** (2026-12-16): the same scene under
   a plain owner keeps them. With one such seek added, 116 of 412 random scenes differed
@@ -194,17 +197,15 @@ state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at 
 structure that keeps producing them.
 
 - **[scour] [agent] Turning a time back into a mix time is written six ways.** 83 defects (1.9%), 49 in
-  `engine/time` (d-22d1b535aa and d-4d3a92b17f `time/origin.ts`, d-039e5d4183 `time/owner.ts`, d-28f94b9327
-  `marks/marks.ts`). A voice's clock is held as `clocks`/`Past`, `originPrefix`, `earlier`/`later`, and `rebuilds`,
-  and `forwardOrigin`, `localOrigin`/`readingIn`, `crossing`, `ownedRunBack`, `mixTime`, and `heading` each walk the
-  owner chain and handle direction themselves, across 17 files; each new case (two reversals, a remap plateau, a
-  stall) is fixed in each. Change: one piecewise time map per voice, built through its owners, with a forward lookup
-  and one "every crossing of x" query. Filter: inversion, crossing, monotone, forward-only, reverse leg, turnaround,
-  remap, rate change, under `src/`.
+  `engine/time` (d-22d1b535aa, d-4d3a92b17f, d-039e5d4183, d-28f94b9327). The design is
+  `docs/superpowers/specs/2026-12-17-one-time-map-design.md`. Its step 2 is done: every inverse is in
+  `src/engine/time/map.ts`, which `test/owners.test.ts` enforces, and two pairs of walks are one. Left is step 3:
+  one list of the clocks a voice ran on in place of `clocks`/`Past`, `originPrefix`, `earlier`/`later`, and
+  `rebuilds`, so the queries left there share one search. Then step 4, the transport's clocks.
 - **[scour] [agent] Shared scratch buffers and ambient context reused across user callbacks.** 63 (1.4%), 1 high
   (d-a4aa60242b `geometry/parts.ts`, d-463ffcf898 `color/lch.ts`, d-dfa548a434 `fold/weigh.ts`, d-0f0e9af7d8
   `motion/motions.ts`). 29 module-level `let`s in `src/`, among them four `depth` counters each guarding re-entry
-  its own way, swappable scratch arrays (`closed.ts` `ys`/`dys`), and an ambient `found` in `time/origin.ts`.
+  its own way, swappable scratch arrays (`closed.ts` `ys`/`dys`), and an ambient `found` in `time/map.ts`.
   Change: a scratch stack taken and given back around each call, and a read context saved and restored rather than
   reset.
 - **[scour] [agent] Lookup tables with no single release point.** About 50 (1.1%) (d-74cc8e5585 `voice/due.ts`,

@@ -13,8 +13,9 @@ import { elapsedAt, fresh, type Past } from './origin.js';
 import { turnedBack } from './owner.js';
 
 /**
- * When a voice's clock reads a time: the only module that turns a clock or a remap around. Each query
- * below differs in which of several answers it wants, and in which clocks it may look at.
+ * When a voice's clock reads a time: the only module that turns a clock or a remap around, but for
+ * the transport's own clocks of host time. Each query below differs in which of several answers it
+ * wants, and in which clocks it may look at.
  */
 
 /** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
@@ -70,12 +71,12 @@ type Scope =
   | 'first'
   /** Those a voice stands on, at each time of its owner's, since that seek. */
   | 'standing'
-  /** Those it stands on, whatever seeks came between. */
+  /** For an owned voice, those it stands on whatever seeks came between; else as `standing`. */
   | 'ran';
 
 /**
  * The first or last mix time a voice's clock runs through `elapsed` in `direction` of mix time,
- * through its owners' clocks, and no better than `best`: the last is after it and by `now`. A seek
+ * through its owners' clocks, or `best` where none beats it; the last is by `now`. A seek
  * past `elapsed` is no crossing.
  */
 function crossed<I, O>(
@@ -167,8 +168,8 @@ function crossedOn<I, O>(
 
 /**
  * The last mix time after `after` and by `now` a voice's clock ran through `elapsed` in `direction` of
- * mix time; `after` where it has not. With `ran`, seeks that rebuilt its state don't hide the clocks
- * before them.
+ * mix time; `after` where it has not. With `ran`, seeks that rebuilt an owned voice's state don't
+ * hide the clocks before them; they always do for a voice with no owner.
  */
 export function crossing<I, O>(
   voice: Voice<I, O>,

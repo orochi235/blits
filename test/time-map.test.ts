@@ -1,5 +1,8 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { endReached, keptEnd, mixTime, nextReach, originOf } from '../src/engine/time/map.js';
+import type { Voice } from '../src/engine/voice/voice.js';
+import { mixerOf } from '../src/gpu/engine.js';
 import { type Mix, mix, type Patch, sum } from '../src/index.js';
 
 interface Pose {
@@ -29,6 +32,11 @@ function play(m: Mix<number, Pose>, to: number): number[] {
   }
   return out;
 }
+
+type Clocked = Voice<number, Pose>;
+
+const childOf = (m: Mix<number, Pose>) =>
+  mixerOf(m).cued.find((v) => v.holding === null) as unknown as Clocked;
 
 const markOf = (m: Mix<number, Pose>, id: number, mark: string) =>
   m.marks(0, 5000).find((k) => k.voice === id && k.mark === mark)?.timestamp;
@@ -67,11 +75,13 @@ describe('when a clock reads a time', () => {
       m.cue({ patch: stepped(100), owner, loop: false, freeze: 'both' });
       play(m, 50);
       owner.seek(500, { state });
+      // Kept, it got to its end at the seek; rebuilt, where a clock at 500 would have read it.
+      expect(endReached(childOf(m), 100, 50, 40)).toBe(state === 'keep' ? 50 : -350);
       expect(play(m, 100).at(-1)).toBe(state === 'keep' ? 50 : 100);
     }
   });
 
-  it('gives no end to a clock that stops short of it', () => {
+  it('answers NaN for an end it never got to, and Infinity for a time it never will', () => {
     const m = mix<number, Pose>({ x: sum() }, history);
     m.sync(0);
     const h = m.cue({ patch: stepped(100), loop: false, freeze: 'both' });
@@ -79,16 +89,37 @@ describe('when a clock reads a time', () => {
     h.rate = 0;
     expect(play(m, 200).at(-1)).toBe(200);
     expect(markOf(m, h.id, 'coast')).toBeUndefined();
+    expect(keptEnd(childOf(m), 100, 200)).toBeNaN();
+    expect(nextReach(childOf(m), 100)).toBe(Number.POSITIVE_INFINITY);
+    expect(endReached(childOf(m), 100, 200, 190)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it('dates a start from before its clock was last set', () => {
+  it('runs a clock back past where it was last set', () => {
     const m = mix<number, Pose>({ x: sum() }, history);
     m.sync(0);
-    const h = m.cue({ patch: stepped(1000), start: 50, loop: false });
+    const owner = m.owns({});
+    m.cue({ patch: stepped(1000), owner, loop: false });
     play(m, 200);
-    h.rate = 2;
+    owner.rate = 2;
+    // At rate 2 it reads 50 by 75 ms before the 200 it was set at; really it read 50 at 50.
+    expect(mixTime(childOf(m).owner as Clocked, 50)).toBe(125);
+    expect(nextReach(childOf(m), 50)).toBe(125);
+    expect(originOf(childOf(m), 50, true)).toBe(50);
+  });
+
+  it('dates a start from the first of the times two clocks running back carried it there', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer, rate: -1, seek: 400 });
+    m.cue({ patch: stepped(1000), owner: inner, rate: -1, seek: 400, start: 0, loop: false });
+    play(m, 100);
+    outer.rate = -1;
+    play(m, 180);
+    outer.rate = 1;
     play(m, 250);
-    expect(markOf(m, h.id, 'start')).toBe(50);
+    // It read 50 at 50, running back at 150, and again at 210.
+    expect(originOf(childOf(m), 50, true)).toBe(50);
   });
 
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.

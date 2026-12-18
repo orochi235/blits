@@ -48,6 +48,8 @@ export interface Chain {
   readonly voice: Clocked;
   readonly log: Log;
   readonly said: string;
+  /** The frame the voice itself was last sought and rebuilt; 0 where it never was. */
+  readonly rebuiltAt: number;
   /** What its calls did that a walk over the clocks kept today is known to lose sight of. */
   readonly lost: ReadonlySet<Lost>;
   /** Asks when the voice next reads each of `es`, then plays on with no calls, logging. */
@@ -91,11 +93,13 @@ export function chain(seed: number): Chain {
   const h = m.cue({
     ...spec,
     ...(owner && { owner }),
+    loop: false,
     freeze: 'both',
     // Stateful, so every clock it leaves is kept.
     patch: {
       form: 'fn',
-      duration: 0,
+      // Finite, as a voice cued backward with no end has no start to date anything from.
+      duration: 1e6,
       writes: ['x'],
       at: () => ({ x: 0 }),
       state: () => ({}),
@@ -112,6 +116,7 @@ export function chain(seed: number): Chain {
     return at < played.start ? Number.NaN : played.elapsedAt(m.now);
   };
   const lost = new Set<Lost>();
+  let rebuiltAt = 0;
   const cued = () => [...mixerOf(m).cued] as unknown as Clocked[];
   const calls = new Map<number, () => void>();
   for (let n = r.i(7); n > 0; n--) {
@@ -128,6 +133,7 @@ export function chain(seed: number): Chain {
       const v = cued().find((c) => c.id === clock.id);
       if (v === undefined) return;
       if (what === 'seek') lost.add('rebuilt');
+      if (what === 'seek' && v.holding === null) rebuiltAt = at;
       if (what === 'keep' && v.holding !== null) lost.add('sought');
       const way = v.owner === null ? 1 : heading(v.owner, m.now, true);
       if (way < 0 || v.later !== null) lost.add('behind');
@@ -152,6 +158,7 @@ export function chain(seed: number): Chain {
     voice: played,
     log,
     said: said.join('\n'),
+    rebuiltAt,
     lost,
     next: (e) => ({ got: told.get(e), t: (PLAYED - 1) * TICK }),
     on(es) {
