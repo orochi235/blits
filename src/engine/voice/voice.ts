@@ -17,6 +17,7 @@ import type { Blend } from '../mix/signals/blend.js';
 import type { Bound } from '../mix/signals/bound.js';
 import { Named, type Recent } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
+import type { Cued } from '../time/anchor.js';
 import {
   backsWith,
   type Clock,

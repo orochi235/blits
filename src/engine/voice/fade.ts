@@ -51,7 +51,7 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
   forkStaggers(mix);
   if (fade.kind === 'rest') beginFade(mix, voice, { ...fade, at: 'rest' });
   else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
-  else beginFade(mix, voice, fade);
+  else beginFade(mix, voice, { over: fade.over });
   voice.written = true;
 }
 

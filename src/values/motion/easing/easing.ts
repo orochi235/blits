@@ -247,7 +247,7 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   return made;
 }
 
-type Shape = Extract<Easing, object>;
+type Shape = Exclude<Easing, string | Curve>;
 
 /** An object easing, its form told. */
 export type EasingForm =

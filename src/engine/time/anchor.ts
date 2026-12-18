@@ -5,7 +5,8 @@ import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.
  * past the mark it answers, which `before` counts back; `by` is as it was written.
  */
 export type Target =
-  | { readonly form: 'all' | 'any'; readonly members: readonly Target[] }
+  | { readonly form: 'all'; readonly members: readonly Target[] }
+  | { readonly form: 'any'; readonly members: readonly Target[] }
   | {
       readonly form: 'of' | 'after' | 'with' | 'before';
       readonly query: string | Query;
