@@ -167,7 +167,7 @@ export function record(
     sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
   const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
   for (const m of slept) {
-    m.woke ??= { at: Number.NaN };
+    m.woke ??= { at: Number.NaN, from: m.sampled };
     again = inSleep(m, m.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.

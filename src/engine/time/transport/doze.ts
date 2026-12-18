@@ -14,6 +14,8 @@ import { wokeStints } from '../stints.js';
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
   at: number;
+  /** The mix time it slept at. */
+  readonly from: number;
 }
 
 /** A motion change made while the mix slept, counted from the next sync. */
@@ -152,7 +154,8 @@ export function motionWakeAt<I, O>(
 export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   const woke = mix.woke;
   if (woke !== null) {
-    woke.at = mix.sampled;
+    // A seek back can end the sleep before what was changed in it, which then counts from where it was.
+    woke.at = Math.max(woke.from, mix.sampled);
     mix.woke = null;
   }
   const list = mix.dozed;
