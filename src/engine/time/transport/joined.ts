@@ -55,10 +55,7 @@ export function joinedHere(t: Transport, mix: Member): boolean {
 export function takeOff(t: Transport, mix: Member, timestamp: number): void {
   t.members.splice(t.members.indexOf(mix), 1);
   scoredDrop(mix);
-  mix.dropped = true;
-  mix.droppedAt = t.now;
-  mix.droppedTimestamp = timestamp;
-  mix.droppedSeq = t.seq;
+  mix.detach(timestamp);
   retireTap(mix);
   mix.unwait();
 }

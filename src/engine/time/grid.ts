@@ -145,7 +145,7 @@ export function snap(t: number, mark: GridMark): number {
  * else its own; undefined where neither has ever had one.
  */
 export function gridMarkOf<I, O>(mix: Mixer<I, O>, t: number): GridMark | undefined {
-  const shared = mix.transport.grids;
+  const shared = mix.clock.grids;
   if (shared !== null) {
     const mark = shared.at(t);
     if (mark.grid > 0 || mix.grids === null) return mark;
@@ -214,7 +214,7 @@ export function boundariesIn<I, O>(
 /** The mix time of the first grid setting after `t` on either of `mix`'s lines; Infinity for none. */
 function nextSettingAfter<I, O>(mix: Mixer<I, O>, t: number): number {
   let next = Number.POSITIVE_INFINITY;
-  for (const line of [mix.transport.grids, mix.grids])
+  for (const line of [mix.clock.grids, mix.grids])
     if (line !== null)
       for (const m of line.all())
         if (m.at > t && m.at < next) {

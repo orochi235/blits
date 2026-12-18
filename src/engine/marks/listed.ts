@@ -1,5 +1,5 @@
 import type { MarkName } from '../../types.js';
-import { HistoryMiss } from '../history/paging.js';
+import { HistoryMiss, type Pager } from '../history/paging.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Listed } from '../time/transport/book-items.js';
@@ -10,12 +10,9 @@ import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 /** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out = marksOf(mix, from, to);
-  for (const a of announcedMarks(mix.transport, from, to, mix.slot))
-    if (
-      a.slot === mix.slot ||
-      (a.score !== undefined &&
-        (a.slot < 0 || mix.transport.members.some((m) => m.slot === a.slot)))
-    )
+  const clock = mix.clock;
+  for (const a of announcedMarks(clock, mix.transport.pager, from, to, mix.slot))
+    if (a.slot === mix.slot || (a.score !== undefined && (a.slot < 0 || clock.holds(a.slot))))
       out.push(a.listed);
   return sorted(out);
 }
@@ -26,8 +23,8 @@ export function listedAll(transport: Transport, from: number, to: number): Liste
   // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
   for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
   // A mix's announcements leave with it; a read back to before its drop has it on again.
-  for (const a of announcedMarks(transport, from, to))
-    if (a.slot < 0 || transport.members.some((m) => m.slot === a.slot)) out.push(a.listed);
+  for (const a of announcedMarks(transport, transport.pager, from, to))
+    if (a.slot < 0 || transport.holds(a.slot)) out.push(a.listed);
   return sorted(out);
 }
 
@@ -35,8 +32,10 @@ function sorted(out: Listed[]): Listed[] {
   return out.sort((a, b) => a.timestamp - b.timestamp || a.order - b.order);
 }
 
+/** The marks announced on a transport, or on a dropped mix's stopped copy of one, whose `pager` it is. */
 function announcedMarks(
   transport: Transport,
+  pager: Pager | null,
   from: number,
   to: number,
   slot?: number,
@@ -44,7 +43,7 @@ function announcedMarks(
   const lo = from - transport.offset;
   const hi = to - transport.offset;
   const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of announcements(transport, lo, hi, slot))
+  for (const a of announcements(transport, pager, lo, hi, slot))
     if (a.at >= lo && a.at <= hi)
       out.push({
         score: a.score,
@@ -66,11 +65,11 @@ function announcedMarks(
 
 function announcements(
   transport: Transport,
+  pager: Pager | null,
   lo: number,
   hi: number,
   slot: number | undefined,
 ): readonly Announced[] {
-  const pager = transport.pager;
   const live = transport.announced;
   if (pager === null || hi < lo) return live;
   let missing = Number.POSITIVE_INFINITY;
@@ -79,7 +78,7 @@ function announcements(
       const visible =
         scope === 'own' && slot !== undefined
           ? origin === slot
-          : origin < 0 || transport.members.some((m) => m.slot === origin);
+          : origin < 0 || transport.holds(origin);
       if (visible && hi >= gap.from && lo <= gap.to) missing = Math.min(missing, gap.time);
     }
   }
@@ -91,6 +90,8 @@ function announcements(
   for (const r of loaded.records) {
     if (r.stream !== 'mark') continue;
     const mark = r.data as Announced;
+    // A stopped clock hears nothing announced after it stopped.
+    if (transport.heard !== null && mark.seq > transport.seq) continue;
     if (!marks.has(mark.order)) marks.set(mark.order, mark);
   }
   return [...marks.values()];

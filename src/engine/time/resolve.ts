@@ -23,7 +23,7 @@ export function localNow<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
 
 /** Mix time at host time `u`, for something pinned there; Infinity while the mix may never get there. */
 export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
-  const drive = mix.transport.drive;
+  const drive = mix.clock.drive;
   if (drive !== null) {
     // Held, the drive lands a start host time has reached where it holds, as rate 0 does live.
     const host = heldHost(drive);

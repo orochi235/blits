@@ -241,11 +241,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   lastPoses: { back: 'derived', copy: 'share' },
   transport: { back: 'fixed', copy: 'own' },
   slot: { back: 'fixed', copy: 'share' },
-  dropped: { back: 'logged', copy: 'blank' },
-  // Read only while `dropped`, and set with it, as are the two after it.
-  droppedAt: { back: 'clock', copy: 'blank', stale: true },
-  droppedTimestamp: { back: 'clock', copy: 'blank', stale: true },
-  droppedSeq: { back: 'clock', copy: 'blank', stale: true },
+  // Its transport, or a copy stopped at a drop, which a seek back to before the drop lets go of.
+  clock: { back: 'logged', copy: 'own' },
   name: { back: 'fixed', copy: 'share' },
   frame: { back: 'count', copy: 'own' },
   // Filled again from each pending voice's `pinned`.
@@ -406,6 +403,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
+  // Set on a dropped mix's stopped clock alone.
+  heard: { back: 'fixed', copy: 'blank' },
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },

@@ -107,7 +107,7 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
     if (this.bookers?.some((booker) => booker.pending())) return false;
     // Standing still, a voice changes no pose but by its weight signal, or by an anchor or start
     // that host time may yet reach.
-    if (this.transport.heldStill || this.pace?.stopped(this.u))
+    if (this.clock.heldStill || this.pace?.stopped(this.u))
       return this.cued.every(
         (v) =>
           v.state === 'done' ||

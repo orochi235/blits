@@ -98,6 +98,8 @@ export class Transport implements TransportApi {
   members: Member[] = [];
   /** Under history, mixes dropped while a seek back may still reach them, by when. */
   dropped: { mix: Member; at: number; seq: number; before: number }[] = [];
+  /** On a dropped mix's stopped copy, the slots of the mixes on the transport at the drop; else null. */
+  heard: ReadonlySet<number> | null = null;
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
@@ -199,6 +201,11 @@ export class Transport implements TransportApi {
     return this.members.some((m) => m.projecting);
   }
 
+  /** Whether the mix in `slot` is on it, or was when a stopped copy stopped. */
+  holds(slot: number): boolean {
+    return this.heard === null ? this.members.some((m) => m.slot === slot) : this.heard.has(slot);
+  }
+
   /** Takes a mix on, after every mix that joined before it; `slot` keeps one a seek puts back in place. */
   join(mix: Member, slot?: number): void {
     if (this.bare) {
@@ -240,6 +247,29 @@ export class Transport implements TransportApi {
     if (this.members.length === 0 && (this.rate !== 0 || this.ramping !== null)) this.woke();
   }
 
+  /**
+   * A copy of this clock as it stands, for `mix` to read by once it is off this transport, the host
+   * time it stopped at being `timestamp`. Nothing syncs it, and nothing set here later reaches it.
+   */
+  stopped(mix: Member, timestamp: number): Transport {
+    const c = new Transport(undefined, true);
+    c.members = [mix];
+    c.heard = new Set([mix.slot, ...this.members.map((m) => m.slot)]);
+    c.now = this.now;
+    c.u = this.u;
+    c.last = timestamp;
+    c.seq = this.seq;
+    c.offset = this.offset;
+    c.pace = this.pace?.until(Number.POSITIVE_INFINITY) ?? null;
+    c.pacedSeq = this.pacedSeq;
+    c.grids = this.grids?.copy() ?? null;
+    c.announced = this.announced.map((a) => ({ ...a }));
+    c.nextId = this.nextId;
+    c.drive = this.drive === null ? null : { ...this.drive };
+    c.dozedRamp = this.dozedRamp;
+    return c;
+  }
+
   /** A backward seek puts back the mixes dropped at or after the moment sought. */
   undrop(seq: number, exact: boolean): void {
     const first = exact ? seq : seq + 1;
@@ -247,7 +277,7 @@ export class Transport implements TransportApi {
     if (back.length === 0) return;
     this.dropped = this.dropped.filter((d) => d.seq < first);
     for (const d of back) {
-      d.mix.dropped = false;
+      d.mix.attach();
       this.join(d.mix, d.mix.slot);
     }
   }
@@ -415,8 +445,7 @@ export class Transport implements TransportApi {
   /** Counts what the sync played into each mix, up to its drop and capped by its maxDt. */
   private played(before: number, members: readonly Member[]): void {
     for (const m of this.members) countPlayed(m, this.now - before);
-    for (const m of members)
-      if (m.dropped && m.droppedAt > before) countPlayed(m, m.droppedAt - before);
+    for (const m of members) if (m.dropped && m.now > before) countPlayed(m, m.now - before);
   }
 
   /** True while a sync runs, whose changes are its frame's and wake no one. */
@@ -967,7 +996,7 @@ export class Transport implements TransportApi {
 
 /** Whether moving the clock from `was` to `now` moves what `mix` samples at. */
 function shows(mix: Member, was: number, now: number): boolean {
-  if (mix.grids === null && mix.transport.grids === null) return true;
+  if (mix.grids === null && mix.clock.grids === null) return true;
   return sampleOf(mix, now) !== sampleOf(mix, was);
 }
 

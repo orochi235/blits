@@ -182,7 +182,7 @@ export function register(mix: Any): void {
         const pose = mix.pose();
         return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
       }
-      if (mix.dropped && time === mix.now) return projectStopped(mix, time).probe(subject);
+      if (mix.dropped && time === mix.now) return projectStopped(mix).probe(subject);
       const archived = inspectPage(mix, subject, time);
       return archived === null ? mix.project(time).probe(subject) : archived.pose;
     },

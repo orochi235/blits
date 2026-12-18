@@ -94,7 +94,7 @@ function shapeOf<I, O>(
   if (!((ramp === null ? voice.rate : ramp.to) > 0)) return false;
   if (voice.parts !== null || voice.parted !== null || voice.left !== null) return false;
   // Under a mix rate, a waiting voice's start is pinned to the host's clock, where a ramp moves it.
-  if (voice.state === 'pending' && mix.transport.pace !== null) return false;
+  if (voice.state === 'pending' && mix.clock.pace !== null) return false;
 
   const knots: number[] = [];
   const bent: Bent[] = [];

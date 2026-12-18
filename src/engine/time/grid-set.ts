@@ -98,7 +98,9 @@ export function setGrid(t: Transport, grid: number, mix: Any | null, origin?: nu
  * on its grid, `timestamp` itself with no grid, and Infinity where its clock never gets there.
  */
 export function nextFrameAt(mix: Any, timestamp: number): number {
-  if (mix.grids === null && mix.transport.grids === null) return timestamp;
+  // No frame reaches a dropped mix.
+  if (mix.dropped) return Number.POSITIVE_INFINITY;
+  if (mix.grids === null && mix.clock.grids === null) return timestamp;
   const t = mix.time(timestamp);
   if (Number.isNaN(t)) return timestamp;
   const b = nextBoundary(mix, t);

@@ -393,8 +393,8 @@ export function paceAt<I, O>(
   course: Course<I, O>,
   t: number,
 ): { rate: number; bent: boolean } {
-  let rate = mix.transport.rate;
-  let bent = mix.transport.ramping !== null;
+  let rate = mix.clock.rate;
+  let bent = mix.clock.ramping !== null;
   let voice: Voice<I, O> = course.voice;
   for (let s: Stage<I, O> | null = stageAt(course.stages, t); s !== null; s = s.under) {
     const { leg } = s;

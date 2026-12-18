@@ -100,6 +100,7 @@ import { cueArc } from '../marks/arc-cue.js';
 import type { Arc } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
+import { hostOf } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { timingOf } from '../marks/timing.js';
 import { Recent } from '../subject/named.js';
@@ -221,12 +222,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly transport: Transport;
   /** Its place among the mixes on its transport, in the order they joined. */
   slot = -1;
-  /** Taken off its transport, so it takes no more calls until a seek puts it back. */
-  dropped = false;
-  /** The mix time and host timestamp where its clock stopped. */
-  droppedAt = Number.NaN;
-  droppedTimestamp = Number.NaN;
-  droppedSeq = 0;
+  /**
+   * The clock it reads its time by: its transport, or, taken off it, a copy stopped at the drop.
+   * Every read of the time, rate, grid, or announced marks goes through this one, so a dropped mix
+   * answers as it stood. `detach` and `attach` alone set it.
+   */
+  clock: Transport;
   readonly name: string | undefined;
   /**
    * This mix's frame among every mix's: moved by a sync or seek, and by a control change, drop,
@@ -603,6 +604,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       this.opts = { ...opts, history: shared.history };
       this.transport = shared;
     } else this.transport = new Transport(opts.history, false);
+    this.clock = this.transport;
     this.lanes =
       lanesOf !== null && (opts.lanes ?? defaults.lanes) ? new lanesOf<I, O>(laneHost(this)) : null;
     this.keepsInputs = this.opts.history?.inputs === true;
@@ -618,6 +620,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** Throws where the clock is a shared transport's, which only the transport moves. */
   private own(what: string): Transport {
+    this.attached();
     if (this.transport.shared)
       throw new Error(
         `blits: ${this.name ?? 'this mix'} plays on a transport, so ${what} goes to the transport`,
@@ -627,7 +630,21 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   // The transport's clock, read and written as the mix's own by every module that moves it.
   get now(): number {
-    return this.dropped ? this.droppedAt : this.transport.now;
+    return this.clock.now;
+  }
+  /** Taken off its transport, so it takes no more calls until a seek puts it back. */
+  get dropped(): boolean {
+    return this.clock !== this.transport;
+  }
+  /** Stops its clock where its transport stands, the host time there being `timestamp`. */
+  detach(timestamp: number): void {
+    this.clock = this.transport.stopped(this as unknown as Mixer<unknown, unknown>, timestamp);
+    this.sampledFor = Number.NaN;
+  }
+  /** Puts it back on its transport's clock. */
+  attach(): void {
+    this.clock = this.transport;
+    this.sampledFor = Number.NaN;
   }
   /** This mix's own grid settings, on a transport with none; null until it has one. */
   grids: GridLine | null = null;
@@ -643,13 +660,10 @@ export class Mixer<I, O> implements Mix<I, O> {
    * Short so that V8 inlines it into every probe: a call that answers a double boxes it.
    */
   get sampled(): number {
-    return this.grids === null && this.transport.grids === null && !this.dropped
-      ? this.transport.now
-      : this.rounded();
+    return this.grids === null && this.clock.grids === null ? this.clock.now : this.rounded();
   }
   private rounded(): number {
-    const t = this.dropped ? this.droppedAt : this.transport.now;
-    if (this.grids === null && this.transport.grids === null) return t;
+    const t = this.clock.now;
     const rev = gridRevision();
     if (t === this.sampledFor && rev === this.sampledRev) return this.sampledIs as number;
     const at = sampleOf(this, t);
@@ -669,6 +683,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
   set grid(g: number) {
     refuseInRead(this, 'set the grid');
+    this.attached();
     const t = this.transport;
     t.setGrid(g, t.shared ? (this as unknown as Mixer<unknown, unknown>) : null);
   }
@@ -679,25 +694,25 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.transport.now = v;
   }
   get u(): number {
-    return this.transport.u;
+    return this.clock.u;
   }
   set u(v: number) {
     this.transport.u = v;
   }
   get offset(): number {
-    return this.transport.offset;
+    return this.clock.offset;
   }
   set offset(v: number) {
     this.transport.offset = v;
   }
   get pace(): Pace | null {
-    return this.transport.pace;
+    return this.clock.pace;
   }
   set pace(v: Pace | null) {
     this.transport.pace = v;
   }
   get announced(): Announced[] {
-    return this.transport.announced;
+    return this.clock.announced;
   }
   set announced(v: Announced[]) {
     this.transport.announced = v;
@@ -709,13 +724,13 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.transport.nextId = v;
   }
   get timestamp(): number {
-    return this.dropped ? this.droppedTimestamp : this.transport.last;
+    return this.clock.last;
   }
   get seq(): number {
-    return this.dropped ? this.droppedSeq : this.transport.seq;
+    return this.clock.seq;
   }
   get last(): number {
-    return this.transport.last;
+    return this.clock.last;
   }
   get tape(): Tape | undefined {
     return this.transport.tape;
@@ -910,9 +925,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   project(at: number | { readonly frame: number }): Projection<I, O> {
-    if (this.dropped && at === this.droppedAt) {
-      if (this.transport.history === undefined) return projectStopped(this, at);
-      return projectAll(this.transport, { frame: this.droppedSeq }).of<I, O, unknown>(this);
+    if (this.dropped && at === this.now) {
+      if (this.transport.history === undefined) return projectStopped(this);
+      return projectAll(this.transport, { frame: this.seq }).of<I, O, unknown>(this);
     }
     return projectAll(this.transport, at).of<I, O, unknown>(this);
   }
@@ -922,21 +937,19 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   time(timestamp: number): number {
-    if (this.dropped && (timestamp >= this.droppedTimestamp || Number.isNaN(this.droppedAt)))
-      return this.droppedAt;
-    return this.transport.time(timestamp);
+    const clock = this.clock;
+    if (this.dropped && (timestamp >= clock.last || Number.isNaN(clock.now))) return clock.now;
+    return clock.time(timestamp);
   }
 
   when(time: number): number {
-    if (this.dropped) {
-      if (time === this.droppedAt) return this.droppedTimestamp;
-      if (Number.isNaN(this.droppedAt)) return Number.POSITIVE_INFINITY;
-      if (time > this.droppedAt) {
-        const timestamp = this.transport.when(time);
-        return timestamp <= this.droppedTimestamp ? timestamp : Number.POSITIVE_INFINITY;
-      }
-    }
-    return this.transport.when(time);
+    if (!this.dropped) return this.transport.when(time);
+    const clock = this.clock;
+    if (time === clock.now) return clock.last;
+    if (Number.isNaN(clock.now)) return Number.POSITIVE_INFINITY;
+    // It may have stood at a later time before it ran back; one it never reached stays unreached.
+    const timestamp = hostOf(clock, time);
+    return timestamp <= clock.last ? timestamp : Number.POSITIVE_INFINITY;
   }
 
   announce(
@@ -1003,9 +1016,11 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   get inert(): boolean {
+    // No frame reaches a dropped mix, so none would change it.
+    if (this.dropped) return true;
     if (this.stirred) return false;
     const inert = this.restful();
-    if (inert && !this.dropped && !Number.isNaN(this.now)) {
+    if (inert && !Number.isNaN(this.now)) {
       this.asleep = true;
       this.self ??= new WeakRef(this);
       sleepOn(this, this.self);
@@ -1014,7 +1029,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   get rate(): number {
-    return this.transport.rate;
+    return this.clock.rate;
   }
 
   set rate(r: number) {
@@ -1023,7 +1038,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   get ramping(): { to: number; left: number } | null {
-    return this.transport.ramping;
+    return this.clock.ramping;
   }
 
   ramp(rate: number, over: number): void {

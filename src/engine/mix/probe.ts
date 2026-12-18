@@ -22,7 +22,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     if (Number.isNaN(at) || this.roleVoices === 0)
       return roleOf(this, subject, out ?? this.pose(), null, opts.role);
     const projection = this.dropped
-      ? projectStopped(this, at, opts)
+      ? projectStopped(this, opts)
       : projectAll(this.transport, at, undefined, undefined, opts).of<I, O, unknown>(this);
     return projection.probe(subject, out);
   }
@@ -42,7 +42,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   const holds =
     restore === undefined &&
     !this.projecting &&
-    ((this.transport.grids?.current.grid ?? 0) > 0 || (this.grids?.current.grid ?? 0) > 0);
+    ((this.clock.grids?.current.grid ?? 0) > 0 || (this.grids?.current.grid ?? 0) > 0);
   this.readDepth++;
   try {
     const head = this.linked(subject);

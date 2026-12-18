@@ -25,21 +25,9 @@ import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
-export function projectStopped<I, O>(
-  mix: Mixer<I, O>,
-  at: number,
-  options?: ProbeOptions,
-): Projection<I, O> {
-  const stopped = new Transport(undefined, true);
-  stopped.now = at;
-  stopped.grids = mix.transport.grids?.copy() ?? null;
-  stopped.u = at;
-  stopped.seq = mix.transport.seq;
-  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>, undefined, options).of<
-    I,
-    O,
-    unknown
-  >(mix);
+export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
+  const dropped = mix as unknown as Mixer<unknown, unknown>;
+  return projectAll(mix.clock, mix.now, dropped, undefined, options).of<I, O, unknown>(mix);
 }
 
 /**
