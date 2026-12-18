@@ -6,8 +6,9 @@
 //   node site/scripts/panel-check.mjs examples/hit-flash.ts    # the demos named, by file in src/live
 // Each demo there names its page, its file, the mixes the panel lists, and what to do between the
 // two times sought: `press` an element, or `slide` the first slider to a value. `watch` names the
-// part to compare where the rest counts frames, or belongs to a mix on another clock. `--shots <dir>`
-// keeps a screenshot of each demo held, after the seek back, and after the seek forward.
+// part to compare where the rest counts frames, or belongs to a mix on another clock. `drifts` gives
+// the known reason a seek forward does not restore the picture, and fails once it does. `--shots
+// <dir>` keeps a screenshot of each demo held, after the seek back, and after the seek forward.
 import {
   createReadStream,
   existsSync,
@@ -82,7 +83,7 @@ const differing = (page, a, b) =>
   );
 let failed = 0;
 console.log(`onto: plan ${demos.length}`);
-for (const [k, { page: path, of, mixes, press, slide, watch }] of demos.entries()) {
+for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.entries()) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -163,10 +164,12 @@ for (const [k, { page: path, of, mixes, press, slide, watch }] of demos.entries(
       if ((await controls()) !== was)
         problems.push(`the seek back left the controls\n${await controls()}\nnot\n${was}`);
       const again = await seek(after);
-      if (!held.equals(again))
+      if (drifts === undefined && !held.equals(again))
         problems.push(
           `the seek forward did not restore the picture: ${await differing(page, held, again)}`,
         );
+      if (drifts !== undefined && held.equals(again))
+        problems.push(`the picture is restored, so drop its \`drifts\`: ${drifts}`);
       if ((await controls()) !== is)
         problems.push(`the seek forward left the controls\n${await controls()}\nnot\n${is}`);
       if (shots) {

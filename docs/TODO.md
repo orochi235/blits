@@ -192,6 +192,13 @@ Owner tags:
   Update `package.json`'s exports, the `vitest.config.ts` alias and `site/tsconfig.json`. First check
   that no fix run is queued for `core.testing` or `core.deep`: skulkr names areas by path, so moving
   the files orphans their ledgers.
+- **[agent] A `lag` of a `level` on a weight replays to another value** (2026-12-18, measured at `21a6fb406`, and
+  on `3ce64667f` in the physics demo): cue a voice with `weight: lag(level(0), { riseMs: 150, fallMs: 150 })` on a
+  mix with `history: { ms: 10_000, tape, every: 250, inputs: true }`, and sync it every 16.7 ms. Set the level to 1
+  at frame 46, sync 20 frames more, then seek back to frame 40 and forward again, setting the level to match in
+  `onSeek`. The pose reads 0.055 away from the first pass, or 0.053 where it was probed each frame. The cause is not
+  found. In the physics demo the boxes stand visibly straighter after the seek. Once fixed, drop `drifts`
+  from `site/scripts/panel-demos.json`.
 
 ## Scour optimizations from the defect read of 2026-12-17
 
@@ -417,7 +424,6 @@ built and what is deliberately not offered.
   it can go if blits ever replays recorded host input.
 
 ## Site and diagrams
-
 
 - **[agent] Check `/examples/blend-modes/` under `?panel`** (2026-12-09): pick two modes, hold the
   clock, and scrub back past the second pick; the large preview should switch back. Headless Chrome
