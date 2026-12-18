@@ -2,8 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { bind } from '../../../src/engine/voice/bind.js';
-import type { VoiceSpec } from '../../../src/types.js';
+import { type BoundSpec, bind } from '../../../src/engine/voice/bind.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -41,10 +40,7 @@ describe('bind', () => {
     const m = mix<object, Pose>(K);
     const a = {};
     const self = bind(m, a);
-    const named = { patch: push(1), subjects: [a] } as unknown as Omit<
-      VoiceSpec<object, Pose>,
-      'subjects'
-    >;
+    const named = { patch: push(1), subjects: [a] } as unknown as BoundSpec<object, Pose>;
     expect(() => self.cue(named)).toThrow(/names its own subject/);
     self.drop();
     expect(() => self.cue({ patch: push(1) })).toThrow(/dropped/);

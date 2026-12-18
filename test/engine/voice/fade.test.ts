@@ -333,10 +333,10 @@ it('refuses deadlines outside fades at rest and timing options on subject fades'
   expect(() => fade({ at: 100, over: 500, deadline: 100 })).toThrow(/deadline requires at: 'rest'/);
   expect(() => fade({ subject: a, over: 50, at: 100 })).toThrow(/subject fade takes neither/);
   expect(() => fade({ subject: a, over: 50, deadline: 100 })).toThrow(/subject fade takes neither/);
-  expect(() => h.fade({ at: 'rest', deadline: 100, over: 50 })).toThrow(
+  expect(() => fade({ at: 'rest', deadline: 100, over: 50 })).toThrow(
     /a rest fade takes no over/,
   );
-  expect(() => h.fade({ at: 'rest', over: 0 })).toThrow(/a rest fade takes no over/);
+  expect(() => fade({ at: 'rest', over: 0 })).toThrow(/a rest fade takes no over/);
   expect(h.state).toBe('live');
   expect(() => h.fade({ at: 'rest', deadline: 100 })).not.toThrow();
   m.close();

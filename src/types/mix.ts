@@ -358,7 +358,7 @@ export interface Mix<I, O, H = unknown> {
    * A channel without a rest is absent if no voice contributes to it. Declare its
    * pose field optional.
    *
-   * Given {@link ProbeOptions.role | `role`}, it gives that role's blend alone over the rest pose.
+   * Given {@link ProbeOptions | `role`}, it gives that role's blend alone over the rest pose.
    */
   probe(subject: I, out?: O, opts?: ProbeOptions): O;
   /**
