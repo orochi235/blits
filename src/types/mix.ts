@@ -551,7 +551,7 @@ export interface Mix<I, O, H = unknown> {
    * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an
    * owner or a staggered motion keeps it false until the voice is done, as the CPU cannot see where
    * the GPU's subjects stand. A change made since the last sync, a retarget or a rate included,
-   * makes it false until the next. Read as true, it tells the mix the host may sleep: a voice cued
+   * makes it false until the next. Always true on a mix dropped from its transport. Read as true, it tells the mix the host may sleep: a voice cued
    * with no {@link VoiceSpec.start | `start`} before the next sync starts at that sync, and a fade, a
    * voice's rate, ramp or seek, the mix's own `rate` or `ramp`, and a motion's change with no time
    * of its own count from it too, however long the loop slept. A `project` ahead reads them as

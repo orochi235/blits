@@ -590,7 +590,9 @@ export interface Handle<I = unknown> {
   readonly id: number;
   /**
    * Where the voice is in its life. `frozen`: a voice freezing after has played every pass and shows
-   * its last frame until faded.
+   * its last frame until faded. `done` once it has left, and where a mix seek went back to before its
+   * cue and the tape's path no longer makes that cue, which picking that branch again undoes. A voice
+   * cued inside {@link Mix.call | `call`} is `done` after such a seek, as the call made again cues a new one.
    */
   readonly state: 'pending' | 'live' | 'frozen' | 'fading' | 'done';
   /** The handle of the owner this voice plays under. Undefined for one on the mix clock. */
@@ -705,7 +707,10 @@ export interface Handle<I = unknown> {
    * a frame that found the voice moving, not on every frame.
    */
   readonly landsIn: number;
-  /** Resolves when the voice has been removed from the mix, however that happened. */
+  /**
+   * Resolves when the voice has been removed from the mix, however that happened, or when a seek took
+   * it back and a new branch replaced its cue. A seek that brings it back gives a fresh promise.
+   */
   readonly done: Promise<void>;
   /**
    * Resolves true when a finite loop's last pass ends, false if the voice leaves before that. The

@@ -147,7 +147,7 @@ export interface Transport {
   onSeek(fn: (sought: Sought) => void): () => void;
   /**
    * Takes a mix off the transport. It is no longer synced and takes no more calls, and reads as it
-   * stood at the drop, including its mix time, host timestamp, and frame number. With history, a
+   * stood at the drop, including its mix time, host timestamp, frame number, rate, grid, and marks. With history, a
    * seek or projection before or at the frame of the drop reads the mix, whether the frame was
    * read before the drop or after it. Without history,
    * it is let go. `marks` lists only the mixes on it now.
