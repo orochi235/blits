@@ -34,16 +34,18 @@ Owner tags:
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
-- **[agent] 22 scenes replay differently after a seek back, and 9 read differently under `project`**
-  (2026-12-17, measured; 1.11.0 fails every one too, and 85 and 70 in all): `back` seeds 28, 82,
-  93, 166, 248, 652, 879, 963, 985, 1031, 1050, 1093, 1243, 1316, 1696, 1730, 1790, 1853, 2804,
-  3148, 3524, and 3784; `project` seeds 166, 248, 394, 608, 2410, 2971, 3165, 3328, and 3597, of
-  4,000 in the fuzz at `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs`. There,
-  `node why.mjs <bundle> back 1-4000` lists them and `plan(seed)` gives a scene. With one kind of
-  host call kept at a time, no kind fails more than 3 of 4,000 seeds, so most need two kinds
-  together. Not traced. Before 2026-12-17 `back` counted 1,337: it
-  compared a replay with the pose read before a frame's calls, but a seek back lands on the frame
-  after them, as a probe made after the call reads it (`fuzz-v1.mjs` is the old check).
+- **[agent] 13 scenes replay differently after a seek back, and 9 read differently under `project`**
+  (2026-12-17, measured; 1.11.0 fails every one too), of 4,000 in the fuzz at
+  `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs`. There, `node why.mjs <bundle> back 1-4000`
+  lists them, `plan(seed)` gives a scene, and `node shrink2.mjs <seeds>` the smallest that fails.
+  - `back` 1696 and 3784: a child that ran back past its start under a reversed owner is stepped
+    again at the frame its own rate is written. `ownedRunBack` (`src/engine/time/origin.ts`) looks
+    for the crossing on the new clock, at a mix time before that clock was written. 1031 may be the
+    same.
+  - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
+    past the child's start. Not traced.
+  - `back` 82, 93, 879, 985, 1243, 1790, 3148, and 3524, and `project` 394, 608, 2410, 2971, 3165,
+    3328, and 3597: not traced. Most turn or stop an owner and then seek.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then

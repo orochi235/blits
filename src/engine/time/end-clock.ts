@@ -19,14 +19,16 @@ function keptLocalEnd<I, O>(
   let at = voice.anchorNow;
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i];
-    if (p === undefined || p.until !== at || p.rebuilds !== voice.rebuilds) return undefined;
+    if (p === undefined || p.until !== at) return undefined;
+    if (p.rebuilds !== voice.rebuilds) return enteredPast(past[i + 1], elapsed, direction);
     const end = endOn(p, elapsed, at, direction, (p.n ?? i) === 0);
     if (end !== null) return end;
     at = p.anchorNow;
   }
   // Of the clocks let go of, the last one short of each end it freezes at is kept.
   const old = voice.originPrefix;
-  if (direction < 0 || old === null) return undefined;
+  if (direction < 0) return undefined;
+  if (old === null) return enteredPast(past[0], elapsed, direction);
   for (let i = old.length - 1; i >= 0; i--) {
     const p = old[i] as Past;
     if (p.rebuilds !== voice.rebuilds) return undefined;
@@ -35,6 +37,16 @@ function keptLocalEnd<I, O>(
     at = p.anchorNow;
   }
   return undefined;
+}
+
+/**
+ * Where a clock a seek entered already past `elapsed`, rebuilding the records, would have read it:
+ * they were stepped there whole, whatever clocks the voice has run on past it since.
+ */
+function enteredPast(p: Past | undefined, elapsed: number, direction: number): KeptEnd | undefined {
+  if (p === undefined || direction < 0) return undefined;
+  const at = timeWith(p, elapsed);
+  return at <= p.until ? { local: at, until: p.soughtAt } : undefined;
 }
 
 /** Where `p` got to `elapsed`, the clocks after it, from `at` on, being past it; null where `p` is too. */
