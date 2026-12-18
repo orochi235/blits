@@ -60,8 +60,12 @@ test.each(rules)('$what is read by its own module alone', ({ type, homes }) => {
 });
 
 test('no form is told by whether its key is there', () => {
-  // Data of the library's own, which holds one key or the other.
-  expect(found(byKey)).toEqual(["values/motion/easing/penner.ts: 'bezier' in ease"]);
+  expect(found(byKey).sort()).toEqual([
+    // Refuses a fade's subject given as undefined, which would fade everybody.
+    "engine/voice/fade-options.ts: 'subject' in opts",
+    // Data of the library's own, which holds one key or the other.
+    "values/motion/easing/penner.ts: 'bezier' in ease",
+  ]);
 });
 
 test('no form is told by its field outside the module that reads it', () => {

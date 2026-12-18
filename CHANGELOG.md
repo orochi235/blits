@@ -9,7 +9,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Breaking
 
 - **`fade({ subject: undefined })` throws.** It took the subject `undefined` out of the voice and left the rest
-  playing, or, where the voice was an owner, faded all of it. So a subject lookup that found nobody did nothing, or
+  playing, or, where the voice was an owner or the fade had an `at`, faded all of it. So a subject lookup that found nobody did nothing, or
   faded everybody. Test for a missing subject before the call, and leave `subject` out to fade the whole voice. A mix
   whose subject is the value `undefined` can no longer fade it alone. `mute` refuses the key too.
 - **`fade({ at: 'rest', over })` on a handle no longer compiles.** It always threw. Leave `over` off. `mute` still takes
