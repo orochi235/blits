@@ -658,7 +658,7 @@ export class Voice<I, O> {
       if (this.stints !== null) this.stints = stintsAt(this.stints, c.given);
       this.stint = c.stint ?? 0;
     }
-    if (c.dozedAt !== undefined && this.stints !== null) undozed(this, c.dozedAt);
+    if (c.dozedAt !== undefined && this.stints !== null) undozed(this);
     const fitted = c.fitted;
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;

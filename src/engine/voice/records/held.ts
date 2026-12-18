@@ -373,7 +373,9 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
   if (mix.opts.history !== undefined) noteBegun(voice, early);
   if (voice.anchorElapsed !== 0) {
     voice.seeks++;
-    if (!voice.pendingKeep) voice.rebuild(now);
+    // From its start, whichever frame comes next.
+    if (!voice.pendingKeep)
+      voice.rebuild(Math.min(now, Math.max(voice.cuedAt, startedAt(voice, now))));
     // Kept with its controls, so a seek back to after this puts back the count its records hold.
     voice.note(now, mix.transport.seq, early);
   }

@@ -8,7 +8,8 @@ import { reorigin } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { descendants, ownerReading } from '../owner.js';
-import { movedTo } from '../stints.js';
+import { forgetStart } from '../started.js';
+import { wokeStints } from '../stints.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -56,6 +57,17 @@ export function changedAsleep<I, O>(voice: Voice<I, O>): boolean {
   return false;
 }
 
+/** Moves a rebuild made at mix time `from`, of a voice and what it holds, to `to`. */
+export function redated<I, O>(voice: Voice<I, O>, from: number, to: number): void {
+  const move = (v: Voice<I, O>): void => {
+    if (v.rebuiltAt === from) v.rebuiltAt = to;
+    // It may have started at the seek that rebuilt it.
+    forgetStart(v);
+  };
+  move(voice);
+  if (voice.holding !== null) descendants(voice, move);
+}
+
 /** Counts what a voice was changed by in a sleep from mix time `now`. */
 export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   voice.dozed = false;
@@ -77,9 +89,10 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
       const at = voice.owner === null ? now : ownerReading(voice.owner, now);
       voice.anchorNow = at;
       if (voice.clockSince === was) voice.clockSince = at;
-      movedTo(voice, was, at);
       const log = voice.log;
       const seq = mix.transport.seq;
+      const asleep = wokeStints(voice, was, at, now);
+      redated(voice, asleep, now);
       if (log !== null && !mix.projecting) {
         if (seq > voice.dozedSeq) voice.note(now, seq, true);
         // Tape replay may know the wake time while still playing the original frame.
@@ -90,13 +103,23 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
             if (e.seq >= voice.dozedSeq) {
               e.anchorNow = at;
               if (e.clockSince === was) e.clockSince = at;
+              if (e.rebuiltAt === asleep) e.rebuiltAt = now;
               e.dozedAt = undefined;
             }
           }
       }
       reorigin(mix, voice, mix.sampled);
       // What an owner holds reads its clock, whether it plays on or has left.
-      if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, mix.sampled));
+      if (voice.holding !== null)
+        descendants(voice, (v) => {
+          if (v.rebuiltAt === now && !mix.projecting) {
+            if (seq > voice.dozedSeq) v.note(now, seq, true);
+            else
+              for (const e of v.log ?? [])
+                if (e.seq >= voice.dozedSeq && e.rebuiltAt === asleep) e.rebuiltAt = now;
+          }
+          reorigin(mix, v, mix.sampled);
+        });
       mix.markIx.clockMoved(mix, voice);
     }
   }

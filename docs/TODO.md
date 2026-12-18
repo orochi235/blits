@@ -33,6 +33,9 @@ Owner tags:
   wake at 3000 and a seek to 3200 it shows 20 where live play showed 40. Scrubbing back and forward
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
+- **[agent] A subject probed between a seek made asleep and the wake is stepped over the sleep** (2026-12-18,
+  measured; `7da35e5f4` does it too): its record is made at the sleep's frame, and the wake moves where it counts
+  from but not `held.stepped`. In `test/rebuilt-at.test.ts`, a probe after the seek turns 0 at the wake into 800.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
 - **[agent] 7 scenes replay differently after a seek back, and 6 read differently under `project`**
   (2026-12-18, measured; 1.11.0 fails every one too), of 4,000 in

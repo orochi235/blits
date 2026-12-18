@@ -31,6 +31,8 @@ export interface Stint extends Standing {
   readonly until?: number;
   /** The elapsed time past which it no longer answers, since a seek back whose own stint was let go of. */
   readonly cut?: number;
+  /** For one written in a sleep, as it was before the sync that ended it. */
+  readonly asleep?: Stint;
 }
 
 /** A voice's clock, taken before a write changes it. */
@@ -218,22 +220,40 @@ export function keepOn<I, O>(voice: Voice<I, O>, now: number): void {
   entered(voice, standing(voice), from, now);
 }
 
-/** Moves where the stint a voice runs on applies from, as the wake that set its clock did. */
-export function movedTo<I, O>(voice: Voice<I, O>, was: number, at: number): void {
+/**
+ * Counts the stints a voice was given in a sleep from mix time `now`, its local time `at`, where they
+ * were anchored at `was`. Gives the mix time they were written; NaN where it has no list.
+ */
+export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, now: number): number {
   const stints = voice.stints;
-  if (stints === null) return;
-  const i = running(voice, stints);
-  const s = stints[i] as Stint;
-  if (s.from === was) stints[i] = { ...s, from: at };
+  if (stints === null) return Number.NaN;
+  const { since } = stints[running(voice, stints)] as Stint;
+  // Nothing is written between a sleep's start and its end but in the sleep, whose mix time stands still.
+  for (let i = stints.length - 1; i > 0; i--) {
+    const s = stints[i] as Stint;
+    if (s.since !== since) break;
+    stints[i] = {
+      ...s,
+      from: s.from === was ? at : s.from,
+      since: now,
+      anchorNow: s.anchorNow === was ? at : s.anchorNow,
+      clockSince: s.clockSince === was ? at : s.clockSince,
+      asleep: s,
+    };
+  }
+  return since;
 }
 
-/** Puts back where the stint a voice runs on applied from, sought to before the wake that moved it. */
-export function undozed<I, O>(voice: Voice<I, O>, at: number): void {
+/** Puts back the stints a voice was given in a sleep as they were before the wake that moved them. */
+export function undozed<I, O>(voice: Voice<I, O>): void {
   const stints = voice.stints;
   if (stints === null) return;
-  const i = running(voice, stints);
-  const s = stints[i] as Stint;
-  if (i > 0 && s.from !== at) stints[i] = { ...s, from: at };
+  const { since } = stints[running(voice, stints)] as Stint;
+  for (let i = stints.length - 1; i > 0; i--) {
+    const { since: woke, asleep } = stints[i] as Stint;
+    if (woke !== since || asleep === undefined) break;
+    stints[i] = asleep;
+  }
 }
 
 /** Takes a voice's stints away, its clock having been set outright. */

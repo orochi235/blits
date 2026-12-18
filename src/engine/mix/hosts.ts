@@ -25,9 +25,9 @@ import {
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
-import { movedTo, shifts } from '../time/stints.js';
+import { shifts, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
-import { doze, dozes } from '../time/transport/doze.js';
+import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { beginRise, fadeVoice, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
@@ -313,7 +313,8 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         // Another write in this sleep reads the clock before the wake moved its anchor.
         voice.anchorNow = sleep.anchor;
         if (voice.clockSince === sleep.moved) voice.clockSince = sleep.anchor;
-        movedTo(voice, sleep.moved, sleep.anchor);
+        undozed(voice);
+        redated(voice, sleep.wake, sleep.frame);
         voice.dozedAt = sleep.anchor;
       }
       restoreClock(voice);
