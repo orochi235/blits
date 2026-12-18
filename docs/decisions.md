@@ -45,6 +45,9 @@ DevTools extension's are in their READMEs.
 - **A seek moves a voice's position, never its speed or direction** (left to the agent,
   2026-11-11): a span's refit leaves a playing child its handle turned back alone until its
   handle turns it forward, so a nested span sought forward while turned back stays turned back.
+- **A child's `seek` or `rate` written while its owner runs back holds** (Mike, 2026-12-17: "ok, hold"), rather than
+  being undone at the next frame. A change written while the owner ran forward is still undone when the owner runs
+  back over it. Unbuilt (`docs/TODO.md`); what the child reads once its owner turns forward past such a write is open.
 - **A seek doesn't move the fade in of a waiting voice that already shows** (2026-12-16): nor does a
   fit. Whatever moves its start, it counts from when the voice first showed, for every subject, so
   one first read later matches the rest.

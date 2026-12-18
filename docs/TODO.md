@@ -47,11 +47,12 @@ Owner tags:
     past the child's start. Not traced.
   - `back` 82, 93, 879, 985, 1243, 1790, 3148, and 3524, and `project` 394, 608, 2410, 2971, 3165,
     3328, and 3597: not traced. Most turn or stop an owner and then seek.
-- **[maintainer] Should a child's `seek` or `rate` hold when it is written while its owner runs back?**
-  (2026-12-17, measured.) Today it doesn't: with the owner at rate -1, `seek(400)` on a child at 1970
+- **[agent] A child's `seek` or `rate` written while its owner runs back should hold** (ruled 2026-12-17,
+  `docs/decisions.md`). Today it doesn't: with the owner at rate -1, `seek(400)` on a child at 1970
   shows 400 in that frame and 1960 ten ms later, and `rate = 3` changes nothing. An owner that runs
   back over a child's change takes the change back (`unfit` in `src/engine/time/span-clock.ts`), and
-  the next frame is already behind it. The change comes back if the owner runs forward past it.
+  the next frame is already behind it. It changes what a frame shows, so it lands in a commit of its
+  own, apart from the time map's step 3, whose stints have to say which way the owner ran.
 - **[agent] `owns({ start: -Infinity, rate: -1 })` throws at the next sync** (2026-12-17, measured):
   "Cannot read properties of undefined (reading 'owner')", from `visitOne` in
   `src/engine/mix/move.ts`. Refuse the start, or let it play.
@@ -239,6 +240,8 @@ structure that keeps producing them.
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
+- **[agent] The `spans` row of `bench/frame.mjs` throws** (2026-12-17, measured, on `main` too): "cue start
+  must be a time in ms, got NaN", from `nextSpan` in its `churn`.
 - **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
   `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
   bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes
