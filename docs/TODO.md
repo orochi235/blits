@@ -205,6 +205,10 @@ structure that keeps producing them.
   its own way, swappable scratch arrays (`closed.ts` `ys`/`dys`), and an ambient `found` in `time/map.ts`.
   Change: a scratch stack taken and given back around each call, and a read context saved and restored rather than
   reset.
+  Read 2026-12-18: no site read was still broken. Four keep a `depth` stack (`color/lch.ts`, `geometry/parts.ts`,
+  `laws/changes.ts`, `motions.ts` `read`), `sphere.ts` a `placing` flag, and `tweened.ts` `sloped`,
+  `stagger/asked.ts` and `span-plan.ts` `fitFrame` save and restore by hand. `geometry/turns.ts` `held` and
+  `closed.ts` `ys` need no guard: only stock channels reach the first, and no callback runs while the second is in use.
 - **[scour] [agent] Lookup tables with no single release point.** About 50 (1.1%) (d-74cc8e5585 `voice/due.ts`,
   d-e13fb5fd4b `records/relink.ts`, d-0b81533884 `marks/scored.ts`, d-609de32c26 `time/place.ts`). 78 module-level
   Map/WeakMap/Set tables, `WeakRef`/`FinalizationRegistry` in 8 files, and hand-tuned sweeps (`held.ts`
