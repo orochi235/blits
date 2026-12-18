@@ -200,12 +200,6 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
 structure that keeps producing them.
 
-- **[scour] [agent] Lookup tables with no single release point.** About 50 (1.1%) (d-74cc8e5585 `voice/due.ts`,
-  d-e13fb5fd4b `records/relink.ts`, d-0b81533884 `marks/scored.ts`, d-609de32c26 `time/place.ts`). 78 module-level
-  Map/WeakMap/Set tables, `WeakRef`/`FinalizationRegistry` in 8 files, and hand-tuned sweeps (`held.ts`
-  `rememberKey`'s `nextSweep`), each with its own expiry. Change: one retire event for voices, subjects, and mixes
-  that every table registers against; the structural-rewind spec's declared fields could carry it, since these
-  tables sit outside its counts. History retention is left to that spec.
 - **[scour] [maintainer] "Dropped", "parked" and "done" are checked method by method.** 52 (1.2%) (d-e7b494177f
   and d-2ec76b63c1 `mix/mixer.ts`, d-c468723fc1 `types/transport.ts`, d-a120b1b784 `voice/handle.ts`). `.dropped`
   is tested at 45 sites and `.gone` at 62; a method that skips the test is a defect. Change: an explicit lifecycle

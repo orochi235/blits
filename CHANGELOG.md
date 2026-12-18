@@ -41,6 +41,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A child's `seek` or `rate` written while its owner runs back holds. It was undone at the next frame, as a change
   the owner ran back past. One written while the owner ran forward is still undone when the owner runs back past it.
   A stateful child sought so is stepped from the seek, as a voice running back with no owner is.
+- A mix lets go at once of a voice that left for good, where its marks or its lanes held it until enough others had
+  left. The subjects of the last pulls are no longer held once a cue takes `from: 'current'`, nor the voices of a
+  future a seek back replaced.
 
 ## 2.0.0
 
