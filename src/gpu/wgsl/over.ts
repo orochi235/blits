@@ -1,5 +1,61 @@
+import { type FreeMode, MODES } from '../../values/color/blend-modes.js';
+import { type OrderedMode, STACKED } from '../../values/color/stack-blends.js';
 import { LINEAR_WGSL } from './channels.js';
 import { LAB_WGSL } from './lab.js';
+
+/** Each commuting mode's layer `p` laid over `under`, before it is clipped. */
+const FREE: Record<FreeMode, string> = {
+  multiply: 'under * (vec3f(1.0) - p)',
+  screen: 'under + p - under * p',
+  add: 'under + p',
+  lighten: 'max(under, p)',
+  darken: 'min(under, vec3f(1.0) - p)',
+};
+
+/** Each ordered mode that blends an axis at a time: layer `s` over base `b`, as `STACKED` gives it. */
+const AXES: Record<Exclude<OrderedMode, WholeMode>, string> = {
+  overlay: 'blits_hard(s, b)',
+  softLight: 'blits_soft(b, s)',
+  hardLight: 'blits_hard(b, s)',
+  difference: 'abs(b - s)',
+  colorDodge: 'blits_dodge(b, s)',
+  colorBurn: 'blits_burn(b, s)',
+  exclusion: 'b + s - 2.0 * b * s',
+  subtract: 'max(b - s, 0.0)',
+  divide: 'blits_divide(b, s)',
+  linearBurn: 'clamp(b + s - 1.0, 0.0, 1.0)',
+  vividLight: 'select(blits_dodge(b, 2.0 * s - 1.0), blits_burn(b, 2.0 * s), s <= 0.5)',
+  linearLight: 'clamp(b + 2.0 * s - 1.0, 0.0, 1.0)',
+  pinLight: 'select(max(b, 2.0 * s - 1.0), min(b, 2.0 * s), s <= 0.5)',
+  hardMix: 'select(0.0, 1.0, min(b, s) >= 1.0 - max(b, s))',
+};
+
+type WholeMode = 'hue' | 'saturation' | 'colorMode' | 'luminosity' | 'darkerColor' | 'lighterColor';
+
+/** Each ordered mode that reads the whole color: layer `s` over `base`, `l` and `b` the two in OKLab. */
+const WHOLES: Record<WholeMode, string> = {
+  hue: 'blits_hued(b.x, l.y, l.z, b.y, b.z)',
+  saturation: 'blits_hued(b.x, b.y, b.z, l.y, l.z)',
+  colorMode: 'blits_put(b.x, l.y, l.z)',
+  luminosity: 'blits_put(l.x, b.y, b.z)',
+  darkerColor: 'select(base, s, l.x < b.x)',
+  lighterColor: 'select(base, s, l.x > b.x)',
+};
+
+/** A switch's arms on a tag less its sign, one a mode. */
+function cases<K extends string>(
+  modes: Record<K, string>,
+  tag: (mode: K) => number,
+  wrap = (code: string) => code,
+): string {
+  return (Object.keys(modes) as K[])
+    .map((mode) => `case ${-tag(mode)}: { return ${wrap(modes[mode])}; }`)
+    .join('\n    ');
+}
+
+const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
+  .map((mode) => `t == ${STACKED[mode].tag}.0`)
+  .join(' || ');
 
 /**
  * WGSL a host's shader includes to lay a color pose over a base as `toHex` does, in linear sRGB:
@@ -37,14 +93,15 @@ fn blits_over_color(pose: vec4f, under: vec3f) -> vec3f {
 }
 
 fn blits_over_free(pose: vec4f, under: vec3f) -> vec3f {
-  let t = pose.w;
   let p = pose.xyz;
-  if (t == -1.0) { return blits_clip(under * (vec3f(1.0) - p)); }
-  if (t == -2.0) { return blits_clip(under + p - under * p); }
-  if (t == -3.0) { return blits_clip(under + p); }
-  if (t == -4.0) { return blits_clip(max(under, p)); }
-  if (t == -5.0) { return blits_clip(min(under, vec3f(1.0) - p)); }
-  return under;
+  switch i32(-pose.w) {
+    ${cases(
+      FREE,
+      (mode) => MODES[mode].tag,
+      (code) => `blits_clip(${code})`,
+    )}
+    default: { return under; }
+  }
 }
 
 fn blits_hard(b: f32, s: f32) -> f32 { return select(1.0 - 2.0 * (1.0 - b) * (1.0 - s), 2.0 * b * s, s <= 0.5); }
@@ -63,26 +120,14 @@ fn blits_burn(b: f32, s: f32) -> f32 {
   if (s <= 0.0) { return 0.0; }
   return 1.0 - clamp((1.0 - b) / s, 0.0, 1.0);
 }
+fn blits_divide(b: f32, s: f32) -> f32 {
+  if (b <= 0.0) { return 0.0; }
+  if (s <= 0.0) { return 1.0; }
+  return clamp(b / s, 0.0, 1.0);
+}
 fn blits_axis(t: f32, b: f32, s: f32) -> f32 {
   switch i32(-t) {
-    case 6: { return blits_hard(s, b); }
-    case 7: { return blits_soft(b, s); }
-    case 8: { return blits_hard(b, s); }
-    case 9: { return abs(b - s); }
-    case 10: { return blits_dodge(b, s); }
-    case 11: { return blits_burn(b, s); }
-    case 12: { return b + s - 2.0 * b * s; }
-    case 13: { return max(b - s, 0.0); }
-    case 14: {
-      if (b <= 0.0) { return 0.0; }
-      if (s <= 0.0) { return 1.0; }
-      return clamp(b / s, 0.0, 1.0);
-    }
-    case 15: { return clamp(b + s - 1.0, 0.0, 1.0); }
-    case 16: { return select(blits_dodge(b, 2.0 * s - 1.0), blits_burn(b, 2.0 * s), s <= 0.5); }
-    case 17: { return clamp(b + 2.0 * s - 1.0, 0.0, 1.0); }
-    case 18: { return select(max(b, 2.0 * s - 1.0), min(b, 2.0 * s), s <= 0.5); }
-    case 19: { return select(0.0, 1.0, min(b, s) >= 1.0 - max(b, s)); }
+    ${cases(AXES, (mode) => STACKED[mode].tag)}
     default: { return s; }
   }
 }
@@ -159,19 +204,14 @@ fn blits_whole(t: f32, base: vec3f, s: vec3f) -> vec3f {
   let b = blits_lab(base);
   let l = blits_lab(s);
   switch i32(-t) {
-    case 20: { return blits_hued(b.x, l.y, l.z, b.y, b.z); }
-    case 21: { return blits_hued(b.x, b.y, b.z, l.y, l.z); }
-    case 22: { return blits_put(b.x, l.y, l.z); }
-    case 23: { return blits_put(l.x, b.y, b.z); }
-    case 24: { return select(base, s, l.x < b.x); }
-    case 25: { return select(base, s, l.x > b.x); }
+    ${cases(WHOLES, (mode) => STACKED[mode].tag)}
     default: { return s; }
   }
 }
 fn blits_lay(t: f32, base: vec3f, layer: vec4f) -> vec3f {
   let s = layer.xyz;
   var to: vec3f;
-  if (t <= -20.0) {
+  if (${WHOLE_TAGS}) {
     to = blits_whole(t, base, s);
   } else {
     to = vec3f(blits_axis(t, base.x, s.x), blits_axis(t, base.y, s.y), blits_axis(t, base.z, s.z));

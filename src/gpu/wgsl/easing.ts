@@ -1,3 +1,13 @@
+import { CURVES } from '../../values/motion/easing/easing.js';
+
+/** Each kind of curve at `u`, its pack at `values[at]`. */
+const KINDS: Record<keyof typeof CURVES, string> = {
+  straight: 'u',
+  bezier: 'blits_bezier(at, u)',
+  steps: 'blits_ease_steps(at, u)',
+  points: 'blits_ease_points(at, u)',
+};
+
 /**
  * `blits_ease(at, u)`: evaluates the curve packed by `curveData` at `values[at .. at + 5]`, a
  * `linear` easing's points where its head says, as `bezier`, `steps` and `linear` in
@@ -61,16 +71,19 @@ fn blits_ease_points(at: u32, u: f32) -> f32 {
   return ay + (by - ay) * ((u - ax) / (bx - ax));
 }
 
+fn blits_ease_steps(at: u32, u: f32) -> f32 {
+  let n = values[at + 1u];
+  let jumps = n + values[at + 3u];
+  let c = clamp(u, 0.0, 1.0);
+  return min(jumps, floor(c * n) + values[at + 2u]) / jumps;
+}
+
 fn blits_ease(at: u32, u: f32) -> f32 {
-  let kind = u32(values[at]);
-  if (kind == 1u) { return blits_bezier(at, u); }
-  if (kind == 2u) {
-    let n = values[at + 1u];
-    let jumps = n + values[at + 3u];
-    let c = clamp(u, 0.0, 1.0);
-    return min(jumps, floor(c * n) + values[at + 2u]) / jumps;
+  switch u32(values[at]) {
+    ${Object.entries(KINDS)
+      .map(([kind, code]) => `case ${CURVES[kind as keyof typeof CURVES]}u: { return ${code}; }`)
+      .join('\n    ')}
+    default: { return u; }
   }
-  if (kind == 3u) { return blits_ease_points(at, u); }
-  return u;
 }
 `;

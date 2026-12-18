@@ -1,15 +1,22 @@
-import { wavePlanOf } from '../../values/motion/easing/wave.js';
+import { type WaveShape, wavePlanOf } from '../../values/motion/easing/wave.js';
 import { type ChannelLookup, cachedRunner, type Packed, type Runner } from '../runner.js';
 
-const SHAPES = { sine: 0, triangle: 1, saw: 2, square: 3 };
+/** Each shape as `waveAt` in `wave.ts` gives it at `u`, 0 to 1 through its cycle. */
+const SHAPES: Record<WaveShape, string> = {
+  sine: 'sin(6.2831853 * u)',
+  triangle: 'select(select(4.0 * u - 4.0, 2.0 - 4.0 * u, u < 0.75), 4.0 * u, u < 0.25)',
+  saw: 'select(2.0 * u - 2.0, 2.0 * u, u < 0.5)',
+  square: 'select(-1.0, 1.0, u < 0.5)',
+};
+const NUMBERS = Object.keys(SHAPES) as WaveShape[];
 
-/** `waveAt` in `wave.ts`, with the shape as its index in `SHAPES`. */
+/** `waveAt` in `wave.ts`, with the shape as its place in `SHAPES`. */
 const HELPERS = `fn blits_wave_at(shape: f32, x: f32) -> f32 {
   let u = x - floor(x);
-  if (shape == 0.0) { return sin(6.2831853 * u); }
-  if (shape == 1.0) { return select(select(4.0 * u - 4.0, 2.0 - 4.0 * u, u < 0.75), 4.0 * u, u < 0.25); }
-  if (shape == 2.0) { return select(2.0 * u - 2.0, 2.0 * u, u < 0.5); }
-  return select(-1.0, 1.0, u < 0.5);
+  switch u32(shape) {
+    ${NUMBERS.map((shape, i) => `case ${i}u: { return ${SHAPES[shape]}; }`).join('\n    ')}
+    default: { return 0.0; }
+  }
 }`;
 
 /** One runner per set of channels written, since the kernel needs each output's name. */
@@ -42,7 +49,7 @@ export function wavePack(patch: object, channels: ChannelLookup): Packed | undef
   const writes = [...plan.writes].sort();
   const indexes = new Map(plan.writes.map((name, i) => [name, i]));
   const values = Float32Array.from([
-    SHAPES[plan.shape],
+    NUMBERS.indexOf(plan.shape),
     plan.cycles,
     packed,
     ...writes.flatMap((name) => {

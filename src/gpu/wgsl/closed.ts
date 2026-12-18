@@ -8,6 +8,7 @@ import {
   STOP,
   UNDER,
 } from '../../values/motion/laws/closed.js';
+import { type Form, REFLECT } from '../../values/motion/laws/forms.js';
 import { SECOND_TIME } from '../anchors.js';
 import { EASING_WGSL } from './easing.js';
 
@@ -108,91 +109,101 @@ fn blits_closed_bound(k: u32, branch: u32, x0: f32, goal: f32, v0: f32, t: f32) 
   return vec2f(e * vc * s, e * vc * (1.0 - w0 * s));
 }`;
 
-const SPRUNG: Readonly<Record<number, { name: string; wgsl: string }>> = {
-  [UNDER]: { name: 'under', wgsl: UNDER_WGSL },
-  [CRITICAL]: { name: 'critical', wgsl: CRITICAL_WGSL },
-  [OVER]: { name: 'over', wgsl: OVER_WGSL },
-  [COAST]: { name: 'coast', wgsl: COAST_WGSL },
-  [DRIFT]: { name: 'drift', wgsl: DRIFT_WGSL },
-};
-
-/** The forms the GPU runs. */
-export const FORMS: ReadonlySet<number> = new Set([
-  UNDER,
-  CRITICAL,
-  OVER,
-  COAST,
-  EASED,
-  BOUND,
-  DRIFT,
-]);
+/** A law's WGSL for a stretch of `n` axes, or why the GPU leaves the law on the CPU. */
+type LawCode =
+  | { readonly code: (n: number) => { helpers: string[]; body: string } }
+  | { readonly why: string };
 
 /**
- * WGSL setting `x`, an `array<f32, n>`, to a stretch of law `form` at voice time `t`, as `closed()`
+ * A stretch's release position, velocity and goal on axis `a`, `persub[r ..]` holding its release
+ * time, flags and ms first.
+ */
+const placesOf = (n: number) => ({
+  x0: `persub[r + 3u + a]`,
+  v0: `persub[r + ${3 + n}u + a]`,
+  to: `persub[r + ${3 + 2 * n}u + a]`,
+});
+
+const easedLaw = (n: number) => {
+  const { x0, to } = placesOf(n);
+  return {
+    helpers: [EASING_WGSL],
+    body: [
+      'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
+      'var eased = 1.0;',
+      `if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
+      `for (var a = 0u; a < ${n}u; a++) {`,
+      `  let goal = ${to}; let origin = ${x0};`,
+      '  if (eased == 0.0) { x[a] = origin; }',
+      '  else if (eased == 1.0) { x[a] = goal; }',
+      '  else if ((origin < 0.0) != (goal < 0.0)) {',
+      '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
+      '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
+      '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
+      '}',
+    ].join(' '),
+  };
+};
+
+/** A law solved as a distance and its rate, `solve` setting `yd` from them at release. */
+const solved =
+  (helper: string, solve: (at: ReturnType<typeof placesOf>) => string) => (n: number) => {
+    const at = placesOf(n);
+    return {
+      helpers: [helper],
+      body: [
+        'let dt = max(0.0, t - persub[r]) / 1000.0;',
+        'let by = values[k + 1u];',
+        'let length = by < 0.0;',
+        'let settle = abs(by);',
+        'var still = settle > 0.0;',
+        'var far = 0.0;',
+        'var fast = 0.0;',
+        `for (var a = 0u; a < ${n}u; a++) {`,
+        `let goal = ${at.to};`,
+        `let origin = ${at.x0};`,
+        `var yd = vec2f(origin - goal, ${at.v0});`,
+        'x[a] = origin;',
+        solve(at),
+        'far += yd.x * yd.x;',
+        'fast += yd.y * yd.y;',
+        'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',
+        '}',
+        'if (length && (sqrt(far) > settle || sqrt(fast) > settle)) { still = false; }',
+        `if (still) { for (var a = 0u; a < ${n}u; a++) { x[a] = ${at.to}; } }`,
+      ].join(' '),
+    };
+  };
+
+const sprung = (name: string, helper: string) => ({
+  code: solved(
+    helper,
+    ({ x0, v0 }) =>
+      `if (dt > 0.0) { yd = blits_closed_${name}(k, ${x0} - goal, ${v0}, dt); x[a] = goal + yd.x; }`,
+  ),
+});
+
+/** What the GPU does with each law the CPU has: one added there has no entry here until it is answered for. */
+const LAWS: Record<Form, LawCode> = {
+  [UNDER]: sprung('under', UNDER_WGSL),
+  [CRITICAL]: sprung('critical', CRITICAL_WGSL),
+  [OVER]: sprung('over', OVER_WGSL),
+  [COAST]: sprung('coast', COAST_WGSL),
+  [DRIFT]: sprung('drift', DRIFT_WGSL),
+  [EASED]: { code: easedLaw },
+  [BOUND]: {
+    code: solved(
+      BOUND_WGSL,
+      ({ x0, v0 }) =>
+        `yd = blits_closed_bound(k, (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u, ${x0}, goal, ${v0}, dt); if (dt > 0.0) { x[a] = goal + yd.x; }`,
+    ),
+  },
+  [REFLECT]: { why: 'its bounds reflect a coast, which the GPU does not' },
+};
+
+/**
+ * WGSL setting `x`, an `array<f32, n>`, to a stretch of a law at voice time `t`, as `closed()`
  * does: the stretch is `persub[r ..]` (release time, flags, ms, then `x0`, `v0` and `to` per axis),
  * the law's numbers sit from `values[k]`, a tween's curve after the second-anchor time at `values[k + 6u]`.
  */
-export function closedWgsl(form: number, n: number): { helpers: string[]; body: string } {
-  const x0 = (a: string) => `persub[r + 3u + ${a}]`;
-  const v0 = (a: string) => `persub[r + ${3 + n}u + ${a}]`;
-  const to = (a: string) => `persub[r + ${3 + 2 * n}u + ${a}]`;
-  if (form === EASED)
-    return {
-      helpers: [EASING_WGSL],
-      body: [
-        'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
-        'var eased = 1.0;',
-        `if (u < 1.0) { eased = blits_ease(k + ${SECOND_TIME + 1}u, u); }`,
-        `for (var a = 0u; a < ${n}u; a++) {`,
-        `  let goal = ${to('a')}; let origin = ${x0('a')};`,
-        '  if (eased == 0.0) { x[a] = origin; }',
-        '  else if (eased == 1.0) { x[a] = goal; }',
-        '  else if ((origin < 0.0) != (goal < 0.0)) {',
-        '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
-        '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
-        '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
-        '}',
-      ].join(' '),
-    };
-  const solve =
-    form === BOUND
-      ? {
-          helpers: [BOUND_WGSL],
-          call: `blits_closed_bound(k, (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u, ${x0('a')}, goal, ${v0('a')}, dt)`,
-        }
-      : (() => {
-          const f = SPRUNG[form];
-          if (f === undefined) throw new Error(`blits: no WGSL for motion law ${form}`);
-          return {
-            helpers: [f.wgsl],
-            call: `blits_closed_${f.name}(k, ${x0('a')} - goal, ${v0('a')}, dt)`,
-          };
-        })();
-  return {
-    helpers: solve.helpers,
-    body: [
-      'let dt = max(0.0, t - persub[r]) / 1000.0;',
-      'let by = values[k + 1u];',
-      'let length = by < 0.0;',
-      'let settle = abs(by);',
-      'var still = settle > 0.0;',
-      'var far = 0.0;',
-      'var fast = 0.0;',
-      `for (var a = 0u; a < ${n}u; a++) {`,
-      `let goal = ${to('a')};`,
-      `let origin = ${x0('a')};`,
-      `var yd = vec2f(origin - goal, ${v0('a')});`,
-      'x[a] = origin;',
-      ...(form === BOUND ? [`yd = ${solve.call};`] : []),
-      form === BOUND
-        ? 'if (dt > 0.0) { x[a] = goal + yd.x; }'
-        : `if (dt > 0.0) { yd = ${solve.call}; x[a] = goal + yd.x; }`,
-      'far += yd.x * yd.x;',
-      'fast += yd.y * yd.y;',
-      'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',
-      '}',
-      'if (length && (sqrt(far) > settle || sqrt(fast) > settle)) { still = false; }',
-      `if (still) { for (var a = 0u; a < ${n}u; a++) { x[a] = ${to('a')}; } }`,
-    ].join(' '),
-  };
-}
+export const lawOf = (form: Form): LawCode => LAWS[form];

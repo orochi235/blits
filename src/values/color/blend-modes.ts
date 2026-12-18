@@ -30,14 +30,14 @@ import {
 export type BlendMode = 'multiply' | 'screen' | 'add' | 'lighten' | 'darken' | OrderedMode;
 
 /** The modes that fold the same in any order, so a pose holds the one layer they add up to. */
-type FreeMode = Exclude<BlendMode, OrderedMode>;
+export type FreeMode = Exclude<BlendMode, OrderedMode>;
 
 /**
  * A mode's fold. Each voice's layer becomes, per axis, `x = α·c`, or `α·(1 - c)` where `invert`,
  * α its opacity; the pose folds every `x` by `op`, starting from 0, and the layer it stands for is
  * the pose, or `1 - pose` where `invert`. The pose's fourth number is `tag`.
  */
-interface Mode {
+export interface Mode {
   tag: number;
   invert: boolean;
   op: 'screen' | 'sum' | 'max';
@@ -45,7 +45,7 @@ interface Mode {
   css: string;
 }
 
-const MODES: Record<FreeMode, Mode> = {
+export const MODES: Record<FreeMode, Mode> = {
   multiply: { tag: -1, invert: true, op: 'screen', css: 'multiply' },
   screen: { tag: -2, invert: false, op: 'screen', css: 'screen' },
   add: { tag: -3, invert: false, op: 'sum', css: 'plus-lighter' },

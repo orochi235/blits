@@ -1,5 +1,6 @@
 import { curveData } from '../../values/motion/easing/easing.js';
-import { BOUND, COAST, EASED, OVER, REFLECT, SPEED } from '../../values/motion/laws/closed.js';
+import { BOUND, COAST, EASED, OVER, SPEED } from '../../values/motion/laws/closed.js';
+import type { Form } from '../../values/motion/laws/forms.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND, SECOND_TIME } from '../anchors.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
@@ -10,15 +11,21 @@ import {
   type Packed,
   type Runner,
 } from '../runner.js';
-import { closedWgsl, FORMS } from '../wgsl/closed.js';
+import { lawOf } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
 
 /**
  * One runner per law form, axis count and channel written, with both anchor times at fixed offsets.
  */
-function motionRunner(channels: ChannelLookup, form: number, axes: number, writes: string): Runner {
+function motionRunner(
+  channels: ChannelLookup,
+  form: Form,
+  code: (axes: number) => { helpers: string[]; body: string },
+  axes: number,
+  writes: string,
+): Runner {
   return cachedRunner(channels, `motion:${form}:${axes}:${writes}`, () => {
-    const c = closedWgsl(form, axes);
+    const c = code(axes);
     return {
       helpers: c.helpers,
       wgsl: [
@@ -55,11 +62,11 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
   if (motions.n >= 0 && motions.n !== axes)
     return { why: `its subjects move on ${motions.n} axes, and ${name} takes ${axes}` };
   const law = motions.law();
-  const form = law[0] as number;
-  if (form === REFLECT) return { why: 'its bounds reflect a coast, which the GPU does not' };
+  const form = law[0] as Form;
+  const made = lawOf(form);
+  if ('why' in made) return made;
   if (form === COAST && law[3] === SPEED)
     return { why: "it coasts to a stop once slow (settleOn: 'speed'), which the GPU does not" };
-  if (!FORMS.has(form)) return { why: `the GPU has no WGSL for its law ${form}` };
   if (form === BOUND && axes > BOUND_AXES)
     return {
       why: `it glides inside bounds on ${axes} axes, and the GPU carries the branches of ${BOUND_AXES} at most`,
@@ -74,7 +81,7 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
   }
   const values = Float32Array.from([0, ...Array.from(law).slice(1), 0, ...curve]);
   return {
-    runner: motionRunner(channels, form, axes, name),
+    runner: motionRunner(channels, form, made.code, axes, name),
     values,
     perSubject: { motions },
   };
