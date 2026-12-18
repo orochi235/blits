@@ -118,7 +118,8 @@ export class Crowd<I, O> implements Positions<I, O> {
   samples = new Float64Array(0);
   deltas: (Record<string, unknown> | null)[] = [];
   records: (Subject<unknown> | undefined)[] = [];
-  voices: Voice<I, O>[] = [];
+  /** Each row's voice, undefined once it has left. */
+  voices: (Voice<I, O> | undefined)[] = [];
   motions: (Motions<I> | undefined)[] = [];
   eases: (Curve | undefined)[] = [];
   /** Each row's patch law, one array shared by every row whose law is the same. */

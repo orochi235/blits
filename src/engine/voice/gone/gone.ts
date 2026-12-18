@@ -1,8 +1,7 @@
-import { scoredCut } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Filed } from './filed.js';
-import { forgetVoiceReleases } from './lives.js';
+import { releaseGone } from './release.js';
 
 /**
  * A mix's gone voices as `drop` and a freed slot look for them: those over every subject, and the
@@ -80,18 +79,6 @@ export function goneIndex<I, O>(mix: Mixer<I, O>): GoneIndex<I, O> {
   return ix;
 }
 
-/** Hands voices let go of from `gone` to the departed index, noting the latest that left. */
-function forgot<I, O>(mix: Mixer<I, O>, out: readonly Voice<I, O>[]): void {
-  for (const v of out) {
-    if (v.motion !== undefined && mix.owner !== null)
-      forgetVoiceReleases(v.motion, mix.owner, v.id);
-    mix.parters.delete(v);
-    mix.departed.add(mix, v);
-    mix.markIx.drop(mix, v);
-    if (v.doneAt > mix.transport.forgotTo) mix.transport.forgotTo = v.doneAt;
-  }
-}
-
 /**
  * Keeps the gone voices `keep` says yes to, asking it once each, and takes the rest out of the
  * index one by one. Leaves `gone` as it was when every one stays.
@@ -114,9 +101,8 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
     for (; i < list.length; i++) kept.push(list[i] as Voice<I, O>);
     ix.settledGeneral = 0;
     remove(ix, out);
-    forgot(mix, out);
     mix.gone = kept;
-    scoredCut(mix, list, out);
+    releaseGone(mix, list, out);
     ix.of = kept;
     ix.count = kept.length;
     ix.settled = 0;
@@ -196,8 +182,7 @@ export function expireGone<I, O>(
       list.length -= end - w;
     }
     remove(ix, out);
-    forgot(mix, out);
-    scoredCut(mix, list, out);
+    releaseGone(mix, list, out);
     ix.count = list.length;
     ix.settledGeneral = settledGeneral;
     if (ix.count === ix.settled) {

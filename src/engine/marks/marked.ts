@@ -3,6 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
+import type { Ref } from '../voice/ref.js';
 import { none, type Voice } from '../voice/voice.js';
 import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 
@@ -10,7 +11,10 @@ import { hostOf, listedMarkOf, voiceMarks } from './marks.js';
 interface Entry<I, O> {
   /** Mix time. */
   t: number;
-  voice: Voice<I, O>;
+  /** Its voice, empty once the mix lets go of it, which makes the entry stale. */
+  ref: Ref<Voice<I, O>>;
+  /** Its voice's id, which orders a stale entry still in a list. */
+  id: number;
   mark: MarkName;
   /** Its place among its voice's marks, as `marks` lists those at one time. */
   rank: number;
@@ -19,7 +23,12 @@ interface Entry<I, O> {
 }
 
 function byTime<I, O>(a: Entry<I, O>, b: Entry<I, O>): number {
-  return a.t - b.t || a.voice.id - b.voice.id || a.rank - b.rank;
+  return a.t - b.t || a.id - b.id || a.rank - b.rank;
+}
+
+/** Whether an entry stands: its voice is in the mix, and was worked out no more since. */
+function current<I, O>(e: Entry<I, O>): boolean {
+  return e.ref.voice !== null && e.token === e.ref.voice.markToken;
 }
 
 /**
@@ -37,7 +46,7 @@ export class MarkIndex<I, O> {
   /** Rebuild from the voice lists at the next query. */
   private all = true;
   /** The voices touched since the last query. */
-  private dirty: Voice<I, O>[] = [];
+  private dirty: Ref<Voice<I, O>>[] = [];
   /** Entries sorted by time, voice and rank, stale ones among them. */
   private base: Entry<I, O>[] = [];
   /** Entries worked out since `base` was last built, sorted the same way. */
@@ -55,27 +64,23 @@ export class MarkIndex<I, O> {
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     if (!this.on || this.all) return;
     // A dirty voice's owners are dirty too, so the walk up stops at the first.
-    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
-      v.markDirty = true;
-      this.dirty.push(v);
-    }
+    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) this.soil(v);
     if (this.boundaries.size !== 0) {
       const token = (voice.spec as CueLayer)[cueLayer];
       const boundary = token === undefined ? undefined : this.boundaries.get(token);
-      if (boundary !== undefined && !boundary.markDirty) {
-        boundary.markDirty = true;
-        this.dirty.push(boundary);
-      }
+      if (boundary !== undefined) this.soil(boundary);
     }
     // An arc's hold says where its parts leave, which ends the marks they reach.
-    if (voice.arc !== null)
-      for (const child of voice.holding?.children ?? [])
-        if (!child.markDirty) {
-          child.markDirty = true;
-          this.dirty.push(child);
-        }
+    if (voice.arc !== null) for (const child of voice.holding?.children ?? []) this.soil(child);
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
+  }
+
+  /** Has a voice worked out again at the next query; one let go of has nothing to work out. */
+  private soil(v: Voice<I, O>): void {
+    if (v.markDirty || v.ref.voice === null) return;
+    v.markDirty = true;
+    this.dirty.push(v.ref);
   }
 
   /** Descendants read the owner’s new clock, including gone voices it no longer lists. */
@@ -97,16 +102,17 @@ export class MarkIndex<I, O> {
     this.touch(mix, voice);
   }
 
-  /** A voice left both lists for good. */
+  /** A voice left both lists for good, and its `ref` is about to be emptied. */
   drop(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     voice.marksIn = -1;
     if (this.boundaries.size !== 0) this.trackBoundary(voice, false);
     this.touch(mix, voice);
+    if (this.on && !this.all) this.outdate(voice);
   }
 
   /** Something every voice's times hang on changed: rebuild at the next query. */
   reset(): void {
-    for (const v of this.dirty) v.markDirty = false;
+    for (const { voice } of this.dirty) if (voice !== null) voice.markDirty = false;
     this.dirty.length = 0;
     this.boundaries.clear();
     this.all = true;
@@ -135,7 +141,7 @@ export class MarkIndex<I, O> {
     walk(mix, this.fresh, lo, hi, hits);
     if (hits.length > 1) hits.sort(byStamp);
     for (const { e, t } of hits) {
-      const voice = e.voice;
+      const voice = e.ref.voice as Voice<I, O>;
       out.push({
         timestamp: t,
         mark: e.mark,
@@ -168,11 +174,10 @@ export class MarkIndex<I, O> {
     }
     if (this.dirty.length === 0) return;
     const added: Entry<I, O>[] = [];
-    for (const voice of this.dirty) {
+    for (const { voice } of this.dirty) {
+      if (voice === null) continue;
       voice.markDirty = false;
-      this.stale += voice.markCount;
-      voice.markToken++;
-      voice.markCount = 0;
+      this.outdate(voice);
       if (voice.marksIn === this.epoch) entriesOf(mix, voice, added);
     }
     this.dirty.length = 0;
@@ -180,8 +185,8 @@ export class MarkIndex<I, O> {
     if (this.stale + this.fresh.length + added.length > 32 + live) {
       // Mostly stale or new: one sort over what is current.
       const all = added;
-      for (const e of this.base) if (e.token === e.voice.markToken) all.push(e);
-      for (const e of this.fresh) if (e.token === e.voice.markToken) all.push(e);
+      for (const e of this.base) if (current(e)) all.push(e);
+      for (const e of this.fresh) if (current(e)) all.push(e);
       this.base = all.sort(byTime);
       this.fresh = [];
       this.stale = 0;
@@ -195,6 +200,13 @@ export class MarkIndex<I, O> {
       for (const e of added) fresh.push(e);
       fresh.sort(byTime);
     }
+  }
+
+  /** Makes every entry of a voice stale. */
+  private outdate(voice: Voice<I, O>): void {
+    this.stale += voice.markCount;
+    voice.markToken++;
+    voice.markCount = 0;
   }
 
   private trackBoundary(voice: Voice<I, O>, add: boolean): void {
@@ -260,7 +272,7 @@ function one<I, O>(
 ): void {
   const t = listedMarkOf(mix, voice, mark);
   if (t === undefined || Number.isNaN(t)) return;
-  out.push({ t, voice, mark, rank, token: voice.markToken });
+  out.push({ t, ref: voice.ref, id: voice.id, mark, rank, token: voice.markToken });
   voice.markCount++;
 }
 
@@ -298,12 +310,11 @@ function walk<I, O>(
     const t = sinceOffset(mix, e.t);
     if (t > hi) break;
     // A mark the mix clock never reaches has an infinite host time, in no window.
-    if (e.token === e.voice.markToken && t >= lo && t < Number.POSITIVE_INFINITY)
-      out.push({ e, t: t + mix.offset });
+    if (current(e) && t >= lo && t < Number.POSITIVE_INFINITY) out.push({ e, t: t + mix.offset });
   }
 }
 
 /** Timestamp, then voice, then the voice's own order of its marks: `marks`'s order. */
 function byStamp<I, O>(a: Hit<I, O>, b: Hit<I, O>): number {
-  return a.t - b.t || a.e.voice.id - b.e.voice.id || a.e.rank - b.e.rank;
+  return a.t - b.t || a.e.id - b.e.id || a.e.rank - b.e.rank;
 }

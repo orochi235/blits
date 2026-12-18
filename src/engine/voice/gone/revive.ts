@@ -252,7 +252,6 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     played: voice.settled.played === true,
   });
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
-  mix.parters.delete(voice);
   return true;
 }
 

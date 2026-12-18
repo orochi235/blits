@@ -54,6 +54,13 @@ export class Steps<V extends Ordered, I> {
     this.voices.push(removed ? null : voice);
   }
 
+  /** Lets go of every step, as a seek back does: each chain links afresh at its next read. */
+  clear(): void {
+    this.ids = [];
+    this.voices = [];
+    this.from = Number.POSITIVE_INFINITY;
+  }
+
   /**
    * A chain linked at `version`, its first record `head` (null where it holds none), with each voice
    * stepped since taken off it or put on at its place in voice order by `mix.linkable`, which gives

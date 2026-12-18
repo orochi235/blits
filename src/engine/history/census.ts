@@ -112,6 +112,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   startFloor: { back: 'logged', copy: 'share' },
   // A patch is warned of once.
   unchecked: { back: 'host', copy: 'share' },
+  ref: { back: 'fixed', copy: 'own' },
   dueToken: { back: 'count', copy: 'share' },
   dueEntries: { back: 'derived', copy: 'blank' },
   markToken: { back: 'count', copy: 'share' },

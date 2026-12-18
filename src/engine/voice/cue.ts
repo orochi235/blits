@@ -437,7 +437,10 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   enlist(mix, voice);
   changed(mix, voice);
   mix.stir();
-  if (spec.from === 'current') mix.wantsPose = true;
+  if (spec.from === 'current') {
+    mix.wantsPose = true;
+    mix.pullTrail?.settle();
+  }
   if (anchor) {
     place(mix);
     if (
