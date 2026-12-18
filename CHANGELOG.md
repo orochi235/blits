@@ -22,6 +22,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `setting.keep` that asks for its own owner while making it, as a probe does, where they overflowed
   the stack. A velocity read of a `shaderPatch` given a `velocity` passes `at` the subject's stagger,
   not 0.
+- A patch's `step` is no longer handed a negative or infinite `dt`. A child whose rate was set while
+  it waited, and whose owner then went back before its start, waits for that start again instead of
+  stepping by the time left until it. One past its end whose clock runs back steps to that end only
+  if it reached it.
 
 ## 2.0.0
 
