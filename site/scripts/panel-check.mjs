@@ -58,7 +58,10 @@ const standing = (page, name) =>
         ?.mix.now ?? null,
     name,
   );
-/** How far apart two screenshots are, for a failure to say. */
+/**
+ * How two screenshots differ, or null where they show the same. The browser rounds a moved element's
+ * edges its own way each time, so a pixel within 2 levels of 255 is the same.
+ */
 const differing = (page, a, b) =>
   page.evaluate(
     async (shots) => {
@@ -74,10 +77,10 @@ const differing = (page, a, b) =>
       let most = 0;
       for (let i = 0; i < one.length; i += 4) {
         const by = Math.max(...[0, 1, 2].map((k) => Math.abs(one[i + k] - two[i + k])));
-        if (by > 0) count++;
+        if (by > 2) count++;
         most = Math.max(most, by);
       }
-      return `${count} of ${one.length / 4} pixels, by up to ${most} of 255`;
+      return count === 0 ? null : `${count} of ${one.length / 4} pixels, by up to ${most} of 255`;
     },
     [a, b].map((shot) => `data:image/png;base64,${shot.toString('base64')}`),
   );
@@ -149,7 +152,8 @@ for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.
     const held = await picture();
     const is = await controls();
     await page.waitForTimeout(700);
-    if (!held.equals(await picture())) problems.push('the picture moved while held');
+    const moved = await differing(page, held, await picture());
+    if (moved !== null) problems.push(`the picture moved while held: ${moved}`);
     const scrub = page.locator('.bp-bar .bp-scrub');
     if (await scrub.isDisabled()) problems.push('the scrub bar is off');
     else {
@@ -160,15 +164,15 @@ for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.
         return picture();
       };
       const sought = await seek(before);
-      if (held.equals(sought)) problems.push('the seek back did not move the picture');
+      if ((await differing(page, held, sought)) === null)
+        problems.push('the seek back did not move the picture');
       if ((await controls()) !== was)
         problems.push(`the seek back left the controls\n${await controls()}\nnot\n${was}`);
       const again = await seek(after);
-      if (drifts === undefined && !held.equals(again))
-        problems.push(
-          `the seek forward did not restore the picture: ${await differing(page, held, again)}`,
-        );
-      if (drifts !== undefined && held.equals(again))
+      const off = await differing(page, held, again);
+      if (drifts === undefined && off !== null)
+        problems.push(`the seek forward did not restore the picture: ${off}`);
+      if (drifts !== undefined && off === null)
         problems.push(`the picture is restored, so drop its \`drifts\`: ${drifts}`);
       if ((await controls()) !== is)
         problems.push(`the seek forward left the controls\n${await controls()}\nnot\n${is}`);
