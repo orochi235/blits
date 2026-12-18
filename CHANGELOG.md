@@ -16,6 +16,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   turns back while it runs back. A child sought past its end holds the state the seek rebuilt, where
   it stepped on to an end it had reached on the clock before the seek, and once its owner runs back
   past that seek, it steps no further than the end its rebuilt run reaches.
+- `checkPatch` plays the patch in a mix rather than stepping it itself. Its steps now read the `pass`
+  they are in, which was always 0, so a step that fails from the second pass on is reported.
+- A velocity read, and the check that a `within` signal is 0 outside its bound, refuse a
+  `setting.keep` that asks for its own owner while making it, as a probe does, where they overflowed
+  the stack. A velocity read of a `shaderPatch` given a `velocity` passes `at` the subject's stagger,
+  not 0.
 
 ## 2.0.0
 

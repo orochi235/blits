@@ -52,7 +52,8 @@ export interface CheckOptions<I, O, H = unknown> {
 }
 
 /**
- * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It reads
+ * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It plays the
+ * patch in a mix of its own, so each callback is handed what play would hand it, and reads
  * `at` across its phase in the next full pass after the steps, twice from fresh state. A patch
  * without a finite pass stays at phase zero as elapsed time advances. It checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,

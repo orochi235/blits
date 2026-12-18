@@ -1,12 +1,5 @@
 import { refuse } from '../../refuse.js';
-import type {
-  Channel,
-  FadeSpec,
-  Kit,
-  OwnerHandle,
-  Patch,
-  VoiceSpec,
-} from '../../types.js';
+import type { Channel, FadeSpec, Kit, OwnerHandle, Patch, VoiceSpec } from '../../types.js';
 import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';

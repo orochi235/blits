@@ -210,10 +210,6 @@ structure that keeps producing them.
   copies are a decision (`docs/decisions.md`, 2026-11-02), and `test/gpu-twins.test.ts` compares them, but has
   defects of its own (d-29207ba4f6). Change: generate the WGSL from the law tables, or a property test over every
   law, CPU against GPU.
-- **[scour] [agent] The patch context (`Setting`) is built in four places.** About 42 (0.9%) (d-153c68ee27,
-  d-1dd36f1d51, d-b19d75faf2, d-674689fa40): `engine/voice/setting.ts`, `testing.ts` (`keptSetting`),
-  `gpu/reads.ts`, and `gpu/hosted.ts`, so `checkPatch` is a second driver of patches. Change: export the engine's
-  setting builder and driver, and have the checker and the GPU code call it.
 - **[scour] [agent] Shader rewriting goes by token spelling, without scope.** 27 (0.6%) (d-185435c448,
   d-413e38cc48, d-e6f702f5ab). A shared tokenizer exists; a reserved namespace for generated names would end the
   rest.
