@@ -1,6 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { passAt } from '../engine/time/clock.js';
 import { heldBack } from '../engine/voice/records/held.js';
+import { SampleSetting } from '../engine/voice/sample-setting.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Signal } from '../types.js';
 import { type Answers, varies } from './answers.js';
@@ -58,19 +58,6 @@ export const metAt = <I>(voice: Voice<I, unknown>, since: number, now: number): 
     ? since
     : now;
 
-/** The setting a read passes its signal: its own, so `keep` and `send` reach nothing on the CPU. */
-interface ReadSetting {
-  timestamp: number;
-  dt: number;
-  elapsed: number;
-  pass: number;
-  weight: number;
-  state: undefined;
-  host: unknown;
-  keep<K>(owner: object, init: () => K): K;
-  send(event: unknown): void;
-}
-
 const REFUSED = Symbol('gpu weight signal refused');
 
 const stored = (x: number): number =>
@@ -95,20 +82,15 @@ export class Reads<I> {
   /** The signal being read, which `keep` and `send` refuse. */
   private reading: object | null = null;
   private refusedNow = false;
-  private readonly setting: ReadSetting = {
-    timestamp: 0,
-    dt: 0,
-    elapsed: 0,
-    pass: 0,
-    weight: 0,
-    state: undefined,
-    host: undefined,
-    keep: () => {
+  /** Its `keep` and `send` reach nothing on the CPU, so a signal that calls either is refused. */
+  private readonly setting = new SampleSetting<unknown>(
+    undefined,
+    () => {
       this.refuse(KEEPS);
       throw REFUSED;
     },
-    send: () => this.refuse(SENDS),
-  };
+    () => this.refuse(SENDS),
+  );
 
   private refuse(why: string): void {
     const s = this.reading;
@@ -345,8 +327,8 @@ export class Reads<I> {
     const s = this.setting;
     s.timestamp = now;
     s.dt = mix.capped(now - held.stepped);
-    s.elapsed = elapsed;
-    s.pass = passAt(elapsed, voice.duration, voice.passes);
+    s.place(voice, elapsed);
+    s.lag = 0;
     const signal = voice.spec.weight as Signal<I>;
     const base = baseOf(voice);
     for (let i = 0; i < list.length; i++) {
@@ -355,7 +337,7 @@ export class Reads<I> {
         continue;
       }
       s.weight = 0;
-      const weight = signal(list[i] as I, s as never) * base;
+      const weight = signal(list[i] as I, s) * base;
       precise[i] = weight;
       values[i] = stored(weight);
     }
@@ -408,10 +390,10 @@ export class Reads<I> {
         else alike = false;
       }
       s.dt = mix.capped(now - stepped);
-      s.elapsed = elapsed;
-      s.pass = passAt(elapsed, voice.duration, voice.passes);
+      s.place(voice, elapsed);
+      s.lag = delay;
       s.weight = 0;
-      const weight = signal(list[i] as I, s as never) * base;
+      const weight = signal(list[i] as I, s) * base;
       precise[i] = weight;
       values[i] = stored(weight);
     }

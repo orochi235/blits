@@ -1,6 +1,7 @@
-import type { Setting, Signal } from '../../../types.js';
+import type { Signal } from '../../../types.js';
 import { Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
+import { SelectorSetting } from '../../voice/sample-setting.js';
 import type { Voice } from '../../voice/voice.js';
 import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
@@ -124,44 +125,6 @@ export function unread<I, O>(of: Blend<I, O>, subject: I): void {
   if (of.subject !== subject) return;
   of.subject = undefined;
   of.frame = Number.NaN;
-}
-
-/**
- * The setting a blend's selector is called with: the member's clock and host, its `keep` read only
- * if the selector asks. A class, not a literal with a getter: that made the `blend` bench row 1.7x
- * slower.
- */
-class SelectorSetting implements Setting {
-  readonly elapsed: number;
-  readonly pass = 0;
-  readonly weight = 0;
-  readonly state = undefined;
-  readonly host: unknown;
-  readonly send: Setting['send'];
-
-  constructor(
-    readonly timestamp: number,
-    private readonly gap: number,
-    private readonly from: Setting<unknown>,
-    /** The mix to cap `gap` by, null where `gap` is the `dt` already. */
-    private readonly mix: { capped(gap: number): number } | null,
-  ) {
-    this.elapsed = timestamp;
-    this.host = from.host;
-    this.send = from.send;
-  }
-
-  /**
-   * Capped only if the selector asks: `capped` called each read was not inlined into `blended`
-   * and boxed what it returned, `blend` 10,000×3 157 kB a frame.
-   */
-  get dt(): number {
-    return this.mix === null ? this.gap : this.mix.capped(this.gap);
-  }
-
-  get keep(): Setting['keep'] {
-    return this.from.keep;
-  }
 }
 
 function revision<I, O>(of: Blend<I, O>, lane: boolean): number {

@@ -65,3 +65,16 @@ test('every owner named still assigns its field', () => {
   );
   expect(idle).toEqual([]);
 });
+
+test('a setting is made only by the engine, so a read outside play cannot drift from play', () => {
+  const homes = ['engine/voice/setting.ts', 'engine/voice/sample-setting.ts'];
+  const made = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((path) => {
+    if (!path.endsWith('.ts') || path.startsWith('types/') || homes.includes(path)) return false;
+    const text = readFileSync(new URL(path, src), 'utf8');
+    // A setting of one's own is a class that says so, or a `keep` and a `send` given side by side.
+    const given = (name: string) =>
+      new RegExp(`^\\s*${name}(?:: .*=>|<.*\\{$|\\(.*\\{$)`, 'm').test(text);
+    return /\bimplements Setting\b/.test(text) || (given('keep') && given('send'));
+  });
+  expect(made).toEqual([]);
+});

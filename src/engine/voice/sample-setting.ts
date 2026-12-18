@@ -1,0 +1,101 @@
+import type { Setting } from '../../types.js';
+import { sourceOf } from '../../values/motion/easing/remap.js';
+import { passAt, phaseOf } from '../time/clock.js';
+import type { Voice } from './voice.js';
+
+// Every setting blits hands a callback is made here or in `setting.ts`; `test/owners.test.ts` refuses
+// one made anywhere else, where it would drift from what a frame of play gives.
+
+const PENDING = Symbol();
+
+/**
+ * A `keep` over a map of its own, for a read that leaves the voice's records alone. As a record's
+ * does, it refuses an owner asked for inside its own initializer, and forgets one whose init threw.
+ */
+export function keepIn(kept?: Map<object, unknown>): Setting['keep'] {
+  let map = kept;
+  return function keep<K>(owner: object, init: () => K): K {
+    map ??= new Map();
+    if (map.has(owner)) {
+      const value = map.get(owner);
+      if (value === PENDING)
+        throw new Error('blits: setting.keep cannot initialize the same owner recursively');
+      return value as K;
+    }
+    map.set(owner, PENDING);
+    try {
+      const value = init();
+      map.set(owner, value);
+      return value;
+    } catch (err) {
+      map.delete(owner);
+      throw err;
+    }
+  };
+}
+
+/** A `send` that goes nowhere. */
+export const unsent = (): void => {};
+
+/** The setting of a read outside play: its `keep` and `send` are the reader's, not the voice's. */
+export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
+  timestamp = 0;
+  dt = 0;
+  elapsed = 0;
+  pass = 0;
+  weight = 0;
+  /** The subject's stagger, as `VoiceSetting.lag` gives it. */
+  lag = 0;
+  state = undefined as S;
+
+  constructor(
+    public host: H,
+    readonly keep: Setting['keep'],
+    readonly send: Setting['send'],
+  ) {}
+
+  /** Sets `elapsed` and `pass` from a subject's shown voice time, as a frame of play sets them. */
+  place<I, O>(voice: Voice<I, O>, shown: number): void {
+    const { duration, passes, remap } = voice;
+    this.elapsed = remap === null ? shown : sourceOf(remap, phaseOf(shown, duration, passes));
+    this.pass = passAt(shown, duration, passes);
+  }
+}
+
+/**
+ * The setting a blend's selector is called with: the member's clock and host, its `keep` read only
+ * if the selector asks. A class, not a literal with a getter: that made the `blend` bench row 1.7x
+ * slower.
+ */
+export class SelectorSetting implements Setting {
+  readonly elapsed: number;
+  readonly pass = 0;
+  readonly weight = 0;
+  readonly state = undefined;
+  readonly host: unknown;
+  readonly send: Setting['send'];
+
+  constructor(
+    readonly timestamp: number,
+    private readonly gap: number,
+    private readonly from: Setting<unknown>,
+    /** The mix to cap `gap` by, null where `gap` is the `dt` already. */
+    private readonly mix: { capped(gap: number): number } | null,
+  ) {
+    this.elapsed = timestamp;
+    this.host = from.host;
+    this.send = from.send;
+  }
+
+  /**
+   * Capped only if the selector asks: `capped` called each read was not inlined into `blended`
+   * and boxed what it returned, `blend` 10,000×3 157 kB a frame.
+   */
+  get dt(): number {
+    return this.mix === null ? this.gap : this.mix.capped(this.gap);
+  }
+
+  get keep(): Setting['keep'] {
+    return this.from.keep;
+  }
+}

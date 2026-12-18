@@ -1,15 +1,16 @@
 import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import { clone, isolateShared } from '../../../engine/mix/debug/clone.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
-import { passAt, phaseOf } from '../../../engine/time/clock.js';
+import { phaseOf } from '../../../engine/time/clock.js';
 import { nowFor } from '../../../engine/time/now.js';
 import { slotOf } from '../../../engine/voice/records/chain.js';
 import { weightAt } from '../../../engine/voice/records/everyone.js';
+import { keepIn, SampleSetting, unsent } from '../../../engine/voice/sample-setting.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
 import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
 import type { Motion, Value } from '../../../types/motion.js';
-import type { Channel, Setting } from '../../../types.js';
+import type { Channel } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
 import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
@@ -132,25 +133,21 @@ function fnRead<I, O>(
   if (remap !== null && speed !== 0) {
     speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
   }
-  let local: Map<object, unknown> | undefined;
-  const setting: Setting<unknown, unknown> = {
-    timestamp: mix.sampled,
-    dt: 0,
-    elapsed: source,
-    pass: passAt(elapsed, duration, voice.passes),
-    weight: held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0),
-    state: held?.state,
-    host: voice.setting.host,
-    keep: <K>(owner: object, init: () => K): K => {
-      const kept = held === undefined ? voice.ownKept : held.kept;
-      if (local?.has(owner)) return local.get(owner) as K;
-      const value = kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init();
-      local ??= new Map();
-      local.set(owner, value);
-      return value;
-    },
-    send: () => {},
-  };
+  const own = keepIn();
+  const setting = new SampleSetting(
+    voice.setting.host,
+    <K>(owner: object, init: () => K): K =>
+      own(owner, () => {
+        const kept = held === undefined ? voice.ownKept : held.kept;
+        return kept?.has(owner) ? (isolateShared(clone(kept.get(owner))) as K) : init();
+      }),
+    unsent,
+  );
+  setting.timestamp = mix.sampled;
+  setting.place(voice, elapsed);
+  setting.weight = held?.weight ?? (voice.sharing ? weightAt(voice, slotOf(mix, subject)) : 0);
+  setting.state = held?.state;
+  setting.lag = held?.delay ?? delayAhead(mix, voice, subject, true);
   const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];

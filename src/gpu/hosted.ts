@@ -1,5 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { passAt, phaseAt, phaseBefore, silent, weighed } from '../engine/time/clock.js';
+import { phaseAt, phaseBefore, silent, weighed } from '../engine/time/clock.js';
+import { SampleSetting } from '../engine/voice/sample-setting.js';
 import { checkWrites, type Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
@@ -73,19 +74,6 @@ export interface HostVoice<I> {
   readonly reads: Float64Array | null;
 }
 
-/** The setting `at` is handed here: its own, so `keep` and `send` reach nothing on the CPU. */
-interface HostSetting {
-  timestamp: number;
-  dt: number;
-  elapsed: number;
-  pass: number;
-  weight: number;
-  state: undefined;
-  host: unknown;
-  keep<K>(owner: object, init: () => K): K;
-  send(event: unknown): void;
-}
-
 const REFUSED = Symbol('gpu hosted sample refused');
 
 interface HostRead {
@@ -106,22 +94,17 @@ export class Hosted<I> {
   private readonly masks = new WeakMap<object, Float32Array>();
   /** Set where an `at` called `keep` or `send`, which a probe's would have reached. */
   private refused = false;
-  private readonly setting: HostSetting = {
-    timestamp: 0,
-    dt: 0,
-    elapsed: 0,
-    pass: 0,
-    weight: 0,
-    state: undefined,
-    host: undefined,
-    keep: () => {
+  /** Its `keep` and `send` reach nothing on the CPU, so a patch that calls either is refused. */
+  private readonly setting = new SampleSetting<unknown>(
+    undefined,
+    () => {
       this.refused = true;
       throw REFUSED;
     },
-    send: () => {
+    () => {
       this.refused = true;
     },
-  };
+  );
 
   /** A hosted voice's values: 1 for each of the mix's channels it writes, 0 for the rest. */
   maskOf(voice: Voice<I, unknown>, codes: ChannelLookup): Float32Array {
@@ -180,8 +163,7 @@ export class Hosted<I> {
     const phase = elapsed < 0 ? phaseBefore(elapsed, duration) : phaseAt(elapsed, duration, passes);
     const s = this.setting;
     s.timestamp = now;
-    s.elapsed = elapsed;
-    s.pass = passAt(elapsed, duration, passes);
+    s.place(voice, elapsed);
     s.host = voice.setting.host;
     this.refused = false;
     const writes = voice.patch.writes as readonly string[];

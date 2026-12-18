@@ -1,8 +1,7 @@
 import type { Setting } from '../../../types.js';
-import { sourceOf } from '../../../values/motion/easing/remap.js';
 import { warnOnce } from '../../../warn.js';
 import type { Places } from '../../history/seek/places.js';
-import { passAt, phaseOf } from '../../time/clock.js';
+import { keepIn, SampleSetting, unsent } from '../../voice/sample-setting.js';
 import { delayAhead } from '../../voice/stagger/delay.js';
 import type { Bound } from './bound.js';
 
@@ -34,20 +33,8 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   const signal = voice.spec.weight as (subject: I, setting: Setting<unknown, unknown>) => number;
   const now = mix.sampled;
   const state = new Map<object, unknown>();
-  const setting = {
-    timestamp: now,
-    dt: 0,
-    elapsed: 0,
-    pass: 0,
-    weight: 0,
-    state: undefined,
-    host: voice.setting.host,
-    keep: <T>(owner: object, init: () => T): T => {
-      if (!state.has(owner)) state.set(owner, init());
-      return state.get(owner) as T;
-    },
-    send: () => {},
-  } satisfies Setting<unknown, unknown>;
+  const setting = new SampleSetting(voice.setting.host, keepIn(state), unsent);
+  setting.timestamp = now;
   const step = Math.max(1, Math.floor(n / checkSubjects));
   const from = (b.frames / checkEvery) % step;
   const found = list.slice(0, n);
@@ -56,13 +43,11 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
     if (subject === undefined) continue;
     const held = voice.subjects.get(subject);
     if (!(held?.reaches ?? mix.aims(voice, subject))) continue;
-    const raw = voice.rawAt(now, held?.delay ?? delayAhead(mix, voice, subject, false));
+    setting.lag = held?.delay ?? delayAhead(mix, voice, subject, false);
+    const raw = voice.rawAt(now, setting.lag);
     const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
     if (Number.isNaN(elapsed)) continue;
-    setting.pass = passAt(elapsed, voice.duration, voice.passes);
-    const remap = voice.remap;
-    setting.elapsed =
-      remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, voice.duration, voice.passes));
+    setting.place(voice, elapsed);
     state.clear();
     const weight = signal(subject, setting);
     if (weight <= 0 || Number.isNaN(weight)) continue;

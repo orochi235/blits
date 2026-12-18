@@ -1,12 +1,13 @@
 import { clone as cloneState } from './engine/mix/debug/clone.js';
-import { fitsKit, motionChannel, waveWrites } from './engine/voice/cue.js';
+import { mix } from './engine/mix/mixer.js';
+import { fitsKit, hostLacks, motionChannel, waveWrites } from './engine/voice/cue.js';
+import { VoiceHandle } from './engine/voice/handle.js';
+import { keepIn, SampleSetting } from './engine/voice/sample-setting.js';
 import { equal, roundTrip, sharedIn, snapshot } from './testing/deep.js';
 import type { Channel, Kit, Patch, Setting } from './types.js';
-import { motionOf } from './values/motion/motion.js';
+import { historyPatch, motionOf } from './values/motion/motion.js';
 import { Motions } from './values/motion/motions.js';
-import { builtOf, intosOf, readKeys } from './values/motion/patch.js';
 
-const PENDING = Symbol();
 const FRAME_MS = 1000 / 60;
 
 export {
@@ -27,45 +28,13 @@ export {
 export function setting<S = void, H = unknown>(
   fields: Partial<Omit<Setting<S, H>, 'keep' | 'send'>> = {},
 ): Setting<S, H> & { sent: unknown[] } {
-  return keptSetting(fields, new Map());
-}
-
-function keptSetting<S, H>(
-  fields: Partial<Omit<Setting<S, H>, 'keep' | 'send'>>,
-  kept: Map<object, unknown>,
-): Setting<S, H> & { sent: unknown[] } {
   const sent: unknown[] = [];
-  return {
-    timestamp: 0,
-    dt: FRAME_MS,
-    elapsed: 0,
-    pass: 0,
-    weight: 1,
-    state: undefined as S,
-    host: undefined as H,
-    ...fields,
-    keep<K>(owner: object, init: () => K): K {
-      if (kept.has(owner)) {
-        const value = kept.get(owner);
-        if (value === PENDING)
-          throw new Error('blits: setting.keep cannot initialize the same owner recursively');
-        return value as K;
-      }
-      kept.set(owner, PENDING);
-      try {
-        const value = init();
-        kept.set(owner, value);
-        return value;
-      } catch (err) {
-        kept.delete(owner);
-        throw err;
-      }
-    },
-    send(event: unknown) {
-      sent.push(event);
-    },
-    sent,
-  };
+  const made = new SampleSetting<S, H>(undefined as H, keepIn(), (event) => {
+    sent.push(event);
+  });
+  made.dt = FRAME_MS;
+  made.weight = 1;
+  return Object.assign(made, fields, { sent });
 }
 
 /** @category patch */
@@ -143,13 +112,8 @@ export function checkPatch<I, O, S = void, H = unknown>(
   } catch (e) {
     note((e as Error).message);
   }
-  for (const field of patch.reads ?? [])
-    if (
-      (typeof host !== 'object' && typeof host !== 'function') ||
-      host === null ||
-      !(field in host)
-    )
-      note(`reads host.${field}, which the host given lacks`);
+  for (const field of hostLacks(patch, host))
+    note(`reads host.${field}, which the host given lacks`);
 
   const origins = new WeakMap<object, object>();
   const before = snapshot(subject, origins);
@@ -173,103 +137,156 @@ export function checkPatch<I, O, S = void, H = unknown>(
         note(`state() hands every subject the same ${at}, so they share state`);
     });
 
-  /** Fresh state after `steps` steps, and the setting that keeps for it, as a mix keeps per voice. */
-  const run = (compareStart = false) => {
-    const state = attempt('state()', fresh);
-    if (state === failed) return failed;
-    const start = compareStart ? snapshot(state) : undefined;
-    const kept = new Map<object, unknown>();
-    const base = keptSetting<S, H>({ state, host, dt: tick }, kept);
-    const step = patch.step;
-    if (step !== undefined) {
-      const done = attempt('step()', () => {
-        for (let n = 1; n <= steps; n++) {
-          const timestamp = n * tick;
-          observed(() =>
-            step.call(patch, state, tick, subject, { ...base, timestamp, elapsed: timestamp }),
-          );
-        }
-      });
-      if (done === failed) return failed;
+  const stepped = patch.step === undefined ? 0 : steps * tick;
+  const finite = patch.duration > 0 && Number.isFinite(patch.duration);
+  // The first pass to start after the steps, read across its phase.
+  const pass = finite ? Math.ceil(stepped / patch.duration) : 0;
+  const samplesAt = finite
+    ? [0, 0.25, 0.5, 0.75, 1].map((phase) => Math.max(stepped, (pass + phase) * patch.duration))
+    : [...new Set(patch.step === undefined ? [0, steps * tick] : [stepped])];
+  const motion = motionOf<I>(patch);
+  const stray = new Set<PropertyKey>();
+
+  /** What `at` gave, its declared channels read once, as the mix reads them. */
+  const taken = (delta: unknown): Record<PropertyKey, unknown> | typeof failed => {
+    if (typeof delta !== 'object' || delta === null) {
+      note(`at() gives ${String(delta)}, not an object of channels`);
+      return failed;
     }
-    return { state, start, base, kept };
+    // The mix checks for-in keys too, and never reads the rest.
+    for (const key in delta) if (!writes.has(key)) stray.add(key);
+    for (const key of Object.getOwnPropertySymbols(delta))
+      if (Object.prototype.propertyIsEnumerable.call(delta, key) && !writes.has(key))
+        stray.add(key);
+    const fields: Record<PropertyKey, unknown> = Object.create(null);
+    for (const key of writes)
+      if (key in delta) fields[key] = (delta as Record<PropertyKey, unknown>)[key];
+    return fields;
   };
 
-  const stepped = steps * tick;
-  const finite = patch.duration > 0 && Number.isFinite(patch.duration);
-  const pass = finite && patch.step !== undefined ? Math.ceil(stepped / patch.duration) : 0;
-  const samplesAt: [number, number][] = finite
-    ? [0, 0.25, 0.5, 0.75, 1].map((phase) => [phase, (pass + phase) * patch.duration])
-    : patch.step === undefined && stepped > 0
-      ? [
-          [0, 0],
-          [0, stepped],
-        ]
-      : [[0, stepped]];
-  const motion = motionOf<I>(patch);
-  const keyed =
-    patch.form === 'keys' && patch.keys ? attempt('keys()', () => builtOf(patch)) : undefined;
-  const checkedKit = kit;
-  const channels =
-    checkedKit === undefined ? [] : patch.writes.map((key) => checkedKit[key] as Channel<unknown>);
-  const lerps = channels.map((channel) => channel.lerp);
-  const intos =
-    checkedKit === undefined || keyed === undefined || keyed === failed
-      ? undefined
-      : intosOf(keyed, channels);
-
-  const stray = new Set<PropertyKey>();
-  const read = () => {
-    const r = run();
-    if (r === failed || keyed === failed) return failed;
-    const scratch = motion === undefined ? undefined : new Motions(motion.shape);
-    if (scratch !== undefined && checkedKit !== undefined)
-      if (
-        attempt('motion channel', () => motionChannel(checkedKit, patch, true, scratch)) === failed
-      )
-        return failed;
-    const arrays: Parameters<typeof readKeys>[7] = [];
-    const start = snapshot([r.state, ...r.kept.values()]);
-    const owners = keepOwners(r.kept, r.state);
-    const samples = samplesAt.map(([phase, elapsed]) => {
-      const timestamp = elapsed;
-      const delta = attempt('at()', () =>
-        observed(() => {
-          if (scratch !== undefined) {
-            scratch.slot(subject);
-            return { [patch.writes[0] as keyof O]: scratch.read(subject, elapsed)?.value };
-          }
-          if (keyed !== undefined)
-            return readKeys(keyed, phase, {}, undefined, lerps, undefined, intos, arrays);
-          return patch.at(phase, subject, { ...r.base, timestamp, elapsed, pass });
-        }),
-      );
-      let value: unknown = delta;
-      if (delta !== failed) {
-        if (typeof delta !== 'object' || delta === null)
-          note(`at() gives ${String(delta)}, not an object of channels`);
-        else {
-          // Compare the returned values. The mix checks for-in keys too and never reads the
-          // identity of the prototype that happens to supply them.
-          for (const key in delta) if (!writes.has(key)) stray.add(key);
-          for (const key of Object.getOwnPropertySymbols(delta)) {
-            if (Object.prototype.propertyIsEnumerable.call(delta, key) && !writes.has(key))
-              stray.add(key);
-          }
-          value = attempt('at()', () =>
+  /**
+   * Plays the patch in a mix of its own for `steps` steps, then, with `sampling`, reads it across its
+   * next pass with no more steps. The mix does the driving, so what each callback is handed is what
+   * play hands it; the callbacks are only watched, and a throw is kept from the mix.
+   */
+  const run = (compareStart = false, sampling = false) => {
+    let broke = false;
+    let stepsLeft = steps;
+    let reading = false;
+    let value: unknown = failed;
+    let kept = () => new Map<object, unknown>();
+    // What the first read starts from, taken before it can keep anything more.
+    let before: { start: unknown; owners: unknown[] } | undefined;
+    let state = undefined as S;
+    let start: unknown;
+    const watched = {
+      // Told of above, and refused by the mix.
+      reads: { value: undefined },
+      wave: { value: undefined },
+      state: {
+        value:
+          patch.state &&
+          (() => {
+            const made = attempt('state()', fresh);
+            broke ||= made === failed;
+            state = made === failed ? (undefined as S) : made;
+            start = compareStart ? snapshot(state) : undefined;
+            return state;
+          }),
+      },
+      step: {
+        value:
+          patch.step &&
+          ((held: S, dt: number, s: I, setting: Setting<S, H>) => {
+            if (broke || stepsLeft === 0) return;
+            stepsLeft--;
+            broke =
+              attempt('step()', () =>
+                observed(() => patch.step?.call(patch, held, dt, s, setting)),
+              ) === failed;
+          }),
+      },
+      at: {
+        value: (phase: number, s: I, setting: Setting<S, H>) => {
+          if (broke || !reading) return {};
+          before ??= {
+            start: snapshot([state, ...kept().values()]),
+            owners: keepOwners(kept(), state),
+          };
+          const delta = attempt('at()', () =>
             observed(() => {
-              const fields: Record<PropertyKey, unknown> = Object.create(null);
-              for (const key of writes) {
-                if (key in delta) fields[key] = (delta as Record<PropertyKey, unknown>)[key];
-              }
-              return snapshot(fields);
+              const fields = taken(patch.at(phase, s, setting));
+              if (fields !== failed) value = snapshot(fields);
+              return fields;
             }),
           );
-        }
-      }
-      return value;
+          return delta === failed ? {} : delta;
+        },
+      },
+    };
+    // A motion keeps its subjects on the patch, so it plays on storage of its own.
+    const played = (
+      motion !== undefined
+        ? historyPatch(patch, new Motions(motion.shape))
+        : patch.form === 'keys' && patch.keys
+          ? patch
+          : Object.create(patch, watched)
+    ) as Patch<I, O, S, H>;
+    const own = played === patch || motion !== undefined;
+    const m = mix<I, O, H>(kit ?? openKit(patch), {
+      name: 'checkPatch',
+      lanes: false,
+      host: host as H,
+      ...(interval > 0 && { stepMs: interval }),
     });
-    return { samples, start, owners, state: r.state, kept: r.kept };
+    try {
+      const handle = attempt('cue()', () =>
+        m.cue({
+          patch: played,
+          subjects: [subject],
+          ...(finite && { loop: pass + 1, freeze: 'after' as const }),
+        }),
+      );
+      if (handle === failed) return failed;
+      const voice = VoiceHandle.voiceOf(handle as VoiceHandle<I, O>);
+      const held = () => voice?.subjects.get(subject);
+      kept = () => held()?.kept ?? new Map();
+      const frame = (at: number) => {
+        const probed = attempt('at()', () =>
+          observed(() => {
+            m.sync(at);
+            return m.probe(subject);
+          }),
+        );
+        if (own && probed !== failed) value = snapshot(held()?.delta);
+      };
+      const reads = sampling ? samplesAt : [];
+      const samples: unknown[] = [];
+      // Every frame up to the last step is played; the read at that moment is a frame of its own only
+      // where it is later, since a mix reads a subject once a frame.
+      if (!own)
+        for (let n = 0; n <= steps && !broke; n++) {
+          if (patch.step === undefined && n > 0) break;
+          if (n * tick === reads[0]) break;
+          frame(n * tick);
+        }
+      for (const at of reads) {
+        if (broke) break;
+        value = failed;
+        reading = true;
+        frame(at);
+        samples.push(value);
+      }
+      if (broke) return failed;
+      return { state, start, kept: kept(), samples, before };
+    } finally {
+      m.close();
+    }
+  };
+
+  const read = () => {
+    const r = run(false, true);
+    return r === failed ? failed : { ...r, start: r.before?.start, owners: r.before?.owners ?? [] };
   };
   const first = read();
   const second = read();
@@ -360,6 +377,14 @@ export function checkPatch<I, O, S = void, H = unknown>(
   if (subjectChanged || !equal(subject, before, true, origins))
     note('at(), step() or state() changed the subject');
   return problems;
+}
+
+/** A kit for a patch checked without one: its own channels, else ones that take any value. */
+function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
+  const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
+  return Object.fromEntries(
+    patch.writes.map((key) => [key, patch.kit?.[key] ?? open]),
+  ) as unknown as Kit<O>;
 }
 
 const failed: unique symbol = Symbol('failed');

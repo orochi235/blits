@@ -3,7 +3,6 @@ import type {
   Channel,
   FadeSpec,
   Kit,
-  MixOptions,
   OwnerHandle,
   Patch,
   VoiceSpec,
@@ -253,6 +252,16 @@ export function waveWrites<I, O, S, H>(patch: Patch<I, O, S, H>): void {
       throw new Error(`blits: the wave has depth for ${channel}; set the patch's writes to match`);
 }
 
+/** The fields a patch `reads` that `host` does not have. */
+export function hostLacks<I, O, S, H>(patch: Patch<I, O, S, H>, host: unknown): readonly string[] {
+  const { reads } = patch;
+  if (reads === undefined) return NONE;
+  if ((typeof host !== 'object' && typeof host !== 'function') || host === null) return reads;
+  return reads.filter((field) => !(field in host));
+}
+
+const NONE: readonly string[] = [];
+
 /** Refuses a spec whose patch the mix cannot play, or whose state its history cannot keep. */
 export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   const patch = spec.patch;
@@ -270,16 +279,8 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   if (typeof spec.weight === 'number') plainWeight(spec.weight);
   fitsKit(patch, mix.kit);
   motionChannel(mix.kit, patch, false);
-  if (patch.reads) {
-    const host = mix.opts.host;
-    for (const field of patch.reads)
-      if (
-        (typeof host !== 'object' && typeof host !== 'function') ||
-        host === null ||
-        !(field in host)
-      )
-        throw new Error(`blits: the patch reads host.${field}, which this mix's host lacks`);
-  }
+  for (const field of hostLacks(patch, mix.opts.host))
+    throw new Error(`blits: the patch reads host.${field}, which this mix's host lacks`);
   if (
     mix.transport.pager !== null &&
     patchKeeps(patch) &&
