@@ -119,7 +119,12 @@ export default demo((d) => {
     el.style.left = `calc(${pose.x} * (100% - 6rem))`;
   };
   // The ticker is the loop here, so what `loop` does for a paused demo is done by hand.
-  d.stops(m.onSeek(paint));
+  d.stops(
+    m.onSeek(() => {
+      paint();
+      show();
+    }),
+  );
   frames.after(() => {
     count++;
     paint();

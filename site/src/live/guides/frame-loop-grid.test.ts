@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeClock } from '../test-clock';
 import run from './frame-loop-grid';
@@ -46,4 +47,33 @@ it('caps the frame rate in wall time and the grid in mix time', () => {
   expect(half.fps).toBeLessThanOrEqual(13);
   expect(half.grid).toBeGreaterThanOrEqual(5);
   expect(half.grid).toBeLessThanOrEqual(7);
+});
+
+it('moves the lanes and the rate slider where the panel seeks them', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(1000);
+  const lanes = ['grid-raw', 'grid-fps', 'grid-grid'].map((name) => {
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === name);
+    if (!entry) throw new Error(`missing ${name}`);
+    return entry;
+  });
+  setRate(0.5);
+  vi.advanceTimersByTime(1000);
+  const input = root.querySelector('input[type=range]') as HTMLInputElement;
+  const readout = root.querySelector('.grid-rate');
+  const bar = () => (root.querySelector('.lane .bar') as HTMLElement).style.left;
+  const held = lanes.map((entry) => entry.hold());
+  try {
+    const was = bar();
+    held[0]?.seek(300);
+    expect(bar()).not.toBe(was);
+    expect(readout?.textContent).toBe('1.00× 0.50×');
+    for (const hold of held) hold.seek(300);
+    expect(input.value).toBe('1');
+    expect(readout?.textContent).toBe('1.00×');
+  } finally {
+    for (const hold of held) hold.free();
+  }
 });
