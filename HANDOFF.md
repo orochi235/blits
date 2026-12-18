@@ -20,13 +20,37 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 ## Scour optimizations — current work
 
 **Mike asked** (2026-12-17, 19:03): "we should be getting some new todos around scour optimization. let's pick those
-up". Then: "the goal is systemic fixes, not band-aids. just to be clear". So each entry ends with the structure that
-made the defects gone, and where possible a test that refuses its return, not a helper plus patched call sites.
+up". Then: "the goal is systemic fixes, not band-aids. just to be clear". On 2026-12-18: "do all the entries you can on
+your own. do whatever is more correct for 1" (1 was what a held write does once its owner turns forward: it goes on).
+On the two `[maintainer]` entries: "i'm ok with those changes as long as they make the engine more correct". And:
+"in general, for engine projects, that should be the primary consideration", now in `CLAUDE.md`.
 
-The entries are in `docs/TODO.md`, "Scour optimizations from the defect read of 2026-12-17". Their counts are keyword
-hits and nearly every cited defect is already fixed, so confirm the structure in the code, and read the cluster's
-causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is the count of open entries:
-`grep -c '^- \*\*\[scour\] \[' docs/TODO.md`.
+The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' docs/TODO.md`. Only lifecycle phases is left.
+
+**In flight (2026-12-18):**
+
+1. **Branch `scour-landing`** (`.worktrees/scour-landing`) merges four finished branches, each reviewed and gated alone:
+   `scour-unions`, `scour-demo-harness`, `scour-retire`, and `scour-gpu-twins`. The combined gate on `0b236ac85` is four
+   fleet jobs, logged in `/private/tmp/claude-501/s/987772669048/scratchpad/land/*-1.log`; every `STAGE` line has to end
+   in 0. Then fast-forward local `main` to it. Don't push or release: Mike says when.
+2. **Then benchmark it** against `3ce64667f`, alone on a node: `bench/start.mjs`, since option sets are now read at each
+   cue and nobody has timed that, and the usual `frame.mjs` rows. `bench/README.md` has the method.
+3. **Branch `scour-lifecycle`** (`.worktrees/scour-lifecycle`, off `0b236ac85`): an agent of the session of 2026-12-18 is
+   building lifecycle phases, the last entry. If that session was cleared, look at the branch's commits and
+   its spec, `docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
+
+**After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
+bug that shows in the physics demo, so it comes before new features.
+
+**Asked of Mike, not answered:** `fade({ subject: undefined })` now fades the whole voice, as `cue` reads an undefined
+option. A subject lookup that finds nothing then fades everything. He was offered a throw instead.
+
+**Worktrees:** `hold-writes`, `transport-stints`, and the four `scour-*` branches merged above can go once `main` has
+`scour-landing`. `clock-list` is kept, as said below. The `/private/tmp` scratchpad is not kept for good.
+
+**Done 2026-12-18**, each with a spec of that date in `docs/superpowers/specs/`: exclusive options are read once
+(`test/option-readers.test.ts`), demos paint from the mix (`test/demos.test.ts`), a voice is let go of in one place
+(`test/released.test.ts`), and the shader's math is compared with the CPU's in Node (`test/gpu-soft.test.ts`).
 
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
@@ -57,24 +81,18 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Step 4 is done:** the transport's clocks are turned around in `map.ts` too, and the owners rule has no exemption.
   `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
   read the same bits as before.
-- **Next:** the next `[scour]` entry.
 - **Comparing transports to the bit:** `bench/same.mjs` never runs a mix back or asks `when`. `B/transport-same.test.ts`
   does: copy it to `test/`, and the base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
   `B/same-nest.sh` is the six-setting comparison with a base set in it.
-- **Worktrees:** `.worktrees/transport-stints` is merged and can go. `.worktrees/clock-list` is kept as said above.
 - **The hold ruling is built** (2026-12-18): a child's `seek` or `rate` written while its owner runs back is listed as
   applying from -Infinity, so nothing it ran on before comes back. `test/held-writes.test.ts` checks it against a voice
-  with no owner. Once the owner
-  turns forward past such a write the child goes on with it (`docs/decisions.md`).
+  with no owner. Once the owner turns forward past such a write, the child goes on with it (`docs/decisions.md`).
 - **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
   and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
   exactly, so a fix has to take its own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.
 - **Comparing bits on a node:** force the build (`npx tsc -b --force`), or `same.mjs` can load a stale `dist`. The job
   that runs all six settings is `B/same-all.sh`; set the base commit in it. The ledger folder's
   `same-trim.sh` runs it and then 2,000 seeds of the trim fuzz, and `launch.sh gate <sha> <n>` there sends the gate.
-
-**Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
-types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.
 
 **Landing:** work in a worktree, merge `main` in, gate that commit, and fast-forward. Several sessions commit to this
 checkout, so ask them to hold while the gate runs. The gate can run as two fleet jobs at once, static stages and tests,
