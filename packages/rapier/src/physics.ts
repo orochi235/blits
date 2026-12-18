@@ -57,7 +57,7 @@ export interface Body<O, H> {
   cue(spec: BoundSpec<object, O, H>): Handle<object>;
   /** Cues a voice on the body's controls. */
   drive(spec: BoundSpec<object, O, H>): Handle<object>;
-  /** Applies an impulse once, on the step after the mix's current time, and again on any replay through it. */
+  /** Applies an impulse once, on the step after the mix's current time, and again on any replay through it. Throws once the physics is closed. */
   impulse(v: readonly number[]): void;
   /** Takes the body out of the world on the step after the mix's current time. A seek back before then brings it back. */
   drop(): void;
@@ -70,7 +70,7 @@ export interface Physics<O, H> {
   readonly role: string;
   /**
    * Adds a body made from Rapier's descriptions, on the step after the mix's current time, or on
-   * the first step before the mix has synced.
+   * the first step before the mix has synced. Throws once closed.
    */
   body(desc: unknown, ...colliders: unknown[]): Body<O, H>;
   /** Syncs the mix to `now`, then calls `step`. Call it in place of `mix.sync`; on a transport, call `step`. */
@@ -338,6 +338,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       if (!closed) insert(log, entry(now(), m.seq));
     });
 
+  /** Throws for a call that needs a world, once `close` has freed them. */
+  const open = () => {
+    if (closed)
+      throw new Error('blits-rapier: this physics is closed, so it has no world to change');
+  };
+
   const step = () => {
     if (closed) return;
     // Cued before the mix has a time, the world would catch up from mix time 0 on its first step.
@@ -422,6 +428,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     mix: m,
     role: ROLE,
     body(desc, ...colliders) {
+      open();
       const cueId = (m as { readonly nextId?: number }).nextId;
       const key = (cueId === undefined ? undefined : bodyKeys.get(cueId)) ?? next++;
       call(
@@ -445,6 +452,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         },
         drive: (spec) => steer.cue(spec),
         impulse: (v) => {
+          open();
           const copied = [...v];
           call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
         },

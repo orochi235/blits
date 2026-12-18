@@ -26,7 +26,7 @@ export interface Emitter<I, O> {
   cue(spec: BoundSpec<I, O>): Handle<I>;
   /**
    * Emits `n` particles, floored, at the next write. It is not on the tape, so a seek does not replay
-   * it; a burst that has to survive a seek is a patch `send`.
+   * it; a burst that has to survive a seek is a patch `send`. Throws once dropped, as `cue` does.
    */
   burst(n: number): void;
   /** Ends the voices cued on it, detaches it, and drops its subject from the mix. */
@@ -55,7 +55,8 @@ export function wire<I, O>(host: Host<I, O>, system: ParticleSystem): Source<I, 
         source,
         cue: (spec) => (self as Binding<I, O>).cue(spec),
         burst(n) {
-          if (!dropped) host.burst(emitter as unknown as I, n);
+          if (dropped) throw new Error('blits-quarks: that emitter is dropped');
+          host.burst(emitter as unknown as I, n);
         },
         drop() {
           if (dropped) return;

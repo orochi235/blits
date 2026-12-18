@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Breaking
+
+- **`body` and a body's `impulse` throw once the physics is closed.** `body` cued a voice on the mix for a body that no
+  world held, and an impulse was lost. `step`, `sync`, `drop`, and `close` still do nothing to the world.
+
 ## 0.8.0
 
 ### Breaking

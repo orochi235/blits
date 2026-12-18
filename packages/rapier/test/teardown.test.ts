@@ -28,3 +28,18 @@ it('logs nothing for the calls a transport makes again after the physics on it c
   for (let f = 3; f <= 30; f++) t.sync(at(f) + at(30) - at(2));
   expect(vi.mocked(insert).mock.calls.length).toBe(logged);
 });
+
+it('refuses a body and an impulse once closed, and lets a frame loop and a teardown run on', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, name: 'ended' });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  sim.sync(0);
+  sim.close();
+  const voices = sim.mix.voices().length;
+  expect(() => sim.body(R2.RigidBodyDesc.dynamic())).toThrow(/closed/);
+  expect(() => ball.impulse([1, 0])).toThrow(/closed/);
+  expect(sim.mix.voices().length).toBe(voices);
+  expect(() => sim.sync(20)).not.toThrow();
+  expect(() => ball.drop()).not.toThrow();
+  expect(sim.world()).toBeUndefined();
+  expect(() => sim.close()).not.toThrow();
+});

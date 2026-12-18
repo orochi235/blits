@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `quarks-v*` tag with no
 section here.
 
+## Unreleased
+
+### Breaking
+
+- **`emitter.burst` throws once the emitter is dropped,** as its `cue` does. The particles never came, and nothing said
+  so. Stop calling it after `drop`.
+
 ## 0.18.0
 
 ### Breaking

@@ -122,6 +122,8 @@ describe('drop', () => {
     );
     e.drop();
     expect(() => e.cue({ patch: hold({ rate: 1 }) })).toThrow(/dropped/);
+    expect(() => e.burst(3)).toThrow(/dropped/);
+    expect(() => e.drop()).not.toThrow();
     expect(() => e.source.at([0, 0, 0]).drop()).not.toThrow();
     expect(() => q.wire({} as never)).toThrow(/not a ParticleSystem/);
   });
