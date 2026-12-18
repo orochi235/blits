@@ -253,6 +253,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: dozed',
     'engine/mix/mixer.ts: hostTouches',
     'engine/mix/mixer.ts: staggerJournals',
+    'engine/voice/phase.ts: voices',
     'engine/voice/stagger/staggers.ts: ahead',
     'engine/voice/stagger/staggers.ts: last',
     'engine/voice/stagger/staggers.ts: list',

@@ -522,6 +522,40 @@ describe('what a host ended itself', () => {
   });
 });
 
+describe('the voices a transport holds parked', () => {
+  const parkOne = () => {
+    const t: Any = transport({ history: { ms: 10_000, tape } });
+    const m: Any = mix<Part, Pose>(KIT, { transport: t });
+    const stays: Any = mix<Part, Pose>(KIT, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    const h = m.cue({ patch: line(), subjects: [part] });
+    t.sync(200);
+    t.seek(50);
+    expect(h.state).toBe('pending');
+    expect(t.parked.voices.size).toBe(1);
+    return { t, m, stays, h };
+  };
+
+  it('lets go of one as the mix plays past its cue', () => {
+    const { t, h } = parkOne();
+    t.sync(300);
+    expect(h.state).toBe('live');
+    expect(t.parked.voices.size).toBe(0);
+  });
+
+  it.each([
+    ['its mix is dropped', (s: Any) => s.t.drop(s.m)],
+    ['another mix takes a call', (s: Any) => s.stays.cue({ patch: line() })],
+  ])('lets go of one where %s, and settles it', async (_, call) => {
+    const s = parkOne();
+    call(s);
+    expect(s.t.parked.voices.size).toBe(0);
+    expect(s.h.state).toBe('done');
+    expect(await s.h.played).toBe(false);
+  });
+});
+
 describe('where a phase is set', () => {
   const src = new URL('../src/', import.meta.url);
   const setting = (rule: RegExp) =>

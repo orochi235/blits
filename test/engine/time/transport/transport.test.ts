@@ -6,6 +6,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Marked, TransportOptions } from '../../../../src/types.js';
+import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
 
@@ -537,6 +538,7 @@ describe('transport', () => {
     const { t, runs } = stage({ ms: 10_000, tape });
     t.sync(0);
     const h = runs.cue({ patch: type(1000), subjects: ['r'], loop: false });
+    const moving = runs.cue({ patch: spring<string, Row>('chars', { to: 5 }), subjects: ['r'] });
     t.sync(100);
     t.drop(runs);
     expect(() => runs.mute()).toThrow(/dropped/);
@@ -546,9 +548,11 @@ describe('transport', () => {
     }).toThrow(/dropped/);
     expect(() => h.fade()).toThrow(/dropped/);
     expect(h.state).not.toBe('done');
-    expect(() => h.to('r', 5)).toThrow(/dropped/);
-    expect(() => h.push('r', 5)).toThrow(/dropped/);
-    expect(() => h.set('r', 5)).toThrow(/dropped/);
+    expect(() => moving.to('r', 5)).toThrow(/dropped/);
+    expect(() => moving.push('r', 5)).toThrow(/dropped/);
+    expect(() => moving.set('r', 5)).toThrow(/dropped/);
+    // A call this kind of voice never takes says so first, as it does in every phase.
+    expect(() => h.to('r', 5)).toThrow(/needs a voice playing/);
   });
 
   for (const lanes of [true, false])
