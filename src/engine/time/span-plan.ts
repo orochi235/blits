@@ -1,8 +1,9 @@
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
-import { crossingWith, elapsedWith } from './clock.js';
+import { elapsedWith } from './clock.js';
 import { type Claim, type FitPlan, layout, type SpanClaim, settle } from './fit.js';
+import { untilEither } from './map.js';
 import type { Holding } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
@@ -95,9 +96,7 @@ function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number 
   const clock = playing
     ? child
     : { anchorNow: 0, anchorElapsed: initialElapsed(child), rate: child.rate, ramp: child.ramp };
-  const forward = crossingWith(clock, forwardEnd(child, playing), 1);
-  const back = crossingWith(clock, child.soonest, -1);
-  return Math.min(forward >= now ? forward - now : Infinity, back >= now ? back - now : Infinity);
+  return untilEither(clock, forwardEnd(child, playing), child.soonest, now);
 }
 
 /**

@@ -52,12 +52,17 @@ Owner tags:
   shows 400 in that frame and 1960 ten ms later, and `rate = 3` changes nothing. An owner that runs
   back over a child's change takes the change back (`unfit` in `src/engine/time/span-clock.ts`), and
   the next frame is already behind it. The change comes back if the owner runs forward past it.
+- **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
+  started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
+  always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
+  owner's clock now; a `rate` on the child itself keeps 50. `startedAt` has the right time. An
+  `it.fails` in `test/time-map.test.ts` shows it.
 - **[agent] The walks over a voice's past clocks miss times it did cross** (2026-12-17, measured):
   `test/hardening/crossings.test.ts` checks them against what each clock read, over 2,000 random
   chains, and lists or counts every wrong answer. What each does to a mark or a step isn't traced.
   - `crossing` answers a time that never was where no clock running back read it: it takes
     `backWith`, which runs the clock back past its anchor. Seeds 488, 1174, 1361, and 1496.
-  - `ownedRunBack` answers a crossing it finds and misses a later jump past the same time. Seed 1303.
+  - `lastRunBack`, for an owned voice, answers a crossing it finds and misses a later jump past the same time. Seed 1303.
   - The rest lose a clock the voice ran on: one from before a seek that rebuilt state, one written
     behind or while its owner ran back or stood still, or one an owner's `keep` seek took it off.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**

@@ -3,8 +3,9 @@ import type { Handle, Stretch, SubjectTiming, Timing, TimingOptions } from '../.
 import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
+import { mixTime } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
-import { mixTime } from '../time/owner.js';
+
 import { startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
 import { delayAhead } from '../voice/stagger/delay.js';

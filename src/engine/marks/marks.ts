@@ -2,7 +2,8 @@ import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
-import { crossing, originOf } from '../time/origin.js';
+import { crossing, originOf } from '../time/map.js';
+
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass } from '../time/transport/book-items.js';

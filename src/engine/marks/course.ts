@@ -1,6 +1,7 @@
-import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, clockBoundary, crossingWith, elapsedWith, rateWith } from '../time/clock.js';
+import { type Clock, clockBoundary, elapsedWith, rateWith } from '../time/clock.js';
+import { ownerReads, runsThrough } from '../time/map.js';
 import type { Voice } from '../voice/voice.js';
 
 /**
@@ -77,7 +78,7 @@ function reachLeg(leg: Leg, e: number): number {
   if (leg.curve === null) return leg.at + (e - leg.e) / leg.rate;
   if ((readLeg(leg, leg.from) - e) * leg.turn >= 0) return leg.from;
   if ((readLeg(leg, leg.to) - e) * leg.turn <= 0) return leg.to;
-  return crossingWith(leg.curve, e, leg.turn);
+  return runsThrough(leg.curve, e, leg.turn);
 }
 
 /** The time on the clock the voice runs on at mix time `t`, on this stage. */
@@ -103,7 +104,7 @@ export function reachStage<I, O>(s: Stage<I, O>, e: number): number {
 
 /** The mix time the children of `owner`, on stage `s`, read `t`. */
 function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): number {
-  return reachStage(s, ownTimeFor(owner, t, owner.backs));
+  return reachStage(s, ownerReads(owner, t));
 }
 
 export function stageAt<I, O>(stages: readonly Stage<I, O>[], t: number): Stage<I, O> {

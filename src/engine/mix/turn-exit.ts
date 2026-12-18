@@ -1,5 +1,5 @@
-import { backWith, timeWith } from '../time/clock.js';
-import { heading, mixTime } from '../time/owner.js';
+import { nextReach } from '../time/map.js';
+import { heading } from '../time/owner.js';
 import type { Voice } from '../voice/voice.js';
 
 /** The natural exit a reversing voice reaches before its clock turns. */
@@ -18,7 +18,6 @@ export function exitBeforeTurn<I, O>(
       : !Number.isFinite(voice.span) || voice.freezesAfter
   )
     return undefined;
-  const local = back ? backWith(voice, voice.soonest) : timeWith(voice, voice.span + voice.latest);
-  const at = owner === null ? local : mixTime(owner, local);
+  const at = nextReach(voice, back ? voice.soonest : voice.span + voice.latest, back);
   return Number.isFinite(at) && at <= now ? { at, back } : undefined;
 }

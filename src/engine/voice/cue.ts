@@ -19,7 +19,6 @@ import { type Blend, blendOf } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
-import { startedAt } from '../time/origin.js';
 import {
   adopt,
   Holding,
@@ -33,6 +32,7 @@ import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
+import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
 import { schedule } from './due.js';

@@ -1,6 +1,7 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
-import { crossing, elapsedAt } from '../origin.js';
+import { crossing } from '../map.js';
+import { elapsedAt } from '../origin.js';
 import { turnedBack } from '../owner.js';
 import { furthest, keyOf, type Listed, latePeak, passStart } from './book-items.js';
 import { throwLater } from './ticker.js';

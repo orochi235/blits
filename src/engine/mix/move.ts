@@ -9,7 +9,7 @@ import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
-import { leave as leaveClock, startedAt } from '../time/origin.js';
+import { leave as leaveClock } from '../time/origin.js';
 import {
   descendants,
   type Holding,
@@ -22,6 +22,7 @@ import {
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { replacing, unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
+import { startedAt } from '../time/started.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';

@@ -6,7 +6,9 @@ import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
-import { originOf, startedAt } from '../../time/origin.js';
+import { originOf } from '../../time/map.js';
+import { startedAt } from '../../time/started.js';
+
 import { schedule } from '../due.js';
 import { delayOf } from '../stagger/delay.js';
 import type { Voice } from '../voice.js';

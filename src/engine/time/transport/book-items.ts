@@ -1,8 +1,8 @@
 import type { Hit, Marked } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Clock } from '../clock.js';
+import { mixTime } from '../map.js';
 import { elapsedAt } from '../origin.js';
-import { mixTime } from '../owner.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
 export type Listed = Marked & { order: number };

@@ -2,8 +2,9 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import { endOrigin, keptEnd } from '../../../src/engine/time/end-clock.js';
-import { clockAt, ranBackOn } from '../../../src/engine/time/origin.js';
+import { crossingWith } from '../../../src/engine/time/clock.js';
+import { endOrigin, keptEnd } from '../../../src/engine/time/map.js';
+import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import type { Handle, MixOptions, OwnerHandle } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -745,10 +746,10 @@ const plateau = {
 
 it('finds the backward crossing after a ramp turns from forward', () => {
   expect(
-    ranBackOn(
+    crossingWith(
       { anchorNow: 0, anchorElapsed: 100, rate: -1, ramp: { from: 1, to: -1, over: 400 } },
       150,
-      400,
+      -1,
     ),
   ).toBeCloseTo(200 + Math.sqrt(20_000));
 });

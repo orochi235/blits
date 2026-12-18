@@ -1,20 +1,15 @@
 import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
-import {
-  backWith,
-  clampWeight,
-  crossingWith,
-  elapsedWith,
-  timeWith,
-  voiceEnvelope,
-} from './clock.js';
-import { ownerReading, startedAt } from './origin.js';
+import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
+import { mixTime } from './map.js';
+import { ownerReading } from './origin.js';
+import { startedAt } from './started.js';
 
 export { ownerReading };
 
 import type { Patch } from '../../types.js';
-import { childSpeed, ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 
 /** What an owner is cued with in place of a patch: it writes nothing, so no fold ever meets it. */
@@ -76,21 +71,6 @@ export class Holding<V> {
 export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: number): number {
   const t = ownerReading(owner, now);
   return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
-}
-
-/** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
-export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): number {
-  // A time a clock below never reaches stays out of reach, however this clock runs.
-  if (t === Number.POSITIVE_INFINITY) return t;
-  const own = ownTimeFor(owner, t, marked ? owner.backs !== turnedBack(owner) : owner.backs);
-  let up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
-  if (owner.turns && (marked || owner.remap !== null)) {
-    const forward = crossingWith(owner, own, 1);
-    const back = crossingWith(owner, ownTimeFor(owner, t, true), -1);
-    const first = Math.min(forward, back);
-    if (Number.isFinite(first)) up = first;
-  }
-  return owner.owner === null ? up : mixTime(owner.owner, up, marked);
 }
 
 /** Whether an odd number of the owners above a voice run back, which turns its clock around. */

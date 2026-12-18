@@ -1,7 +1,8 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { crossing, elapsedAt, originOf } from '../time/origin.js';
+import { crossing, originOf } from '../time/map.js';
+import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';

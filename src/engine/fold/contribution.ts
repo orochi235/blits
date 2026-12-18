@@ -20,7 +20,8 @@ import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
-import { endOrigin, keptEnd } from '../time/end-clock.js';
+import { endReached } from '../time/map.js';
+
 import { ownerReading } from '../time/origin.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
@@ -214,7 +215,7 @@ export function contribution<I, O>(
           ? Number.NaN
           : now
         : still === 1
-          ? endFor(voice, held.delay + voice.span, now, from)
+          ? endReached(voice, held.delay + voice.span, now, from)
           : voice.ranBackTo(held.delay, now, from);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
@@ -387,15 +388,6 @@ export function keyed<I, O>(
   held.delta = delta;
   if (!nested && scratch.length > 0) voice.holder = held;
   return delta;
-}
-
-/** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
-function endFor<I, O>(voice: Voice<I, O>, end: number, now: number, stepped: number): number {
-  // On a clock from before the seek that rebuilt its records, an end it kept is one the records
-  // the seek replaced reached, not these.
-  const kept = voice.clockRebuilds === voice.rebuilds ? keptEnd(voice, end, now) : Number.NaN;
-  if (voice.owner === null) return Number.isNaN(kept) ? voice.timeAt(end) : kept;
-  return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
 }
 
 /** How many whole intervals of `tick` a subject's step grid holds by mix time `to`. */

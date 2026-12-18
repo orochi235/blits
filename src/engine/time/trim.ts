@@ -1,8 +1,8 @@
-import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
-import { localOrigin, type Past } from './origin.js';
+import { ownerZone } from './map.js';
+import type { Past } from './origin.js';
 
 /** A stretch of elapsed time, its ends included. */
 type Zone = [from: number, to: number];
@@ -254,15 +254,8 @@ function zonesIn<I, O>(voice: Voice<I, O>, entered: number): Zone[] {
   for (const child of voice.holding?.children ?? []) {
     const oldest = child.originPrefix?.[0] ?? child.clocks?.[0] ?? child;
     for (const [from, to] of zonesIn(child, oldest.anchorElapsed)) {
-      const a = localOrigin(child, from, true);
-      if (a === Infinity) continue;
-      const b = localOrigin(child, to, true);
-      // A child standing still short of it dates nothing more until its clock moves.
-      const until = b === Infinity ? child.anchorNow : b;
-      zones.push([
-        ownTimeFor(voice, Math.min(a, child.start)),
-        ownTimeFor(voice, Math.max(a, until, child.start)),
-      ]);
+      const zone = ownerZone(voice, child, from, to);
+      if (zone !== null) zones.push(zone);
     }
   }
   return zones;

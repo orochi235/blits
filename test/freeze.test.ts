@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import { pastRunBack } from '../src/engine/time/origin.js';
+import { lastRunBack } from '../src/engine/time/map.js';
 import type { Setting } from '../src/types.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -422,9 +422,9 @@ it('remembers the backward leg of a turning ramp until a seek rebuilds state', (
   m.sync(160);
   const voice = m.cued[0];
   if (voice === undefined) throw new Error('expected the frozen voice');
-  expect(pastRunBack(voice, 80)).toBeCloseTo(127.639320225, 8);
+  expect(lastRunBack(voice, 80, Number.NaN, m.now)).toBeCloseTo(127.639320225, 8);
   h.seek(-20);
-  expect(pastRunBack(voice, 80)).toBeNaN();
+  expect(lastRunBack(voice, 80, Number.NaN, m.now)).toBeNaN();
 });
 
 it('does not reuse a backward crossing from before a rebuild seek', () => {
@@ -437,9 +437,9 @@ it('does not reuse a backward crossing from before a rebuild seek', () => {
   h.rate = 1;
   const voice = m.cued[0];
   if (voice === undefined) throw new Error('expected the frozen voice');
-  expect(pastRunBack(voice, 0)).toBeCloseTo(200);
+  expect(lastRunBack(voice, 0, Number.NaN, m.now)).toBeCloseTo(200);
   h.seek(-20);
-  expect(pastRunBack(voice, 0)).toBeNaN();
+  expect(lastRunBack(voice, 0, Number.NaN, m.now)).toBeNaN();
 });
 
 it('restores a reverse-frozen voice to the same state in its recorded frame', () => {

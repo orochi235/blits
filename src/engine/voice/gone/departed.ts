@@ -2,9 +2,10 @@ import type { Mark, MarkName, Query } from '../../../types.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
+import { mixTime } from '../../time/map.js';
 import { nowSoFar } from '../../time/now.js';
 import { ownerReading } from '../../time/origin.js';
-import { mixTime } from '../../time/owner.js';
+
 import { none, type Voice } from '../voice.js';
 
 /**

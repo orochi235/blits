@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crossing, ownedRunBack } from '../../src/engine/time/origin.js';
+import { crossing, lastRunBack } from '../../src/engine/time/map.js';
 import { type Chain, chain, crossings, type Log, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
@@ -57,13 +57,13 @@ const last: (way: 1 | -1) => Law = (way) => (c, e) => {
 const LAWS: Record<string, Law> = {
   'crossing, forward': last(1),
   'crossing, backward': last(-1),
-  ownedRunBack: (c, e, seed) => {
+  lastRunBack: (c, e, seed) => {
     if (c.voice.owner === null) return null;
     const from = rng(seed).i(c.log.opened.length - 1);
     const a = c.log.closed[from] as number;
     const b = c.log.closed.at(-1) as number;
     if (!(a >= e && b <= e)) return null;
-    const got = ownedRunBack(c.voice, e, from * TICK, now(c));
+    const got = lastRunBack(c.voice, e, from * TICK, now(c));
     const want = crossings(c.log, e, -1)
       .filter((x) => x.lo > from || (x.lo === from && !x.jumped))
       .at(-1);
@@ -102,7 +102,7 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
     chains: { behind: 88, rebuilt: 172, sought: 60, still: 26 },
   },
   // A crossing found hides a jump after it.
-  ownedRunBack: { seeds: [1303], chains: { behind: 18, rebuilt: 32, sought: 19, still: 30 } },
+  lastRunBack: { seeds: [1303], chains: { behind: 18, rebuilt: 32, sought: 19, still: 30 } },
   reaches: { seeds: [], chains: {} },
 };
 

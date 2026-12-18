@@ -92,10 +92,10 @@ const KNOWN = {
   `src/engine/time/transport/book.ts`, `src/engine/fold/contribution.ts`
 
 **Interfaces:**
-- Produces, each taking the voice first and answering as the walk it replaces does:
-  `nextReach` (`mixTime`, `timeAt`, `reaches`), `lastReached` (`crossing`), `lastRunBack` (`ownedRunBack`, `pastRunBack`,
-  `ranBackOn`), `firstReached` (`originOf`, `origin`, `forwardOrigin`, `localOrigin`), and `endReached` (`keptEnd`,
-  `endOrigin`).
+- Produces, each taking the voice first and answering as the walk it replaces does. Names that already say what they answer stay:
+  `mixTime`, `nextReach` (`timeAt`, `reaches`), `crossing` (with `forwardOrigin`, one search for both), `lastRunBack`
+  (`ownedRunBack`, `pastRunBack`, `ranBackOn`), `originOf`, `firstUnder`, and `endReached` (`endFor`, `keptEnd`, `endOrigin`).
+  `startedAt` and its cache move to `started.ts`.
 
 - [ ] **Step 1:** Write the five Review Focus tests in `test/time-map.test.ts` through the public API, and run them against
   today's walks. Expected: PASS; they record today's answers.

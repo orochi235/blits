@@ -1,5 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { startedAt } from '../engine/time/origin.js';
+import { startedAt } from '../engine/time/started.js';
+
 import { shownFrom } from '../engine/voice/records/held.js';
 import type { Voice } from '../engine/voice/voice.js';
 

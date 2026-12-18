@@ -17,19 +17,19 @@ import {
   riseWeight,
   stalled,
 } from '../time/clock.js';
+import { mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
-import { startedAt } from '../time/origin.js';
 import {
   type Holding,
   heading,
   keeps,
-  mixTime,
   orphan,
   ownerReading,
   starts,
   turnedBack,
 } from '../time/owner.js';
 import { lingers, refit } from '../time/spans.js';
+import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import { changed, headOf, slotOf, unlink } from './records/chain.js';

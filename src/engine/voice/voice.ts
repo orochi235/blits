@@ -27,7 +27,6 @@ import { Named, type Recent } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import {
   backsWith,
-  backWith,
   type Clock,
   elapsedWith,
   frozenTime,
@@ -35,22 +34,13 @@ import {
   rateWith,
   rebaseWith,
   spanOf,
-  timeWith,
 } from '../time/clock.js';
-import {
-  forgetStart,
-  leftCount,
-  ownedRunBack,
-  type Past,
-  pastAt,
-  pastRunBack,
-  ranBackOn,
-} from '../time/origin.js';
+import { lastRunBack, nextReach } from '../time/map.js';
+import { leftCount, type Past, pastAt } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
   heading,
-  mixTime,
   ownedElapsed,
   ownerPatch,
   ownerReading,
@@ -59,6 +49,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import { type Fitting, lingers } from '../time/spans.js';
+import { forgetStart } from '../time/started.js';
 import type { Group } from './gone/filed.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
@@ -823,8 +814,7 @@ export class Voice<I, O> {
 
   /** The mix time its clock reads `elapsed`, inverting `elapsedAt`; Infinity where it never will. */
   timeAt(elapsed: number): number {
-    const t = timeWith(this, elapsed);
-    return this.owner === null ? t : mixTime(this.owner, t);
+    return nextReach(this, elapsed);
   }
 
   /** Whether its clock runs back by its controls: see `backsWith`. */
@@ -860,8 +850,7 @@ export class Voice<I, O> {
 
   /** The mix time its clock reads `elapsed`, by its controls now, through every owner above it. */
   reaches(elapsed: number): number {
-    const t = this.backs ? backWith(this, elapsed) : timeWith(this, elapsed);
-    return this.owner === null ? t : mixTime(this.owner, t);
+    return nextReach(this, elapsed, this.backs);
   }
 
   /**
@@ -918,10 +907,7 @@ export class Voice<I, O> {
    * an owned voice where the stepping interval does not contain the crossing.
    */
   ranBackTo(elapsed: number, now: number, from: number): number {
-    if (this.beginless) return Number.NaN;
-    if (this.owner !== null) return ownedRunBack(this, elapsed, from, now);
-    const t = ranBackOn(this, elapsed, now);
-    return Number.isNaN(t) ? pastRunBack(this, elapsed) : t;
+    return this.beginless ? Number.NaN : lastRunBack(this, elapsed, from, now);
   }
 
   /**

@@ -4,9 +4,10 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
-import { fadeMsFor, same, timeWith } from './clock.js';
+import { fadeMsFor, same } from './clock.js';
+import { mixTime, untilFromStart } from './map.js';
 import { ownerAnchor } from './origin.js';
-import { descendants, mixTime } from './owner.js';
+import { descendants } from './owner.js';
 import { mixAt, resolve, resolveStart } from './resolve.js';
 import { refloor } from './spans.js';
 
@@ -100,15 +101,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
             const enter =
               voice.arc === null || voice.arc.enter <= voice.anchorElapsed
                 ? 0
-                : timeWith(
-                    {
-                      anchorNow: 0,
-                      anchorElapsed: voice.anchorElapsed,
-                      rate: voice.rate,
-                      ramp: voice.ramp,
-                    },
-                    voice.arc.enter,
-                  );
+                : untilFromStart(voice, voice.arc.enter);
             if (Number.isFinite(floor)) floor -= fade;
             if (o === null) start = t - Math.max(fade, enter);
             else {
