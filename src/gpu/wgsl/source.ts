@@ -68,36 +68,29 @@ export function templateClose(words: readonly string[], open: number): number {
   return -1;
 }
 
-/** The arguments from `(` at `open` to its closing `)`, ignoring an optional trailing comma. */
-export function callArgs(src: string, open: number): { args: string[]; end: number } {
-  const args: string[] = [];
+/** The top-level commas of the call whose `(` is token `open`, and the token that closes it. */
+export function callOf(
+  words: readonly string[],
+  open: number,
+): { commas: number[]; close: number } {
+  const commas: number[] = [];
   const closes = [')'];
-  const tokens = wgslTokens(src, open + 1);
-  const words = tokens.map(([word]) => word);
-  let from = open + 1;
-  for (let i = 0; i < tokens.length; i++) {
-    const { 0: token, index: at } = tokens[i] as RegExpMatchArray;
-    if (token === '(') closes.push(')');
-    else if (token === '[') closes.push(']');
-    else if (token === '<') {
+  for (let i = open + 1; i < words.length; i++) {
+    const word = words[i];
+    if (word === '(') closes.push(')');
+    else if (word === '[') closes.push(']');
+    else if (word === '<') {
       const end = templateClose(words, i);
       if (end >= 0 && words[end + 1] === '(') i = end;
-    } else if (token === closes.at(-1)) {
+    } else if (word === closes.at(-1)) {
       closes.pop();
-      if (closes.length === 0) {
-        const last = trimWgsl(src.slice(from, at));
-        if (last !== '') args.push(last);
-        return { args, end: (at as number) + 1 };
-      }
-    } else if (token === ',' && closes.length === 1) {
-      args.push(trimWgsl(src.slice(from, at)));
-      from = (at as number) + 1;
-    }
+      if (closes.length === 0) return { commas, close: i };
+    } else if (word === ',' && closes.length === 1) commas.push(i);
   }
   throw new Error('blits: a table call in the WGSL has no closing parenthesis');
 }
 
-const identifier = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
+export const IDENTIFIER = /^[_\p{XID_Start}][_\p{XID_Continue}]*$/u;
 const variable = new Set(['let', 'const', 'var', 'override']);
 const address = new Set([
   'function',
@@ -111,8 +104,8 @@ const address = new Set([
 ]);
 const access = new Set(['read', 'write', 'read_write']);
 
-/** The identifier declared by a WGSL variable statement starting at `at`. */
-export function declaredVariable(words: readonly string[], at: number): string | undefined {
+/** Where the name is that a WGSL variable statement starting at `at` declares. */
+export function declaredAt(words: readonly string[], at: number): number | undefined {
   const word = words[at];
   if (word === undefined || !variable.has(word) || words[at - 1] === '.') return undefined;
   let name = at + 1;
@@ -128,7 +121,7 @@ export function declaredVariable(words: readonly string[], at: number): string |
     name++;
   }
   const candidate = words[name];
-  return candidate !== undefined && identifier.test(candidate) ? candidate : undefined;
+  return candidate !== undefined && IDENTIFIER.test(candidate) ? name : undefined;
 }
 
 /** Whether a closing angle ends a constructor's type arguments instead of a greater-than. */
@@ -151,7 +144,7 @@ export function memberReceiver(words: readonly string[], dot: number) {
   let last = dot - 1;
   while (words[last] === ')') last--;
   const owner = words[last];
-  if (owner === undefined || !identifier.test(owner)) return undefined;
+  if (owner === undefined || !IDENTIFIER.test(owner)) return undefined;
   let start = last;
   for (let i = last + 1; i < dot; i++) if (words[--start] !== '(') return undefined;
   const before = words[start - 1];
@@ -162,37 +155,8 @@ export function memberReceiver(words: readonly string[], dot: number) {
     (before === ')' ||
       before === ']' ||
       (before === '>' && constructorEnd(words, start - 1)) ||
-      (identifier.test(before) && !control.has(before)))
+      (IDENTIFIER.test(before) && !control.has(before)))
   )
     return undefined;
   return { owner, start, nameAt: last };
-}
-
-/** Prefixes runner inputs and outputs without changing fields on an author's own structs. */
-export function prefixed(wgsl: string, params = 'params_'): string {
-  const tokens = wgslTokens(wgsl);
-  const words = tokens.map(([word]) => word);
-  let out = '';
-  let from = 0;
-  for (let i = 1; i < words.length - 1; i++) {
-    const receiver = memberReceiver(words, i);
-    if (receiver === undefined) continue;
-    const { owner, start } = receiver;
-    const field = words[i + 1] as string;
-    if (!identifier.test(field)) continue;
-    const prefix =
-      owner === 'out'
-        ? 'out.o_'
-        : owner === 'subject'
-          ? 'subject.s_'
-          : owner === 'params'
-            ? params
-            : undefined;
-    if (prefix === undefined) continue;
-    const at = tokens[start]?.index as number;
-    if (at < from) continue;
-    out += wgsl.slice(from, at) + prefix + field;
-    from = (tokens[i + 1]?.index as number) + field.length;
-  }
-  return out + wgsl.slice(from);
 }

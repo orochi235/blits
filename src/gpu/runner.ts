@@ -3,6 +3,7 @@ import { keysPack } from './runners/keys-pack.js';
 import { motionPack } from './runners/motion.js';
 import { wavePack } from './runners/wave.js';
 import { shaderPack } from './shader-patch.js';
+import type { Authored } from './wgsl/authored.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
 /** One kind of patch the kernel can run: shader patches are one runner per Shader, each stock kind is one. */
@@ -11,12 +12,8 @@ export interface Runner {
   readonly key: string;
   /** WGSL declarations, each included once per kernel. */
   readonly helpers: string | readonly string[];
-  /** User shader declarations, scoped separately from the shared helpers. */
-  readonly shaderHelpers?: string;
-  /** The documented body calls reserved for bound shader tables. */
-  readonly shaderTables?: ReadonlySet<string>;
-  /** Generates bindings from a shader body after its helpers have been scoped. */
-  readonly bindShader?: (body: string) => string;
+  /** An author's shader, in place of `wgsl`, which is then the source it was made from. */
+  readonly authored?: Authored;
   /**
    * The WGSL body of `fn run_<i>(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: f32) -> Out_<i>`,
    * setting `out.<channel>` for each channel it writes. `blits_base` is the voice's offset in `values`;
