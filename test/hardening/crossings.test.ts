@@ -118,19 +118,11 @@ const LAWS: Record<string, Law> = {
  * answer wrong by what happened in them, one chain under each that did: see `Lost`.
  */
 const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }> = {
-  'crossing, forward': { seeds: [], chains: { behind: 82, rebuilt: 193, sought: 57, still: 21 } },
-  // `crossing` takes `backWith` where no clock running back read the time.
-  'crossing, backward': {
-    seeds: [488, 1174, 1361, 1496],
-    chains: { behind: 88, rebuilt: 172, sought: 60, still: 26 },
-  },
-  // A crossing found hides a jump after it.
-  lastRunBack: { seeds: [1303], chains: { behind: 18, rebuilt: 32, sought: 19, still: 30 } },
-  // A child put back on a clock from before the seek is asked about it all the same.
-  'crossing, since a rebuild': {
-    seeds: [],
-    chains: { behind: 10, rebuilt: 18, sought: 9, still: 7 },
-  },
+  'crossing, forward': { seeds: [], chains: {} },
+  'crossing, backward': { seeds: [], chains: {} },
+  // Its owner stood at a plateau's edge where it was sought, which rounds to the far side.
+  lastRunBack: { seeds: [], chains: { rebuilt: 1, still: 1 } },
+  'crossing, since a rebuild': { seeds: [], chains: {} },
   originOf: { seeds: [], chains: { still: 1 } },
   reaches: { seeds: [], chains: {} },
 };

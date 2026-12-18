@@ -50,11 +50,19 @@ export function standing<I, O>(c: Voice<I, O>): Standing {
   };
 }
 
-/** The stint in force at local time `t`, of those written by mix time `by`; the oldest before them all. */
-export function inForce(stints: readonly Stint[], t: number, by = Number.POSITIVE_INFINITY): Stint {
+/**
+ * The stint in force at local time `t`, of those written by mix time `by`, or with `before` sooner;
+ * the oldest before them all.
+ */
+export function inForce(
+  stints: readonly Stint[],
+  t: number,
+  by = Number.POSITIVE_INFINITY,
+  before = false,
+): Stint {
   for (let i = stints.length - 1; i > 0; i--) {
     const s = stints[i] as Stint;
-    if (s.since <= by && t >= s.from) return s;
+    if ((before ? s.since < by : s.since <= by) && t >= s.from) return s;
   }
   return stints[0] as Stint;
 }

@@ -222,8 +222,8 @@ const near = (a: Read, b: Read | undefined): boolean =>
  * How scene `seed` fails, or null. `back`: after a mix seek back, the replay reads what play read once
  * each frame's calls had run. `project`: a frame projected reads that, or what it read before them.
  */
-export function check(seed: number, kind: 'back' | 'project'): string | null {
-  const s = scene(plan(seed), seed % 2 === 0);
+export function check(seed: number, kind: 'back' | 'project', p = plan(seed)): string | null {
+  const s = scene(p, seed % 2 === 0);
   const before: Read[] = [];
   const seen: Read[] = [];
   for (let i = 0; i < FRAMES; i++) {
@@ -233,9 +233,9 @@ export function check(seed: number, kind: 'back' | 'project'): string | null {
   }
   if (kind === 'project') {
     for (let i = 1; i < FRAMES; i++) {
-      const p = s.m.project(i * STEP);
+      const ahead = s.m.project(i * STEP);
       const got: Read = s.parts.map((c) => {
-        const q = p.probe(c);
+        const q = ahead.probe(c);
         return [q.x, q.y];
       });
       if (!near(got, seen[i]) && !near(got, before[i]))

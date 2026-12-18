@@ -1001,14 +1001,19 @@ it.each([false, true])(
 it('finds the child end reached on two reverse clocks', () => {
   const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
-  const owner = m.owns({});
-  const child = m.cue({ owner, start: 150, patch: counted(100), freeze: 'after' });
-  x(m, 200);
+  const owner = m.owns({ seek: 400, rate: -1 });
+  const child = m.cue({
+    owner,
+    start: 0,
+    rate: -1,
+    seek: 350,
+    patch: counted(100),
+    freeze: 'after',
+  });
+  x(m, 125);
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing child');
-  child.rate = -1;
-  owner.rate = -1;
-  expect(endOrigin(voice, 100, 275, 200)).toBeCloseTo(250);
+  expect(endOrigin(voice, 100, 175, 125)).toBeCloseTo(150);
 });
 
 it('keeps the cue clamp when its owner changes in the same frame', () => {

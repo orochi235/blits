@@ -56,6 +56,8 @@ interface PackedVoice {
   outOver: number;
   outSet: boolean;
   rebuilds: number;
+  /** Absent with no rebuild, and from a store written before it was kept. */
+  rebuiltAt?: number;
   hold: number;
   past: number;
   /** Absent from a store written before a voice kept them. */
@@ -301,6 +303,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     outOver: voice.outOver,
     outSet: voice.outSet,
     rebuilds: voice.rebuilds,
+    ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
     past: leftCount(voice.clocks),
     stints: voice.stints,

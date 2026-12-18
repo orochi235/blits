@@ -63,6 +63,8 @@ export const none: readonly string[] = Object.freeze([]);
 export interface Controls extends Clock {
   /** `rebuilds` when its clock was made; absent from a store written before it was kept. */
   clockRebuilds?: number;
+  /** Absent with no rebuild, and from a store written before it was kept. */
+  rebuiltAt?: number;
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
@@ -278,6 +280,8 @@ export class Voice<I, O> {
    * back on a clock from before the seek that rebuilt its records, which ran none of them.
    */
   clockRebuilds = 0;
+  /** The mix time of the last of `rebuilds`; -Infinity for none. */
+  rebuiltAt = Number.NEGATIVE_INFINITY;
   /** A handle seek while waiting also sets the frame held before starting. */
   pendingSeek = false;
   pendingKeep = false;
@@ -642,6 +646,7 @@ export class Voice<I, O> {
     this.outSet = c.outSet;
     this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
+    this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
     this.dozedAt = c.dozedAt ?? Number.NaN;
     this.releaseOnWake = c.releaseOnWake;
@@ -797,6 +802,12 @@ export class Voice<I, O> {
     this.anchorElapsed = spec.seek ?? (this.rate < 0 && !endless ? this.span : 0);
     this.pendingSeek = spec.seek !== undefined;
     if (now >= start) this.state = 'live';
+  }
+
+  /** A seek at mix time `now` has its records made again. */
+  rebuild(now: number): void {
+    this.clockRebuilds = ++this.rebuilds;
+    this.rebuiltAt = Number.isNaN(now) ? Number.NEGATIVE_INFINITY : now;
   }
 
   /** What its clock reads at mix time `now`, through its owners' clocks. */
@@ -1030,6 +1041,7 @@ export class Voice<I, O> {
       outSet: this.outSet,
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
+      ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
       ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),

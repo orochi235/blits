@@ -28,6 +28,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   if it reached it.
 - A stateful voice sought past its end and resting there keeps its state when its rate, or its
   owner's, changes. Its patch was stepped again, by up to all the time since the seek.
+- A voice's clock is looked up at an earlier time on the clocks it ran on by then, where a seek that rebuilt its
+  state, a `keep` seek of its owner, or a change written while its owner ran back or stood still hid some of
+  them. A mark it reached is dated from when it did, and a stateful child whose owner turned back is no longer
+  stepped again at the frame its rate is written, nor read differently after a seek back.
 
 ## 2.0.0
 

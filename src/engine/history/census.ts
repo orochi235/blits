@@ -80,6 +80,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   seekJumps: { back: 'clock', copy: 'share' },
   rebuilds: { back: 'logged', copy: 'share' },
   clockRebuilds: { back: 'logged', copy: 'share' },
+  rebuiltAt: { back: 'logged', copy: 'share' },
   pendingSeek: { back: 'logged', copy: 'share' },
   pendingKeep: { back: 'logged', copy: 'share' },
   clockSince: { back: 'logged', copy: 'share' },
