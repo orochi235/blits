@@ -31,6 +31,11 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
+**Done:** "Shared scratch buffers and ambient context" (2026-12-18; Mike approved the design in chat: "ok"). A call that
+may run a callback borrows its buffers and ambient values from `src/nest.ts`, and `test/owners.test.ts` refuses a module-level
+`let` that isn't on its list, with a reason. The rule covers `let` only: a `const` array written in place, and scratch held on
+a voice or a mix, can still be shared by mistake. Speed is in `bench/README.md` (`bench/nest.mjs`).
+
 **Done:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
 (`docs/superpowers/specs/2026-12-17-one-time-map-design.md`) with the two changes proposed to him: "yes". The changes:
 the spec admits what is still broken, and the 22 failing fuzz scenes are test cases.
@@ -52,7 +57,7 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Step 4 is done:** the transport's clocks are turned around in `map.ts` too, and the owners rule has no exemption.
   `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
   read the same bits as before.
-- **Next:** pick the next `[scour]` entry, or the hold ruling below.
+- **Next:** the hold ruling below, or the next `[scour]` entry.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).

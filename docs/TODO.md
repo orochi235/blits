@@ -199,16 +199,6 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
 structure that keeps producing them.
 
-- **[scour] [agent] Shared scratch buffers and ambient context reused across user callbacks.** 63 (1.4%), 1 high
-  (d-a4aa60242b `geometry/parts.ts`, d-463ffcf898 `color/lch.ts`, d-dfa548a434 `fold/weigh.ts`, d-0f0e9af7d8
-  `motion/motions.ts`). 29 module-level `let`s in `src/`, among them four `depth` counters each guarding re-entry
-  its own way, swappable scratch arrays (`closed.ts` `ys`/`dys`), and an ambient `found` in `time/map.ts`.
-  Change: a scratch stack taken and given back around each call, and a read context saved and restored rather than
-  reset.
-  Read 2026-12-18: no site read was still broken. Four keep a `depth` stack (`color/lch.ts`, `geometry/parts.ts`,
-  `laws/changes.ts`, `motions.ts` `read`), `sphere.ts` a `placing` flag, and `tweened.ts` `sloped`,
-  `stagger/asked.ts` and `span-plan.ts` `fitFrame` save and restore by hand. `geometry/turns.ts` `held` and
-  `closed.ts` `ys` need no guard: only stock channels reach the first, and no callback runs while the second is in use.
 - **[scour] [agent] Lookup tables with no single release point.** About 50 (1.1%) (d-74cc8e5585 `voice/due.ts`,
   d-e13fb5fd4b `records/relink.ts`, d-0b81533884 `marks/scored.ts`, d-609de32c26 `time/place.ts`). 78 module-level
   Map/WeakMap/Set tables, `WeakRef`/`FinalizationRegistry` in 8 files, and hand-tuned sweeps (`held.ts`

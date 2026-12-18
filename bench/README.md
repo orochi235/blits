@@ -55,6 +55,11 @@ the machine being used.
   `runs/2026-12-18-clock-list-*.txt`) read 0.95–0.98× on its rows, geometric mean 0.972, with `ends`
   allocating 450 → 359 kB a frame and `turns` 470 → 333. Eight `frame.mjs` rows read 0.91–1.04×,
   geometric mean 0.993. `ends`, `fn`, and `rated` are significantly faster, and no row is significantly slower.
+- `bench/nest.mjs [form...]` times the motions that borrow buffers for a call: tweens and springs on `ink`, `affine`
+  and `quat`, a spring retargeted every frame (`lands`), and a value and velocity read back (`reads`). Run it with
+  `AB_BENCH=bench/nest.mjs bench/ab.sh`. Lending every buffer through `src/nest.ts` (2026-12-18, nine rounds against
+  `d870ecbef`, `runs/2026-12-18-nest.txt`) read 0.99–1.02×, geometric mean 1.003, no row significant. Reading through
+  `Ambient.within` cost a closure, 128 B a read, so `Motions.read` uses `enter`.
 - `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
   asks for a channel every frame, and a ticker under level weights, each as it is and
   with the resting checks edited out (the `old` rows).
