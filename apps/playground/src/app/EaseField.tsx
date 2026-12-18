@@ -15,13 +15,13 @@ const JUMPS: { value: Jump; label: string }[] = [
 ];
 
 const isSteps = (e: Ease | undefined): e is Steps =>
-  typeof e === 'object' && e !== null && 'steps' in e;
+  typeof e === 'object' && e !== null && e.steps !== undefined;
 
 /** A blits ease in a word or two, for a cell too small for the curve. */
 export function easeName(e: Ease | undefined): string {
   if (e === undefined) return 'linear';
   if (typeof e === 'string') return e;
-  return isSteps(e) ? `${e.steps} steps` : 'bezier' in e ? 'bezier' : 'linear points';
+  return isSteps(e) ? `${e.steps} steps` : e.bezier !== undefined ? 'bezier' : 'linear points';
 }
 
 export interface EaseFieldProps {

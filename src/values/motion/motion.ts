@@ -17,7 +17,7 @@ import type {
   Widen,
 } from '../../types/motion.js';
 import type { Easing, MotionSpec, Setting } from '../../types.js';
-import { type Curve, curve } from './easing/easing.js';
+import { type Curve, curve, readEasing } from './easing/easing.js';
 import {
   BOUND,
   backs,
@@ -352,15 +352,16 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
 /** The easing data a tween uses for both its curve and public metadata. */
 function easingSnapshot(easing: Easing): Easing {
   if (typeof easing !== 'object' || easing === null) return easing;
-  if (easing.bezier !== undefined)
-    return Object.freeze({ bezier: Object.freeze([...easing.bezier] as const) });
-  if (easing.linear !== undefined)
+  const read = readEasing(easing);
+  if (read.form === 'bezier')
+    return Object.freeze({ bezier: Object.freeze([...read.bezier] as const) });
+  if (read.form === 'linear')
     return Object.freeze({
       linear: Object.freeze(
-        easing.linear.map((p) => (typeof p === 'number' ? p : Object.freeze([...p] as const))),
+        read.linear.map((p) => (typeof p === 'number' ? p : Object.freeze([...p] as const))),
       ),
     });
-  const { steps, jump } = easing;
+  const { steps, jump } = read;
   return Object.freeze(jump === undefined ? { steps } : { steps, jump });
 }
 

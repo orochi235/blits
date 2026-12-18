@@ -32,11 +32,13 @@ export function isEase(v: unknown): boolean {
   if (typeof v === 'string') return v === 'linear' || isCss(v) || Object.hasOwn(penner, v);
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const e = v as Record<string, unknown>;
-  if ('bezier' in e) {
+  if (['bezier', 'linear', 'steps'].filter((k) => e[k] !== undefined).length !== 1) return false;
+  if (e.jump !== undefined && e.steps === undefined) return false;
+  if (e.bezier !== undefined) {
     const b = e.bezier;
     return Array.isArray(b) && b.length === 4 && b.every(finite) && unit(b[0]) && unit(b[2]);
   }
-  if ('linear' in e) {
+  if (e.linear !== undefined) {
     const ps = e.linear;
     if (!Array.isArray(ps)) return false;
     const inputs = ps.map(inputsOf);

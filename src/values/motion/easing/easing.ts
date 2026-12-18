@@ -247,6 +247,31 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   return made;
 }
 
+type Shape = Extract<Easing, object>;
+
+/** An object easing, its form told. */
+export type EasingForm =
+  | { readonly form: 'bezier'; readonly bezier: NonNullable<Shape['bezier']> }
+  | { readonly form: 'linear'; readonly linear: NonNullable<Shape['linear']> }
+  | { readonly form: 'steps'; readonly steps: number; readonly jump: Shape['jump'] };
+
+/**
+ * Reads which form an object easing is, and refuses one that has none, or fields of two. A field
+ * left undefined is one left out. The only place an easing's fields are told apart.
+ */
+export function readEasing({ bezier, steps, jump, linear }: Shape): EasingForm {
+  const forms = { bezier, steps, linear };
+  const given = Object.entries(forms).filter(([, value]) => value !== undefined);
+  if (given.length > 1)
+    throw new Error(`blits: an easing is one form, not both ${given[0]?.[0]} and ${given[1]?.[0]}`);
+  if (given.length === 0)
+    throw new TypeError('blits: an easing object takes one of bezier, steps and linear');
+  if (steps !== undefined) return { form: 'steps', steps, jump };
+  if (jump !== undefined) throw new Error('blits: an easing takes a jump only with steps');
+  if (bezier !== undefined) return { form: 'bezier', bezier };
+  return { form: 'linear', linear: linear as NonNullable<Shape['linear']> };
+}
+
 /**
  * The function an easing names. The easing is a CSS name, a `bezier`, `steps` or `linear`, or a function,
  * which comes back as it is. Call it once where a curve is built, not per frame; the same name or
@@ -263,18 +288,16 @@ export function curve(easing: Easing): Curve {
   }
   const held = built.get(easing);
   if (held) return held;
+  const read = readEasing(easing);
   let made: Curve;
-  if (easing.bezier !== undefined) {
-    const [x1, y1, x2, y2] = easing.bezier;
+  if (read.form === 'bezier') {
+    const [x1, y1, x2, y2] = read.bezier;
     // CSS refuses an x outside 0..1, where x(t) turns back and u has more than one t.
     if (!(x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && Number.isFinite(y1) && Number.isFinite(y2)))
-      refuse('curve', 'bezier', 'x1 and x2 from 0 to 1 and finite y1 and y2', easing.bezier);
-    made = bezier(...easing.bezier);
-  } else if (easing.linear !== undefined) {
-    made = linearCurve(easing.linear);
-  } else {
-    made = stepsCurve(easing.steps, easing.jump ?? 'end');
-  }
+      refuse('curve', 'bezier', 'x1 and x2 from 0 to 1 and finite y1 and y2', read.bezier);
+    made = bezier(x1, y1, x2, y2);
+  } else if (read.form === 'linear') made = linearCurve(read.linear);
+  else made = stepsCurve(read.steps, read.jump ?? 'end');
   built.set(easing, made);
   return made;
 }

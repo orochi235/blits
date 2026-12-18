@@ -263,7 +263,9 @@ const SUGAR = ['after', 'with', 'before'];
 // blits nests joins without limit; this only bounds the recursion a pasted or loaded anchor drives.
 const MAX_DEPTH = 32;
 
-const extra = (v: Rec, known: readonly string[]) => Object.keys(v).find((k) => !known.includes(k));
+/** A field set that `known` lacks. One left undefined is one left out, as blits reads it. */
+const extra = (v: Rec, known: readonly string[]) =>
+  Object.keys(v).find((k) => v[k] !== undefined && !known.includes(k));
 
 function queryFault(q: unknown): string | null {
   if (str(q)) return null;
@@ -278,7 +280,7 @@ function queryFault(q: unknown): string | null {
 
 function anchorFault(a: unknown, depth = 0): string | null {
   if (!obj(a)) return 'an anchor is an object such as {"after": "intro"}';
-  const join = 'all' in a ? 'all' : 'any' in a ? 'any' : null;
+  const join = a.all !== undefined ? 'all' : a.any !== undefined ? 'any' : null;
   if (join) {
     const list = a[join];
     if (extra(a, [join]) !== undefined) return `${join} holds only its list`;
@@ -287,14 +289,14 @@ function anchorFault(a: unknown, depth = 0): string | null {
     return list.map((x) => anchorFault(x, depth + 1)).find((f) => f !== null) ?? null;
   }
   if (a.by !== undefined && !num(a.by)) return 'by is a number of ms';
-  if ('of' in a) {
+  if (a.of !== undefined) {
     const odd = extra(a, ['of', 'mark', 'by']);
     if (odd !== undefined) return `an anchor has no "${odd}"`;
     if (!str(a.mark) || a.mark === '')
       return `mark is one of ${MARKS.join(', ')}, or a mark placed inside the voice`;
     return queryFault(a.of);
   }
-  const kind = SUGAR.filter((k) => k in a);
+  const kind = SUGAR.filter((k) => a[k] !== undefined);
   if (kind.length !== 1) return 'an anchor takes one of of, after, with, before, all, any';
   const odd = extra(a, [kind[0] as string, 'by']);
   if (odd !== undefined) return `an anchor has no "${odd}"`;
@@ -309,7 +311,7 @@ export function placementFault(p: unknown): string | null {
   if (p.start !== undefined && p.in !== undefined) return 'a placement takes one of start and in';
   if (p.out !== undefined && p.end !== undefined) return 'a placement takes one of out and end';
   for (const [k, v] of Object.entries(p)) {
-    const fault = num(v) ? null : anchorFault(v);
+    const fault = v === undefined || num(v) ? null : anchorFault(v);
     if (fault !== null) return `${k}: ${fault}`;
   }
   return null;
