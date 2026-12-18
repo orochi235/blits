@@ -482,3 +482,23 @@ it('repages a privately revived motion after dropping its current run', async ()
   const [page] = pages(store, 'voice', old.id);
   expect(page?.data).toMatchObject({ runs: [] });
 });
+
+it.each([
+  ['two ways of naming subjects', { subjects: ['a'], target: () => true }, /target or subjects/],
+  ['an anchor of two forms', { anchor: { out: { after: 'x', with: 'y' } } }, /one form/],
+])('refuses a revived voice with %s, as cue does', async (_, fault, why) => {
+  const make = () => ({ patch: patch<string, P>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  const m = archive(memoryStore(), () => ({ ...make(), ...fault }) as never);
+  m.sync(0);
+  const h = m.cue({ ...make(), as: { kind: 'one', data: null } });
+  m.sync(20);
+  m.probe('a');
+  h.fade({ over: 0 });
+  m.sync(400);
+  await expect(
+    (async () => {
+      await m.prepare(20);
+      m.seek(20);
+    })(),
+  ).rejects.toThrow(why);
+});
