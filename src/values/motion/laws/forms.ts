@@ -13,6 +13,17 @@ export const DRIFT = 6;
  */
 export const REFLECT = 7;
 
+/** Any of the forms: a table over them has to answer for each. */
+export type Form =
+  | typeof UNDER
+  | typeof CRITICAL
+  | typeof OVER
+  | typeof COAST
+  | typeof EASED
+  | typeof BOUND
+  | typeof DRIFT
+  | typeof REFLECT;
+
 /** A bounded glide's law `k3` where an edge stops a coast that crosses it; 0 springs it back. */
 export const STOP = 1;
 

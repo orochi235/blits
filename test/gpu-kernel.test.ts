@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { groupsFor, kernel } from '../src/gpu/kernel.js';
 import { cachedRunner, packOf, type Runner } from '../src/gpu/runner.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { prefixed } from '../src/gpu/wgsl/authored.js';
 import { literal } from '../src/gpu/wgsl/literal.js';
-import { prefixed, withoutComments } from '../src/gpu/wgsl/source.js';
+import { withoutComments } from '../src/gpu/wgsl/source.js';
 import { spring } from '../src/index.js';
 
 type O = { y: number; z: number; v: number };
@@ -45,7 +46,7 @@ describe('kernel', () => {
   it('holds a function and a switch arm per runner', () => {
     expect(k.code).toContain('fn run_0(');
     expect(k.code).toContain('fn run_1(');
-    expect(k.code.match(/case 1u/g)).toHaveLength(2);
+    expect(k.code.match(/case 1u: \{ let d = run_1\(/g)).toHaveLength(2);
   });
   it('runs a shader patch beside another kind of runner', () => {
     const mixed = kernel([runnerOf(a), stub], channels);

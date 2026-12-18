@@ -1,0 +1,333 @@
+import { type Diagnostic, shaderDirectives } from './directives.js';
+import {
+  callOf,
+  declaredAt,
+  IDENTIFIER,
+  memberReceiver,
+  templateClose,
+  wgslTokens,
+} from './source.js';
+
+/**
+ * What a token of authored WGSL names: a `local` of the function it is in, a `module` declaration,
+ * or neither, `free`. A token that names nothing by scope, as a member or an attribute, is
+ * undefined.
+ */
+type Meaning = 'local' | 'module' | 'free' | undefined;
+
+const MODULE = new Set(['fn', 'const', 'struct', 'alias', 'override', 'var']);
+const KEYWORD_ARGS = new Set(['builtin', 'diagnostic', 'interpolate']);
+
+/** The names `words` declares at module scope. */
+function moduleNames(words: readonly string[]): Set<string> {
+  const names = new Set<string>();
+  let depth = 0;
+  for (const [i, word] of words.entries()) {
+    if (word === '{') depth++;
+    else if (word === '}') depth--;
+    if (depth !== 0 || !MODULE.has(word)) continue;
+    const name = words[declaredAt(words, i) ?? i + 1];
+    if (name !== undefined && IDENTIFIER.test(name)) names.add(name);
+  }
+  return names;
+}
+
+/**
+ * What each of `words` names, by WGSL's scopes: a declaration is in scope from its statement's end
+ * to its block's, a `for`'s through its body, and a function's parameters through its own. The one
+ * reading of scope every rewrite of a shader goes by. `body` is a function's statements rather than
+ * a module's declarations.
+ */
+export function meanings(
+  words: readonly string[],
+  module: ReadonlySet<string>,
+  body: boolean,
+): Meaning[] {
+  const out = new Array<Meaning>(words.length);
+  const scopes: Set<string>[] = body ? [new Set()] : [];
+  /** How many scopes each open brace closes. */
+  const braces: number[] = [];
+  let declared: string[] = [];
+  let params: string[] | undefined;
+  let structure = false;
+  let loop = false;
+  let keywords = false;
+  const declarations = new Set<number>();
+  for (const [i, word] of words.entries()) {
+    const before = words[i - 1];
+    if (word === '{') {
+      if (words[i - 2] === 'struct') {
+        structure = true;
+        braces.push(0);
+      } else {
+        scopes.push(new Set(params));
+        params = undefined;
+        braces.push(loop ? 2 : 1);
+        loop = false;
+      }
+    } else if (word === '}') {
+      structure = false;
+      scopes.length = Math.max(body ? 1 : 0, scopes.length - (braces.pop() ?? 0));
+    } else if (word === ';') {
+      for (const name of declared) scopes.at(-1)?.add(name);
+      declared = [];
+    } else if (word === '(') {
+      if (words[i - 2] === '@' && KEYWORD_ARGS.has(before ?? '')) keywords = true;
+    } else if (word === ')') keywords = false;
+    if (!IDENTIFIER.test(word) || before === '.' || before === '@' || keywords) continue;
+    if (word === 'fn') params = [];
+    if (word === 'for') {
+      loop = true;
+      scopes.push(new Set());
+    }
+    const at = declaredAt(words, i);
+    if (at !== undefined && scopes.length > 0) {
+      declared.push(words[at] as string);
+      declarations.add(at);
+    }
+    if (structure && words[i + 1] === ':') continue;
+    if (params !== undefined && words[i + 1] === ':') {
+      params.push(word);
+      out[i] = 'local';
+    } else if (declarations.has(i) || scopes.some((scope) => scope.has(word))) out[i] = 'local';
+    else out[i] = module.has(word) ? 'module' : 'free';
+  }
+  return out;
+}
+
+/** Names the kernel declares around a shader, none of them the author's to read. */
+const ENGINE =
+  /^(?:blits_.*|BLITS_.*|subjects|table|values|frame|outv|persub|Subject|main|(?:Out|run|fold)_\d+)$/;
+
+const INPUTS = new Set(['out', 'subject', 'phase', 'pass_index', 'lag']);
+const BOUND = new Set(['out', 'subject', 'params']);
+
+function engines(name: string): never {
+  throw new Error(
+    `blits: a shader reads ${name}, which it does not declare and the kernel has for its own use; declare it in helpers, or give it in params, fields, or tables`,
+  );
+}
+
+function outside(name: string): never {
+  throw new Error(
+    `blits: ${name} is readable only in the shader body; pass the value into the helper`,
+  );
+}
+
+interface Edit {
+  from: number;
+  to: number;
+  text: string;
+}
+
+/** `src` with each edit made; they do not overlap. */
+function edited(src: string, edits: Edit[]): string {
+  let out = '';
+  let at = 0;
+  for (const { from, to, text } of edits.sort((a, b) => a.from - b.from)) {
+    out += src.slice(at, from) + text;
+    at = to;
+  }
+  return out + src.slice(at);
+}
+
+/** `stem`, made longer until no source has it. */
+export function unused(stem: string, sources: readonly string[]): string {
+  let name = stem;
+  while (sources.some((src) => src.includes(name))) name += '_';
+  return name;
+}
+
+export interface PlacedTable {
+  name: string;
+  width: number;
+  height: number;
+  /** Where its contents start, from the voice's first value. */
+  at: number;
+}
+
+/** What a body's `params.x` and `table_x(…)` become. */
+interface Bindings {
+  params: string;
+  tables: ReadonlyMap<string, PlacedTable>;
+  base: string;
+  lookup: string;
+}
+
+/** The indices of the tokens that stand where WGSL takes a type. */
+function typePlaces(words: readonly string[]): Set<number> {
+  const types = new Set<number>();
+  for (const [i, word] of words.entries()) {
+    if (words[i - 1] === ':') types.add(i);
+    if (word !== '<') continue;
+    const close = templateClose(words, i);
+    const typed = words[i - 2] === ':' || words[i - 2] === '>' || types.has(i);
+    if (close >= 0 && (typed || words[close + 1] === '('))
+      for (let t = i + 1; t < close; t++) types.add(t);
+  }
+  return types;
+}
+
+/** The edits that bind each `out.x`, `subject.x` and `params.x`, and the tokens that name those three. */
+function boundMembers(
+  tokens: readonly RegExpMatchArray[],
+  words: readonly string[],
+  params: string,
+): { edits: Edit[]; receivers: Set<number> } {
+  const edits: Edit[] = [];
+  const receivers = new Set<number>();
+  for (const i of words.keys()) {
+    const receiver = memberReceiver(words, i);
+    const field = words[i + 1];
+    if (receiver === undefined || field === undefined || !IDENTIFIER.test(field)) continue;
+    const { owner, start, nameAt } = receiver;
+    if (!BOUND.has(owner)) continue;
+    receivers.add(nameAt);
+    const into = owner === 'out' ? 'out.o_' : owner === 'subject' ? 'subject.s_' : params;
+    const from = tokens[start]?.index as number;
+    const to = (tokens[i + 1]?.index as number) + field.length;
+    edits.push({ from, to, text: into + field });
+  }
+  return { edits, receivers };
+}
+
+/** A body with its helpers' names under `scope` and its inputs, outputs, and tables bound. */
+function boundBody(
+  src: string,
+  module: ReadonlySet<string>,
+  scope: string,
+  { params, tables, base, lookup }: Bindings,
+): string {
+  const tokens = wgslTokens(src);
+  const words = tokens.map(([word]) => word);
+  const start = (i: number) => tokens[i]?.index as number;
+  const end = (i: number) => start(i) + (words[i] as string).length;
+  const named = meanings(words, module, true);
+  const types = typePlaces(words);
+  const { edits, receivers } = boundMembers(tokens, words, params);
+  for (const [i, word] of words.entries()) {
+    const meaning = named[i];
+    if (meaning === undefined || meaning === 'local' || receivers.has(i)) continue;
+    const called = words[i + 1] === '(';
+    const table = called ? tables.get(word) : undefined;
+    if (table !== undefined) {
+      const { commas, close } = callOf(words, i + 1);
+      // A trailing comma leaves the last argument empty.
+      if (commas.at(-1) === close - 1) commas.pop();
+      const [comma = close] = commas;
+      const last = words[close - 1] === ',' ? close - 1 : close;
+      if (commas.length !== 1 || comma === i + 2 || last === comma + 1)
+        throw new Error(`blits: ${word} takes two arguments, x and y`);
+      const at = `${base} + ${table.at}u, ${table.width}u, ${table.height}u`;
+      edits.push(
+        { from: start(i), to: start(i + 2), text: `${lookup}(${at}, f32(` },
+        { from: end(comma - 1), to: start(comma + 1), text: '), f32(' },
+        { from: end(last - 1), to: end(close), text: '))' },
+      );
+      // An input is a value, so where a function or a type goes its name is the helpers' own.
+    } else if (INPUTS.has(word) && !called && !types.has(i)) continue;
+    else if (meaning === 'module') edits.push({ from: start(i), to: start(i), text: scope });
+    else if (ENGINE.test(word)) engines(word);
+  }
+  return edited(src, edits);
+}
+
+/** Prefixes a stock runner's inputs and outputs, leaving fields of its own structs alone. */
+export const prefixed = (wgsl: string): string => {
+  const tokens = wgslTokens(wgsl);
+  const words = tokens.map(([word]) => word);
+  return edited(wgsl, boundMembers(tokens, words, 'params_').edits);
+};
+
+const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
+  if (!(x >= 0.0 && x < f32(w) && y >= 0.0 && y < f32(h))) { return 0.0; }
+  return values[at + u32(floor(y)) * w + u32(floor(x))];
+}`;
+
+/** Module declarations with their own names under `scope`, refusing what only a body may read. */
+function scopedHelpers(
+  src: string,
+  module: ReadonlySet<string>,
+  scope: string,
+  params: readonly string[],
+  tables: ReadonlyMap<string, PlacedTable>,
+): string {
+  const tokens = wgslTokens(src);
+  const words = tokens.map(([word]) => word);
+  const edits: Edit[] = [];
+  for (const [i, meaning] of meanings(words, module, false).entries()) {
+    const word = words[i] as string;
+    if (meaning === 'module') {
+      const at = tokens[i]?.index as number;
+      edits.push({ from: at, to: at, text: scope });
+    } else if (meaning === 'free') {
+      if (words[i + 1] === '(' && tables.has(word)) outside(word);
+      if (word === 'params') {
+        let dot = i + 1;
+        while (words[dot] === ')') dot++;
+        const field = words[dot + 1];
+        if (words[dot] === '.' && field !== undefined && params.includes(field))
+          outside(`params.${field}`);
+      }
+      if (ENGINE.test(word)) engines(word);
+    }
+  }
+  return edited(src, edits);
+}
+
+/** A shader an author wrote, read once and bound to the kernel under whatever scope it gives. */
+export interface Authored {
+  readonly directives: readonly (string | Diagnostic)[];
+  /** The helpers without their directives, which patches with the same ones share. */
+  readonly helpers: string;
+  /** Everything the author wrote, which a generated name must not be in. */
+  readonly source: string;
+  /** The table lookup the body calls, empty where it has no tables. */
+  readonly lookup: string;
+  scoped(scope: string): { helpers: string; body: string };
+}
+
+/** Reads an author's `body` and `helpers`, comments already blanked, refusing what cannot be bound. */
+export function authored(
+  body: string,
+  helpers: string,
+  params: readonly string[],
+  placed: readonly PlacedTable[],
+): Authored {
+  const { directives, declarations } = shaderDirectives(helpers);
+  const module = moduleNames(wgslTokens(declarations).map(([word]) => word));
+  const words = wgslTokens(body).map(([word]) => word);
+  const locals = words.flatMap((_, i) => words[declaredAt(words, i) ?? -1] ?? []);
+  for (const name of BOUND)
+    if (locals.includes(name))
+      throw new Error(
+        `blits: a shader body cannot declare ${name}; it is reserved for shader bindings`,
+      );
+  const sources = [body, declarations];
+  const tables = new Map(placed.map((table) => [`table_${table.name}`, table]));
+  const bindings: Bindings = {
+    params: unused('params_', sources),
+    tables,
+    base: unused('blits_table_base', sources),
+    // The helpers' names are scoped, so only a local can hide the lookup.
+    lookup: unused('blits_table', locals),
+  };
+  const bound = params.map(
+    (name, i) => `let ${bindings.params}${name} = values[blits_base + ${i}u];`,
+  );
+  if (placed.length > 0) bound.push(`let ${bindings.base} = blits_base;`);
+  const scoped = (scope: string) => ({
+    helpers: scopedHelpers(declarations, module, scope, params, tables),
+    // In a block of its own, where a local may take the name of anything the kernel declares.
+    body: [...bound, `{ ${boundBody(body, module, scope, bindings)} }`].join(' '),
+  });
+  // Refuses a shader where it is made rather than at the first frame.
+  scoped('');
+  return {
+    directives,
+    helpers: declarations,
+    source: `${body}\n${declarations}`,
+    lookup: placed.length === 0 ? '' : tableHelper(bindings.lookup),
+    scoped,
+  };
+}

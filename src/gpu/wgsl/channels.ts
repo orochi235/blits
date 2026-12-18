@@ -1,7 +1,7 @@
 import { hasStockLerp, lerpNumber, numericOf } from '../../engine/fold/channels.js';
 import { axisAt, stockPointwise } from '../../engine/fold/vec/vec.js';
 import type { Channel } from '../../types.js';
-import { type BlendRule, blendRuleOf } from '../../values/color/blend-modes.js';
+import { type BlendRule, blendRuleOf, MODES, type Mode } from '../../values/color/blend-modes.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { type Extreme, extremeOf } from '../../values/color/extremes.js';
 import { RGB_WHITE, RGB_ZERO } from '../../values/color/oklab.js';
@@ -237,16 +237,24 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   return undefined;
 }
 
+/** Each extreme's fold of the value at `value` into `acc`. */
+const EXTREMES: {
+  [K in Extreme['op']]: (rule: Extract<Extreme, { op: K }>, acc: string, value: string) => string;
+} = {
+  min: ({ top }, acc, value) =>
+    `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(top)} * (1.0 - w) + ${value} * w); }`,
+  screen: (_, acc, value) => `let s = ${value} * w; ${acc} = ${acc} + s - ${acc} * s;`,
+  norm: ({ power }, acc, value) => {
+    if (power === 1) return `${acc} += ${value} * w;`;
+    const p = literal(power);
+    const q = literal(1 / power);
+    return `let s = ${value} * w; if (${acc} == 0.0) { ${acc} = s; } else if (s != 0.0) { let scale = max(abs(${acc}), abs(s)); let u = sign(${acc}) * pow(abs(${acc}) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); ${acc} = sign(u) * pow(abs(u), ${q}) * scale; }`;
+  },
+};
+
 function extremeFold(rule: Extreme, axis: string): string {
-  const acc = `acc[${axis}]`;
-  const value = `v[${axis}]`;
-  if (rule.op === 'min')
-    return `if (w >= 1.0) { ${acc} = min(${acc}, ${value}); } else { ${acc} = min(${acc}, ${literal(rule.top)} * (1.0 - w) + ${value} * w); }`;
-  if (rule.op === 'screen') return `let s = ${value} * w; ${acc} = ${acc} + s - ${acc} * s;`;
-  if (rule.power === 1) return `${acc} += ${value} * w;`;
-  const p = literal(rule.power);
-  const q = literal(1 / rule.power);
-  return `let s = ${value} * w; if (${acc} == 0.0) { ${acc} = s; } else if (s != 0.0) { let scale = max(abs(${acc}), abs(s)); let u = sign(${acc}) * pow(abs(${acc}) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); ${acc} = sign(u) * pow(abs(u), ${q}) * scale; }`;
+  const fold = EXTREMES[rule.op] as (rule: Extreme, acc: string, value: string) => string;
+  return fold(rule, `acc[${axis}]`, `v[${axis}]`);
 }
 
 /** OKLab to linear sRGB, unclipped: `linearOf` in `oklab.ts`. */
@@ -265,9 +273,15 @@ export const LINEAR_WGSL = `fn blits_linear(L: f32, A: f32, B: f32) -> vec3f {
   );
 }`;
 
-const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool {
-  return tag <= -1.0 && tag >= -5.0 && floor(tag) == tag;
-}`;
+/** Whether `tag` is that of a commuting mode `pick` takes. */
+const tagged = (pick: (mode: Mode) => boolean) =>
+  Object.values(MODES)
+    .filter(pick)
+    .map((mode) => `tag == ${literal(mode.tag)}`)
+    .join(' || ');
+
+const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool { return ${tagged(() => true)}; }
+fn blits_inverted_tag(tag: f32) -> bool { return ${tagged((mode) => mode.invert)}; }`;
 
 const LAB_LERP_WGSL = `fn blits_lerp_lab(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
   let w = x[3] + (y[3] - x[3]) * u;
@@ -279,7 +293,7 @@ const FREE_AS_COLOR_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f3
   let tag = v[3];
   if (!blits_free_tag(tag)) { return v; }
   let p = vec3f(v[0], v[1], v[2]);
-  let c = blits_lab(select(p, vec3f(1.0) - p, tag == -1.0 || tag == -5.0));
+  let c = blits_lab(select(p, vec3f(1.0) - p, blits_inverted_tag(tag)));
   return array<f32, 4>(c.x, c.y, c.z, 1.0);
 }`;
 
@@ -290,14 +304,14 @@ const FREE_LERP_WGSL = `fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u
 }`;
 
 const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
-  return v[3] == -3.0 && max(v[0], max(v[1], v[2])) > 1.0;
+  return v[3] == ${literal(MODES.add.tag)} && max(v[0], max(v[1], v[2])) > 1.0;
 }
 fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>) -> array<f32, 4> {
   if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
   let cov = v[3];
   if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, 0.0); }
   let rgb = max(vec3f(0.0), blits_linear(v[0] / cov, v[1] / cov, v[2] / cov)) * min(cov, 1.0);
-  return array<f32, 4>(rgb.x, rgb.y, rgb.z, -3.0);
+  return array<f32, 4>(rgb.x, rgb.y, rgb.z, ${literal(MODES.add.tag)});
 }`;
 
 /** A free blend's interpolation, including the hue direction a keyframe can supply. */
@@ -356,8 +370,8 @@ function travel(
     };
   if (rule.round === false)
     return {
-      helpers: LINEAR_WGSL,
-      lerp: STRAIGHT,
+      helpers: [LINEAR_WGSL, LAB_LERP_WGSL],
+      lerpAll: 'blits_lerp_lab(x, y, u)',
     };
   if (rule.round === true)
     return {
@@ -368,6 +382,13 @@ function travel(
   return { helpers: LINEAR_WGSL };
 }
 
+/** How each free mode's op folds a layer's `x` into the pose. */
+const FREE_OPS: Record<Extract<BlendRule, { kind: 'free' }>['op'], string> = {
+  screen: 'acc[a] = acc[a] + x[a] - acc[a] * x[a];',
+  sum: 'acc[a] = acc[a] + x[a];',
+  max: 'acc[a] = max(acc[a], x[a]);',
+};
+
 /**
  * A blend mode's fold, as `foldInto` in `blend-modes.ts` (the pose one layer, `[x, y, z, tag]`)
  * or `layOn` in `stacked-modes.ts` (the pose `[tag, n, r, g, b, α, …]`).
@@ -377,12 +398,6 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     const path = travel(rule);
     const x = rule.invert ? 'vec3f(1.0) - c' : 'c';
     const folded = rule.op === 'sum' ? 'vec3f(v[0], v[1], v[2])' : 'axes';
-    const op =
-      rule.op === 'screen'
-        ? 'acc[a] = acc[a] + x[a] - acc[a] * x[a];'
-        : rule.op === 'sum'
-          ? 'acc[a] = acc[a] + x[a];'
-          : 'acc[a] = max(acc[a], x[a]);';
     return {
       axes: 4,
       blend: 'free',
@@ -395,8 +410,8 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         '  let axes = clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(1.0));',
         `  var x = w * ${folded};`,
         `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
-        `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - axes); }`,
-        `  for (var a = 0u; a < 3u; a++) { ${op} }`,
+        `  else if (blits_inverted_tag(cov) != ${rule.invert}) { x = w * (vec3f(1.0) - axes); }`,
+        `  for (var a = 0u; a < 3u; a++) { ${FREE_OPS[rule.op]} }`,
         `  acc[3] = ${literal(rule.tag)};`,
         '}',
       ].join(' '),
@@ -424,7 +439,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         var rgb: vec3f;
         if (folded) {
           let p = vec3f(v[0], v[1], v[2]);
-          rgb = clamp(select(p, vec3f(1.0) - p, cov == -1.0 || cov == -5.0), vec3f(0.0), vec3f(1.0));
+          rgb = clamp(select(p, vec3f(1.0) - p, blits_inverted_tag(cov)), vec3f(0.0), vec3f(1.0));
         } else { ${LAYER} rgb = c; }
         let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = rgb.x; acc[at + 1u] = rgb.y;
         acc[at + 2u] = rgb.z; acc[at + 3u] = alpha;

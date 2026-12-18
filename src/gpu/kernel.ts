@@ -1,11 +1,11 @@
 import { production } from '../warn.js';
 import { Col, ROW } from './columns.js';
 import type { Runner } from './runner.js';
+import { prefixed, unused } from './wgsl/authored.js';
 import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
+import { type Diagnostic, SEVERITIES } from './wgsl/directives.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
-import { type Diagnostic, SEVERITIES, shaderDirectives, shaderScope } from './wgsl/shader-scope.js';
-import { prefixed } from './wgsl/source.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
 /** The most roles one frame's GPU voices may play; a frame with more keeps its channels on the CPU. */
@@ -109,33 +109,29 @@ export function kernel(
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
   const directives = new Map<string, string | Diagnostic>();
-  const scopes = new Map<string, ReturnType<typeof shaderScope>>();
-  const programs = runners.map((r) => r.wgsl);
+  const sources = runners.flatMap((r) => r.authored?.source ?? []);
+  /** Each set of authored helpers once, under the scope every patch sharing it calls them by. */
+  const scopes = new Map<string, { scope: string; helpers: string }>();
   const bodies = runners.map((r) => {
-    let body = r.wgsl;
-    const helpers = r.shaderHelpers;
-    if (helpers) {
-      let scope = scopes.get(helpers);
-      if (scope === undefined) {
-        const module = shaderDirectives(helpers);
-        for (const directive of module.directives) {
-          if (typeof directive === 'string') directives.set(directive, directive);
-          else {
-            const key = `diagnostic:${directive.rule}`;
-            const had = directives.get(key);
-            if (
-              typeof had !== 'object' ||
-              SEVERITIES.indexOf(directive.severity) < SEVERITIES.indexOf(had.severity)
-            )
-              directives.set(key, directive);
-          }
-        }
-        scope = shaderScope(module.declarations, `blits_${r.key.replace(':', '_')}_`, programs);
-        scopes.set(helpers, scope);
+    if (r.authored === undefined) return prefixed(r.wgsl);
+    for (const directive of r.authored.directives) {
+      if (typeof directive === 'string') {
+        directives.set(directive, directive);
+        continue;
       }
-      body = scope.body(body, r.shaderTables);
+      const key = `diagnostic:${directive.rule}`;
+      const had = directives.get(key);
+      if (
+        typeof had !== 'object' ||
+        SEVERITIES.indexOf(directive.severity) < SEVERITIES.indexOf(had.severity)
+      )
+        directives.set(key, directive);
     }
-    return r.bindShader?.(body) ?? prefixed(body);
+    const shared = scopes.get(r.authored.helpers);
+    const scope = shared?.scope ?? unused(`blits_${r.key.replace(':', '_')}_`, sources);
+    const { helpers, body } = r.authored.scoped(scope);
+    if (shared === undefined) scopes.set(r.authored.helpers, { scope, helpers });
+    return body;
   });
   lines.unshift(
     ...[...directives.values()].map((directive) =>

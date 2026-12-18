@@ -110,6 +110,23 @@ const CASES: Case[] = [
     }),
   ],
   [
+    "an owner run back from past its children's ends",
+    false,
+    () => ({
+      owners: [{}],
+      cues: [{ owner: 0, loop: 1 }, { owner: 0, loop: 2 }, { owner: 0 }],
+      acts: [
+        {
+          at: 2500,
+          act: (_h, _p, _m, o) => {
+            if (o[0]) o[0].rate = -1;
+          },
+        },
+      ],
+      times: [1, 450, 1300, 2500, 2700, 3300, 3900, 4400],
+    }),
+  ],
+  [
     'a mix-level seek back under history',
     true,
     () => ({

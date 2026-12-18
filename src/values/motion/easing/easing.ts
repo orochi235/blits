@@ -13,6 +13,9 @@ export type Curve = (u: number) => number;
 
 const linear: Curve = (u) => u;
 
+/** The kinds of curve that pack as numbers, each the first number of its pack. */
+export const CURVES = { straight: 0, bezier: 1, steps: 2, points: 3 } as const;
+
 /** Width of a curve's numbers: a kind, then what the kind needs, padded with 0. */
 export const CURVE_WIDTH = 5;
 
@@ -39,7 +42,7 @@ export function curveData(c: Curve | undefined): readonly number[] | undefined {
 
 /** Whether a segment eased by `c` runs in a straight line: no easing, or `linear`. */
 export function straight(c: Curve | undefined): boolean {
-  return c === undefined || curveData(c)?.[0] === 0;
+  return c === undefined || curveData(c)?.[0] === CURVES.straight;
 }
 
 /** A CSS `cubic-bezier`: solves x(t) = u for t, then reads y(t). */
@@ -79,7 +82,7 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
       t = (lo + hi) / 2;
       return y(t);
     },
-    1,
+    CURVES.bezier,
     x1,
     y1,
     x2,
@@ -89,9 +92,13 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
   return made;
 }
 
-pack(linear, 0);
+pack(linear, CURVES.straight);
 
-const named: Record<Exclude<Easing, object | PennerName | ((u: number) => number)>, Curve> = {
+/** The easings CSS names. */
+export const named: Record<
+  Exclude<Easing, object | PennerName | ((u: number) => number)>,
+  Curve
+> = {
   linear,
   ease: bezier(0.25, 0.1, 0.25, 1),
   'ease-in': bezier(0.42, 0, 1, 1),
@@ -119,7 +126,7 @@ export function pointsOf(c: Curve): readonly number[] | undefined {
 /** The first progress at which a stepped easing has reached its final plateau. */
 export function lastStepOf(c: Curve | undefined): number {
   const data = c === undefined ? undefined : packed.get(c);
-  if (data?.[0] !== 2) return 1;
+  if (data?.[0] !== CURVES.steps) return 1;
   const n = data[1] as number;
   return (n + (data[3] as number) - (data[2] as number)) / n;
 }
@@ -158,7 +165,7 @@ function stepsCurve(n: number, jump: 'start' | 'end' | 'none' | 'both'): Curve {
   const jumps = n + more;
   const made = pack(
     (u) => Math.min(jumps, Math.floor(clampWeight(u) * n) + add) / jumps,
-    2,
+    CURVES.steps,
     n,
     add,
     more,
@@ -234,7 +241,7 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   };
   const points: number[] = [];
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
-  packed.set(made, [3, CURVE_WIDTH, n, 0, 0, ...points]);
+  packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
   const initial = made(0);
   if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);

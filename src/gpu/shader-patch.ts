@@ -2,7 +2,7 @@ import type { VoiceSetting } from '../engine/voice/setting.js';
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
-import { shaderBindings } from './wgsl/shader-bindings.js';
+import { authored } from './wgsl/authored.js';
 import { withoutComments } from './wgsl/source.js';
 
 /**
@@ -167,14 +167,11 @@ export function shaderPatch<
     writes,
   };
   const source = withoutComments(shader.wgsl);
-  const helpers = withoutComments(shader.helpers);
-  const { bind, table } = shaderBindings(source, helpers, params, placed);
+  const written = authored(source, withoutComments(shader.helpers), params, placed);
   const runner: Runner = {
     key: `shader:${made++}`,
-    helpers: table,
-    shaderHelpers: helpers,
-    shaderTables: new Set(placed.map(({ name }) => `table_${name}`)),
-    bindShader: bind,
+    helpers: written.lookup,
+    authored: written,
     wgsl: source,
     writes,
     fields,

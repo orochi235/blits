@@ -1,3 +1,5 @@
+import { GRAY } from '../../values/color/lch.js';
+
 /**
  * `lerpLch` in `color.ts`, with `lchPair` and `shortWay` from `lch.ts`: two OKLab colors with
  * coverage interpolated in OKLCH, hue the short way, a gray end taking the other's hue.
@@ -36,8 +38,8 @@ fn blits_lerp_lch(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> arr
   let yc = sqrt(tA * tA + tB * tB);
   let ah = blits_hue(xA, xB);
   let bh = blits_hue(tA, tB);
-  let h0 = select(ah, bh, xc < 1e-4);
-  let to = select(bh, ah, yc < 1e-4);
+  let h0 = select(ah, bh, xc < ${GRAY});
+  let to = select(bh, ah, yc < ${GRAY});
   var turn = to - h0;
   if (turn > 3.14159265) { turn -= 6.2831853; } else if (turn < -3.14159265) { turn += 6.2831853; }
   // Keys know which side of the antipode the input was on before f32 rounding.

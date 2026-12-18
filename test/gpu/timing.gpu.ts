@@ -1,11 +1,11 @@
 import { fadeInAt, passAt, phaseOf } from '../../src/engine/time/clock.js';
 import { Voice } from '../../src/engine/voice/voice.js';
-import { passBits } from '../../src/gpu/columns.js';
+import { Col, passBits, ROW } from '../../src/gpu/columns.js';
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
-import { CLOCK_WGSL, FADE_WGSL, Flag, NONE } from '../../src/gpu/wgsl/timing.js';
+import { CLOCK_WGSL, FADE_WGSL, Flag, NONE, TAKE_WGSL } from '../../src/gpu/wgsl/timing.js';
 import { type Easing, kit, mix, sum } from '../../src/index.js';
 import {
   CURVE_WIDTH,
@@ -13,10 +13,10 @@ import {
   curve,
   curveData,
 } from '../../src/values/motion/easing/easing.js';
-import { close, closeNear, closeNearAll, nudge, readBack, test } from './harness.js';
+import { close, closeNear, closeNearAll, dispatchRows, nudge, readBack, test } from './harness.js';
 
-/** Runs `call` (a WGSL expression of `ins[IN * i ..]`, giving `OUT` f32s) once per input row. */
-async function run(
+/** `rows` over a packed buffer of `IN` numbers a row. */
+const run = (
   device: GpuDevice,
   ins: ArrayBuffer,
   IN: number,
@@ -24,46 +24,7 @@ async function run(
   call: string,
   values: Float32Array,
   lib: string,
-): Promise<Float32Array> {
-  const total = ins.byteLength / 4 / IN;
-  const code = `${
-    /* wgsl */ `
-@group(0) @binding(0) var<storage, read> values: array<f32>;
-@group(0) @binding(1) var<storage, read> ins: array<f32>;
-@group(0) @binding(2) var<storage, read_write> outs: array<f32>;
-`
-  }${lib}
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
-  let i = id.x;
-  if (i >= ${total}u) { return; }
-  let b = i * ${IN}u;
-  let o = i * ${OUT}u;
-  _ = values[0];
-  ${call}
-}`;
-  const mk = (bytes: number, usage: number) => device.createBuffer({ size: bytes, usage });
-  const a = mk(Math.max(values.byteLength, 16), 0x80 | 0x08);
-  const b = mk(ins.byteLength, 0x80 | 0x08);
-  const c = mk(total * OUT * 4, 0x80 | 0x04);
-  device.queue.writeBuffer(a, 0, values);
-  device.queue.writeBuffer(b, 0, new Uint8Array(ins));
-  const pipeline = await device.createComputePipelineAsync({
-    layout: 'auto',
-    compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
-  });
-  const group = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [a, b, c].map((buffer, binding) => ({ binding, resource: { buffer } })),
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipeline);
-  pass.setBindGroup(0, group);
-  pass.dispatchWorkgroups(Math.ceil(total / 64));
-  pass.end();
-  device.queue.submit([enc.finish()]);
-  return readBack(device, c, 0, total * OUT * 4);
-}
+) => dispatchRows(device, { ins, width: IN, out: OUT, call, values, lib });
 
 const around = (t: number) => [nudge(t, -1), Math.fround(t), nudge(t, 1)];
 
@@ -140,7 +101,8 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
     for (let k = 0; k <= 40; k++)
       samples.push({ c, raw: Math.fround(-2 * L + (k * L) / 10), near: false, noClock: false });
     const edges = [-c.B, ...(finite ? [span] : [])];
-    if (c.duration > 0) for (let k = -2; k <= 3; k++) edges.push(k * c.duration);
+    // A step before the last of these, the f32 quotient rounds up to a pass not yet reached.
+    if (c.duration > 0) for (const k of [-2, -1, 0, 1, 2, 3, 262147]) edges.push(k * c.duration);
     for (const e of edges)
       for (const raw of around(e)) samples.push({ c, raw, near: true, noClock: false });
     for (const raw of [0, ...(finite ? [span + 1] : [])])
@@ -301,6 +263,8 @@ test('blits_fade_in matches fadeInAt', async (device) => {
         for (const d of ds) samples.push({ ease, fadeIn, shown, end: Math.fround(shown + d) });
       }
 
+  samples.push({ ease: 1, fadeIn: 0, shown: 0, end: 5 });
+
   const IN = 4;
   const buf = new ArrayBuffer(samples.length * IN * 4);
   const f = new Float32Array(buf);
@@ -330,4 +294,26 @@ test('blits_fade_in matches fadeInAt', async (device) => {
     if (e.branchy && Math.abs(q - Math.round(q)) < 1e-6) closeNear(g, at, s.end, what);
     else close(g, at(s.end), what);
   });
+});
+
+test('blits_take shows a voice with no delays only where its row says it shows', async (device) => {
+  const ins = new ArrayBuffer(2 * ROW * 4);
+  const bits = new Uint32Array(ins);
+  const f = new Float32Array(ins);
+  for (const [k, flags] of [0, Flag.SHOWS].entries()) {
+    const o = k * ROW;
+    for (const none of [Col.MASK, Col.DELAYS, Col.WEIGHTS]) bits[o + none] = NONE;
+    bits[o + Col.FLAGS] = flags;
+    f[o + Col.WEIGHT] = 0.5;
+    f[o + Col.PHASE] = 0.25;
+  }
+  const got = await dispatchRows(device, {
+    ins,
+    width: ROW,
+    name: 'table',
+    out: 3,
+    lib: `var<private> persub: array<f32, 1>;\n${EASING_WGSL}${CLOCK_WGSL}${FADE_WGSL}${TAKE_WGSL}`,
+    call: 'let t = blits_take(b, 0u); outs[o] = select(0.0, 1.0, t.shows); outs[o + 1u] = t.w; outs[o + 2u] = t.phase;',
+  });
+  if ([...got].join() !== '0,0,0,1,0.5,0.25') throw new Error(`GPU ${[...got]}`);
 });

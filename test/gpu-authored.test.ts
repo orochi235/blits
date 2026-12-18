@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { NAMES } from './gpu/names.gpu.js';
+
+const make = (wgsl: string, helpers = '') =>
+  shaderPatch<unknown, { v: number }>(1, { wgsl, helpers, at: () => ({ v: 0 }), writes: ['v'] });
+
+/** The kernel's names an author's own reading of WGSL would never give a meaning. */
+const internal = NAMES.filter(
+  (name) =>
+    /^(?:blits_|BLITS_|(?:Out|run|fold)_\d)/.test(name) ||
+    ['subjects', 'table', 'values', 'frame', 'outv', 'persub', 'Subject', 'main'].includes(name),
+);
+
+it('refuses a body or a helper that reads a name of the kernel it does not declare', () => {
+  expect(internal.length).toBeGreaterThan(20);
+  for (const name of internal) {
+    expect(() => make(`out.v = f32(${name});`), name).toThrow(`a shader reads ${name}`);
+    expect(() => make('out.v = f();', `fn f() -> f32 { return ${name}[0]; }`), name).toThrow(
+      `a shader reads ${name}`,
+    );
+  }
+});
+
+it('reads each name by the scope it is in', () => {
+  const ok = (wgsl: string, helpers = '') => expect(() => make(wgsl, helpers)).not.toThrow();
+  const refused = (wgsl: string, helpers = '') =>
+    expect(() => make(wgsl, helpers)).toThrow(/a shader reads (frame|values)/);
+  ok('let frame = 1.0; out.v = frame;');
+  ok('for (var frame = 0; frame < 3; frame++) { out.v += f32(frame); }');
+  ok('out.v = f(1.0);', 'fn f(values: f32) -> f32 { return values; }');
+  ok('let s = S(1.0); out.v = s.values;', 'struct S { values: f32 }');
+  ok('out.v = values;', 'const values = 2.0;');
+  refused('let frame = f32(frame.x); out.v = frame;');
+  refused('{ let frame = 1.0; } out.v = f32(frame.x);');
+  refused('for (var frame = 0; frame < 3; frame++) { } out.v = f32(frame.y);');
+  refused(
+    'out.v = f(1.0) + g();',
+    'fn f(values: f32) -> f32 { return values; } fn g() -> f32 { return values[0]; }',
+  );
+});
+
+it('refuses a malformed table call where the patch is made, helpers or not', () => {
+  for (const helpers of ['', 'fn one() -> f32 { return 1.0; }'])
+    for (const call of ['table_a(0.0)', 'table_a(0.0, )', 'table_a(0.0, 0.0, 0.0)', 'table_a()'])
+      expect(
+        () =>
+          shaderPatch<unknown, { v: number }, Record<never, never>, 'a'>(1, {
+            wgsl: `out.v = ${call};`,
+            helpers,
+            tables: { a: { width: 1, height: 1 } },
+            at: () => ({ v: 0 }),
+            writes: ['v'],
+          }),
+        call,
+      ).toThrow('table_a takes two arguments');
+});
+
+it('keeps the reading of authored WGSL in one module', () => {
+  const src = new URL('../src/', import.meta.url);
+  const readers = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
+    (path) =>
+      path.endsWith('.ts') &&
+      !path.endsWith('wgsl/source.ts') &&
+      /\b(?:wgslTokens|declaredAt|memberReceiver|templateClose|callOf)\b/.test(
+        readFileSync(new URL(path, src), 'utf8'),
+      ),
+  );
+  expect(readers).toEqual(['gpu/wgsl/authored.ts']);
+});

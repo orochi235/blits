@@ -190,24 +190,28 @@ test('tables: Unicode bindings, scoped helpers, and f32 scalar coordinates', asy
   m.close();
 });
 
-test('tables: a runner can enable f16 before declaring its helpers', async () => {
-  type Adapter = {
-    features: ReadonlySet<string>;
-    requestDevice(options: { requiredFeatures: string[] }): Promise<GpuDevice>;
-  };
-  const adapter = await (
-    navigator as unknown as { gpu: { requestAdapter(): Promise<Adapter> } }
-  ).gpu.requestAdapter();
-  if (!adapter.features.has('shader-f16')) return;
-  const device = await adapter.requestDevice({ requiredFeatures: ['shader-f16'] });
-  const half = shaderPatch<C, P>(1000, {
-    helpers: 'enable f16; fn half() -> f16 { return 0.5h; }',
-    wgsl: 'out.v = f32(half());',
-    at: () => ({ v: 0.5 }),
-    writes: ['v'],
-  });
-  await agree(device, [half, half], [10]);
-});
+test(
+  'tables: a runner can enable f16 before declaring its helpers',
+  async () => {
+    type Adapter = {
+      features: ReadonlySet<string>;
+      requestDevice(options: { requiredFeatures: string[] }): Promise<GpuDevice>;
+    };
+    const adapter = await (
+      navigator as unknown as { gpu: { requestAdapter(): Promise<Adapter> } }
+    ).gpu.requestAdapter();
+    if (!adapter.features.has('shader-f16')) return;
+    const device = await adapter.requestDevice({ requiredFeatures: ['shader-f16'] });
+    const half = shaderPatch<C, P>(1000, {
+      helpers: 'enable f16; fn half() -> f16 { return 0.5h; }',
+      wgsl: 'out.v = f32(half());',
+      at: () => ({ v: 0.5 }),
+      writes: ['v'],
+    });
+    await agree(device, [half, half], [10]);
+  },
+  { browser: 'it asks the browser for a device of its own' },
+);
 
 test('tables: helper-owned settings and functions coexist with shader bindings', async (device) => {
   const shader = shaderPatch<C, P, { gain: number }, 'curve'>(1000, {

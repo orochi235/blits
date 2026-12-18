@@ -16,6 +16,10 @@ DevTools extension's are in their READMEs.
 - **The gpu engine** (2026-11-02) is a parallel evaluator beside the stock mixer, not GPU lanes.
   A shader patch carries WGSL and a JS `at` side by side; the host draws from GPU buffers and `pull`
   reads back; it ships as the subpath `@msb235/blits/gpu` so it can use lane internals.
+- **The gpu engine's math is compared with the CPU's, not generated from it** (2026-12-18): the f32 code
+  differs on purpose. Its tables are keyed by the CPU's, and a test runs every block of its WGSL.
+- **No prefix is reserved in an author's shader** (2026-12-18): generated names avoid the source's own.
+  One of the kernel's names read undeclared is refused, since it compiled and read the engine's buffers.
 - **A musical layer is a companion on the mix's clock, not Tone's `Transport`** (2026-11-04), so
   seek, history and the panel reach it. Unbuilt: the package is to be cut from the Score
   explainer's singalong (`site/src/explainers/score/sing.ts`).

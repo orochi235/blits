@@ -220,14 +220,6 @@ structure that keeps producing them.
   is tested at 45 sites and `.gone` at 62; a method that skips the test is a defect. Change: an explicit lifecycle
   phase per public object, checked once at the API boundary (for instance, a handle facade per phase). Public
   surface, so it needs a call.
-- **[scour] [agent] The CPU and WGSL copies of the same math drift apart.** 51 (1.1%) (d-a443e4ed95
-  `gpu/kernel.ts`, d-19190c332c `shader-patch.ts`, d-86d03f3ac2 `wgsl/lch.ts`, d-c8310de811 `wgsl/closed.ts`). Two
-  copies are a decision (`docs/decisions.md`, 2026-11-02), and `test/gpu-twins.test.ts` compares them, but has
-  defects of its own (d-29207ba4f6). Change: generate the WGSL from the law tables, or a property test over every
-  law, CPU against GPU.
-- **[scour] [agent] Shader rewriting goes by token spelling, without scope.** 27 (0.6%) (d-185435c448,
-  d-413e38cc48, d-e6f702f5ab). A shared tokenizer exists; a reserved namespace for generated names would end the
-  rest.
 
 ## Speed
 
