@@ -121,7 +121,7 @@ const alive = <H extends Handle<Part> | OwnerHandle<Part>>(h: H | undefined): h 
   h !== undefined && h.state !== 'done';
 
 function patchOf(k: KidPlan) {
-  if (k.kind === 'tween') return tween<Part, Pose, 'x'>('x', { from: 1, to: 4, ms: k.ms });
+  if (k.kind === 'tween') return tween<Part, Pose>('x', { from: 1, to: 4, ms: k.ms });
   if (k.kind === 'wave')
     return shaderPatch<Part, Pose>(k.ms, {
       wgsl: 'out.y = phase;',
