@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
+import { originOf } from '../../../src/engine/time/map.js';
+import type { Stint } from '../../../src/engine/time/stints.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, VoiceSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -189,4 +192,48 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       (10 * 2 * FRAME) / fade.in,
     );
   });
+
+  it('keeps no more the longer its owner plays, and its first subject where it began', () => {
+    const scene = scenes['a child freezing after'] as Scene;
+    const { m } = play(scene, 0, { delay: 0 });
+    const child = m.cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+    const handle = child.handle as Handle<Part>;
+    for (let i = 1; i <= 20_000; i++) {
+      m.sync(i * FRAME);
+      handle.rate = wobble(i);
+      if (i % 500 > 0) continue;
+      expect(child.stints?.length).toBeLessThan(3 * MOST);
+      expect(originOf(child, 0, true)).toBe(0);
+    }
+  });
+
+  for (const lap of ['rebuild', 'keep'] as const)
+    it(`dates a child as one that keeps every clock does, its owner sent back each lap by a ${lap} seek`, () => {
+      const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+      m.sync(0);
+      const owner = m.owns({});
+      const h = m.cue({ owner, patch: counted(), start: 0, stagger: (s) => s.delay });
+      const child = m.cued.find((v) => v.owner !== null) as Voice<Part, Pose>;
+      const whole: Stint[] = [];
+      for (let i = 1; i <= MOST * 6; i++) {
+        m.sync(i * FRAME);
+        if (i % 90 === 0) owner.seek(0, lap === 'keep' ? { state: 'keep' } : {});
+        else if (i % 250 === 0) h.seek(20, { state: 'keep' });
+        else if (i % 5 > 0) h.rate = [0.5, 1, 2, 3][(i * 7) % 4] as number;
+        const ran = whole.length - 1;
+        for (const s of child.stints ?? []) if (s.n >= ran) whole[s.n] = s;
+        if (i % 13 > 0) continue;
+        const twin = Object.assign(Object.create(Object.getPrototypeOf(child)), child, {
+          stints: whole,
+        }) as Voice<Part, Pose>;
+        for (const e of [0, 50, 130, 400, 900])
+          for (const rebuilt of [true, false])
+            expect(originOf(child, e, rebuilt), `${e} in at frame ${i}`).toBeCloseTo(
+              originOf(twin, e, rebuilt),
+              6,
+            );
+      }
+      expect(whole.length).toBeGreaterThan(4 * MOST);
+      expect(child.stints?.length).toBeLessThan(3 * MOST);
+    });
 });

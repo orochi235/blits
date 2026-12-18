@@ -92,3 +92,18 @@ test('only the time map turns a voice’s clock or a remap around', () => {
   );
   expect(naming.sort()).toEqual(homes);
 });
+
+test('only the list of them builds a stint, so every clock a voice was given is on it', () => {
+  const homes = ['engine/time/old-clocks.ts', 'engine/time/stints.ts', 'engine/time/trim.ts'];
+  const building = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((path) => {
+    if (!path.endsWith('.ts')) return false;
+    const text = readFileSync(new URL(path, src), 'utf8');
+    // A literal with the fields only a stint has, or a list put in place of a voice's.
+    return (
+      /\bsince\b[^;{}]*\bsought\b[^;{}]*\}(?! = )/.test(
+        text.replace(/\b(?:const|let) \{[^}]*\}/g, ''),
+      ) || /\.stints\.(?:push|pop|splice|unshift|shift)\(/.test(text)
+    );
+  });
+  expect(building.sort()).toEqual(homes);
+});

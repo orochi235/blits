@@ -131,17 +131,17 @@ export function stintsAt(stints: Stint[], count: number): Stint[] | null {
   return keep === 0 ? null : keep === stints.length ? stints : stints.slice(0, keep);
 }
 
-/** A list as it stood by a voice's controls `c`, made at mix time `at`. */
+/** A list as it stood by a voice's controls `c`, made at mix time `at` where that is kept. */
 export function stintsBy(
   stints: Stint[],
-  c: Clock & { given?: number; rebuilds: number; at: number },
+  c: Clock & { given?: number; rebuilds: number; at?: number },
 ): Stint[] | null {
   const count = c.given ?? 0;
   const list = stintsAt(stints, count);
   // Only a store's controls reach back past the stints kept whole, to where some are joined.
   if (list === null || stintCount(list) === count) return list;
   const from = clockBoundary(c);
-  return [...list, { ...standingOf(c), from, since: c.at, n: count - 1, sought: false }];
+  return [...list, { ...standingOf(c), from, since: c.at ?? from, n: count - 1, sought: false }];
 }
 
 /** Where in a voice's list the stint it runs on is. */
