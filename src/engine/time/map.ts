@@ -351,8 +351,9 @@ function readingIn(
 }
 
 /**
- * Which of the writes made at a mix time a clock is read after: none; the first seek made then to
- * take it past the time asked, or with `restarted`, the first since one that started its records over; or all.
+ * Which of the writes made at a mix time a clock is read after: none; those up to the first seek made
+ * then to take it past the time asked, or with `restarted`, the first since one that started its
+ * records over; or all.
  */
 type Writes = 'before' | 'sought' | 'restarted' | 'after';
 
@@ -369,14 +370,21 @@ function clockThen<I, O>(
     return clockAt(voice, t, by, writes === 'before');
   let first = stints.length;
   while (first > 0 && (stints[first - 1] as Stint).since >= by) first--;
-  // With no seek made then, the clock it was on before any write was.
   let last = clockAt(voice, t, by, true);
-  let on: Clock | null = null;
+  // The first it was past the time on; null while it is short of it, undefined until a seek of its own.
+  let on: Clock | null | undefined;
   for (let i = first; i < stints.length; i++) {
     const s = stints[i] as Stint;
     if (s.since !== by) break;
-    if (!s.sought) continue;
+    if (s.from > t) continue;
     const clock = s.n === voice.stint ? voice : s;
+    if (!s.sought) {
+      // Written elsewhere in its owner's time, it was there before its owner was sought to here.
+      if (on === undefined && s.from !== t) last = clock;
+      continue;
+    }
+    // An owner sought before it may have taken it past the time already.
+    if (on === undefined) on = elapsedWith(last, t) >= elapsed ? last : null;
     const rebuilds = s.n === voice.stint ? voice.clockRebuilds : s.rebuilds;
     const over = writes === 'restarted' && i > 0 && rebuilds !== (stints[i - 1] as Stint).rebuilds;
     const past = elapsedWith(clock, t) >= elapsed;
@@ -480,15 +488,26 @@ function firstReturn<I, O>(
   return first;
 }
 
+/** What a voice read as a seek put it on `stint`; Infinity for one that applies elsewhere in its owner's time. */
+function landedOn<I, O>(voice: Voice<I, O>, stint: Stint): number {
+  const { since, from } = stint;
+  const t = voice.owner === null ? since : ownerReadingAt(voice.owner, since);
+  return from === t ? elapsedWith(stint.n === voice.stint ? voice : stint, t) : Infinity;
+}
+
 /** The last mix time after `after` a seek put a voice short of `elapsed`, which sends a record there back before its start. */
 function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): number {
   let best = after;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     const stints = v.stints ?? [];
     for (let i = stints.length - 1; i >= 0; i--) {
-      const { sought, since } = stints[i] as Stint;
+      const s = stints[i] as Stint;
+      const { sought, since } = s;
       if (since <= best) break;
-      if (sought && elapsedAt(voice, since) < elapsed) best = since;
+      if (!sought) continue;
+      // Its own can have landed short where another made then took it on from there.
+      const short = v === voice && landedOn(voice, s) < elapsed;
+      if (short || elapsedAt(voice, since) < elapsed) best = since;
     }
   }
   return best;
@@ -530,7 +549,8 @@ function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean):
   // Nothing it was sought to while it waited is read before it opens.
   if (elapsedAt(voice, opened, true) >= elapsed)
     return datedOn(voice, elapsed, opened, 'before', sent);
-  if (elapsedAt(voice, opened) >= elapsed) return datedOn(voice, elapsed, opened, 'after', sent);
+  if (elapsedAt(voice, opened) >= elapsed)
+    return datedOn(voice, elapsed, opened, rebuilt ? 'restarted' : 'sought', sent);
   return firstSince(voice, elapsed, opened);
 }
 
