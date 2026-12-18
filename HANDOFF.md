@@ -57,14 +57,15 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Step 4 is done:** the transport's clocks are turned around in `map.ts` too, and the owners rule has no exemption.
   `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
   read the same bits as before.
-- **Next:** the hold ruling below, or the next `[scour]` entry.
+- **Next:** the next `[scour]` entry.
 - **Comparing transports to the bit:** `bench/same.mjs` never runs a mix back or asks `when`. `B/transport-same.test.ts`
   does: copy it to `test/`, and the base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
   `B/same-nest.sh` is the six-setting comparison with a base set in it.
 - **Worktrees:** `.worktrees/transport-stints` is merged and can go. `.worktrees/clock-list` is kept as said above.
-- **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
-  Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
-  it is open (`docs/decisions.md`).
+- **The hold ruling is built** (2026-12-18): a child's `seek` or `rate` written while its owner runs back is listed as
+  applying from -Infinity, so nothing it ran on before comes back. `test/held-writes.test.ts` checks it against a voice
+  with no owner. **Open, for Mike:** once the owner turns forward past such a write the child goes on with it, as it
+  did before; the other choice is to play what it played the first time (`docs/decisions.md`).
 - **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
   and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
   exactly, so a fix has to take its own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.

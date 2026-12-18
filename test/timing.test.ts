@@ -256,9 +256,9 @@ describe('writes made as it plays', () => {
 
   it.each([
     // At 100 at 500, it runs back to 0 from there.
-    ['seek', (h: Handle<number>) => h.seek(100), { from: 200, to: 600 }, true],
+    ['seek', (h: Handle<number>): void => void h.seek(100), { from: 200, to: 600 }, true],
     // Turned around past its end, it only runs on from it.
-    ['rate', (h: Handle<number>) => (h.rate = -1), { from: -1000, to: -600 }, false],
+    ['rate', (h: Handle<number>): void => h.ramp(-1, 0), { from: -1000, to: -600 }, false],
   ] as const)('to a child by its %s hold where its owner runs back', (_, write, plays, shows) => {
     const m = made();
     const h = m.cue({ owner: m.owns({ rate: -1, seek: 2000 }), patch: on() });

@@ -59,6 +59,9 @@ Owner tags:
   `test/hardening/crossings.test.ts` checks it against what each clock read. Of 12,000 random chains, 725, 3040, and
   9671 are wrong, two of them where an owner stood at, or stepped to, the edge of its remap as it was sought.
   `BLITS_CHAIN_SEEDS=2001-12000` sweeps past the 2,000 the suite runs.
+- **[agent] `project` steps a child short once its owner runs back past its seek** (2026-12-18, measured, and older
+  than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
+  Sought at 260, it plays 364 at 340 and reads 304. An `it.fails` in `test/engine/history/tape/project.test.ts` shows it.
 - **[agent] A clock ramped from rest says it will read a time it starts past** (2026-12-18, measured): `timeWith`
   (`src/engine/time/clock.ts`) gives the clock's anchor for such a time, meaning already past, but a child whose owner
   stands behind that anchor takes it for a time ahead. Chain 1393 in `test/hardening/crossings.test.ts` says 100 will
