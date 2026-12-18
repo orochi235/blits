@@ -657,17 +657,25 @@ export class Voice<I, O> {
     }
   }
 
+  /** Whether its promises have settled as a voice's that has left. */
+  get over(): boolean {
+    return this.finished;
+  }
+
+  /** Parked, and never cued again: `done` resolves, and `played` resolves false. */
+  lapse(): void {
+    this.play(false, this.doneAt, this.doneSeq);
+    this.resolve();
+  }
+
   /**
-   * A seek back to before its cue: out of the mix, as `cue` left it, until the mix plays the cue
-   * again. What it played since is forgotten, and `done` and `played` start over where they had
-   * settled.
+   * Clears what it played, for `park` in `phase.ts`: it is as `cue` left it, and `done` and
+   * `played` start over where they had settled.
    */
   park(): void {
     this.reopen(Number.NEGATIVE_INFINITY);
     this.take(this.first as Controls);
-    this.parked = true;
     this.log = null;
-    this.state = 'pending';
     this.subjects = new Store();
     this.keyed = null;
     this.scratch = [];

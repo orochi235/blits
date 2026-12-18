@@ -32,6 +32,7 @@ import { schedule } from '../voice/due.js';
 import { beginRise, fadeVoice, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
+import { settleParked } from '../voice/phase.js';
 import { slotOf } from '../voice/records/chain.js';
 import { begin, patchKeeps, reorigin, voiceKeeps } from '../voice/records/held.js';
 import { unreach } from '../voice/records/unreached.js';
@@ -300,6 +301,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
   };
   return {
     mixNow: () => mix.sampled,
+    settleParked: (voice) => settleParked(mix.transport, voice),
     restoreClock,
     prepareClock: (voice) => {
       const sleep = slept.get(voice);
@@ -321,7 +323,13 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     nowFor: (voice) => {
       if (Number.isNaN(mix.sampled)) return voice.start;
-      const local = localNow(mix, voice);
+      // One that has left stands where it left, on a clock that runs on without it.
+      const left = voice.state === 'done';
+      const local = !left
+        ? localNow(mix, voice)
+        : voice.owner === null
+          ? voice.doneAt
+          : ownerReading(voice.owner, voice.doneAt);
       return Number.isFinite(local) ? local : voice.start;
     },
     anchored: (voice, at) => {

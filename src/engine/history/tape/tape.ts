@@ -235,7 +235,10 @@ export function record(
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
     t.stamps.prune(oldest, oldest === made?.k ? made : second, t.stamps.evictions > evictions);
   recorded?.(tape, id, madeTo(tape));
-  if (cutting) dropReplaced(t);
+  if (cutting) {
+    dropReplaced(t);
+    t.parked.settle(t);
+  }
 }
 
 /** A call made in a sleep, made again as counting from the sync that ended the sleep. */

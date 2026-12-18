@@ -24,7 +24,8 @@ import { readSpec } from '../../time/anchor.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
-import { VoiceHandle } from '../handle.js';
+import { takesOf, VoiceHandle } from '../handle.js';
+import { end } from '../phase.js';
 import { freshOf, rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
@@ -251,6 +252,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     weight: voice.weight,
     rate: h.rate,
     played: voice.settled.played === true,
+    takes: takesOf(voice),
   });
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
   return true;
@@ -420,7 +422,7 @@ export function reviveVoice<I, O>(
   voice.keeping = d.keeping;
   voice.first = d.first;
   voice.log = d.log?.slice() ?? null;
-  voice.state = 'done';
+  end(voice);
   if (d.played !== undefined) voice.play(d.played, d.playedAt, d.playedSeq);
   voice.resolve();
   const keys = mix.keys as Keys;

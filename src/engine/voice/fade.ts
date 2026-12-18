@@ -32,6 +32,7 @@ import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import type { Fade } from './fade-options.js';
+import { end } from './phase.js';
 import { changed, headOf, slotOf, unlink } from './records/chain.js';
 import { begin, unkey, unmeet } from './records/held.js';
 import { isRested } from './records/record.js';
@@ -537,7 +538,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
   if (voice.state !== 'done') mix.due.retired(voice);
-  voice.state = 'done';
+  end(voice);
   if (motion !== undefined && asks(mix, motion, voice)) {
     motion.owner = null;
     // `playing` counts this voice until it leaves the list, so 1 means no other plays the motion

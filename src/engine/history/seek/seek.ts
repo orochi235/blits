@@ -23,6 +23,7 @@ import { fadesThen } from '../../voice/fade.js';
 import { departureReach } from '../../voice/gone/departed.js';
 import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
+import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { origin, rememberKey } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
@@ -227,7 +228,7 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const motion = voice.motion;
   if (motion !== undefined && motion.owner === mix.owner && motion.ownerId === voice.id)
     motion.owner = null;
-  voice.park();
+  parkVoice(mix.transport, voice);
 }
 
 /** Puts a voice's controls and records back as they stood at mix time `t`, the end of frame `seq`. */
@@ -456,6 +457,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
   // The host's clock reads on from here: its next sync reads `t` plus its time since its last.
   transport.offset = transport.last - transport.u;
   transport.kept();
+  transport.parked.settle(transport);
   for (const m of transport.members) {
     m.stir();
     const bookers = m.bookers;

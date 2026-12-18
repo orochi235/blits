@@ -26,6 +26,7 @@ import { forgetHeld, waits } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { expireReleased } from '../../voice/gone/lives.js';
+import { Parked } from '../../voice/phase.js';
 import { pruneStaggers } from '../../voice/stagger/ledger.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
@@ -100,6 +101,8 @@ export class Transport implements TransportApi {
   dropped: { mix: Member; at: number; seq: number; before: number }[] = [];
   /** On a dropped mix's stopped copy, the slots of the mixes on the transport at the drop; else null. */
   heard: ReadonlySet<number> | null = null;
+  /** The voices its seeks have parked, until the tape cues them again or no longer will. */
+  readonly parked = new Parked();
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
@@ -397,9 +400,11 @@ export class Transport implements TransportApi {
     this.syncing = true;
     const before = this.now;
     const { u, last, rebasing } = this;
+    this.parked.look(this);
     try {
       try {
         this.syncAt(timestamp);
+        this.parked.note(this.tape);
       } catch (error) {
         this.cutShort(before, { u, last, rebasing }, members);
         throw error;

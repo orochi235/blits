@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
@@ -177,5 +177,243 @@ describe('a mix dropped from its transport', () => {
       t.drop(m);
       expect(() => call(m)).toThrow(/was dropped from its transport/);
     });
+  });
+});
+
+const settles = async (p: Promise<unknown>): Promise<unknown> => {
+  const never = {};
+  const got = await Promise.race([p, new Promise((r) => setTimeout(r, 5, never))]);
+  return got === never ? 'waiting' : got;
+};
+
+describe('a voice handle', () => {
+  const solo = (store?: Any) => {
+    const m: Any = mix<Part, Pose>(KIT, {
+      history: store ?? { ms: 100_000, tape },
+      keyOf: (p: Part) => p.id,
+    });
+    m.sync(0);
+    m.sync(10);
+    return m;
+  };
+  /** A handle in each phase, and the mix it is on. */
+  const phases: Record<string, () => { m: Any; h: Any }> = {
+    on: () => {
+      const m = solo();
+      const h = m.cue({ patch: line() });
+      m.sync(20);
+      return { m, h };
+    },
+    'over, having left': () => {
+      const m = solo();
+      const h = m.cue({ patch: line() });
+      m.sync(20);
+      h.fade({ over: 0 });
+      m.sync(30);
+      return { m, h };
+    },
+    'parked by a seek': () => {
+      const m = solo();
+      const h = m.cue({ patch: line() });
+      m.sync(20);
+      m.seek(5);
+      return { m, h };
+    },
+    'over, its cue replaced': () => {
+      const m = solo();
+      const h = m.cue({ patch: line() });
+      m.sync(20);
+      m.seek(5);
+      m.touch(part);
+      return { m, h };
+    },
+    'over, cued inside a call made again': () => {
+      const m = solo();
+      let h: Any;
+      m.call('c', () => {
+        h ??= m.cue({ patch: line() });
+      });
+      const first = h;
+      m.sync(20);
+      m.seek(5);
+      return { m, h: first };
+    },
+  };
+  const over = Object.keys(phases).filter((name) => name.startsWith('over'));
+
+  /** What each read answers in each phase; `over` answers one way however the voice got there. */
+  const reads: Record<string, { on: unknown; parked: unknown; over: unknown }> = {
+    state: { on: 'live', parked: 'pending', over: 'done' },
+    owner: { on: undefined, parked: undefined, over: undefined },
+    weight: { on: 1, parked: 1, over: 1 },
+    rate: { on: 1, parked: 1, over: 1 },
+    elapsed: { on: 10, parked: Number.NaN, over: Number.NaN },
+    landed: { on: false, parked: false, over: false },
+    landsIn: { on: Infinity, parked: Infinity, over: Infinity },
+    done: { on: 'waiting', parked: 'waiting', over: undefined },
+    played: { on: 'waiting', parked: 'waiting', over: false },
+    weightOf: { on: 0, parked: 0, over: 0 },
+    read: { on: undefined, parked: undefined, over: undefined },
+  };
+  const read = (h: Any, name: string) =>
+    name === 'done' || name === 'played'
+      ? settles(h[name])
+      : typeof h[name] === 'function'
+        ? h[name](part)
+        : h[name];
+
+  /** A good call of each write, and one with a mistake in it, which throws in every phase. */
+  const writes: Record<string, { good?: (h: Any) => unknown; bad: (h: Any) => unknown }> = {
+    weight: {
+      good: (h) => {
+        h.weight = 0.5;
+      },
+      bad: (h) => {
+        h.weight = Number.NaN;
+      },
+    },
+    rate: {
+      good: (h) => {
+        h.rate = 2;
+      },
+      bad: (h) => {
+        h.rate = Number.NaN;
+      },
+    },
+    ramp: { good: (h) => h.ramp(2, 10), bad: (h) => h.ramp(2, -1) },
+    seek: { good: (h) => h.seek(5), bad: (h) => h.seek(Number.NaN) },
+    fade: { good: (h) => h.fade(), bad: (h) => h.fade({ subject: undefined }) },
+    rise: { good: (h) => h.rise(), bad: (h) => h.rise({ over: -1 }) },
+    // Calls only another kind of voice takes.
+    to: { bad: (h) => h.to(part, 1) },
+    push: { bad: (h) => h.push(part, 1) },
+    set: { bad: (h) => h.set(part, 1) },
+  };
+
+  it('says what every member does', () => {
+    const said = new Set([...Object.keys(reads), ...Object.keys(writes), 'id']);
+    expect([...said].sort()).toEqual(membersOf('voice', 'Handle'));
+  });
+
+  describe.each(Object.keys(phases))('%s', (phase) => {
+    const stage = phases[phase] as () => { m: Any; h: Any };
+    const answer = phase === 'on' ? 'on' : phase.startsWith('over') ? 'over' : 'parked';
+
+    it.each(Object.keys(reads))('reads %s', async (name) => {
+      expect(await read(stage().h, name)).toEqual(reads[name]?.[answer]);
+    });
+
+    it.each(Object.keys(writes))('refuses a mistake in %s', (name) => {
+      const { h } = stage();
+      expect(() => writes[name]?.bad(h)).toThrow(/^blits: /);
+    });
+
+    if (phase !== 'on')
+      it.each(Object.keys(writes))('takes %s and changes nothing', (name) => {
+        const { m, h } = stage();
+        const before = [h.state, h.weight, h.rate, m.tape.undoDepth()];
+        writes[name]?.good?.(h);
+        expect([h.state, h.weight, h.rate, m.tape.undoDepth()]).toEqual(before);
+      });
+  });
+
+  it.each(Object.keys(writes))('refuses %s once its mix is dropped, over or not', (name) => {
+    const good = writes[name]?.good;
+    if (good === undefined) return;
+    for (const ended of [false, true]) {
+      const t: Any = transport();
+      const m: Any = mix<Part, Pose>(KIT, { transport: t });
+      t.sync(0);
+      const h = m.cue({ patch: line() });
+      if (ended) h.fade({ over: 0 });
+      t.sync(10);
+      t.drop(m);
+      expect(() => good(h)).toThrow(/was dropped from its transport/);
+    }
+  });
+
+  it.each(over)('settles what a host already waits on: %s', async (phase) => {
+    if (phase !== 'over, its cue replaced') return;
+    const m = solo();
+    const h = m.cue({ patch: line() });
+    const { done, played } = h;
+    m.sync(20);
+    m.seek(5);
+    expect(await settles(done)).toBe('waiting');
+    m.touch(part);
+    expect(await settles(done)).toBeUndefined();
+    expect(await settles(played)).toBe(false);
+  });
+
+  it('starts over with fresh promises once the host picks its branch again', async () => {
+    const m = solo();
+    const h = m.cue({ patch: line() });
+    m.sync(20);
+    m.seek(5);
+    m.touch(part);
+    const ended = h.done;
+    expect(h.state).toBe('done');
+    m.sync(30);
+    m.seek({ frame: 1 });
+    const other = m.tape.branches().find((b: Any) => !b.current);
+    expect(other).toBeDefined();
+    m.tape.switchBranch(other.id);
+    expect(h.state).toBe('pending');
+    expect(h.done).not.toBe(ended);
+    expect(await settles(h.done)).toBe('waiting');
+    m.sync(60);
+    expect(h.state).toBe('live');
+    expect(await settles(h.done)).toBe('waiting');
+  });
+
+  it('settles at the next sync where the host picks a branch without its cue', async () => {
+    const m = solo();
+    m.touch(part);
+    m.sync(20);
+    m.seek({ frame: 1 });
+    const h = m.cue({ patch: line() });
+    const { done } = h;
+    m.sync(30);
+    m.seek({ frame: 1 });
+    const other = m.tape.branches().find((b: Any) => !b.current);
+    expect(other).toBeDefined();
+    m.tape.switchBranch(other.id);
+    expect(h.state).toBe('done');
+    m.sync(40);
+    expect(await settles(done)).toBeUndefined();
+  });
+
+  it('keeps the rate it left at, though a ramp was under way', () => {
+    const m = solo();
+    const h = m.cue({ patch: line() });
+    m.sync(20);
+    h.ramp(3, 100);
+    m.sync(40);
+    h.fade({ over: 0 });
+    m.sync(41);
+    const left = h.rate;
+    expect(left).toBeGreaterThan(1);
+    expect(left).toBeLessThan(3);
+    m.sync(400);
+    expect(h.rate).toBe(left);
+    expect(m.timing(h).rate).toBe(left);
+  });
+});
+
+describe('where a phase is set', () => {
+  const src = new URL('../src/', import.meta.url);
+  const setting = (rule: RegExp) =>
+    readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((path) => path.endsWith('.ts') && rule.test(readFileSync(new URL(path, src), 'utf8')))
+      .sort();
+
+  it('ends, parks, and brings back a voice in one module', () => {
+    expect(setting(/\.state = 'done'|\.parked = (?:true|false)|\.park\(\)|\.lapse\(\)/)).toEqual([
+      'engine/voice/phase.ts',
+    ]);
+  });
+
+  it('stops and starts a mix clock in one class', () => {
+    expect(setting(/\.clock = this\.transport/)).toEqual(['engine/mix/mixer.ts']);
   });
 });

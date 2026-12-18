@@ -13,6 +13,7 @@ import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
 import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import { type Fade, handleFade } from './fade-options.js';
+import { phaseOf } from './phase.js';
 import type { Voice } from './voice.js';
 
 /** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */
@@ -57,6 +58,8 @@ export interface HandleHost<I, O> {
    * write `what` made while the mix is being read.
    */
   writable(what: string): void;
+  /** Settles or reopens a parked voice's promises, by whether its cue is still on the tape's path. */
+  settleParked(voice: Voice<I, O>): void;
   /** Defers wake listeners until a handle write and its tape record are complete. */
   hush(): void;
   unhush(): void;
@@ -93,6 +96,7 @@ export interface Gone {
   weight: number;
   rate: number;
   played: boolean;
+  takes: Takes;
 }
 
 /**
@@ -129,6 +133,14 @@ export class VoiceHandle<I, O> implements Handle<I> {
     h.#gone = gone;
   }
 
+  /**
+   * Whether the tape, on the path it is on, will make the voice's recorded cue again. False for one
+   * cued inside `Mix.call`, as the call made again cues a voice of its own.
+   */
+  static cueAhead<I, O>(h: VoiceHandle<I, O>): boolean {
+    return h.#cue?.() === true;
+  }
+
   /** Puts a voice revived from a history store behind the handle it had. */
   static rehome<I, O>(h: VoiceHandle<I, O>, voice: Voice<I, O>): void {
     h.#voice = voice;
@@ -151,8 +163,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   get state(): Handle<I>['state'] {
     const voice = this.#voice;
-    if (voice === null || (voice.parked && this.#cue?.() === false)) return 'done';
-    return voice.state;
+    return voice === null || phaseOf(voice) === 'over' ? 'done' : voice.state;
   }
 
   get owner(): OwnerHandle<I> | undefined {
@@ -160,11 +171,18 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   get played(): Promise<boolean> {
-    return this.#voice?.played ?? Promise.resolve(this.#gone?.played ?? false);
+    return this.#settled?.played ?? Promise.resolve(this.#gone?.played ?? false);
   }
 
   get done(): Promise<void> {
-    return this.#voice?.done ?? Promise.resolve();
+    return this.#settled?.done ?? Promise.resolve();
+  }
+
+  /** The voice, its promises settled if a seek parked it and its cue has since left the tape's path. */
+  get #settled(): Voice<I, O> | null {
+    const voice = this.#voice;
+    if (voice?.parked) this.#host.settleParked(voice);
+    return voice;
   }
 
   /** How a span's children were last fitted; undefined for any voice but a span. */
@@ -180,10 +198,12 @@ export class VoiceHandle<I, O> implements Handle<I> {
    * The voice a write reaches: none once it has left, while a history store holds it, or while a
    * seek back to before its cue has it waiting. It had left, or was yet to be cued, when the host
    * made the write, as on replay, so the write changes nothing and the tape does not take it.
+   * Every write asks in one order: its arguments, and whether the voice takes it at all, which a
+   * mistake fails in any phase; then whether the mix takes calls; then this.
    */
   get #cued(): Voice<I, O> | null {
     const voice = this.#voice;
-    return voice === null || voice.parked || voice.state === 'done' ? null : voice;
+    return voice === null || phaseOf(voice) !== 'on' ? null : voice;
   }
 
   set weight(w: number) {
@@ -207,7 +227,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   get elapsed(): number {
     const voice = this.#cued;
-    if (voice === null || voice.state === 'done') return Number.NaN;
+    if (voice === null) return Number.NaN;
     this.#host.restoreClock(voice);
     const now = this.#host.mixNow();
     return Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
@@ -217,7 +237,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
     this.#host.restoreClock(voice);
-    if (voice.unstarted(this.#host.mixNow())) return voice.ramp?.from ?? voice.rate;
+    const now = voice.state === 'done' ? voice.doneAt : this.#host.mixNow();
+    if (voice.unstarted(now)) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));
   }
 
@@ -318,10 +339,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   fade(opts?: FadeOptions<I>): void {
+    const fade = handleFade(opts);
     this.#host.writable('fade');
     const voice = this.#cued;
-    if (voice === null) return;
-    this.#fade(voice, handleFade(opts));
+    if (voice !== null) this.#fade(voice, fade);
   }
 
   #fade(voice: Voice<I, O>, fade: Fade<I>): void {
@@ -342,10 +363,11 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   rise(opts?: RiseOptions): void {
+    const options = opts === undefined ? undefined : { over: opts.over };
+    if (options?.over !== undefined) rampTime(options.over);
     this.#host.writable('rise');
     const voice = this.#cued;
     if (voice === null) return;
-    const options = opts === undefined ? undefined : { over: opts.over };
     this.#host.hush();
     try {
       if (!this.#host.rise(voice, options)) return;
@@ -358,9 +380,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   /** Ends a quiet child retained by its owner, when a binding cuts the voices it cued. */
   cutQuiet(): boolean {
+    this.#host.writable('drop');
     const voice = this.#cued;
     if (voice === null) return false;
-    this.#host.writable('drop');
     this.#host.hush();
     try {
       if (!this.#host.cutQuiet(voice)) return false;
@@ -373,6 +395,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   release(): void {
+    this.#checkTakes('release');
     this.#host.writable('release');
     const voice = this.#cued;
     if (voice === null) return;
@@ -387,13 +410,15 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   get landed(): boolean {
-    const voice = this.#voice;
+    const voice = this.#cued;
     return voice !== null && this.#host.landed(voice);
   }
 
   get landsIn(): number {
     const voice = this.#voice;
-    return voice === null ? Number.POSITIVE_INFINITY : this.#host.landsIn(voice);
+    return voice === null || phaseOf(voice) === 'over'
+      ? Number.POSITIVE_INFINITY
+      : this.#host.landsIn(voice);
   }
 
   weightOf(subject: I): number {
@@ -404,22 +429,30 @@ export class VoiceHandle<I, O> implements Handle<I> {
   // The patch records each of these itself, so a seek plays them again without the handle. A done
   // voice's patch has no mix to record to, and a seek back that brings it back would apply the call.
   to(subject: I, target: Value, at?: number): void {
+    this.#checkTakes('to');
     this.#host.writable('retarget');
     const voice = this.#cued;
-    if (voice !== null) moves(voice.patch, 'to', 'a spring or a tween').to(subject, target, at);
+    if (voice !== null) (voice.patch as unknown as Moves<I>).to(subject, target, at);
   }
 
   push(subject: I, velocity: Value, at?: number): void {
+    this.#checkTakes('push');
     this.#host.writable('push');
     const voice = this.#cued;
-    if (voice !== null)
-      moves(voice.patch, 'push', 'a spring or a glide').push(subject, velocity, at);
+    if (voice !== null) (voice.patch as unknown as Moves<I>).push(subject, velocity, at);
   }
 
   set(subject: I, value: Value, at?: number): void {
+    this.#checkTakes('set');
     this.#host.writable('set');
     const voice = this.#cued;
-    if (voice !== null) moves(voice.patch, 'set', 'a motion patch').set(subject, value, at);
+    if (voice !== null) (voice.patch as unknown as Moves<I>).set(subject, value, at);
+  }
+
+  /** Throws for a call only another kind of voice takes, whatever phase this one is in. */
+  #checkTakes(verb: keyof Takes): void {
+    const takes = this.#voice === null ? this.#gone?.takes : takesOf(this.#voice);
+    if (takes?.[verb] === false) throw new Error(WRONG_KIND[verb]);
   }
 
   read(subject: I, at?: number): Motion<Value> | undefined {
@@ -442,9 +475,23 @@ interface Moves<I> {
   read(subject: I, at?: number): Motion<Value> | undefined;
 }
 
-/** A voice's patch as a motion that takes `verb`, or a throw naming the kinds that do. */
-function moves<I>(patch: object, verb: 'to' | 'push' | 'set', kinds: string): Moves<I> {
-  if (motionOf(patch) === undefined || typeof (patch as Partial<Moves<I>>)[verb] !== 'function')
-    throw new Error(`blits: ${verb} needs a voice playing ${kinds}`);
-  return patch as Moves<I>;
+/** Which calls only some kinds of voice take it is one for. */
+export type Takes = Readonly<Record<'to' | 'push' | 'set' | 'release', boolean>>;
+
+const WRONG_KIND: Readonly<Record<keyof Takes, string>> = {
+  to: 'blits: to needs a voice playing a spring or a tween',
+  push: 'blits: push needs a voice playing a spring or a glide',
+  set: 'blits: set needs a voice playing a motion patch',
+  release: 'blits: release ends an arc’s hold, and this is no arc',
+};
+
+export function takesOf<I, O>(voice: Voice<I, O>): Takes {
+  const patch = voice.patch as Partial<Moves<I>>;
+  const moves = motionOf(voice.patch) !== undefined;
+  return {
+    to: moves && typeof patch.to === 'function',
+    push: moves && typeof patch.push === 'function',
+    set: moves && typeof patch.set === 'function',
+    release: voice.arc !== null,
+  };
 }
