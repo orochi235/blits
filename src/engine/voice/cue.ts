@@ -36,6 +36,7 @@ import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
 import { schedule } from './due.js';
+import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { changed } from './records/chain.js';
 import { begin, openWaiting, patchKeeps } from './records/held.js';
@@ -381,6 +382,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   const motion = voice.motion;
   voice.parked = false;
+  regain(voice);
   const finishReplacement = spec.replaces === undefined ? undefined : replace(mix, voice);
   if (owner !== null) adopt(owner, voice);
   finishReplacement?.();

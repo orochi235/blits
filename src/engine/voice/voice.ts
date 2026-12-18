@@ -339,7 +339,7 @@ export class Voice<I, O> {
   /** Whether no delta its patch's `at` returned has been checked against `writes` yet. */
   unchecked = true;
   /** What the due queue's heap and the mark index hold it by: see `Ref`. */
-  readonly ref: Ref<Voice<I, O>> = new Ref<Voice<I, O>>(this);
+  ref: Ref<Voice<I, O>> = new Ref<Voice<I, O>>(this);
   /** Which of its entries in the mix's due queue is current; older ones are skipped when popped. */
   dueToken = 0;
   /** Heap entries still referencing this voice, including entries superseded by schedule. */

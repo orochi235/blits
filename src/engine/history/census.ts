@@ -112,7 +112,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   startFloor: { back: 'logged', copy: 'share' },
   // A patch is warned of once.
   unchecked: { back: 'host', copy: 'share' },
-  ref: { back: 'fixed', copy: 'own' },
+  // A voice history let go of takes a new one where the tape cues it again.
+  ref: { back: 'clock', copy: 'own' },
   dueToken: { back: 'count', copy: 'share' },
   dueEntries: { back: 'derived', copy: 'blank' },
   markToken: { back: 'count', copy: 'share' },

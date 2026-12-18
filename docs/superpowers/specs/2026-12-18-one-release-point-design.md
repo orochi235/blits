@@ -22,6 +22,9 @@ A garbage-collection probe over 23 kinds of voice found these still holding what
   two entries, and share one list of steps.
 - **A table swept late holds a `Ref`** (`voice/ref.ts`), not the voice. The release empties it, so what waits for the
   sweep holds nothing. The due queue's heap and the mark index do this. Their sweeps now only bound their own size.
+- **A voice let go of can come back.** The tape holds the voices it cued, and at rate 0 history lets go of one that
+  ended in the hold while a seek to before the hold still makes its cue again. `regain`, beside the release, gives
+  it a new `Ref` as it enters the mix.
 - **A seek back clears the steps** with the other tables it rebuilds, and the pull record keeps its subjects weakly
   once nothing more is written to it.
 

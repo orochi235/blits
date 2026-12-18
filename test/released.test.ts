@@ -362,3 +362,24 @@ describe('what a mix lets go of, nothing in the engine holds', () => {
       expect(held).toEqual([]);
     });
 });
+
+it('gives a voice back its marks and its place in the queue where the tape cues it after it was let go of', () => {
+  const m = mix<Dot, Pose>(K, { history: { ms: 200, tape } }) as unknown as M;
+  m.sync(0);
+  m.sync(50);
+  const h = m.cue({ patch: ramp(100), name: 'again' });
+  m.marks(0, 1e6);
+  m.sync(100);
+  m.rate = 0;
+  h.fade({ over: 0 });
+  for (let t = 110; t <= 3000 && m.gone.length + m.cued.length > 0; t += 10) m.sync(t);
+  // Held, the mix lets go of a voice done in a frame of the hold before the first it keeps.
+  expect([...m.cued, ...m.gone]).toEqual([]);
+  m.marks(0, 1e6);
+  m.seek(20);
+  m.rate = 1;
+  m.seek(80);
+  expect(m.cued.map((v) => v.spec.name)).toEqual(['again']);
+  const listed = m.marks(0, 1e6).filter((k) => k.voice === m.cued[0]?.id);
+  expect(listed.map((k) => k.mark)).toContain('start');
+});
