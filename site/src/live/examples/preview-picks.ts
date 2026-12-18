@@ -1,58 +1,64 @@
 import type { Mix, Transport } from '@msb235/blits';
 import { hasFuture } from '../loop';
 
-interface Preview {
-  // biome-ignore lint/suspicious/noExplicitAny: any mix's preview
-  mix: Mix<any, any, any>;
+interface Pick {
+  /** What the pick plays, on mixes made for it. */
+  // biome-ignore lint/suspicious/noExplicitAny: any mix's pick
+  mixes: readonly [Mix<any, any, any>, ...Mix<any, any, any>[]];
 }
 
 /**
- * Shows the pick whose mix the transport has in the frame it stands at, so a seek back brings
- * back the preview that played there without cueing another mix. A pick's mix is let go once it
- * is off the transport and no seek can reach back to it.
+ * For a demo that makes its mixes again for each choice: the choice is shown from the mixes the
+ * transport has in the frame it stands at, so a seek back brings back the pick that played there.
+ * `show` is called with each pick as it comes up. A pick's mixes are closed once they are off the
+ * transport and no seek can reach back to them.
  */
-export function previewPicks<P extends Preview>(
-  clock: Transport,
-  show: (pick: P) => void,
-  release: (pick: P) => void,
-) {
-  // `until` is the mix time a later pick replaced it at.
-  let kept: { pick: P; until: number }[] = [];
+export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) => void) {
+  // The mix times each pick was made at, and replaced at by a later one.
+  let kept: { pick: P; from: number; until: number }[] = [];
   let current: P | undefined;
+  const on = (pick: P) => clock.has(pick.mixes[0]);
   const display = (pick: P) => {
     current = pick;
     show(pick);
   };
-  const follow = () => {
-    const replaying = hasFuture(clock);
-    const gone = kept.filter(
-      ({ pick, until }) =>
-        pick !== current &&
-        ((until < clock.horizon && !clock.has(pick.mix)) ||
-          (!replaying && pick.mix.voices().length === 0)),
-    );
-    if (gone.length > 0) {
-      kept = kept.filter((k) => !gone.includes(k));
-      for (const { pick } of gone) {
-        if (clock.has(pick.mix)) clock.drop(pick.mix);
-        release(pick);
-      }
-    }
-    const entry = kept.findLast((k) => clock.has(k.pick.mix));
-    if (entry !== undefined && entry.pick !== current) display(entry.pick);
+  const drop = (pick: P) => {
+    for (const m of pick.mixes) if (clock.has(m)) clock.drop(m);
   };
-  const stop = clock.onSeek(() => follow());
+  const release = (pick: P) => {
+    drop(pick);
+    for (const m of pick.mixes) m.close();
+  };
   return {
+    /** The pick last shown. */
+    get current() {
+      return current;
+    },
+    /** Takes the current pick's mixes off the transport and shows `pick`, whose mixes are on it. */
     keep(pick: P) {
+      if (current !== undefined) drop(current);
       const now = Number.isNaN(clock.now) ? Number.NEGATIVE_INFINITY : clock.now;
       for (const k of kept) k.until = Math.min(k.until, now);
-      kept.push({ pick, until: Number.POSITIVE_INFINITY });
+      kept.push({ pick, from: now, until: Number.POSITIVE_INFINITY });
       display(pick);
     },
-    follow,
-    /** Stops following, and lets go of every pick's mix. */
+    /** Shows the pick the transport stands at, where that is another; a demo's paint calls it first. */
+    follow() {
+      // A pick made later than now, with nothing recorded ahead, is on a branch that was replaced.
+      const live = !hasFuture(clock);
+      const gone = kept.filter(
+        ({ pick, from, until }) =>
+          pick !== current && !on(pick) && (until < clock.horizon || (live && from > clock.now)),
+      );
+      if (gone.length > 0) {
+        kept = kept.filter((k) => !gone.includes(k));
+        for (const { pick } of gone) release(pick);
+      }
+      const entry = kept.findLast((k) => on(k.pick));
+      if (entry !== undefined && entry.pick !== current) display(entry.pick);
+    },
+    /** Lets go of every pick's mixes. */
     close() {
-      stop();
       for (const k of kept) release(k.pick);
       kept = [];
     },

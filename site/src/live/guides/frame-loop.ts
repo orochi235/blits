@@ -2,7 +2,6 @@ import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
-import { redraws } from './redraw';
 
 interface Bar {
   el: HTMLElement;
@@ -119,11 +118,11 @@ export default demo((d) => {
     m.probe(bar, pose);
     el.style.left = `calc(${pose.x} * (100% - 6rem))`;
   };
-  const redraw = redraws(m, paint);
-  d.stops(redraw.stop);
-  frames.after((t) => {
+  // The ticker is the loop here, so what `loop` does for a paused demo is done by hand.
+  d.stops(m.onSeek(paint));
+  frames.after(() => {
     count++;
-    redraw.draw(t);
+    paint();
     state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
     show();
     if (!ended) return;
@@ -134,7 +133,7 @@ export default demo((d) => {
     } else rest = undefined;
   });
   const unwake = m.onWake(() => {
-    if (!playing()) return;
+    if (!playing()) return paint();
     state = 'awake';
     show();
   });

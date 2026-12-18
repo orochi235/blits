@@ -35,66 +35,80 @@ export function hasFuture(clock: Pick<Transport, 'tape'>): boolean {
  */
 export const frameTime = (): number => Number(document.timeline.currentTime ?? performance.now());
 
-/** What `sleep` asks of a clock: whether another frame would change anything, and when one would. */
-interface Sleeps {
-  readonly inert: boolean;
-  onWake(fn: () => void): () => void;
-}
-
-const sleeps = (m: object): m is Sleeps => typeof (m as Sleeps).onWake === 'function';
-
-/** The events in a demo that may change what it draws without changing a mix. */
-const STIRS = ['pointermove', 'pointerdown', 'click', 'input', 'change', 'keydown'] as const;
+/** What the loop asks of a mix or a transport: when to paint, when to sleep, and where time stands. */
+export type Clock = Pick<Transport, 'rebase' | 'timestamp' | 'inert' | 'onWake' | 'onSeek'>;
 
 export interface LoopOptions {
   /** False keeps going out of focus, for something that should never stop. Default true. */
   focus?: boolean;
-  /** False when the demo supplies its own redraw for debugger seeks. */
-  seekRedraw?: boolean;
   /**
    * The mixes to settle to rest before stopping as the window loses focus: their gain falls to 0
    * over `SETTLE`, and rises again as it comes back; a function gives the mixes there are now.
-   * Default the clock itself where it is a mix; false stops at once.
+   * Default the clocks themselves where they are mixes; false stops at once.
    */
   settle?: readonly Settles[] | (() => readonly Settles[]) | false;
   /**
-   * False keeps frames coming while the clock and the mixes it settles are inert, for a demo whose
-   * frames do more than sync and draw, as one that cues from them does. A function checks whether
-   * the clock can sleep at this frame. Default true.
+   * False keeps frames coming while the clock is inert, for a demo whose sync does more than sync,
+   * as one that starts over at its end does. A function checks whether the clock can sleep at this
+   * frame. Default true.
    */
   sleep?: boolean | (() => boolean);
 }
 
+export interface Loop {
+  /** Ends it for good. */
+  stop(): void;
+  /** Paints now, for a change no mix tells of, such as a resize. */
+  paint(): void;
+  /**
+   * Runs `fn`, what a press or a key does, and paints what it changed once it is done. With
+   * `soon`, for input that comes as often as frames do, the next frame's paint does where one is due.
+   */
+  act(fn: () => void, soon?: boolean): void;
+}
+
 /**
- * Calls `frame` with each animation frame's time until the returned function stops it, while the
- * window has focus (unless `focus` is false) and the demo `root` belongs to is not paused. Losing
- * focus, it first settles its mixes to rest; stopped either way, it waits, and on going again
- * `m.rebase()` takes the time it stood still off the clock. While its mixes are inert it sleeps, and
+ * Each animation frame, calls `sync` with the frame's time and then `paint`, until stopped, while
+ * the window has focus (unless `focus` is false) and the demo `root` belongs to is not paused.
+ * `sync` moves the mixes, and `paint` draws what they read and is told no time. So `paint` also runs,
+ * playing or paused, whenever something else moves them: a seek, as the debug panel makes, or a
+ * call on a paused mix.
+ *
+ * Losing focus, it first settles its mixes to rest; stopped either way, it waits, and on going again
+ * `rebase()` takes the time it stood still off the clock. While the clock is inert it sleeps, and
  * the time it slept comes off the clock the same way, so a fade or a retarget that wakes it plays
  * from where it stood.
  */
 export function loop(
-  m: { rebase(): void; readonly timestamp?: number; onSeek?(fn: () => void): () => void },
+  clock: Clock | readonly Clock[],
   root: Element,
-  frame: (now: number) => void,
-  { focus = true, seekRedraw = true, settle, sleep = true }: LoopOptions = {},
-): () => void {
+  sync: (now: number) => void,
+  paint: () => void,
+  { focus = true, settle, sleep = true }: LoopOptions = {},
+): Loop {
+  const clocks: readonly Clock[] = 'length' in clock ? clock : [clock];
   const mixes = (): readonly Settles[] =>
     settle === false
       ? []
       : typeof settle === 'function'
         ? settle()
-        : (settle ?? (settles(m) ? [m] : []));
+        : (settle ?? clocks.filter((c): c is Clock & Settles => settles(c)));
   let away = focus && !document.hasFocus();
   let held = isHeld(root);
   // The settle falling or rising, and whether it is falling: frames come until it ends.
   let rest: Settling | undefined;
   let resting = false;
-  const going = () => !away && !held;
-  // What wakes it while it sleeps; empty while frames come.
-  let wakers: (() => void)[] = [];
+  let asleep = false;
   let stopped = false;
   let id: number | null = null;
+  // Whether the first frame has been painted, before which there is nothing to paint again.
+  let shown = false;
+  // A sync or an input under way, which paints once when it is done.
+  let busy = 0;
+  const going = () => !away && !held;
+  const rebase = () => {
+    for (const c of clocks) c.rebase();
+  };
   const clear = () => {
     if (id === null) return;
     cancelAnimationFrame(id);
@@ -107,26 +121,29 @@ export function loop(
       if (!stopped) draw(now);
     });
   };
-  const unwake = () => {
-    for (const off of wakers) off();
-    wakers = [];
+  const frame = (now: number) => {
+    busy++;
+    try {
+      sync(now);
+    } finally {
+      busy--;
+    }
+    if (stopped) return;
+    shown = true;
+    paint();
   };
-  const wake = () => {
-    if (wakers.length === 0 || !going()) return;
-    unwake();
-    m.rebase();
-    request();
+  const repaint = () => {
+    if (shown && !stopped && busy === 0) paint();
+  };
+  /** A frame at the time the clock already stands at, so a paused demo shows what a call changed. */
+  const stand = () => {
+    const at = clocks[0]?.timestamp;
+    if (!going() && !resting && at !== undefined && Number.isFinite(at)) frame(at);
   };
   const doze = (): boolean => {
     if (typeof sleep === 'function' ? !sleep() : !sleep) return false;
-    const all = [...new Set<object>([m, ...mixes()])].filter(sleeps);
-    if (all.length === 0 || !all.every((x) => x.inert)) return false;
-    wakers = all.map((x) => x.onWake(wake));
-    for (const type of STIRS) {
-      root.addEventListener(type, wake);
-      wakers.push(() => root.removeEventListener(type, wake));
-    }
-    return true;
+    asleep = clocks.length > 0 && clocks.every((c) => c.inert);
+    return asleep;
   };
   const tick = (now: number) => {
     if (!going() && !resting) return;
@@ -147,14 +164,14 @@ export function loop(
   if (going()) request();
   else
     request((now) => {
-      const time = m.timestamp;
+      const time = clocks[0]?.timestamp;
       frame(held && time !== undefined && Number.isFinite(time) ? time : now);
     });
   const change = (fn: () => void) => {
     const was = going();
     fn();
     if (was && !going()) {
-      unwake();
+      asleep = false;
       if (away && !held && mixes().length > 0) {
         if (rest === undefined) rest = fadeToRest(mixes, frameTime());
         else rest.fall(frameTime());
@@ -164,7 +181,7 @@ export function loop(
     } else if (!was && going()) {
       rest?.rise(frameTime());
       resting = false;
-      m.rebase();
+      rebase();
       clear();
       request();
     } else if (held && resting) {
@@ -179,22 +196,34 @@ export function loop(
     window.addEventListener('focus', regain);
   }
   const unwatch = watchHeld(root, (h) => change(() => (held = h)));
-  const unseek = m.onSeek?.(() => {
-    if (!seekRedraw || going() || resting) return;
-    request(() => {
-      const time = m.timestamp;
-      if (!going() && !resting && time !== undefined && Number.isFinite(time)) frame(time);
-    });
-  });
-  return () => {
-    stopped = true;
-    unwake();
-    clear();
-    rest?.clear();
-    rest = undefined;
-    window.removeEventListener('blur', blur);
-    window.removeEventListener('focus', regain);
-    unwatch();
-    unseek?.();
+  const woken = () => {
+    if (asleep) {
+      asleep = false;
+      rebase();
+      request();
+    } else if (shown && !going() && !resting) request(stand);
+  };
+  const offs = clocks.flatMap((c) => [c.onWake(woken), c.onSeek(repaint)]);
+  return {
+    paint: repaint,
+    act(fn, soon = false) {
+      busy++;
+      try {
+        fn();
+      } finally {
+        busy--;
+      }
+      if (!soon || id === null) repaint();
+    },
+    stop() {
+      stopped = true;
+      clear();
+      rest?.clear();
+      rest = undefined;
+      window.removeEventListener('blur', blur);
+      window.removeEventListener('focus', regain);
+      unwatch();
+      for (const off of offs) off();
+    },
   };
 }

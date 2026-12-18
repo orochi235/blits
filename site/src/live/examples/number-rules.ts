@@ -21,7 +21,6 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
-import { redraws } from '../guides/redraw';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -258,13 +257,17 @@ export default gpuDemo((d, ready) => {
     );
     d.closes(m);
     const sweeps = layers(m, small, NAMES);
-    let chosen: Rule = 'norm2';
-    let one: Mix<Cell, Values> | undefined;
-    let oneSweeps: Handle[] = [];
+    interface Pick {
+      name: Rule;
+      mixes: [Mix<Cell, Values>];
+      sweeps: Handle[];
+      /** Its mix's GPU side, kept since a closed one falls back to probing its restored voices. */
+      side?: GpuSide<Cell>;
+    }
 
     let draw: () => void;
     let free = () => {};
-    let picked: (mx: Mix<Cell, Values>) => void;
+    let picked: (pick: Pick) => void;
     if (device !== null) {
       gpuOf(m).subjects(small, fieldsOf);
       const view = (
@@ -287,17 +290,9 @@ export default gpuDemo((d, ready) => {
         });
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
-      const sides = new WeakMap<Mix<Cell, Values>, GpuSide<Cell>>();
-      picked = (mx) => {
+      picked = ({ name, mixes: [mx], side }) => {
         large1?.destroy();
-        let side = sides.get(mx);
-        if (side === undefined) {
-          side = gpuOf(mx);
-          side.subjects(large, fieldsOf);
-          sides.set(mx, side);
-        }
-        // A revived mix's closed GPU side falls back to probing its restored voices.
-        large1 = view(big, mx, large, chosen, side);
+        large1 = view(big, mx, large, name, side);
       };
       draw = () => {
         for (const g of tiles) g.draw();
@@ -311,87 +306,60 @@ export default gpuDemo((d, ready) => {
       const pose = m.pose();
       const tiles = thumbs.map((t) => ({ name: t.name, ...painted(t.el) }));
       const large1 = painted(big);
-      let onePose: Values = {};
-      picked = (mx) => {
-        onePose = mx.pose();
-      };
+      picked = () => {};
       draw = () => {
         small.forEach((c, i) => {
           m.probe(c, pose);
           for (const t of tiles) put(t.image, i, shade(pose[t.name]));
         });
         for (const t of tiles) t.ctx.putImageData(t.image, 0, 0);
+        const pick = picks.current;
+        const onePose = pick?.mixes[0].pose() ?? {};
         large.forEach((c, i) => {
-          one?.probe(c, onePose);
-          put(large1.image, i, shade(onePose[chosen]));
+          if (pick === undefined) return;
+          pick.mixes[0].probe(c, onePose);
+          put(large1.image, i, shade(onePose[pick.name]));
         });
         large1.ctx.putImageData(large1.image, 0, 0);
       };
     }
 
-    let drawn = '';
-    const invalidate = () => {
-      drawn = '';
-      redraw.request();
-    };
-    // Pausing stops the transport; dragging moves each disc's voice and requests a fresh paint.
-    const place = scrubbed(
-      d,
-      show,
-      play,
-      scrub,
-      PERIOD,
-      () => [...sweeps, ...oneSweeps],
-      invalidate,
-    );
-    const picks = previewPicks(
-      show,
-      ({ name, mix: view, sweeps }: { name: Rule; mix: Mix<Cell, Values>; sweeps: Handle[] }) => {
-        chosen = name;
-        caption.textContent = TITLE[name];
-        for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
-        one = view;
-        oneSweeps = sweeps;
-        picked(view);
-        invalidate();
-      },
-      ({ mix: view }) => view.close(),
-    );
-    const redraw = redraws(show, () => {
-      picks.follow();
-      scrub.value = String(place());
-      const key = `${show.seq} ${chosen}`;
-      if (key === drawn) return;
-      drawn = key;
-      draw();
+    // Pausing stops the transport; dragging moves each disc's voice.
+    const place = scrubbed(d, show, play, scrub, PERIOD, () => [
+      ...sweeps,
+      ...(picks.current?.sweeps ?? []),
+    ]);
+    const picks = previewPicks<Pick>(show, (pick) => {
+      caption.textContent = TITLE[pick.name];
+      for (const t of thumbs) t.button.ariaPressed = String(t.name === pick.name);
+      picked(pick);
     });
     const choose = (name: Rule) => {
       const at = place();
-      if (one) show.drop(one);
       const view = mix<Cell, Values>(
         kit<Values>({ [name]: RULES[name] } as Kit<Values>),
         d.options('number-rules-large', { transport: show, ...engine }),
       );
       const sweeps = layers(view, large, [name]);
       for (const sweep of sweeps) sweep.seek(at);
-      picks.keep({ name, mix: view, sweeps });
+      const side = device === null ? undefined : gpuOf(view);
+      side?.subjects(large, fieldsOf);
+      picks.keep({ name, mixes: [view], sweeps, side });
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
-    choose(chosen);
+    choose('norm2');
     d.stops(() => {
-      redraw.stop();
-      if (one) show.drop(one);
       picks.close();
       free();
     });
-    d.frame(
-      show,
-      (now) => {
-        show.sync(now);
-        redraw.draw(now);
-      },
-      { settle: () => (one ? [m, one] : [m]) },
-    );
+    const paint = () => {
+      picks.follow();
+      scrub.value = String(place());
+      draw();
+    };
+    d.frame(show, (now) => show.sync(now), paint, {
+      settle: () => [m, ...(picks.current?.mixes ?? [])],
+    });
   }
 });

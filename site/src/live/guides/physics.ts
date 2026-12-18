@@ -4,7 +4,6 @@ import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
 import { spotsFor } from './physics-spots';
-import { redraws } from './redraw';
 
 const HEIGHT = 260;
 const SCALE = 40; // pixels per meter
@@ -107,7 +106,6 @@ export default demo((d) => {
       const target = patch<object, Pose2>(0, () => ({}), { writes: [] });
       const tidy = () => sim.mix.voices('tidy-target').find((h) => h.state !== 'fading');
       const syncTidy = () => tidied.set(tidy() ? 1 : 0);
-      d.stops(sim.mix.onSeek(syncTidy));
       sim.sync(frameTime());
       button.disabled = false;
       canvas.tabIndex = 0;
@@ -134,7 +132,8 @@ export default demo((d) => {
       });
 
       const pose = sim.mix.pose();
-      const redraw = redraws(sim.mix, () => {
+      const paint = () => {
+        syncTidy();
         canvas.width = canvas.clientWidth * devicePixelRatio;
         canvas.height = HEIGHT * devicePixelRatio;
         ctx.scale(devicePixelRatio, devicePixelRatio);
@@ -153,19 +152,17 @@ export default demo((d) => {
         }
         const label = tidy() ? 'Let go' : 'Tidy';
         if (button.textContent !== label) button.textContent = label;
-      });
-      const resize = new ResizeObserver(redraw.request);
+      };
+      const resize = new ResizeObserver(d.repaint);
       resize.observe(canvas);
       d.stops(() => resize.disconnect());
-      d.stops(redraw.stop);
-      redraw.request();
       d.frame(
         sim.mix,
         (now) => {
           syncTidy();
           sim.sync(now);
-          redraw.draw(now);
         },
+        paint,
         // A settle's gain would weaken the pushes the world integrates, and change where it ends up.
         { sleep: false, settle: false },
       );

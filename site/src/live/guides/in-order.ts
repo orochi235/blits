@@ -1,7 +1,7 @@
 import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
-import { redraws } from './redraw';
+import { timeline } from '../play';
 
 interface Part {
   el: HTMLElement;
@@ -136,19 +136,22 @@ export default demo((d) => {
   const debug = watched()
     .entries()
     .find((entry) => Object.is(entry.mix, m));
+  // How far it has played, which the slider still reaches after a seek back.
   let far = start;
   const onLoad = () => {
     if (load.disabled || debug?.held) return;
     m.announce('loaded');
     if (!hasFuture(m)) far = m.now;
-    scrub.max = String(far);
-    // Its shine starts at the next sync; until then the button says it is done.
-    load.disabled = true;
   };
   d.on(load, 'click', onLoad);
 
   const pose: Pose = { reveal: 0, under: 0, glow: 0 };
-  const draw = () => {
+  const paint = () => {
+    far = Math.max(far, m.now);
+    scrub.min = String(Math.max(start, m.horizon));
+    scrub.max = String(far);
+    // Held by the panel, the mix takes the slider's seek once it is freed.
+    if (!slider.held || !debug?.held) scrub.value = String(m.now);
     m.probe(heading, pose);
     drawHeading(pose.reveal);
     m.probe(underlined, pose);
@@ -172,57 +175,13 @@ export default demo((d) => {
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
 
-  let held = false;
-  const earliest = () => Math.max(start, m.horizon);
-  const refresh = () => {
-    far = Math.max(far, m.now);
-    scrub.min = String(earliest());
-    scrub.max = String(far);
-    if (!held || !debug?.held) scrub.value = String(m.now);
-    draw();
-  };
-  const redraw = redraws(m, refresh);
-  d.stops(redraw.stop);
-
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
-  const onInput = () => {
-    held = true;
-    m.seek(Math.max(earliest(), Math.min(far, Number(scrub.value))));
-    refresh();
-  };
-  const onRelease = () => {
-    if (!held) return;
-    held = false;
-    m.rebase();
-  };
-  let pointer: number | undefined;
-  d.on(scrub, 'pointerdown', (event) => {
-    if (event.button !== 0 || pointer !== undefined) return;
-    pointer = event.pointerId;
-    held = true;
-  });
-  const end = (event: PointerEvent) => {
-    if (event.pointerId !== pointer) return;
-    pointer = undefined;
-    onRelease();
-  };
-  d.on(scrub, 'input', onInput);
-  d.on(scrub, 'lostpointercapture', end);
-  d.on(window, 'pointerup', end);
-  d.on(window, 'pointercancel', end);
-  const blur = () => {
-    pointer = undefined;
-    onRelease();
-  };
-  d.on(window, 'blur', blur);
-  d.on(scrub, 'blur', blur);
-
+  const slider = timeline(d, m, scrub);
   d.frame(
     m,
     (now) => {
-      if (!held) m.sync(now);
-      redraw.draw(now);
+      if (!slider.held) m.sync(now);
     },
-    { seekRedraw: false },
+    paint,
   );
 });

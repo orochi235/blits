@@ -42,8 +42,7 @@ export default demo((d) => {
   m.cue({ patch: swell, weight: near });
 
   const pose = m.pose();
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
     stage.clear();
     for (const dot of stage.dots) {
       m.probe(dot, pose);
@@ -54,5 +53,7 @@ export default demo((d) => {
         0.6 + 0.3 * pose.lift + 0.1 * pose.size,
       );
     }
-  });
+  };
+  // Once a frame: tell the mix the time, then read each dot's pose and draw it.
+  d.frame(m, (now) => m.sync(now), paint);
 });

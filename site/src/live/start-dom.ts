@@ -55,18 +55,18 @@ export default function run(root: HTMLElement): () => void {
   };
   root.addEventListener('click', click);
 
-  // Once a frame: tell the mix the time, then read each dot's pose and draw it.
   const pose = m.pose();
-  const stop = loop(m, root, (now) => {
-    m.sync(now);
+  const paint = () => {
     for (const dot of dots) {
       m.probe(dot, pose);
       dot.el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
     }
-  });
+  };
+  // Once a frame: tell the mix the time, then read each dot's pose and draw it.
+  const frames = loop(m, root, (now) => m.sync(now), paint);
 
   return () => {
-    stop();
+    frames.stop();
     root.removeEventListener('click', click);
     m.close();
     el.remove();

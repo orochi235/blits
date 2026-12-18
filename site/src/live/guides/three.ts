@@ -19,7 +19,6 @@ import {
 } from 'three';
 import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
-import { redraws } from './redraw';
 import { watchPixelRatio } from './three-fit';
 import { type Dot, drawThree, type Part, type Pose, type Spin } from './three-render';
 
@@ -136,13 +135,14 @@ export default demo((d) => {
 
   const glows = 'hover glow';
   const tag = (part: Part) => `glow ${part.index}`;
-  // Where the pointer rests, so a part moving under it can light.
+  // Where the pointer rests.
   let pointer: { x: number; y: number } | undefined;
   let focused = document.hasFocus();
-  const hover = (edit = !hasFuture(show)) => {
+  const hover = () => {
+    // Over a recorded future, a cue would cut it off.
+    if (hasFuture(show)) return;
     const part =
       !focused || pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
-    if (!edit) return;
     const keep = part === undefined ? undefined : m.voices(tag(part))[0];
     for (const voice of m.voices(glows))
       if (voice !== keep && voice.state !== 'fading') voice.fade();
@@ -164,7 +164,6 @@ export default demo((d) => {
   };
   const leave = () => {
     pointer = undefined;
-    hover(false);
     if (focused && m.voices(glows).some((v) => v.state !== 'fading'))
       m.call('leave hovered mesh', () => {
         for (const v of m.voices(glows)) if (v.state !== 'fading') v.fade();
@@ -247,22 +246,9 @@ export default demo((d) => {
     grid,
     height: HEIGHT,
   });
-  const redraw = redraws(show, () => {
-    draw();
-    // Render updates the projection and world matrices, including when the stage is held.
-    hover(false);
-  });
-  d.stops(redraw.stop);
-  const resize = new ResizeObserver(redraw.request);
+  const resize = new ResizeObserver(d.repaint);
   resize.observe(canvas);
   d.stops(() => resize.disconnect());
-  d.stops(watchPixelRatio(redraw.request));
-  d.frame(
-    show,
-    (now) => {
-      show.sync(now);
-      redraw.draw(now);
-    },
-    { settle: [m, f] },
-  );
+  d.stops(watchPixelRatio(d.repaint));
+  d.frame(show, (now) => show.sync(now), draw, { settle: [m, f] });
 });

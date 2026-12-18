@@ -77,9 +77,5 @@ export default demo((d) => {
       letter.el.style.transform = `translateY(${pose.rise}px)`;
     }
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });

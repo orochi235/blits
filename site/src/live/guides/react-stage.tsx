@@ -10,8 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { frameTime, isHeld, loop } from '../loop';
-import { redraws } from './redraw';
+import { frameTime, loop } from '../loop';
 
 interface CardPose {
   y: number;
@@ -27,9 +26,7 @@ interface Stage {
   track(el: HTMLElement, hit: HTMLElement, hover: string): () => void;
   /** Reconciles restored hovers before a host input can branch the tape. */
   reconcileHover(changed?: HTMLElement, entered?: boolean): void;
-  /** Requests a frame for a control change while the demo is paused. */
-  redraw(): void;
-  /** Calls `fn` after every frame, until the returned function is called. */
+  /** Calls `fn` after every paint, until the returned function is called. */
   everyFrame(fn: () => void): () => void;
 }
 
@@ -53,7 +50,6 @@ function StageProvider({
   const elements = useRef(new Map<HTMLElement, { hit: HTMLElement; hover: string }>()).current;
   const focused = useRef(document.hasFocus());
   const frames = useRef(new Set<() => void>()).current;
-  const requestDraw = useRef<(() => void) | null>(null);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
   // The latest callback, read each frame, so a new one does not make a new mix under the cards.
@@ -78,7 +74,7 @@ function StageProvider({
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
     const pose = { y: 0, scale: 1 };
-    const draw = () => {
+    const paint = () => {
       for (const el of elements.keys()) {
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
@@ -86,18 +82,11 @@ function StageProvider({
       for (const fn of frames) fn();
       frameFn.current();
     };
-    const redraw = redraws(m, draw);
-    requestDraw.current = redraw.request;
-    const stop = loop(m, root, (now) => {
-      m.sync(now);
-      redraw.draw(now);
-    });
+    const on = loop(m, root, (now) => m.sync(now), paint);
     return () => {
-      stop();
+      on.stop();
       window.removeEventListener('blur', blur);
       window.removeEventListener('focus', focus);
-      redraw.stop();
-      requestDraw.current = null;
       m.close();
     };
   }, [elements, frames, root]);
@@ -135,15 +124,12 @@ function StageProvider({
             });
         }
       },
-      redraw() {
-        if (isHeld(root)) requestDraw.current?.();
-      },
       everyFrame(fn) {
         frames.add(fn);
         return () => frames.delete(fn);
       },
     }),
-    [m, elements, frames, root],
+    [m, elements, frames],
   );
   return <StageContext.Provider value={stage}>{children}</StageContext.Provider>;
 }
@@ -195,20 +181,13 @@ function Card({ title }: { title: string }) {
       <button
         type="button"
         className="react-card-hit"
-        onPointerEnter={(e) => {
-          stage.reconcileHover(e.currentTarget, true);
-          stage.redraw();
-        }}
-        onPointerLeave={(e) => {
-          stage.reconcileHover(e.currentTarget, false);
-          stage.redraw();
-        }}
+        onPointerEnter={(e) => stage.reconcileHover(e.currentTarget, true)}
+        onPointerLeave={(e) => stage.reconcileHover(e.currentTarget, false)}
         onClick={() => {
           const el = card.current;
           if (el === null) return;
           stage.reconcileHover();
           stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
-          stage.redraw();
         }}
       >
         <span className="card" ref={track}>
@@ -241,19 +220,13 @@ function startBreathing(m: Mix<HTMLElement, CardPose>) {
 }
 
 function BreatheSwitch() {
-  const { mix, everyFrame, reconcileHover, redraw } = useStage();
+  const { mix, everyFrame, reconcileHover } = useStage();
   const [breathing, setBreathing] = useState(true);
   useRendered();
   // Read recorded starts and stops both after a seek and as the tape plays forward.
   useEffect(() => {
     if (mix === null) return;
-    const update = () => setBreathing(breathingIn(mix));
-    const offSeek = mix.onSeek(update);
-    const offFrame = everyFrame(update);
-    return () => {
-      offSeek();
-      offFrame();
-    };
+    return everyFrame(() => setBreathing(breathingIn(mix)));
   }, [mix, everyFrame]);
   return (
     <button
@@ -270,7 +243,6 @@ function BreatheSwitch() {
           } else startBreathing(mix);
         });
         setBreathing(breathingIn(mix));
-        redraw();
       }}
     >
       {breathing ? 'Stop breathing' : 'Breathe'}

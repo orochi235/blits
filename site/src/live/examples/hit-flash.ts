@@ -3,6 +3,7 @@ import {
   colorDodge,
   difference,
   type GpuDevice,
+  type GpuSide,
   gpu,
   gpuOf,
   kit,
@@ -18,6 +19,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
+import { previewPicks } from './preview-picks';
 
 interface Cell {
   x: number;
@@ -98,6 +100,21 @@ const flash = flashing(FLASH);
 /** Every creature in turn, one every `EVERY` ms, staggered by creature. */
 const rounds = flashing(EVERY * CREATURES.length).with({ who: -1 });
 
+/** Draws the scene on the CPU, with a mix's flashes laid over it. */
+function drawer(el: HTMLCanvasElement, cells: readonly Cell[]) {
+  const ctx = el.getContext('2d') as CanvasRenderingContext2D;
+  const image = ctx.createImageData(COLS, ROWS);
+  const pose: Flash = {};
+  return (m?: Mix<Cell, Flash>) => {
+    cells.forEach((c, i) => {
+      m?.probe(c, pose);
+      const hex = toHex(pose.hit ?? NONE, c.base);
+      image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
+    });
+    ctx.putImageData(image, 0, 0);
+  };
+}
+
 export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
@@ -134,63 +151,52 @@ export default gpuDemo((d, ready) => {
   function start(device: GpuDevice | null, d: Demo): void {
     const show = transport({ history: d.history(4 * EVERY) });
     show.sync(frameTime());
-    let m: Mix<Cell, Flash> | undefined;
-    let draw = () => {};
-    let grid: Grid | undefined;
-    const ctx = device === null ? (el.getContext('2d') as CanvasRenderingContext2D) : undefined;
-    const image = ctx?.createImageData(COLS, ROWS);
-    const pose: Flash = {};
+    interface Pick {
+      mode: Mode;
+      mixes: [Mix<Cell, Flash>];
+      side?: GpuSide<Cell>;
+    }
     const layers = 8;
+    let grid: Grid | undefined;
+    // With the GPU, it folds the flashes for every cell, and lays their stack over the scene.
+    const regrid = ({ mixes: [m], side }: Pick) => {
+      grid?.destroy();
+      if (device === null || side === undefined) return;
+      grid = gpuGrid({
+        canvas: el,
+        cols: COLS,
+        rows: ROWS,
+        device,
+        side,
+        channels: [{ name: 'hit', axes: 34 }],
+        bases: cells.map((c) => c.base),
+        body: (layStack) => layStack('hit', 'shown'),
+        cpu: probed(m, cells),
+      });
+    };
+    const picks = previewPicks<Pick>(show, (pick) => {
+      regrid(pick);
+      for (const { n, b } of modeButtons) b.ariaPressed = String(n === pick.mode);
+    });
     const choose = (mode: Mode) => {
-      const previous = m;
-      const on = previous === undefined || autoOn();
+      const on = picks.current === undefined || autoOn();
       // Room for eight flashes laid on one cell at once.
-      const made = mix<Cell, Flash>(
+      const m = mix<Cell, Flash>(
         kit<Flash>({ hit: color(MODES[mode]({ layers })) }),
         d.options('hit-flash', {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
-      m = made;
-      if (previous !== undefined) {
-        show.drop(previous);
-        previous.close();
-      }
-      grid?.destroy();
-      if (device !== null) {
-        // The GPU folds the flashes for every cell, and lays their stack over the scene.
-        gpuOf(made).subjects(cells, (c) => ({ cov: c.cov, who: c.who }));
-        const g = gpuGrid({
-          canvas: el,
-          cols: COLS,
-          rows: ROWS,
-          device,
-          side: gpuOf(made),
-          channels: [{ name: 'hit', axes: 34 }],
-          bases: cells.map((c) => c.base),
-          body: (layStack) => layStack('hit', 'shown'),
-          cpu: probed(made, cells),
-        });
-        grid = g;
-        draw = () => g.draw();
-      } else if (ctx !== undefined && image !== undefined) {
-        draw = () => {
-          cells.forEach((c, i) => {
-            made.probe(c, pose);
-            const hex = toHex(pose.hit ?? NONE, c.base);
-            image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
-          });
-          ctx.putImageData(image, 0, 0);
-        };
-      }
-      for (const { n, b } of modeButtons) b.ariaPressed = String(n === mode);
-      drawn = -1;
+      const side = device === null ? undefined : gpuOf(m);
+      side?.subjects(cells, (c) => ({ cov: c.cov, who: c.who }));
+      picks.keep({ mode, mixes: [m], side });
       if (on) autoHits();
     };
     // Each hit is one voice over every cell, lighting its creature's, for one pass, leaving when
     // the pass ends. A later `start` is on the host's clock, not the mix's.
     const hit = (who: number, after = 0) => {
+      const m = picks.current?.mixes[0];
       if (m === undefined) return;
       const active = m.voices('hit').filter((voice) => voice.state !== 'done');
       for (const oldest of active.slice(0, Math.max(0, active.length - (layers - 2))))
@@ -205,13 +211,14 @@ export default gpuDemo((d, ready) => {
     });
     // Auto is one more voice, looping for good over every cell. Whether it is on is read from the
     // mix, which a seek back puts as it was.
-    const autoOn = () => m?.voices('auto').some((v) => v.state !== 'fading') ?? false;
+    const autos = () => picks.current?.mixes[0].voices('auto') ?? [];
+    const autoOn = () => autos().some((v) => v.state !== 'fading');
     const autoHits = () => {
-      for (const voice of m?.voices('auto') ?? []) {
+      for (const voice of autos()) {
         if (voice.state === 'fading') voice.rise({ over: 0 });
         voice.fade({ over: 0 });
       }
-      m?.cue({
+      picks.current?.mixes[0].cue({
         patch: rounds,
         subjects: cells,
         loop: true,
@@ -219,15 +226,10 @@ export default gpuDemo((d, ready) => {
         tags: ['auto'],
       });
     };
-    const showAuto = () => {
-      const on = String(autoOn());
-      if (auto.ariaPressed !== on) auto.ariaPressed = on;
-    };
     d.on(auto, 'click', () => {
       if (autoOn()) {
-        for (const v of m?.voices('auto') ?? []) if (v.state !== 'fading') v.fade({ over: FLASH });
+        for (const v of autos()) if (v.state !== 'fading') v.fade({ over: FLASH });
       } else autoHits();
-      showAuto();
     });
     d.on(el, 'click', (e) => {
       const box = el.getBoundingClientRect();
@@ -237,22 +239,19 @@ export default gpuDemo((d, ready) => {
       if (s.who >= 0) hit(s.who);
     });
 
-    let drawn = -1;
     choose('difference');
     d.stops(() => {
       grid?.destroy();
-      m?.close();
+      picks.close();
     });
-    d.frame(
-      show,
-      (now) => {
-        show.sync(now);
-        showAuto();
-        if (show.seq === drawn) return;
-        drawn = show.seq;
-        draw();
-      },
-      { settle: () => (m ? [m] : []) },
-    );
+    const draw = device === null ? drawer(el, cells) : () => grid?.draw();
+    const paint = () => {
+      picks.follow();
+      auto.ariaPressed = String(autoOn());
+      draw(picks.current?.mixes[0]);
+    };
+    d.frame(show, (now) => show.sync(now), paint, {
+      settle: () => picks.current?.mixes ?? [],
+    });
   }
 });

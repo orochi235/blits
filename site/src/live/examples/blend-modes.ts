@@ -41,7 +41,6 @@ import {
 import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, type GridBody, gpuGrid, probed } from '../gpu-grid';
-import { redraws } from '../guides/redraw';
 import { scrubbed } from '../play';
 import { previewPicks } from './preview-picks';
 
@@ -266,13 +265,17 @@ export default gpuDemo((d, ready) => {
     );
     d.closes(m);
     const sweep = layers(m, small, NAMES);
-    let chosen: Mode = 'overlay';
-    let one: Mix<Cell, Tint> | undefined;
-    let oneSweep: Handle | undefined;
+    interface Pick {
+      name: Mode;
+      mixes: [Mix<Cell, Tint>];
+      sweep: Handle;
+      /** Its mix's GPU side, kept since a closed one falls back to probing its restored voices. */
+      side?: GpuSide<Cell>;
+    }
 
     let draw: () => void;
     let free = () => {};
-    let picked: (mx: Mix<Cell, Tint>) => void;
+    let picked: (pick: Pick) => void;
     if (device !== null) {
       // The GPU folds every mode for every cell, and each view lays its mode over the ramp.
       gpuOf(m).subjects(small, fieldsOf);
@@ -298,17 +301,9 @@ export default gpuDemo((d, ready) => {
       };
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
-      const sides = new WeakMap<Mix<Cell, Tint>, GpuSide<Cell>>();
-      picked = (mx) => {
+      picked = ({ name, mixes: [mx], side }) => {
         large1?.destroy();
-        let side = sides.get(mx);
-        if (side === undefined) {
-          side = gpuOf(mx);
-          side.subjects(large, fieldsOf);
-          sides.set(mx, side);
-        }
-        // A revived mix's closed GPU side falls back to probing its restored voices.
-        large1 = view(big, mx, large, chosen, side);
+        large1 = view(big, mx, large, name, side);
       };
       draw = () => {
         for (const g of tiles) g.draw();
@@ -322,79 +317,57 @@ export default gpuDemo((d, ready) => {
       const pose = m.pose();
       const tiles = thumbs.map((t) => ({ name: t.name, ...painted(t.el) }));
       const large1 = painted(big);
-      let onePose: Tint = {};
-      picked = (mx) => {
-        onePose = mx.pose();
-      };
+      picked = () => {};
       draw = () => {
         small.forEach((c, i) => {
           m.probe(c, pose);
           for (const t of tiles) put(t.image, i, toHex(pose[t.name] as number[], c.base));
         });
         for (const t of tiles) t.ctx.putImageData(t.image, 0, 0);
+        const pick = picks.current;
+        const onePose = pick?.mixes[0].pose() ?? {};
         large.forEach((c, i) => {
-          one?.probe(c, onePose);
-          put(large1.image, i, toHex(onePose[chosen] as number[], c.base));
+          if (pick === undefined) return;
+          pick.mixes[0].probe(c, onePose);
+          put(large1.image, i, toHex(onePose[pick.name] as number[], c.base));
         });
         large1.ctx.putImageData(large1.image, 0, 0);
       };
     }
 
-    let seen = '';
-    const invalidate = () => {
-      seen = '';
-      redraw.request();
-    };
-    // Pausing stops the transport; dragging moves each disc's voice and requests a fresh paint.
-    const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep, oneSweep], invalidate);
-    const picks = previewPicks(
-      show,
-      ({ name, mix: view, sweep }: { name: Mode; mix: Mix<Cell, Tint>; sweep: Handle }) => {
-        chosen = name;
-        caption.textContent = label(name);
-        for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
-        one = view;
-        oneSweep = sweep;
-        picked(view);
-        invalidate();
-      },
-      ({ mix: view }) => view.close(),
-    );
-    const redraw = redraws(show, () => {
-      picks.follow();
-      scrub.value = String(place());
-      const key = `${show.seq} ${chosen}`;
-      if (key === seen) return;
-      seen = key;
-      draw();
+    // Pausing stops the transport; dragging moves each disc's voice.
+    const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep, picks.current?.sweep]);
+    const picks = previewPicks<Pick>(show, (pick) => {
+      caption.textContent = label(pick.name);
+      for (const t of thumbs) t.button.ariaPressed = String(t.name === pick.name);
+      picked(pick);
     });
     const choose = (name: Mode) => {
       const at = place();
-      if (one) show.drop(one);
       const view = mix<Cell, Tint>(
         kit<Tint>({ [name]: MODES[name] }),
         d.options('blend-modes-large', { transport: show, ...engine }),
       );
       const sweep = layers(view, large, [name]);
       sweep.seek(at);
-      picks.keep({ name, mix: view, sweep });
+      const side = device === null ? undefined : gpuOf(view);
+      side?.subjects(large, fieldsOf);
+      picks.keep({ name, mixes: [view], sweep, side });
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
-    choose(chosen);
+    choose('overlay');
     d.stops(() => {
-      redraw.stop();
-      if (one) show.drop(one);
       picks.close();
       free();
     });
-    d.frame(
-      show,
-      (now) => {
-        show.sync(now);
-        redraw.draw(now);
-      },
-      { settle: () => (one ? [m, one] : [m]) },
-    );
+    const paint = () => {
+      picks.follow();
+      scrub.value = String(place());
+      draw();
+    };
+    d.frame(show, (now) => show.sync(now), paint, {
+      settle: () => [m, ...(picks.current?.mixes ?? [])],
+    });
   }
 });

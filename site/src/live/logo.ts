@@ -282,8 +282,8 @@ export function playLogo(first: HTMLCanvasElement, onDraw?: () => void): () => v
     const go = () => {
       halt =
         own !== undefined
-          ? loop(own, canvas, frame, { sleep: false, settle: [m] })
-          : loop({ rebase() {} }, canvas, frame, { sleep: false, settle: false });
+          ? loop(own, canvas, frame, () => {}, { sleep: false, settle: [m] }).stop
+          : loop([], canvas, frame, () => {}, { sleep: false, settle: false }).stop;
     };
     const awake = () => {
       if (frozen) return;

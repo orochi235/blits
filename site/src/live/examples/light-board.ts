@@ -254,7 +254,6 @@ export default gpuDemo((d, ready) => {
       };
     }
 
-    let drawn = -1;
     d.stops(() => {
       looks = undefined;
       free();
@@ -269,26 +268,8 @@ export default gpuDemo((d, ready) => {
         b.ariaPressed = String(i === selected);
       });
       auto.ariaPressed = String(running);
-      if (show.seq === drawn) return;
-      drawn = show.seq;
       draw();
     };
-    d.stops(
-      show.onSeek(() => {
-        drawn = -1;
-        paint();
-      }),
-    );
-    d.frame(
-      show,
-      (now) => {
-        show.sync(now);
-        paint();
-      },
-      {
-        settle: [m],
-        sleep: false,
-      },
-    );
+    d.frame(show, (now) => show.sync(now), paint, { settle: [m] });
   }
 });

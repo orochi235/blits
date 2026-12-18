@@ -123,7 +123,6 @@ export default demo((d) => {
   d.on(idleButton, 'click', () => {
     if (!idling()) idle();
     else for (const h of m.voices('idle')) if (h.state !== 'fading') h.fade({ over: 1200 });
-    showIdle();
   });
 
   // The site mounts the panel at page load for `?panel`, before any mix is made, so it can scrub.
@@ -171,9 +170,5 @@ export default demo((d) => {
     lines.push(`m.atRest(${label})  ${pad(String(m.atRest(picked)), 5)}   m.inert  ${m.inert}`);
     read.textContent = lines.join('\n');
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });
