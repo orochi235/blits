@@ -95,6 +95,11 @@ interface Stint extends Clock {
 - Trimming keeps its rules and limits (`docs/decisions.md`, 2026-12-16). A trimmed stint still stores `cut`, because the
   neighbor that would give it is gone.
 
+**Changed in planning step 3** (2026-12-17): `till`, `tillSeq`, and `sinceSeq` aren't stored. The list only grows, and the stint
+in force is the newest one written by then that covers the owner's time. So a write edits no older stint, an owner running
+back only picks another, and a seek back shortens the list to its count then. `to` is stored only for a ramp's turn made
+short of a change ahead. The plan is `docs/superpowers/plans/2026-12-17-one-clock-list.md`.
+
 `Stint`, because `marks/course.ts` already has a `Leg`: a straight or curved piece of a clock's course.
 
 ### The query

@@ -38,9 +38,8 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
   clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
   the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
-- **Next is step 3,** one list of the clocks a voice ran on in place of `clocks`, `originPrefix`, `earlier`, and `later`. It
-  has no plan yet: write one from the spec, then build without further approval prompts. Its "Design" section says where
-  the bits can be expected to differ.
+- **Next is step 3,** one list of the clocks a voice ran on in place of `clocks`, `originPrefix`, `earlier`, and `later`. Its
+  plan is `docs/superpowers/plans/2026-12-17-one-clock-list.md`; build it without further approval prompts.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).
