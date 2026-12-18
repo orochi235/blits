@@ -66,6 +66,18 @@ describe('a record is dated by the order of what was written at one mix time', (
     expect(began(m, 0)).toBe(-120);
   });
 
+  it('on the earlier clock an owner’s seek back put it on, before a seek that kept its state', () => {
+    const { m, owner, voice } = standing(true);
+    voice.rate = 3;
+    m.rate = 1;
+    m.sync(120);
+    m.rate = 0;
+    owner.seek(60);
+    voice.seek(40, keep);
+    // At 120 its owner reads 60, and so did it.
+    expect(began(m, 0)).toBe(60);
+  });
+
   it('on the rate it was given before its owner was sought', () => {
     const { m, owner, voice } = standing(true);
     voice.rate = 0.5;

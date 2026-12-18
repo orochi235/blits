@@ -3,7 +3,7 @@ import type { Voice } from '../voice/voice.js';
 import { backWith, type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt, type Past } from './origin.js';
 import { turnedBack } from './owner.js';
-import { nextBelow, type Stint } from './stints.js';
+import { inForce, nextBelow, type Stint } from './stints.js';
 
 /**
  * When a voice's clock reads a time: the only module that turns a clock or a remap around, but for
@@ -114,7 +114,7 @@ function search<I, O>(
     const stint = stints[i] as Stint;
     const { from } = stint;
     // The list has the clock a voice runs on as it was entered.
-    const clock: Clock = stint.n === voice.stint ? voice : stint;
+    const clock = clockOf(voice, stint);
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, clock, elapsed, way);
       // Sought back to just here, it was already past it.
@@ -357,6 +357,15 @@ function readingIn(
  */
 type Writes = 'before' | 'sought' | 'restarted' | 'after';
 
+/** A voice's clock on one of its stints: its own fields have the one it runs on. */
+function clockOf<I, O>(voice: Voice<I, O>, stint: Stint): Clock {
+  return stint.n === voice.stint ? voice : stint;
+}
+
+function rebuildsOf<I, O>(voice: Voice<I, O>, stint: Stint): number {
+  return stint.n === voice.stint ? voice.clockRebuilds : stint.rebuilds;
+}
+
 /** The clock that a voice, its local time `t`, was past `elapsed` on at mix time `by`. */
 function clockThen<I, O>(
   voice: Voice<I, O>,
@@ -370,29 +379,27 @@ function clockThen<I, O>(
     return clockAt(voice, t, by, writes === 'before');
   let first = stints.length;
   while (first > 0 && (stints[first - 1] as Stint).since >= by) first--;
-  let last = clockAt(voice, t, by, true);
+  let last = inForce(stints, t, by, true);
   // The first it was past the time on; null while it is short of it, undefined until a seek of its own.
-  let on: Clock | null | undefined;
+  let on: Stint | null | undefined;
   for (let i = first; i < stints.length; i++) {
     const s = stints[i] as Stint;
     if (s.since !== by) break;
     if (s.from > t) continue;
-    const clock = s.n === voice.stint ? voice : s;
     if (!s.sought) {
       // Written elsewhere in its owner's time, it was there before its owner was sought to here.
-      if (on === undefined && s.from !== t) last = clock;
+      if (on === undefined && s.from !== t) last = s;
       continue;
     }
     // An owner sought before it may have taken it past the time already.
-    if (on === undefined) on = elapsedWith(last, t) >= elapsed ? last : null;
-    const rebuilds = s.n === voice.stint ? voice.clockRebuilds : s.rebuilds;
-    const over = writes === 'restarted' && i > 0 && rebuilds !== (stints[i - 1] as Stint).rebuilds;
-    const past = elapsedWith(clock, t) >= elapsed;
-    last = clock;
+    if (on === undefined) on = elapsedWith(clockOf(voice, last), t) >= elapsed ? last : null;
+    const over = writes === 'restarted' && rebuildsOf(voice, s) !== rebuildsOf(voice, last);
+    const past = elapsedWith(clockOf(voice, s), t) >= elapsed;
+    last = s;
     // State kept over a later seek made then is state from this one.
-    if (on === null || over || (writes === 'restarted' && !past)) on = past ? clock : null;
+    if (on === null || over || (writes === 'restarted' && !past)) on = past ? s : null;
   }
-  return on ?? last;
+  return clockOf(voice, on ?? last);
 }
 
 /**
@@ -492,7 +499,7 @@ function firstReturn<I, O>(
 function landedOn<I, O>(voice: Voice<I, O>, stint: Stint): number {
   const { since, from } = stint;
   const t = voice.owner === null ? since : ownerReadingAt(voice.owner, since);
-  return from === t ? elapsedWith(stint.n === voice.stint ? voice : stint, t) : Infinity;
+  return from === t ? elapsedWith(clockOf(voice, stint), t) : Infinity;
 }
 
 /** The last mix time after `after` a seek put a voice short of `elapsed`, which sends a record there back before its start. */
