@@ -206,6 +206,43 @@ describe('where an explainer run stands', () => {
     }
   });
 
+  describe('with a ledger, whose mixes share a transport', () => {
+    const ledgered: Scene<string, Pose, object> = {
+      ...sceneWith(),
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+
+    it('turns a boomerang back at its end', () => {
+      const p = new Player(ledgered, {}, { name: 'playhead-ledger-boomerang', duration: 400 });
+      const head = new Playhead(p, 400);
+      try {
+        for (let now = 0; now <= 480; now += FRAME) head.sync(now, 'boomerang');
+        expect(p.rate).toBe(-1);
+        expect(head.t).toBeLessThan(400);
+        expect(head.t).toBeGreaterThan(300);
+      } finally {
+        p.close();
+      }
+    });
+
+    it("keeps a debugger's rate where a loop wraps to before it was set", () => {
+      const p = new Player(ledgered, {}, { name: 'playhead-ledger-loop', duration: 400 });
+      const head = new Playhead(p, 400);
+      const { clock } = p as unknown as { clock: { rate: number } };
+      try {
+        let now = 0;
+        for (; now < 200; now += FRAME) head.sync(now, 'loop');
+        clock.rate = 2;
+        const before = head.t;
+        for (let i = 0; i < 10; i++, now += FRAME) head.sync(now, 'loop');
+        expect(head.t).toBeLessThan(before);
+        expect(p.rate).toBe(2);
+      } finally {
+        p.close();
+      }
+    });
+  });
+
   it('keeps once playback running when the debugger holds it before the end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-held-end', duration: 1000 });
     const head = new Playhead(p, 1000);

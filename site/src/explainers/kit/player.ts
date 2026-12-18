@@ -49,7 +49,7 @@ export class Player<I, O, C> {
   private readonly main: Played<I, O>;
   /** One single-voice mix per voice, played in step, so the ledger can itemize the fold. */
   private readonly solos: Played<I, O>[];
-  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek' | 'rebase'>;
+  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek' | 'rebase' | 'rate'>;
   /** The clock's sequence after each visible frame. */
   private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
@@ -226,7 +226,7 @@ export class Player<I, O, C> {
     try {
       return this.seekFrame(t);
     } finally {
-      if (preserveRate && m.rate !== rate) m.rate = rate;
+      if (preserveRate && m.rate !== rate) this.clock.rate = rate;
     }
   }
 
@@ -376,11 +376,11 @@ export class Player<I, O, C> {
     return this.main.mix.rate;
   }
 
-  /** Writes the main mix's rate, as a boomerang turning round does. */
+  /** Writes the rate the main mix plays at, as a boomerang turning round does. */
   turn(rate: number): void {
     this.own = true;
     try {
-      this.main.mix.rate = rate;
+      this.clock.rate = rate;
     } finally {
       this.own = false;
     }
