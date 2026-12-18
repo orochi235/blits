@@ -44,20 +44,21 @@ Tasks 1 and 3 hold the tests for these; task 3 has one named test for each.
 - Create: `test/hardening/fuzz/chains.ts`, `test/hardening/crossings.test.ts`
 
 **Interfaces:**
-- Produces: `chain(seed: number): Chain`, random calls on up to three owners and one voice; `logged(c: Chain, lanes: boolean):
-  Log`, each frame's mix time and what every clock read before and after that frame's calls; `firstCrossing(log, e, way)` and
-  `lastCrossing(log, e, way, from, to)`, each `{ lo, hi, jumped } | null`, found by scanning the log alone.
+- Produces: `chain(seed: number): Chain`, random calls on up to three owners and one voice, with `log: Log`, what the voice read
+  before and after each frame's calls, and `lost`, what happened in it that today's walks lose sight of; `crossings(log, e, way):
+  Crossed[]`, each `{ lo, hi, jumped }`, found by scanning the log alone.
 
-- [ ] **Step 1:** Write the log and the scan. Rates are from -2, -1, -0.5, 0, 0.5, 1, and 2; ramps go through 0; remaps have
-  plateaus and steps; seeks come with and without `keep`. Frames are 5 ms apart.
-- [ ] **Step 2:** Test the scan on a log made by hand: one forward crossing, one backward, one jump, one plateau, none.
-- [ ] **Step 3:** Compare, for each chain and each of several `e`: `crossing(v, e, -Infinity, now, ±1, true)` with
+- [x] **Step 1:** Write the log and the scan. Rates are from -2, -1, -0.5, 0, 0.5, 1, and 2; ramps go through 0; remaps have
+  plateaus and steps; seeks come with and without `keep`. Frames are 1 ms apart.
+- [x] **Step 2:** Test the scan on a log made by hand: one forward crossing, one backward, one jump, one plateau, none.
+- [x] **Step 3:** Compare, for each chain and each of several `e`: `crossing(v, e, -Infinity, now, ±1, true)` with
   `lastCrossing`; `ownedRunBack` with the last backward crossing in its window; and `mixTime`/`timeAt` with the first crossing
   once the chain plays on untouched. An answer passes within one frame of the bracket. `e` within a frame's travel of a turn is
   skipped, as the log can't see a crossing there and back.
-- [ ] **Step 4:** Run `BLITS_HARDENING=1 npx vitest run test/hardening/crossings.test.ts`. Expected: PASS, with each seed that
-  disagrees today listed in the file as a known disagreement.
-- [ ] **Step 5:** File each distinct disagreement in `docs/TODO.md`, with its seed, and commit.
+- [x] **Step 4:** Run `BLITS_HARDENING=1 npx vitest run test/hardening/crossings.test.ts`. Expected: PASS, with what disagrees
+  today recorded exactly. About a fifth of chains do, too many to list, so a chain where something a walk is known to lose
+  happened is counted by what it was, and any other is listed by seed.
+- [x] **Step 5:** File each distinct disagreement in `docs/TODO.md`, with its seed, and commit.
 
 ### Task 2: The scenes that fail today
 
@@ -69,7 +70,7 @@ Tasks 1 and 3 hold the tests for these; task 3 has one named test for each.
 **Interfaces:**
 - Produces: `check(seed: number, kind: 'back' | 'project'): string | null`, the reason a scene fails.
 
-- [ ] **Step 1:** Write the test: over seeds 1 to 4,000 (`BLITS_BACK_SEEDS` sweeps wider), the failing seeds equal these lists.
+- [x] **Step 1:** Write the test: over seeds 1 to 4,000 (`BLITS_BACK_SEEDS` sweeps wider), the failing seeds equal these lists.
 
 ```ts
 const KNOWN = {
@@ -78,9 +79,9 @@ const KNOWN = {
 };
 ```
 
-- [ ] **Step 2:** Run it on the fleet. Expected: PASS. A scene the engine refuses ("a span places the voices it holds") is not a
+- [x] **Step 2:** Run it on the fleet. Expected: PASS. A scene the engine refuses ("a span places the voices it holds") is not a
   failure.
-- [ ] **Step 3:** Take seed 82 out of the list and run: expected FAIL, naming 82. Put it back, and commit.
+- [x] **Step 3:** Take seed 82 out of the list and run: expected FAIL, naming 82. Put it back, and commit.
 
 ### Task 3: `map.ts`, one walk at a time
 
