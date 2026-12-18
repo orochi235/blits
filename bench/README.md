@@ -45,12 +45,16 @@ the machine being used.
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
 - `bench/owned.mjs [form...]` times stepped voices under two owners, where a frame looks up when a
-  clock reached a start or an end (`meet`, `ends`, `turns`, and `still` for comparison). Run it with
+  clock reached a start or an end (`meet`, `ends`, `turns`, `written`, and `still` for comparison). Run it with
   `AB_BENCH=bench/owned.mjs bench/ab.sh`. Moving every inverse of a clock into `time/map.ts` (2026-12-17,
   nine rounds, `runs/2026-12-17-time-map-*.txt`) read 0.99–1.00× on its rows, with `ends` allocating
   1,077 → 428 kB a frame and `turns` 729 → 465. Seven `frame.mjs` rows read 1.00–1.03×, geometric mean
   1.015: no row is significant, but six of seven lean slow, so compare against `7e9c9dbee` before
   blaming a later step for it.
+  Keeping one list of the clocks a voice was given (2026-12-18, nine rounds against `7fd6a2f26`,
+  `runs/2026-12-18-clock-list-*.txt`) read 0.95–0.98× on its rows, geometric mean 0.972, with `ends`
+  allocating 450 → 359 kB a frame and `turns` 470 → 333. Eight `frame.mjs` rows read 0.91–1.04×,
+  geometric mean 0.993. `ends`, `fn`, and `rated` are significantly faster, and no row is significantly slower.
 - `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
   asks for a channel every frame, and a ticker under level weights, each as it is and
   with the resting checks edited out (the `old` rows).

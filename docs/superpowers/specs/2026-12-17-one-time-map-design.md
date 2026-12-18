@@ -1,7 +1,8 @@
 # One time map per voice
 
 **Status: approved by Mike, 2026-12-17.** The plan for steps 1 and 2 is
-`docs/superpowers/plans/2026-12-17-one-time-map.md`.
+`docs/superpowers/plans/2026-12-17-one-time-map.md`, and for step 3
+`docs/superpowers/plans/2026-12-17-one-clock-list.md`. Steps 1 to 3 are built; step 4 is in `docs/TODO.md`.
 
 For whoever plans and builds this in `src/engine/time`. Answers: what replaces the separate ways the engine turns
 an elapsed time back into a mix time, what order to build it in, and what would stop it landing.

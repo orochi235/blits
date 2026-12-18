@@ -35,8 +35,8 @@ against them, then they go one pair at a time.
 ---
 
 > **Built otherwise in tasks 1 and 2:** a stint has no `to`; `turned` lists the changes still ahead again after a ramp's turn, so
-> `nextBelow` walks what stands from the newest. The controls count is `given`. Reading old controls is `stintsFrom` in
-> `src/engine/time/old-clocks.ts`. `prune` in `stints.ts` bounds an owned list until task 4 moves trimming over.
+> `nextBelow` walks what stands from the newest. The controls count is `given`. Reading old controls is `stintsGiven` in
+> `src/engine/time/old-clocks.ts`.
 
 ### Task 1: The list, beside the four fields
 
@@ -118,7 +118,7 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 
 > **Built otherwise:** the search is `search` in `map.ts`, with no `visit`. It keeps the first or last crossing, and
 > narrows a window of mix times as it climbs the owners. `rebuiltAt`, a logged field, starts the `rebuilt` scope.
-> `crossing` and `lastRunBack` are on it. `originOf` and `keptEnd` are not, so `crossed` has only its `'first'` scope in use.
+> `endReached` replaced `keptEnd`.
 
 **Files:**
 - Modify: `src/engine/time/map.ts`, `test/hardening/{crossings,back}.test.ts`, `docs/TODO.md`, `CHANGELOG.md`
@@ -129,16 +129,19 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 
 - [x] **Step 1:** Write `crossings` over the list, and run it in `crossings.test.ts` beside each query, counting its own wrong
   answers against the log. Expected: fewer than the query's in every row of `KNOWN`, and none in a chain the query gets right.
-- [ ] **Step 2:** Move `crossing`, then `lastRunBack`, `originOf`, and `keptEnd`, a commit each. `datedOn(stint, elapsed)`
+- [x] **Step 2:** Move `crossing`, then `lastRunBack`, `originOf`, and `keptEnd`, a commit each. `datedOn(stint, elapsed)`
   keeps the answer for a clock entered already past the time. Delete `crossed`, `backFrom`, `enteredAt`, `ranOn`,
   `found`, and the bisection as their last callers go.
-- [ ] **Step 3:** After each, take the seeds and counts it fixes off the lists, with a changelog line for what a host sees.
+- [x] **Step 3:** After each, take the seeds and counts it fixes off the lists, with a changelog line for what a host sees.
   Send `same-all.sh`: for each scene that differs, replay it against the plain log. Expected: the new answer is the
   log's. Any that isn't is a bug in this step.
-- [ ] **Step 4:** Look again at `back` seeds 1696, 3784, and 1031, which a crossing dated before its clock was written causes.
+- [x] **Step 4:** Look again at `back` seeds 1696, 3784, and 1031, which a crossing dated before its clock was written causes.
   Expected: off the list. If not, record why in `docs/TODO.md`.
 
 ### Task 4: `clocks` and `originPrefix` go
+
+> **Built otherwise:** a stint has no `until` or `cut`. A run of stints let go of becomes one straight stint, so the list has
+> no gaps. Old stores are read by `stintsGiven` and `stintsLeft` in `src/engine/time/old-clocks.ts`, not in `revive.ts`.
 
 **Files:**
 - Modify: `src/engine/time/{origin,trim,map,stints,span-clock}.ts`, `src/engine/marks/{course,marks,timing}.ts`,
@@ -149,18 +152,18 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 - Produces: `trimmed(voice, stints, count): Stint[]`, its rules unchanged; `fromPast(clocks, originPrefix, log): Stint[]` in
   `revive.ts`, dating each from the control written as it was left.
 
-- [ ] **Step 1:** Test Review Focus 1: an owned voice with its rate written every frame for 20,000 frames keeps under
+- [x] **Step 1:** Test Review Focus 1: an owned voice with its rate written every frame for 20,000 frames keeps under
   `3 * MOST` stints, and its first subject's origin doesn't move. Expected: PASS today, and after.
-- [ ] **Step 2:** Move the readers and trimming to the list. Delete `Past`, `leave`, `listed`, `leftBack`, `pastAt`,
+- [x] **Step 2:** Move the readers and trimming to the list. Delete `Past`, `leave`, `listed`, `leftBack`, `pastAt`,
   `leftCount`, `fresh`, `landed`, `leftAt`, and `soughtAt`.
-- [ ] **Step 3:** Add to `test/owners.test.ts`: only `stints.ts`, `trim.ts`, and `revive.ts` build a stint. Check that it fails
+- [x] **Step 3:** Add to `test/owners.test.ts`: only `stints.ts`, `trim.ts`, and `revive.ts` build a stint. Check that it fails
   with one built in `handle.ts`.
-- [ ] **Step 4:** Gate and `same-all.sh` on the fleet, against task 3's last commit. Expected: no bits differ. Commit.
+- [x] **Step 4:** Gate and `same-all.sh` on the fleet, against task 3's last commit. Expected: no bits differ. Commit.
 
 ### Task 5: What it cost, and landing
 
-- [ ] **Step 1:** `bench/ab.sh 7fd6a2f26 <head>` on the fleet, on the rows that start voices, step them, and play them under
+- [x] **Step 1:** `bench/ab.sh 7fd6a2f26 <head>` on the fleet, on the rows that start voices, step them, and play them under
   owners, and one that writes a rate every frame. Expected: none significantly slower. Record it in `bench/README.md`.
-- [ ] **Step 2:** One fresh reviewer reads the whole branch. Fix what holds.
-- [ ] **Step 3:** Update `docs/TODO.md` (close the entry, file step 4), the spec's status, and `HANDOFF.md`. Merge `main` in, gate
+- [x] **Step 2:** One fresh reviewer reads the whole branch. Fix what holds.
+- [x] **Step 3:** Update `docs/TODO.md` (close the entry, file step 4), the spec's status, and `HANDOFF.md`. Merge `main` in, gate
   that commit, and fast-forward.

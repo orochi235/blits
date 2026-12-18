@@ -31,61 +31,34 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
-**Current:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
+**Done, but for step 4:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
 (`docs/superpowers/specs/2026-12-17-one-time-map-design.md`) with the two changes proposed to him: "yes". The changes:
 the spec admits what is still broken, and the 22 failing fuzz scenes are test cases.
 
 - **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
   clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
   the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
-- **Step 3 is past half built on branch `clock-list`, in `.worktrees/clock-list`:** one list of the clocks a voice was
-  given (`voice.stints`, `src/engine/time/stints.ts`). Build the rest without further approval prompts. The branch's copy of
-  `docs/superpowers/plans/2026-12-17-one-clock-list.md` is the plan; its ledger, with every ruling made, is
-  `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in that worktree.
-  - **Done:** tasks 1 and 2. In task 3, every query is on the one search in `map.ts`: `crossing`, `lastRunBack`, `originOf`,
-    and `endReached`, which replaced `keptEnd` and `endOrigin`. The old walks are gone, but for `localOrigin`, `backFrom`, and
-    `readingIn`, which `ownerZone` (trimming) uses until task 4.
-  - **Task 3's scenes are judged.** The number to move was the scenes that differ from the old build by
-    `judge-scene.sh <sha> <n>` in the ledger folder (`grep -c '^seed' judge<n>.log`): 70, then 30, now only corrections the
-    traces bear out, each listed in the ledger. The last gate and judge are `gate18.log` and `judge18.log`; the gate should
-    fail in two tests only, both task 4's, and maybe time out in a third (see **Next**): `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in
-    `stints.ts` drops stints an origin needs), and `test/engine/time/origin.test.ts`, "keep the latest once there are more
-    than MOST" (builds a voice with no `stints`).
-  - **Two of the bugs found are older than this branch** and are fixed on it, so `main` has them until it lands: a change
-    made in a sleep that a seek back ended counted from where the seek landed (`doze.ts`), and a taped call was made again at
-    the wrong mix time after a `rate` written behind a seek back (`replay` in `tape.ts`). `base.patch` in the ledger folder
-    gives the old build both, so the judge compares dates alone; remake it if `src/engine/history` or `time/transport`
-    changes again.
-  - **Next:** task 4, whose trimming should also bring the speed back. `test/hardening/trim.test.ts` takes about 140 s on
-    `teitou` where it took 15 s at `7da35e5f4` (`gate6.log`), as each query walks an untrimmed list. On a slower node it
-    passes its 180 s limit, as in `gate18.log` on `msb-uai`: a timeout, not a wrong date. Don't run it on this Mac.
-  - **Task 4's design** is the last "Task 4 design" line in the ledger. Nothing of it is written.
-  - How `originOf` works: a record starts over at a rebuild or a seek landing short of its time. From there its first forward
-    crossing counts, and a clock entered already past it is dated where it would have read it, no later than the entry. A voice
-    waits for its start only until it first opens; once begun it plays wherever its clock reads. The moment it opened
-    (`openedAt`) is not the date `startedAt` gives.
-  - Tools in the ledger folder: `trace-scene.sh <sha> <n> <owns seeds> <all seeds>` shrinks scenes on the fleet and
-    traces the voices whose origins differ; `log-scene.sh <set> <seeds>` runs here and prints the first reads that differ,
-    projections included. `origin-wip/` has the older `judge-origin`, `zz-shrink`, and `zz-one` tests. A fleet job ships
-    uncommitted files too, so take `test/zz-*` away before a gate.
-    In this worktree use absolute paths: a `cd` out of it sticks, and an edit then lands in `main`'s checkout.
-  - **It can't land before task 4:** a voice with no owner has an untrimmed list until then, beside the trimmed `clocks`.
-    A voice an old store paged out has `clocks` and no list until task 4's `fromPast`, so `crossing` misses its past.
+- **Step 3 is done** (plan: `docs/superpowers/plans/2026-12-17-one-clock-list.md`). A voice keeps one list of the clocks
+  it was given (`voice.stints`, `src/engine/time/stints.ts`), one search in `map.ts` answers every query over it, and
+  `trim.ts` bounds it. Only those and `old-clocks.ts`, which reads stores 2.0.0 or before wrote, may build a stint.
+  Every ruling made is in the ledger, `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in `.worktrees/clock-list`.
+  It landed with the gate, the bit comparison, and 2,000 trim fuzz seeds clean, and no benchmark row significantly slower
+  (`bench/README.md`, "Comparing two builds"). The worktree is kept for the ledger and its scripts.
+  - A record starts over at a rebuild or a seek landing short of its time. From there its first forward crossing counts, and a
+    clock entered already past it is dated where it would have read it. A voice waits for its start only until it first opens.
+  - A ramp's turn applies from where it turned but is written at the next frame, so a stint's `from` can come before its `since`.
   - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
-    this tree.
-  - **To check a commit:** the ledger folder's `launch.sh gate|same <sha> <n>`, in the background, logs to `gate<n>.log` and
-    `same<n>.log` there. `same` shrinks each scene that differs from `7da35e5f4`. `judge.sh`
-    there says which build reads a differing scene as it plays without its round-trip mix seeks; its seeds, settings and
-    base are written in it. A hook refuses `tsc` and more than one
-    test file a command here. `t.sh <file> <log>` there runs one hardening test; a plain `vitest run` skips that folder.
+    this tree. It has too few writes for 2.0.0 to let any clock go; `old-clocks.test.ts` covers that by hand.
+- **Next:** pick the next `[scour]` entry, or step 4 (the transport's clocks), or the hold ruling below.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).
 - **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
   and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
-  exactly, so a fix has to take its own off, and step 3 should empty most of the first.
+  exactly, so a fix has to take its own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.
 - **Comparing bits on a node:** force the build (`npx tsc -b --force`), or `same.mjs` can load a stale `dist`. The job
-  that runs all six settings is `B/same-all.sh`; set the base commit in it.
+  that runs all six settings is `B/same-all.sh`; set the base commit in it. The ledger folder's
+  `same-trim.sh` runs it and then 2,000 seeds of the trim fuzz, and `launch.sh gate <sha> <n>` there sends the gate.
 
 **Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
 types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.

@@ -199,12 +199,10 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
 structure that keeps producing them.
 
-- **[scour] [agent] Turning a time back into a mix time is written six ways.** 83 defects (1.9%), 49 in
-  `engine/time` (d-22d1b535aa, d-4d3a92b17f, d-039e5d4183, d-28f94b9327). The design is
-  `docs/superpowers/specs/2026-12-17-one-time-map-design.md`. Its step 2 is done: every inverse is in
-  `src/engine/time/map.ts`, which `test/owners.test.ts` enforces, and two pairs of walks are one. Left is step 3:
-  one list of the clocks a voice ran on in place of `clocks`/`Past`, `originPrefix`, `earlier`/`later`, and
-  `rebuilds`, so the queries left there share one search. Then step 4, the transport's clocks.
+- **[agent] The transport keeps its clocks of host time in a list of its own** (step 4 of
+  `docs/superpowers/specs/2026-12-17-one-time-map-design.md`; steps 1 to 3 are built). `Pace` and `drive` in
+  `src/engine/time/transport/` turn a clock around themselves, and their log is a voice's `stints` with no owner.
+  About ten defects by the filter. Done when `test/owners.test.ts` no longer lets `time/transport/` off its rule.
 - **[scour] [agent] Shared scratch buffers and ambient context reused across user callbacks.** 63 (1.4%), 1 high
   (d-a4aa60242b `geometry/parts.ts`, d-463ffcf898 `color/lch.ts`, d-dfa548a434 `fold/weigh.ts`, d-0f0e9af7d8
   `motion/motions.ts`). 29 module-level `let`s in `src/`, among them four `depth` counters each guarding re-entry
