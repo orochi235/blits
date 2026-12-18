@@ -88,4 +88,18 @@ describe('a rebuild is dated when the clock it was for began', () => {
         m.sync(100);
         expect(m.probe(subject).y).toBe(200);
       });
+
+  it('of a voice whose rate is written at the time it starts, then sought back over', () => {
+    const m = mix<object, Pose>(kit<Pose>({ y: sum() }), past);
+    for (const t of [0, 50]) m.sync(t);
+    const h = m.cue({ patch: counter(0), start: 100, seek: 130, freeze: 'before' });
+    m.sync(100);
+    h.rate = 0;
+    expect(m.probe(subject).y).toBe(130);
+    m.sync(200);
+    m.seek(50);
+    m.seek(200);
+    // Steps count mix time, so standing still it goes on.
+    expect(m.probe(subject).y).toBe(230);
+  });
 });

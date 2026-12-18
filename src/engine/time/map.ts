@@ -364,6 +364,8 @@ function clockThen<I, O>(
     return clockAt(voice, t, by, writes === 'before');
   let first = stints.length;
   while (first > 0 && (stints[first - 1] as Stint).since >= by) first--;
+  // With no seek made then, the clock it was on before any write was.
+  let last = clockAt(voice, t, by, true);
   let on: Clock | null = null;
   for (let i = first; i < stints.length; i++) {
     const s = stints[i] as Stint;
@@ -373,10 +375,11 @@ function clockThen<I, O>(
     const rebuilds = s.n === voice.stint ? voice.clockRebuilds : s.rebuilds;
     const over = writes === 'restarted' && i > 0 && rebuilds !== (stints[i - 1] as Stint).rebuilds;
     const past = elapsedWith(clock, t) >= elapsed;
+    last = clock;
     // State kept over a later seek made then is state from this one.
     if (on === null || over || (writes === 'restarted' && !past)) on = past ? clock : null;
   }
-  return on ?? clockAt(voice, t, by);
+  return on ?? last;
 }
 
 /**
