@@ -44,6 +44,9 @@ the machine being used.
   sides in a `--kind build` job and runs them interleaved; `bench/places.mjs` times building a
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
+- `bench/owned.mjs [form...]` times stepped voices under two owners, where a frame looks up when a
+  clock reached a start or an end (`meet`, `ends`, `turns`, and `still` for comparison). Run it with
+  `AB_BENCH=bench/owned.mjs bench/ab.sh`.
 - `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
   asks for a channel every frame, and a ticker under level weights, each as it is and
   with the resting checks edited out (the `old` rows).
