@@ -20,7 +20,7 @@ import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
-import { leftCount, type Past } from '../../time/origin.js';
+import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
@@ -59,12 +59,12 @@ interface PackedVoice {
   /** Absent with no rebuild, and from a store written before it was kept. */
   rebuiltAt?: number;
   hold: number;
-  past: number;
-  /** Absent from a store written before a voice kept them. */
+  /** Absent from a store 2.0.0 or before wrote, which has the three after them in their place. */
   stints?: Stint[] | null;
   given?: number;
   stint?: number;
-  clocks: Past[] | null;
+  past?: number;
+  clocks?: Past[] | null;
   originPrefix?: Past[] | null;
   cuedAt: number;
   cueOwnerTime?: number;
@@ -305,12 +305,9 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rebuilds: voice.rebuilds,
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
-    past: leftCount(voice.clocks),
     stints: voice.stints,
     given: stintCount(voice.stints),
     stint: voice.stint,
-    clocks: voice.clocks,
-    originPrefix: voice.originPrefix,
     cuedAt: voice.cuedAt,
     cueOwnerTime: voice.cueOwnerTime,
     cuedSeq: voice.cuedSeq,
@@ -400,9 +397,7 @@ export function reviveVoice<I, O>(
     mix,
   );
   confine(mix, voice);
-  voice.clocks = d.clocks;
-  voice.stints = d.stints ?? null;
-  voice.originPrefix = d.originPrefix ?? null;
+  voice.stints = d.given === undefined ? stintsLeft(d) : (d.stints ?? null);
   voice.take(d);
   voice.laneDecision = d.laneDecision;
   voice.cuedAt = d.cuedAt;

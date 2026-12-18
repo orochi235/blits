@@ -36,8 +36,7 @@ import {
   spanOf,
 } from '../time/clock.js';
 import { lastRunBack, nextReach } from '../time/map.js';
-import { type Earlier, stintsFrom } from '../time/old-clocks.js';
-import { leftCount, type Past, pastAt } from '../time/origin.js';
+import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import {
   childPlayed,
   Holding,
@@ -51,7 +50,7 @@ import {
 } from '../time/owner.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
-import { type Stint, stintCount, stintsAt, undozed } from '../time/stints.js';
+import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
@@ -96,12 +95,11 @@ export interface Controls extends Clock {
   dozedAt?: number;
   /** The frame a sleeping arc was released in. */
   releaseOnWake?: number;
-  /** How many past clocks the voice had left then, those since let go included. */
-  past: number;
   /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
   given?: number;
   stint?: number;
-  /** In a store 2.0.0 or before wrote, the clocks replaced and those its owner ran back before. */
+  /** In a store 2.0.0 or before wrote, how many clocks it had left, the clocks replaced, and those its owner ran back before. */
+  past?: number;
   earlier?: Earlier | null;
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
@@ -369,10 +367,6 @@ export class Voice<I, O> {
    * yet to start, which the next frame passes in order: a seek back to that frame does so again.
    */
   leaps: { seq: number; at: number; pending: Voice<I, O>[] }[] | null = null;
-  /** The clocks it ran on before its current one, where a subject's origin may lie; null for none. */
-  clocks: Past[] | null = null;
-  /** What it keeps of the clocks before those, for a first crossing: see `trimmed`. */
-  originPrefix: Past[] | null = null;
   /** Every clock it has been given, in the order they were written; null until one is replaced. */
   stints: Stint[] | null = null;
   /** Which of them it runs on, by its `n`. */
@@ -651,11 +645,12 @@ export class Voice<I, O> {
     this.dozedAt = c.dozedAt ?? Number.NaN;
     this.releaseOnWake = c.releaseOnWake;
     if (c.given === undefined) {
-      const old = stintsFrom(c);
+      const old = stintsGiven(c, this.owner === null ? this.stints : null);
       this.stints = old?.stints ?? null;
       this.stint = old?.stint ?? 0;
+      if (old !== null) this.rebuiltAt = old.rebuiltAt;
     } else {
-      if (this.stints !== null) this.stints = stintsAt(this.stints, c.given);
+      if (this.stints !== null) this.stints = stintsBy(this.stints, c);
       this.stint = c.stint ?? 0;
     }
     if (c.dozedAt !== undefined && this.stints !== null) undozed(this);
@@ -663,16 +658,6 @@ export class Voice<I, O> {
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
       this.fitting.report = fitted.report;
-    }
-    if (this.clocks !== null) this.clocks = pastAt(this.clocks, c.past);
-    // Only a store's controls reach back past the clocks kept whole.
-    if (this.clocks === null && this.originPrefix !== null) {
-      const past = pastAt(this.originPrefix, c.past)?.slice() ?? null;
-      const last = past?.pop();
-      if (past !== null && last !== undefined)
-        past.push({ ...last, until: Math.min(last.until, c.anchorNow), n: c.past - 1 });
-      this.clocks = past;
-      this.originPrefix = null;
     }
   }
 
@@ -1045,7 +1030,6 @@ export class Voice<I, O> {
       hold: this.hold,
       ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
-      past: leftCount(this.clocks),
       given: stintCount(this.stints),
       stint: this.stint,
       fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
@@ -1097,7 +1081,6 @@ export class Voice<I, O> {
     if (this.fitting !== null) v.fitting = { ...this.fitting };
     if (controls) v.take(controls);
     else if (v.answers !== null) v.answers = new Map(v.answers);
-    if (v.clocks === this.clocks && v.clocks !== null) v.clocks = v.clocks.slice();
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.quiet = true;
     v.unreached = null;

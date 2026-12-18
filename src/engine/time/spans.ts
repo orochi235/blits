@@ -10,7 +10,6 @@ import { begin, reorigin } from '../voice/records/held.js';
 import { anchoredEarliest, type Voice } from '../voice/voice.js';
 import { passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
-import { leave } from './origin.js';
 import { descendants, ownerReading, plays, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
@@ -152,7 +151,6 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.rate = rate;
         c.lastWay = Math.sign(rate) || c.lastWay;
         c.ramp = ramp;
-        c.clocks = null;
         unlisted(c);
         outdate(c);
         moved = true;
@@ -160,18 +158,16 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     } else {
       if (skipped || c.rate !== rate || c.ramp !== ramp) c.clockSince = local;
       if (skipped) {
-        leave(c, local);
         c.rebase(local);
         c.anchorElapsed = c.span + c.latest;
         c.seeks++;
         moved = true;
       }
       if (c.rate !== rate || c.ramp !== ramp) {
-        leave(c, local);
         retime(c, local, rate, 0);
         moved = true;
       }
-      if (moved) entered(c, was as Standing, local, by, skipped);
+      if (moved) entered(c, was as Standing, local, from, skipped);
     }
     if (moved) replaced(mix, c);
     // One cued in this frame plays in it from where the fit puts it, as a voice cued at its start
@@ -188,7 +184,6 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.anchorNow = Number.POSITIVE_INFINITY;
     c.anchorElapsed = initialElapsed(c);
     c.skipped = false;
-    c.clocks = null;
     unlisted(c);
     outdate(c);
     replaced(mix, c);

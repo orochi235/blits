@@ -10,7 +10,6 @@ import type {
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
-import { leave } from '../time/origin.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import type { Voice } from './voice.js';
 
@@ -260,7 +259,6 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const now = this.#host.nowFor(voice);
         const was = standing(voice);
         replaceOwnedClock(voice, now);
-        leave(voice, now);
         retime(voice, now, r, over);
         entered(voice, was, now, this.#host.mixNow());
         this.#host.anchored(voice, now);
@@ -299,7 +297,6 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const before = elapsedWith(voice, u);
         const was = standing(voice);
         replaceOwnedClock(voice, u);
-        leave(voice, u, true, options?.state === 'keep', this.#host.mixNow());
         voice.rebase(u);
         this.#host.anchored(voice, u);
         ahead = elapsed > before;

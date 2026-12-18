@@ -4,7 +4,7 @@ import { kit, sum } from '../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../src/engine/mix/mixer.js';
 import { MOST } from '../../src/engine/time/limits.js';
 import { endReached, originOf } from '../../src/engine/time/map.js';
-import { leftCount, type Past, pastAt } from '../../src/engine/time/origin.js';
+import { type Stint, stintCount, stintsAt } from '../../src/engine/time/stints.js';
 import type { Voice } from '../../src/engine/voice/voice.js';
 import { patch } from '../../src/values/motion/patch.js';
 import { rng } from './fuzz/rng.js';
@@ -56,7 +56,7 @@ function run(seed: number): string | null {
     stagger: (s) => s.delay,
   });
   const voice = m.cued[0] as Voice<Part, Pose>;
-  let whole: Past[] = [];
+  let whole: Stint[] = [];
   let shown: { at: number; x: number[] }[] = [];
   let host = 0;
   const differs = (a: readonly number[], b: readonly number[]) =>
@@ -72,10 +72,11 @@ function run(seed: number): string | null {
     else if (roll < 0.8) h.rate = pick(rates);
     else if (roll < 0.9) h.ramp(pick(rates), pick([5, 25, 60]));
     // A frame after a seek back may play the tape's calls rather than one made here.
-    for (const p of voice.clocks ?? []) if ((p.n as number) >= whole.length) whole.push(p);
+    // The one it ran on until now was brought up to date as it was left.
+    const ran = whole.length - 1;
+    for (const p of voice.stints ?? []) if (p.n >= ran) whole[p.n] = p;
     const twin = Object.assign(Object.create(Object.getPrototypeOf(voice)), voice, {
-      clocks: whole.length > 0 ? whole : null,
-      originPrefix: null,
+      stints: whole.length > 0 ? whole : null,
     }) as Voice<Part, Pose>;
     for (const delay of [...delays, r() * LATEST])
       for (const rebuilt of [true, false]) {
@@ -96,7 +97,7 @@ function run(seed: number): string | null {
       const late = delays.map((delay) => m.probe({ delay }).x);
       if (differs(late, x)) return `${at}: first probed late ${late}, met ${x}`;
     }
-    const kept = (voice.clocks?.length ?? 0) + (voice.originPrefix?.length ?? 0);
+    const kept = voice.stints?.length ?? 0;
     if (ms !== 1e6 && kept > 3 * MOST) return `${at}: keeps ${kept} clocks`;
     if (ms === undefined || r() > 0.02) continue;
     const reach = shown.filter((s) => s.at > m.now - Math.min(ms, 3000) + 60);
@@ -107,7 +108,7 @@ function run(seed: number): string | null {
     m.seek(then.at);
     const sought = read();
     if (differs(sought, then.x)) return `${at}: sought to ${then.at} ${sought}, not ${then.x}`;
-    whole = pastAt(whole, leftCount(voice.clocks))?.slice() ?? [];
+    whole = stintsAt(whole, stintCount(voice.stints))?.slice() ?? [];
     shown = shown.filter((s) => s.at <= then.at);
   }
   return null;

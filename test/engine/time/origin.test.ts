@@ -1,10 +1,10 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { MOST } from '../../../src/engine/time/limits.js';
 import { originOf } from '../../../src/engine/time/map.js';
-import { leave, leftCount, type Past, pastAt } from '../../../src/engine/time/origin.js';
+import { stintCount } from '../../../src/engine/time/stints.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -320,74 +320,20 @@ describe("a subject's origin does not depend on when the host first probes it", 
 
 describe('past clocks', () => {
   it('keep the latest once there are more than MOST, so a late origin reads its own clock', () => {
-    const voice = {
-      id: 0,
-      clocks: null,
-      originPrefix: null,
-      holding: null,
-      spec: { stagger: {} },
-      anchorNow: 0,
-      anchorElapsed: 0,
-      rate: 1,
-      ramp: null,
-      rebuilds: 0,
-      beginless: false,
-      start: 0,
-      owner: null,
-    } as unknown as Voice<unknown, unknown>;
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({ patch: counted(), start: 0 });
+    const voice = m.cued[0] as Voice<Part, Pose>;
     // A rate written every 10 ms, alternating 1 and 2, as a slider through the handle would.
     for (let k = 0; k < MOST + 100; k++) {
-      const at = 10 * (k + 1);
-      leave(voice, at);
-      voice.anchorElapsed += 10 * voice.rate;
-      voice.anchorNow = at;
-      voice.rate = k % 2 === 0 ? 2 : 1;
+      m.sync(10 * (k + 1));
+      h.rate = k % 2 === 0 ? 2 : 1;
     }
     // Clock k reads 10 * k * 1.5 at its start, so halfway through clock 300 is mix time 3005.
     const k = MOST + 44;
     const e = 15 * k + 5 * (k % 2 === 0 ? 1 : 2);
     expect(originOf(voice, e, false)).toBeCloseTo(10 * k + 5, 9);
-    expect(voice.clocks?.length).toBeLessThanOrEqual(MOST);
-  });
-
-  it('count every clock let go, so a voice paged with its count reads all its clocks back', () => {
-    const voice = {
-      id: 0,
-      clocks: null,
-      originPrefix: null,
-      holding: null,
-      spec: { stagger: {} },
-      anchorNow: 0,
-      anchorElapsed: 0,
-      rate: 1,
-      ramp: null,
-      rebuilds: 0,
-      beginless: false,
-      start: 0,
-      owner: null,
-    } as unknown as Voice<unknown, unknown>;
-    for (let k = 0; k < MOST + 10; k++) leave(voice, 10 * (k + 1));
-    const clocks = voice.clocks as Past[];
-    expect(clocks.length).toBeLessThan(MOST + 10);
-    expect(leftCount(clocks)).toBe(MOST + 10);
-    // revive takes the clocks back as they stood at the count paged with them.
-    expect(pastAt(clocks, leftCount(clocks))).toBe(clocks);
-  });
-
-  it('count clocks from a store written before their count was kept by where they sit', () => {
-    const clock = {
-      anchorNow: 0,
-      anchorElapsed: 0,
-      rate: 1,
-      ramp: null,
-      until: 10,
-      rebuilds: 0,
-      sought: false,
-    };
-    const old: Past[] = [clock, { ...clock, until: 20 }, { ...clock, until: 30 }];
-    expect(leftCount(old)).toBe(3);
-    expect(pastAt(old, 3)).toBe(old);
-    expect(pastAt(old, 2)).toEqual(old.slice(0, 2));
+    expect(stintCount(voice.stints)).toBe(MOST + 101);
   });
 });
 

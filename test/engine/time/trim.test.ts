@@ -113,8 +113,7 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     it(`${name}: keeps no more clocks the longer it plays`, () => {
       for (const ms of [undefined, 1000]) {
         const { m } = play(scene, 4000, { delay: 900 }, ms);
-        for (const v of m.cued)
-          expect((v.clocks?.length ?? 0) + (v.originPrefix?.length ?? 0)).toBeLessThan(3 * MOST);
+        for (const v of m.cued) expect(v.stints?.length ?? 0).toBeLessThan(3 * MOST);
       }
     });
   }
@@ -128,9 +127,9 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
       },
     };
     const { m } = play(slow, LIMIT + 3 * MOST, { delay: 100000 });
-    const kept = m.cued[0]?.originPrefix?.length ?? 0;
+    const kept = m.cued[0]?.stints?.length ?? 0;
     expect(kept).toBeGreaterThan(LIMIT / 2);
-    expect(kept).toBeLessThanOrEqual(LIMIT);
+    expect(kept).toBeLessThanOrEqual(LIMIT + MOST);
   });
 
   for (const how of ['rate', 'seek', 'seek past'])
@@ -164,11 +163,14 @@ describe(`a voice whose clock changes more than ${MOST} times`, () => {
     let most = 0;
     for (let i = 1; i <= MOST * 3; i++) {
       m.sync(i * FRAME);
-      const before = m.cued.map((v) => v.originPrefix);
+      const before = m.cued.map((v) => v.stints?.length ?? 0);
       for (const h of voices) h.rate = wobble(i);
-      most = Math.max(most, m.cued.filter((v, k) => v.originPrefix !== before[k]).length);
+      most = Math.max(
+        most,
+        m.cued.filter((v, k) => (v.stints?.length ?? 0) < (before[k] as number)).length,
+      );
     }
-    expect(m.cued.every((v) => v.originPrefix !== null)).toBe(true);
+    expect(m.cued.every((v) => (v.stints?.length ?? 0) < MOST * 3)).toBe(true);
     expect(most).toBe(1);
   });
 

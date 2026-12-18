@@ -9,7 +9,6 @@ import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
-import { leave as leaveClock } from '../time/origin.js';
 import {
   descendants,
   type Holding,
@@ -539,7 +538,6 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   if ((voice.owner === null ? now : ownerReading(voice.owner, now)) < at) return;
   const was = standing(voice);
   if (voice.owner !== null) voice.clockSince = at;
-  leaveClock(voice, at);
   voice.anchorElapsed = elapsedWith(voice, at);
   voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
   voice.anchorNow = at;

@@ -59,7 +59,6 @@ export function startAt<I, O>(
   if (start === voice.start) return false;
   voice.start = start;
   voice.anchorNow = start;
-  voice.clocks = null;
   unlisted(voice);
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;

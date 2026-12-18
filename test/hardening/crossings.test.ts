@@ -201,10 +201,7 @@ describe('the walks answer what the clocks read', () => {
 /** Where the stint in force at its owner's time is not the clock a voice's fields have it on. */
 function astray(c: Chain): string | null {
   for (let v: Chain['voice'] | null = c.voice; v !== null; v = v.owner) {
-    if (v.stints === null) {
-      if (v.clocks !== null) return 'no list';
-      continue;
-    }
+    if (v.stints === null) continue;
     const t = v.owner === null ? c.m.now : ownerReading(v.owner, c.m.now);
     // Its owner has not started, so it shows nothing on any clock.
     if (t === -Infinity) continue;

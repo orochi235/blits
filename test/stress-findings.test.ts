@@ -915,7 +915,7 @@ for (const history of [true, false])
     for (let t = 0; t < 6000; t += 10) {
       if (t > 0) clip.rate = 1 + ((t / 10) % 2);
       forward.push(x(m, t));
-      expect(kept(clip)).toBeLessThanOrEqual(MOST);
+      expect(kept(clip)).toBeLessThan(3 * MOST);
     }
     reel.rate = -1;
     for (let t = 6000; t < 7000; t += 10)

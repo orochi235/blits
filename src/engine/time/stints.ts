@@ -1,6 +1,7 @@
 import type { Voice } from '../voice/voice.js';
 import { type Clock, clockBoundary } from './clock.js';
 import { MOST } from './limits.js';
+import { trimmed } from './trim.js';
 
 /** A voice's clock as its fields hold it, and what a write or a fit had made of it. */
 export interface Standing extends Clock {
@@ -27,12 +28,27 @@ export interface Stint extends Standing {
   readonly n: number;
   /** Whether a seek put the voice on it. */
   readonly sought: boolean;
-  /** Where it stopped applying, for one whose neighbor was let go of. */
-  readonly until?: number;
-  /** The elapsed time past which it no longer answers, since a seek back whose own stint was let go of. */
-  readonly cut?: number;
   /** For one written in a sleep, as it was before the sync that ended it. */
   readonly asleep?: Stint;
+}
+
+/** What a voice's controls say of its clock, with what one written before it was kept leaves out. */
+export function standingOf(
+  c: Clock & { rebuilds: number; clockRebuilds?: number } & Partial<Omit<Standing, 'rebuilds'>>,
+): Standing {
+  return {
+    anchorNow: c.anchorNow,
+    ...(c.clockSince !== undefined && { clockSince: c.clockSince }),
+    ...(c.lastWay !== undefined && { lastWay: c.lastWay }),
+    anchorElapsed: c.anchorElapsed,
+    rate: c.rate,
+    ramp: c.ramp,
+    rebuilds: c.clockRebuilds ?? c.rebuilds,
+    skipped: c.skipped ?? false,
+    rateWritten: c.rateWritten ?? false,
+    pendingSeek: c.pendingSeek ?? false,
+    pendingKeep: c.pendingKeep ?? false,
+  };
 }
 
 /** A voice's clock, taken before a write changes it. */
@@ -62,11 +78,28 @@ export function inForce(
   by = Number.POSITIVE_INFINITY,
   before = false,
 ): Stint {
-  for (let i = stints.length - 1; i > 0; i--) {
-    const s = stints[i] as Stint;
-    if ((before ? s.since < by : s.since <= by) && t >= s.from) return s;
+  let i = writtenBy(stints, by, before) - 1;
+  while (i > 0 && !(t >= (stints[i] as Stint).from)) i--;
+  return stints[Math.max(0, i)] as Stint;
+}
+
+/** How many of a list were written by mix time `by`, or with `before` sooner. */
+export function writtenBy(stints: readonly Stint[], by: number, before = false): number {
+  let lo = 0;
+  let hi = stints.length;
+  // Most ask about now.
+  if (
+    hi > 0 &&
+    (before ? (stints[hi - 1] as Stint).since < by : (stints[hi - 1] as Stint).since <= by)
+  )
+    return hi;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const { since } = stints[mid] as Stint;
+    if (before ? since < by : since <= by) lo = mid + 1;
+    else hi = mid;
   }
-  return stints[0] as Stint;
+  return lo;
 }
 
 /**
@@ -98,6 +131,19 @@ export function stintsAt(stints: Stint[], count: number): Stint[] | null {
   return keep === 0 ? null : keep === stints.length ? stints : stints.slice(0, keep);
 }
 
+/** A list as it stood by a voice's controls `c`, made at mix time `at`. */
+export function stintsBy(
+  stints: Stint[],
+  c: Clock & { given?: number; rebuilds: number; at: number },
+): Stint[] | null {
+  const count = c.given ?? 0;
+  const list = stintsAt(stints, count);
+  // Only a store's controls reach back past the stints kept whole, to where some are joined.
+  if (list === null || stintCount(list) === count) return list;
+  const from = clockBoundary(c);
+  return [...list, { ...standingOf(c), from, since: c.at, n: count - 1, sought: false }];
+}
+
 /** Where in a voice's list the stint it runs on is. */
 function running<I, O>(voice: Voice<I, O>, stints: readonly Stint[]): number {
   let i = stints.length - 1;
@@ -114,20 +160,21 @@ export function leaving<I, O>(voice: Voice<I, O>, was: Standing): void {
 }
 
 /**
- * Lets go of an owned voice's older stints: those hidden by others as old, and past the latest
- * `MOST / 2` the rest. None goes that a seek back within history would bring back. An owner that
- * runs back before the oldest kept runs the voice on that one.
+ * Lets go of a voice's older stints once it has been given `before` and some more: see `trimmed`. None
+ * goes that a seek back within history would bring back. The work comes once every `MOST / 2` stints,
+ * not on each, and at a count its id sets, so voices written every frame together don't do it in one.
  */
-function prune<I, O>(voice: Voice<I, O>, stints: Stint[]): void {
-  const oldest = voice.log?.[0]?.given;
-  const free = oldest === undefined ? Infinity : oldest - 1 - (stints[0] as Stint).n;
-  const spare = Math.min(stints.length - MOST / 4, free);
-  // A part at a time, so the work comes once every so many writes, not on each.
-  if (spare < MOST / 4) return;
-  const kept: Stint[] = [];
-  for (let i = spare - 1; i >= 0 && kept.length < MOST / 2; i = nextBelow(stints, i))
-    kept.push(stints[i] as Stint);
-  if (kept.length < spare) voice.stints = [...kept.reverse(), ...stints.slice(spare)];
+function trim<I, O>(voice: Voice<I, O>, before: number): void {
+  const stints = voice.stints as Stint[];
+  const turn = (n: number) => Math.floor((n - (voice.id % (MOST / 2))) / (MOST / 2));
+  const given = stintCount(stints);
+  if (turn(given) === turn(before)) return;
+  let keep = given - MOST / 2;
+  const oldest = voice.log?.[0];
+  if (oldest !== undefined) keep = Math.min(keep, (oldest.given ?? 0) - 1, oldest.stint ?? 0);
+  let count = 0;
+  while (count < stints.length && (stints[count] as Stint).n < keep) count++;
+  if (count > 1) voice.stints = [...trimmed(voice, stints, count), ...stints.slice(count)];
 }
 
 /**
@@ -141,6 +188,18 @@ export function entered<I, O>(
   now: number,
   sought = false,
 ): void {
+  const before = stintCount(voice.stints);
+  add(voice, was, from, now, sought);
+  trim(voice, before);
+}
+
+function add<I, O>(
+  voice: Voice<I, O>,
+  was: Standing,
+  from: number,
+  now: number,
+  sought: boolean,
+): void {
   if (voice.stints === null) {
     const first = Number.NEGATIVE_INFINITY;
     voice.stints = [{ ...was, from: first, since: first, n: 0, sought: false }];
@@ -149,14 +208,14 @@ export function entered<I, O>(
   const stints = voice.stints as Stint[];
   const n = stintCount(stints);
   // Before the mix first plays there is no mix time to give.
-  const since = Number.isNaN(now) ? Number.NEGATIVE_INFINITY : now;
+  const last = (stints[stints.length - 1] as Stint).since;
+  const since = now > last ? now : last;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
   const replaces = voice.owner !== null && clockBoundary(was) === from;
   const { from: left } = stints[running(voice, stints)] as Stint;
   const stint: Stint = { ...standing(voice), from: replaces ? left : from, since, n, sought };
   stints.push(stint);
   voice.stint = n;
-  if (voice.owner !== null && stints.length > MOST) prune(voice, stints);
 }
 
 /** Where in a voice's list the next change ahead of the stint it runs on is; -1 for none. */
@@ -177,15 +236,18 @@ export function changeAhead<I, O>(voice: Voice<I, O>): number {
 export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, now: number): void {
   const ahead: Stint[] = [];
   const stints = voice.stints;
+  const before = stintCount(stints);
   if (stints !== null && voice.owner !== null) {
     const on = running(voice, stints);
     for (let i = stints.length - 1; i > on; i = nextBelow(stints, i))
       if ((stints[i] as Stint).from > from) ahead.push(stints[i] as Stint);
   }
-  entered(voice, was, from, now);
+  add(voice, was, from, now, false);
   const list = voice.stints as Stint[];
+  const { since } = list[list.length - 1] as Stint;
   for (let i = ahead.length - 1; i >= 0; i--)
-    list.push({ ...(ahead[i] as Stint), since: now, n: stintCount(list) });
+    list.push({ ...(ahead[i] as Stint), since, n: stintCount(list) });
+  trim(voice, before);
 }
 
 /** Puts a voice on the stint at `i` in its list, which jumps where a fit skipped it on one and not the other. */

@@ -5,41 +5,26 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { clockAt, leave, ownerReadingBefore } from './origin.js';
-import { descendants, heading, ownerReading } from './owner.js';
+import { clockAt } from './origin.js';
+import { descendants, ownerReading } from './owner.js';
 import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
 
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
  * skipped it, back on the clock it ran on before, so it reads, run back over, what it read going
- * forward; and once the owner's clock reaches that change again, takes the change again. `kept` is
- * the owner above it a seek that keeps state has just moved, where one did.
+ * forward; and once the owner's clock reaches that change again, takes the change again.
  */
-export function unfit<I, O>(
-  mix: Mixer<I, O>,
-  child: Voice<I, O>,
-  now: number,
-  kept?: Voice<I, O>,
-): void {
+export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
   const owner = child.owner as Voice<I, O>;
   const t = ownerReading(owner, now);
   let moved = false;
   let i = changeBehind(child);
-  if (kept !== undefined && i >= 0 && t < clockBoundary(child))
-    leftBack(child, t, ownerReadingBefore(owner, kept, now), now);
   for (; i >= 0 && t < clockBoundary(child); i = changeBehind(child)) {
-    // Run back, the owner's clock read all the child's did from the change on down; sought, none of it.
-    listed(child, heading(owner, now, true) < 0 ? clockBoundary(child) : t);
     onto(child, i);
     moved = true;
   }
   for (i = changeAhead(child); i >= 0; i = changeAhead(child)) {
-    const next = (child.stints as Stint[])[i] as Stint;
-    if (!(t >= next.from)) break;
-    if (child.clocks?.some((c) => c.leftAt !== undefined)) {
-      // What it read between that seek back and here is on no other clock it keeps.
-      leave(child, next.from, false, true, now, { landed: elapsedWith(next, next.from) });
-    } else listed(child, next.from);
+    if (!(t >= ((child.stints as Stint[])[i] as Stint).from)) break;
     onto(child, i);
     moved = true;
   }
@@ -51,28 +36,6 @@ export function unfit<I, O>(
   mix.markIx.clockMoved(mix, child);
   noted(mix, child);
   mix.lanes?.refill();
-}
-
-/**
- * Lists the clock a child's owner takes it off at mix time `now` by a seek back to `t` that keeps
- * state: what it has stepped since a seek of its own counts from that clock, which it ran on until `u`.
- */
-function leftBack<I, O>(child: Voice<I, O>, t: number, u: number, now: number): void {
-  if (child.state === 'pending' || !Number.isFinite(u)) return;
-  // With no seek of its own, its first clock dates all it stepped itself, but not what it holds did.
-  if (child.holding === null && child.rebuilds === 0 && child.originPrefix === null)
-    if (!child.clocks?.some((c) => c.sought)) return;
-  const landed = elapsedWith(clockAt(child, t), t);
-  leave(child, u, false, true, undefined, { landed, leftAt: now });
-}
-
-/**
- * Lists the clock a child is leaving at owner time `u`, where it is the first since a seek rebuilt
- * its records, which count from it.
- */
-function listed<I, O>(child: Voice<I, O>, u: number): void {
-  if (child.rebuilds > 0 && !child.clocks?.some((c) => c.rebuilds === child.rebuilds))
-    leave(child, u);
 }
 
 /** A span's own clock at mix time `at`, from 0 while it has not started. */

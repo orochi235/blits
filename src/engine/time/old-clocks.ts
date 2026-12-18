@@ -1,10 +1,9 @@
-import type { Clock } from './clock.js';
-import type { Stint } from './stints.js';
+import { type Clock, clockBoundary, elapsedWith } from './clock.js';
+import { type Stint, standingOf, stintCount, stintsAt } from './stints.js';
 
-/**
- * A clock an owned voice ran on before or would take again, as a store written by 2.0.0 or before
- * kept it, with the one before it.
- */
+/** What stores written by 2.0.0 or before kept of a voice's clocks, read as stints. */
+
+/** A clock an owned voice ran on before or would take again, with the one before it. */
 export interface Earlier extends Clock {
   /** Absent from a store written before it was kept, as the rest marked so are. */
   readonly rebuilds?: number;
@@ -13,6 +12,18 @@ export interface Earlier extends Clock {
   readonly pendingSeek?: boolean;
   readonly pendingKeep?: boolean;
   readonly prev: Earlier | null;
+}
+
+/** A clock a voice with no owner ran on before its current one, until mix time `until`. */
+export interface Past extends Clock {
+  readonly until: number;
+  readonly rebuilds: number;
+  /** Whether the voice left it by a seek. */
+  readonly sought: boolean;
+  /** How many it had left before it, those let go included. */
+  readonly n?: number;
+  /** For one kept of those let go: a later seek that kept state went back to here. */
+  readonly cut?: number;
 }
 
 /** A voice's controls as those stores kept them. */
@@ -25,37 +36,84 @@ interface OldControls extends Clock {
   pendingKeep?: boolean;
   earlier?: Earlier | null;
   later?: Earlier | null;
+  past?: number;
+}
+
+/** A voice's stints by old controls, which of them it ran on, and when a seek last rebuilt its records. */
+interface Given {
+  stints: Stint[];
+  stint: number;
+  rebuiltAt: number;
 }
 
 /**
- * The stints old controls stand for, and which of them the voice ran on; null where they hold one
- * clock. No mix time was kept, so their order alone says which is in force.
+ * The stints old controls stand for: of `left`, what `stintsLeft` made of the clocks kept beside them,
+ * or else those they list themselves. Null where they hold one clock.
  */
-export function stintsFrom(c: OldControls): { stints: Stint[]; stint: number } | null {
+export function stintsGiven(c: OldControls, left: Stint[] | null): Given | null {
+  const past = c.past ?? 0;
+  if (left !== null && past > 0) {
+    const stints = stintsAt(left, past + 1) ?? [];
+    if (stintCount(stints) <= past) {
+      const from = clockBoundary(c);
+      stints.push({ ...standingOf(c), from, since: from, n: past, sought: false });
+    }
+    const rebuilt = c.rebuilds > 0 ? stints.find(({ rebuilds }) => rebuilds === c.rebuilds) : null;
+    return { stints, stint: past, rebuiltAt: rebuilt?.since ?? Number.NEGATIVE_INFINITY };
+  }
   const before: Earlier[] = [];
   for (let e = c.earlier ?? null; e !== null; e = e.prev) before.unshift(e);
   const after: Earlier[] = [];
   for (let e = c.later ?? null; e !== null; e = e.prev) after.push(e);
   if (before.length + after.length === 0) return null;
-  const all = [...before, { ...c, rebuilds: c.clockRebuilds ?? c.rebuilds }, ...after];
-  const stints = all.map(
+  const stints = [...before, c, ...after].map(
     (e, n): Stint => ({
-      anchorNow: e.anchorNow,
-      ...(e.clockSince !== undefined && { clockSince: e.clockSince }),
-      ...(e.lastWay !== undefined && { lastWay: e.lastWay }),
-      anchorElapsed: e.anchorElapsed,
-      rate: e.rate,
-      ramp: e.ramp,
-      rebuilds: e.rebuilds ?? c.rebuilds,
-      skipped: e.skipped ?? false,
-      rateWritten: e.rateWritten ?? false,
-      pendingSeek: e.pendingSeek ?? false,
-      pendingKeep: e.pendingKeep ?? false,
-      from: n === 0 ? Number.NEGATIVE_INFINITY : (e.clockSince ?? e.anchorNow),
+      ...standingOf({ ...e, rebuilds: e.rebuilds ?? c.rebuilds }),
+      from: n === 0 ? Number.NEGATIVE_INFINITY : clockBoundary(e),
+      // No mix time was kept, so their order alone says which is in force.
       since: Number.NEGATIVE_INFINITY,
       n,
       sought: false,
     }),
   );
-  return { stints, stint: before.length };
+  return { stints, stint: before.length, rebuiltAt: Number.NEGATIVE_INFINITY };
+}
+
+/** The stints of a voice with no owner that an old store paged out whole: its past clocks, then its last. */
+export function stintsLeft(
+  d: OldControls & { clocks?: Past[] | null; originPrefix?: Past[] | null },
+): Stint[] | null {
+  const all = [...(d.originPrefix ?? []), ...(d.clocks ?? [])];
+  if (all.length === 0) return null;
+  const stints: Stint[] = [];
+  let prior: Past | undefined;
+  all.forEach((p, i) => {
+    const n = p.n ?? i;
+    let from = prior?.until ?? Number.NEGATIVE_INFINITY;
+    let sought = prior?.sought ?? false;
+    if (prior !== undefined && p.anchorNow > from && n > stintCount(stints)) {
+      // Those between were let go of, as none read further than the ones kept.
+      const first = elapsedWith(prior, from);
+      stints.push({
+        ...standingOf(p),
+        anchorNow: from,
+        anchorElapsed: first,
+        rate: (p.anchorElapsed - first) / (p.anchorNow - from),
+        ramp: null,
+        from,
+        since: from,
+        n: stintCount(stints),
+        sought: false,
+      });
+      from = p.anchorNow;
+      sought = false;
+    }
+    if (prior?.cut !== undefined) sought = true;
+    stints.push({ ...standingOf(p), from, since: from, n, sought });
+    prior = p;
+  });
+  const { until, sought } = prior as unknown as Past;
+  const n = stintCount(stints);
+  stints.push({ ...standingOf(d), from: until, since: until, n, sought });
+  return stints;
 }

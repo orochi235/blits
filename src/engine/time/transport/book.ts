@@ -433,7 +433,7 @@ export class Book<I, O> implements Booker {
     if (pass >= voice.passes) return undefined;
     const elapsed = passStart(pass, voice.duration) + (hits[i] as Hit).at;
     let t = voice.backs && turnedBack(voice) ? voice.reaches(elapsed) : voice.timeAt(elapsed);
-    if (since !== undefined && (voice.clocks !== null || voice.owner !== null)) {
+    if (since !== undefined && (voice.stints !== null || voice.owner !== null)) {
       const crossed = crossing(voice, elapsed, since, this.host.now, 1, true);
       if (crossed > since) t = crossed;
     }

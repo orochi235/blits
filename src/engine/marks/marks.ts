@@ -4,8 +4,10 @@ import { type Clock, elapsedWith, fadeMsFor } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerEnd } from '../time/cue-layer.js';
 import { crossing, originOf } from '../time/map.js';
 
+import { clockAt } from '../time/origin.js';
 import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
+import type { Stint } from '../time/stints.js';
 import { inPass } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
@@ -203,7 +205,7 @@ function insideOf<I, O>(
   if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const at = marks[name] as number;
   const local = voice.owner === null ? start : ownerReading(voice.owner, start);
-  const first = voice.clocks?.find((clock) => local <= clock.until) ?? voice;
+  const first = clockAt(voice, local, start, true);
   const turnedForward =
     (first.ramp?.from ?? first.rate) < 0 &&
     !voice.backs &&
@@ -239,7 +241,11 @@ function lowestBeforeForward<I, O>(voice: Voice<I, O>): number {
       if (turn < until) low = Math.min(low, elapsedWith(clock, turn));
     }
   };
-  for (const c of voice.clocks ?? []) if (c.rebuilds === voice.rebuilds) visit(c, c.until);
+  const stints = voice.stints ?? [];
+  for (let i = stints.length - 2; i >= 0; i--) {
+    const s = stints[i] as Stint;
+    if (s.rebuilds === voice.rebuilds) visit(s, (stints[i + 1] as Stint).from);
+  }
   visit(voice, voice.anchorNow + (voice.ramp?.over ?? 0));
   return low;
 }

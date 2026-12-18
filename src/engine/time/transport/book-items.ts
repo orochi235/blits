@@ -3,6 +3,7 @@ import type { Voice } from '../../voice/voice.js';
 import type { Clock } from '../clock.js';
 import { mixTime } from '../map.js';
 import { elapsedAt } from '../origin.js';
+import type { Stint } from '../stints.js';
 
 /** A mark as the mix lists it, with what tells it apart from every other for good. */
 export type Listed = Marked & { order: number };
@@ -40,8 +41,11 @@ export function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): nu
 export function latePeak<I, O>(voice: Voice<I, O>, from: number, to: number): number {
   let hi = -Infinity;
   for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
-    for (const clock of c.clocks ?? []) {
-      const at = peak(c.owner, clock, clock.until);
+    const stints = c.stints ?? [];
+    for (let i = stints.length - 2; i >= 0; i--) {
+      const next = stints[i + 1] as Stint;
+      if (next.since < from) break;
+      const at = peak(c.owner, stints[i] as Stint, next.from);
       if (at > from && at <= to) hi = Math.max(hi, elapsedAt(voice, at));
     }
   }

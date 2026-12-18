@@ -145,9 +145,11 @@ export function courseOf<I, O>(voice: Voice<I, O>, now: number, own?: Leg, by = 
     };
     if (own !== undefined) run([own]);
     else {
-      for (const past of voice.clocks ?? []) {
-        if (past.until > from) run(legsOf(past, from, past.until, by));
-        from = Math.max(from, past.until);
+      const stints = voice.stints ?? [];
+      for (let i = 1; i < stints.length; i++) {
+        const until = (stints[i] as Stint).from;
+        if (until > from) run(legsOf(stints[i - 1] as Stint, from, until, by));
+        from = Math.max(from, until);
       }
       run(legsOf(voice, from, Infinity, by));
     }

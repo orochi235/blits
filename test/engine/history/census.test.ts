@@ -147,8 +147,6 @@ const UNMOVED: string[] = [
   'voice.stamps',
   'voice.unreachedBits',
   'voice.weights',
-  // Set only once a voice's clock has changed more often than it keeps: see trim.test.ts.
-  'voice.originPrefix',
   // Moved only once history lets a voice go, or by a second seek.
   'mix.departed',
   'voice.spares',

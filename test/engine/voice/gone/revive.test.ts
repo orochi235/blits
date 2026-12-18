@@ -6,7 +6,7 @@ import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { peak } from '../../../../src/engine/mix/signals/signals.js';
 import { MOST } from '../../../../src/engine/time/limits.js';
-import { leftCount, type Past } from '../../../../src/engine/time/origin.js';
+import { type Stint, stintCount } from '../../../../src/engine/time/stints.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { Outs } from '../../../../src/engine/voice/gone/revive.js';
 import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
@@ -203,9 +203,9 @@ describe('voices paged out with a descriptor', () => {
     const store = memoryStore();
     let h: Handle<Part> | undefined;
     const clocksOf = () => [
-      ...((VoiceHandle.voiceOf(h as never) as Voice<Part, Pose>).clocks ?? []),
+      ...((VoiceHandle.voiceOf(h as never) as Voice<Part, Pose>).stints ?? []),
     ];
-    let held: Past[] = [];
+    let held: Stint[] = [];
     const run = play(
       (m, t) => {
         if (t === 0) h = cue(m, { kind: 'staggered', data: {} }).h;
@@ -216,7 +216,7 @@ describe('voices paged out with a descriptor', () => {
       frames,
       opts(store),
     );
-    expect(leftCount(held)).toBeGreaterThan(MOST);
+    expect(stintCount(held)).toBeGreaterThan(MOST);
     expect([...store.held.values()].filter((p) => p.stream === 'voice')).toHaveLength(1);
     for (const t of [4784, 4000]) {
       await run.m.prepare(t);
