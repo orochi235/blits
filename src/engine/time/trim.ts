@@ -104,8 +104,8 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
     if (to < opened) continue;
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
-      if (from <= localAt(voice, since, false))
-        legs.push(legOn(stints, i, i, since, since, from, from, sought));
+      const t = localAt(voice, since, false);
+      if (from <= t) legs.push(legOn(stints, i, i, since, since, t, t, sought));
       continue;
     }
     let at = Math.max(since, opened);

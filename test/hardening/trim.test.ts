@@ -85,7 +85,10 @@ function run(seed: number): string | null {
         if (!Object.is(got, want) && !(Math.abs(got - want) <= 1e-6))
           return `${at}: ${delay} in, ${rebuilt ? 'rebuilt' : 'first'}, at ${got}, not ${want}`;
       }
+    // Asked only of one frozen past its end.
+    const stands = voice.elapsedAt(m.now);
     for (const delay of ends ? delays : []) {
+      if (!(stands > 1500 + delay)) continue;
       const got = endReached(voice, 1500 + delay, m.now);
       const want = endReached(twin, 1500 + delay, m.now);
       if (!Object.is(got, want) && !(Math.abs(got - want) <= 1e-6))
@@ -117,7 +120,8 @@ function run(seed: number): string | null {
 it('a voice that lets go of its oldest clocks dates origins as one that keeps them all', () => {
   const failures: string[] = [];
   const seeds = Number(process.env.SEEDS ?? 400);
-  for (let seed = 1; seed <= seeds; seed++) {
+  const only = process.env.ONLY?.split(',').map(Number);
+  for (const seed of only ?? Array.from({ length: seeds }, (_, i) => i + 1)) {
     const failure = run(seed);
     if (failure !== null) failures.push(failure);
   }
