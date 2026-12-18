@@ -37,12 +37,21 @@ export class Ambient<T> {
   constructor(public now: T) {}
 
   within<R>(value: T, run: () => R): R {
-    const outer = this.now;
-    this.now = value;
+    const outer = this.enter(value);
     try {
       return run();
     } finally {
       this.now = outer;
     }
+  }
+
+  /**
+   * Sets it and gives what it was, to put back in a `finally`: `within` for a call made too often to
+   * make a closure each time.
+   */
+  enter(value: T): T {
+    const outer = this.now;
+    this.now = value;
+    return outer;
   }
 }
