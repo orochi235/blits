@@ -13,10 +13,10 @@ import {
   curve,
   curveData,
 } from '../../src/values/motion/easing/easing.js';
-import { close, closeNear, closeNearAll, nudge, readBack, test } from './harness.js';
+import { close, closeNear, closeNearAll, dispatchRows, nudge, readBack, test } from './harness.js';
 
-/** Runs `call` (a WGSL expression of `ins[IN * i ..]`, giving `OUT` f32s) once per input row. */
-async function run(
+/** `rows` over a packed buffer of `IN` numbers a row. */
+const run = (
   device: GpuDevice,
   ins: ArrayBuffer,
   IN: number,
@@ -24,46 +24,7 @@ async function run(
   call: string,
   values: Float32Array,
   lib: string,
-): Promise<Float32Array> {
-  const total = ins.byteLength / 4 / IN;
-  const code = `${
-    /* wgsl */ `
-@group(0) @binding(0) var<storage, read> values: array<f32>;
-@group(0) @binding(1) var<storage, read> ins: array<f32>;
-@group(0) @binding(2) var<storage, read_write> outs: array<f32>;
-`
-  }${lib}
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
-  let i = id.x;
-  if (i >= ${total}u) { return; }
-  let b = i * ${IN}u;
-  let o = i * ${OUT}u;
-  _ = values[0];
-  ${call}
-}`;
-  const mk = (bytes: number, usage: number) => device.createBuffer({ size: bytes, usage });
-  const a = mk(Math.max(values.byteLength, 16), 0x80 | 0x08);
-  const b = mk(ins.byteLength, 0x80 | 0x08);
-  const c = mk(total * OUT * 4, 0x80 | 0x04);
-  device.queue.writeBuffer(a, 0, values);
-  device.queue.writeBuffer(b, 0, new Uint8Array(ins));
-  const pipeline = await device.createComputePipelineAsync({
-    layout: 'auto',
-    compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
-  });
-  const group = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [a, b, c].map((buffer, binding) => ({ binding, resource: { buffer } })),
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipeline);
-  pass.setBindGroup(0, group);
-  pass.dispatchWorkgroups(Math.ceil(total / 64));
-  pass.end();
-  device.queue.submit([enc.finish()]);
-  return readBack(device, c, 0, total * OUT * 4);
-}
+) => dispatchRows(device, { ins, width: IN, out: OUT, call, values, lib });
 
 const around = (t: number) => [nudge(t, -1), Math.fround(t), nudge(t, 1)];
 
