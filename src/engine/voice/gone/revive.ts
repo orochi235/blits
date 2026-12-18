@@ -21,6 +21,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
+import { type Stint, stintCount } from '../../time/stints.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
 import { freshOf, rememberKey } from '../records/held.js';
@@ -57,6 +58,10 @@ interface PackedVoice {
   rebuilds: number;
   hold: number;
   past: number;
+  /** Absent from a store written before a voice kept them. */
+  stints?: Stint[] | null;
+  given?: number;
+  stint?: number;
   clocks: Past[] | null;
   originPrefix?: Past[] | null;
   /** Absent from a store written before a voice kept it. */
@@ -304,6 +309,9 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     past: leftCount(voice.clocks),
     earlier: voice.earlier,
     later: voice.later,
+    stints: voice.stints,
+    given: stintCount(voice.stints),
+    stint: voice.stint,
     clocks: voice.clocks,
     originPrefix: voice.originPrefix,
     cuedAt: voice.cuedAt,
@@ -396,6 +404,7 @@ export function reviveVoice<I, O>(
   );
   confine(mix, voice);
   voice.clocks = d.clocks;
+  voice.stints = d.stints ?? null;
   voice.originPrefix = d.originPrefix ?? null;
   voice.take(d);
   voice.laneDecision = d.laneDecision;

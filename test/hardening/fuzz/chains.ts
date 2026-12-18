@@ -68,7 +68,8 @@ type Shape = keyof typeof CURVES;
 
 const RATES = [-2, -1, -0.5, 0, 0.5, 1, 1, 2] as const;
 
-export function chain(seed: number): Chain {
+/** `each` sees the chain after every frame played with calls. */
+export function chain(seed: number, each?: (c: Chain) => void): Chain {
   const r = rng(seed * 7919 + 17);
   const said: string[] = [];
   const m = mix<number, Pose>(kit<Pose>({ x: sum() }), {
@@ -152,8 +153,7 @@ export function chain(seed: number): Chain {
     calls.get(i)?.();
     log.closed.push(read());
   };
-  for (let i = 0; i < PLAYED; i++) frame(i);
-  return {
+  const c: Chain = {
     m,
     voice: played,
     log,
@@ -169,6 +169,11 @@ export function chain(seed: number): Chain {
       for (let i = PLAYED; i < PLAYED + AFTER; i++) frame(i);
     },
   };
+  for (let i = 0; i < PLAYED; i++) {
+    frame(i);
+    each?.(c);
+  }
+  return Object.assign(c, { rebuiltAt });
 }
 
 /** Whether frame `i` opened further on than the clock runs in a frame, by the frames either side. */

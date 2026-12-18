@@ -8,6 +8,7 @@ import { reorigin } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { descendants, ownerReading } from '../owner.js';
+import { movedTo } from '../stints.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -76,6 +77,7 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
       const at = voice.owner === null ? now : ownerReading(voice.owner, now);
       voice.anchorNow = at;
       if (voice.clockSince === was) voice.clockSince = at;
+      movedTo(voice, was, at);
       const log = voice.log;
       const seq = mix.transport.seq;
       if (log !== null && !mix.projecting) {

@@ -50,6 +50,7 @@ import {
 } from '../time/owner.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
+import { type Stint, stintCount, stintsAt, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
@@ -94,6 +95,9 @@ export interface Controls extends Clock {
   releaseOnWake?: number;
   /** How many past clocks the voice had left then, those since let go included. */
   past: number;
+  /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
+  given?: number;
+  stint?: number;
   /** The clocks a fit or a rate write replaced; absent from a store written before a voice kept them. */
   earlier?: Earlier | null;
   /** The clocks its owner ran back before; absent from a store written before a voice kept them. */
@@ -381,6 +385,10 @@ export class Voice<I, O> {
   clocks: Past[] | null = null;
   /** What it keeps of the clocks before those, for a first crossing: see `trimmed`. */
   originPrefix: Past[] | null = null;
+  /** Every clock it has been given, in the order they were written; null until one is replaced. */
+  stints: Stint[] | null = null;
+  /** Which of them it runs on, by its `n`. */
+  stint = 0;
   /**
    * The clocks a fit or its handle's rate write replaced, latest first, and no more than `MOST`
    * once a write adds one; null for none.
@@ -662,6 +670,9 @@ export class Voice<I, O> {
     this.releaseOnWake = c.releaseOnWake;
     this.earlier = c.earlier ?? null;
     this.later = c.later ?? null;
+    if (this.stints !== null) this.stints = stintsAt(this.stints, c.given ?? 0);
+    this.stint = c.stint ?? 0;
+    if (c.dozedAt !== undefined && this.stints !== null) undozed(this, c.dozedAt);
     const fitted = c.fitted;
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
@@ -1042,6 +1053,8 @@ export class Voice<I, O> {
       ...(Number.isNaN(this.dozedAt) ? {} : { dozedAt: this.dozedAt }),
       ...(this.releaseOnWake === undefined ? {} : { releaseOnWake: this.releaseOnWake }),
       past: leftCount(this.clocks),
+      given: stintCount(this.stints),
+      stint: this.stint,
       earlier: this.earlier,
       later: this.later,
       fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
@@ -1094,6 +1107,7 @@ export class Voice<I, O> {
     if (controls) v.take(controls);
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.clocks === this.clocks && v.clocks !== null) v.clocks = v.clocks.slice();
+    if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.quiet = true;
     v.unreached = null;
     v.unreachedBits = null;

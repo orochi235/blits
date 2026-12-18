@@ -24,6 +24,7 @@ import {
   planFit,
   ranBackOver,
 } from './span-plan.js';
+import { entered, type Standing, standing, unlisted } from './stints.js';
 
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 export class Fitting {
@@ -138,6 +139,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     const ramp = c.rateWritten ? c.ramp : null;
     const wasSkipped = c.skipped;
     const initial = initialElapsed(c);
+    const was = playing ? standing(c) : null;
     c.skipped = skipped;
     let moved = false;
     if (!playing) {
@@ -154,6 +156,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.clocks = null;
         c.earlier = null;
         c.later = null;
+        unlisted(c);
         outdate(c);
         moved = true;
       }
@@ -174,6 +177,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         retime(c, local, rate, 0);
         moved = true;
       }
+      if (moved) entered(c, was as Standing, local, by, skipped);
     }
     if (moved) replaced(mix, c);
     // One cued in this frame plays in it from where the fit puts it, as a voice cued at its start
@@ -193,6 +197,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.clocks = null;
     c.earlier = null;
     c.later = null;
+    unlisted(c);
     outdate(c);
     replaced(mix, c);
   }

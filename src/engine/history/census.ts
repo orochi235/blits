@@ -126,6 +126,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   originPrefix: { back: 'logged', copy: 'share' },
   earlier: { back: 'logged', copy: 'share' },
   later: { back: 'logged', copy: 'share' },
+  stints: { back: 'logged', copy: 'own' },
+  stint: { back: 'logged', copy: 'share' },
   setting: { back: 'fixed', copy: 'own' },
   seen: { back: 'derived', copy: 'share' },
   // Compared only between a read ahead's copies; a parked voice starts over.

@@ -10,6 +10,7 @@ import { ownerAnchor } from './origin.js';
 import { descendants } from './owner.js';
 import { mixAt, resolve, resolveStart } from './resolve.js';
 import { refloor } from './spans.js';
+import { unlisted } from './stints.js';
 
 const END_LENGTH = Symbol('anchored show cue length');
 type ShowPlacement = Placement & { [END_LENGTH]?: number };
@@ -59,6 +60,7 @@ export function startAt<I, O>(
   voice.start = start;
   voice.anchorNow = start;
   voice.clocks = null;
+  unlisted(voice);
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;
   reorigin(mix, voice, now);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crossing, lastRunBack, originOf } from '../../src/engine/time/map.js';
+import { ownerReading } from '../../src/engine/time/owner.js';
+import { inForce } from '../../src/engine/time/stints.js';
 import { type Chain, chain, crossings, type Log, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
@@ -170,4 +172,42 @@ describe('the walks answer what the clocks read', () => {
     );
     if (FROM === 1 && TO === 2000) expect(known).toEqual(want.chains);
   });
+});
+
+/** Where the stint in force at its owner's time is not the clock a voice's fields have it on. */
+function astray(c: Chain): string | null {
+  for (let v: Chain['voice'] | null = c.voice; v !== null; v = v.owner) {
+    if (v.stints === null) {
+      if (v.clocks !== null || v.earlier !== null || v.later !== null) return 'no list';
+      continue;
+    }
+    const t = v.owner === null ? c.m.now : ownerReading(v.owner, c.m.now);
+    // Its owner has not started, so it shows nothing on any clock.
+    if (t === -Infinity) continue;
+    const s = inForce(v.stints, t);
+    if (s.n !== v.stint) return `at ${c.m.now}: on ${v.stint}, ${s.n} in force at ${t}`;
+    if (s.rate !== v.rate || s.anchorNow !== v.anchorNow || s.anchorElapsed !== v.anchorElapsed)
+      return `at ${c.m.now}: stint ${s.n} is not its clock`;
+  }
+  return null;
+}
+
+it('the stint in force is the clock each voice runs on, played and sought back', () => {
+  const wrong: Record<number, string> = {};
+  for (let seed = FROM; seed <= TO; seed++) {
+    let why: string | null = null;
+    const c = chain(seed, (at) => {
+      why ??= astray(at);
+    });
+    const r = rng(seed + 3);
+    const ats = Array.from({ length: 10 }, () => r.i(c.log.opened.length)).sort((a, b) => b - a);
+    for (const at of ats) {
+      if (why !== null) break;
+      c.m.seek(at * TICK);
+      why = astray(c);
+      if (why !== null) why = `sought ${at}: ${why}`;
+    }
+    if (why !== null) wrong[seed] = `${why}\n${c.said}`;
+  }
+  expect(wrong).toEqual({});
 });

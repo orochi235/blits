@@ -8,6 +8,7 @@ import { clockBoundary, elapsedWith } from './clock.js';
 import { MOST } from './limits.js';
 import { clockAt, leave, ownerReadingBefore } from './origin.js';
 import { descendants, heading, ownerReading } from './owner.js';
+import { inForce, leaving, standing as standingOf } from './stints.js';
 
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
@@ -24,6 +25,7 @@ export function unfit<I, O>(
   const owner = child.owner as Voice<I, O>;
   const t = ownerReading(owner, now);
   let moved = false;
+  const was = standingOf(child);
   if (kept !== undefined && child.earlier !== null && t < clockBoundary(child))
     leftBack(child, t, ownerReadingBefore(owner, kept, now), now);
   for (let e = child.earlier; e !== null && t < clockBoundary(child); e = child.earlier) {
@@ -46,6 +48,10 @@ export function unfit<I, O>(
     moved = true;
   }
   if (!moved) return;
+  if (child.stints !== null) {
+    leaving(child, was);
+    child.stint = inForce(child.stints, t).n;
+  }
   mix.frame = nextFrame();
   reorigin(mix, child, now);
   if (child.holding !== null) descendants(child, (voice) => reorigin(mix, voice, now));
