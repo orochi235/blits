@@ -38,8 +38,20 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
   clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
   the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
-- **Next is step 3,** one list of the clocks a voice ran on in place of `clocks`, `originPrefix`, `earlier`, and `later`. Its
-  plan is `docs/superpowers/plans/2026-12-17-one-clock-list.md`; build it without further approval prompts.
+- **Step 3 is half built on branch `clock-list`, in `.worktrees/clock-list`:** one list of the clocks a voice was given
+  (`voice.stints`, `src/engine/time/stints.ts`). Build the rest without further approval prompts. The branch's copy of
+  `docs/superpowers/plans/2026-12-17-one-clock-list.md` is the current plan; its ledger, with every ruling made, is
+  `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in that worktree.
+  - Tasks 1 and 2 are done: the list is kept, and `earlier` and `later` are gone. Gate and all six bit comparisons were clean.
+  - **Next is task 3,** one search in `map.ts`. A crossing on a stint counts where `inForce(stints, t, at)` at that mix time is
+    that stint. Things to know: the running stint's entry can be stale, so read the voice's own fields for it; an owner's seek
+    that rebuilds gives a child no stint, so the `rebuilt` scope needs the mix time of the last rebuild kept (a logged field);
+    stints from an old store have `since: -Infinity`; `writtenAt` in `marks/course.ts` infers what `since` now records.
+  - **It can't land before task 4:** a voice with no owner has an untrimmed list until then, beside the trimmed `clocks`.
+  - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
+    this tree. Only a voice with no owner is paged out whole, so old `clocks` are in mix time.
+  - To check a commit on the fleet: `B/gate.sh` and the ledger folder's `same-all.sh` (base `7fd6a2f26`), each through
+    `B/turn.sh onto do --ref <sha> --kind test`. A hook refuses `tsc` here, even inside a longer command, and then runs none of it.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).
