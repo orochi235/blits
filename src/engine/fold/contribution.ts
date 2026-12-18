@@ -207,16 +207,20 @@ export function contribution<I, O>(
     // as for a record put back from a copy made while it waited, so a start crossed since counts.
     const from =
       held.stepped < held.since && Number.isFinite(held.since) ? held.since : held.stepped;
+    // Playing by a clock set while it waited, its owner back before its start, it waits again.
     const to =
       still === 0
-        ? now
+        ? held.since > now && held.since !== Number.POSITIVE_INFINITY
+          ? Number.NaN
+          : now
         : still === 1
           ? endFor(voice, held.delay + voice.span, now, from)
           : voice.ranBackTo(held.delay, now, from);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;
-    if (!Number.isNaN(to)) {
+    // NaN where there is no edge to step to, and later than now for one its clock has yet to reach.
+    if (to <= now) {
       // Where its clock, running back, never reaches the start, it counts from this read, as in `meet`.
       if (held.stepped < held.since && (still !== 0 || held.since !== Number.POSITIVE_INFINITY)) {
         held.stepped = held.since;

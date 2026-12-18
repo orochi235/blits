@@ -16,6 +16,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   turns back while it runs back. A child sought past its end holds the state the seek rebuilt, where
   it stepped on to an end it had reached on the clock before the seek, and once its owner runs back
   past that seek, it steps no further than the end its rebuilt run reaches.
+- A patch's `step` is no longer handed a negative or infinite `dt`. A child whose rate was set while
+  it waited, and whose owner then went back before its start, waits for that start again instead of
+  stepping by the time left until it. One past its end whose clock runs back steps to that end only
+  if it reached it.
 
 ## 2.0.0
 

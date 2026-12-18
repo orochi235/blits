@@ -187,3 +187,80 @@ describe.each([true, false])('a first read holding a first frame, lanes %s', (la
     expect(seen.gpu).toEqual(seen.cpu);
   });
 });
+
+describe.each([true, false])('a step is never handed time that has not come, lanes %s', (lanes) => {
+  /** The steps a stateful child is handed, read before and after each frame's `acts`. */
+  function steps(
+    spec: Partial<VoiceSpec<C, P>>,
+    owned: boolean,
+    acts: Record<number, (child: Handle<C>, owner: Handle<C>) => void>,
+    until: number,
+  ) {
+    const dts: [at: number, dt: number][] = [];
+    const m: Mix<C, P> = mix<C, P>(K, { lanes });
+    m.sync(0);
+    const owner = m.owns({}) as unknown as Handle<C>;
+    const child = m.cue({
+      patch: patch<C, P, { n: number }>(300, (_p, _c, s) => ({ y: s.state.n }), {
+        writes: ['y'],
+        state: () => ({ n: 0 }),
+        step: (s, dt) => {
+          dts.push([m.now, dt]);
+          s.n += dt;
+        },
+      }),
+      ...(owned && { owner }),
+      ...spec,
+    } as VoiceSpec<C, P>);
+    for (let t = 0; t <= until; t += 20) {
+      m.sync(t);
+      m.probe(early);
+      acts[t]?.(child, owner);
+      m.probe(early);
+    }
+    return dts;
+  }
+
+  it.each([0, -1])(
+    'a child set to rate %s waiting, its owner then sought before its start',
+    (rate) => {
+      const seek = rate === 0 ? {} : { 80: (c: Handle<C>) => c.seek(0) };
+      const dts = steps(
+        { start: 100, freeze: 'before' },
+        true,
+        {
+          60: (c) => {
+            c.rate = rate;
+          },
+          ...seek,
+          260: (_c, o) => o.seek(80),
+        },
+        320,
+      );
+      expect(dts.filter(([, dt]) => !(dt >= 0))).toEqual([]);
+      // Nothing until the owner reaches the start again, at 280, and every ms from there.
+      const after = dts.filter(([at]) => at > 260);
+      if (rate === 0)
+        expect(after).toEqual([
+          [300, 20],
+          [320, 20],
+        ]);
+    },
+  );
+
+  it('a child past its end that runs back, then turns before it gets there', () => {
+    const dts = steps(
+      { start: 400, freeze: 'after' },
+      false,
+      {
+        60: (c) => {
+          c.rate = -1;
+        },
+        320: (c) => c.seek(350),
+        400: (c) => c.ramp(1, 100),
+      },
+      600,
+    );
+    expect(dts.filter(([, dt]) => !(dt >= 0 && dt < Infinity))).toEqual([]);
+  });
+});
