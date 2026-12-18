@@ -28,7 +28,7 @@ import { freshOf, rememberKey } from '../records/held.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
-import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
+import { type Controls, type Ramp, type Rise, Voice } from '../voice.js';
 import { pageVoiceReleases, subjectsOf } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
@@ -64,10 +64,6 @@ interface PackedVoice {
   stint?: number;
   clocks: Past[] | null;
   originPrefix?: Past[] | null;
-  /** Absent from a store written before a voice kept it. */
-  earlier?: Earlier | null;
-  /** Absent from a store written before a voice kept it. */
-  later?: Earlier | null;
   cuedAt: number;
   cueOwnerTime?: number;
   cuedSeq: number;
@@ -307,8 +303,6 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rebuilds: voice.rebuilds,
     hold: voice.hold,
     past: leftCount(voice.clocks),
-    earlier: voice.earlier,
-    later: voice.later,
     stints: voice.stints,
     given: stintCount(voice.stints),
     stint: voice.stint,

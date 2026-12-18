@@ -3,12 +3,11 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
-import type { Earlier, Voice } from '../voice/voice.js';
+import type { Voice } from '../voice/voice.js';
 import { clockBoundary, elapsedWith } from './clock.js';
-import { MOST } from './limits.js';
 import { clockAt, leave, ownerReadingBefore } from './origin.js';
 import { descendants, heading, ownerReading } from './owner.js';
-import { inForce, leaving, standing as standingOf } from './stints.js';
+import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
 
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
@@ -25,33 +24,26 @@ export function unfit<I, O>(
   const owner = child.owner as Voice<I, O>;
   const t = ownerReading(owner, now);
   let moved = false;
-  const was = standingOf(child);
-  if (kept !== undefined && child.earlier !== null && t < clockBoundary(child))
+  let i = changeBehind(child);
+  if (kept !== undefined && i >= 0 && t < clockBoundary(child))
     leftBack(child, t, ownerReadingBefore(owner, kept, now), now);
-  for (let e = child.earlier; e !== null && t < clockBoundary(child); e = child.earlier) {
+  for (; i >= 0 && t < clockBoundary(child); i = changeBehind(child)) {
     // Run back, the owner's clock read all the child's did from the change on down; sought, none of it.
     listed(child, heading(owner, now, true) < 0 ? clockBoundary(child) : t);
-    child.later = { ...standing(child), prev: child.later };
-    take(child, e);
-    child.earlier = e.prev;
+    onto(child, i);
     moved = true;
   }
-  for (let e = child.later; e !== null && t >= clockBoundary(e); e = child.later) {
+  for (i = changeAhead(child); i >= 0; i = changeAhead(child)) {
+    const next = (child.stints as Stint[])[i] as Stint;
+    if (!(t >= next.from)) break;
     if (child.clocks?.some((c) => c.leftAt !== undefined)) {
       // What it read between that seek back and here is on no other clock it keeps.
-      const u = clockBoundary(e);
-      leave(child, u, false, true, now, { landed: elapsedWith(e, u) });
-    } else listed(child, clockBoundary(e));
-    child.earlier = { ...standing(child), prev: child.earlier };
-    take(child, e);
-    child.later = e.prev;
+      leave(child, next.from, false, true, now, { landed: elapsedWith(next, next.from) });
+    } else listed(child, next.from);
+    onto(child, i);
     moved = true;
   }
   if (!moved) return;
-  if (child.stints !== null) {
-    leaving(child, was);
-    child.stint = inForce(child.stints, t).n;
-  }
   mix.frame = nextFrame();
   reorigin(mix, child, now);
   if (child.holding !== null) descendants(child, (voice) => reorigin(mix, voice, now));
@@ -81,72 +73,6 @@ function leftBack<I, O>(child: Voice<I, O>, t: number, u: number, now: number): 
 function listed<I, O>(child: Voice<I, O>, u: number): void {
   if (child.rebuilds > 0 && !child.clocks?.some((c) => c.rebuilds === child.rebuilds))
     leave(child, u);
-}
-
-/**
- * Keeps a child's clock as it stands, `skipped` as a fit had it, for its owner's clock to run back
- * to before the change about to replace it, and lets go of the changes it would take again.
- */
-export function replacing<I, O>(c: Voice<I, O>, skipped = c.skipped): void {
-  c.earlier = { ...standing(c), skipped, prev: c.earlier };
-  c.later = null;
-  // An owner that runs back before the oldest kept clock runs the child on that one.
-  let n = 0;
-  for (let e: Earlier | null = c.earlier; e !== null && n <= MOST; e = e.prev) n++;
-  if (n <= MOST) return;
-  // Down to half, so the copy comes once every MOST / 2 writes, not on each.
-  const kept: Earlier[] = [];
-  for (let e: Earlier | null = c.earlier; kept.length < MOST / 2; e = (e as Earlier).prev)
-    kept.push(e as Earlier);
-  let out: Earlier | null = null;
-  for (let i = kept.length - 1; i >= 0; i--) out = { ...(kept[i] as Earlier), prev: out };
-  c.earlier = out;
-}
-
-/** A child's clock as it stands, and whether a fit skipped it. */
-function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
-  const {
-    anchorNow,
-    clockSince,
-    lastWay,
-    anchorElapsed,
-    rate,
-    ramp,
-    skipped,
-    rateWritten,
-    pendingSeek,
-    pendingKeep,
-    clockRebuilds: rebuilds,
-  } = c;
-  return {
-    anchorNow,
-    clockSince,
-    lastWay,
-    anchorElapsed,
-    rate,
-    ramp,
-    skipped,
-    rateWritten,
-    pendingSeek,
-    pendingKeep,
-    rebuilds,
-  };
-}
-
-/** Puts a child on a clock it had, which jumps where a fit skipped it on one and not the other. */
-function take<I, O>(c: Voice<I, O>, e: Earlier): void {
-  c.anchorNow = e.anchorNow;
-  c.clockSince = e.clockSince;
-  c.lastWay = e.lastWay ?? (Math.sign(e.rate) || 1);
-  c.pendingSeek = e.pendingSeek ?? false;
-  c.pendingKeep = e.pendingKeep ?? false;
-  c.anchorElapsed = e.anchorElapsed;
-  c.rate = e.rate;
-  c.ramp = e.ramp;
-  c.rateWritten = e.rateWritten ?? false;
-  c.clockRebuilds = e.rebuilds ?? c.rebuilds;
-  if (c.skipped !== e.skipped) c.seeks++;
-  c.skipped = e.skipped;
 }
 
 /** A span's own clock at mix time `at`, from 0 while it has not started. */

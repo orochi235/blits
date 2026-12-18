@@ -124,8 +124,6 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   leaps: { back: 'logged', copy: 'blank' },
   clocks: { back: 'logged', copy: 'own' },
   originPrefix: { back: 'logged', copy: 'share' },
-  earlier: { back: 'logged', copy: 'share' },
-  later: { back: 'logged', copy: 'share' },
   stints: { back: 'logged', copy: 'own' },
   stint: { back: 'logged', copy: 'share' },
   setting: { back: 'fixed', copy: 'own' },

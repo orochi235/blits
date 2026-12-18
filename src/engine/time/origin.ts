@@ -2,6 +2,7 @@ import { childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, clockBoundary, elapsedWith } from './clock.js';
 import { MOST } from './limits.js';
+import { inForce, type Stint, shifts } from './stints.js';
 import { trimmed } from './trim.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
@@ -158,18 +159,11 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
 /** The clock a voice ran at local time `t`. */
 export function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
   if (voice.owner !== null) {
-    if (t >= clockBoundary(voice)) {
-      let clock: Clock = voice;
-      for (let later = voice.later; later !== null && t >= clockBoundary(later); later = later.prev)
-        clock = later;
-      return clock;
+    if (shifts(voice)) {
+      const s = inForce(voice.stints as Stint[], t);
+      return s.n === voice.stint ? voice : s;
     }
-    let oldest: Clock | undefined;
-    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
-      if (t >= clockBoundary(earlier)) return earlier;
-      oldest = earlier;
-    }
-    if (oldest !== undefined) return oldest;
+    if (t >= clockBoundary(voice)) return voice;
   }
   if (t < voice.anchorNow && voice.clocks !== null) {
     for (let i = voice.clocks.length - 1; i >= 0; i--) {

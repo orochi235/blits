@@ -2,6 +2,7 @@ import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, clockBoundary, elapsedWith, rateWith } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
+import { nextBelow, type Stint } from '../time/stints.js';
 import type { Voice } from '../voice/voice.js';
 
 /**
@@ -156,8 +157,15 @@ export function courseOf<I, O>(voice: Voice<I, O>, now: number, own?: Leg, by = 
   const stages: Stage<I, O>[] = [];
   const clocks: Clock[] = [voice];
   if (own === undefined) {
-    for (let c = voice.earlier; c !== null; c = c.prev) clocks.unshift(c);
-    for (let c = voice.later; c !== null; c = c.prev) clocks.push(c);
+    const stints = voice.stints;
+    if (stints !== null) {
+      clocks.length = 0;
+      for (let i = stints.length - 1; i >= 0; i = nextBelow(stints, i)) {
+        const s = stints[i] as Stint;
+        clocks.push(s.n === voice.stint ? voice : s);
+      }
+      clocks.reverse();
+    }
   }
   if (clocks.length === 1) {
     const legs = own === undefined ? legsOf(voice, -Infinity, Infinity, by) : [own];
@@ -165,7 +173,7 @@ export function courseOf<I, O>(voice: Voice<I, O>, now: number, own?: Leg, by = 
     return { voice, stages, above };
   }
   const since = clocks.map((c, i) => (i === 0 ? -Infinity : clockBoundary(c)));
-  const made = writtenAt(above, voice.owner, since, now, voice.later === null);
+  const made = writtenAt(above, voice.owner, since, now, clocks.at(-1) === voice);
   const legs = clocks.map((c) => legsOf(c, -Infinity, Infinity, by));
   for (const s of above.stages) {
     const cuts = [s.from, s.to];

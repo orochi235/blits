@@ -25,7 +25,7 @@ import {
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
-import { movedTo } from '../time/stints.js';
+import { movedTo, shifts } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
@@ -296,8 +296,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     { frame: number; wake: number; anchor: number; moved: number }
   >();
   const restoreClock = (voice: Voice<I, O>): void => {
-    if (voice.owner !== null && (voice.earlier !== null || voice.later !== null))
-      restoreFitClock(mix, voice, mix.sampled);
+    if (shifts(voice)) restoreFitClock(mix, voice, mix.sampled);
   };
   return {
     mixNow: () => mix.sampled,
@@ -360,8 +359,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       let doubt = seekDoubt(mix, voice, rebuild);
       if (voice.holding !== null)
         descendants(voice, (v) => {
-          if (v.earlier !== null || v.later !== null)
-            restoreFitClock(mix, v, mix.sampled, rebuild ? undefined : voice);
+          if (shifts(v)) restoreFitClock(mix, v, mix.sampled, rebuild ? undefined : voice);
           v.seeks++;
           if (rebuild) {
             v.clockRebuilds = ++v.rebuilds;

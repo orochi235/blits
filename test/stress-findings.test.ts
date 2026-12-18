@@ -5,7 +5,7 @@ import { mix } from '../src/engine/mix/mixer.js';
 import { condense } from '../src/engine/time/fit.js';
 import { MOST } from '../src/engine/time/limits.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
-import type { Earlier, Voice } from '../src/engine/voice/voice.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../src/types.js';
 import { tween } from '../src/values/motion/motion.js';
 import { keys } from '../src/values/motion/patch.js';
@@ -901,15 +901,13 @@ test('a child whose handle sped it up reads, as its owner runs back over it, wha
 });
 
 const kept = (h: Handle<Part>) => {
-  let n = 0;
   const v = VoiceHandle.voiceOf(h as unknown as VoiceHandle<Part, Pose>) as Voice<Part, Pose>;
-  for (let e: Earlier | null = v.earlier; e !== null; e = e.prev) n++;
-  return n;
+  return v.stints?.length ?? 0;
 };
 
 for (const history of [true, false])
   test(`a child whose rate is written every frame keeps a bounded run of clocks and runs back over the latest${history ? ', under history' : ''}`, () => {
-    const m = mix<Part, Pose>(K, history ? { history: { ms: 10_000, tape } } : {});
+    const m = mix<Part, Pose>(K, history ? { history: { ms: 1000, tape } } : {});
     m.sync(0);
     const reel = m.owns({ start: 0 });
     const clip = m.cue({ owner: reel, patch: ramp(100_000, 0, 100_000), start: 0, loop: false });

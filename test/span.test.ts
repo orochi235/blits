@@ -188,9 +188,7 @@ describe('spans', () => {
       rate = rate === 1 ? 2 : 1;
       refit(m, owner);
     }
-    let clocks = 0;
-    for (let at = voice.earlier; at !== null; at = at.prev) clocks++;
-    expect(clocks).toBeLessThanOrEqual(MOST);
+    expect(voice.stints?.length).toBeLessThanOrEqual(MOST);
   });
 
   it('queues its children, a late one after the last', () => {

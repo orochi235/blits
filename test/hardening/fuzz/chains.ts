@@ -1,5 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { heading, ownerReading } from '../../../src/engine/time/owner.js';
+import { changeAhead, shifts } from '../../../src/engine/time/stints.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
 import { type Handle, kit, type Mix, mix, type OwnerHandle, sum } from '../../../src/index.js';
@@ -137,7 +138,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
       if (what === 'seek' && v.holding === null) rebuiltAt = at;
       if (what === 'keep' && v.holding !== null) lost.add('sought');
       const way = v.owner === null ? 1 : heading(v.owner, m.now, true);
-      if (way < 0 || v.later !== null) lost.add('behind');
+      if (way < 0 || changeAhead(v) >= 0) lost.add('behind');
       if (way === 0) lost.add('still');
       if (what === 'rate') clock.rate = rate;
       else if (what === 'ramp') clock.ramp(rate, over);
@@ -164,7 +165,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
     on(es) {
       let plain = true;
       for (let v: Clocked | null = played; v !== null; v = v.owner)
-        if (v.later !== null || v.earlier !== null || v.turns) plain = false;
+        if (shifts(v) || v.turns) plain = false;
       if (plain) for (const e of es) told.set(e, played.reaches(e));
       for (let i = PLAYED; i < PLAYED + AFTER; i++) frame(i);
     },

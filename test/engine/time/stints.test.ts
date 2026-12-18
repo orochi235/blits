@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { inForce, type Stint, stintsAt } from '../../../src/engine/time/stints.js';
+import { inForce, nextBelow, type Stint, stintsAt } from '../../../src/engine/time/stints.js';
 
-/** A list of stints, each `[from, since, to?]`, in the order they were written. */
-const list = (...all: [from: number, since: number, to?: number][]): Stint[] =>
-  all.map(([from, since, to], n) => ({
+/** A list of stints, each `[from, since]`, in the order they were written. */
+const list = (...all: [from: number, since: number][]): Stint[] =>
+  all.map(([from, since], n) => ({
     anchorNow: from,
     anchorElapsed: 0,
     rate: 1,
@@ -17,7 +17,6 @@ const list = (...all: [from: number, since: number, to?: number][]): Stint[] =>
     rateWritten: false,
     pendingSeek: false,
     pendingKeep: false,
-    ...(to !== undefined && { to }),
   }));
 
 describe('the stint in force', () => {
@@ -28,10 +27,6 @@ describe('the stint in force', () => {
   it('is never one a write behind it hid', () => {
     const l = list([-Infinity, -Infinity], [100, 100], [200, 200], [50, 350]);
     expect([40, 60, 150, 250].map((t) => inForce(l, t).n)).toEqual([0, 3, 3, 3]);
-  });
-  it('stays the change ahead of a turn', () => {
-    const l = list([-Infinity, -Infinity], [200, 200], [50, 350, 200]);
-    expect([40, 60, 199, 200].map((t) => inForce(l, t).n)).toEqual([0, 2, 2, 1]);
   });
   it('leaves out those written later than asked', () => {
     const l = list([-Infinity, -Infinity], [100, 100], [50, 350]);
@@ -45,6 +40,22 @@ describe('the stint in force', () => {
   it('is the last of two written at one time', () => {
     const l = list([-Infinity, -Infinity], [100, 100], [100, 100]);
     expect(inForce(l, 100).n).toBe(2);
+  });
+});
+
+describe('what stands', () => {
+  const stands = (l: Stint[]) => {
+    const out: number[] = [];
+    for (let i = l.length - 1; i >= 0; i = nextBelow(l, i)) out.push((l[i] as Stint).n);
+    return out;
+  };
+  it('is walked from the latest to apply down, past those a write behind them hid', () => {
+    expect(stands(list([-Infinity, 0], [100, 100], [200, 200], [50, 350], [80, 400]))).toEqual([
+      4, 3, 0,
+    ]);
+  });
+  it('takes the last of two written at one time', () => {
+    expect(stands(list([-Infinity, 0], [100, 100], [100, 100]))).toEqual([2, 0]);
   });
 });
 

@@ -11,7 +11,6 @@ import type {
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
 import { leave } from '../time/origin.js';
-import { replacing } from '../time/span-clock.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import type { Voice } from './voice.js';
 
@@ -74,12 +73,9 @@ export function plainWeight(weight: number): void {
     throw new RangeError(`blits: a voice's weight is a finite number, not ${weight}`);
 }
 
-/** An owner can rewind over a child clock write. Several writes at one anchor share its past. */
+/** Marks where a write changes an owned voice's clock: its owner can run back to before it. */
 function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
-  if (voice.owner === null) return;
-  if (clockBoundary(voice) !== now) replacing(voice);
-  else voice.later = null;
-  voice.clockSince = now;
+  if (voice.owner !== null) voice.clockSince = now;
 }
 
 /** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
@@ -248,17 +244,18 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
         voice.rate = r;
         voice.lastWay = Math.sign((over > 0 ? from : r) || from || r) || voice.lastWay;
-        voice.later = null;
         // Nothing has played for a flip to carry on from: it starts at the end its rate there says.
         if (!voice.pendingSeek && !voice.skipped && Number.isFinite(voice.span))
           voice.anchorElapsed = (voice.ramp?.from ?? r) < 0 ? voice.span : 0;
         if (voice.stints !== null) entered(voice, was, clockBoundary(voice), this.#host.mixNow());
       } else if (voice.ramp === null && voice.rate === r) {
         // Its clock runs on unchanged, and only a change it would take again going forward goes.
-        if (voice.owner?.fitting && !voice.rateWritten)
-          replaceOwnedClock(voice, this.#host.nowFor(voice));
-        else voice.later = null;
-        keepOn(voice, this.#host.nowFor(voice), this.#host.mixNow());
+        if (voice.owner?.fitting && !voice.rateWritten) {
+          const now = this.#host.nowFor(voice);
+          const was = standing(voice);
+          replaceOwnedClock(voice, now);
+          entered(voice, was, now, this.#host.mixNow());
+        } else keepOn(voice, this.#host.mixNow());
       } else {
         const now = this.#host.nowFor(voice);
         const was = standing(voice);
@@ -295,7 +292,6 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.anchorElapsed = elapsed;
         voice.pendingSeek = true;
         voice.pendingKeep = options?.state === 'keep';
-        voice.later = null;
         if (voice.stints !== null)
           entered(voice, was, clockBoundary(voice), this.#host.mixNow(), true);
       } else {

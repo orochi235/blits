@@ -13,7 +13,7 @@ import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim
 import { leave } from './origin.js';
 import { descendants, ownerReading, plays, starts } from './owner.js';
 import { resolve } from './resolve.js';
-import { clockOf, replacing } from './span-clock.js';
+import { clockOf } from './span-clock.js';
 import {
   begun,
   cuedInFit,
@@ -137,7 +137,6 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     if (playing && goingBack(c)) return;
     const rate = c.rateWritten ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
     const ramp = c.rateWritten ? c.ramp : null;
-    const wasSkipped = c.skipped;
     const initial = initialElapsed(c);
     const was = playing ? standing(c) : null;
     c.skipped = skipped;
@@ -154,17 +153,12 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
         c.lastWay = Math.sign(rate) || c.lastWay;
         c.ramp = ramp;
         c.clocks = null;
-        c.earlier = null;
-        c.later = null;
         unlisted(c);
         outdate(c);
         moved = true;
       }
     } else {
-      if (skipped || c.rate !== rate || c.ramp !== ramp) {
-        replacing(c, wasSkipped);
-        c.clockSince = local;
-      }
+      if (skipped || c.rate !== rate || c.ramp !== ramp) c.clockSince = local;
       if (skipped) {
         leave(c, local);
         c.rebase(local);
@@ -195,8 +189,6 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical
     c.anchorElapsed = initialElapsed(c);
     c.skipped = false;
     c.clocks = null;
-    c.earlier = null;
-    c.later = null;
     unlisted(c);
     outdate(c);
     replaced(mix, c);

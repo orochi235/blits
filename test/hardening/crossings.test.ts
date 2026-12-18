@@ -178,7 +178,7 @@ describe('the walks answer what the clocks read', () => {
 function astray(c: Chain): string | null {
   for (let v: Chain['voice'] | null = c.voice; v !== null; v = v.owner) {
     if (v.stints === null) {
-      if (v.clocks !== null || v.earlier !== null || v.later !== null) return 'no list';
+      if (v.clocks !== null) return 'no list';
       continue;
     }
     const t = v.owner === null ? c.m.now : ownerReading(v.owner, c.m.now);

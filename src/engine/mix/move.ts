@@ -20,10 +20,10 @@ import {
   starts,
 } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
-import { replacing, unfit } from '../time/span-clock.js';
+import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
-import { changeAhead, entered, standing, stintCount, stintsAt } from '../time/stints.js';
+import { shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { landAnnounced, stampAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
@@ -202,7 +202,6 @@ function ahead<I, O>(
     return {
       clock: { anchorNow, anchorElapsed, rate, ramp },
       start,
-      earlier: o.earlier,
       stints: stintCount(o.stints),
       stint: o.stint,
       logged: o.log?.at(-1),
@@ -223,12 +222,11 @@ function ahead<I, O>(
     settle(mix, waiting.size === 0 ? null : [...waiting], now);
   } finally {
     back.forEach((o, i) => {
-      const { clock, start, earlier, stints, stint, logged } = kept[i] as (typeof kept)[number];
+      const { clock, start, stints, stint, logged } = kept[i] as (typeof kept)[number];
       o.start = start;
       // A seek moves a clock, never turns it: a fit made on the clock run forward is let go, as a
       // span's refit leaves a child its handle turned back alone.
       Object.assign(o, clock);
-      o.earlier = earlier;
       if (o.stints !== null) o.stints = stintsAt(o.stints, stints);
       o.stint = stint;
       const log = o.log;
@@ -237,7 +235,6 @@ function ahead<I, O>(
           const c = log[k];
           if (c === undefined || c === logged) break;
           c.start = start;
-          c.earlier = earlier;
           c.given = stints;
           c.stint = stint;
           Object.assign(c, clock);
@@ -266,7 +263,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     voice.opened = now;
     if (voice.freezesBefore) openWaiting(mix, voice);
   }
-  if (voice.earlier !== null || voice.later !== null) unfit(mix, voice, now);
+  if (shifts(voice)) unfit(mix, voice, now);
   const t = voice.owner === null ? now : ownerReading(voice.owner, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
   if (
@@ -402,7 +399,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
  * fit made to it that its owner's clock has come back to, as `visitOne` would.
  */
 function meets<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
-  if (voice.earlier !== null || voice.later !== null) unfit(mix, voice, now);
+  if (shifts(voice)) unfit(mix, voice, now);
   return meetsAt(voice, ownerReading(voice.owner as Voice<I, O>, now), now);
 }
 
@@ -541,19 +538,13 @@ function turn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
   const at = voice.anchorNow + (r.over * r.from) / (r.from - r.to);
   if ((voice.owner === null ? now : ownerReading(voice.owner, now)) < at) return;
   const was = standing(voice);
-  const ahead = changeAhead(voice, at);
-  if (voice.owner !== null) {
-    const later = voice.later;
-    replacing(voice);
-    voice.clockSince = at;
-    voice.later = later;
-  }
+  if (voice.owner !== null) voice.clockSince = at;
   leaveClock(voice, at);
   voice.anchorElapsed = elapsedWith(voice, at);
   voice.ramp = { from: 0, to: r.to, over: voice.anchorNow + r.over - at };
   voice.anchorNow = at;
   voice.lastWay = Math.sign(r.to);
-  entered(voice, was, at, now, false, ahead);
+  turned(voice, was, at, now);
   // Before the turn, its clock could not say when it would reach a time still ahead after it.
   reorigin(mix, voice, now);
   if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, now));

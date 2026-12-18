@@ -1045,8 +1045,7 @@ it('uses the oldest surviving owned clock before its earliest retained anchor', 
   }
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing owner');
-  let oldest = voice.earlier;
-  while (oldest?.prev) oldest = oldest.prev;
+  const oldest = voice.stints?.[0];
   expect(oldest?.anchorNow).toBeGreaterThan(0);
   expect(clockAt(voice, 0)).toBe(oldest);
 });

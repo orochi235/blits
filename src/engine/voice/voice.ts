@@ -36,6 +36,7 @@ import {
   spanOf,
 } from '../time/clock.js';
 import { lastRunBack, nextReach } from '../time/map.js';
+import { type Earlier, stintsFrom } from '../time/old-clocks.js';
 import { leftCount, type Past, pastAt } from '../time/origin.js';
 import {
   childPlayed,
@@ -98,9 +99,8 @@ export interface Controls extends Clock {
   /** How many stints the voice had been given then, and which it ran on; absent from a store written before it kept them. */
   given?: number;
   stint?: number;
-  /** The clocks a fit or a rate write replaced; absent from a store written before a voice kept them. */
+  /** In a store 2.0.0 or before wrote, the clocks replaced and those its owner ran back before. */
   earlier?: Earlier | null;
-  /** The clocks its owner ran back before; absent from a store written before a voice kept them. */
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
   fitted?: { end: number; report: FitResult } | null;
@@ -108,22 +108,6 @@ export interface Controls extends Clock {
   answers?: ReadonlyMap<string, number> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
-}
-
-/**
- * A clock a fit or a rate write replaced, which its voice runs on again where its owner's clock
- * runs back to before the one that replaced it, with whether a fit had skipped it; `prev` is the
- * one before.
- * In `later`, one its owner ran back before, taken again where the owner's clock reaches it.
- */
-export interface Earlier extends Clock {
-  /** The voice's `rebuilds` while it ran on this clock; absent from a store written before it was kept. */
-  readonly rebuilds?: number;
-  readonly rateWritten?: boolean;
-  readonly skipped: boolean;
-  readonly pendingSeek?: boolean;
-  readonly pendingKeep?: boolean;
-  readonly prev: Earlier | null;
 }
 
 const noSend = (): void => {};
@@ -389,13 +373,6 @@ export class Voice<I, O> {
   stints: Stint[] | null = null;
   /** Which of them it runs on, by its `n`. */
   stint = 0;
-  /**
-   * The clocks a fit or its handle's rate write replaced, latest first, and no more than `MOST`
-   * once a write adds one; null for none.
-   */
-  earlier: Earlier | null = null;
-  /** The clocks its owner's clock ran back before, which it takes again going forward, soonest first. */
-  later: Earlier | null = null;
   /** Reused for every call this voice makes, so it is valid only during the call. */
   readonly setting: VoiceSetting<I, O>;
   /** Every subject this voice has been asked about, so a handover knows when it is finished. */
@@ -668,10 +645,14 @@ export class Voice<I, O> {
     this.hold = c.hold;
     this.dozedAt = c.dozedAt ?? Number.NaN;
     this.releaseOnWake = c.releaseOnWake;
-    this.earlier = c.earlier ?? null;
-    this.later = c.later ?? null;
-    if (this.stints !== null) this.stints = stintsAt(this.stints, c.given ?? 0);
-    this.stint = c.stint ?? 0;
+    if (c.given === undefined) {
+      const old = stintsFrom(c);
+      this.stints = old?.stints ?? null;
+      this.stint = old?.stint ?? 0;
+    } else {
+      if (this.stints !== null) this.stints = stintsAt(this.stints, c.given);
+      this.stint = c.stint ?? 0;
+    }
     if (c.dozedAt !== undefined && this.stints !== null) undozed(this, c.dozedAt);
     const fitted = c.fitted;
     if (fitted && this.fitting !== null) {
@@ -1055,8 +1036,6 @@ export class Voice<I, O> {
       past: leftCount(this.clocks),
       given: stintCount(this.stints),
       stint: this.stint,
-      earlier: this.earlier,
-      later: this.later,
       fitted: this.fitting === null ? null : { end: this.fitting.end, report: this.fitting.report },
     });
   }

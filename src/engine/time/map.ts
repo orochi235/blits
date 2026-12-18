@@ -1,16 +1,9 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import {
-  backWith,
-  type Clock,
-  clockBoundary,
-  crossingWith,
-  elapsedWith,
-  rateWith,
-  timeWith,
-} from './clock.js';
+import { backWith, type Clock, crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
 import { elapsedAt, fresh, type Past } from './origin.js';
 import { turnedBack } from './owner.js';
+import { nextBelow, type Stint, shifts } from './stints.js';
 
 /**
  * When a voice's clock reads a time: the only module that turns a clock or a remap around, but for
@@ -104,22 +97,21 @@ function crossed<I, O>(
     return got;
   }
   const ran = scope === 'ran';
-  if (voice.owner !== null && (ran || voice.earlier !== null || voice.later !== null)) {
+  if (voice.owner !== null && (ran || shifts(voice))) {
     // Owned clocks change at a local anchor and are restored when the owner crosses it again.
     // A displaced clock still describes that portion of the owner's walk, unless a seek rebuilt
     // the voice's records since it ran on it: they start afresh, and crossed nothing on it.
+    const stints = voice.stints;
+    if (stints === null)
+      return crossedOn(voice, voice, Infinity, elapsed, direction, scope, got, now);
     let until = Infinity;
-    for (let later = voice.later; later !== null; later = later.prev) {
-      const to = later.prev === null ? Infinity : clockBoundary(later.prev);
-      if (ran) got = crossedOn(voice, later, to, elapsed, direction, scope, got, now);
-      if (later === voice.later) until = clockBoundary(later);
-    }
-    got = crossedOn(voice, voice, until, elapsed, direction, scope, got, now);
-    until = clockBoundary(voice);
-    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
-      if (ran || earlier.rebuilds === undefined || earlier.rebuilds === voice.rebuilds)
-        got = crossedOn(voice, earlier, until, elapsed, direction, scope, got, now);
-      until = clockBoundary(earlier);
+    for (let i = stints.length - 1; i >= 0; i = nextBelow(stints, i)) {
+      const s = stints[i] as Stint;
+      if (s.n === voice.stint)
+        got = crossedOn(voice, voice, until, elapsed, direction, scope, got, now);
+      else if (ran || (s.n < voice.stint && s.rebuilds === voice.rebuilds))
+        got = crossedOn(voice, s, until, elapsed, direction, scope, got, now);
+      until = s.from;
     }
     return got;
   }
