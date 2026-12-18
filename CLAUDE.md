@@ -1,5 +1,16 @@
 # blits
 
+## Correctness comes first
+
+blits is an engine. "Does this make the engine more correct?" is the primary consideration in any
+change, ahead of compatibility, the size of the change, speed, and convenience (Mike, 2026-12-18).
+
+- **A breaking change to public types is fine where it fixes a concrete wrong behavior.** Name that
+  behavior in the changelog. One that only restates a check that already works is not worth the break.
+- **Between two defensible behaviors, build the more correct one** and record why in
+  `docs/decisions.md`.
+- Speed is still a goal: make the correct version fast, and never trade a right answer for it.
+
 ## Demos run on blits
 
 A demo, example, or explainer on the site shows blits working, so it runs on blits' own clock and
