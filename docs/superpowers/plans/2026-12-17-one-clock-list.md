@@ -34,6 +34,10 @@ against them, then they go one pair at a time.
 
 ---
 
+> **Built otherwise in tasks 1 and 2:** a stint has no `to`; `turned` lists the changes still ahead again after a ramp's turn, so
+> `nextBelow` walks what stands from the newest. The controls count is `given`. Reading old controls is `stintsFrom` in
+> `src/engine/time/old-clocks.ts`. `prune` in `stints.ts` bounds an owned list until task 4 moves trimming over.
+
 ### Task 1: The list, beside the four fields
 
 **Files:**
@@ -77,18 +81,18 @@ export function stintsAt(stints: Stint[], count: number): Stint[] | null;
 The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on. `Controls` gains `stints` (the count) and
 `stint`. The first stint applies from `-Infinity`.
 
-- [ ] **Step 1:** Test `inForce` on lists made by hand: the newest covering `t` wins; a write behind two others hides both; a
+- [x] **Step 1:** Test `inForce` on lists made by hand: the newest covering `t` wins; a write behind two others hides both; a
   stint with `to` doesn't hide the change past it; `by` leaves out later writes; before the first, the first answers; of two
   with one `from`, the last wins.
-- [ ] **Step 2:** Run `npx vitest run test/engine/time/stints.test.ts`. Expected: FAIL, no such module.
-- [ ] **Step 3:** Write `stints.ts`, and run it again. Expected: PASS.
-- [ ] **Step 4:** Call `entered` at every write: a handle's rate, ramp, and seek; a fit's skip and rate; a turn, with `to` the
+- [x] **Step 2:** Run `npx vitest run test/engine/time/stints.test.ts`. Expected: FAIL, no such module.
+- [x] **Step 3:** Write `stints.ts`, and run it again. Expected: PASS.
+- [x] **Step 4:** Call `entered` at every write: a handle's rate, ramp, and seek; a fit's skip and rate; a turn, with `to` the
   next standing change. Where a clock is set outright (`startAt`, a fit placing a waiting child), the list goes to null.
   A wake moves the last stint's `anchorNow`, `from`, and `since`.
-- [ ] **Step 5:** In `test/hardening/crossings.test.ts`, after every frame of each chain, check for every voice that the
+- [x] **Step 5:** In `test/hardening/crossings.test.ts`, after every frame of each chain, check for every voice that the
   stint in force at its owner's time has the anchor, rate, and ramp its fields have; and the same after a seek back to each of
   ten frames. Run it. Expected: PASS.
-- [ ] **Step 6:** Commit.
+- [x] **Step 6:** Commit.
 
 ### Task 2: `earlier` and `later` go
 
@@ -102,13 +106,13 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 - Produces: `unfit` moves a child to `inForce` at its owner's time and keeps its name and signature; `standingOn(voice,
   visit)` visits the stints that stand, in order of `from`; `fromEarlier(stored): Stint[]` in `revive.ts` reads old controls.
 
-- [ ] **Step 1:** Save a store from 2.0.0 as `test/fixtures/store-2.0.0.json`: an owner run back over a child's rate write, then
+- [x] **Step 1:** Save a store from 2.0.0 as `test/fixtures/store-2.0.0.json`: an owner run back over a child's rate write, then
   forward, with history. Test that it loads and reads the same poses at five earlier times. Expected: PASS, today.
-- [ ] **Step 2:** Move each reader, then delete both fields, `Earlier`, `replacing`, and `take` in `span-clock.ts`.
+- [x] **Step 2:** Move each reader, then delete both fields, `Earlier`, `replacing`, and `take` in `span-clock.ts`.
   A stored entry with no mix time gets `since: -Infinity`, so its order alone decides.
-- [ ] **Step 3:** Run the files above one at a time, and the store test. Expected: PASS.
-- [ ] **Step 4:** Send `same-all.sh` (base `7fd6a2f26`) and the gate to the fleet. Expected: no bits differ, every stage 0.
-- [ ] **Step 5:** Commit.
+- [x] **Step 3:** Run the files above one at a time, and the store test. Expected: PASS.
+- [x] **Step 4:** Send `same-all.sh` (base `7fd6a2f26`) and the gate to the fleet. Expected: no bits differ, every stage 0.
+- [x] **Step 5:** Commit.
 
 ### Task 3: One search
 
