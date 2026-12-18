@@ -408,8 +408,11 @@ export function replay(
         // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
         const rehold = s.held !== undefined && !s.jump && now !== s.at;
         const stepped = s.jump || rehold;
+        // A rate the host set after a seek back is not on the tape, so the run it led to reads otherwise
+        // here too, by more than the clock's own rounding.
+        const strayed = Math.abs(now - s.at) > 1e-9 * Math.max(1, Math.abs(s.at));
         if (
-          (off || stepped || transport.drive !== null) &&
+          (off || stepped || strayed || transport.drive !== null) &&
           now !== s.at &&
           s.at > Number.NEGATIVE_INFINITY
         ) {
