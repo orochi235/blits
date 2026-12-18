@@ -1,3 +1,4 @@
+import { Store } from '../../history/seek/store.js';
 import type { Column } from './layout.js';
 import { valueAt } from './sample.js';
 
@@ -12,8 +13,8 @@ interface Pulled<I> {
   axes: number[];
   arrays: boolean[];
   data: Float64Array[];
-  /** Each subject's position in `list`, made the first time a retarget asks. */
-  index: Map<I, number> | null;
+  /** Each subject's position in `list`, objects held weakly, made the first time a retarget asks. */
+  index: Store<I, number> | null;
   /** Subjects dropped since this pull was recorded, which no read takes from it. */
   forgotten: Set<I> | null;
   order: number;
@@ -160,10 +161,35 @@ export class Trail<I> {
     }
   }
 
+  /**
+   * No pull is recorded from here on: holds the subjects of the last two frames weakly, where
+   * the next pulls would have replaced them.
+   */
+  settle(): void {
+    for (const f of [this.now, this.before]) {
+      f.pulls.length = f.count;
+      for (const p of f.pulls) {
+        p.index ??= indexOf(p);
+        p.list = [];
+        p.forgotten = null;
+      }
+    }
+  }
+
   clear(): void {
     this.now = frame();
     this.before = frame();
   }
+}
+
+/** Where each subject a pull read stands in its list, those dropped since left out. */
+function indexOf<I>(p: Pulled<I>): Store<I, number> {
+  const index = new Store<I, number>();
+  for (let i = 0; i < p.list.length; i++) {
+    const subject = p.list[i] as I | typeof FORGOTTEN;
+    if (subject !== FORGOTTEN && p.forgotten?.has(subject) !== true) index.set(subject, i);
+  }
+  return index;
 }
 
 function sameSubject(a: unknown, b: unknown): boolean {
@@ -193,11 +219,7 @@ function poseIn<I>(
   for (let k = f.count - 1; k >= 0; k--) {
     const p = f.pulls[k] as Pulled<I>;
     if (p.index === null) {
-      p.index = new Map();
-      for (let i = 0; i < p.list.length; i++) {
-        const subject = p.list[i] as I | typeof FORGOTTEN;
-        if (subject !== FORGOTTEN && p.forgotten?.has(subject) !== true) p.index.set(subject, i);
-      }
+      p.index = indexOf(p);
     }
     const i = p.index.get(subject);
     if (i === undefined) continue;

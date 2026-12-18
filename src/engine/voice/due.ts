@@ -1,12 +1,14 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
 import { ended, riseEnd } from '../time/clock.js';
+import type { Ref } from './ref.js';
 import type { Voice } from './voice.js';
 
 /**
  * Live voices by the earliest mix time `moveTo` would change each, a binary heap. The times sit in
  * one flat array, so a sift reads no voice: at 40,000 voices a stop's sift to the top missed the
- * cache at each of its levels. An entry is stale once its voice has been scheduled again.
+ * cache at each of its levels. An entry is stale once its voice has been scheduled again, or let go of,
+ * which empties the `Ref` the heap holds it by.
  */
 export class DueQueue<I, O> {
   size = 0;
@@ -24,7 +26,7 @@ export class DueQueue<I, O> {
   everySorted = true;
   private at = new Float64Array(64);
   private tokens = new Float64Array(64);
-  private voices: (Voice<I, O> | undefined)[] = [];
+  private refs: (Ref<Voice<I, O>> | undefined)[] = [];
   /** The size past which stale entries are pruned, so a voice rescheduled often cannot grow it. */
   private limit = 64;
 
@@ -47,7 +49,7 @@ export class DueQueue<I, O> {
     }
     ats[i] = at;
     this.tokens[i] = token;
-    this.voices[i] = voice;
+    this.refs[i] = voice.ref;
     voice.dueEntries++;
   }
 
@@ -94,7 +96,7 @@ export class DueQueue<I, O> {
 
   /** Takes off the earliest entry, giving its voice where it is current and undefined where stale. */
   pop(): Voice<I, O> | undefined {
-    const voice = this.voices[0] as Voice<I, O>;
+    const voice = (this.refs[0] as Ref<Voice<I, O>>).voice;
     const token = this.tokens[0] as number;
     const last = --this.size;
     if (last > 0)
@@ -102,11 +104,11 @@ export class DueQueue<I, O> {
         0,
         this.at[last] as number,
         this.tokens[last] as number,
-        this.voices[last] as Voice<I, O>,
+        this.refs[last] as Ref<Voice<I, O>>,
       );
-    this.voices[last] = undefined;
-    voice.dueEntries--;
-    if (voice.state === 'done') {
+    this.refs[last] = undefined;
+    if (voice !== null) voice.dueEntries--;
+    if (voice === null || voice.state === 'done') {
       this.retiredEntries--;
       return undefined;
     }
@@ -122,25 +124,28 @@ export class DueQueue<I, O> {
   }
 
   clear(): void {
-    for (let i = 0; i < this.size; i++) (this.voices[i] as Voice<I, O>).dueEntries = 0;
+    for (let i = 0; i < this.size; i++) {
+      const voice = (this.refs[i] as Ref<Voice<I, O>>).voice;
+      if (voice !== null) voice.dueEntries = 0;
+    }
     this.size = 0;
     this.retiredEntries = 0;
     this.every.length = 0;
     this.everyTokens.length = 0;
     this.spare.length = 0;
     this.spareTokens.length = 0;
-    this.voices = [];
+    this.refs = [];
     this.limit = 64;
   }
 
   private move(from: number, to: number): void {
     this.at[to] = this.at[from] as number;
     this.tokens[to] = this.tokens[from] as number;
-    this.voices[to] = this.voices[from];
+    this.refs[to] = this.refs[from];
   }
 
   /** Puts an entry in the hole at `i` and sifts it down to where it belongs. */
-  private sink(i: number, at: number, token: number, voice: Voice<I, O>): void {
+  private sink(i: number, at: number, token: number, ref: Ref<Voice<I, O>>): void {
     const ats = this.at;
     const n = this.size;
     for (;;) {
@@ -159,7 +164,7 @@ export class DueQueue<I, O> {
     }
     ats[i] = at;
     this.tokens[i] = token;
-    this.voices[i] = voice;
+    this.refs[i] = ref;
   }
 
   private grow(): void {
@@ -191,7 +196,8 @@ export class DueQueue<I, O> {
   private prune(): void {
     let n = 0;
     for (let k = 0; k < this.size; k++) {
-      const voice = this.voices[k] as Voice<I, O>;
+      const voice = (this.refs[k] as Ref<Voice<I, O>>).voice;
+      if (voice === null) continue;
       if (this.tokens[k] !== voice.dueToken || voice.state === 'done') {
         voice.dueEntries--;
         continue;
@@ -199,11 +205,16 @@ export class DueQueue<I, O> {
       if (n !== k) this.move(k, n);
       n++;
     }
-    for (let k = n; k < this.size; k++) this.voices[k] = undefined;
+    for (let k = n; k < this.size; k++) this.refs[k] = undefined;
     this.size = n;
     this.retiredEntries = 0;
     for (let k = (n >> 1) - 1; k >= 0; k--)
-      this.sink(k, this.at[k] as number, this.tokens[k] as number, this.voices[k] as Voice<I, O>);
+      this.sink(
+        k,
+        this.at[k] as number,
+        this.tokens[k] as number,
+        this.refs[k] as Ref<Voice<I, O>>,
+      );
     this.limit = Math.max(64, 2 * n);
   }
 }

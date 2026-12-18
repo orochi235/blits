@@ -8,6 +8,7 @@ const stub = (reached: number[]) => {
     doneAt: reachedTo,
     named: null,
     spec: {},
+    ref: { voice: {} },
   }));
   return {
     gone,

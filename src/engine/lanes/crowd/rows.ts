@@ -63,8 +63,8 @@ export function regroup<I, O>(lanes: Lanes<I, O>, members: Voice<I, O>[]): void 
   const keep = new Set(members.map((v) => v.id));
   for (const c of lanes.crowds)
     for (let p = 0; p < c.size; p++) {
-      const v = c.voices[p] as Voice<I, O>;
-      if (!keep.has(v.id) || v.state === 'done') leaveCrowd(lanes, c, p);
+      const v = c.voices[p];
+      if (v !== undefined && (!keep.has(v.id) || v.state === 'done')) leaveCrowd(lanes, c, p);
     }
   const old = lanes.crowds;
   const was = new Map(lanes.seats);
@@ -168,8 +168,8 @@ function compact<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>): void {
   c.stale = false;
   let q = 0;
   for (let p = 0; p < c.size; p++) {
-    const v = c.voices[p] as Voice<I, O>;
-    const s = seatOf(lanes, v);
+    const v = c.voices[p];
+    const s = v === undefined ? null : seatOf(lanes, v);
     if (s === null || s.crowd !== c || s.row !== p) {
       unlodgeRow(c, p);
       c.odd?.delete(p);
@@ -204,7 +204,9 @@ export function bury<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number): void 
   c.list[p] = -1;
   c.records[p] = undefined;
   c.deltas[p] = null;
+  c.voices[p] = undefined;
   c.motions[p] = undefined;
+  c.eases[p] = undefined;
   c.hot[p * c.stride + Hot.FLAGS] = 0;
   c.dead++;
 }

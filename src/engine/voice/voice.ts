@@ -45,6 +45,7 @@ import { type Fitting, lingers } from '../time/spans.js';
 import { forgetStart } from '../time/started.js';
 import { type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Group } from './gone/filed.js';
+import { Ref } from './ref.js';
 import { VoiceSetting } from './setting.js';
 import type { Asked } from './stagger/asked.js';
 import type { Staggers } from './stagger/staggers.js';
@@ -330,6 +331,8 @@ export class Voice<I, O> {
   startFloor = -Infinity;
   /** Whether no delta its patch's `at` returned has been checked against `writes` yet. */
   unchecked = true;
+  /** What the due queue's heap and the mark index hold it by: see `Ref`. */
+  ref: Ref<Voice<I, O>> = new Ref<Voice<I, O>>(this);
   /** Which of its entries in the mix's due queue is current; older ones are skipped when popped. */
   dueToken = 0;
   /** Heap entries still referencing this voice, including entries superseded by schedule. */
@@ -1048,6 +1051,7 @@ export class Voice<I, O> {
     const setting = new VoiceSetting(this.setting.host, noSend, v);
     setting.copyFrom(this.setting);
     w.setting = setting;
+    w.ref = new Ref(v);
     v.keepOn = null;
     v.dueEntries = 0;
     v.ownKept = null;

@@ -1,0 +1,385 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum } from '../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { level } from '../src/engine/mix/signals/signals.js';
+import { transport } from '../src/engine/time/transport/transport.js';
+import type { MixOptions } from '../src/types.js';
+import { spring, tween } from '../src/values/motion/motion.js';
+import { keys, patch } from '../src/values/motion/patch.js';
+import { memoryStore } from './store.js';
+
+interface Dot {
+  id: string;
+}
+interface Pose {
+  x: number;
+  y: number;
+  z: number;
+  g: number;
+}
+type M = Mixer<Dot, Pose>;
+
+const K = kit<Pose>({ x: sum(), y: sum(), z: sum(), g: mul() });
+const ramp = (ms: number) =>
+  keys<Dot, Pose>(ms, [
+    { at: 0, delta: { z: 0 } },
+    { at: 1, delta: { z: 10 } },
+  ]);
+const still = () => patch<Dot, Pose>(0, () => ({ y: 1 }), { writes: ['y'] });
+const counter = () =>
+  patch<Dot, Pose, { n: number }>(0, (_p, _s, s) => ({ y: s.state.n }), {
+    writes: ['y'],
+    state: () => ({ n: 0 }),
+    pack: (s) => s.n,
+    unpack: (n) => ({ n: n as number }),
+    step: (s, _dt, _subject, setting) => {
+      s.n++;
+      setting.send(s.n);
+    },
+  });
+
+/** Each way a voice comes and goes; `later` runs 100 ms on, and every voice is out soon after. */
+type Play = (m: M, dots: readonly Dot[]) => undefined | (() => void);
+const plays: Record<string, Play> = {
+  'a pass': (m) => void m.cue({ patch: ramp(100) }),
+  'a pass over named subjects': (m, dots) => void m.cue({ patch: ramp(100), subjects: dots }),
+  'a fade': (m) => {
+    const h = m.cue({ patch: still() });
+    return () => h.fade({ over: 50 });
+  },
+  'a fade of 0': (m, [a]) => {
+    const h = m.cue({ patch: still(), subjects: [a as Dot] });
+    return () => h.fade({ over: 0 });
+  },
+  'a cue canceled before its start': (m) => {
+    const h = m.cue({ patch: still(), start: 1e9 });
+    return () => h.fade({ over: 0 });
+  },
+  'a patch with state': (m) => {
+    const h = m.cue({ patch: counter() });
+    return () => h.fade({ over: 50 });
+  },
+  'a spring': (m) => {
+    const h = m.cue({ patch: spring<Dot, Pose, number>('x', { from: 0, to: 10 }) });
+    return () => h.fade({ over: 50 });
+  },
+  'a spring retargeted': (m, [a]) => {
+    const s = spring<Dot, Pose, number>('x', { from: 0, to: 10 });
+    const h = m.cue({ patch: s });
+    return () => {
+      s.to(a as Dot, 20);
+      h.fade({ over: 50 });
+    };
+  },
+  'a tween': (m, dots) => {
+    const h = m.cue({
+      patch: tween<Dot, Pose, number>('x', { from: 0, to: 1, ms: 100 }),
+      subjects: dots,
+    });
+    return () => h.fade({ over: 50 });
+  },
+  'a subject faded out': (m, [a, b]) => {
+    const h = m.cue({ patch: still() });
+    return () => {
+      h.fade({ subject: a as Dot, over: 20 });
+      h.fade({ subject: b as Dot, over: 0 });
+      h.fade({ over: 50 });
+    };
+  },
+  'a score': (m) => {
+    m.cue({ patch: ramp(60), score: 's', name: 'one' });
+    m.cue({ patch: ramp(40), score: 's', anchor: { start: { after: 'one' } } });
+  },
+  'an anchor out': (m) => {
+    m.cue({ patch: ramp(100), name: 'one' });
+    m.cue({ patch: still(), anchor: { out: { of: 'one', mark: 'end' } } });
+  },
+  'an owner': (m) => {
+    const owner = m.owns({});
+    m.cue({ patch: ramp(400), owner });
+    m.cue({ patch: still(), owner });
+    return () => owner.fade({ over: 50 });
+  },
+  'a span': (m) => {
+    const owner = m.span({ duration: 120 });
+    m.cue({ patch: ramp(50), owner });
+    m.cue({ patch: ramp(100), owner });
+  },
+  'an arc': (m) => {
+    const arc = m.arc({
+      enter: { patch: ramp(30) },
+      active: { patch: ramp(50), loop: true },
+      exit: { patch: ramp(30) },
+      hold: 'open',
+      score: 'arc',
+    });
+    return () => arc.release();
+  },
+  'a blend': (m) => {
+    const by = level<Dot>(0.4);
+    m.blend([ramp(100), ramp(100)], by);
+  },
+  'a role': (m) => {
+    m.cue({ patch: ramp(100), role: 'r', weight: 0.5 });
+    m.cue({ patch: ramp(100), role: 'r', weight: () => 1 });
+  },
+  'a ball': (m, dots) => {
+    for (const d of dots) m.place(d);
+    const h = m.cue({ patch: still(), within: { x: 0, y: 0, r: 5 }, weight: () => 0.5 } as never);
+    return () => h.fade({ over: 50 });
+  },
+  hits: (m) =>
+    void m.cue({ patch: ramp(100), hits: [{ at: 50 }], marks: { hit: 50 }, tags: ['t'] } as never),
+  'from the current pose': (m, dots) =>
+    void m.cue({
+      patch: ramp(100),
+      from: 'current',
+      subjects: dots,
+    }),
+  'a replacement': (m, dots) => {
+    const spec = { from: 0, to: 10 };
+    m.cue({ patch: spring<Dot, Pose, number>('x', spec), subjects: dots, tags: ['r'] });
+    return () => {
+      const patch = spring<Dot, Pose, number>('x', spec);
+      m.cue({ patch, subjects: dots, replaces: 'r' }).fade({ over: 50 });
+    };
+  },
+  'a handle driven': (m) => {
+    const h = m.cue({ patch: counter() });
+    return () => {
+      h.seek(20);
+      h.rate = 2;
+      h.weight = 0.5;
+      h.ramp(1, 20);
+      h.fade({ over: 50 });
+    };
+  },
+  'a stagger': (m, dots) => {
+    const h = m.cue({ patch: still(), stagger: (d) => dots.indexOf(d) * 10 });
+    return () => h.fade({ over: 50 });
+  },
+};
+
+const histories: Record<string, () => MixOptions['history']> = {
+  'no history': () => undefined,
+  history: () => ({ ms: 100 }),
+  'history with a tape': () => ({ ms: 100, every: 40, inputs: true, tape }),
+  'a store': () => ({
+    // With a tape too, a store keeps every recorded call, and so what the call was made with.
+    ms: 100,
+    every: 40,
+    store: memoryStore(),
+    revive: () => never(),
+  }),
+};
+
+const gc = globalThis.gc as () => void;
+async function collected(refs: readonly WeakRef<object>[]): Promise<void> {
+  for (let i = 0; i < 12 && refs.some((r) => r.deref() !== undefined); i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    gc();
+  }
+}
+
+/** The shortest way from `root` to `goal` by what each object holds, for a failure to say who holds it. */
+function wayTo(root: object, goal: object): string {
+  const from = new Map<object, [object, string] | null>([[root, null]]);
+  const queue = [root];
+  for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+    const o = at;
+    if (o === goal) {
+      const path: string[] = [];
+      for (let k = from.get(o); k != null; k = from.get(k[0])) path.unshift(k[1]);
+      return path.join('');
+    }
+    const meet = (v: unknown, name: string) => {
+      if ((typeof v !== 'object' && typeof v !== 'function') || v === null || from.has(v)) return;
+      from.set(v, [o, name]);
+      queue.push(v);
+    };
+    if (o instanceof WeakRef || ArrayBuffer.isView(o)) continue;
+    if (o instanceof Map)
+      for (const [k, v] of o) {
+        meet(k, '.key()');
+        meet(v, '.get()');
+      }
+    if (o instanceof Set) for (const v of o) meet(v, '.in()');
+    for (const k of Reflect.ownKeys(o)) {
+      const d = Object.getOwnPropertyDescriptor(o, k);
+      if (d !== undefined && 'value' in d) meet(d.value, `.${String(k)}`);
+    }
+  }
+  return 'a closure, a private field or a module';
+}
+
+/** Plays `play`, then on until nothing can reach what it made; its voices come back held weakly. */
+function run(
+  play: Play,
+  opts: MixOptions,
+  ways: { marks: boolean; drop: boolean; seek?: boolean },
+) {
+  const m = mix<Dot, Pose>(K, {
+    ...opts,
+    keyOf: (d: unknown) => (d as Dot).id,
+    name: 'm',
+  }) as unknown as M;
+  // One voice the mix keeps, so nothing is let go of only because the mix stood empty.
+  m.cue({ patch: still(), name: 'kept' });
+  const other = { id: 'other' };
+  const made = new Map<number, WeakRef<object>>();
+  let dots: Dot[] = ['a', 'b', 'c'].map((id) => ({ id }));
+  const read = () => {
+    for (const d of [other, ...dots]) m.probe(d);
+    m.pull([other, ...dots], { x: new Float64Array(4) } as never);
+    if (ways.marks) m.marks(0, 1e6);
+  };
+  const note = () => {
+    for (const v of [...m.cued, ...m.gone])
+      if (v.spec.name !== 'kept' && !made.has(v.id)) made.set(v.id, new WeakRef(v));
+  };
+  m.sync(0);
+  if (ways.marks)
+    m.book({ clock: () => m.timestamp, ahead: 50, late: 20, take: () => {} } as never);
+  read();
+  if (opts.history?.store !== undefined) {
+    const cue = m.cue;
+    m.cue = ((spec: object) =>
+      cue.call(
+        m,
+        ('owner' in spec ? spec : { ...spec, as: { kind: 'voice', data: null } }) as never,
+      )) as never;
+  }
+  let later = play(m, dots);
+  for (let t = 20; t <= 400; t += 20) {
+    m.sync(t);
+    note();
+    if (t === 100) {
+      later?.();
+      later = undefined;
+    }
+    if (ways.seek && t === 120) m.cue({ patch: still() });
+    if (ways.seek && t === 140) {
+      m.seek(110);
+      read();
+      note();
+      // A call behind the tape's end starts a branch, and the voice cued at 120 is in no other.
+      m.cue({ patch: ramp(20) });
+    }
+    read();
+    note();
+  }
+  const refs = dots.map((d) => new WeakRef<object>(d));
+  if (ways.drop) for (const d of dots) m.drop(d);
+  dots = [];
+  for (let t = 440; t <= 2000; t += 40) {
+    m.sync(t);
+    read();
+    m.drain();
+  }
+  return { m, voices: [...made.values()], dots: refs };
+}
+
+const never = (): never => {
+  throw new Error('nothing here seeks a voice back');
+};
+
+/** Kinds of voice a store leaves in memory while history reaches them: see `VoiceSpec.as`. */
+const unpaged = ['an owner', 'a span', 'an arc', 'a blend', 'a score', 'an anchor out'];
+
+describe('what a mix lets go of, nothing in the engine holds', () => {
+  for (const [kept, history] of Object.entries(histories))
+    for (const [name, play] of Object.entries(plays)) {
+      if (kept === 'a store' && unpaged.includes(name)) continue;
+      it(`${name}, under ${kept}`, async () => {
+        const runs = [true, false].flatMap((lanes) =>
+          [true, false].flatMap((marks) =>
+            [true, false].map((drop) => {
+              const h = history();
+              const r = run(play, { lanes, ...(h ? { history: h } : {}) }, { marks, drop });
+              expect(r.voices.length).toBeGreaterThan(0);
+              return { ...r, said: `lanes ${lanes}, marks ${marks}, dropped ${drop}` };
+            }),
+          ),
+        );
+        await collected(runs.flatMap((r) => [...r.voices, ...r.dots]));
+        const held = runs.flatMap((r) =>
+          [...r.voices, ...r.dots].flatMap((ref) => {
+            const o = ref.deref();
+            return o === undefined ? [] : [`${r.said}: ${wayTo(r.m, o)}`];
+          }),
+        );
+        expect(held).toEqual([]);
+      });
+    }
+
+  for (const [name, play] of Object.entries(plays))
+    it(`${name}, after a seek back and a new branch`, async () => {
+      const runs = [true, false].map((drop) => ({
+        ...run(
+          play,
+          { history: { ms: 100, every: 40, inputs: true, tape } },
+          { marks: true, drop, seek: true },
+        ),
+        said: `dropped ${drop}`,
+      }));
+      await collected(runs.flatMap((r) => [...r.voices, ...r.dots]));
+      const held = runs.flatMap((r) =>
+        [...r.voices, ...r.dots].flatMap((ref) => {
+          const o = ref.deref();
+          return o === undefined ? [] : [`${r.said}: ${wayTo(r.m, o)}`];
+        }),
+      );
+      expect(held).toEqual([]);
+    });
+
+  // A store's reach has no end, so a seek may put back a mix dropped at any time before.
+  for (const [kept, history] of Object.entries(histories).filter(([kept]) => kept !== 'a store'))
+    it(`a mix dropped off a shared transport, under ${kept}`, async () => {
+      const h = history();
+      const opts = { keyOf: (d: unknown) => (d as Dot).id };
+      const shared = transport(h ? { history: h } : {});
+      const stays = mix<Dot, Pose>(K, { ...opts, transport: shared, name: 'stays' });
+      stays.cue({ patch: still() });
+      const dot = { id: 'a' };
+      const refs = Object.values(plays).map((play, i) => {
+        const m = mix<Dot, Pose>(K, { ...opts, transport: shared, name: `m${i}` });
+        play(m as unknown as M, [dot, { id: 'b' }, { id: 'c' }]);
+        shared.sync(i * 20 + 10);
+        m.probe(dot);
+        shared.drop(m);
+        return new WeakRef<object>(m);
+      });
+      for (let t = 600; t <= 4000; t += 40) {
+        shared.sync(t);
+        stays.probe(dot);
+      }
+      await collected(refs);
+      const held = refs.flatMap((ref, i) => {
+        const o = ref.deref();
+        return o === undefined ? [] : [`${Object.keys(plays)[i]}: ${wayTo(shared, o)}`];
+      });
+      expect(held).toEqual([]);
+    });
+});
+
+it('gives a voice back its marks and its place in the queue where the tape cues it after it was let go of', () => {
+  const m = mix<Dot, Pose>(K, { history: { ms: 200, tape } }) as unknown as M;
+  m.sync(0);
+  m.sync(50);
+  const h = m.cue({ patch: ramp(100), name: 'again' });
+  m.marks(0, 1e6);
+  m.sync(100);
+  m.rate = 0;
+  h.fade({ over: 0 });
+  for (let t = 110; t <= 3000 && m.gone.length + m.cued.length > 0; t += 10) m.sync(t);
+  // Held, the mix lets go of a voice done in a frame of the hold before the first it keeps.
+  expect([...m.cued, ...m.gone]).toEqual([]);
+  m.marks(0, 1e6);
+  m.seek(20);
+  m.rate = 1;
+  m.seek(80);
+  expect(m.cued.map((v) => v.spec.name)).toEqual(['again']);
+  const listed = m.marks(0, 1e6).filter((k) => k.voice === m.cued[0]?.id);
+  expect(listed.map((k) => k.mark)).toContain('start');
+});

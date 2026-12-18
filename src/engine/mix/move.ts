@@ -6,7 +6,7 @@ import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
-import { scoredLeft, scoredRemove, unholdEmpty } from '../marks/scored.js';
+import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith, riseEnd } from '../time/clock.js';
 import { sampleOf } from '../time/grid.js';
 import {
@@ -28,6 +28,7 @@ import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, coasted, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
+import { releaseLeft } from '../voice/gone/release.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
 import { begin, openWaiting, reorigin, trimMeetings } from '../voice/records/held.js';
@@ -636,12 +637,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   if (mix.opts.history) {
     mix.gone.push(voice);
     scoredLeft(mix, voice);
-  } else {
-    mix.parters.delete(voice);
-    mix.departed.add(mix, voice);
-    if (voice.spec.score !== undefined) unholdEmpty(mix, voice.spec.score);
-    mix.markIx.drop(mix, voice);
-  }
+  } else releaseLeft(mix, voice);
   unplay(mix, voice);
   changed(mix, voice);
   delist(mix, voice);

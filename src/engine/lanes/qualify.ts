@@ -198,8 +198,8 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     }
     for (const c of lanes.crowds)
       for (let p = 0; p < c.size; p++) {
-        const v = c.voices[p] as Voice<I, O>;
-        if (seated(lanes, v, c, p) && v.state === 'done') bury(lanes, c, p);
+        const v = c.voices[p];
+        if (v !== undefined && seated(lanes, v, c, p) && v.state === 'done') bury(lanes, c, p);
       }
     // A crowd voice that started or began fading takes it up on its row, as `retouch` does.
     for (const v of touched) {
