@@ -1038,7 +1038,7 @@ it('starts a stateful stagger on time under two backward owners', () => {
   expect(x(m, 150)).toBeCloseTo(50);
 });
 
-it('uses the oldest surviving owned clock before its earliest retained anchor', () => {
+it('keeps an owned clock’s first, which answers before every other', () => {
   const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
   const owner = m.owns({});
@@ -1051,8 +1051,9 @@ it('uses the oldest surviving owned clock before its earliest retained anchor', 
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing owner');
   const oldest = voice.stints?.[0];
-  expect(oldest?.anchorNow).toBeGreaterThan(0);
+  expect(oldest?.anchorNow).toBe(0);
   expect(clockAt(voice, 0)).toBe(oldest);
+  expect(clockAt(voice, -100)).toBe(oldest);
 });
 
 it('copies the established nested fade start into a projection', () => {
