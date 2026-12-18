@@ -34,10 +34,10 @@ Owner tags:
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
-- **[agent] 22 scenes replay differently after a seek back, and 9 read differently under `project`**
-  (2026-12-17, measured; 1.11.0 fails every one too, and 85 and 70 in all): `back` seeds 28, 82,
-  93, 166, 248, 652, 879, 963, 985, 1031, 1050, 1093, 1243, 1316, 1696, 1730, 1790, 1853, 2804,
-  3148, 3524, and 3784; `project` seeds 166, 248, 394, 608, 2410, 2971, 3165, 3328, and 3597, of
+- **[agent] 15 scenes replay differently after a seek back, and 9 read differently under `project`**
+  (2026-12-17, measured; 1.11.0 fails every one too): `back` seeds 82, 93, 166, 248, 879, 963, 985,
+  1031, 1243, 1696, 1790, 2804, 3148, 3524, and 3784; `project` seeds 166, 248, 394, 608, 2410,
+  2971, 3165, 3328, and 3597, of
   4,000 in the fuzz at `.playwright-mcp/batch-2026-12-16/repros-4/fuzz.mjs`. There,
   `node why.mjs <bundle> back 1-4000` lists them and `plan(seed)` gives a scene. With one kind of
   host call kept at a time, no kind fails more than 3 of 4,000 seeds, so most need two kinds

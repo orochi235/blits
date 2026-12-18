@@ -20,6 +20,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   it waited, and whose owner then went back before its start, waits for that start again instead of
   stepping by the time left until it. One past its end whose clock runs back steps to that end only
   if it reached it.
+- A stateful voice with no owner, sought past its end and resting there, keeps its state when its
+  rate changes. Its patch was stepped by all the time since the seek.
 
 ## 2.0.0
 
