@@ -5,8 +5,9 @@
 //   node site/scripts/panel-check.mjs                          # every demo in panel-demos.json
 //   node site/scripts/panel-check.mjs examples/hit-flash.ts    # the demos named, by file in src/live
 // Each demo there names its page, its file, the mixes the panel lists, and what to do between the
-// two times sought: `press` an element, or `slide` the first slider to a value. `--shots <dir>`
-// keeps a screenshot of each demo held and after the seek back; otherwise none are written.
+// two times sought: `press` an element, or `slide` the first slider to a value. `watch` names the
+// part to compare where the rest counts frames, or belongs to a mix on another clock. `--shots <dir>`
+// keeps a screenshot of each demo held, after the seek back, and after the seek forward.
 import {
   createReadStream,
   existsSync,
@@ -56,9 +57,32 @@ const standing = (page, name) =>
         ?.mix.now ?? null,
     name,
   );
+/** How far apart two screenshots are, for a failure to say. */
+const differing = (page, a, b) =>
+  page.evaluate(
+    async (shots) => {
+      const [one, two] = await Promise.all(
+        shots.map(async (src) => {
+          const image = await createImageBitmap(await (await fetch(src)).blob());
+          const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          ctx.drawImage(image, 0, 0);
+          return ctx.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      let count = 0;
+      let most = 0;
+      for (let i = 0; i < one.length; i += 4) {
+        const by = Math.max(...[0, 1, 2].map((k) => Math.abs(one[i + k] - two[i + k])));
+        if (by > 0) count++;
+        most = Math.max(most, by);
+      }
+      return `${count} of ${one.length / 4} pixels, by up to ${most} of 255`;
+    },
+    [a, b].map((shot) => `data:image/png;base64,${shot.toString('base64')}`),
+  );
 let failed = 0;
 console.log(`onto: plan ${demos.length}`);
-for (const [k, { page: path, of, mixes, press, slide }] of demos.entries()) {
+for (const [k, { page: path, of, mixes, press, slide, watch }] of demos.entries()) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -87,8 +111,9 @@ for (const [k, { page: path, of, mixes, press, slide }] of demos.entries()) {
       );
     const output = demo.locator('.live-output');
     // The panel's own window can lie over the demo, and its readings change with every seek.
+    const drawn = watch === undefined ? output : output.locator(watch).first();
     const picture = () =>
-      output.screenshot({ style: '.bp-window, .bp-pill { visibility: hidden }' });
+      drawn.screenshot({ style: '.bp-window, .bp-pill { visibility: hidden }' });
     const controls = () =>
       output.evaluate((el, slid) => {
         const told = [...el.querySelectorAll('button')].map(
@@ -101,7 +126,8 @@ for (const [k, { page: path, of, mixes, press, slide }] of demos.entries()) {
     const was = await controls();
     const before = await standing(page, mixes[0]);
     await page.waitForTimeout(100);
-    if (press !== undefined) await output.locator(press).first().click();
+    // Forced, since a dot that never rests is never `stable`.
+    if (press !== undefined) await output.locator(press).first().click({ force: true });
     if (slide !== undefined) await output.locator('input[type=range]').first().fill(slide);
     await page.waitForTimeout(500);
 
@@ -137,7 +163,10 @@ for (const [k, { page: path, of, mixes, press, slide }] of demos.entries()) {
       if ((await controls()) !== was)
         problems.push(`the seek back left the controls\n${await controls()}\nnot\n${was}`);
       const again = await seek(after);
-      if (!held.equals(again)) problems.push('the seek forward did not restore the picture');
+      if (!held.equals(again))
+        problems.push(
+          `the seek forward did not restore the picture: ${await differing(page, held, again)}`,
+        );
       if ((await controls()) !== is)
         problems.push(`the seek forward left the controls\n${await controls()}\nnot\n${is}`);
       if (shots) {

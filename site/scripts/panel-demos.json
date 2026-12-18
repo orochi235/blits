@@ -25,13 +25,15 @@
     "page": "guides/frame-loop",
     "of": "guides/frame-loop.ts",
     "mixes": ["frame-loop"],
-    "press": "text=Cue a trip"
+    "press": "text=Cue a trip",
+    "watch": ".lane"
   },
   {
     "page": "guides/frame-loop",
     "of": "guides/frame-loop-grid.ts",
     "mixes": ["grid-raw", "grid-fps", "grid-grid"],
-    "slide": "0.5"
+    "slide": "0.5",
+    "watch": ".lane >> nth=0"
   },
   {
     "page": "guides/in-order",
@@ -55,7 +57,8 @@
     "page": "guides/react",
     "of": "guides/react.ts",
     "mixes": ["cards"],
-    "press": ".react-card-hit >> nth=0"
+    "press": ".react-card-hit >> nth=0",
+    "watch": ".cards"
   },
   {
     "page": "guides/scrubbing",
