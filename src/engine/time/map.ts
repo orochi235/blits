@@ -3,7 +3,7 @@ import type { Voice } from '../voice/voice.js';
 import { backWith, type Clock, crossingWith, elapsedWith, rebased, timeWith } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt } from './origin.js';
 import { turnedBack } from './owner.js';
-import { inForce, nextBelow, type Stint, writtenBy } from './stints.js';
+import { inForce, nextBelow, type Stint, writtenAt, writtenBy } from './stints.js';
 
 /**
  * When a clock reads a time, a voice's or a transport's own: the only module that turns a clock or a
@@ -428,7 +428,7 @@ function clockThen<I, O>(
     if (s.from > t) continue;
     if (!s.sought) {
       // Written elsewhere in its owner's time, it was there before its owner was sought to here.
-      if (on === undefined && s.from !== t) last = s;
+      if (on === undefined && writtenAt(s) !== t) last = s;
       continue;
     }
     // An owner sought before it may have taken it past the time already.
@@ -540,9 +540,9 @@ function firstReturn<I, O>(
 
 /** What a voice read as a seek put it on `stint`; Infinity for one that applies elsewhere in its owner's time. */
 function landedOn<I, O>(voice: Voice<I, O>, stint: Stint): number {
-  const { since, from } = stint;
+  const { since } = stint;
   const t = voice.owner === null ? since : ownerReadingAt(voice.owner, since);
-  return from === t ? elapsedWith(clockOf(voice, stint), t) : Infinity;
+  return writtenAt(stint) === t ? elapsedWith(clockOf(voice, stint), t) : Infinity;
 }
 
 /** The last mix time after `after` a seek put a voice short of `elapsed`, which sends a record there back before its start. */

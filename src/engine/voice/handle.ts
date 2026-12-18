@@ -10,6 +10,7 @@ import type {
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
+import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import type { Voice } from './voice.js';
 
@@ -75,6 +76,15 @@ export function plainWeight(weight: number): void {
 /** Marks where a write changes an owned voice's clock: its owner can run back to before it. */
 function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
   if (voice.owner !== null) voice.clockSince = now;
+}
+
+/**
+ * The local time a write made at `now` applies from. One made while the owner runs back holds as it
+ * runs on back, so it takes the place of every clock before it too.
+ */
+function appliesFrom<I, O>(voice: Voice<I, O>, now: number, mixNow: number): number {
+  const { owner } = voice;
+  return owner !== null && heading(owner, mixNow, true) < 0 ? Number.NEGATIVE_INFINITY : now;
 }
 
 /** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
@@ -248,19 +258,21 @@ export class VoiceHandle<I, O> implements Handle<I> {
           voice.anchorElapsed = (voice.ramp?.from ?? r) < 0 ? voice.span : 0;
         if (voice.stints !== null) entered(voice, was, clockBoundary(voice), this.#host.mixNow());
       } else if (voice.ramp === null && voice.rate === r) {
-        // Its clock runs on unchanged, and only a change it would take again going forward goes.
+        // Its clock runs on unchanged, and only a change it would take again goes.
+        const mixNow = this.#host.mixNow();
         if (voice.owner?.fitting && !voice.rateWritten) {
           const now = this.#host.nowFor(voice);
           const was = standing(voice);
           replaceOwnedClock(voice, now);
-          entered(voice, was, now, this.#host.mixNow());
-        } else keepOn(voice, this.#host.mixNow());
+          entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
+        } else keepOn(voice, appliesFrom(voice, Number.NaN, mixNow), mixNow);
       } else {
         const now = this.#host.nowFor(voice);
         const was = standing(voice);
         replaceOwnedClock(voice, now);
         retime(voice, now, r, over);
-        entered(voice, was, now, this.#host.mixNow());
+        const mixNow = this.#host.mixNow();
+        entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
         this.#host.anchored(voice, now);
       }
       if (voice.owner?.fitting) voice.rateWritten = true;
@@ -302,7 +314,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
         ahead = elapsed > before;
         voice.anchorElapsed =
           voice.anchorNow === u ? elapsed : voice.anchorElapsed + (elapsed - before);
-        entered(voice, was, u, this.#host.mixNow(), true);
+        const mixNow = this.#host.mixNow();
+        entered(voice, was, appliesFrom(voice, u, mixNow), mixNow, true);
       }
       voice.seeks++;
       const doubt = this.#host.sought(voice, options?.state !== 'keep', ahead);

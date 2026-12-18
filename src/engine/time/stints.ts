@@ -20,7 +20,10 @@ export interface Standing extends Clock {
  * up to date in the list as it is left.
  */
 export interface Stint extends Standing {
-  /** The local time it applies from: its owner's clock, or mix time with no owner. */
+  /**
+   * The local time it applies from: its owner's clock, or mix time with no owner. -Infinity for the
+   * first, and for one written while its owner ran back, which covers all its owner can run back to.
+   */
   readonly from: number;
   /** The mix time it was written. */
   readonly since: number;
@@ -113,6 +116,11 @@ export function nextBelow(stints: readonly Stint[], i: number): number {
   let k = i - 1;
   while (k >= 0 && !((stints[k] as Stint).from < from)) k--;
   return k;
+}
+
+/** The local time a voice stood at as a stint was written: one that holds behind it applies from sooner. */
+export function writtenAt(stint: Stint): number {
+  return stint.from === Number.NEGATIVE_INFINITY ? clockBoundary(stint) : stint.from;
 }
 
 /** Whether a voice's owner can take it onto another of its clocks, by running back or forward. */
@@ -296,12 +304,17 @@ export function changeBehind<I, O>(voice: Voice<I, O>): number {
   return voice.stints === null ? -1 : nextBelow(voice.stints, running(voice, voice.stints));
 }
 
-/** Lets go of the changes a voice would take again further on, its clock running on as it is. */
-export function keepOn<I, O>(voice: Voice<I, O>, now: number): void {
+/**
+ * Lets go of the changes a voice would take again further on, its clock running on as it is; with
+ * `from` at -Infinity, of those it would go back to as well.
+ */
+export function keepOn<I, O>(voice: Voice<I, O>, from: number, now: number): void {
   const stints = voice.stints;
-  if (stints === null || changeAhead(voice) < 0) return;
-  const { from } = stints[running(voice, stints)] as Stint;
-  entered(voice, standing(voice), from, now);
+  if (stints === null) return;
+  const back = from === Number.NEGATIVE_INFINITY;
+  if (changeAhead(voice) < 0 && !(back && changeBehind(voice) >= 0)) return;
+  const { from: on } = stints[running(voice, stints)] as Stint;
+  entered(voice, standing(voice), back ? from : on, now);
 }
 
 /**
