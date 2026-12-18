@@ -17,7 +17,33 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## The 2026-12-16 batch — read first
+## Scour optimizations — current work
+
+**Mike asked** (2026-12-17, 19:03): "we should be getting some new todos around scour optimization. let's pick those
+up". Then: "the goal is systemic fixes, not band-aids. just to be clear". So each entry ends with the structure that
+made the defects gone, and where possible a test that refuses its return, not a helper plus patched call sites.
+
+The entries are in `docs/TODO.md`, "Scour optimizations from the defect read of 2026-12-17". Their counts are keyword
+hits and nearly every cited defect is already fixed, so confirm the structure in the code, and read the cluster's
+causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is the count of open entries:
+`grep -c '^- \*\*\[scour\]' docs/TODO.md`.
+
+**Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
+`src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
+
+**Next:** "Turning a time back into a mix time is written six ways". Nothing is started. Write a short design first: it
+replaces the engine's core timing, so it has to match today's results to the bit (`bench/same.sh`) and not cost a
+frame anything (`bench/ab.sh`). Another session was fixing how far a stateful patch is stepped on 2026-12-17, in
+`fold/contribution.ts` and `time/end-clock.ts`; check `git log` and ask it before changing those.
+
+**Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
+types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.
+
+**Landing:** work in a worktree, merge `main` in, gate that commit, and fast-forward. Several sessions commit to this
+checkout, so ask them to hold while the gate runs. The gate can run as two fleet jobs at once, static stages and tests,
+if both keep the `build` stage.
+
+## The 2026-12-16 batch
 
 **State:** 2.0.0 is released (2026-12-17), from the batch, the speed fixes and the 2.0 removals. Batch logs and
 scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here. Speed against 1.11.0, with
