@@ -6,7 +6,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- `shaderPatch` refuses a body or helper that reads a name the gpu engine's kernel has for its own use, such as
+  `values`, `table`, `frame`, or a `blits_` function, and does not declare it. It compiled, and read the engine's
+  buffers or worked only beside some channels. Declare the name in `helpers`, or pass the value in `params`,
+  `fields`, or `tables`. To call a `blits_` function, include `OVER_WGSL` in `helpers`.
+
 ### Fixed
+
+- On the GPU, and in `OVER_WGSL`, `colorMode` and `luminosity` no longer turn a color on the edge of the gamut gray,
+  as they did a pure green.
+- On the GPU, a role of ordered color blends gives nothing where its members' coverage sums below 0, as on the
+  CPU. The negative color carried into the role's next member.
+- On the GPU, the phase of a staggered voice far from the start of its pass keeps its low bits on a device that
+  does not fuse a multiply and an add.
+- A shader body can declare a local named as one of the kernel's parameters, such as `phase` or `lag`. The
+  shader did not compile. A malformed table call is refused where the patch is made, with or without helpers.
 
 - A motion voice's `landed` and `landsIn` count a staggered subject met and not read since by the
   stretch its first read starts. Off lanes, and on lanes until a lane played it, `landed` stayed
