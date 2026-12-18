@@ -1,5 +1,6 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
+import { Loans } from '../../../nest.js';
 import { type Motions, RunField } from '../motions.js';
 import {
   type Due,
@@ -35,20 +36,12 @@ interface Landing {
 
 /**
  * Where `applied` reads a stretch at the time a change lands, copied out before it returns: one
- * pair per depth, since an easing or callback it runs may read another patch's changes.
+ * pair a call under way, since an easing or callback it runs may read another patch's changes.
  */
-const landings: Landing[] = [];
-let depth = 0;
-
-/** The pair at the current depth, grown to `n` axes. */
-function landingFor(n: number): Landing {
-  let l = landings[depth];
-  if (l === undefined || l.x.length < n) {
-    l = { x: new Float64Array(Math.max(n, 4)), v: new Float64Array(Math.max(n, 4)) };
-    landings[depth] = l;
-  }
-  return l;
-}
+const landings = new Loans<Landing>((n) => ({
+  x: new Float64Array(Math.max(n, 4)),
+  v: new Float64Array(Math.max(n, 4)),
+}));
 
 /**
  * Queues a retarget, set or push, untimed at the latest frame, for `subject`'s next read past its time.
@@ -267,13 +260,12 @@ export function applied<I>(
   at: number,
   remember = false,
 ): Segment {
-  const landing = landingFor(this.n);
-  depth++;
+  const landing = landings.take(this.n);
   try {
     this.evaluateSegment(seg, at, landing.x, landing.v);
     return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing, remember);
   } finally {
-    depth--;
+    landings.give();
   }
 }
 
@@ -286,8 +278,7 @@ function appliedLatest<I>(
   at: number,
 ): Segment {
   const n = motions.n;
-  const landing = landingFor(n);
-  depth++;
+  const landing = landings.take(n);
   try {
     motions.evaluateLatest(s, at, landing.x, landing.v);
     const runs = motions.runs;
@@ -304,7 +295,7 @@ function appliedLatest<I>(
       true,
     );
   } finally {
-    depth--;
+    landings.give();
   }
 }
 

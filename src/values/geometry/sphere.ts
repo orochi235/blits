@@ -1,3 +1,4 @@
+import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, landsAfter, velocityFor } from '../motion/laws/closed.js';
 import type { Placed, SettleMeasure } from '../motion/laws/spaces.js';
@@ -212,8 +213,7 @@ function place(
 
 /** A placed stretch: its base, then its start, rate and goal as a rotation vector from the base. */
 const SIZE = 13;
-const PLACED = new Float64Array(SIZE);
-let placing = false;
+const placements = new Loans(() => new Float64Array(SIZE));
 
 /** {@link Placed.place} on the sphere: the base `closedSphere` solves from, and where the stretch
  *  starts and heads as a rotation vector from it. */
@@ -311,14 +311,12 @@ export function closedSphere(
   measure?: SettleMeasure,
 ): boolean {
   // An easing callback may evaluate another motion before this stretch is done with its placement.
-  const placed = placing ? new Float64Array(SIZE) : PLACED;
-  const nested = placing;
-  placing = true;
+  const placed = placements.take();
   try {
     placeSphere(law, x0, x, v0, v, to, g, placed, 0);
     return solveSphere(law, ease, at, ms, placed, 0, t, xo, vo, measure);
   } finally {
-    placing = nested;
+    placements.give();
   }
 }
 

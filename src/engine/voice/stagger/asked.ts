@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 /** A voice's `stagger` and `target` answers kept elsewhere, which `held` takes before asking. */
 export interface Asked<I> {
   /** The subject's delay; undefined where it has none kept. */
@@ -6,22 +7,16 @@ export interface Asked<I> {
   reaches(subject: I): boolean | undefined;
 }
 
-let preview: ReadonlyMap<object, Asked<unknown>> | null = null;
+const preview = new Ambient<ReadonlyMap<object, Asked<unknown>> | null>(null);
 
 /** Answers supplied to copies for a diagnostic projection, without installing live hooks. */
 export function previewAnswers(voice: object): Asked<unknown> | undefined {
-  return preview?.get(voice);
+  return preview.now?.get(voice);
 }
 
 export function withPreviewAnswers<T>(
   answers: ReadonlyMap<object, Asked<unknown>>,
   read: () => T,
 ): T {
-  const outer = preview;
-  preview = answers;
-  try {
-    return read();
-  } finally {
-    preview = outer;
-  }
+  return preview.within(answers, read);
 }

@@ -15,7 +15,7 @@ import { angularAt, rateAt } from '../../geometry/spin.js';
 import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
-import { sloped } from './tweened.js';
+import { slope } from './tweened.js';
 
 /** Object channels with numeric keys use the same storage as their string spelling. */
 function sameChannel(a: PropertyKey, b: PropertyKey): boolean {
@@ -53,16 +53,13 @@ export function readOf<I, O>(
       const first = run.stretches[0] as Segment;
       const t = when ?? Number.NaN;
       if (Number.isNaN(t) && off) return undefined;
-      const was = sloped(true);
-      try {
-        motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs);
-        return {
-          value: motion.valueOf(run.flags, motion.xs),
-          velocity: motion.valueOf(run.flags, motion.vs),
-        };
-      } finally {
-        sloped(was);
-      }
+      slope.within(true, () =>
+        motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs),
+      );
+      return {
+        value: motion.valueOf(run.flags, motion.xs),
+        velocity: motion.valueOf(run.flags, motion.vs),
+      };
     }
     if (at === undefined && !off && beforeFrame) {
       if (motion.known(subject) === undefined) {

@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import type { Tape, TapeOp } from '../../../types.js';
 import { passDepartures } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -37,11 +38,11 @@ interface ReplayCall {
   failure?: { error: unknown };
 }
 
-let playing: ReplayCall | undefined;
+const playing = new Ambient<ReplayCall | undefined>(undefined);
 
 /** The tape position before the current replayed call. */
 export function replayBefore(transport: Transport): number | undefined {
-  return transport.replaying ? playing?.before : undefined;
+  return transport.replaying ? playing.now?.before : undefined;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -176,7 +177,7 @@ export function record(
   const op: TapeOp = {
     label,
     apply() {
-      const call = playing;
+      const call = playing.now;
       if (call === undefined || call.stage === live) {
         const prior = mixes.map((m) => [m, replayedBeforeRead.get(m), m.looked] as const);
         if (groupBefore === undefined) {
@@ -436,16 +437,13 @@ export function replay(
         }
       }
       const beforeReplay = transport.replaying;
-      const beforePlaying = playing;
       const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), reads };
       transport.replaying = true;
-      playing = call;
       try {
-        tape.redo();
+        playing.within(call, () => tape.redo());
         if (call.failure !== undefined) throw call.failure.error;
       } finally {
         transport.replaying = beforeReplay;
-        playing = beforePlaying;
       }
     }
   } finally {

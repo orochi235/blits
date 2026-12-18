@@ -105,3 +105,46 @@ test('only the list of them builds a stint, so every clock a voice was given is 
   });
   expect(building.sort()).toEqual(homes);
 });
+
+// Each `let` a module may keep, by what makes it safe when a callback makes the same call again.
+const kept: Record<string, string[]> = {
+  'a count that only goes up': [
+    'engine/history/pack.ts: scopeCount',
+    'engine/lanes/keys/fill.ts: marks',
+    'engine/lanes/keys/keyrows.ts: eased',
+    'engine/lanes/keys/keyrows.ts: timed',
+    'engine/mix/held-poses.ts: epochs',
+    'engine/mix/move.ts: frames',
+    'engine/time/grid.ts: revision',
+    'gpu/shader-patch.ts: made',
+  ],
+  'a switch a bench, a test or the platform sets': [
+    'engine/lanes/pull/written.ts: refused',
+    'engine/lanes/qualify.ts: callsOff',
+    'engine/voice/records/everyone.ts: shareFrames',
+    'gpu/anchors.ts: least',
+    'gpu/weight.ts: reads',
+  ],
+  'written and read with no callback between': [
+    'values/geometry/turns.ts: held',
+    'values/geometry/turns.ts: other',
+    'values/motion/laws/closed.ts: dys',
+    'values/motion/laws/closed.ts: ys',
+    'values/motion/motions.ts: shared',
+  ],
+  'trials a fit takes only where they ask just what it would': ['engine/time/span-plan.ts: tried'],
+};
+
+test('what a call keeps while a callback may make it again is lent by nest.ts, not left in a `let`', () => {
+  const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.ts'))
+    .flatMap((path) => {
+      // A shader's source is a template, with declarations of its own.
+      const text = readFileSync(new URL(path, src), 'utf8').replace(
+        /`(?:\\[\s\S]|[^\\`])*`/g,
+        '``',
+      );
+      return [...text.matchAll(/^(?:export )?(?:let|var) (\w+)/gm)].map((m) => `${path}: ${m[1]}`);
+    });
+  expect(found.sort()).toEqual(Object.values(kept).flat().sort());
+});

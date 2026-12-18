@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import { type Curve, stepsOf } from './easing.js';
 
 /** How far a tween's slope is read either side of `u`, for an easing that is only a function. */
@@ -6,16 +7,9 @@ const SPAN = 1e-4;
  * Whether an evaluation wants a tween's velocity, which costs two more reads of its easing. Only
  * `read` asks for it; a mix and a retarget never use it.
  */
-let slope = false;
+export const slope = new Ambient(false);
 /** The last tween sample's progress and curve, and the share of the way it had left to go. */
 const memo = { u: Number.NaN, ease: undefined as Curve | undefined, left: 0 };
-
-/** Turns the velocity `eased` works out on or off. */
-export function sloped(on: boolean): boolean {
-  const was = slope;
-  slope = on;
-  return was;
-}
 
 /** How far through a stretch released at `at` and lasting `ms` voice time `t` is, from 0. */
 export function progress(t: number, at: number, ms: number): number {
@@ -54,7 +48,7 @@ export function eased(
 ): boolean {
   const share = left(ease, u);
   let rate = 0;
-  if (slope && u < 1 && stepsOf(ease) === undefined) {
+  if (slope.now && u < 1 && stepsOf(ease) === undefined) {
     const lo = Math.max(0, u - SPAN);
     const hi = Math.min(1, u + SPAN);
     rate = ((ease(hi) - ease(lo)) / (hi - lo)) * (1000 / ms);

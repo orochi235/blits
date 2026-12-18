@@ -1,3 +1,4 @@
+import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
 import type { ClosedIn, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
@@ -74,14 +75,13 @@ export function lchPair(
   out[7] = yw;
 }
 
-const scratch: {
-  pair: Float64Array;
-  rates: Float64Array;
-  rest: Float64Array;
-  xs: Float64Array;
-  vs: Float64Array;
-}[] = [];
-let depth = 0;
+const scratch = new Loans(() => ({
+  pair: new Float64Array(8),
+  rates: new Float64Array(4),
+  rest: new Float64Array(4),
+  xs: new Float64Array(4),
+  vs: new Float64Array(4),
+}));
 
 /** Set the starting direction without letting a nearly gray start borrow the target hue. */
 function startHue(pair: Float64Array, hue: number): void {
@@ -196,15 +196,7 @@ function solveLch(
   measure?: SettleMeasure,
 ): boolean {
   // An easing can probe another hue-space motion before this stretch has read its ends.
-  const level = depth++;
-  scratch[level] ??= {
-    pair: new Float64Array(8),
-    rates: new Float64Array(4),
-    rest: new Float64Array(4),
-    xs: new Float64Array(4),
-    vs: new Float64Array(4),
-  };
-  const { pair: p, rates, rest, xs, vs } = scratch[level];
+  const { pair: p, rates, rest, xs, vs } = scratch.take();
   try {
     lchPair(x0, x, to, g, p, width, width, law[0] === EASED ? 'hue' : 'motion');
     if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v, width);
@@ -271,6 +263,6 @@ function solveLch(
     }
     return still;
   } finally {
-    depth--;
+    scratch.give();
   }
 }

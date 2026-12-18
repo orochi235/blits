@@ -20,11 +20,12 @@ import {
   unpack,
   unrelease,
 } from '../../engine/voice/gone/lives.js';
+import { Loans } from '../../nest.js';
 import type { MotionSpec } from '../../types.js';
 import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
-import { sloped } from './easing/tweened.js';
+import { slope } from './easing/tweened.js';
 import {
   applied,
   change,
@@ -67,8 +68,10 @@ export const enum Law {
 const HEAD = Law.HEAD;
 
 /** Each nested read keeps its own evaluation buffers until it returns. */
-const readScratch: { x: Float64Array; v: Float64Array }[] = [];
-let readDepth = 0;
+const readScratch = new Loans((n) => ({
+  x: new Float64Array(Math.max(4, n)),
+  v: new Float64Array(Math.max(4, n)),
+}));
 
 /**
  * Where each field of a subject's run sits from the run's start: its release time, its flags, a
@@ -768,38 +771,28 @@ export class Motions<I> {
     if (s === undefined) return undefined;
     const when = at ?? this.frame(subject);
     if (Number.isNaN(when)) return undefined;
-    const depth = readDepth;
-    let scratch = readScratch[depth];
-    if (scratch === undefined || scratch.x.length < this.n) {
-      scratch = {
-        x: new Float64Array(Math.max(4, this.n)),
-        v: new Float64Array(Math.max(4, this.n)),
-      };
-      readScratch[depth] = scratch;
-    }
-    const { x, v } = scratch;
-    const b = this.base(s);
-    const flags = this.runs[b + RunField.FLAGS] as number;
-    const at0 = this.runs[b + RunField.AT] as number;
-    const was = sloped(true);
-    readDepth++;
+    const { x, v } = readScratch.take(this.n);
     try {
-      if (
-        (flags & PENDING) === 0 &&
-        this.dueTo(s) === undefined &&
-        !(flags & OLDER && when < at0)
-      ) {
-        this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
-        if (when < at0 && this.causes?.[s] === undefined) v.fill(0);
-      } else {
-        const segment = peekStretch(this, s, when, false);
-        this.evaluateSegment(segment, when, x, v);
-        if (when < segment.at && segment.change === undefined) v.fill(0);
-      }
-      return { value: this.value(s, x), velocity: this.value(s, v) };
+      return slope.within(true, () => {
+        const b = this.base(s);
+        const flags = this.runs[b + RunField.FLAGS] as number;
+        const at0 = this.runs[b + RunField.AT] as number;
+        if (
+          (flags & PENDING) === 0 &&
+          this.dueTo(s) === undefined &&
+          !(flags & OLDER && when < at0)
+        ) {
+          this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
+          if (when < at0 && this.causes?.[s] === undefined) v.fill(0);
+        } else {
+          const segment = peekStretch(this, s, when, false);
+          this.evaluateSegment(segment, when, x, v);
+          if (when < segment.at && segment.change === undefined) v.fill(0);
+        }
+        return { value: this.value(s, x), velocity: this.value(s, v) };
+      });
     } finally {
-      readDepth--;
-      sloped(was);
+      readScratch.give();
     }
   }
 

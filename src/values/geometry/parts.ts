@@ -1,3 +1,4 @@
+import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT } from '../motion/laws/closed.js';
 import type { SettleMeasure } from '../motion/laws/spaces.js';
@@ -137,18 +138,13 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   } else p[2] = g + as;
 }
 
-const scratch = [arrays()];
-let depth = 0;
-
-function arrays() {
-  return {
-    start: new Float64Array(6),
-    velocity: new Float64Array(6),
-    goal: new Float64Array(6),
-    pose: new Float64Array(6),
-    rate: new Float64Array(6),
-  };
-}
+const scratch = new Loans(() => ({
+  start: new Float64Array(6),
+  velocity: new Float64Array(6),
+  goal: new Float64Array(6),
+  pose: new Float64Array(6),
+  rate: new Float64Array(6),
+}));
 
 /**
  * `closed` for a stretch of a 2D transform, solved on its parts as `affine`'s `lerp` goes between
@@ -172,9 +168,7 @@ export function closedParts(
   vo: Float64Array,
   measure?: SettleMeasure,
 ): boolean {
-  const slot = depth++;
-  scratch[slot] ??= arrays();
-  const { start, velocity, goal, pose, rate } = scratch[slot];
+  const { start, velocity, goal, pose, rate } = scratch.take();
   try {
     let flatAngle: number | undefined;
     if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
@@ -221,6 +215,6 @@ export function closedParts(
     composeRate(vo, pose, rate);
     return still;
   } finally {
-    depth--;
+    scratch.give();
   }
 }

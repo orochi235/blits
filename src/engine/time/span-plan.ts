@@ -1,3 +1,4 @@
+import { Ambient } from '../../nest.js';
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
@@ -36,26 +37,20 @@ export function begun<I, O>(child: Voice<I, O>, by: number): boolean {
  * The frame a fit from now is made in, NaN for a fit from earlier: a child its cue started in it
  * has played no time, so a fit for a later cue in the frame places it again as one still to start.
  */
-let fitFrame = Number.NaN;
+const fitFrame = new Ambient(Number.NaN);
 
 /** Runs `fn` with the fit made in `frame`, NaN for one from earlier. */
 export function inFitFrame(frame: number, fn: () => void): void {
-  const outer = fitFrame;
-  fitFrame = frame;
-  try {
-    fn();
-  } finally {
-    fitFrame = outer;
-  }
+  fitFrame.within(frame, fn);
 }
 
 /** Whether a child was cued in the frame of the fit under way. */
 export function cuedInFit<I, O>(child: Voice<I, O>): boolean {
-  return child.cuedSeq === fitFrame;
+  return child.cuedSeq === fitFrame.now;
 }
 
 function cuedNow<I, O>(child: Voice<I, O>): boolean {
-  return child.cuedSeq === fitFrame && child.begunSeq === fitFrame;
+  return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
 /** Where a child starts, apart from the end a prior fit may have skipped it to. */
