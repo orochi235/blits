@@ -180,6 +180,12 @@ DevTools extension's are in their READMEs.
   show cue's `length`, `end`, and `freeze`, and a ticker's `grain: 'timer'`, which wins over `raf`.
   Design: `docs/superpowers/specs/2026-12-18-option-unions-design.md`.
 
+- **A public object's phase is set in one place and asked in one place** (2026-12-18, "i'm ok with those changes as
+  long as they make the engine more correct"). A dropped mix reads by a stopped copy of its clock, and
+  `voice/phase.ts` makes every move of a voice between on, parked, and over. A handle facade per phase was not
+  built: a host holds one handle across the seek that brings its voice back. The rules are in
+  `docs/superpowers/specs/2026-12-18-lifecycle-design.md`.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

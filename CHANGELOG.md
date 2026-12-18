@@ -8,6 +8,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **A mix dropped from its transport is `inert`, and its `next` is `Infinity`.** No frame reaches it, but `inert` could
+  stay false for good, so a loop that waited on it never slept, and `next` gave a time to sync at. Test for the drop
+  yourself where you read either as "still playing".
+- **`sync`, `seek`, `rebase`, `ramp`, `prepare`, and a `rate` write on a dropped mix say it was dropped.** They threw
+  before too, but told the host to make the call on the transport, which no longer moves the mix.
+- **A handle's call with a mistake in it throws whatever the voice is doing.** `fade` with options it refuses,
+  `rise({ over: -1 })`, `release` on a voice that is no arc, and `to`, `push`, or `set` on one whose patch lacks them
+  threw while the voice played and did nothing once it had left. Correct the call, or make it only on a voice that takes it.
+- **A voice cued inside `Mix.call` is `done` once a seek goes back to before the call.** Its handle read `pending` for
+  good, though the call made again cues a new voice. Take the handle from the latest run of the call.
 - **`fade({ subject: undefined })` throws.** It took the subject `undefined` out of the voice and left the rest
   playing, or, where the voice was an owner or the fade had an `at`, faded all of it. So a subject lookup that found nobody did nothing, or
   faded everybody. Test for a missing subject before the call, and leave `subject` out to fade the whole voice. A mix
@@ -43,6 +53,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
+  `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.
+- `done` resolves, and `played` resolves false, on a voice a seek took back whose cue a new branch then replaced, or
+  that the host's `switchBranch` leaves out, at the next sync. Both hung. Picking its branch again gives fresh ones.
+- A finished voice's `rate`, and its rate in `timing`, stay as they were when it left. They went on along a ramp that was
+  under way, and one a store had paged out gave the rate of whenever it was paged.
 - A bound cue takes `subjects: undefined` and `target: undefined` as left out, as `cue` does. It threw.
 - On the GPU, and in `OVER_WGSL`, `colorMode` and `luminosity` no longer turn a color on the edge of the gamut gray,
   as they did a pure green.

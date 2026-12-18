@@ -215,12 +215,6 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
 structure that keeps producing them.
 
-- **[scour] [maintainer] "Dropped", "parked" and "done" are checked method by method.** 52 (1.2%) (d-e7b494177f
-  and d-2ec76b63c1 `mix/mixer.ts`, d-c468723fc1 `types/transport.ts`, d-a120b1b784 `voice/handle.ts`). `.dropped`
-  is tested at 45 sites and `.gone` at 62; a method that skips the test is a defect. Change: an explicit lifecycle
-  phase per public object, checked once at the API boundary (for instance, a handle facade per phase). Public
-  surface, so it needs a call.
-
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
