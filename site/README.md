@@ -10,7 +10,7 @@ stays the design record; the site takes its section order loosely and writes its
 npm run site         # from the repo root: the API JSON, then Astro's dev server on :: port 4880
 npm run site:build   # the API JSON, then a static build to site/dist
 npm run site:smoke   # build, then load every page headless; fails on a console error, a dead link, or no search index
-node site/scripts/panel-check.mjs examples/white-balance:white-balance   # after a build: a demo under ?panel, with WebGPU
+node site/scripts/panel-check.mjs [examples/hit-flash.ts]   # after a build: every demo, or those named, under ?panel, with WebGPU
 node site/scripts/idle-gpu.mjs --out <dir> [--secs 30] [--wait 3] why why@blur   # after a build: GPU and CPU a page left open costs
 ```
 
@@ -18,9 +18,11 @@ node site/scripts/idle-gpu.mjs --out <dir> [--secs 30] [--wait 3] why why@blur  
 after 30 s without input, so give it 160 to measure the tab left alone. Run it with
 `onto do --solo --gui` on teitou, since the GPU figure is the whole machine's.
 
-The panel check opens each page named with `?panel`, and fails where the panel does not list the
-mixes named after the colon, where holding the clock leaves the picture moving or a seek leaves it
-still, or on a console error. It needs a GPU for the gpu demos to draw on one, so run it on teitou.
+The panel check opens each demo in `scripts/panel-demos.json` under `?panel`, presses what the demo
+names there, and holds the clock. It fails where the panel does not list the demo's mixes, where the
+picture moves while held, where a seek to before the press leaves the picture still or the buttons as
+they were after it, where a seek forward again does not restore both, or on a console error. It needs
+a GPU for the gpu demos to draw on one, so run it on teitou.
 
 `BLITS_SITE_URL` sets the origin canonical links and the sitemap use (`https://michaelbaker.tech` by
 default). `BLITS_SITE_BASE` sets the base path (`/blits/` on Pages) and `BLITS_SITE_OUT` the output directory,

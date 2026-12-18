@@ -21,10 +21,20 @@ debug panel and shows readers code they shouldn't write.
 - **Losing focus, `loop()` settles a demo to rest before it stops:** it turns each mix's `gain`
   down over 400 ms and back up on focus. The tape doesn't record a gain, so a demo that seeks back
   settles too. A demo on a transport passes its mixes as `settle`.
+- **A demo syncs in one function and draws in another:** `d.frame(m, (now) => m.sync(now), paint)`.
+  `paint` is told no time, and the loop runs it after each frame, seek, and input, and after a call on
+  a paused mix, so a demo never calls `onSeek` or draws from a handler.
+- **Input comes in through `d.on`,** and a slider over the mix's own time through `timeline` in
+  `site/src/live/play.ts`.
+- **What a demo shows comes from the mix, so a seek back puts it back.** Keep what a voice was cued
+  with in a `WeakMap` by its handle, and a choice that makes the mix again in a `previewPicks` pick; read
+  buttons and sliders from the mix in `paint`. `test/demos.test.ts` lists each variable a demo may
+  keep, with its reason.
 - **Name every mix** (`{ name }`), so the debug panel lists it.
 - **Motion is voices, not frame-loop math.** Looping, easing, fades, crossfades, and ordering are
-  cues, weights, `loop`, and roles. The frame loop syncs, probes, and draws, and nothing more.
+  cues, weights, `loop`, and roles. `sync` syncs, `paint` probes and draws, and neither does more.
 - **Looping a whole score is a seek back to its start plus a `rate` write,** as `Player.lap`
   does; that is playback control, not motion.
 - **Check it in the panel before calling it done.** Open the page with `?panel`. The demo's mixes
-  should be listed, and the panel's pause and seek should move what's on screen.
+  should be listed, and the panel's pause and seek should move what's on screen. Add the demo to
+  `site/scripts/panel-demos.json`, and `site/scripts/panel-check.mjs` checks that in a browser.

@@ -221,11 +221,6 @@ structure that keeps producing them.
   rest.
 - **[scour] [maintainer] Exclusive options are separate optional fields told apart by key presence.** 31 (0.7%)
   (d-2ba40508d8, d-f6442cc670, d-a4838ac67b). Change: discriminated unions. Public types, so it needs a call.
-- **[scour] [agent] Site demos keep state outside the mix that the debugger cannot rewind.** About 156 by filter
-  (3.5%; about 70% true on a 30-row sample) (d-50be01297d `explainers/Patch.tsx`, d-c7f084284f
-  `threshold-wipe.ts`, d-bba774a66d `guides/debugging.ts`, d-2a7384c6a9 `kit/playhead.ts`). About 19 of 40 demo
-  files subscribe to `onSeek` by hand to repaint. Change: a demo harness that draws from mix reads every frame and
-  takes host input through one gate, as `live/settle.ts` already does for the focus settle.
 
 ## Speed
 
