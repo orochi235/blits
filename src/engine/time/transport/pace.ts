@@ -1,16 +1,15 @@
 import {
   type Clock,
   clampTime,
-  crossingWith,
   elapsedWith,
   ended,
   rampOf,
   rateWith,
+  rebased,
   rebaseWith,
   retime,
-  reversed,
-  timeWith,
 } from '../clock.js';
+import { firstOn, firstReadOn, nextRead, runsThrough } from '../map.js';
 import type { Marked } from './announce.js';
 
 /**
@@ -75,10 +74,14 @@ export class Pace {
   /** What the mix clock reads at host time `u`, by the clock in force then. */
   reading(u: number): number {
     if (this.waiting) return u;
-    const log = this.log;
-    let i = log.length - 1;
-    while (i > 0 && (log[i] as Paced).anchorNow > u) i--;
-    return clampTime(elapsedWith(log[i] as Clock, u));
+    return clampTime(elapsedWith(this.log[this.on(u)] as Clock, u));
+  }
+
+  /** Where in the log the clock in force at host time `u` is. */
+  private on(u: number): number {
+    let i = this.log.length - 1;
+    while (i > 0 && (this.log[i] as Paced).anchorNow > u) i--;
+    return i;
   }
 
   /**
@@ -96,29 +99,18 @@ export class Pace {
 
   /** The earliest host time the mix clock reads `t`; Infinity where it never will. */
   timeOf(t: number): number {
-    if (this.waiting) return t;
-    const log = this.log;
-    let i = 0;
-    while (i + 1 < log.length && t > (log[i + 1] as Paced).anchorElapsed) i++;
-    const u = timeWith(log[i] as Clock, t);
-    // A time a jump passed over is reached where the jump lands.
-    const next = log[i + 1];
-    return next !== undefined && u > next.anchorNow ? next.anchorNow : u;
+    return this.waiting ? t : firstReadOn(this.log, t);
   }
 
   /** The next forward crossing for a time ahead of the bare clock. */
   timeAhead(u: number, time: number): number {
-    const c = { ...this.clock };
-    rebaseWith(c, u);
-    return crossingWith(c, time, 1);
+    return runsThrough(rebased(this.clock, u), time, 1);
   }
 
   /** A backward crossing still ahead of a bare clock at host time `u`. */
   timeBack(u: number, time: number): number | undefined {
-    const c = { ...this.clock };
-    rebaseWith(c, u);
-    if (c.rate >= 0 && (c.ramp?.to ?? 0) >= 0) return undefined;
-    return timeWith(reversed(c), -time);
+    const { rate, ramp } = rebased(this.clock, u);
+    return rate >= 0 && (ramp?.to ?? 0) >= 0 ? undefined : nextRead(this.clock, u, time);
   }
 
   /**
@@ -183,7 +175,7 @@ export class Pace {
 
   /**
    * Keeps the clocks from the one in force at `marked.from` on, and of those before, only the ones
-   * each mark reads: the clock `timeOf` lands on for a mark's mix time, with the one after it, which
+   * each mark reads: the clock `firstOn` finds for a mark's mix time, with the one after it, which
    * it checks for a jump, and the clock `reading` lands on for a host time.
    */
   private thin(marked: Marked): void {
@@ -192,14 +184,12 @@ export class Pace {
     if (first === 0) return;
     const keep = new Uint8Array(first);
     for (const t of marked.times) {
-      let i = 0;
-      while (i + 1 < log.length && t > (log[i + 1] as Paced).anchorElapsed) i++;
+      const i = firstOn(log, t);
       if (i < first) keep[i] = 1;
       if (i + 1 < first) keep[i + 1] = 1;
     }
     for (const u of marked.hosts) {
-      let i = log.length - 1;
-      while (i > 0 && (log[i] as Paced).anchorNow > u) i--;
+      const i = this.on(u);
       if (i < first) keep[i] = 1;
     }
     let n = 0;

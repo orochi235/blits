@@ -2,7 +2,7 @@
 
 **Status: approved by Mike, 2026-12-17.** The plan for steps 1 and 2 is
 `docs/superpowers/plans/2026-12-17-one-time-map.md`, and for step 3
-`docs/superpowers/plans/2026-12-17-one-clock-list.md`. Steps 1 to 3 are built; step 4 is in `docs/TODO.md`.
+`docs/superpowers/plans/2026-12-17-one-clock-list.md`. All four steps are built.
 
 For whoever plans and builds this in `src/engine/time`. Answers: what replaces the separate ways the engine turns
 an elapsed time back into a mix time, what order to build it in, and what would stop it landing.
@@ -152,8 +152,8 @@ and `nextReach`. `heading` reads the pieces' ways at `now`.
 
 ### What keeps it this way
 
-`test/owners.test.ts` gains a rule: only `clock.ts`, `map.ts`, and `time/transport/` may name `timeWith`, `backWith`,
-`crossingWith`, or `ownTimeFor`. `marks/course.ts`, `mix/turn-exit.ts`, and `time/span-plan.ts` do today. Once step 4 lands, `time/transport/` comes off that list.
+`test/owners.test.ts` gains a rule: only `clock.ts`, `map.ts`, and `remap.ts` may name `timeWith`, `backWith`,
+`crossingWith`, or `ownTimeFor`. `time/transport/` was let off it until step 4 landed.
 
 ## Testing
 
@@ -193,5 +193,9 @@ Each step lands alone.
 3. The one list in place of the four fields: `leave`, `replacing`, `unfit`, trimming, the census, and reading older
    stores.
 4. `Pace` and `drive` in `time/transport/`, whose log of host-time clocks is the same list with no owner.
+
+   **Changed in building it** (2026-12-18): the inverses moved to `map.ts`, but `Pace` keeps a list of its own. Of a
+   stint's fields it needs only the clock and its frame, and it lets clocks go by how far back history or a listed
+   mark reads, where a voice joins its oldest. Its log never runs back where history is kept, since a drive does that.
 
 The TODO entry closes after step 3. Step 4 covers a smaller cluster of the same fault, about ten defects by the filter.

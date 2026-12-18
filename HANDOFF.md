@@ -31,7 +31,7 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
-**Done, but for step 4:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
+**Done:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
 (`docs/superpowers/specs/2026-12-17-one-time-map-design.md`) with the two changes proposed to him: "yes". The changes:
 the spec admits what is still broken, and the 22 failing fuzz scenes are test cases.
 
@@ -49,7 +49,10 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   - A ramp's turn applies from where it turned but is written at the next frame, so a stint's `from` can come before its `since`.
   - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
     this tree. It has too few writes for 2.0.0 to let any clock go; `old-clocks.test.ts` covers that by hand.
-- **Next:** pick the next `[scour]` entry, or step 4 (the transport's clocks), or the hold ruling below.
+- **Step 4 is done:** the transport's clocks are turned around in `map.ts` too, and the owners rule has no exemption.
+  `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
+  read the same bits as before.
+- **Next:** pick the next `[scour]` entry, or the hold ruling below.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).

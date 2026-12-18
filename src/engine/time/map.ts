@@ -1,14 +1,14 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backWith, type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
+import { backWith, type Clock, crossingWith, elapsedWith, rebased, timeWith } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt } from './origin.js';
 import { turnedBack } from './owner.js';
 import { inForce, nextBelow, type Stint, writtenBy } from './stints.js';
 
 /**
- * When a voice's clock reads a time: the only module that turns a clock or a remap around, but for
- * the transport's own clocks of host time. Each query below differs in which of several answers it
- * wants, and in which clocks it may look at.
+ * When a clock reads a time, a voice's or a transport's own: the only module that turns a clock or a
+ * remap around. Each query below differs in which of several answers it wants, and in which clocks it
+ * may look at.
  */
 
 /** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
@@ -38,6 +38,34 @@ export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = fals
 /** The local time `clock` runs through `elapsed` in `direction`, once it was anchored; Infinity where it won't. */
 export function runsThrough(clock: Clock, elapsed: number, direction: number): number {
   return crossingWith(clock, elapsed, direction);
+}
+
+/**
+ * When `clock` next reads `elapsed` from `now` on, whichever way it has to run to get there; Infinity
+ * where it won't.
+ */
+export function nextRead(clock: Clock, now: number, elapsed: number): number {
+  const c = rebased(clock, now);
+  return elapsed < c.anchorElapsed ? backWith(c, elapsed) : timeWith(c, elapsed);
+}
+
+/**
+ * Which of `log` first reads `elapsed`, where each clock runs on from the one before until the next is
+ * anchored, and none runs back.
+ */
+export function firstOn(log: readonly Clock[], elapsed: number): number {
+  let i = 0;
+  while (i + 1 < log.length && elapsed > (log[i + 1] as Clock).anchorElapsed) i++;
+  return i;
+}
+
+/** When `log`, as `firstOn` takes it, first reads `elapsed`; Infinity where it never will. */
+export function firstReadOn(log: readonly Clock[], elapsed: number): number {
+  const i = firstOn(log, elapsed);
+  const at = timeWith(log[i] as Clock, elapsed);
+  // A time a jump passed over is reached where the jump lands.
+  const next = log[i + 1];
+  return next !== undefined && at > next.anchorNow ? next.anchorNow : at;
 }
 
 /** How long after `now` `clock` runs up to `top` or down to `bottom`, whichever is sooner. */

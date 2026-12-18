@@ -310,7 +310,7 @@ export function clampTime(t: number): number {
 }
 
 /** A clock reading the negative of `c` at each moment. */
-export function reversed(c: Clock): Clock {
+function reversed(c: Clock): Clock {
   const r = c.ramp;
   return {
     anchorNow: c.anchorNow,
@@ -381,16 +381,7 @@ export function backsWith(c: Clock): boolean {
  * of this one, which runs forward where this runs back.
  */
 export function backWith(c: Clock, elapsed: number): number {
-  const r = c.ramp;
-  return timeWith(
-    {
-      anchorNow: c.anchorNow,
-      anchorElapsed: -c.anchorElapsed,
-      rate: -c.rate,
-      ramp: r === null ? null : { from: -r.from, to: -r.to, over: r.over },
-    },
-    -elapsed,
-  );
+  return timeWith(reversed(c), -elapsed);
 }
 
 /** The first crossing on a leg going in `direction` after the clock was anchored. */
@@ -452,6 +443,13 @@ export function rebaseWith(c: Clock, now: number): void {
   if (r !== null)
     c.ramp = ended(c, now) ? null : { from: rate, to: r.to, over: c.anchorNow + r.over - now };
   c.anchorNow = now;
+}
+
+/** A copy of a clock, anchored at `now`: see `rebaseWith`. */
+export function rebased(c: Clock, now: number): Clock {
+  const copy = { ...c };
+  rebaseWith(copy, now);
+  return copy;
 }
 
 /**

@@ -3,18 +3,8 @@ import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { nextFrame, waits } from '../../mix/move.js';
-import {
-  type Clock,
-  clampTime,
-  crossingWith,
-  elapsedWith,
-  ended,
-  rateWith,
-  rebaseWith,
-  retime,
-  reversed,
-  timeWith,
-} from '../clock.js';
+import { type Clock, clampTime, elapsedWith, ended, rateWith, rebased, retime } from '../clock.js';
+import { nextRead, runsThrough } from '../map.js';
 import { heldHost } from './drive-host.js';
 import type { Transport } from './transport.js';
 
@@ -139,17 +129,13 @@ export function drivenWhen(transport: Transport, drive: Drive, time: number): nu
   // The drive stops at its floor, so it never reads a time behind it.
   const floor = driveFloor(transport);
   if (time < floor) return Number.POSITIVE_INFINITY;
-  const c = { ...drive.clock };
-  rebaseWith(c, drive.wall);
-  // Behind, the clock is read as its mirror, which runs forward wherever it runs back.
-  const at = time < c.anchorElapsed ? timeWith(reversed(c), -time) : timeWith(c, time);
-  if (at > floorCrossing(c, drive.wall, floor)) return Number.POSITIVE_INFINITY;
+  const at = nextRead(drive.clock, drive.wall, time);
+  if (at > floorCrossing(drive.clock, drive.wall, floor)) return Number.POSITIVE_INFINITY;
   return at + transport.last - drive.wall;
 }
 
 /** The first downward arrival at the history floor at or after `from`. */
 export function floorCrossing(clock: Clock, from: number, floor: number): number {
-  const c = { ...clock };
-  rebaseWith(c, from);
-  return c.anchorElapsed < floor ? from : crossingWith(c, floor, -1);
+  const c = rebased(clock, from);
+  return c.anchorElapsed < floor ? from : runsThrough(c, floor, -1);
 }

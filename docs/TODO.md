@@ -199,10 +199,6 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
 structure that keeps producing them.
 
-- **[agent] The transport keeps its clocks of host time in a list of its own** (step 4 of
-  `docs/superpowers/specs/2026-12-17-one-time-map-design.md`; steps 1 to 3 are built). `Pace` and `drive` in
-  `src/engine/time/transport/` turn a clock around themselves, and their log is a voice's `stints` with no owner.
-  About ten defects by the filter. Done when `test/owners.test.ts` no longer lets `time/transport/` off its rule.
 - **[scour] [agent] Shared scratch buffers and ambient context reused across user callbacks.** 63 (1.4%), 1 high
   (d-a4aa60242b `geometry/parts.ts`, d-463ffcf898 `color/lch.ts`, d-dfa548a434 `fold/weigh.ts`, d-0f0e9af7d8
   `motion/motions.ts`). 29 module-level `let`s in `src/`, among them four `depth` counters each guarding re-entry

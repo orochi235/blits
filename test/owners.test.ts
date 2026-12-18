@@ -79,13 +79,11 @@ test('a setting is made only by the engine, so a read outside play cannot drift 
   expect(made).toEqual([]);
 });
 
-// The transport keeps clocks of host time, which have no owner and aren't a voice's.
-test('only the time map turns a voice’s clock or a remap around', () => {
+test('only the time map turns a clock or a remap around', () => {
   const homes = ['engine/time/clock.ts', 'engine/time/map.ts', 'values/motion/easing/remap.ts'];
   const naming = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
     (path) =>
       path.endsWith('.ts') &&
-      !path.startsWith('engine/time/transport/') &&
       /\b(?:timeWith|backWith|crossingWith|ownTimeFor)\b/.test(
         readFileSync(new URL(path, src), 'utf8'),
       ),
