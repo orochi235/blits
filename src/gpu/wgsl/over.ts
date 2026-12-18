@@ -133,8 +133,11 @@ fn blits_axis(t: f32, b: f32, s: f32) -> f32 {
 }
 // The f32 conversions can move a corner a few ulps outside an exact channel limit.
 const BLITS_GAMUT_EDGE: f32 = 1e-6;
+// Wider than the edge the search stops at: where two channels leave together, as at a pure green, each
+// one's stop rounds to a hair past the other's edge, and holding it to that would leave no chroma.
+const BLITS_GAMUT_SLACK: f32 = 4e-6;
 fn blits_fits(c: vec3f) -> bool {
-  return all(c >= vec3f(-BLITS_GAMUT_EDGE)) && all(c <= vec3f(1.0 + BLITS_GAMUT_EDGE));
+  return all(c >= vec3f(-BLITS_GAMUT_SLACK)) && all(c <= vec3f(1.0 + BLITS_GAMUT_SLACK));
 }
 // Partition each cubic RGB channel into monotone sections and test both gamut limits.
 fn blits_chroma(L: f32, A: f32, B: f32, end: vec3f) -> f32 {

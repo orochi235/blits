@@ -14,7 +14,7 @@ import { type Channel, oklab, toHex } from '../../src/index.js';
 import { asColor, MODES } from '../../src/values/color/blend-modes.js';
 import { fromLinear, labOf, linearByte, linearOf } from '../../src/values/color/oklab.js';
 import { BY_TAG, STACKED } from '../../src/values/color/stack-blends.js';
-import { orderedRoleTravel } from '../../src/values/color/stacked-modes.js';
+import { orderedRoleTravel, stackColor } from '../../src/values/color/stacked-modes.js';
 import { meanTurn } from '../../src/values/geometry/turns.js';
 import { type Curve, curve, curveData } from '../../src/values/motion/easing/easing.js';
 import { closed, coastRest } from '../../src/values/motion/laws/closed.js';
@@ -212,17 +212,35 @@ for (const [name, form] of LAWS) {
           ...s.to.map(Math.abs),
           ...s.v0.map(Math.abs),
         );
+        // An f32 holds a ringing spring's angle only to a few parts in 2^24 of how far it has turned.
+        const turned = form === forms.UNDER ? Math.max(...s.law.slice(2)) * (t / 1000) : 0;
         for (let a = 0; a < n; a++)
           close(
             got[i * n + a] as number,
             xo[a] as number,
             `law ${s.law} from ${s.x0} at ${s.v0} to ${s.to}, t ${t}, axis ${a}`,
-            2e-5 * size,
+            (2e-5 + 2.4e-7 * Math.max(0, turned)) * size,
           );
       });
     }
   });
 }
+
+const HUES = [0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x808080, 0x10a0c0, 0xf0c010, 0x000000].map(
+  oklab,
+);
+const CONTRIBUTIONS: number[][] = [
+  ...HUES,
+  ...HUES.map((c) => c.map((x) => x * 0.4)),
+  (HUES[1] as number[]).map((x) => x * 1.5),
+  [0, 0, 0, 0],
+  // In OKLab but outside sRGB.
+  [0.7, 0.35, -0.3, 1],
+  ...Object.values(MODES).flatMap(({ tag }) => [
+    [0.2, 0.7, 1, tag],
+    [0, 0, 0, tag],
+  ]),
+];
 
 // Blend modes
 
@@ -317,6 +335,32 @@ for (const [name, { tag }] of Object.entries(MODES))
           );
     });
   });
+
+test('twins: a color pose laid over a base', async (device) => {
+  const poses = [...CONTRIBUTIONS.filter((v) => (v[3] as number) >= 0), [0.2, 0.05, 0.02, -0.3]];
+  const unders = [0x000000, 0xffffff, 0x3060c0, 0x00ff00];
+  const cases = pairs(poses, unders);
+  const got = await rows(device, {
+    lib: OVER_WGSL,
+    inputs: cases.map(([pose, under]) => [
+      ...pose,
+      linearByte(under >> 16),
+      linearByte((under >> 8) & 255),
+      linearByte(under & 255),
+    ]),
+    out: 3,
+    call: 'let c = blits_over_color(vec4f(ins[b], ins[b + 1u], ins[b + 2u], ins[b + 3u]), vec3f(ins[b + 4u], ins[b + 5u], ins[b + 6u])); outs[o] = c.x; outs[o + 1u] = c.y; outs[o + 2u] = c.z;',
+  });
+  cases.forEach(([pose, under], i) => {
+    const want = toHex(pose.map(Math.fround), under);
+    const g = fromLinear(got[i * 3] as number, got[i * 3 + 1] as number, got[i * 3 + 2] as number);
+    for (const shift of [16, 8, 0])
+      if (Math.abs(((g >> shift) & 255) - ((want >> shift) & 255)) > 1)
+        throw new Error(
+          `${pose} over #${under.toString(16)}: GPU #${g.toString(16)}, CPU #${want.toString(16)}`,
+        );
+  });
+});
 
 test('twins: the color conversions', async (device) => {
   const wide = [...COLORS, ...some(40, () => [between(-1, 2), between(-1, 2), between(-1, 2)])];
@@ -415,22 +459,8 @@ test('twins: every channel rule has WGSL or a reason to stay on the CPU', async 
 });
 
 const NUMBERS = [0, 1, -1, 0.5, -0.25, 1e-6, 3, -40, 180, -180, 350, 1000].map(Math.fround);
-const HUES = [0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x808080, 0x10a0c0, 0xf0c010, 0x000000].map(
-  oklab,
-);
-const CONTRIBUTIONS: number[][] = [
-  ...HUES,
-  ...HUES.map((c) => c.map((x) => x * 0.4)),
-  (HUES[1] as number[]).map((x) => x * 1.5),
-  [0, 0, 0, 0],
-  // In OKLab but outside sRGB.
-  [0.7, 0.35, -0.3, 1],
-  ...Object.values(MODES).flatMap(({ tag }) => [
-    [0.2, 0.7, 1, tag],
-    [0, 0, 0, tag],
-  ]),
-];
-const LAYERED = [...CONTRIBUTIONS, [2, 0.5, 1.5, MODES.add.tag]];
+// An add's headroom, and a color an overshoot has left with less than no coverage.
+const LAYERED = [...CONTRIBUTIONS, [2, 0.5, 1.5, MODES.add.tag], [0.1, 0.02, 0.01, -0.2]];
 const axesOf = (v: unknown): number[] => (Array.isArray(v) ? v : [v as number]);
 const list = (from: string, at: string, n: number) =>
   `array<f32, ${n}>(${Array.from({ length: n }, (_, i) => `${from}[${at} + ${i}u]`).join(', ')})`;
@@ -444,7 +474,8 @@ for (const [name, ch] of RULES) {
   const lib = [...new Set(helpersOf(code.helpers))].join('\n');
   const values = (): number[][] => {
     if (code.blend !== undefined) return LAYERED;
-    if (code.lerpAll !== undefined) return CONTRIBUTIONS.filter((v) => (v[3] as number) >= 0);
+    if (code.lerpAll !== undefined)
+      return [...CONTRIBUTIONS.filter((v) => (v[3] as number) >= 0), [0.1, 0.02, 0.01, -0.2]];
     return NUMBERS.map((x, i) =>
       Array.from({ length: n }, (_, a) => NUMBERS[(i + 5 * a) % NUMBERS.length] as number).with(
         0,
@@ -549,6 +580,21 @@ for (const [name, ch] of RULES) {
         `${x} to ${y} at ${u}`,
       );
     });
+
+    if (ordered) {
+      const stored = await rows(device, {
+        lib,
+        inputs: cases.map(([[x, y], u]) => [u, ...x, ...y]),
+        out: n,
+        call: `let p = ${as(list('ins', 'b + 1u', n))}; let q = ${as(list('ins', `b + ${1 + n}u`, n))}; var to: array<f32, ${n}>; ${lerpWgsl(code, n, 'to', 'p', 'q', 'ins[b]')} to = blits_store_layer(to); for (var a = 0u; a < ${n}u; a++) { outs[o + a] = to[a]; }`,
+      });
+      cases.forEach(([[x, y], u], i) => {
+        // At either end a key gives its color as it is.
+        if (u === 0 || u === 1) return;
+        const layer = stackColor(axesOf(ch.lerp?.(given(x), given(y), u))) ?? [0, 0, 0, 0];
+        agree(stored, i * n, layer, [...x, ...y], `the layer of ${x} to ${y} at ${u}`);
+      });
+    }
 
     const weights = [
       [1, 1],

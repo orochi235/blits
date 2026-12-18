@@ -1,11 +1,11 @@
 import { fadeInAt, passAt, phaseOf } from '../../src/engine/time/clock.js';
 import { Voice } from '../../src/engine/voice/voice.js';
-import { passBits } from '../../src/gpu/columns.js';
+import { Col, passBits, ROW } from '../../src/gpu/columns.js';
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
-import { CLOCK_WGSL, FADE_WGSL, Flag, NONE } from '../../src/gpu/wgsl/timing.js';
+import { CLOCK_WGSL, FADE_WGSL, Flag, NONE, TAKE_WGSL } from '../../src/gpu/wgsl/timing.js';
 import { type Easing, kit, mix, sum } from '../../src/index.js';
 import {
   CURVE_WIDTH,
@@ -101,7 +101,8 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
     for (let k = 0; k <= 40; k++)
       samples.push({ c, raw: Math.fround(-2 * L + (k * L) / 10), near: false, noClock: false });
     const edges = [-c.B, ...(finite ? [span] : [])];
-    if (c.duration > 0) for (let k = -2; k <= 3; k++) edges.push(k * c.duration);
+    // A step before the last of these, the f32 quotient rounds up to a pass not yet reached.
+    if (c.duration > 0) for (const k of [-2, -1, 0, 1, 2, 3, 262147]) edges.push(k * c.duration);
     for (const e of edges)
       for (const raw of around(e)) samples.push({ c, raw, near: true, noClock: false });
     for (const raw of [0, ...(finite ? [span + 1] : [])])
@@ -262,6 +263,8 @@ test('blits_fade_in matches fadeInAt', async (device) => {
         for (const d of ds) samples.push({ ease, fadeIn, shown, end: Math.fround(shown + d) });
       }
 
+  samples.push({ ease: 1, fadeIn: 0, shown: 0, end: 5 });
+
   const IN = 4;
   const buf = new ArrayBuffer(samples.length * IN * 4);
   const f = new Float32Array(buf);
@@ -291,4 +294,26 @@ test('blits_fade_in matches fadeInAt', async (device) => {
     if (e.branchy && Math.abs(q - Math.round(q)) < 1e-6) closeNear(g, at, s.end, what);
     else close(g, at(s.end), what);
   });
+});
+
+test('blits_take shows a voice with no delays only where its row says it shows', async (device) => {
+  const ins = new ArrayBuffer(2 * ROW * 4);
+  const bits = new Uint32Array(ins);
+  const f = new Float32Array(ins);
+  for (const [k, flags] of [0, Flag.SHOWS].entries()) {
+    const o = k * ROW;
+    for (const none of [Col.MASK, Col.DELAYS, Col.WEIGHTS]) bits[o + none] = NONE;
+    bits[o + Col.FLAGS] = flags;
+    f[o + Col.WEIGHT] = 0.5;
+    f[o + Col.PHASE] = 0.25;
+  }
+  const got = await dispatchRows(device, {
+    ins,
+    width: ROW,
+    name: 'table',
+    out: 3,
+    lib: `var<private> persub: array<f32, 1>;\n${EASING_WGSL}${CLOCK_WGSL}${FADE_WGSL}${TAKE_WGSL}`,
+    call: 'let t = blits_take(b, 0u); outs[o] = select(0.0, 1.0, t.shows); outs[o + 1u] = t.w; outs[o + 2u] = t.phase;',
+  });
+  if ([...got].join() !== '0,0,0,1,0.5,0.25') throw new Error(`GPU ${[...got]}`);
 });

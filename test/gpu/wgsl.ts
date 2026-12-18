@@ -897,11 +897,11 @@ export function compile(src: string, seen: Coverage = coverage()): Program {
   /** A function's statements, marking each block as run. */
   const body = (fn: string, returns: Type) => {
     let blocks = 0;
-    const block = (list: Stmt[], outer: Scope): string => {
+    const block = (list: Stmt[], outer: Scope, marks = true): string => {
       const scope: Scope = new Map(outer);
       const here = new Set<string>();
-      const id = `${fn}#${blocks++}`;
-      return `{H.add(${JSON.stringify(id)});${list.map((s) => statement(s, scope, here)).join('')}}`;
+      const mark = marks ? `H.add(${JSON.stringify(`${fn}#${blocks++}`)});` : '';
+      return `{${mark}${list.map((s) => statement(s, scope, here)).join('')}}`;
     };
     const statement = (s: Stmt, scope: Scope, here: Set<string>): string => {
       switch (s.s) {
@@ -951,7 +951,9 @@ export function compile(src: string, seen: Coverage = coverage()): Program {
             const labels = at.map((x) =>
               x === null ? 'default:' : `case ${as(emit(x, scope), on.t).js}:`,
             );
-            return `${labels.join('')}${block(body, scope)}break;`;
+            // WGSL asks every switch for a default; one that only fills that rule is not a block to reach.
+            const marks = !at.includes(null) || at.length > 1;
+            return `${labels.join('')}${block(body, scope, marks)}break;`;
           });
           return `switch(${on.js}){${arms.join('')}}`;
         }

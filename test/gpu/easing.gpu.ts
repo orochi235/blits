@@ -1,6 +1,13 @@
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
 import type { Easing } from '../../src/index.js';
-import { type Curve, curve, curveData } from '../../src/values/motion/easing/easing.js';
+import {
+  CURVES,
+  type Curve,
+  curve,
+  curveData,
+  named,
+} from '../../src/values/motion/easing/easing.js';
+import { penner } from '../../src/values/motion/easing/penner.js';
 import { close, closeNear, readBack, test } from './harness.js';
 
 const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1, 1e-8, 1e-7].map(
@@ -9,10 +16,11 @@ const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1
 
 type Case = { name: string; easing: Easing; branchy: boolean };
 const CASES: Case[] = [
-  ...(['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'] as const).map((e) => ({
-    name: e,
-    easing: e,
-    branchy: false,
+  // Every easing with a name, read from the CPU's tables. Penner's have both kinds of fit.
+  ...[...Object.keys(named), ...Object.keys(penner)].map((name) => ({
+    name,
+    easing: name as Easing,
+    branchy: Object.hasOwn(penner, name),
   })),
   {
     name: 'bezier(0.3, -0.5, 0.7, 1.6)',
@@ -51,12 +59,6 @@ const CASES: Case[] = [
     easing: { linear: [[0, 0.25], [0.5, 0.25], 1] },
     branchy: true,
   },
-  // Penner's, with both cubic Bézier and piecewise linear fits.
-  { name: 'easeOutCubic', easing: 'easeOutCubic', branchy: false },
-  { name: 'easeInOutCubic', easing: 'easeInOutCubic', branchy: false },
-  { name: 'easeInExpo', easing: 'easeInExpo', branchy: false },
-  { name: 'easeOutBounce', easing: 'easeOutBounce', branchy: true },
-  { name: 'easeInOutElastic', easing: 'easeInOutElastic', branchy: true },
 ];
 
 test('blits_ease matches the TS curves', async (device) => {
@@ -68,6 +70,9 @@ test('blits_ease matches the TS curves', async (device) => {
     starts.push(flat.length);
     flat.push(...(curveData(c) as readonly number[]));
   }
+  const kinds = new Set(starts.map((at) => flat[at]));
+  for (const [kind, at] of Object.entries(CURVES))
+    if (!kinds.has(at)) throw new Error(`no ${kind} curve is compared`);
   const values = Float32Array.from(flat);
   const us = new Float32Array(US);
   const total = CASES.length * US.length;

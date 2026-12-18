@@ -370,8 +370,8 @@ function travel(
     };
   if (rule.round === false)
     return {
-      helpers: LINEAR_WGSL,
-      lerp: STRAIGHT,
+      helpers: [LINEAR_WGSL, LAB_LERP_WGSL],
+      lerpAll: 'blits_lerp_lab(x, y, u)',
     };
   if (rule.round === true)
     return {
