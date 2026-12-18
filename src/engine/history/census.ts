@@ -403,8 +403,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
-  // Each voice a seek parks goes on it, and each cued again comes off.
-  parked: { back: 'logged', copy: 'blank' },
+  // A seek puts on it each voice it parks, and the cue that brings one back takes it off.
+  parked: { back: 'clock', copy: 'blank' },
   // Set on a dropped mix's stopped clock alone.
   heard: { back: 'fixed', copy: 'blank' },
   slots: { back: 'count', copy: 'own' },

@@ -55,7 +55,7 @@ function digest(v: unknown, depth = 0, above: readonly unknown[] = []): string {
   if (typeof v !== 'object' || v === null) return Object.is(v, -0) ? '-0' : String(v);
   if (v instanceof Voice) return `voice ${v.id}`;
   if (v instanceof Mixer) return 'mix';
-  if (v instanceof Transport) return 'transport';
+  if (v instanceof Transport) return v.heard === null ? 'transport' : 'stopped transport';
   // Its changes are rewound by it, and what it works out from them is written by any read.
   if (v instanceof Motions) return 'motion';
   // So is what lanes have sampled.
