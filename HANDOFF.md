@@ -32,9 +32,9 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
 **Next:** "Turning a time back into a mix time is written six ways". The design is
-`docs/superpowers/specs/2026-12-17-one-time-map-design.md`, proposed and waiting on Mike's approval; no code is
-started. Once he approves, plan it and start at its step 1. The fixes to how far a stateful patch is stepped landed on
-2026-12-17 (`55e3a1d22`); check `git log` on `fold/contribution.ts` and `src/engine/time` for more before starting.
+`docs/superpowers/specs/2026-12-17-one-time-map-design.md`, approved by Mike on 2026-12-17; the plan for its steps 1 and
+2 is `docs/superpowers/plans/2026-12-17-one-time-map.md`. It is being built on the branch `time-map`, in
+`.worktrees/time-map`.
 
 **Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
 types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.

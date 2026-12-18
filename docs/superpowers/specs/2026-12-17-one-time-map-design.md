@@ -1,6 +1,7 @@
 # One time map per voice
 
-**Status: proposed, 2026-12-17. Needs Mike's approval.**
+**Status: approved by Mike, 2026-12-17.** The plan for steps 1 and 2 is
+`docs/superpowers/plans/2026-12-17-one-time-map.md`.
 
 For whoever plans and builds this in `src/engine/time`. Answers: what replaces the separate ways the engine turns
 an elapsed time back into a mix time, what order to build it in, and what would stop it landing.
@@ -19,15 +20,20 @@ Today each caller's answer has its own walk up the owners:
 | `forwardOrigin` | the same, where an even number of clocks run back | the same, walked again |
 | `crossing` | the last crossing one way within a window | `later`, current, `earlier` if owned, else `clocks`, `originPrefix` |
 | `ownedRunBack` | the last backward crossing, by bisection where `crossing` finds none | as `crossing` |
+| `pastRunBack`, `ranBackOn` | the last backward crossing, for a voice with no owner | `clocks` since the last seek, the current one |
 | `keptEnd` | where a frozen end was reached, jumps included | `clocks`, `originPrefix` |
 | `mixTime` | the next crossing by the controls now | the current one |
 
-`heading` is a seventh walk, for direction alone. Ten modules outside `clock.ts` call its inverses (`timeWith`,
+`heading` is one more walk, for direction alone. Ten modules outside `clock.ts` call its inverses (`timeWith`,
 `backWith`, `crossingWith`) directly.
 
 The read of 2026-12-17 put 83 defects on this. All but one of the 70 engine defects a narrower filter finds are
 fixed, each in the walk where it was seen: `mixTime` alone was fixed for a remap plateau, then for a plateau on a
-ramp, then for a plateau under a reversed owner. So little here is known to be broken. The case is the next one.
+ramp, then for a plateau under a reversed owner.
+
+It isn't all fixed. Of 4,000 random scenes, 13 replay differently after a seek back and 9 read differently under
+`project` (`docs/TODO.md`, with the seeds). Two of them, 1696 and 3784, trace to a likely fault in `ownedRunBack`; most
+of the rest aren't traced, and may have causes outside this code.
 
 **Why there are so many walks.** A voice keeps its other clocks in two forms that answer different questions:
 
@@ -66,26 +72,30 @@ B is the first half of A, and lands on its own. If A's second half fails its ben
 
 ```ts
 /** A clock a voice ran on, or will. */
-interface Leg extends Clock {
+interface Stint extends Clock {
   /** Where it applies, in the voice's local time: its owner's clock, or mix time with no owner. */
   readonly from: number;
   readonly to: number;
   /** When it was in force, in mix time. `till` is Infinity while it stands. */
   readonly since: number;
   readonly till: number;
-  /** The voice's `rebuilds` then: a rebuilt record counts only its own legs. */
+  /** The voice's `rebuilds` then: a rebuilt record counts only its own stints. */
   readonly rebuilds: number;
   /** What put the voice on it: its cue, a rate change, a seek, or its owner's seek. */
   readonly by: 'cue' | 'rate' | 'seek' | 'owner';
+  /** The frame's `seq` at `since` and at `till`: a paused mix plays many frames at one mix time. */
+  readonly sinceSeq: number;
+  readonly tillSeq: number;
 }
 ```
 
-- **What stands** is the legs whose `till` is Infinity, and replaces `earlier` and `later`.
+- **What stands** is the stints whose `till` is Infinity, and replaces `earlier` and `later`.
 - **What ran** is all of them, and replaces `clocks` and `originPrefix`. `leftAt` and `soughtAt` become `till`.
-- `since` and `till` carry the frame's `seq` beside the mix time, since a paused mix plays many frames at one time.
 - The current clock stays in the voice's own fields, where lanes read it. A voice never retimed has no list.
-- Trimming keeps its rules and limits (`docs/decisions.md`, 2026-12-16). A trimmed leg still stores `cut`, because the
+- Trimming keeps its rules and limits (`docs/decisions.md`, 2026-12-16). A trimmed stint still stores `cut`, because the
   neighbor that would give it is gone.
+
+`Stint`, because `marks/course.ts` already has a `Leg`: a straight or curved piece of a clock's course.
 
 ### The query
 
@@ -99,13 +109,13 @@ interface Scope {
   /** Mix times to look between. */
   readonly after: number;
   readonly by: number;
-  /** Every leg, or only those since the records were rebuilt. */
-  readonly legs: 'all' | 'rebuilt';
+  /** Every stint, or only those since the records were rebuilt. */
+  readonly stints: 'all' | 'rebuilt';
   readonly latestFirst: boolean;
 }
 ```
 
-It splits each leg where its ramp turns, so each piece runs one way. It inverts the piece with today's
+It splits each stint where its ramp turns, so each piece runs one way. It inverts the piece with today's
 `crossingWith`, and passes the result up as a question to the owner. Three things the walks handle separately
 become part of the answer:
 
@@ -114,8 +124,22 @@ become part of the answer:
 - **A jump** past `elapsed`, by a seek or a stepped remap, is a crossing at the jump, with `jumped` set. This
   replaces the bisection in `ownedRunBack`.
 
+**The walks don't share a scope today**, so step 2 has to carry each one's own, and only step 3 can merge them:
+
+- `origin` skips clocks by `rebuilds`, by `cut`, and by the span its owners' seeks leave; `forwardOrigin` skips by the
+  first two alone.
+- `crossing`, for an owned voice, reads `later`, the current clock, and `earlier`, never `clocks`. With `historical` it
+  takes every rebuild's.
+- `leave` doesn't record a clock it judges no origin can be found on, so `clocks` is not all that ran.
+
+Merging the lists in step 3 can add crossings no walk sees today. That is where to expect the bits to differ.
+
+**`nextReach` is not "the first crossing after now".** `mixTime` runs a forward clock back before its anchor, and
+`place.ts`, `fade.ts`, and `departed.ts` call it with past times. It keeps that. `endReached` keeps answering NaN where there
+is no end, and the others Infinity, since `endFor` tells the two apart.
+
 One answer is not a crossing. A clock entered by a seek already past `elapsed` is dated where that clock would
-have read it, before the seek. That stays a function of its own, `datedOn(leg, elapsed)`, named for what it does.
+have read it, before the seek. That stays a function of its own, `datedOn(stint, elapsed)`, named for what it does.
 
 The walks become picks, a few lines each, in `map.ts`: `firstReached`, `lastReached`, `lastRunBack`, `endReached`,
 and `nextReach`. `heading` reads the pieces' ways at `now`.
@@ -123,18 +147,25 @@ and `nextReach`. `heading` reads the pieces' ways at `now`.
 ### What keeps it this way
 
 `test/owners.test.ts` gains a rule: only `clock.ts`, `map.ts`, and `time/transport/` may name `timeWith`, `backWith`,
-`crossingWith`, or `ownTimeFor`. Once step 4 lands, `time/transport/` comes off that list.
+`crossingWith`, or `ownTimeFor`. `marks/course.ts`, `mix/turn-exit.ts`, and `time/span-plan.ts` do today. Once step 4 lands, `time/transport/` comes off that list.
 
 ## Testing
 
 - **Against a plain search.** A hardening test builds random chains up to three owners deep, with rates of either
   sign and 0, ramps through 0, remaps with plateaus and steps, and seeks with and without `keep`. It logs what
-  each clock read while the mix played, finds crossings in that log by scanning, and compares. It knows nothing of legs.
+  each clock read while the mix played, finds crossings in that log by scanning, and compares. It knows nothing of stints.
+- **Against the scenes that fail now.** The 22 seeds move from the batch folder into `test/hardening/` in step 1, listed as
+  known failures. The list is exact: a seed that starts failing fails the test, and so does one that stops, so each fix
+  takes its seed off the list.
 - **Against today.** While a walk is being replaced, the same scenes run the old one and the new pick side by side.
 - **Bits.** `bench/same.sh` against the starting commit, plain and with `SAME_OWNS`, `SAME_SEEK`, `SAME_WAIT`, and
   `SAME_RATE`, each alone and all together.
 - **A wrong answer found on the way is kept in the port,** then fixed in a commit of its own with a test and a
   changelog line. Otherwise nobody can tell a fix from a slip.
+
+The 22 scenes are the one place a result may differ from today's. Through step 2 they stay expected failures, since a step
+that only moves code shouldn't fix them by accident: one that passes is looked at before it comes off the list. From then
+on each is fixed in a commit of its own, as any other wrong answer is.
 
 ## Speed
 
@@ -149,7 +180,8 @@ Origins are asked for when a subject is first met, and a frozen stateful voice's
 
 Each step lands alone.
 
-1. The plain search and its random chains, run against today's walks. Anything it finds is filed.
+1. The plain search and its random chains, run against today's walks, and the 22 failing scenes as a test. Anything the
+   search finds is filed.
 2. `map.ts` over today's four fields. Move the callers one walk at a time, deleting each walk as its last caller goes,
    then add the rule to `test/owners.test.ts`. This is approach B.
 3. The one list in place of the four fields: `leave`, `replacing`, `unfit`, trimming, the census, and reading older
