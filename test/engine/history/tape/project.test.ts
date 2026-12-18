@@ -1559,17 +1559,19 @@ describe('a stateful child stepped where its owner moves it', () => {
       stagger: () => 50,
       name: 'child',
     });
-    // The owner, turning back, reads 426 at 320, where the child is sought past its end, and is
-    // below it by 340: the child runs on its clock from before the seek again.
+    // The child is sought past its end as its owner, reading 410, starts to turn back. The owner is
+    // below that by 360: the child runs on its clock from before the seek again.
     const seen = run(m, 380, {
       120: () => owner.seek(0),
       180: () => owner.seek(350),
-      240: () => owner.ramp(-1, 100),
-      320: () => child.seek(350),
+      240: () => {
+        child.seek(350);
+        owner.ramp(-1, 100);
+      },
     });
     // Rebuilt, it steps its whole run once, to the end that run reaches, and holds there.
-    expect(seen[17]).toBeGreaterThan(300);
-    held(seen, 17, seen[17] as number);
+    expect(seen[18]).toBeGreaterThan(300);
+    held(seen, 18, seen[18] as number);
     readsBack(m, seen);
   });
 });

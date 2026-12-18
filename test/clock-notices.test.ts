@@ -344,12 +344,14 @@ describe('the mark index follows an owner’s clock', () => {
     const { owner, span } = left(m, 50);
     expect(m.inert).toBe(true);
     m.sync(100);
-    owner.rate = -1;
+    span.rate = 0.5;
     m.sync(150);
-    span.rate = -1;
-    expect(deep(m)).toContain('start 100');
-    m.sync(250);
-    expect(deep(m)).toContain('start 200');
+    owner.rate = -1;
+    // Back at 100 on the owner's clock at 200, where the write is undone.
+    m.sync(190);
+    expect(deep(m)).toContain('start 400');
+    m.sync(210);
+    expect(deep(m)).toContain('start 300');
   });
 
   it('for a voice that has left, once a ramp through 0 turns its owner around', () => {

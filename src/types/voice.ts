@@ -589,7 +589,8 @@ export interface Handle<I = unknown> {
    * still pending, a rate or a ramp applies from the voice's start, which stays where it is: at
    * rate 0 it starts on time and holds its first frame. Nothing has played yet, so it starts from
    * the end its rate at the start says: from 0 going forward, from its end going back, unless
-   * its cue gave `seek`.
+   * its cue gave `seek`. Under an owner that runs back, a write made as it ran forward is undone once
+   * it runs back past it, and one made as it runs back holds, as a `seek` does.
    */
   rate: number;
   /**

@@ -149,14 +149,18 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
   'crossing, forward': { seeds: [], chains: {} },
   'crossing, backward': { seeds: [], chains: {} },
   // Its owner stood at a plateau's edge where it was sought, which rounds to the far side.
-  lastRunBack: { seeds: [], chains: { rebuilt: 1, still: 1 } },
+  lastRunBack: { seeds: [], chains: { behind: 1, rebuilt: 2, still: 2 } },
   'crossing, since a rebuild': { seeds: [], chains: {} },
-  endReached: { seeds: [], chains: { behind: 1, rebuilt: 2, still: 2 } },
+  endReached: { seeds: [], chains: { rebuilt: 1, still: 1 } },
   // A stepped remap passed at its very edge, a clock sought while it waited, whose first is lost, or
   // one set while it waited and taken back before its anchor, which the log reads as if it ran.
-  originOf: { seeds: [], chains: { behind: 1, rebuilt: 6, sought: 1, still: 3 } },
-  'originOf, whatever was rebuilt': { seeds: [], chains: { behind: 5, rebuilt: 4, sought: 2 } },
-  reaches: { seeds: [], chains: {} },
+  originOf: { seeds: [], chains: { behind: 1, rebuilt: 6, sought: 2, still: 3 } },
+  'originOf, whatever was rebuilt': {
+    seeds: [],
+    chains: { behind: 6, rebuilt: 5, sought: 3, still: 1 },
+  },
+  // A ramp from rest, its owner behind where it began: a time it starts past is given as its anchor.
+  reaches: { seeds: [], chains: { behind: 1 } },
 };
 
 /** Every answer the log does not bear out: by law, the seeds of chains with nothing known against them, and a count of the rest by what is. */

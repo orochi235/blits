@@ -238,16 +238,37 @@ describe('loop', () => {
 
 describe('writes made as it plays', () => {
   it.each([
-    ['seek', (h: Handle<number>) => h.seek(100)],
-    ['rate', (h: Handle<number>) => (h.rate = -1)],
-  ])('to a child by its %s are undone by an owner running back', (_, write) => {
+    ['seek', (h: Handle<number>) => h.seek(300)],
+    ['rate', (h: Handle<number>) => (h.rate = 2)],
+  ])('to a child by its %s are undone by an owner running back past them', (_, write) => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: on() });
+    m.sync(0);
+    m.sync(100);
+    write(h);
+    m.sync(120);
+    owner.rate = -1;
+    // Back at 0 on the clock it ran before the write.
+    const all = { from: 0, to: 240 };
+    expect(m.timing(h)).toMatchObject({ plays: all, shows: all });
+  });
+
+  it.each([
+    // At 100 at 500, it runs back to 0 from there.
+    ['seek', (h: Handle<number>) => h.seek(100), { from: 200, to: 600 }, true],
+    // Turned around past its end, it only runs on from it.
+    ['rate', (h: Handle<number>) => (h.rate = -1), { from: -1000, to: -600 }, false],
+  ] as const)('to a child by its %s hold where its owner runs back', (_, write, plays, shows) => {
     const m = made();
     const h = m.cue({ owner: m.owns({ rate: -1, seek: 2000 }), patch: on() });
     m.sync(0);
     m.sync(500);
     write(h);
-    const all = { from: 1600, to: 2000 };
-    expect(m.timing(h)).toMatchObject({ plays: all, shows: all });
+    const t = m.timing(h);
+    expect(t).toMatchObject({ plays });
+    if (shows) expect(t.shows).toMatchObject(plays);
+    else expect(t.shows).toBeUndefined();
   });
 
   it('do not bring back a voice whose passes ran out before its clock turned', () => {

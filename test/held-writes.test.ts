@@ -1,6 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { type Handle, kit, mix, type OwnerHandle, sum } from '../src/index.js';
+import { type Handle, kit, mix, type OwnerHandle, patch, sum } from '../src/index.js';
 
 // What a child's `seek` or `rate` does when it is written while its owner runs back: it holds.
 
@@ -100,4 +100,47 @@ describe('a write to a child whose owner runs back', () => {
     expect(v.elapsed).toBeCloseTo(5970);
     expect(x(3100)).toBeCloseTo(900);
   });
+});
+
+describe('a child sought while its owner runs back steps as a voice on that clock does', () => {
+  const stepped = () =>
+    patch<string, P, { n: number }>(300, (_p, _s, { state }) => ({ x: state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s, dt) => {
+        s.n += dt;
+      },
+    });
+  for (const back of [-1, -0.5])
+    for (const rate of [1, 2, -1])
+      for (const to of [120, 350])
+        it(`owner at ${back}, child at ${rate}, sought to ${to}`, () => {
+          const run = (owned: boolean) => {
+            const m = mix<string, P>(kit<P>({ x: sum() }));
+            m.sync(0);
+            const owner = owned ? m.owns({}) : undefined;
+            const v = m.cue({
+              patch: stepped(),
+              loop: false,
+              freeze: 'both',
+              stagger: () => 50,
+              ...(owner && { owner }),
+            });
+            m.sync(200);
+            if (owner) owner.rate = back;
+            v.rate = owned ? rate : back * rate;
+            m.sync(240);
+            v.seek(to);
+            const seen: number[] = [];
+            for (let t = 260; t <= 400; t += 20) {
+              m.sync(t);
+              seen.push(v.elapsed, m.probe('a').x);
+            }
+            return seen;
+          };
+          const plain = run(false);
+          run(true).forEach((x, i) => {
+            expect(x).toBeCloseTo(plain[i] as number, 6);
+          });
+        });
 });

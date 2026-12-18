@@ -38,6 +38,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   written. It counted from where the seek landed, so the voice jumped ahead by the time between.
 - A host call taped after a `rate` written behind a seek back plays again at the mix time it was made at. It was made
   at the time the old rate gave, so a voice's seek could land ahead of the mix.
+- A child's `seek` or `rate` written while its owner runs back holds. It was undone at the next frame, as a change
+  the owner ran back past. One written while the owner ran forward is still undone when the owner runs back past it.
+  A stateful child sought so is stepped from the seek, as a voice running back with no owner is.
 
 ## 2.0.0
 

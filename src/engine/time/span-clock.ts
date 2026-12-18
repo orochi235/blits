@@ -12,7 +12,8 @@ import { changeAhead, changeBehind, onto, type Stint } from './stints.js';
 /**
  * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
  * skipped it, back on the clock it ran on before, so it reads, run back over, what it read going
- * forward; and once the owner's clock reaches that change again, takes the change again.
+ * forward; and once the owner's clock reaches that change again, takes the change again. A change its
+ * handle made while the owner ran back holds instead: it applies from before every other.
  */
 export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
   const owner = child.owner as Voice<I, O>;

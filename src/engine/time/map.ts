@@ -1,6 +1,14 @@
-import { ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backWith, type Clock, crossingWith, elapsedWith, rebased, timeWith } from './clock.js';
+import {
+  backWith,
+  type Clock,
+  crossingWith,
+  elapsedWith,
+  rateWith,
+  rebased,
+  timeWith,
+} from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt } from './origin.js';
 import { turnedBack } from './owner.js';
 import { inForce, nextBelow, type Stint, writtenAt, writtenBy } from './stints.js';
@@ -406,17 +414,17 @@ function rebuildsOf<I, O>(voice: Voice<I, O>, stint: Stint): number {
   return stint.n === voice.stint ? voice.clockRebuilds : stint.rebuilds;
 }
 
-/** The clock that a voice, its local time `t`, was past `elapsed` on at mix time `by`. */
-function clockThen<I, O>(
+/** The stint that a voice, its local time `t`, was past `elapsed` on at mix time `by`; null for its only clock. */
+function stintThen<I, O>(
   voice: Voice<I, O>,
   t: number,
   by: number,
   writes: Writes,
   elapsed: number,
-): Clock {
+): Stint | null {
   const stints = voice.stints;
-  if (stints === null || writes === 'before' || writes === 'after')
-    return clockAt(voice, t, by, writes === 'before');
+  if (stints === null) return null;
+  if (writes === 'before' || writes === 'after') return inForce(stints, t, by, writes === 'before');
   let first = stints.length;
   while (first > 0 && (stints[first - 1] as Stint).since >= by) first--;
   let last = inForce(stints, t, by, true);
@@ -439,13 +447,26 @@ function clockThen<I, O>(
     // State kept over a later seek made then is state from this one.
     if (on === null || over || (writes === 'restarted' && !past)) on = past ? s : null;
   }
-  return clockOf(voice, on ?? last);
+  return on ?? last;
+}
+
+/** How fast what `owner` holds was taken through its local time at mix time `at`, below 0 for back. */
+function speedUnder<I, O>(owner: Voice<I, O>, at: number): number {
+  let speed = 1;
+  for (let o: Voice<I, O> | null = owner; o !== null; o = o.owner) {
+    const t = o.owner === null ? at : ownerReadingAt(o.owner, at);
+    const clock = clockAt(o, t, at);
+    speed *= rateWith(clock, t);
+    if (o.remap !== null) speed *= childSpeed(o.remap, elapsedWith(clock, t));
+  }
+  return speed;
 }
 
 /**
  * When the clock a voice was on at mix time `by`, entered past `elapsed` by then, would have read it:
  * no later than `by`, which answers for one that runs only away from it. Its owners are asked what
- * they read after `since`, where they were sought then.
+ * they read after `since`, where they were sought then; but a clock written as they ran back only ever
+ * ran on from there, so it is dated along the way they ran then.
  */
 function datedOn<I, O>(
   voice: Voice<I, O>,
@@ -457,7 +478,16 @@ function datedOn<I, O>(
   const owner = voice.owner;
   const before = writes === 'before';
   const local = owner === null ? by : ownerReadingAt(owner, by, before);
-  const t = timeWith(clockThen(voice, local, by, writes, elapsed), elapsed);
+  const stint = stintThen(voice, local, by, writes, elapsed);
+  const clock = stint === null ? voice : clockOf(voice, stint);
+  if (owner !== null && stint?.since === by) {
+    const under = speedUnder(owner, by);
+    if (under < 0) {
+      const speed = under * rateWith(clock, local);
+      return speed > 0 ? by - Math.max(0, elapsedWith(clock, local) - elapsed) / speed : by;
+    }
+  }
+  const t = timeWith(clock, elapsed);
   if (!Number.isFinite(t)) return by;
   // Set while it waited, and taken back before it was to start, the clock is read from there on.
   if (owner !== null && t > local) return firstPast(owner, ownTimeFor(owner, t), by, 'after');

@@ -405,13 +405,13 @@ for (const lanes of [true, false])
           [turned]: ([owner]) => {
             if (owner) owner.rate = -0.5;
           },
-          [turned + 110]: ([, child]) => void child?.seek(130),
+          [turned - 10]: ([, child]) => void child?.seek(130),
         },
         turned + 180,
         lanes,
       );
-      // The clock the seek entered, at 130 as the owner read 365, would have read 0 at 235.
-      for (const x of read) expect(x).toBeCloseTo(364, 9);
+      // The clock the seek entered, at 130 as the owner read 410, would have read 0 at 280.
+      for (const x of read) expect(x).toBeCloseTo(320, 9);
     });
 
 const rateAt = (from: number, count: number) => {
@@ -519,8 +519,16 @@ for (const lanes of [true, false]) {
   it.each<OwnedCase>([
     {
       name: 'its owner runs back over its seek within a long frame',
-      calls: { 300: ownedRate(0, -1), 330: ownedSeek(1, 20) },
-      since: 250,
+      calls: { 300: ownedSeek(1, 20), 330: ownedRate(0, -1) },
+      since: 280,
+      t: 420,
+      frame: 30,
+    },
+    {
+      // It only ever runs back on the clock the seek entered, so it counts from the seek.
+      name: 'its owner runs back as it is sought',
+      calls: { 300: ownedRate(0, -1), 330: ownedSeek(1, 200) },
+      since: 330,
       t: 420,
       frame: 30,
     },
