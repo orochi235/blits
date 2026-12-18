@@ -215,7 +215,7 @@ export function contribution<I, O>(
           ? Number.NaN
           : now
         : still === 1
-          ? endReached(voice, held.delay + voice.span, now, from)
+          ? endReached(voice, held.delay + voice.span, now)
           : voice.ranBackTo(held.delay, now, from);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;

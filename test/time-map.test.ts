@@ -1,6 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { endReached, keptEnd, mixTime, nextReach, originOf } from '../src/engine/time/map.js';
+import { endReached, mixTime, nextReach, originOf } from '../src/engine/time/map.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { type Mix, mix, type Patch, sum } from '../src/index.js';
@@ -76,12 +76,12 @@ describe('when a clock reads a time', () => {
       play(m, 50);
       owner.seek(500, { state });
       // Kept, it got to its end at the seek; rebuilt, where a clock at 500 would have read it.
-      expect(endReached(childOf(m), 100, 50, 40)).toBe(state === 'keep' ? 50 : -350);
+      expect(endReached(childOf(m), 100, 50)).toBe(state === 'keep' ? 50 : -350);
       expect(play(m, 100).at(-1)).toBe(state === 'keep' ? 50 : 100);
     }
   });
 
-  it('answers NaN for an end it never got to, and Infinity for a time it never will', () => {
+  it('answers Infinity for an end it never got to', () => {
     const m = mix<number, Pose>({ x: sum() }, history);
     m.sync(0);
     const h = m.cue({ patch: stepped(100), loop: false, freeze: 'both' });
@@ -89,9 +89,8 @@ describe('when a clock reads a time', () => {
     h.rate = 0;
     expect(play(m, 200).at(-1)).toBe(200);
     expect(markOf(m, h.id, 'coast')).toBeUndefined();
-    expect(keptEnd(childOf(m), 100, 200)).toBeNaN();
     expect(nextReach(childOf(m), 100)).toBe(Number.POSITIVE_INFINITY);
-    expect(endReached(childOf(m), 100, 200, 190)).toBe(Number.POSITIVE_INFINITY);
+    expect(endReached(childOf(m), 100, 200)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('runs a clock back past where it was last set', () => {

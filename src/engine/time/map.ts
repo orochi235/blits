@@ -1,6 +1,6 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backWith, type Clock, crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
+import { backWith, type Clock, crossingWith, elapsedWith, timeWith } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt, type Past } from './origin.js';
 import { turnedBack } from './owner.js';
 import { nextBelow, type Stint } from './stints.js';
@@ -66,12 +66,16 @@ interface Sought {
   readonly jumps: boolean;
   /** Whether an owner running back past its start counts, which takes what it holds to -Infinity. */
   readonly shuts: boolean;
+  /** Whether one sought back to just that time, from past it, is passed over. */
+  readonly arrives?: boolean;
   /** Whether a clock written at the last mix time looked at is left out. */
   readonly before?: boolean;
 }
 const FIRST: Sought = { first: true, jumps: true, shuts: false };
 const LAST: Sought = { first: false, jumps: false, shuts: false };
 const LAST_BEFORE: Sought = { ...LAST, before: true };
+/** The last, or where an owner took it past over a seek. */
+const LAST_ARRIVED: Sought = { first: false, jumps: true, shuts: false, arrives: true };
 /** Asked only of a voice running back, which is the way to -Infinity. */
 const LAST_OR_JUMPED: Sought = { first: false, jumps: true, shuts: true };
 
@@ -113,6 +117,9 @@ function search<I, O>(
     const clock: Clock = stint.n === voice.stint ? voice : stint;
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, clock, elapsed, way);
+      // Sought back to just here, it was already past it.
+      if (by.arrives && stint.sought && at === from && backTo(stints, i, elapsed, direction))
+        continue;
       if (at >= from && !(hides && at < start))
         best = metOn(voice, i, at, direction * way, lo, hi, by, best);
     }
@@ -131,6 +138,13 @@ function search<I, O>(
     if (owner === null && best !== got) break;
   }
   return best;
+}
+
+/** Whether the clock before the stint at `i`, as it was left, was past `elapsed` in `direction`. */
+function backTo(stints: readonly Stint[], i: number, elapsed: number, direction: number): boolean {
+  const below = stints[nextBelow(stints, i)];
+  if (below === undefined) return false;
+  return (elapsedWith(below, (stints[i] as Stint).from) - elapsed) * direction > 0;
 }
 
 /** `met`, within the mix times the stint at `i` was the one in force at local time `at`. */
@@ -366,6 +380,8 @@ function datedOn<I, O>(
   const local = owner === null ? by : ownerReadingAt(owner, by, before);
   const t = timeWith(clockThen(voice, local, by, writes), elapsed);
   if (!Number.isFinite(t)) return by;
+  // Set while it waited, and taken back before it was to start, the clock is read from there on.
+  if (owner !== null && t > local) return firstPast(owner, ownTimeFor(owner, t), by, 'after');
   if (owner === null) return Math.min(t, by);
   const own = ownTimeFor(owner, t);
   const { rebuiltAt } = owner;
@@ -516,42 +532,6 @@ function firstPast<I, O>(
   return firstReturn(voice, elapsed, from, firstJump(voice, elapsed, from, ran));
 }
 
-interface KeptEnd {
-  local: number;
-  at?: number;
-  until?: number;
-}
-
-function keptLocalEnd<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  direction: number,
-): KeptEnd | undefined {
-  const past = voice.clocks;
-  if (past === null || (voice.anchorElapsed - elapsed) * direction < 0) return undefined;
-  let at = voice.anchorNow;
-  for (let i = past.length - 1; i >= 0; i--) {
-    const p = past[i];
-    if (p === undefined || p.until !== at) return undefined;
-    if (p.rebuilds !== voice.rebuilds) return enteredPast(past[i + 1], elapsed, direction);
-    const end = endOn(p, elapsed, at, direction, (p.n ?? i) === 0);
-    if (end !== null) return end;
-    at = p.anchorNow;
-  }
-  // Of the clocks let go of, the last one short of each end it freezes at is kept.
-  const old = voice.originPrefix;
-  if (direction < 0) return undefined;
-  if (old === null) return enteredPast(past[0], elapsed, direction);
-  for (let i = old.length - 1; i >= 0; i--) {
-    const p = old[i] as Past;
-    if (p.rebuilds !== voice.rebuilds) return undefined;
-    const end = endOn(p, elapsed, at, direction, p.n === 0);
-    if (end !== null) return end;
-    at = p.anchorNow;
-  }
-  return undefined;
-}
-
 /**
  * The stretch of `owner`'s own clock that dates `child` reading from `from` to `to`, its start
  * included; null where it has read neither.
@@ -574,82 +554,13 @@ export function ownerZone<I, O>(
 }
 
 /**
- * Where a clock a seek entered already past `elapsed`, rebuilding the records, would have read it:
- * they were stepped there whole, whatever clocks the voice has run on past it since.
+ * The mix time by `now` a voice's clock last got past `elapsed`, since a seek rebuilt its records: where
+ * a subject `elapsed` into it steps to, frozen after. A seek past it counts when it was made. A clock
+ * never short of it is dated as `originOf` has it, and one yet to reach it answers when it will.
  */
-function enteredPast(p: Past | undefined, elapsed: number, direction: number): KeptEnd | undefined {
-  if (p === undefined || direction < 0) return undefined;
-  const at = timeWith(p, elapsed);
-  return at <= p.until ? { local: at, until: p.soughtAt } : undefined;
-}
-
-/** Where `p` got to `elapsed`, the clocks after it, from `at` on, being past it; null where `p` is too. */
-function endOn(
-  p: Past,
-  elapsed: number,
-  at: number,
-  direction: number,
-  oldest: boolean,
-): KeptEnd | null | undefined {
-  const last = elapsedWith(p, p.until);
-  if ((last - elapsed) * direction < 0) return p.sought ? { local: at, at: p.soughtAt } : undefined;
-  const hit = crossingWith(p, elapsed, direction);
-  if (hit <= p.until) return { local: hit, until: p.soughtAt };
-  if (p.anchorElapsed === elapsed && last === elapsed && rateWith(p, p.anchorNow) === 0)
-    return { local: oldest ? p.anchorNow : p.until, until: p.soughtAt };
-  return null;
-}
-
-/**
- * The mix time a voice reached its frozen edge through a keep-state seek or a previous clock
- * segment. A seek crossing the edge lands there at the write, even when no clock read it exactly.
- */
-export function keptEnd<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  now: number,
-  direction = 1,
-): number {
-  const end = keptLocalEnd(voice, elapsed, direction);
-  if (end?.at !== undefined) return end.at;
-  const owner = voice.owner;
-  if (owner === null) return end?.local ?? Number.NaN;
-  const forward = end?.local ?? crossingWith(voice, elapsed, direction);
-  const backward = end === undefined ? crossingWith(voice, elapsed, -direction) : Infinity;
-  const up = backward < forward ? -1 : 1;
-  const local = Math.min(forward, backward);
-  const own = ownTimeFor(owner, Number.isFinite(local) ? local : timeWith(voice, elapsed), up < 0);
-  const kept = keptEnd(owner, own, now, up);
-  if (!Number.isNaN(kept) || end === undefined) return kept;
-  const bound = end.until ?? now;
-  const first = crossing(owner, own, -Infinity, bound, up);
-  const latest = crossing(owner, own, first, bound, -up);
-  return Number.isFinite(latest) ? latest : originOf(owner, own, true);
-}
-
-/** The latest forward crossing of an owned voice's end after a prior subject step. */
-export function endOrigin<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  now: number,
-  stepped: number,
-): number {
-  const first = originOf(voice, elapsed, true);
-  if (!(stepped < now) || (first > stepped && first <= now)) return first;
-  const recent = crossing(voice, elapsed, stepped, now, 1);
-  return recent > stepped ? recent : first;
-}
-
-/** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
-export function endReached<I, O>(
-  voice: Voice<I, O>,
-  end: number,
-  now: number,
-  stepped: number,
-): number {
-  // On a clock from before the seek that rebuilt its records, an end it kept is one the records
-  // the seek replaced reached, not these.
-  const kept = voice.clockRebuilds === voice.rebuilds ? keptEnd(voice, end, now) : Number.NaN;
-  if (voice.owner === null) return Number.isNaN(kept) ? nextReach(voice, end) : kept;
-  return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
+export function endReached<I, O>(voice: Voice<I, O>, elapsed: number, now: number): number {
+  const { rebuiltAt } = voice;
+  const ran = search(voice, elapsed, 1, rebuiltAt, now, LAST_ARRIVED, -Infinity);
+  const at = lastJump(voice, elapsed, Math.max(ran, rebuiltAt), now, 1);
+  return ran > -Infinity || at > rebuiltAt ? at : originOf(voice, elapsed, true);
 }

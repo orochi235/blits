@@ -42,18 +42,30 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   given (`voice.stints`, `src/engine/time/stints.ts`). Build the rest without further approval prompts. The branch's copy of
   `docs/superpowers/plans/2026-12-17-one-clock-list.md` is the plan; its ledger, with every ruling made, is
   `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in that worktree.
-  - **Done:** tasks 1 and 2, and in task 3 the search itself (`search` in `map.ts`), with `crossing` and `lastRunBack` on it.
-    `crossing` is right on all 12,000 random chains tried. The search took 1031, 1696, 3784, and 2971 off `back.test.ts`.
-    At `7da35e5f4` the gate is clean, and of 9,000 scenes two differ from before step 3, both corrections.
-  - **Next is `originOf`,** then `keptEnd`, then deleting `crossed`, `crossedOn`, `backFrom`, `enteredAt`, `ranOn`, and `found`.
-    `.superpowers/sdd/2026-12-17-one-clock-list/origin-wip/` has a first try: `originNew` at the end of `map.ts` (that file
-    predates the last edit to `lastRunBack`, so copy only its new functions), and `zz-origin.test.ts`, which counts where it
-    and `originOf` disagree on the chains. Many differ, and most aren't judged.
-  - What the first try settled about `originOf`: a stateful record counts from the last seek that landed short of it, even
-    where the clock had already run back past it, so that isn't `lastJump`. A voice's reading as it opens comes from its
-    owner's clock then, not its `anchorElapsed`. Old answers can be wrong: on chain 67 it dates a time never read.
-    A clock entered past the time is still dated where it would have read it. Its cost matters: every subject
-    asks again on each rate write, so stop at the first stint that answers.
+  - **Done:** tasks 1 and 2. In task 3, every query is on the one search in `map.ts`: `crossing`, `lastRunBack`, `originOf`,
+    and `endReached`, which replaced `keptEnd` and `endOrigin`. The old walks are gone, but for `localOrigin`, `backFrom`, and
+    `readingIn`, which `ownerZone` (trimming) uses until task 4.
+  - **Task 3 is not finished: the gate fails.** `gate7.log` and `same7.log` in the ledger folder are for `e13b39343`, which has
+    `originOf` but not `endReached`. 78 of 9,000 scenes differ from `7da35e5f4`, none judged. The failures, in order:
+    1. `test/clock-notices.test.ts`, "under an owner sought while the mix slept": read, not fixed. A wake (`movedTo`, called
+       from `transport/doze.ts`) moves a stint's `from` but not its `since`, nor `rebuiltAt` on the voice and what it holds, so
+       the search has the seek made when it was called, not at the sync that ended the sleep. Move all three, put them back
+       in `undozed`, and mind the log.
+    2. `test/hardening/determinism.test.ts`, seed 1 of "keeping programs": not traced.
+    3. `test/engine/time/trim.test.ts`, "a child freezing after": believed to be `prune` in `stints.ts` dropping stints an
+       origin needs. `test/engine/time/origin.test.ts`, "keep the latest once there are more than MOST", builds a voice with
+       no `stints`. Both are task 4's.
+    4. `test/held-first-dt.test.ts`: fixed after that gate.
+  - `gate8.log` and `same8.log`, sent at the end of that session, are for the commit with `endReached` in it. Read them first.
+  - **Then** rerun both jobs and judge what still differs (`judge.sh`), and look at speed. `test/hardening/trim.test.ts` went
+    from 15 s to 79 s on the fleet, as each query walks an untrimmed list; don't run it on this Mac.
+  - How `originOf` works: a record starts over at a rebuild or a seek landing short of its time. From there its first forward
+    crossing counts, and a clock entered already past it is dated where it would have read it, no later than the entry. A voice
+    waits for its start only until it first opens; once begun it plays wherever its clock reads. The moment it opened
+    (`openedAt`) is not the date `startedAt` gives.
+  - In the ledger folder's `origin-wip/`: `judge-origin.test.ts` scores two builds' `originOf` against the log,
+    `zz-shrink.test.ts` (copy to `test/`, `JOBS=back:82`) shrinks a scene, and `zz-one.test.ts` traces a shrunk one.
+    In this worktree use absolute paths: a `cd` out of it sticks, and an edit then lands in `main`'s checkout.
   - **It can't land before task 4:** a voice with no owner has an untrimmed list until then, beside the trimmed `clocks`.
     A voice an old store paged out has `clocks` and no list until task 4's `fromPast`, so `crossing` misses its past.
   - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from

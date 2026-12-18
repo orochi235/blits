@@ -48,7 +48,7 @@ export function leave<I, O>(
     voice.patch.step !== undefined
       ? Number.POSITIVE_INFINITY
       : 0;
-  // A seek that keeps state leaves the clock a frozen record's end is found on: see `keptEnd`.
+  // A seek that keeps state leaves the clock a frozen record's end is found on: see `endReached`.
   // Where `reach` has no end no clock reaches it, and looking would cost more the more are kept.
   if (
     reach === 0 &&

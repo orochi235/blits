@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crossing, lastRunBack, originOf } from '../../src/engine/time/map.js';
+import { crossing, endReached, lastRunBack, originOf } from '../../src/engine/time/map.js';
 import { ownerReading } from '../../src/engine/time/owner.js';
 import { inForce } from '../../src/engine/time/stints.js';
 import { type Chain, chain, crossings, type Log, leapt, readsAt, TICK } from './fuzz/chains.js';
@@ -96,6 +96,18 @@ const LAWS: Record<string, Law> = {
   },
   originOf: (c, e) => origin(c, e, true),
   'originOf, whatever was rebuilt': (c, e) => origin(c, e, false),
+  endReached: (c, e) => {
+    if (!((c.log.closed.at(-1) as number) > e)) return null;
+    const got = endReached(c.voice, e, now(c));
+    const rebuilt = c.seeks.filter((s) => s.rebuilt).at(-1)?.at ?? -1;
+    const want = crossings(c.log, e, 1)
+      .filter((x) => x.lo > rebuilt || (x.lo === rebuilt && !x.jumped))
+      .at(-1);
+    if (want === undefined) return null;
+    return got >= want.lo * TICK - 1e-6 && (got <= want.hi * TICK + 1e-6 || readsAt(c.log, e, got))
+      ? null
+      : `${got}, last past it by ${want.lo}..${want.hi}${want.jumped ? ' at a jump' : ''}`;
+  },
   lastRunBack: (c, e, seed) => {
     if (c.voice.owner === null) return null;
     const from = rng(seed).i(c.log.opened.length - 1);
@@ -139,9 +151,11 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
   // Its owner stood at a plateau's edge where it was sought, which rounds to the far side.
   lastRunBack: { seeds: [], chains: { rebuilt: 1, still: 1 } },
   'crossing, since a rebuild': { seeds: [], chains: {} },
-  // A stepped remap passed at its very edge, or a clock sought while it waited, whose first is lost.
-  originOf: { seeds: [], chains: { behind: 1, rebuilt: 5, sought: 1, still: 2 } },
-  'originOf, whatever was rebuilt': { seeds: [], chains: { behind: 4, rebuilt: 3, sought: 2 } },
+  endReached: { seeds: [], chains: { behind: 1, rebuilt: 2, still: 2 } },
+  // A stepped remap passed at its very edge, a clock sought while it waited, whose first is lost, or
+  // one set while it waited and taken back before its anchor, which the log reads as if it ran.
+  originOf: { seeds: [], chains: { behind: 1, rebuilt: 6, sought: 1, still: 3 } },
+  'originOf, whatever was rebuilt': { seeds: [], chains: { behind: 5, rebuilt: 4, sought: 2 } },
   reaches: { seeds: [], chains: {} },
 };
 

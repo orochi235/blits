@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { kit, sum } from '../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../src/engine/mix/mixer.js';
 import { MOST } from '../../src/engine/time/limits.js';
-import { keptEnd, originOf } from '../../src/engine/time/map.js';
+import { endReached, originOf } from '../../src/engine/time/map.js';
 import { leftCount, type Past, pastAt } from '../../src/engine/time/origin.js';
 import type { Voice } from '../../src/engine/voice/voice.js';
 import { patch } from '../../src/values/motion/patch.js';
@@ -85,8 +85,8 @@ function run(seed: number): string | null {
           return `${at}: ${delay} in, ${rebuilt ? 'rebuilt' : 'first'}, at ${got}, not ${want}`;
       }
     for (const delay of ends ? delays : []) {
-      const got = keptEnd(voice, 1500 + delay, m.now);
-      const want = keptEnd(twin, 1500 + delay, m.now);
+      const got = endReached(voice, 1500 + delay, m.now);
+      const want = endReached(twin, 1500 + delay, m.now);
       if (!Object.is(got, want) && !(Math.abs(got - want) <= 1e-6))
         return `${at}: ended ${delay} in at ${got}, not ${want}`;
     }

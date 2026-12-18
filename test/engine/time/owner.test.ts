@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { crossingWith } from '../../../src/engine/time/clock.js';
-import { endOrigin, keptEnd } from '../../../src/engine/time/map.js';
+import { endReached } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import type { Handle, MixOptions, OwnerHandle } from '../../../src/types.js';
@@ -764,7 +764,7 @@ it('finds the forward recrossing of an owned end on the second leg of the ramp',
   child.ramp(1, 400);
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing child');
-  expect(endOrigin(voice, 100, 510, 300)).toBeCloseTo(350 + Math.sqrt(20_000));
+  expect(endReached(voice, 100, 510)).toBeCloseTo(350 + Math.sqrt(20_000));
 });
 
 it('lists the reachable edge of a plateau on the first leg of an owner ramp', () => {
@@ -964,7 +964,7 @@ it('steps a reverse child up to the owner seek that jumps across its end', () =>
   if (voice === undefined) throw new Error('missing child');
   m.sync(145);
   owner.seek(25, { state: 'keep' });
-  expect(keptEnd(voice, 100, 145)).toBeCloseTo(145);
+  expect(endReached(voice, 100, 145)).toBeCloseTo(145);
   expect(m.probe(a).x).toBeCloseTo(before + 45);
 });
 
@@ -1013,7 +1013,7 @@ it('finds the child end reached on two reverse clocks', () => {
   x(m, 125);
   const voice = m.cued.find((v) => v.id === child.id);
   if (voice === undefined) throw new Error('missing child');
-  expect(endOrigin(voice, 100, 175, 125)).toBeCloseTo(150);
+  expect(endReached(voice, 100, 175)).toBeCloseTo(150);
 });
 
 it('keeps the cue clamp when its owner changes in the same frame', () => {
