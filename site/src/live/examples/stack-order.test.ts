@@ -91,11 +91,28 @@ it('makes room for the latest Double hit bursts and stops syncing the replaced m
   const hits = old.voices('hit');
   expect(hits).toHaveLength(7);
   expect(hits.at(-1)?.id).toBeGreaterThan(hits[0]?.id ?? 0);
+  const before = old.now;
+  vi.advanceTimersByTime(32);
   const at = old.now;
   button('colorDodge').click();
   vi.advanceTimersByTime(32);
   expect(old.now).toBe(at);
-  expect(entry('hit-flash')?.mix).not.toBe(old);
+  const picked = watched()
+    .entries()
+    .findLast((e) => e.name === 'hit-flash');
+  if (!picked) throw new Error('missing picked mode');
+  expect(picked.mix).not.toBe(old);
+  expect(button('colorDodge').ariaPressed).toBe('true');
+  // The replaced mode's mix stays for a seek back, which puts its button and its hits back.
+  const hold = picked.hold();
+  try {
+    hold.seek(before);
+    expect(button('difference').ariaPressed).toBe('true');
+    expect(button('colorDodge').ariaPressed).toBe('false');
+    expect(old.voices('hit').length).toBeGreaterThan(0);
+  } finally {
+    hold.free();
+  }
 });
 
 it('keeps neighboring swap buttons focused and drops both original mixes', async () => {

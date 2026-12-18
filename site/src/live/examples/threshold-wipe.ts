@@ -1,6 +1,7 @@
 import {
   color,
   type GpuDevice,
+  type GpuSide,
   gpu,
   gpuOf,
   type Handle,
@@ -19,6 +20,7 @@ import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { scrubbed } from '../play';
+import { previewPicks } from './preview-picks';
 
 interface Cell {
   x: number;
@@ -31,6 +33,10 @@ interface Wipe {
 
 const MODES = { hardMix, vividLight, linearLight };
 type Mode = keyof typeof MODES;
+interface Choice {
+  map: string;
+  mode: Mode;
+}
 
 const COLS = 160;
 const ROWS = 80;
@@ -134,33 +140,21 @@ export default gpuDemo((d, ready) => {
   for (let y = 0; y < ROWS; y++)
     for (let x = 0; x < COLS; x++) cells.push({ x: x / (COLS - 1), y: y / (ROWS - 1), base: 0 });
 
-  // The picks live out here, so one made before the device is ready still counts.
-  let mode: Mode = 'hardMix';
-  let onMap = () => {};
-  let onMode = () => {};
-  const paintMap = (name: string) => {
-    const f = MAPS[name] as (x: number, y: number) => number;
-    for (const c of cells) c.base = base(f(c.x, c.y));
-    maps.buttons.forEach((b) => {
-      b.ariaPressed = String(b.textContent === name);
-    });
-    onMap();
+  // The choices live out here, so one made before the device is ready still counts.
+  let chosen: Choice = { map: 'iris', mode: 'hardMix' };
+  let remix = () => {};
+  const press = ({ map, mode }: Choice) => {
+    for (const b of maps.buttons) b.ariaPressed = String(b.textContent === map);
+    for (const b of modes.buttons) b.ariaPressed = String(b.textContent === mode);
   };
-  const pressMode = (next: Mode) => {
-    mode = next;
-    modes.buttons.forEach((b) => {
-      b.ariaPressed = String(b.textContent === mode);
-    });
+  const choose = (next: Partial<Choice>) => {
+    chosen = { ...chosen, ...next };
+    press(chosen);
+    remix();
   };
-  const pickMode = (next: Mode) => {
-    if (mode === next) return;
-    pressMode(next);
-    onMode();
-  };
-  for (const b of maps.buttons) d.on(b, 'click', () => paintMap(b.textContent ?? ''));
-  for (const b of modes.buttons) d.on(b, 'click', () => pickMode(b.textContent as Mode));
-  paintMap('iris');
-  pressMode(mode);
+  for (const b of maps.buttons) d.on(b, 'click', () => choose({ map: b.textContent ?? '' }));
+  for (const b of modes.buttons) d.on(b, 'click', () => choose({ mode: b.textContent as Mode }));
+  press(chosen);
 
   ready(start);
 
@@ -168,158 +162,81 @@ export default gpuDemo((d, ready) => {
     const ctx = device === null ? el.getContext('2d') : null;
     if (device === null && ctx === null)
       throw new Error('the browser could not provide a canvas context.');
+    interface Pick extends Choice {
+      mixes: [Mix<Cell, Wipe>];
+      sweep: Handle;
+      side?: GpuSide<Cell>;
+    }
+    const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     let grid: Grid | undefined;
-    // With the GPU, it folds the level and lays it over the map; the grid holds the map's colors,
-    // so a new map or a new mix makes it again.
-    const regrid = () => {
+    // With the GPU, it folds the level and lays it over the map, whose colors the grid holds.
+    const regrid = ({ mixes: [m], side }: Pick) => {
       grid?.destroy();
-      grid = undefined;
-      if (device === null || m === undefined) return;
-      gpuOf(m).subjects(cells, () => ({}));
+      if (device === null || side === undefined) return;
       grid = gpuGrid({
         canvas: el,
         cols: COLS,
         rows: ROWS,
         device,
-        side: gpuOf(m),
+        side,
         channels: [{ name: 'w', axes: 18 }],
         bases: cells.map((c) => c.base),
         body: (layStack) => layStack('w', 'shown'),
         cpu: probed(m, cells),
       });
     };
-
+    const picks = previewPicks<Pick>(show, (pick) => {
+      chosen = { map: pick.map, mode: pick.mode };
+      press(chosen);
+      const map = MAPS[pick.map] as (x: number, y: number) => number;
+      for (const c of cells) c.base = base(map(c.x, c.y));
+      regrid(pick);
+    });
     // Pausing stops the transport; dragging seeks the level's voice.
-    const show = transport({ history: d.history(2 * PERIOD) });
-    show.sync(frameTime());
-    let m: Mix<Cell, Wipe> | undefined;
-    let sweep: Handle | undefined;
-    type Pick = { at: number; seq: number; mode: Mode; mix: Mix<Cell, Wipe>; sweep: Handle };
-    const picks: Pick[] = [];
-    // History restores old mixes to the transport. Some future mixes can still be on it as well.
-    const detach = (mix: Mix<Cell, Wipe>) => {
-      try {
-        show.drop(mix);
-      } catch {
-        // It was already dropped in the history that is being shown.
-      } finally {
-        mix.close();
-      }
-    };
-    let current: Pick | undefined;
-    const restore = (pick: Pick) => {
-      if (pick === current) return;
-      current = pick;
-      pressMode(pick.mode);
-      m = pick.mix;
-      sweep = pick.mix.voices().find((h) => h.id === pick.sweep.id) ?? pick.sweep;
-      regrid();
-      drawn = -1;
-    };
-    const pickAt = (at: number, seq: number) => {
-      for (let i = picks.length - 1; i >= 0; i--) {
-        const pick = picks[i];
-        if (pick && (pick.at < at || (pick.at === at && pick.seq <= seq))) return pick;
-      }
-      return picks[0];
-    };
-    const place = scrubbed(
-      d,
-      show,
-      play,
-      scrub,
-      PERIOD,
-      () => [sweep],
-      () => {
-        drawn = -1;
-        render();
-      },
-    );
+    const place = scrubbed(d, show, play, scrub, PERIOD, () => [picks.current?.sweep]);
     play.disabled = false;
     scrub.disabled = false;
-    let preparing: Mix<Cell, Wipe> | undefined;
-    const choose = () => {
+    // Each choice makes the mix again, its sweep carrying on from where it was.
+    remix = () => {
       const at = place();
-      const previous = m;
-      const next = mix<Cell, Wipe>(
-        kit<Wipe>({ w: color(MODES[mode]()) }),
-        d.options(`threshold-wipe: ${mode}`, {
+      const m = mix<Cell, Wipe>(
+        kit<Wipe>({ w: color(MODES[chosen.mode]()) }),
+        d.options(`threshold-wipe: ${chosen.mode}`, {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
-      preparing = next;
-      const voice = next.cue({ patch: level, subjects: cells, loop: true, seek: at });
-      const then = current;
-      // A pick made after seeking back replaces the future picks the tape cuts.
-      if (then !== undefined)
-        for (const discarded of picks.splice(picks.indexOf(then) + 1)) detach(discarded.mix);
-      if (previous !== undefined) show.drop(previous);
-      const pick = { at: show.now, seq: show.seq, mode, mix: next, sweep: voice };
-      picks.push(pick);
-      preparing = undefined;
-      restore(pick);
+      const sweep = m.cue({ patch: level, subjects: cells, loop: true, seek: at });
+      const side = device === null ? undefined : gpuOf(m);
+      side?.subjects(cells, () => ({}));
+      picks.keep({ ...chosen, mixes: [m], sweep, side });
     };
-    onMode = () => {
-      choose();
-      render();
-    };
-    onMap = () => {
-      regrid();
-      drawn = -1;
-      render();
-    };
+    d.stops(() => {
+      remix = () => {};
+      grid?.destroy();
+      picks.close();
+    });
 
-    let drawn = -1;
-    let draw: () => void;
-    if (ctx === null) draw = () => grid?.draw();
-    else {
-      const image = ctx.createImageData(COLS, ROWS);
-      const pose: Wipe = {};
-      draw = () => {
-        cells.forEach((c, i) => {
-          m?.probe(c, pose);
-          const hex = toHex(pose.w ?? NONE, c.base);
-          image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
-        });
-        ctx.putImageData(image, 0, 0);
-      };
-    }
-    const render = () => {
+    const image = ctx?.createImageData(COLS, ROWS);
+    const pose: Wipe = {};
+    const draw = () => {
+      if (!ctx || !image) return grid?.draw();
+      cells.forEach((c, i) => {
+        picks.current?.mixes[0].probe(c, pose);
+        const hex = toHex(pose.w ?? NONE, c.base);
+        image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
+      });
+      ctx.putImageData(image, 0, 0);
+    };
+    const paint = () => {
+      picks.follow();
       scrub.value = String(place());
-      if (show.seq === drawn) return;
-      drawn = show.seq;
       draw();
     };
-    const unseek = show.onSeek(({ at, frame }) => {
-      const pick = pickAt(at, frame);
-      if (pick !== undefined) restore(pick);
-      render();
+    remix();
+    d.frame(show, (now) => show.sync(now), paint, {
+      settle: () => picks.current?.mixes ?? [],
     });
-    d.stops(() => {
-      onMap = () => {};
-      onMode = () => {};
-      unseek();
-      grid?.destroy();
-      if (preparing) detach(preparing);
-      for (const pick of picks) detach(pick.mix);
-      picks.length = 0;
-    });
-    choose();
-    d.frame(
-      show,
-      (t) => {
-        show.sync(t);
-        const pick = pickAt(show.now, show.seq);
-        if (pick?.mix.now === show.now && pick.mix.voices().some((h) => h.id === pick.sweep.id))
-          restore(pick);
-        // Keep all picks at the oldest reachable timestamp: a pause can fill it with frames.
-        const earliest = pickAt(show.horizon, Number.NEGATIVE_INFINITY);
-        if (earliest !== undefined)
-          for (const expired of picks.splice(0, picks.indexOf(earliest))) detach(expired.mix);
-        render();
-      },
-      { settle: () => picks.map((pick) => pick.mix) },
-    );
   }
 });

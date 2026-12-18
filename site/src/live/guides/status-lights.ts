@@ -67,7 +67,6 @@ export default demo((d) => {
   const settleReplies = () => {
     for (const [reply, settle] of pending) if (reply.state === 'done') settle();
   };
-  d.stops(m.onSeek(settleReplies));
 
   const fetchIt = (name: string, wait: number) => {
     void client
@@ -171,8 +170,8 @@ export default demo((d) => {
   const pose = m.pose();
   d.frame(
     m,
-    (now) => {
-      m.sync(now);
+    (now) => m.sync(now),
+    () => {
       settleReplies();
       for (const light of byQuery.values()) {
         const { el } = light;

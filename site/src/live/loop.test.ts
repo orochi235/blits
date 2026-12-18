@@ -67,7 +67,13 @@ const regain = () => {
 describe('loop', () => {
   it('keeps a settling voice able to rise when the next frame comes after a long stall', () => {
     const { m, h } = looping();
-    const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+    const { stop } = loop(
+      m,
+      root,
+      (now) => m.sync(now),
+      () => {},
+      { sleep: false },
+    );
     for (const t of [16, 32, 48]) step(t);
     blur();
     step(1500);
@@ -81,7 +87,7 @@ describe('loop', () => {
   it('stops when its own frame pauses the demo', () => {
     const { m } = looping();
     let frames = 0;
-    const stop = loop(
+    const { stop } = loop(
       m,
       root,
       (now) => {
@@ -89,6 +95,7 @@ describe('loop', () => {
         m.sync(now);
         if (frames === 2) setHeld(root, true);
       },
+      () => {},
       { sleep: false },
     );
     for (const t of [16, 32, 48, 64]) step(t);
@@ -100,7 +107,13 @@ describe('loop', () => {
     focused = false;
     const { m } = looping();
     let frames = 0;
-    const stop = loop(m, root, () => frames++, { sleep: false });
+    const { stop } = loop(
+      m,
+      root,
+      () => frames++,
+      () => {},
+      { sleep: false },
+    );
     regain();
     stop();
     step(16);
@@ -113,7 +126,13 @@ it('settles a frozen voice that is still showing its last frame on blur', () => 
   const m = mix<Dot, { x: number }>(DOT, { name: 'frozen settle' });
   m.sync(0);
   const h = m.cue({ patch: sweep, subjects: [subject], freeze: 'after' });
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   try {
     step(1100);
     expect(h.state).toBe('frozen');
@@ -132,7 +151,7 @@ it('settles a frozen voice that is still showing its last frame on blur', () => 
 
 it('keeps one request when a running frame holds and resumes the loop', () => {
   const { m } = looping();
-  const stop = loop(
+  const { stop } = loop(
     m,
     root,
     (now) => {
@@ -140,6 +159,7 @@ it('keeps one request when a running frame holds and resumes the loop', () => {
       setHeld(root, true);
       setHeld(root, false);
     },
+    () => {},
     { sleep: false },
   );
   step(16);
@@ -151,7 +171,13 @@ it('keeps one request when a running frame holds and resumes the loop', () => {
 
 it('discards time spent blurred before the next frame', () => {
   const { m, h } = looping();
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   step(16);
   const elapsed = h.elapsed;
   blur();
@@ -165,7 +191,13 @@ it('discards time spent blurred before the next frame', () => {
 
 it('puts the gain back when stopped during a settle', () => {
   const { m, h } = looping();
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   step(16);
   blur();
   step(116);
@@ -181,7 +213,13 @@ it('settles after a seek back without cutting the calls recorded ahead', () => {
     name: 'taped settle',
     history: { ms: Number.POSITIVE_INFINITY, tape: createHistory },
   });
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   step(16);
   step(3000);
   // Recorded well past where the settle and the rise below carry the clock from 100.
@@ -202,7 +240,13 @@ it('settles after a seek back without cutting the calls recorded ahead', () => {
 
 it('keeps voices alive when blur disables a reduced-motion loop', () => {
   const { m, h } = looping(true);
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   step(16);
   blur();
   step(32);
@@ -216,7 +260,13 @@ it('keeps voices alive when blur disables a reduced-motion loop', () => {
 
 it('settles on frame time whatever the rate does', () => {
   const { m, h } = looping();
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   step(16);
   m.ramp(10, 100);
   blur();
@@ -230,7 +280,13 @@ it('settles on frame time whatever the rate does', () => {
 it('can settle when blur lands before the first sync', () => {
   const m = mix<Dot, { x: number }>(DOT, { name: 'unsynced loop' });
   const h = m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true });
-  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  const { stop } = loop(
+    m,
+    root,
+    (now) => m.sync(now),
+    () => {},
+    { sleep: false },
+  );
   blur();
   expect(() => step(16)).not.toThrow();
   expect(m.gain).toBeLessThan(1);
@@ -243,10 +299,89 @@ it('draws the held setup pose at the setup time', () => {
   const { m } = looping();
   const draw = vi.fn((now: number) => m.sync(now));
   setHeld(root, true);
-  const stop = loop(m, root, draw, { sleep: false });
+  const { stop } = loop(m, root, draw, () => {}, { sleep: false });
   step(16);
   expect(draw).toHaveBeenCalledWith(0);
   expect(m.now).toBe(0);
   stop();
   m.close();
+});
+
+describe('what makes it paint', () => {
+  const rig = () => {
+    const m = mix<Dot, { x: number }>(DOT, {
+      name: 'painted',
+      history: { ms: 10_000, tape: createHistory },
+    });
+    m.sync(0);
+    const subject = { i: 0 };
+    const h = m.cue({ patch: sweep, subjects: [subject], loop: true });
+    const seen: number[] = [];
+    const on = loop(
+      m,
+      root,
+      (now) => m.sync(now),
+      () => seen.push(m.probe(subject).x),
+    );
+    for (const t of [100, 200, 300]) step(t);
+    return { m, h, on, seen };
+  };
+
+  it('paints a seek at once, playing or paused', () => {
+    const { m, on, seen } = rig();
+    m.seek(100);
+    expect(seen.at(-1)).toBeCloseTo(0.1);
+    setHeld(root, true);
+    m.seek(50);
+    expect(seen.at(-1)).toBeCloseTo(0.05);
+    on.stop();
+  });
+
+  it('paints each call made on a paused mix, and leaves its clock where it was', () => {
+    const { m, h, on, seen } = rig();
+    setHeld(root, true);
+    for (const to of [700, 900]) {
+      h.seek(to);
+      step(5000 + to);
+      expect(seen.at(-1)).toBeCloseTo(to / 1000);
+    }
+    expect(m.now).toBe(300);
+    on.stop();
+  });
+
+  it('paints an input once, however many seeks it made', () => {
+    const { m, on, seen } = rig();
+    const before = seen.length;
+    on.act(() => {
+      m.seek(100);
+      m.seek(250);
+    });
+    expect(seen.slice(before)).toEqual([expect.closeTo(0.25)]);
+    on.act(() => {}, true);
+    expect(seen).toHaveLength(before + 1);
+    on.stop();
+  });
+
+  it('paints once a frame while the mix runs backward', () => {
+    const { m, on, seen } = rig();
+    m.rate = -1;
+    const before = seen.length;
+    step(400);
+    expect(seen).toHaveLength(before + 1);
+    on.stop();
+  });
+
+  it('paints nothing before the first frame or after it stops', () => {
+    const m = mix<Dot, { x: number }>(DOT, { name: 'unpainted' });
+    const paint = vi.fn();
+    const on = loop(m, root, (now) => m.sync(now), paint);
+    on.act(() => {});
+    on.paint();
+    expect(paint).not.toHaveBeenCalled();
+    step(16);
+    on.stop();
+    on.act(() => {});
+    on.paint();
+    expect(paint).toHaveBeenCalledOnce();
+  });
 });

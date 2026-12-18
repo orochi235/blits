@@ -2,7 +2,7 @@ import type { MixOptions } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { claimClicks } from '../explainers/kit/click';
 import { failDemo } from './failure';
-import { type LoopOptions, loop } from './loop';
+import { type Clock, type Loop, type LoopOptions, loop } from './loop';
 
 /** How far back a demo's mixes can seek unless it says otherwise, ms. */
 export const KEPT = 10_000;
@@ -17,24 +17,44 @@ export interface Demo {
   options<H = unknown>(name: string, more?: MixOptions<H>, ms?: number): MixOptions<H>;
   /** History for a transport or a mix: `ms` of it, with a tape, so it can seek back. */
   history(ms?: number): NonNullable<MixOptions['history']>;
-  /** Adds a listener, taken off when the demo stops. */
+  /**
+   * Takes input: calls `fn` on each event until the demo stops, and then paints what it changed, so
+   * a paused demo shows it too. Every press, key, and slider of a demo comes in here.
+   */
   on<K extends keyof HTMLElementEventMap>(
     target: HTMLElement | Window,
     type: K,
     fn: (e: HTMLElementEventMap[K]) => void,
   ): void;
-  /** Runs `frame` on every animation frame through `loop`, with `clock` its mix or transport. */
-  frame(clock: { rebase(): void }, frame: (now: number) => void, opts?: LoopOptions): void;
+  /**
+   * Runs the demo through `loop`: `sync` moves `clock`, its mix or transport, to each frame's time,
+   * and `paint` draws what the mixes read. `paint` also runs after a seek and after input, so a demo
+   * subscribes to neither. What it shows comes from the mix, so a seek back puts that back too.
+   */
+  frame(
+    clock: Clock | readonly Clock[],
+    sync: (now: number) => void,
+    paint: () => void,
+    opts?: LoopOptions,
+  ): void;
+  /** Paints again, for a change that is neither input nor a mix's, such as a resize. */
+  repaint(): void;
   /** Closes each mix when the demo stops, so the debug panel no longer lists it. */
   closes(...mixes: { close(): void }[]): void;
   /** Runs `fn` when the demo stops. */
   stops(fn: () => void): void;
 }
 
+/** The loop a demo's input paints through, once it has one. */
+export interface Stage {
+  loop?: Loop;
+}
+
 /** A live demo: `setup` builds it in `root`, and the function returned stops it and undoes it all. */
 export function demo(
   setup: (d: Demo) => void | PromiseLike<void>,
   report = failDemo,
+  stage: Stage = {},
 ): (root: HTMLElement) => () => void {
   return (root) => {
     const existing = new Set(root.childNodes);
@@ -66,28 +86,43 @@ export function demo(
       },
       on: (target, type, fn) => {
         claimClicks(target, type);
-        target.addEventListener(type, fn as EventListener);
-        register(() => target.removeEventListener(type, fn as EventListener));
+        const take = (e: Event) => {
+          const act = () => fn(e as HTMLElementEventMap[typeof type]);
+          if (stage.loop === undefined) act();
+          else stage.loop.act(act, type === 'pointermove');
+        };
+        target.addEventListener(type, take);
+        register(() => target.removeEventListener(type, take));
       },
-      frame: (clock, frame, opts) => {
+      frame: (clock, sync, paint, opts) => {
         if (stopped) return;
         let drew = false;
-        register(
-          loop(
-            clock,
-            root,
-            (now) => {
-              try {
-                frame(now);
-                drew = true;
-              } catch (err) {
-                fail(err, drew ? 'running' : 'startup');
-              }
-            },
-            opts,
-          ),
+        const guard = (fn: () => void) => {
+          if (stopped) return;
+          try {
+            fn();
+          } catch (err) {
+            fail(err, drew ? 'running' : 'startup');
+          }
+        };
+        const mine = loop(
+          clock,
+          root,
+          (now) => guard(() => sync(now)),
+          () =>
+            guard(() => {
+              paint();
+              drew = true;
+            }),
+          opts,
         );
+        stage.loop = mine;
+        register(() => {
+          mine.stop();
+          if (stage.loop === mine) stage.loop = undefined;
+        });
       },
+      repaint: () => stage.loop?.paint(),
       closes: (...mixes) => {
         for (const m of mixes) register(() => m.close());
       },

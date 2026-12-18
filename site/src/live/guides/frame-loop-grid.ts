@@ -107,17 +107,13 @@ export default demo((d) => {
   frames.add(capped.mix);
   d.stops(() => frames.close());
 
-  const showRate = () => {
-    shown.textContent = `${Number(rate.value).toFixed(2)}×`;
-  };
   d.on(rate, 'input', () => {
     for (const l of all) l.mix.rate = Number(rate.value);
-    showRate();
   });
-  showRate();
 
   const pose = { x: 0 };
-  const draw = (now: number) => {
+  // What each lane drew is counted in wall time, so a seek back leaves the count alone.
+  const count = (now: number) => {
     for (const l of all) {
       l.mix.probe(l.bar, pose);
       if (pose.x !== l.shown) {
@@ -125,27 +121,32 @@ export default demo((d) => {
         l.changes.push(now);
       }
       while ((l.changes[0] ?? now) <= now - WINDOW) l.changes.shift();
+    }
+  };
+  const paint = () => {
+    for (const l of all) {
+      l.mix.probe(l.bar, pose);
       l.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
     }
+    // The panel seeks one lane at a time, so the lanes' rates can differ.
+    const rates = [...new Set(all.map((l) => l.mix.rate))];
+    rate.value = String(rates[0]);
+    shown.textContent = rates.map((r) => `${r.toFixed(2)}×`).join(' ');
     read.textContent = `new poses a second  ${all
       .map((l) => `${l.name} ${String(l.changes.length).padStart(2)}`)
       .join('   ')}`;
   };
 
   d.frame(
-    {
-      rebase: () => {
-        for (const l of all) l.mix.rebase();
-      },
-    },
+    all.map((l) => l.mix),
     (now) => {
       raw.mix.sync(now);
       gridded.mix.sync(now);
       const tick = queued;
       queued = null;
       tick?.(now);
-      draw(now);
+      count(now);
     },
-    { settle: all.map((l) => l.mix) },
+    paint,
   );
 });

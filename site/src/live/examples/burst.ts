@@ -1,5 +1,5 @@
 import { type Handle, kit, mix, patch, sum } from '@msb235/blits';
-import { demo, KEPT } from '../demo';
+import { demo } from '../demo';
 import { frameTime } from '../loop';
 
 interface Spark {
@@ -72,33 +72,22 @@ export default demo((d) => {
   const m = mix<Spark, SparkPose>(SPARK, d.options('burst'));
   d.closes(m);
   m.sync(frameTime());
-  const bursts = new Set<{ sparks: Spark[]; handle: Handle<Spark>; at: number }>();
+  // Each voice's sparks, for as long as the mix or its history holds the voice.
+  const sparksOf = new WeakMap<Handle<Spark>, Spark[]>();
 
   // Auto is one voice looping for good over a few bursts' sparks, each round a burst later.
   const auto = Array.from({ length: ROUNDS }, (_, r) =>
     sparksAt(0.2 + 0.6 * Math.random(), HEIGHT * (0.3 + 0.3 * Math.random()), r),
   ).flat();
-  bursts.add({
-    sparks: auto,
-    handle: m.cue({ patch: rounds, subjects: auto, loop: true }),
-    at: Number.POSITIVE_INFINITY,
-  });
+  sparksOf.set(m.cue({ patch: rounds, subjects: auto, loop: true }), auto);
 
-  // One voice per click, for one pass: when it ends the voice leaves the mix. Its sparks are kept
-  // while history reaches back to its pass, so a seek back finds them, and drawn while it plays.
-  const prune = () => {
-    for (const burst of bursts) if (burst.at + FLY < m.now - KEPT) bursts.delete(burst);
-  };
+  // One voice per click, for one pass: when it ends the voice leaves the mix, and a seek back
+  // brings it back.
   d.on(canvas, 'click', (e) => {
-    prune();
     if (m.voices('click burst').length >= MAX_CLICKS) return;
     const box = canvas.getBoundingClientRect();
     const sparks = sparksAt((e.clientX - box.left) / box.width, e.clientY - box.top);
-    bursts.add({
-      sparks,
-      handle: m.cue({ patch: fly, subjects: sparks, tags: ['click burst'] }),
-      at: m.now,
-    });
+    sparksOf.set(m.cue({ patch: fly, subjects: sparks, tags: ['click burst'] }), sparks);
   });
 
   const pose = { dx: 0, dy: 0, alpha: 1 };
@@ -108,11 +97,9 @@ export default demo((d) => {
     canvas.height = HEIGHT * devicePixelRatio;
     ctx.scale(devicePixelRatio, devicePixelRatio);
     ctx.fillStyle = getComputedStyle(root).color;
-    prune();
-    const playing = new Set(m.voices());
-    for (const b of bursts) {
-      if (!playing.has(b.handle) || b.handle.state === 'pending') continue;
-      for (const s of b.sparks) {
+    for (const voice of m.voices()) {
+      if (voice.state === 'pending') continue;
+      for (const s of sparksOf.get(voice) ?? []) {
         m.probe(s, pose);
         if (pose.alpha <= 0) continue;
         ctx.globalAlpha = pose.alpha;
@@ -120,9 +107,5 @@ export default demo((d) => {
       }
     }
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });

@@ -73,9 +73,5 @@ export default demo((d) => {
       (inked[i] as HTMLElement).style.background = css(pose.ink);
     });
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });

@@ -8,6 +8,7 @@ import {
   difference,
   exclusion,
   type GpuDevice,
+  type GpuSide,
   gpu,
   gpuOf,
   hardLight,
@@ -33,6 +34,7 @@ import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { playPause } from '../play';
+import { previewPicks } from './preview-picks';
 
 interface Cell {
   x: number;
@@ -250,27 +252,18 @@ export default gpuDemo((d, ready) => {
 
   function start(device: GpuDevice | null, d: Demo): void {
     show.sync(frameTime());
-    type Pair = {
-      left: Mix<Cell, Tint>;
-      right: Mix<Cell, Tint>;
+    /** The two mixes a choice of mode and order makes, left then right, and their GPU sides. */
+    interface Pair {
       mode: Mode;
       order: readonly Name[];
-      at: number;
-      drop: number;
-    };
-    const pairs: Pair[] = [];
-    const kept = new Set<Mix<Cell, Tint>>();
+      mixes: [Mix<Cell, Tint>, Mix<Cell, Tint>];
+      sides: GpuSide<Cell>[];
+    }
     const grids: Grid[] = [];
-    let shown: Pair | undefined;
     const pose: Tint = {};
     const clearGrids = () => {
       for (const grid of grids.splice(0)) grid.destroy();
     };
-    d.stops(() => {
-      refresh = () => {};
-      clearGrids();
-      for (const mix of kept) mix.close();
-    });
 
     // The transport's time is NaN until its first sync.
     const into = () => (Number.isFinite(show.now) ? show.now % PERIOD : 0);
@@ -284,20 +277,29 @@ export default gpuDemo((d, ready) => {
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
-      kept.add(m);
       for (const n of names)
         m.cue({ patch: DISCS[n], subjects: CELLS, loop: true, name: n, seek: into() });
-      if (device !== null) gpuOf(m).subjects(CELLS, (c) => ({ x: c.x, y: c.y }));
       return m;
     };
+    const sideOf = (m: Mix<Cell, Tint>) => {
+      const side = gpuOf(m);
+      side.subjects(CELLS, (c) => ({ x: c.x, y: c.y }));
+      return side;
+    };
     // With the GPU, it folds both mixes and lays each over the ramp.
-    const gridFor = (mode: Mode, m: Mix<Cell, Tint>, v: View, gpuDev: GpuDevice) =>
+    const gridFor = (
+      mode: Mode,
+      m: Mix<Cell, Tint>,
+      side: GpuSide<Cell>,
+      v: View,
+      gpuDev: GpuDevice,
+    ) =>
       gpuGrid({
         canvas: v.el,
         cols: COLS,
         rows: ROWS,
         device: gpuDev,
-        side: gpuOf(m),
+        side,
         channels: [{ name: 'c', axes: mode in COMMUTING ? 4 : 18 }],
         bases: CELLS.map((c) => c.base),
         body:
@@ -306,8 +308,7 @@ export default gpuDemo((d, ready) => {
             : (layStack) => layStack('c', 'shown'),
         cpu: probed(m, CELLS),
       });
-    const ctxs = device === null ? [ctxOf(fixed), ctxOf(yours)] : [];
-    const diffCtx = device === null ? ctxOf(diff) : null;
+    const ctxs = device === null ? [ctxOf(fixed), ctxOf(yours), ctxOf(diff)] : [];
     // On the GPU, the third view lays both mixes over the ramp and marks where they differ, as
     // `differing` does on the CPU.
     const lay = (
@@ -319,20 +320,25 @@ export default gpuDemo((d, ready) => {
       mode in COMMUTING
         ? `${v} = blits_over_free(c4_${alias}(i), under);`
         : `${v} = under; ${layStack(alias, v)}`;
-    const diffFor = ({ mode, left, right }: Pair, gpuDev: GpuDevice) =>
+    const diffFor = (
+      { mode, mixes: [left, right] }: Pair,
+      leftSide: GpuSide<Cell>,
+      rightSide: GpuSide<Cell>,
+      gpuDev: GpuDevice,
+    ) =>
       gpuGrid({
         canvas: diff.el,
         cols: COLS,
         rows: ROWS,
         device: gpuDev,
-        side: gpuOf(left),
+        side: leftSide,
         channels: [
           { name: 'c', as: 'l', axes: mode in COMMUTING ? 4 : 18 },
           {
             name: 'c',
             as: 'r',
             axes: mode in COMMUTING ? 4 : 18,
-            side: gpuOf(right),
+            side: rightSide,
             cpu: probed(right, CELLS),
           },
         ],
@@ -353,136 +359,72 @@ export default gpuDemo((d, ready) => {
         cpu: probed(left, CELLS),
       });
 
-    let drawn = -1;
-    let drawnAt = Number.NaN;
-    let countedAt = Number.NaN;
-    let sought = false;
-    const display = (pick: Pair) => {
-      if (pick === shown) return;
+    const picks = previewPicks<Pair>(show, (pair) => {
       clearGrids();
-      shown = pick;
-      mode = pick.mode;
-      order = [...pick.order];
-      if (device !== null) {
-        grids.push(gridFor(mode, pick.left, fixed, device));
-        grids.push(gridFor(mode, pick.right, yours, device));
-        grids.push(diffFor(pick, device));
+      mode = pair.mode;
+      order = [...pair.order];
+      const [left, right] = pair.sides;
+      if (device !== null && left !== undefined && right !== undefined) {
+        grids.push(gridFor(mode, pair.mixes[0], left, fixed, device));
+        grids.push(gridFor(mode, pair.mixes[1], right, yours, device));
+        grids.push(diffFor(pair, left, right, device));
       }
       yoursCaption.textContent = `cued ${order.join(', ')}`;
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === mode);
       drawOrder();
-      drawn = -1;
-      countedAt = Number.NaN;
+    });
+    refresh = () => {
+      const mixes: Pair['mixes'] = [
+        build(mode, ['A', 'B', 'C'], 'stack-order-cued'),
+        build(mode, order, 'stack-order-yours'),
+      ];
+      picks.keep({ mode, order, mixes, sides: device === null ? [] : mixes.map(sideOf) });
     };
-    const follow = () => {
-      // A rewind parks future cues. Dropped pairs can still read their last pose, so prefer the
-      // newest pair whose cues the tape has made by this frame.
-      const pick = pairs.findLast((p) => p.left.voices().length > 0);
-      if (pick !== undefined) display(pick);
-    };
-    const replaying = () => {
-      const tape = show.tape;
-      return tape?.timestampAt(tape.undoDepth()) !== undefined;
-    };
-    const retire = () => {
-      for (let i = pairs.length - 1; i >= 0; i--) {
-        const pick = pairs[i] as Pair;
-        if (pick === shown) continue;
-        const dropped = pick.drop < show.horizon;
-        const abandoned = pick.at < show.horizon && pick.left.voices().length === 0;
-        if (abandoned ? replaying() : !dropped) continue;
-        pairs.splice(i, 1);
-        for (const mix of [pick.left, pick.right]) {
-          // An abandoned future pair can still be on the transport with its cues parked.
-          if (abandoned) {
-            try {
-              show.drop(mix);
-            } catch {
-              // The pair may already be off the transport.
-            }
-          }
-          mix.close();
-          kept.delete(mix);
-        }
-      }
-    };
-    const rebuild = () => {
-      const pick: Pair = {
-        mode,
-        order,
-        left: build(mode, ['A', 'B', 'C'], 'stack-order-cued'),
-        right: build(mode, order, 'stack-order-yours'),
-        at: show.now,
-        drop: Infinity,
-      };
-      if (shown !== undefined) {
-        show.drop(shown.left);
-        show.drop(shown.right);
-        shown.drop = show.now;
-      }
-      pairs.push(pick);
-      display(pick);
-    };
+    d.stops(() => {
+      refresh = () => {};
+      clearGrids();
+      picks.close();
+    });
+    refresh();
 
-    const probe = (m: Mix<Cell, Tint> | undefined, v: View) => {
+    const probe = (m: Mix<Cell, Tint>, v: View) => {
       CELLS.forEach((c, i) => {
-        m?.probe(c, pose);
+        m.probe(c, pose);
         const hex = toHex(pose.c ?? NONE, c.base);
         v.image.data.set([hex >> 16, (hex >> 8) & 0xff, hex & 0xff, 255], i * 4);
       });
     };
-
-    rebuild();
-    const render = () => {
-      follow();
+    // Counting probes both mixes on the CPU, so with a GPU drawing it is done four times a second,
+    // and again for a new pair or where the clock has stopped.
+    const counted = { pair: undefined as Pair | undefined, at: Number.NaN };
+    let drawnAt = Number.NaN;
+    const due = (pair: Pair, at: number) =>
+      device === null ||
+      pair !== counted.pair ||
+      Math.floor(at / 250) !== Math.floor(counted.at / 250) ||
+      (at === drawnAt && at !== counted.at);
+    const count = (pair: Pair, at: number) => {
+      counted.pair = pair;
+      counted.at = at;
+      probe(pair.mixes[0], fixed);
+      probe(pair.mixes[1], yours);
+      const share = differing(fixed.image, yours.image, diff.image);
+      readout.textContent = `${(100 * share).toFixed(1).padStart(5)}% of pixels differ between the two`;
+    };
+    const paint = () => {
+      picks.follow();
       relabel();
-      const at = show.now;
-      const stopped = show.rate === 0 || at === drawnAt;
-      const count =
-        sought ||
-        (drawn !== show.seq && device === null) ||
-        Math.floor(at / 250) !== Math.floor(countedAt / 250) ||
-        (stopped && at !== countedAt);
-      if (!count && show.seq === drawn) return;
-      drawn = show.seq;
-      drawnAt = at;
-      sought = false;
-      if (count) {
-        countedAt = at;
-        probe(shown?.left, fixed);
-        probe(shown?.right, yours);
-      }
-      if (device === null) {
-        ctxs[0]?.putImageData(fixed.image, 0, 0);
-        ctxs[1]?.putImageData(yours.image, 0, 0);
-      } else for (const g of grids) g.draw();
-      if (count) {
-        const share = differing(fixed.image, yours.image, diff.image);
-        if (device === null) diffCtx?.putImageData(diff.image, 0, 0);
-        readout.textContent = `${(100 * share).toFixed(1).padStart(5)}% of pixels differ between the two`;
-      }
+      const pair = picks.current;
+      if (pair === undefined) return;
+      if (due(pair, show.now)) count(pair, show.now);
+      drawnAt = show.now;
+      for (const g of grids) g.draw();
+      ctxs.forEach((ctx, i) => {
+        ctx.putImageData(([fixed, yours, diff][i] as View).image, 0, 0);
+      });
     };
-    refresh = () => {
-      rebuild();
-      sought = true;
-      render();
-    };
-    d.stops(
-      show.onSeek(() => {
-        sought = true;
-        render();
-      }),
-    );
-    d.frame(
-      show,
-      (now) => {
-        show.sync(now);
-        render();
-        retire();
-      },
-      {
-        settle: () => (shown !== undefined ? [shown.left, shown.right] : []),
-      },
-    );
+    d.frame(show, (now) => show.sync(now), paint, {
+      settle: () => picks.current?.mixes ?? [],
+    });
   }
 });

@@ -1,4 +1,4 @@
-import { color, kit, mix, mul, patch, toHex } from '@msb235/blits';
+import { color, type Handle, kit, mix, mul, patch, toHex } from '@msb235/blits';
 import { checkPatch } from '@msb235/blits/testing';
 import {
   type GlowHost,
@@ -137,10 +137,8 @@ export default demo((d) => {
     measure();
   });
 
-  const faults = new Set<Fault>();
-  const recue = () => {
-    const snapshot = new Set(faults);
-    const problems = checkPatch(flicker(snapshot), {
+  const check = (faults: ReadonlySet<Fault>): string => {
+    const problems = checkPatch(flicker(faults), {
       subject: { x: 0, y: 0 },
       kit: glowChannels,
     });
@@ -149,25 +147,34 @@ export default demo((d) => {
       ...(problems.length === 0 ? ['  []'] : problems.map((s) => `  ${s}`)),
     ];
     for (let i = lines.length; i < LINES; i++) lines.push(' ');
-    checked.textContent = lines.join('\n');
+    return lines.join('\n');
+  };
+  // Which faults are on is kept by the flicker voice that has them, the newest one cued, so a seek
+  // back puts the buttons and the check back with it.
+  const cued = new WeakMap<Handle<Bulb>, { faults: ReadonlySet<Fault>; checked: string }>();
+  const current = () => {
+    const newest = m.voices('flicker').at(-1);
+    return newest && cued.get(newest);
+  };
+  const recue = (faults: ReadonlySet<Fault>) => {
     // Read from the mix, which a seek back puts as it was, so no flicker it brings back stays on.
     for (const v of m.voices('flicker')) if (v.state !== 'fading') v.fade({ over: 300 });
-    m.cue({
-      patch: flicker(snapshot),
+    const voice = m.cue({
+      patch: flicker(faults),
       subjects: bulbs,
       fade: { in: 300 },
       name: 'flicker',
       tags: ['flicker'],
     });
+    cued.set(voice, { faults, checked: check(faults) });
   };
   for (const [fault, b] of toggles)
     d.on(b, 'click', () => {
-      if (faults.has(fault)) faults.delete(fault);
-      else faults.add(fault);
-      b.setAttribute('aria-pressed', String(faults.has(fault)));
-      recue();
+      const faults = new Set(current()?.faults);
+      if (!faults.delete(fault)) faults.add(fault);
+      recue(faults);
     });
-  recue();
+  recue(new Set());
 
   const clashKit = kit<GlowPose>({ glow: mul(), tint: color() });
   d.on(clashButton, 'click', () => {
@@ -184,8 +191,11 @@ export default demo((d) => {
   refused.textContent = ' ';
 
   const pose = m.pose();
-  d.frame(m, (now) => {
-    m.sync(now);
+  const paint = () => {
+    const now = current();
+    for (const [fault, b] of toggles)
+      b.setAttribute('aria-pressed', String(now?.faults.has(fault) ?? false));
+    if (now !== undefined && checked.textContent !== now.checked) checked.textContent = now.checked;
     for (const b of bulbs) {
       m.probe(b, pose);
       b.el.style.setProperty('--glow', Math.min(1, pose.glow).toFixed(3));
@@ -194,5 +204,6 @@ export default demo((d) => {
         `#${toHex(pose.tint, 0xffffff).toString(16).padStart(6, '0')}`,
       );
     }
-  });
+  };
+  d.frame(m, (now) => m.sync(now), paint);
 });

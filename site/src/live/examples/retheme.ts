@@ -140,13 +140,9 @@ export default demo((d) => {
   const picked = () =>
     m.voices('brand').length === 0 ? undefined : BRANDS.findIndex((b) => shown('brand', b.name));
   const muted = () => shown('mute', 'Disabled');
-  let pressed = '';
   const press = () => {
     const i = picked();
     const off = muted();
-    const key = `${i} ${off}`;
-    if (key === pressed) return;
-    pressed = key;
     brandButtons.forEach((el, j) => {
       el.ariaPressed = String(j === i);
     });
@@ -177,7 +173,6 @@ export default demo((d) => {
       scene(i),
       fade,
     );
-    press();
   };
   brandButtons.forEach((el, i) => {
     d.on(el, 'click', () => pick(i));
@@ -195,16 +190,13 @@ export default demo((d) => {
     if (leaving.length === 0)
       m.cue({ ...scene(on), subjects: tokens, fade: { in: 500, out: 500 } });
     else handoff(m, tokens, leaving, (v) => scene(mutedVoices.has(v)), scene(on), 500);
-    press();
   });
   pick(-1);
 
   const NONE = [0, 0, 0, 0];
   const pose: Theme = {};
-  let drawn = -1;
   const paint = () => {
     press();
-    drawn = show.seq;
     let fill = 0;
     for (const t of tokens) {
       m.probe(t, pose);
@@ -215,13 +207,5 @@ export default demo((d) => {
     const L = oklab(fill)[0] ?? 0;
     readout.textContent = `Publish ${hex(fill)}   lightness ${L.toFixed(3)}, as designed ${(oklab(0x3b5bdb)[0] ?? 0).toFixed(3)}`;
   };
-  d.stops(show.onSeek(paint));
-  d.frame(
-    show,
-    (now) => {
-      show.sync(now);
-      if (show.seq !== drawn) paint();
-    },
-    { settle: [m] },
-  );
+  d.frame(show, (now) => show.sync(now), paint, { settle: [m] });
 });

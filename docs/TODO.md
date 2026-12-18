@@ -200,6 +200,13 @@ Owner tags:
   Update `package.json`'s exports, the `vitest.config.ts` alias and `site/tsconfig.json`. First check
   that no fix run is queued for `core.testing` or `core.deep`: skulkr names areas by path, so moving
   the files orphans their ledgers.
+- **[agent] A `lag` of a `level` on a weight replays to another value** (2026-12-18, measured at `21a6fb406`, and
+  on `3ce64667f` in the physics demo): cue a voice with `weight: lag(level(0), { riseMs: 150, fallMs: 150 })` on a
+  mix with `history: { ms: 10_000, tape, every: 250, inputs: true }`, and sync it every 16.7 ms. Set the level to 1
+  at frame 46, sync 20 frames more, then seek back to frame 40 and forward again, setting the level to match in
+  `onSeek`. The pose reads 0.055 away from the first pass, or 0.053 where it was probed each frame. The cause is not
+  found. In the physics demo the boxes stand visibly straighter after the seek. Once fixed, drop `drifts`
+  from `site/scripts/panel-demos.json`.
 
 ## Scour optimizations from the defect read of 2026-12-17
 
@@ -227,11 +234,6 @@ structure that keeps producing them.
 - **[scour] [agent] Shader rewriting goes by token spelling, without scope.** 27 (0.6%) (d-185435c448,
   d-413e38cc48, d-e6f702f5ab). A shared tokenizer exists; a reserved namespace for generated names would end the
   rest.
-- **[scour] [agent] Site demos keep state outside the mix that the debugger cannot rewind.** About 156 by filter
-  (3.5%; about 70% true on a 30-row sample) (d-50be01297d `explainers/Patch.tsx`, d-c7f084284f
-  `threshold-wipe.ts`, d-bba774a66d `guides/debugging.ts`, d-2a7384c6a9 `kit/playhead.ts`). About 19 of 40 demo
-  files subscribe to `onSeek` by hand to repaint. Change: a demo harness that draws from mix reads every frame and
-  takes host input through one gate, as `live/settle.ts` already does for the focus settle.
 
 ## Speed
 
@@ -428,7 +430,6 @@ built and what is deliberately not offered.
   it can go if blits ever replays recorded host input.
 
 ## Site and diagrams
-
 
 - **[agent] Check `/examples/blend-modes/` under `?panel`** (2026-12-09): pick two modes, hold the
   clock, and scrub back past the second pick; the large preview should switch back. Headless Chrome

@@ -1,7 +1,7 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
-import { redraws } from './redraw';
+import { frameTime, hasFuture } from '../loop';
+import { timeline } from '../play';
 
 interface Dot {
   index: number;
@@ -63,15 +63,24 @@ export default demo((d) => {
   d.closes(m);
   m.sync(frameTime());
   m.cue({ patch: bob, loop: true });
+  // How far it has played, which the slider still reaches after a seek back.
+  let latest = m.now;
   // Each hop is a call on the mix, so the tape records it and a seek forward plays it again.
   for (const dot of dots)
-    d.on(dot.el, 'click', () => m.cue({ patch: hop, subjects: [dot.subject] }));
+    d.on(dot.el, 'click', () => {
+      m.cue({ patch: hop, subjects: [dot.subject] });
+      // Cued after a seek back, it replaces what was played after.
+      if (!hasFuture(m)) latest = m.now;
+    });
 
-  let latest = m.now;
-  let held = false;
-  let pointer: number | null = null;
+  const slider = timeline(d, m, scrubber, {
+    released: () => {
+      latest = m.now;
+    },
+  });
   const pose: DotPose = { y: 0 };
-  const draw = () => {
+  const paint = () => {
+    latest = Math.max(latest, m.now);
     scrubber.min = String(m.horizon);
     scrubber.max = String(latest);
     scrubber.value = String(m.now);
@@ -87,45 +96,12 @@ export default demo((d) => {
     time.textContent = behind > 0.005 ? `${behind.toFixed(2)} s back` : 'live';
   };
 
-  const release = () => {
-    pointer = null;
-    if (!held) return;
-    held = false;
-    latest = m.now;
-    m.rebase();
-    draw();
-  };
-  const releasePointer = (e: PointerEvent) => {
-    if (e.pointerId === pointer) release();
-  };
-  d.on(scrubber, 'pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    pointer = e.pointerId;
-    held = true;
-  });
-  d.on(scrubber, 'input', () => {
-    held = true;
-    m.seek(Math.max(m.horizon, Number(scrubber.value)));
-    draw();
-  });
-  // A keyboard or assistive-technology edit keeps the recorded range until focus leaves the slider.
-  d.on(scrubber, 'blur', release);
-  d.on(window, 'blur', release);
-  d.on(window, 'pointerup', releasePointer);
-  d.on(window, 'pointercancel', releasePointer);
-  d.on(scrubber, 'lostpointercapture', releasePointer);
-
-  const redraw = redraws(m, draw);
-  d.stops(redraw.stop);
-  draw();
+  // While the slider is held the mix isn't synced, so what lies ahead stays on the tape.
   d.frame(
     m,
     (now) => {
-      if (held) return;
-      m.sync(now);
-      latest = m.now;
-      redraw.draw(now);
+      if (!slider.held) m.sync(now);
     },
-    { seekRedraw: false },
+    paint,
   );
 });

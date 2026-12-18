@@ -1,3 +1,4 @@
+import type { Mix } from '@msb235/blits';
 import type { Demo } from './demo';
 
 /** Labels a play/pause button for what a click does, with the glyph `glyph.css` draws. */
@@ -8,7 +9,7 @@ export function showPlay(button: HTMLElement, paused: boolean): void {
 
 /**
  * Has `button` pause and play `clock` through its `rate`, until demo `d` stops. Returns the
- * relabel, for the frame loop to call: a seek back restores the rate then, and playing on replays
+ * relabel, for the demo's paint to call: a seek back restores the rate then, and playing on replays
  * the rate writes made since, with no event to tell of either.
  */
 export function playPause(
@@ -49,7 +50,7 @@ function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElemen
 /**
  * A play button and a slider over sweeps that loop every `period`, until demo `d` stops: dragging
  * pauses `clock` and seeks each of `sweeps()` there. Returns where the first of them is in its
- * pass, for the slider, which the frame loop calls, and which relabels the button as `playPause`'s
+ * pass, for the slider, which the demo's paint calls, and which relabels the button as `playPause`'s
  * does.
  */
 export function scrubbed(
@@ -59,14 +60,12 @@ export function scrubbed(
   slider: HTMLInputElement,
   period: number,
   sweeps: () => Iterable<{ readonly elapsed: number; seek(elapsed: number): unknown } | undefined>,
-  changed?: () => void,
 ): () => number {
   const { label, pause } = toggle(d, clock, button);
   d.on(slider, 'input', () => {
     pause();
     const to = Number(slider.value);
     for (const s of sweeps()) s?.seek(to);
-    changed?.();
   });
   return () => {
     label();
@@ -79,3 +78,78 @@ export function scrubbed(
     return 0;
   };
 }
+
+/**
+ * A slider over `mix`'s own time, until demo `d` stops: moving it seeks the mix to its value past
+ * `from`, no earlier than history reaches. While it is `held` the demo's sync leaves the mix alone, so nothing
+ * is recorded over what lies ahead; letting go rebases, and calls `released`. A pointer holds it
+ * from its press to its release, and a key until the slider loses focus, or, with `keys`, until the
+ * key is up.
+ */
+export function timeline(
+  d: Pick<Demo, 'on'>,
+  mix: Pick<Mix<never, never>, 'seek' | 'rebase' | 'horizon'>,
+  slider: HTMLInputElement,
+  {
+    from = 0,
+    keys = false,
+    released,
+  }: { from?: number; keys?: boolean; released?: () => void } = {},
+): { readonly held: boolean } {
+  const hand = { held: false, pointer: undefined as number | undefined, keys: new Set<string>() };
+  const release = () => {
+    if (!hand.held) return;
+    hand.held = false;
+    mix.rebase();
+    released?.();
+  };
+  const settle = () => {
+    if (hand.pointer === undefined && hand.keys.size === 0) release();
+  };
+  d.on(slider, 'pointerdown', (e) => {
+    if (e.button !== 0 || hand.pointer !== undefined) return;
+    hand.pointer = e.pointerId;
+    hand.held = true;
+  });
+  d.on(slider, 'input', () => {
+    hand.held = true;
+    mix.seek(Math.max(from + Number(slider.value), mix.horizon));
+  });
+  const lift = (e: PointerEvent) => {
+    if (e.pointerId !== hand.pointer) return;
+    hand.pointer = undefined;
+    settle();
+  };
+  d.on(slider, 'lostpointercapture', lift);
+  d.on(window, 'pointerup', lift);
+  d.on(window, 'pointercancel', lift);
+  if (keys) {
+    d.on(slider, 'keydown', (e) => {
+      if (SEEKS.has(e.key)) hand.keys.add(e.key);
+    });
+    d.on(window, 'keyup', (e) => {
+      if (hand.keys.delete(e.key)) settle();
+    });
+    d.on(slider, 'change', settle);
+  }
+  const leave = () => {
+    hand.pointer = undefined;
+    hand.keys.clear();
+    release();
+  };
+  d.on(slider, 'blur', leave);
+  d.on(window, 'blur', leave);
+  return hand;
+}
+
+/** The keys that move a slider. */
+const SEEKS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+]);

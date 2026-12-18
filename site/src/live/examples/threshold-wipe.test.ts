@@ -124,3 +124,27 @@ it('draws immediately when the paused sweep position or map changes', async () =
   button('clouds')?.click();
   expect(put.mock.calls.length).toBeGreaterThan(draws);
 });
+
+it('puts the map back with the mode on a seek back', async () => {
+  const { button } = start();
+  await ready();
+  vi.advanceTimersByTime(64);
+  const before = entry()?.mix.now ?? Number.NaN;
+  vi.advanceTimersByTime(32);
+  button('clouds')?.click();
+  vi.advanceTimersByTime(32);
+  expect(button('clouds')?.ariaPressed).toBe('true');
+  const current = watched().entries().at(-1);
+  if (!current) throw new Error('missing picked map');
+  const after = current.mix.now;
+  const hold = current.hold();
+  try {
+    hold.seek(before);
+    expect(button('iris')?.ariaPressed).toBe('true');
+    expect(button('clouds')?.ariaPressed).toBe('false');
+    hold.seek(after);
+    expect(button('clouds')?.ariaPressed).toBe('true');
+  } finally {
+    hold.free();
+  }
+});

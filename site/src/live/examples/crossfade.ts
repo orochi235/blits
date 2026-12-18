@@ -78,7 +78,6 @@ export default demo((d) => {
     const text = `Switch to ${playing() === 'wave' ? 'pulse' : 'wave'}`;
     if (button.textContent !== text) button.textContent = text;
   };
-  label();
 
   d.on(button, 'click', () => {
     const to = playing() === 'wave' ? 'pulse' : 'wave';
@@ -91,7 +90,6 @@ export default demo((d) => {
       scene(to),
       fade,
     );
-    label();
   });
 
   const pose: DotPose = { y: 0, scale: 1, color: [0, 0, 0, 0] };
@@ -103,9 +101,5 @@ export default demo((d) => {
       dot.el.style.background = css(pose.color);
     }
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });

@@ -1,11 +1,22 @@
 // Opens demos of the built site with `?panel` in headless Chromium with WebGPU, and checks what
 // CLAUDE.md asks of a demo: the page loads with no console or page error, the panel lists the
-// demo's mixes, holding the clock stills the picture, and a seek moves it. Build the site first.
-//   node site/scripts/panel-check.mjs examples/white-balance:white-balance examples/light-board:light-board
-// Each argument is a page and the mix names it should list, comma-separated. `--shots <dir>` keeps a
-// screenshot of each demo held and after the seek; otherwise none are written. On a page with several
-// demos, the one checked is the first whose mixes are all made once it is on screen.
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+// demo's mixes, holding the clock stills the picture, a seek back moves it and puts the demo's
+// buttons as they were then, and a seek forward again restores both. Build the site first.
+//   node site/scripts/panel-check.mjs                          # every demo in panel-demos.json
+//   node site/scripts/panel-check.mjs examples/hit-flash.ts    # the demos named, by file in src/live
+// Each demo there names its page, its file, the mixes the panel lists, and what to do between the
+// two times sought: `press` an element, or `slide` the first slider to a value. `watch` names the
+// part to compare where the rest counts frames, or belongs to a mix on another clock. `drifts` gives
+// the known reason a seek forward does not restore the picture, and fails once it does. `--shots
+// <dir>` keeps a screenshot of each demo held, after the seek back, and after the seek forward.
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,9 +26,12 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const at = process.argv.indexOf('--shots');
 const shots = at > 0 ? process.argv[at + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const pages = process.argv
+const named = process.argv
   .slice(2)
   .filter((a, i, all) => a !== '--shots' && all[i - 1] !== '--shots');
+const all = JSON.parse(readFileSync(new URL('panel-demos.json', import.meta.url), 'utf8'));
+for (const n of named) if (!all.some((d) => d.of === n)) throw new Error(`no demo ${n}`);
+const demos = named.length === 0 ? all : all.filter((d) => named.includes(d.of));
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const server = createServer((req, res) => {
@@ -36,11 +50,43 @@ const browser = await chromium.launch({
   channel: 'chromium',
   args: ['--enable-unsafe-webgpu'],
 });
+/** The mix the panel lists last under `name`, and the time it stands at. */
+const standing = (page, name) =>
+  page.evaluate(
+    (name) =>
+      globalThis[Symbol.for('@msb235/blits/watch/1')]?.entries().findLast((e) => e.name === name)
+        ?.mix.now ?? null,
+    name,
+  );
+/**
+ * How two screenshots differ, or null where they show the same. The browser rounds a moved element's
+ * edges its own way each time, so a pixel within 2 levels of 255 is the same.
+ */
+const differing = (page, a, b) =>
+  page.evaluate(
+    async (shots) => {
+      const [one, two] = await Promise.all(
+        shots.map(async (src) => {
+          const image = await createImageBitmap(await (await fetch(src)).blob());
+          const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          ctx.drawImage(image, 0, 0);
+          return ctx.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      let count = 0;
+      let most = 0;
+      for (let i = 0; i < one.length; i += 4) {
+        const by = Math.max(...[0, 1, 2].map((k) => Math.abs(one[i + k] - two[i + k])));
+        if (by > 2) count++;
+        most = Math.max(most, by);
+      }
+      return count === 0 ? null : `${count} of ${one.length / 4} pixels, by up to ${most} of 255`;
+    },
+    [a, b].map((shot) => `data:image/png;base64,${shot.toString('base64')}`),
+  );
 let failed = 0;
-console.log(`onto: plan ${pages.length}`);
-for (const [k, arg] of pages.entries()) {
-  const [path, names = ''] = arg.split(':');
-  const want = names.split(',').filter(Boolean);
+console.log(`onto: plan ${demos.length}`);
+for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.entries()) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -48,65 +94,106 @@ for (const [k, arg] of pages.entries()) {
     if (m.type() === 'error') errors.push(m.text());
   });
   const problems = [];
+  let listed = [];
   try {
     await page.goto(`${origin}/${path}/?panel`);
     await page.locator('.bp-pill').waitFor({ timeout: 15_000 });
-    // A demo mounts once on screen, so each is scrolled to in turn until the mixes asked for are
-    // made; the demo that made them is the one checked.
-    const made = () =>
-      page.evaluate(() =>
-        (globalThis[Symbol.for('@msb235/blits/watch/1')]?.entries() ?? []).map((e) => e.name),
-      );
-    const demos = await page.locator('figure.live').all();
-    let demo = demos[0] ?? page.locator('figure.live').first();
-    for (const d of demos) {
-      await d.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(1500);
-      demo = d;
-      const names = await made();
-      if (want.every((n) => names.includes(n))) break;
-    }
-    const gpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await page.click('.bp-pill button[title="open"]');
     await page.locator('.bp-window').waitFor();
-    const listed = await page.locator('select[aria-label="mix"] option').allTextContents();
-    for (const n of want) if (!listed.includes(n)) problems.push(`panel does not list ${n}`);
-    const id = await page
-      .locator('select[aria-label="mix"] option', { hasText: want[0] ?? '' })
-      .last()
-      .getAttribute('value');
-    await page.selectOption('select[aria-label="mix"]', id);
-    await page.click('.bp-bar button[title="hold the clock"]');
+    const nth = all.filter((d) => d.page === path).findIndex((d) => d.of === of);
+    const demo = page.locator('figure.live').nth(nth);
+    // A demo starts once it is on screen.
+    await demo.scrollIntoViewIfNeeded();
+    for (const name of mixes)
+      await page.waitForFunction(
+        (name) =>
+          globalThis[Symbol.for('@msb235/blits/watch/1')]
+            ?.entries()
+            .some((e) => e.name === name && e.mix.now > 0),
+        name,
+        { timeout: 15_000 },
+      );
+    const output = demo.locator('.live-output');
+    // The panel's own window can lie over the demo, and its readings change with every seek.
+    const drawn = watch === undefined ? output : output.locator(watch).first();
+    const picture = () =>
+      drawn.screenshot({ style: '.bp-window, .bp-pill { visibility: hidden }' });
+    const controls = () =>
+      output.evaluate((el, slid) => {
+        const told = [...el.querySelectorAll('button')].map(
+          (b) => `${b.textContent} ${b.getAttribute('aria-pressed')} ${b.disabled}`,
+        );
+        if (slid) told.push(el.querySelector('input[type=range]').value);
+        return told.join('\n');
+      }, slide !== undefined);
+    if (press !== undefined || slide !== undefined) await page.waitForTimeout(600);
+    const was = await controls();
+    const before = await standing(page, mixes[0]);
+    await page.waitForTimeout(100);
+    // Forced, since a dot that never rests is never `stable`.
+    if (press !== undefined) await output.locator(press).first().click({ force: true });
+    if (slide !== undefined) await output.locator('input[type=range]').first().fill(slide);
+    await page.waitForTimeout(500);
+
+    const menu = page.locator('select[aria-label="mix"]');
+    listed = await menu.locator('option').allTextContents();
+    const ids = await menu
+      .locator('option')
+      .evaluateAll((options) => options.map((o) => ({ text: o.textContent, value: o.value })));
+    const option = (name) =>
+      ids.findLast(({ text }) => text === name || text.startsWith(`${name} `))?.value;
+    for (const name of mixes)
+      if (option(name) === undefined) problems.push(`panel does not list ${name}`);
+    await menu.selectOption(option(mixes[0]));
+    // Sent rather than clicked, so the pointer stays where the press left it.
+    await page.locator('.bp-bar button[title="hold the clock"]').dispatchEvent('click');
     await page.locator('.bp-bar button[title="free the clock"]').waitFor();
     await page.waitForTimeout(300);
-    const held = await demo.screenshot();
+    const held = await picture();
+    const is = await controls();
     await page.waitForTimeout(700);
-    if (!held.equals(await demo.screenshot())) problems.push('the picture moved while held');
+    const moved = await differing(page, held, await picture());
+    if (moved !== null) problems.push(`the picture moved while held: ${moved}`);
     const scrub = page.locator('.bp-bar .bp-scrub');
     if (await scrub.isDisabled()) problems.push('the scrub bar is off');
     else {
-      const lo = Number(await scrub.getAttribute('min'));
-      const hi = Number(await scrub.getAttribute('max'));
-      await scrub.fill(String(Math.round(lo + (hi - lo) / 3)));
-      await page.waitForTimeout(400);
-      const sought = await demo.screenshot();
-      if (held.equals(sought)) problems.push('the seek did not move the picture');
+      const after = await standing(page, mixes[0]);
+      const seek = async (to) => {
+        await scrub.fill(String(to));
+        await page.waitForTimeout(400);
+        return picture();
+      };
+      const sought = await seek(before);
+      if ((await differing(page, held, sought)) === null)
+        problems.push('the seek back did not move the picture');
+      if ((await controls()) !== was)
+        problems.push(`the seek back left the controls\n${await controls()}\nnot\n${was}`);
+      const again = await seek(after);
+      const off = await differing(page, held, again);
+      if (drifts === undefined && off !== null)
+        problems.push(`the seek forward did not restore the picture: ${off}`);
+      if (drifts !== undefined && off === null)
+        problems.push(`the picture is restored, so drop its \`drifts\`: ${drifts}`);
+      if ((await controls()) !== is)
+        problems.push(`the seek forward left the controls\n${await controls()}\nnot\n${is}`);
       if (shots) {
-        const name = path.replaceAll('/', '-');
+        const name = of.replace(/\.ts$/, '').replaceAll('/', '-');
         writeFileSync(join(shots, `${name}-held.png`), held);
         writeFileSync(join(shots, `${name}-sought.png`), sought);
+        writeFileSync(join(shots, `${name}-again.png`), again);
       }
     }
-    await page.click('.bp-bar button[title="free the clock"]');
+    await page.locator('.bp-bar button[title="free the clock"]').dispatchEvent('click');
+    await page.locator('.bp-bar button[title="hold the clock"]').waitFor();
     await page.waitForTimeout(300);
-    problems.push(...errors.map((e) => `console: ${e}`));
-    console.log(
-      `${k + 1}/${pages.length} ${problems.length === 0 ? '✓' : '✗'} ${path}  webgpu ${gpu ? 'yes' : 'no'}  mixes ${listed.slice(1).join(', ')}${problems.map((p) => `\n      ${p}`).join('')}`,
-    );
   } catch (e) {
     problems.push(String(e));
-    console.log(`${k + 1}/${pages.length} ✗ ${path}\n      ${problems.join('\n      ')}`);
   }
+  problems.push(...errors.map((e) => `console: ${e}`));
+  const gpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
+  console.log(
+    `${k + 1}/${demos.length} ${problems.length === 0 ? '✓' : '✗'} ${of}  webgpu ${gpu ? 'yes' : 'no'}  mixes ${listed.slice(1).join(', ')}${problems.map((p) => `\n      ${p}`).join('')}`,
+  );
   if (problems.length > 0) failed++;
   await page.close();
 }

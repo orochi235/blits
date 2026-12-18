@@ -82,9 +82,5 @@ export default demo((d) => {
       card.el.style.setProperty('--glow', String(pose.glow));
     }
   };
-  d.stops(m.onSeek(paint));
-  d.frame(m, (now) => {
-    m.sync(now);
-    paint();
-  });
+  d.frame(m, (now) => m.sync(now), paint);
 });

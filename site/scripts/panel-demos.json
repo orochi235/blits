@@ -1,0 +1,156 @@
+[
+  {
+    "page": "start",
+    "of": "start-dom.ts",
+    "mixes": ["get started"],
+    "press": ".dot"
+  },
+  {
+    "page": "start",
+    "of": "start-canvas.ts",
+    "mixes": ["get started: canvas"]
+  },
+  {
+    "page": "channel",
+    "of": "examples/inks.ts",
+    "mixes": ["inks"]
+  },
+  {
+    "page": "guides/debugging",
+    "of": "guides/debugging.ts",
+    "mixes": ["debugging: lamps"],
+    "press": "text=Stop idle"
+  },
+  {
+    "page": "guides/frame-loop",
+    "of": "guides/frame-loop.ts",
+    "mixes": ["frame-loop"],
+    "press": "text=Cue a trip",
+    "watch": ".lane"
+  },
+  {
+    "page": "guides/frame-loop",
+    "of": "guides/frame-loop-grid.ts",
+    "mixes": ["grid-raw", "grid-fps", "grid-grid"],
+    "slide": "0.5",
+    "watch": ".lane >> nth=0"
+  },
+  {
+    "page": "guides/in-order",
+    "of": "guides/in-order.ts",
+    "mixes": ["in-order"],
+    "press": "text=Data loaded"
+  },
+  {
+    "page": "guides/patch-library",
+    "of": "guides/patch-library.ts",
+    "mixes": ["patch-library: lamps"],
+    "press": "button[aria-pressed] >> nth=0"
+  },
+  {
+    "page": "guides/physics",
+    "of": "guides/physics.ts",
+    "mixes": ["physics"],
+    "press": "text=Tidy",
+    "drifts": "a lag of a level replays to another value (docs/TODO.md, Engine)"
+  },
+  {
+    "page": "guides/react",
+    "of": "guides/react.ts",
+    "mixes": ["cards"],
+    "press": ".react-card-hit >> nth=0",
+    "watch": ".cards"
+  },
+  {
+    "page": "guides/scrubbing",
+    "of": "guides/scrubbing.ts",
+    "mixes": ["scrubbing"],
+    "press": ".scrub-dot >> nth=0"
+  },
+  {
+    "page": "guides/status-lights",
+    "of": "guides/status-lights.ts",
+    "mixes": ["status lights"],
+    "press": "text=Fetch >> nth=0"
+  },
+  {
+    "page": "guides/three",
+    "of": "guides/three.ts",
+    "mixes": ["meshes", "mesh spin", "field"]
+  },
+  {
+    "page": "examples",
+    "of": "examples/reveal.ts",
+    "mixes": ["reveal"]
+  },
+  {
+    "page": "examples",
+    "of": "examples/glow.ts",
+    "mixes": ["glow"],
+    "press": ".card-hit >> nth=0"
+  },
+  {
+    "page": "examples",
+    "of": "examples/burst.ts",
+    "mixes": ["burst"],
+    "press": "canvas"
+  },
+  {
+    "page": "examples",
+    "of": "examples/crossfade.ts",
+    "mixes": ["crossfade"],
+    "press": "button.switch"
+  },
+  {
+    "page": "examples",
+    "of": "examples/sequence.ts",
+    "mixes": ["sequence"]
+  },
+  {
+    "page": "examples/blend-modes",
+    "of": "examples/blend-modes.ts",
+    "mixes": ["blend-modes", "blend-modes-large"],
+    "press": ".picker-strip button >> nth=2"
+  },
+  {
+    "page": "examples/hit-flash",
+    "of": "examples/hit-flash.ts",
+    "mixes": ["hit-flash"],
+    "press": "text=colorDodge"
+  },
+  {
+    "page": "examples/light-board",
+    "of": "examples/light-board.ts",
+    "mixes": ["light-board"],
+    "press": "text=Warm"
+  },
+  {
+    "page": "examples/number-rules",
+    "of": "examples/number-rules.ts",
+    "mixes": ["number-rules", "number-rules-large"],
+    "press": ".picker-strip button >> nth=2"
+  },
+  {
+    "page": "examples/retheme",
+    "of": "examples/retheme.ts",
+    "mixes": ["retheme"],
+    "press": "text=Disabled"
+  },
+  {
+    "page": "examples/stack-order",
+    "of": "examples/stack-order.ts",
+    "mixes": ["stack-order-cued", "stack-order-yours"],
+    "press": "text=multiply"
+  },
+  {
+    "page": "examples/threshold-wipe",
+    "of": "examples/threshold-wipe.ts",
+    "mixes": ["threshold-wipe: hardMix"],
+    "press": "text=clouds"
+  },
+  {
+    "page": "examples/white-balance",
+    "of": "examples/white-balance.ts",
+    "mixes": ["white-balance"]
+  }
+]

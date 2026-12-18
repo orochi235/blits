@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { transport } from '@msb235/blits';
+import { kit, mix, transport } from '@msb235/blits';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demo } from './demo';
 import { fakeClock } from './test-clock';
@@ -72,7 +72,7 @@ it('unwinds a failed first draw and leaves a notice until stopped', () => {
   });
   const stop = demo((d) => {
     d.closes({ close: closed });
-    d.frame({ rebase() {} }, draw);
+    d.frame(mix(kit({})), () => {}, draw);
   })(root);
   try {
     vi.advanceTimersByTime(80);

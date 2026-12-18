@@ -1,6 +1,7 @@
 import { keys, kit, mix, sum, watched } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { timeline } from '../play';
 
 interface Bar {
   el: HTMLElement;
@@ -51,128 +52,50 @@ export default demo((d) => {
   // Placed on the mix's score: the second starts once the first coasts, holding its last frame,
   // and the third starts 250 ms after the second starts.
   const [a, b, c] = bars as [Bar, Bar, Bar];
-  const run = (now: number) => {
-    // History reaches back over the whole run, so the slider can seek anywhere in it.
-    const made = mix<Bar, BarPose>(BAR, d.options('sequence', {}, LENGTH + 1000));
-    made.sync(now);
-    made.cue({ patch: slide, subjects: [a], name: 'first', start: now + 200, freeze: 'after' });
-    made.cue({
-      patch: slide,
-      subjects: [b],
-      name: 'second',
-      anchor: { start: { of: 'first', mark: 'coast', by: 300 } },
-      freeze: 'after',
-    });
-    made.cue({
-      patch: slide,
-      subjects: [c],
-      name: 'third',
-      anchor: { start: { with: 'second', by: 250 } },
-      freeze: 'after',
-    });
-    return made;
-  };
-  let m = run(frameTime());
-  let opening = m.now;
+  // History keeps the whole run, however long a debugger plays on past its end, so the slider can
+  // seek anywhere in it.
+  const m = mix<Bar, BarPose>(BAR, d.options('sequence', {}, Number.POSITIVE_INFINITY));
+  d.closes(m);
+  m.sync(frameTime());
+  const opening = m.now;
+  m.cue({ patch: slide, subjects: [a], name: 'first', start: m.timestamp + 200, freeze: 'after' });
+  m.cue({
+    patch: slide,
+    subjects: [b],
+    name: 'second',
+    anchor: { start: { of: 'first', mark: 'coast', by: 300 } },
+    freeze: 'after',
+  });
+  m.cue({
+    patch: slide,
+    subjects: [c],
+    name: 'third',
+    anchor: { start: { with: 'second', by: 250 } },
+    freeze: 'after',
+  });
+
   const pose = { x: 0 };
-  const draw = () => {
+  const paint = () => {
     scrub.value = String(m.now - opening);
     for (const bar of bars) {
       m.probe(bar, pose);
       bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
     }
   };
-  let unseek = m.onSeek(draw);
-  d.stops(() => {
-    unseek();
-    m.close();
-  });
 
-  // Played, the mix syncs each frame and seeks back to 0 at the end of the run. Held, it isn't
-  // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
-  let held = false;
-  let pointer: number | null = null;
-  const keysDown = new Set<string>();
-  const seekKeys = new Set([
-    'ArrowLeft',
-    'ArrowRight',
-    'ArrowUp',
-    'ArrowDown',
-    'PageUp',
-    'PageDown',
-    'Home',
-    'End',
-  ]);
-  const release = () => {
-    if (!held) return;
-    held = false;
-    m.rebase();
+  const slider = timeline(d, m, scrub, { from: opening, keys: true });
+  const debug = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, m));
+  // Played, the mix syncs each frame and seeks back to its opening at the end of the run. Held by
+  // the slider, it isn't synced, so nothing is recorded over the run.
+  const sync = (now: number) => {
+    if (slider.held) return;
+    m.sync(now);
+    if (m.now <= opening + LENGTH || debug?.held) return;
+    const rate = m.rate;
+    m.seek(opening);
+    m.rate = rate;
   };
-  d.on(scrub, 'pointerdown', (e) => {
-    if (e.button !== 0 || pointer !== null) return;
-    pointer = e.pointerId;
-    held = true;
-  });
-  const end = (e: PointerEvent) => {
-    if (e.pointerId !== pointer) return;
-    pointer = null;
-    if (keysDown.size === 0) release();
-  };
-  d.on(window, 'pointerup', end);
-  d.on(window, 'pointercancel', end);
-  d.on(scrub, 'lostpointercapture', end);
-  const blur = () => {
-    pointer = null;
-    keysDown.clear();
-    release();
-  };
-  d.on(window, 'blur', blur);
-  d.on(scrub, 'blur', blur);
-  d.on(scrub, 'keydown', (e) => {
-    if (seekKeys.has(e.key)) keysDown.add(e.key);
-  });
-  d.on(window, 'keyup', (e) => {
-    if (keysDown.delete(e.key) && keysDown.size === 0 && pointer === null) release();
-  });
-  d.on(scrub, 'input', () => {
-    held = true;
-    m.seek(Math.max(opening + Number(scrub.value), m.horizon));
-  });
-  d.on(scrub, 'change', () => {
-    if (pointer === null && keysDown.size === 0) release();
-  });
-
-  const clock = {
-    rebase: () => m.rebase(),
-    get timestamp() {
-      return m.timestamp;
-    },
-  };
-  d.frame(
-    clock,
-    (now) => {
-      if (!held) {
-        m.sync(now);
-        if (
-          m.now > opening + LENGTH &&
-          !watched()
-            .entries()
-            .some((entry) => entry.mix === m && entry.held)
-        ) {
-          const rate = m.rate;
-          if (m.horizon > opening) {
-            // History may have expired while the debugger played beyond the end of the run.
-            unseek();
-            m.close();
-            m = run(now);
-            opening = m.now;
-            unseek = m.onSeek(draw);
-          } else m.seek(opening);
-          m.rate = rate;
-        }
-      }
-      draw();
-    },
-    { sleep: false, settle: () => [m] },
-  );
+  d.frame(m, sync, paint, { sleep: false });
 });

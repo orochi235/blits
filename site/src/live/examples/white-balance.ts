@@ -233,17 +233,14 @@ export default gpuDemo((d, ready) => {
         b.ctx.putImageData(b.image, 0, 0);
       };
     }
-    let drawn = -1;
     d.stops(() => free());
     d.frame(
       show,
-      (now) => {
-        show.sync(now);
+      (now) => show.sync(now),
+      () => {
         relabel();
         castWeight.input.value = String(lit.weight);
         fixWeight.input.value = String(fixed.weight);
-        if (show.seq === drawn) return;
-        drawn = show.seq;
         draw();
         readouts();
       },

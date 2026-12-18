@@ -1,5 +1,5 @@
 import type { GpuDevice } from '@msb235/blits/gpu';
-import { type Demo, demo } from './demo';
+import { type Demo, demo, type Stage } from './demo';
 import { failDemo } from './failure';
 import { gpuDevice } from './gpu-grid';
 
@@ -32,33 +32,40 @@ export function gpuDemo(setup: (d: Demo, ready: (start: Start) => void) => void)
       let ready = false;
       let stopDraw = () => {};
       let unwatch = () => {};
-      const stopScope = demo((scope) => {
-        scope.stops(() => {
-          mounted = false;
-          stopDraw();
-        });
-        setup(scope, (start) => {
-          if (!mounted || ready) return;
-          ready = true;
-          void (losses < 2 ? gpuDevice() : Promise.resolve(null)).then((device) => {
-            if (!mounted) return;
-            if (device !== null)
-              unwatch = onDeviceLost(device, () => {
-                losses++;
-                stop();
-                mount();
-              });
-            stopDraw = demo(
-              (d) => start(device, d),
-              (stage, error, phase) => {
-                // Clean up the controls as well. The device watcher can still try a fresh mount.
-                stopScope();
-                return failDemo(stage, error, phase);
-              },
-            )(root);
+      // The controls' input paints through the loop that starts with the device.
+      const stage: Stage = {};
+      const stopScope = demo(
+        (scope) => {
+          scope.stops(() => {
+            mounted = false;
+            stopDraw();
           });
-        });
-      })(root);
+          setup(scope, (start) => {
+            if (!mounted || ready) return;
+            ready = true;
+            void (losses < 2 ? gpuDevice() : Promise.resolve(null)).then((device) => {
+              if (!mounted) return;
+              if (device !== null)
+                unwatch = onDeviceLost(device, () => {
+                  losses++;
+                  stop();
+                  mount();
+                });
+              stopDraw = demo(
+                (d) => start(device, d),
+                (root, error, phase) => {
+                  // Clean up the controls as well. The device watcher can still try a fresh mount.
+                  stopScope();
+                  return failDemo(root, error, phase);
+                },
+                stage,
+              )(root);
+            });
+          });
+        },
+        failDemo,
+        stage,
+      )(root);
       stop = () => {
         unwatch();
         stopDraw();
