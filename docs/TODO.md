@@ -18,6 +18,14 @@ Owner tags:
 
 ## Engine
 
+- **[agent] `mix.blend` overwrites a spec's `weight`, `role`, `patch`, and `within` without a word** (2026-12-18): its type
+  leaves them out with `Omit`, so a `VoiceSpec` in a variable or a JavaScript caller can pass them. `weight`, `role`,
+  and `patch` are dropped, and `within` is kept, though the type refuses it. `replaces` and `as` throw. Refuse all of
+  them where `blend` reads its spec, and mark them `?: never` as `BoundSpec` does.
+- **[maintainer] `keys` ignores `pace` and a stop's `handles` on a channel with a `lerpBy`** (2026-12-18): `keyTracks`
+  (`src/values/motion/patch.ts`) makes a path only where `lerpBy` names nothing for the channel. `pace` is for every
+  channel, so that may be meant; `handles` name one. Settle whether `handles` there should throw, and say which in
+  `KeysOptions`.
 - **[agent] Find what else slowed `churn^`, `mixed` and `glowb^` since `6fd784e9a`** (2026-12-08,
   narrowed 2026-12-11): main reads 1.05-1.35x slower than `6fd784e9a`
   (`bench/runs/2026-12-11-scour-cost.txt`), but that range is 4,811 commits, not the scour's
@@ -219,8 +227,6 @@ structure that keeps producing them.
 - **[scour] [agent] Shader rewriting goes by token spelling, without scope.** 27 (0.6%) (d-185435c448,
   d-413e38cc48, d-e6f702f5ab). A shared tokenizer exists; a reserved namespace for generated names would end the
   rest.
-- **[scour] [maintainer] Exclusive options are separate optional fields told apart by key presence.** 31 (0.7%)
-  (d-2ba40508d8, d-f6442cc670, d-a4838ac67b). Change: discriminated unions. Public types, so it needs a call.
 - **[scour] [agent] Site demos keep state outside the mix that the debugger cannot rewind.** About 156 by filter
   (3.5%; about 70% true on a 30-row sample) (d-50be01297d `explainers/Patch.tsx`, d-c7f084284f
   `threshold-wipe.ts`, d-bba774a66d `guides/debugging.ts`, d-2a7384c6a9 `kit/playhead.ts`). About 19 of 40 demo

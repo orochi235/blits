@@ -6,8 +6,40 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- **A fade's option left `undefined` is one left out.** `fade({ subject: undefined, over })` fades the whole voice. It
+  took the subject `undefined` out of the voice and left the rest playing, unless `at` or `deadline` was given too, or
+  the voice was an owner. A mix whose subject is the value `undefined` can no longer fade it alone out of a voice. To
+  fade nobody when there is no subject, test for that before the call.
+- **`fade({ at: 'rest', over })` on a handle no longer compiles.** It always threw. Leave `over` off. `mute` still takes
+  the pair, as the owners' ramp, and has a type of its own for it, `MuteOptions`; a variable typed `VoiceFade` that
+  holds both is now `MuteOptions`.
+- **`mute` refuses options it cannot carry out before it fades any voice.** A `deadline` without `at: 'rest'` passed on
+  a mix with no voices, and a `subject`, from JavaScript or a cast, could fade some voices before it threw at an owner.
+  Use a handle's `fade` for one subject.
+- **A fade's `at` is a number or `'rest'`.** Anything else, such as `'Rest'` or `null`, faded at once and now throws. Leave
+  `at` off to fade now. `at: NaN` throws from `mute` with no voices too.
+- **An anchor with no form, two forms, or a field its form does not take is refused** wherever one is given: in a
+  placement, as `earliest`, inside `all` and `any`, in a show, and from `history.revive`. These were accepted from
+  JavaScript, JSON, or a cast: `{ of, after }` followed `of` alone; `mark` beside `after`, `with`, or `before` and `by` on
+  a join did nothing; and `of` with no `mark` or an empty `earliest` waited for good. Give one form, use
+  `{ of, mark }` for a mark, and give a join's members the offset.
+- **`earliest` is checked as a placement is.** `NaN`, or an anchor with a `by` that is not finite, throws at cue.
+- **A voice that `history.revive` gives back with both `subjects` and `target`, or with a placement `cue` refuses,
+  throws.** It came back unchecked, and the engine and the GPU evaluator each followed a different one of `subjects` and
+  `target`.
+- **An easing object has one form.** `{ bezier, steps }` played the bezier and `jump` beside `bezier` or `linear` did
+  nothing; both throw, as does `{}`. Keep the form that played. Types already refused these.
+- **`probe` refuses `roleWeights` without a `role`,** in types and at the call. It left the map as it was, holding an
+  earlier read's weights. Pass the `role`, or leave the map off. `ProbeOptions` is now a type, not an interface; one that
+  `extends` it has to intersect it instead.
+- **A spec that may name `subjects` or a `target` no longer compiles at a bound cue.** A `VoiceSpec` in a variable
+  passed the type and threw when it named either. Type it `BoundSpec`.
+
 ### Fixed
 
+- A bound cue takes `subjects: undefined` and `target: undefined` as left out, as `cue` does. It threw.
 - A motion voice's `landed` and `landsIn` count a staggered subject met and not read since by the
   stretch its first read starts. Off lanes, and on lanes until a lane played it, `landed` stayed
   false and `landsIn` 0 until something read the subject, and the mix did not go inert before then.
