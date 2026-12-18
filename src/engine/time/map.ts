@@ -166,6 +166,11 @@ function metOn<I, O>(
   for (let j = i + 1; j < stints.length; j++) {
     const next = stints[j] as Stint;
     if (at < next.from) continue;
+    // Where the clock was left as it read this, the time can round past where it was left.
+    if (!edge && !next.sought && at <= past(next.from)) {
+      at = next.from;
+      continue;
+    }
     // Written since, and it covers this time, so it took this one's place then.
     if (next.since <= from) return got;
     if (next.since < to) to = next.since;
