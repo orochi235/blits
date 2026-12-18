@@ -46,7 +46,11 @@ the machine being used.
   way `Numbers` and `Store` do.
 - `bench/owned.mjs [form...]` times stepped voices under two owners, where a frame looks up when a
   clock reached a start or an end (`meet`, `ends`, `turns`, and `still` for comparison). Run it with
-  `AB_BENCH=bench/owned.mjs bench/ab.sh`.
+  `AB_BENCH=bench/owned.mjs bench/ab.sh`. Moving every inverse of a clock into `time/map.ts` (2026-12-17,
+  nine rounds, `runs/2026-12-17-time-map-*.txt`) read 0.99–1.00× on its rows, with `ends` allocating
+  1,077 → 428 kB a frame and `turns` 729 → 465. Seven `frame.mjs` rows read 1.00–1.03×, geometric mean
+  1.015: no row is significant, but six of seven lean slow, so compare against `7e9c9dbee` before
+  blaming a later step for it.
 - `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
   asks for a channel every frame, and a ticker under level weights, each as it is and
   with the resting checks edited out (the `old` rows).

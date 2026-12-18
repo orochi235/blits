@@ -31,10 +31,24 @@ causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
 
-**Next:** "Turning a time back into a mix time is written six ways". The design is
-`docs/superpowers/specs/2026-12-17-one-time-map-design.md`, approved by Mike on 2026-12-17; the plan for its steps 1 and
-2 is `docs/superpowers/plans/2026-12-17-one-time-map.md`. It is being built on the branch `time-map`, in
-`.worktrees/time-map`.
+**Current:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
+(`docs/superpowers/specs/2026-12-17-one-time-map-design.md`) with the two changes proposed to him: "yes". The changes:
+the spec admits what is still broken, and the 22 failing fuzz scenes are test cases.
+
+- **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
+  clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
+  the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
+- **Next is step 3,** one list of the clocks a voice ran on in place of `clocks`, `originPrefix`, `earlier`, and `later`. It
+  has no plan yet: write one from the spec, then build without further approval prompts. Its "Design" section says where
+  the bits can be expected to differ.
+- **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
+  Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
+  it is open (`docs/decisions.md`).
+- **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
+  and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
+  exactly, so a fix has to take its own off, and step 3 should empty most of the first.
+- **Comparing bits on a node:** force the build (`npx tsc -b --force`), or `same.mjs` can load a stale `dist`. The job
+  that runs all six settings is `B/same-all.sh`; set the base commit in it.
 
 **Needs Mike:** the two `[scour] [maintainer]` entries (lifecycle phases; exclusive options as unions) change public
 types. The lookup-table entry may build on the structural-rewind spec's declared fields; check how much is built.

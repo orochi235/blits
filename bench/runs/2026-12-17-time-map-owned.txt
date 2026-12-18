@@ -1,0 +1,155 @@
+# studio, onto do --solo --kind bench: AB_EACH=1 AB_BENCH=bench/owned.mjs bench/ab.sh 7e9c9dbee 951204ed5 9 meet ends turns still
+built 7e9c9dbee (7e9c9dbee91352c781468c83f3498d85df5c06a4)
+built 951204ed5 (951204ed5f7a29c7fe38b0b88a48302728e8a4fa)
+== round 1/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.723 ms/frame  11446 ns/subject·voice  p50    5.494  p99   10.262  worst   11.343  first    21.4 ms  gc    0    0.0 ms     489.3 kB/frame
+== round 1/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.257 ms/frame  12515 ns/subject·voice  p50    6.209  p99    7.377  worst    8.510  first    26.9 ms  gc    0    0.0 ms    1079.2 kB/frame
+== round 1/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.648 ms/frame  11295 ns/subject·voice  p50    5.573  p99    6.687  worst    7.244  first    26.5 ms  gc    0    0.0 ms     728.3 kB/frame
+== round 1/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.484 ms/frame  10968 ns/subject·voice  p50    5.428  p99    6.294  worst    6.706  first    27.4 ms  gc    0    0.0 ms     295.7 kB/frame
+== round 1/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.638 ms/frame  11276 ns/subject·voice  p50    5.421  p99   10.028  worst   11.576  first    21.6 ms  gc    0    0.0 ms     481.6 kB/frame
+== round 1/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.140 ms/frame  12280 ns/subject·voice  p50    6.079  p99    7.405  worst    8.145  first    27.5 ms  gc    0    0.0 ms     430.1 kB/frame
+== round 1/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.618 ms/frame  11235 ns/subject·voice  p50    5.553  p99    6.620  worst    7.063  first    27.9 ms  gc    0    0.0 ms     468.4 kB/frame
+== round 1/9 951204ed5
+ 1/1  still  N=   500 V=1     5.428 ms/frame  10856 ns/subject·voice  p50    5.376  p99    6.227  worst    6.429  first    29.2 ms  gc    0    0.0 ms     300.2 kB/frame
+== round 2/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.654 ms/frame  11309 ns/subject·voice  p50    5.407  p99    9.740  worst   17.749  first    22.0 ms  gc    0    0.0 ms     482.4 kB/frame
+== round 2/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.158 ms/frame  12317 ns/subject·voice  p50    6.110  p99    7.321  worst    7.969  first    27.9 ms  gc    0    0.0 ms     427.5 kB/frame
+== round 2/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.608 ms/frame  11217 ns/subject·voice  p50    5.523  p99    6.633  worst    7.171  first    28.3 ms  gc    0    0.0 ms     470.7 kB/frame
+== round 2/9 951204ed5
+ 1/1  still  N=   500 V=1     5.449 ms/frame  10899 ns/subject·voice  p50    5.409  p99    6.217  worst    6.628  first    28.7 ms  gc    0    0.0 ms     297.7 kB/frame
+== round 2/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.655 ms/frame  11311 ns/subject·voice  p50    5.405  p99   10.252  worst   11.160  first    21.8 ms  gc    0    0.0 ms     484.2 kB/frame
+== round 2/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.239 ms/frame  12477 ns/subject·voice  p50    6.203  p99    7.272  worst    7.624  first    26.8 ms  gc    0    0.0 ms    1081.0 kB/frame
+== round 2/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.741 ms/frame  11482 ns/subject·voice  p50    5.657  p99    6.617  worst    7.142  first    28.0 ms  gc    0    0.0 ms     732.8 kB/frame
+== round 2/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.554 ms/frame  11107 ns/subject·voice  p50    5.501  p99    6.396  worst    6.842  first    27.2 ms  gc    0    0.0 ms     300.5 kB/frame
+== round 3/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.631 ms/frame  11263 ns/subject·voice  p50    5.415  p99   10.172  worst   11.310  first    21.5 ms  gc    0    0.0 ms     483.8 kB/frame
+== round 3/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.188 ms/frame  12375 ns/subject·voice  p50    6.143  p99    7.344  worst    7.989  first    26.9 ms  gc    0    0.0 ms    1072.5 kB/frame
+== round 3/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.605 ms/frame  11209 ns/subject·voice  p50    5.497  p99    6.724  worst    7.084  first    28.2 ms  gc    0    0.0 ms     724.7 kB/frame
+== round 3/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.574 ms/frame  11148 ns/subject·voice  p50    5.525  p99    6.495  worst    6.642  first    26.4 ms  gc    0    0.0 ms     298.7 kB/frame
+== round 3/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.639 ms/frame  11278 ns/subject·voice  p50    5.394  p99   10.089  worst   11.330  first    21.5 ms  gc    0    0.0 ms     481.7 kB/frame
+== round 3/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.183 ms/frame  12366 ns/subject·voice  p50    6.149  p99    7.033  worst    7.393  first    28.0 ms  gc    0    0.0 ms     429.9 kB/frame
+== round 3/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.711 ms/frame  11423 ns/subject·voice  p50    5.646  p99    6.753  worst    7.114  first    27.3 ms  gc    0    0.0 ms     465.9 kB/frame
+== round 3/9 951204ed5
+ 1/1  still  N=   500 V=1     5.744 ms/frame  11489 ns/subject·voice  p50    5.672  p99    6.428  worst    7.624  first    27.6 ms  gc    0    0.0 ms     295.7 kB/frame
+== round 4/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.806 ms/frame  11612 ns/subject·voice  p50    5.568  p99   10.369  worst   11.402  first    21.3 ms  gc    0    0.0 ms     490.6 kB/frame
+== round 4/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.345 ms/frame  12690 ns/subject·voice  p50    6.322  p99    7.023  worst    8.138  first    25.6 ms  gc    0    0.0 ms     426.9 kB/frame
+== round 4/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.657 ms/frame  11314 ns/subject·voice  p50    5.584  p99    6.791  worst    7.294  first    26.6 ms  gc    0    0.0 ms     462.7 kB/frame
+== round 4/9 951204ed5
+ 1/1  still  N=   500 V=1     5.466 ms/frame  10931 ns/subject·voice  p50    5.405  p99    6.169  worst    6.579  first    28.2 ms  gc    0    0.0 ms     307.7 kB/frame
+== round 4/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.653 ms/frame  11306 ns/subject·voice  p50    5.416  p99    9.849  worst   12.468  first    21.6 ms  gc    0    0.0 ms     481.1 kB/frame
+== round 4/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.295 ms/frame  12589 ns/subject·voice  p50    6.294  p99    7.190  worst    8.193  first    26.8 ms  gc    0    0.0 ms    1076.9 kB/frame
+== round 4/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.702 ms/frame  11405 ns/subject·voice  p50    5.615  p99    6.814  worst    7.123  first    28.9 ms  gc    0    0.0 ms     735.3 kB/frame
+== round 4/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.491 ms/frame  10981 ns/subject·voice  p50    5.428  p99    6.393  worst    6.965  first    26.8 ms  gc    0    0.0 ms     306.0 kB/frame
+== round 5/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.666 ms/frame  11332 ns/subject·voice  p50    5.426  p99   10.258  worst   12.383  first    21.8 ms  gc    0    0.0 ms     482.2 kB/frame
+== round 5/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.378 ms/frame  12756 ns/subject·voice  p50    6.356  p99    7.621  worst    8.028  first    26.9 ms  gc    0    0.0 ms    1074.1 kB/frame
+== round 5/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.615 ms/frame  11230 ns/subject·voice  p50    5.522  p99    6.804  worst    7.032  first    26.5 ms  gc    0    0.0 ms     728.8 kB/frame
+== round 5/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.531 ms/frame  11062 ns/subject·voice  p50    5.469  p99    6.303  worst    6.703  first    27.0 ms  gc    0    0.0 ms     302.3 kB/frame
+== round 5/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.665 ms/frame  11330 ns/subject·voice  p50    5.429  p99   10.101  worst   11.409  first    21.8 ms  gc    0    0.0 ms     488.5 kB/frame
+== round 5/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.168 ms/frame  12336 ns/subject·voice  p50    6.127  p99    7.221  worst    7.812  first    27.4 ms  gc    0    0.0 ms     421.1 kB/frame
+== round 5/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.677 ms/frame  11353 ns/subject·voice  p50    5.633  p99    6.663  worst    6.916  first    26.1 ms  gc    0    0.0 ms     464.8 kB/frame
+== round 5/9 951204ed5
+ 1/1  still  N=   500 V=1     5.449 ms/frame  10898 ns/subject·voice  p50    5.374  p99    6.296  worst    6.418  first    28.8 ms  gc    0    0.0 ms     304.1 kB/frame
+== round 6/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.655 ms/frame  11311 ns/subject·voice  p50    5.427  p99    9.871  worst   11.874  first    20.9 ms  gc    0    0.0 ms     489.3 kB/frame
+== round 6/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.182 ms/frame  12364 ns/subject·voice  p50    6.159  p99    7.345  worst    8.071  first    27.5 ms  gc    0    0.0 ms     425.2 kB/frame
+== round 6/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.616 ms/frame  11233 ns/subject·voice  p50    5.552  p99    6.715  worst    7.127  first    27.7 ms  gc    0    0.0 ms     465.4 kB/frame
+== round 6/9 951204ed5
+ 1/1  still  N=   500 V=1     5.514 ms/frame  11028 ns/subject·voice  p50    5.440  p99    6.397  worst    6.575  first    27.6 ms  gc    0    0.0 ms     305.6 kB/frame
+== round 6/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.672 ms/frame  11344 ns/subject·voice  p50    5.409  p99    9.994  worst   11.318  first    21.4 ms  gc    0    0.0 ms     479.2 kB/frame
+== round 6/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.190 ms/frame  12381 ns/subject·voice  p50    6.139  p99    7.357  worst    8.539  first    26.7 ms  gc    0    0.0 ms    1069.2 kB/frame
+== round 6/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.657 ms/frame  11314 ns/subject·voice  p50    5.561  p99    6.736  worst    6.992  first    26.7 ms  gc    0    0.0 ms     721.9 kB/frame
+== round 6/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.529 ms/frame  11058 ns/subject·voice  p50    5.481  p99    6.345  worst    6.554  first    25.6 ms  gc    0    0.0 ms     302.1 kB/frame
+== round 7/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.652 ms/frame  11305 ns/subject·voice  p50    5.429  p99    9.954  worst   12.920  first    22.6 ms  gc    0    0.0 ms     485.0 kB/frame
+== round 7/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.271 ms/frame  12542 ns/subject·voice  p50    6.242  p99    7.473  worst    8.308  first    26.6 ms  gc    0    0.0 ms    1079.6 kB/frame
+== round 7/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.621 ms/frame  11243 ns/subject·voice  p50    5.541  p99    6.814  worst    7.057  first    26.9 ms  gc    0    0.0 ms     732.3 kB/frame
+== round 7/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.521 ms/frame  11042 ns/subject·voice  p50    5.428  p99    6.300  worst    6.890  first    26.2 ms  gc    0    0.0 ms     305.4 kB/frame
+== round 7/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.620 ms/frame  11240 ns/subject·voice  p50    5.381  p99    9.613  worst   16.911  first    21.1 ms  gc    0    0.0 ms     484.6 kB/frame
+== round 7/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.192 ms/frame  12385 ns/subject·voice  p50    6.118  p99    7.692  worst    8.232  first    28.3 ms  gc    0    0.0 ms     424.3 kB/frame
+== round 7/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.767 ms/frame  11534 ns/subject·voice  p50    5.685  p99    6.753  worst    7.185  first    27.8 ms  gc    0    0.0 ms     460.9 kB/frame
+== round 7/9 951204ed5
+ 1/1  still  N=   500 V=1     5.646 ms/frame  11292 ns/subject·voice  p50    5.619  p99    6.395  worst    6.608  first    27.4 ms  gc    0    0.0 ms     299.9 kB/frame
+== round 8/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.801 ms/frame  11602 ns/subject·voice  p50    5.580  p99    9.710  worst   18.182  first    22.7 ms  gc    0    0.0 ms     482.0 kB/frame
+== round 8/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.338 ms/frame  12676 ns/subject·voice  p50    6.301  p99    7.507  worst    8.062  first    27.1 ms  gc    0    0.0 ms     434.2 kB/frame
+== round 8/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.767 ms/frame  11533 ns/subject·voice  p50    5.705  p99    6.788  worst    7.087  first    28.1 ms  gc    0    0.0 ms     471.8 kB/frame
+== round 8/9 951204ed5
+ 1/1  still  N=   500 V=1     5.704 ms/frame  11409 ns/subject·voice  p50    5.686  p99    6.410  worst    6.592  first    30.2 ms  gc    0    0.0 ms     300.9 kB/frame
+== round 8/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.786 ms/frame  11572 ns/subject·voice  p50    5.562  p99   10.291  worst   11.366  first    22.3 ms  gc    0    0.0 ms     485.3 kB/frame
+== round 8/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.430 ms/frame  12859 ns/subject·voice  p50    6.368  p99    7.868  worst    8.484  first    28.2 ms  gc    0    0.0 ms    1073.0 kB/frame
+== round 8/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.810 ms/frame  11621 ns/subject·voice  p50    5.727  p99    6.734  worst    7.156  first    27.2 ms  gc    0    0.0 ms     725.9 kB/frame
+== round 8/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.590 ms/frame  11179 ns/subject·voice  p50    5.545  p99    6.534  worst    6.881  first    27.6 ms  gc    0    0.0 ms     311.4 kB/frame
+== round 9/9 7e9c9dbee
+ 1/1  meet   N=   500 V=1     5.688 ms/frame  11375 ns/subject·voice  p50    5.437  p99    9.954  worst   11.082  first    21.7 ms  gc    0    0.0 ms     483.2 kB/frame
+== round 9/9 7e9c9dbee
+ 1/1  ends   N=   500 V=1     6.235 ms/frame  12470 ns/subject·voice  p50    6.206  p99    7.395  worst    8.160  first    27.1 ms  gc    0    0.0 ms    1079.4 kB/frame
+== round 9/9 7e9c9dbee
+ 1/1  turns  N=   500 V=1     5.662 ms/frame  11324 ns/subject·voice  p50    5.591  p99    6.933  worst    7.249  first    26.6 ms  gc    0    0.0 ms     732.1 kB/frame
+== round 9/9 7e9c9dbee
+ 1/1  still  N=   500 V=1     5.472 ms/frame  10945 ns/subject·voice  p50    5.381  p99    6.353  worst    6.626  first    27.5 ms  gc    0    0.0 ms     301.5 kB/frame
+== round 9/9 951204ed5
+ 1/1  meet   N=   500 V=1     5.657 ms/frame  11315 ns/subject·voice  p50    5.434  p99   10.357  worst   11.882  first    21.5 ms  gc    0    0.0 ms     487.7 kB/frame
+== round 9/9 951204ed5
+ 1/1  ends   N=   500 V=1     6.211 ms/frame  12422 ns/subject·voice  p50    6.159  p99    7.424  worst    8.315  first    28.0 ms  gc    0    0.0 ms     430.1 kB/frame
+== round 9/9 951204ed5
+ 1/1  turns  N=   500 V=1     5.613 ms/frame  11225 ns/subject·voice  p50    5.543  p99    6.596  worst    6.963  first    27.9 ms  gc    0    0.0 ms     460.7 kB/frame
+== round 9/9 951204ed5
+ 1/1  still  N=   500 V=1     5.498 ms/frame  10995 ns/subject·voice  p50    5.459  p99    6.219  worst    6.530  first    29.0 ms  gc    0    0.0 ms     301.8 kB/frame
+=== medians owned
+row              7e9c9dbee  951204ed5   ratio      U  kB 7e9c9dbee  kB 951204ed5
+meet N=500 V=1       5.666      5.655   0.998   34.5         483.8         484.6
+ends N=500 V=1       6.257      6.183   0.988   18.0        1076.9         427.5
+turns N=500 V=1      5.657      5.657   1.000   39.5         728.8         465.4
+still N=500 V=1      5.529      5.498   0.994   33.0         302.1         300.9
+4 rows, geometric mean 0.995
+built 7e9c9db

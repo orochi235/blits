@@ -148,7 +148,7 @@ function wrong(): Record<string, { seeds: Record<number, string>; known: Record<
       if (name === 'reaches') c.on(es);
       let why: string | null = null;
       for (const e of es) {
-        const said = why === null ? law(c, e, seed) : null;
+        const said: string | null = why === null ? law(c, e, seed) : null;
         if (said !== null) why = `for ${e}: ${said}`;
       }
       if (why === null) continue;

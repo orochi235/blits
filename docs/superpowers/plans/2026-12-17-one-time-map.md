@@ -1,7 +1,7 @@
 # One Time Map Implementation Plan (steps 1 and 2)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-> Steps use checkbox (`- [ ]`) syntax for tracking.
+> Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** One module, `src/engine/time/map.ts`, holds every inverse of a voice's clock, checked against a search that
 knows nothing of how clocks are kept.
@@ -97,11 +97,11 @@ const KNOWN = {
   (`ownedRunBack`, `pastRunBack`, `ranBackOn`), `originOf`, `firstUnder`, and `endReached` (`endFor`, `keptEnd`, `endOrigin`).
   `startedAt` and its cache move to `started.ts`.
 
-- [ ] **Step 1:** Write the five Review Focus tests in `test/time-map.test.ts` through the public API, and run them against
+- [x] **Step 1:** Write the five Review Focus tests in `test/time-map.test.ts` through the public API, and run them against
   today's walks. Expected: PASS; they record today's answers.
-- [ ] **Step 2:** For each pick, in the order above: add it, compare it with the old walk inside `crossings.test.ts`, move the
+- [x] **Step 2:** For each pick, in the order above: add it, compare it with the old walk inside `crossings.test.ts`, move the
   callers, delete the walk, run the two test files, and commit. Five commits.
-- [ ] **Step 3:** After each commit, send `bench/same.sh` and the gate to the fleet. Expected: no bits differ, and every stage
+- [x] **Step 3:** After each commit, send `bench/same.sh` and the gate to the fleet. Expected: no bits differ, and every stage
   exits 0.
 
 ### Task 4: The rule, and the cost
@@ -109,9 +109,9 @@ const KNOWN = {
 **Files:**
 - Modify: `test/owners.test.ts`, `bench/README.md`, `CHANGELOG.md`, `docs/TODO.md`, `HANDOFF.md`
 
-- [ ] **Step 1:** Add the test "only the time map inverts a clock": the modules under `src/` that name `timeWith`, `backWith`,
+- [x] **Step 1:** Add the test "only the time map inverts a clock": the modules under `src/` that name `timeWith`, `backWith`,
   `crossingWith`, or `ownTimeFor` are exactly `clock.ts`, `map.ts`, `remap.ts` (where `ownTimeFor` is defined), and those in
   `time/transport/`. Check that it fails with a call put in `place.ts`.
-- [ ] **Step 2:** Run `bench/ab.sh` on the fleet against the starting commit, on the rows that start voices, step them, and play
+- [x] **Step 2:** Run `bench/ab.sh` on the fleet against the starting commit, on the rows that start voices, step them, and play
   them under owners. Expected: none significantly slower. Record it in `bench/README.md`.
-- [ ] **Step 3:** Review the whole branch with a fresh reviewer, fix what holds, merge `main` in, gate, and fast-forward.
+- [x] **Step 3:** Review the whole branch with a fresh reviewer, fix what holds, merge `main` in, gate, and fast-forward.
