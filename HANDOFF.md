@@ -26,7 +26,7 @@ made the defects gone, and where possible a test that refuses its return, not a 
 The entries are in `docs/TODO.md`, "Scour optimizations from the defect read of 2026-12-17". Their counts are keyword
 hits and nearly every cited defect is already fixed, so confirm the structure in the code, and read the cluster's
 causes in `docs/audits/defects/*.jsonl`, before designing. The number to move is the count of open entries:
-`grep -c '^- \*\*\[scour\]' docs/TODO.md`.
+`grep -c '^- \*\*\[scour\] \[' docs/TODO.md`.
 
 **Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
 `src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
