@@ -394,9 +394,7 @@ function endFor<I, O>(voice: Voice<I, O>, end: number, now: number, stepped: num
   // On a clock from before the seek that rebuilt its records, an end it kept is one the records
   // the seek replaced reached, not these.
   const kept = voice.clockRebuilds === voice.rebuilds ? keptEnd(voice, end, now) : Number.NaN;
-  if (voice.owner === null && !Number.isNaN(kept)) return kept;
-  // With no clock left behind, the one it runs on says when it got there.
-  if (voice.owner === null && voice.clocks === null) return voice.timeAt(end);
+  if (voice.owner === null) return Number.isNaN(kept) ? voice.timeAt(end) : kept;
   return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
 }
 

@@ -293,4 +293,40 @@ describe.each([true, false])('a step is never handed time that has not come, lan
     expect(dts.reduce((sum, [, dt]) => sum + dt, 0)).toBe(620);
     expect(dts.at(-1)).toEqual([620, 20]);
   });
+
+  it('a child sought past its end while it waited, then set to another rate, stays there', () => {
+    const acts = {
+      40: (c: Handle<C>) => c.seek(350),
+      360: (c: Handle<C>) => {
+        c.rate = -1;
+      },
+    };
+    const dts = steps({ start: 100, freeze: 'after' }, false, acts, 400);
+    expect(dts.reduce((sum, [, dt]) => sum + dt, 0)).toBe(300);
+  });
+
+  it('an owned child sought past its end, then given new rates above and below, stays there', () => {
+    const acts = {
+      280: (c: Handle<C>) => c.seek(350),
+      360: (c: Handle<C>) => {
+        c.rate = 2;
+      },
+      400: (_c: Handle<C>, o: Handle<C>) => {
+        o.rate = 0;
+      },
+    };
+    const dts = steps({ freeze: 'both' }, true, acts, 500);
+    expect(dts.filter(([at]) => at > 280)).toEqual([]);
+  });
+
+  it('a child at its end, its owner sought past it and then stopped, stays there', () => {
+    const acts = {
+      20: (_c: Handle<C>, o: Handle<C>) => o.seek(350),
+      340: (_c: Handle<C>, o: Handle<C>) => {
+        o.rate = 0;
+      },
+    };
+    const dts = steps({ freeze: 'after' }, true, acts, 500);
+    expect(dts.filter(([at]) => at > 20)).toEqual([]);
+  });
 });
