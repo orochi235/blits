@@ -48,7 +48,7 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   - **Task 3's scenes are judged.** The number to move was the scenes that differ from the old build by
     `judge-scene.sh <sha> <n>` in the ledger folder (`grep -c '^seed' judge<n>.log`): 70, then 30, now only corrections the
     traces bear out, each listed in the ledger. The last gate and judge are `gate18.log` and `judge18.log`; the gate should
-    fail in two tests only, both task 4's: `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in
+    fail in two tests only, both task 4's, and maybe time out in a third (see **Next**): `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in
     `stints.ts` drops stints an origin needs), and `test/engine/time/origin.test.ts`, "keep the latest once there are more
     than MOST" (builds a voice with no `stints`).
   - **Two of the bugs found are older than this branch** and are fixed on it, so `main` has them until it lands: a change
@@ -56,8 +56,9 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
     the wrong mix time after a `rate` written behind a seek back (`replay` in `tape.ts`). `base.patch` in the ledger folder
     gives the old build both, so the judge compares dates alone; remake it if `src/engine/history` or `time/transport`
     changes again.
-  - **Next:** speed, then task 4. `test/hardening/trim.test.ts` went from 15 s to 79 s on the fleet, as each query walks an
-    untrimmed list, which task 4's trimming should settle; don't run it on this Mac.
+  - **Next:** task 4, whose trimming should also bring the speed back. `test/hardening/trim.test.ts` takes about 140 s on
+    `teitou` where it took 15 s at `7da35e5f4` (`gate6.log`), as each query walks an untrimmed list. On a slower node it
+    passes its 180 s limit, as in `gate18.log` on `msb-uai`: a timeout, not a wrong date. Don't run it on this Mac.
   - **Task 4's design** is the last "Task 4 design" line in the ledger. Nothing of it is written.
   - How `originOf` works: a record starts over at a rebuild or a seek landing short of its time. From there its first forward
     crossing counts, and a clock entered already past it is dated where it would have read it, no later than the entry. A voice
