@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { crossing, lastRunBack, originOf } from '../../src/engine/time/map.js';
 import { ownerReading } from '../../src/engine/time/owner.js';
 import { inForce } from '../../src/engine/time/stints.js';
-import { type Chain, chain, crossings, type Log, readsAt, TICK } from './fuzz/chains.js';
+import { type Chain, chain, crossings, type Log, leapt, readsAt, TICK } from './fuzz/chains.js';
 import { rng } from './fuzz/rng.js';
 
 const [FROM, TO] = (process.env.BLITS_CHAIN_SEEDS ?? '1-2000').split('-').map(Number) as [
@@ -57,6 +57,32 @@ const last: (way: 1 | -1) => Law = (way) => (c, e) => {
   return `${got}, crossed by ${want.lo}..${want.hi}`;
 };
 
+/**
+ * Where a record at `e` starts, by the log: where the clock first came to it since a seek last
+ * `rebuilt` the records or landed short of it. One entered already past it can be dated any time before.
+ */
+function origin(c: Chain, e: number, rebuilt: boolean): string | null {
+  const got = originOf(c.voice, e, rebuilt);
+  const shown = (x: number | undefined) => (x === undefined || Number.isNaN(x) ? -Infinity : x);
+  const { opened, closed } = c.log;
+  let from = -1;
+  if (rebuilt)
+    for (const s of c.seeks) if (s.rebuilt || shown(closed[s.at]) < e) from = Math.max(from, s.at);
+  const entered = (at: number) => (got <= at * TICK + 1e-6 ? null : `${got}, past it by ${at}`);
+  if (from >= 0 && shown(closed[from]) >= e) return entered(from);
+  for (let i = from + 1; i < opened.length; i++) {
+    const was = shown(closed[i - 1]);
+    if (shown(opened[i]) >= e) {
+      if (was === -Infinity || leapt(c.log, i)) return entered(i);
+      return got >= (i - 1) * TICK - 1e-6 && (got <= i * TICK + 1e-6 || readsAt(c.log, e, got))
+        ? null
+        : `${got}, first read by ${i - 1}..${i} since ${from}`;
+    }
+    if (shown(closed[i]) >= e) return entered(i);
+  }
+  return got > now(c) - 1e-6 || readsAt(c.log, e, got) ? null : `${got}, never read since ${from}`;
+}
+
 const LAWS: Record<string, Law> = {
   'crossing, forward': last(1),
   'crossing, backward': last(-1),
@@ -68,19 +94,8 @@ const LAWS: Record<string, Law> = {
     }
     return null;
   },
-  originOf: (c, e) => {
-    // Run only forward, the clock has one answer; run back, or entered past it, there are several.
-    const { opened, closed } = c.log;
-    for (let i = 1; i < opened.length; i++)
-      if (!((opened[i] as number) >= (closed[i - 1] as number)) || closed[i] !== opened[i])
-        return null;
-    const want = crossings(c.log, e, 1)[0];
-    if (want === undefined || want.jumped) return null;
-    const got = originOf(c.voice, e, true);
-    if (got >= want.lo * TICK - 1e-6 && (got <= want.hi * TICK + 1e-6 || readsAt(c.log, e, got)))
-      return null;
-    return `${got}, first crossed by ${want.lo}..${want.hi}`;
-  },
+  originOf: (c, e) => origin(c, e, true),
+  'originOf, whatever was rebuilt': (c, e) => origin(c, e, false),
   lastRunBack: (c, e, seed) => {
     if (c.voice.owner === null) return null;
     const from = rng(seed).i(c.log.opened.length - 1);
@@ -124,7 +139,9 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
   // Its owner stood at a plateau's edge where it was sought, which rounds to the far side.
   lastRunBack: { seeds: [], chains: { rebuilt: 1, still: 1 } },
   'crossing, since a rebuild': { seeds: [], chains: {} },
-  originOf: { seeds: [], chains: { still: 1 } },
+  // A stepped remap passed at its very edge, or a clock sought while it waited, whose first is lost.
+  originOf: { seeds: [], chains: { behind: 1, rebuilt: 5, sought: 1, still: 2 } },
+  'originOf, whatever was rebuilt': { seeds: [], chains: { behind: 4, rebuilt: 3, sought: 2 } },
   reaches: { seeds: [], chains: {} },
 };
 

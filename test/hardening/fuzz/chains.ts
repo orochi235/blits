@@ -53,6 +53,8 @@ export interface Chain {
   readonly rebuiltAt: number;
   /** The frame the topmost clock was, the voice's own with no owner. */
   readonly topRebuiltAt: number;
+  /** The seeks made, in order: the frame, and whether it rebuilt the voice's records. */
+  readonly seeks: readonly { readonly at: number; readonly rebuilt: boolean }[];
   /** What its calls did that a walk over the clocks kept today is known to lose sight of. */
   readonly lost: ReadonlySet<Lost>;
   /** Asks when the voice next reads each of `es`, then plays on with no calls, logging. */
@@ -114,12 +116,13 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
   const played = mixerOf(m).cued.find((v) => v.holding === null) as unknown as Clocked;
 
   const log: Log = { opened: [], closed: [] };
-  // Before its start it plays nothing, though its clock can be read there.
+  // Until it begins it plays nothing, though its clock can be read there.
   const read = () => {
     const at = played.owner === null ? m.now : ownerReading(played.owner, m.now);
-    return at < played.start ? Number.NaN : played.elapsedAt(m.now);
+    return at === -Infinity || played.state === 'pending' ? Number.NaN : played.elapsedAt(m.now);
   };
   const lost = new Set<Lost>();
+  const seeks: { at: number; rebuilt: boolean }[] = [];
   let rebuiltAt = 0;
   let topRebuiltAt = 0;
   const cued = () => [...mixerOf(m).cued] as unknown as Clocked[];
@@ -137,6 +140,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
       if (clock.state === 'done') return;
       const v = cued().find((c) => c.id === clock.id);
       if (v === undefined) return;
+      if (what === 'seek' || what === 'keep') seeks.push({ at, rebuilt: what === 'seek' });
       if (what === 'seek') lost.add('rebuilt');
       if (what === 'seek' && v.holding === null) rebuiltAt = at;
       if (what === 'seek' && v.owner === null) topRebuiltAt = at;
@@ -166,6 +170,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
     rebuiltAt,
     topRebuiltAt,
     lost,
+    seeks,
     next: (e) => ({ got: told.get(e), t: (PLAYED - 1) * TICK }),
     on(es) {
       let plain = true;
@@ -183,7 +188,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
 }
 
 /** Whether frame `i` opened further on than the clock runs in a frame, by the frames either side. */
-function leapt(log: Log, i: number): boolean {
+export function leapt(log: Log, i: number): boolean {
   const ran = (k: number): number => {
     const d = Math.abs((log.opened[k] as number) - (log.closed[k - 1] as number));
     return Number.isFinite(d) ? d : 0;

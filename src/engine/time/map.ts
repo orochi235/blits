@@ -1,9 +1,9 @@
 import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { backWith, type Clock, crossingWith, elapsedWith, rateWith, timeWith } from './clock.js';
-import { elapsedAt, fresh, type Past } from './origin.js';
+import { clockAt, elapsedAt, ownerReadingAt, type Past } from './origin.js';
 import { turnedBack } from './owner.js';
-import { nextBelow, type Stint, shifts } from './stints.js';
+import { nextBelow, type Stint } from './stints.js';
 
 /**
  * When a voice's clock reads a time: the only module that turns a clock or a remap around, but for
@@ -58,116 +58,22 @@ export function ownerReads<I, O>(owner: Voice<I, O>, t: number): number {
   return ownTimeFor(owner, t, owner.backs);
 }
 
-/** Which clocks a search for a crossing looks at. */
-type Scope =
-  /** Those since the last seek that rebuilt state, for the first crossing; the rest are for the last. */
-  | 'first'
-  /** Those a voice stands on, at each time of its owner's, since that seek. */
-  | 'standing'
-  /** For an owned voice, those it stands on whatever seeks came between; else as `standing`. */
-  | 'ran';
-
-/**
- * The first or last mix time a voice's clock runs through `elapsed` in `direction` of mix time,
- * through its owners' clocks, or `best` where none beats it; the last is by `now`. A seek
- * past `elapsed` is no crossing.
- */
-function crossed<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  direction: number,
-  scope: Scope,
-  best: number,
-  now: number,
-): number {
-  const past = voice.clocks;
-  let got = best;
-  if (scope === 'first') {
-    const from =
-      past === null ? 0 : Math.max(fresh(voice), backFrom(voice, past, elapsed, Infinity));
-    if (from === 0)
-      for (const p of voice.originPrefix ?? []) {
-        if (p.rebuilds !== voice.rebuilds || (p.cut !== undefined && elapsed > p.cut)) continue;
-        got = crossedOn(voice, p, p.until, elapsed, direction, scope, got, now);
-      }
-    for (let i = from; i <= (past?.length ?? 0); i++) {
-      const p = past?.[i];
-      got = crossedOn(voice, p ?? voice, p?.until ?? Infinity, elapsed, direction, scope, got, now);
-    }
-    return got;
-  }
-  const ran = scope === 'ran';
-  if (voice.owner !== null && (ran || shifts(voice))) {
-    // Owned clocks change at a local anchor and are restored when the owner crosses it again.
-    // A displaced clock still describes that portion of the owner's walk, unless a seek rebuilt
-    // the voice's records since it ran on it: they start afresh, and crossed nothing on it.
-    const stints = voice.stints;
-    if (stints === null)
-      return crossedOn(voice, voice, Infinity, elapsed, direction, scope, got, now);
-    let until = Infinity;
-    for (let i = stints.length - 1; i >= 0; i = nextBelow(stints, i)) {
-      const s = stints[i] as Stint;
-      if (s.n === voice.stint)
-        got = crossedOn(voice, voice, until, elapsed, direction, scope, got, now);
-      else if (ran || (s.n < voice.stint && s.rebuilds === voice.rebuilds))
-        got = crossedOn(voice, s, until, elapsed, direction, scope, got, now);
-      until = s.from;
-    }
-    return got;
-  }
-  const from = past === null ? 0 : fresh(voice);
-  for (let i = past?.length ?? 0; i >= from; i--) {
-    const p = past?.[i];
-    got = crossedOn(voice, p ?? voice, p?.until ?? Infinity, elapsed, direction, scope, got, now);
-    if (voice.owner === null && got > best) return got;
-  }
-  const old = (from === 0 && voice.originPrefix) || [];
-  for (let i = old.length - 1; i >= 0; i--) {
-    const p = old[i] as Past;
-    if (p.rebuilds === voice.rebuilds)
-      got = crossedOn(voice, p, p.until, elapsed, direction, scope, got, now);
-    if (voice.owner === null && got > best) break;
-  }
-  return got;
-}
-
-/** `crossed` on one clock of the voice's, until its local time `until`, either way an owner can turn it. */
-function crossedOn<I, O>(
-  voice: Voice<I, O>,
-  clock: Clock,
-  until: number,
-  elapsed: number,
-  direction: number,
-  scope: Scope,
-  best: number,
-  now: number,
-): number {
-  const owner = voice.owner;
-  let got = best;
-  for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
-    let at = crossingWith(clock, elapsed, way);
-    if (at === Infinity && scope !== 'first' && clock === voice && owner !== null)
-      if (way < 0 && voice.backs) at = backWith(clock, elapsed);
-    if (!Number.isFinite(at) || at > until) continue;
-    if (owner !== null) {
-      const up = direction * way;
-      got = crossed(owner, ownTimeFor(owner, at, up < 0), up, scope, got, now);
-    } else if (scope === 'first') got = Math.min(got, at);
-    else if (at <= now) got = Math.max(got, at);
-  }
-  return got;
-}
-
 /** What a search is for, the same at every owner. */
 interface Sought {
   /** The first or the last. */
   readonly first: boolean;
   /** Whether a voice's owner crosses what lies between as it takes it over a seek, or back past its start. */
   readonly jumps: boolean;
+  /** Whether an owner running back past its start counts, which takes what it holds to -Infinity. */
+  readonly shuts: boolean;
+  /** Whether a clock written at the last mix time looked at is left out. */
+  readonly before?: boolean;
 }
-const LAST: Sought = { first: false, jumps: false };
+const FIRST: Sought = { first: true, jumps: true, shuts: false };
+const LAST: Sought = { first: false, jumps: false, shuts: false };
+const LAST_BEFORE: Sought = { ...LAST, before: true };
 /** Asked only of a voice running back, which is the way to -Infinity. */
-const LAST_OR_JUMPED: Sought = { first: false, jumps: true };
+const LAST_OR_JUMPED: Sought = { first: false, jumps: true, shuts: true };
 
 /**
  * The first or last mix time from `lo` to `hi` a voice's clock runs through `elapsed` in `direction`
@@ -184,16 +90,22 @@ function search<I, O>(
 ): number {
   const { stints, owner, start } = voice;
   // What an owner holds reads -Infinity from where it runs back past its start, whichever way it ran.
-  const shuts = by.jumps && voice.holding !== null;
+  const shuts = by.shuts && voice.holding !== null;
+  // And before it, so nothing it runs through there is read. A voice itself plays on once begun.
+  const hides = by.first && voice.holding !== null;
   let best = got;
   if (stints === null) {
-    for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++)
-      best = met(voice, readAt(voice, voice, elapsed, way), direction * way, lo, hi, by, best);
+    for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
+      const at = readAt(voice, voice, elapsed, way);
+      if (!(hides && at < start)) best = met(voice, at, direction * way, lo, hi, by, best);
+    }
     if (shuts && (elapsedWith(voice, start) - elapsed) * direction < 0)
       best = met(voice, start, -1, lo, hi, by, best, true);
     return best;
   }
   for (let k = 0; k < stints.length; k++) {
+    // Each took over after those before it were written.
+    if (by.first && k > 0 && best <= (stints[k] as Stint).since) break;
     const i = by.first ? k : stints.length - 1 - k;
     const stint = stints[i] as Stint;
     const { from } = stint;
@@ -201,7 +113,8 @@ function search<I, O>(
     const clock: Clock = stint.n === voice.stint ? voice : stint;
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, clock, elapsed, way);
-      if (at >= from) best = metOn(voice, i, at, direction * way, lo, hi, by, best);
+      if (at >= from && !(hides && at < start))
+        best = metOn(voice, i, at, direction * way, lo, hi, by, best);
     }
     if (shuts && start >= from && (elapsedWith(clock, start) - elapsed) * direction < 0)
       best = metOn(voice, i, start, -1, lo, hi, by, best, true);
@@ -234,6 +147,7 @@ function metOn<I, O>(
 ): number {
   const stints = voice.stints as readonly Stint[];
   const from = Math.max(lo, (stints[i] as Stint).since);
+  if (by.before === true && from >= hi && from > lo) return got;
   let to = hi;
   for (let j = i + 1; j < stints.length; j++) {
     const next = stints[j] as Stint;
@@ -306,7 +220,8 @@ export function crossing<I, O>(
 
 /**
  * The last mix time after `after` and by `now` a seek, the voice's own or one above it, took its
- * clock past `elapsed` in `direction` without running through it; `after` where none did.
+ * clock past `elapsed` in `direction` without running through it; `after` where none did. `before`
+ * leaves out one made at `now`.
  */
 function lastJump<I, O>(
   voice: Voice<I, O>,
@@ -314,6 +229,7 @@ function lastJump<I, O>(
   after: number,
   now: number,
   direction: number,
+  before = false,
 ): number {
   let best = after;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
@@ -322,7 +238,7 @@ function lastJump<I, O>(
     for (let i = stints.length - 1; i >= 0; i--) {
       const { sought, since } = stints[i] as Stint;
       if (since <= best) break;
-      if (!sought || since > now) continue;
+      if (!sought || since > now || (before && since === now)) continue;
       const left = (elapsedAt(voice, since, true) - elapsed) * direction;
       const landed = (elapsedAt(voice, since) - elapsed) * direction;
       if (left < 0 && landed >= 0) best = since;
@@ -378,100 +294,12 @@ function backFrom<I, O>(
   return 0;
 }
 
-/**
- * Where a walk starts for an origin on a clock the voice below took at a seek of an owner at mix time
- * `after`: the clock that seek entered, or the one it put this voice back on.
- */
-function enteredAt(past: readonly Past[], after: number): number {
-  if (after === -Infinity) return 0;
-  for (let i = past.length - 1; i >= 0; i--) {
-    const p = past[i] as Past;
-    const at = p.leftAt ?? p.soughtAt;
-    if (at !== undefined && at <= after) return i + 1;
-  }
-  return 0;
-}
-
-/**
- * The mix times a voice ran on the clock `found`, or its own for null, between seeks of its owners
- * that kept state and put it on another, within `span`: an origin on it is on its owners' clocks then.
- */
-function ranOn<I, O>(voice: Voice<I, O>, found: Past | null, span: Span): Span {
-  if (voice.clocks === null) return span;
-  let { after, before } = span;
-  let met = false;
-  for (const list of [voice.originPrefix, voice.clocks])
-    for (const p of list ?? []) {
-      if (p === found) met = true;
-      if (p.leftAt === undefined) continue;
-      if (met)
-        return after === span.after && p.leftAt >= before
-          ? span
-          : { after, before: Math.min(before, p.leftAt) };
-      if (p.leftAt > after) after = p.leftAt;
-    }
-  return after === span.after ? span : { after, before };
-}
-
-interface Span {
-  readonly after: number;
-  readonly before: number;
-}
-const ALWAYS: Span = { after: -Infinity, before: Infinity };
-
-/** The past clock the last `localOrigin` found its answer on, or null for the voice's own. */
-let found: Past | null = null;
-
-/**
- * The mix time a voice's clock first read `elapsed`, or will by its controls now, through its owners'
- * clocks. A clock entered already past it, by a seek, answers where that clock would have read it.
- * `rebuilt` starts from the last seek that rebuilt state, as a stateful record does.
- */
-export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
-  if (rebuilt && voice.owner !== null && !voice.beginless) {
-    // Two reversing clocks can still carry a child forward on the mix clock.
-    let backwards = 0;
-    for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
-      if (v.rate < 0) backwards++;
-    }
-    if (backwards >= 2 && backwards % 2 === 0) {
-      const first = crossed(voice, elapsed, 1, 'first', Infinity, Infinity);
-      if (Number.isFinite(first)) return first;
-    }
-  }
-  return origin(voice, elapsed, rebuilt, true);
-}
-
-function origin<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  rebuilt: boolean,
-  subject: boolean,
-  span = ALWAYS,
-): number {
-  // A voice with no first pass shows every subject from its start, whatever its stagger.
-  const unread = subject && voice.beginless;
-  const t = unread ? voice.start : localOrigin(voice, elapsed, rebuilt, span);
-  const owner = voice.owner;
-  if (owner === null) return t;
-  const ran = rebuilt && !unread ? ranOn(voice, found, span) : span;
-  return origin(owner, ownTimeFor(owner, t), rebuilt, false, ran);
-}
-
-/** `origin` in the voice's local time, which its owner's clock gives. */
-function localOrigin<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  rebuilt: boolean,
-  span = ALWAYS,
-): number {
+/** When a voice's clock first read `elapsed` in its local time, which its owner's clock gives. */
+function localOrigin<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
   const past = voice.clocks;
-  found = null;
   let t = Number.NaN;
   if (past !== null) {
-    const afterSeek = rebuilt
-      ? Math.max(backFrom(voice, past, elapsed, span.before), enteredAt(past, span.after))
-      : 0;
+    const afterSeek = rebuilt ? backFrom(voice, past, elapsed, Infinity) : 0;
     const prefix = voice.originPrefix;
     if (afterSeek === 0 && prefix != null)
       t = readingIn(prefix, 0, elapsed, rebuilt ? voice.rebuilds : undefined);
@@ -498,17 +326,194 @@ function readingIn(
     const at = timeWith(p, elapsed);
     // Before its anchor where the clock was entered already past `elapsed`: by a seek, or by a rate
     // change after clocks this walk skipped, let go of, or saw an owner run back over.
-    if (at <= p.until) {
-      found = p;
-      return at;
-    }
+    if (at <= p.until) return at;
   }
   return Number.NaN;
 }
 
+/** Which of the writes made at a mix time a clock is read after: none, those up to a seek made then, or all. */
+type Writes = 'before' | 'sought' | 'after';
+
+/** The clock a voice was on at mix time `by`, its local time `t`. */
+function clockThen<I, O>(voice: Voice<I, O>, t: number, by: number, writes: Writes): Clock {
+  const stints = voice.stints;
+  if (stints === null || writes !== 'sought') return clockAt(voice, t, by, writes === 'before');
+  let last = -1;
+  for (let i = stints.length - 1; i >= 0 && (stints[i] as Stint).since >= by; i--)
+    if (last < 0 && (stints[i] as Stint).since === by && (stints[i] as Stint).sought) last = i;
+  for (let i = stints.length - 1; i > 0; i--) {
+    const s = stints[i] as Stint;
+    if ((s.since < by || (s.since === by && i <= last)) && t >= s.from)
+      return s.n === voice.stint ? voice : s;
+  }
+  return voice.stint === 0 ? voice : (stints[0] as Stint);
+}
+
+/**
+ * When the clock a voice was on at mix time `by`, entered past `elapsed` by then, would have read it:
+ * no later than `by`, which answers for one that runs only away from it. Its owners are asked what
+ * they read after `since`, where they were sought then.
+ */
+function datedOn<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  by: number,
+  writes: Writes,
+  since = Number.NEGATIVE_INFINITY,
+): number {
+  const owner = voice.owner;
+  const before = writes === 'before';
+  const local = owner === null ? by : ownerReadingAt(owner, by, before);
+  const t = timeWith(clockThen(voice, local, by, writes), elapsed);
+  if (!Number.isFinite(t)) return by;
+  if (owner === null) return Math.min(t, by);
+  const own = ownTimeFor(owner, t);
+  const { rebuiltAt } = owner;
+  const from = (before ? rebuiltAt < by : rebuiltAt <= by) ? Math.max(since, rebuiltAt) : since;
+  const ran = search(owner, own, 1, from, by, before ? LAST_BEFORE : LAST, -Infinity);
+  const jumped = lastJump(owner, own, Math.max(ran, from), by, 1, before);
+  if (jumped > Math.max(ran, from)) return datedOn(owner, own, jumped, 'sought', since);
+  if (ran > -Infinity) return ran;
+  if (from > -Infinity)
+    return ownerReadingAt(owner, from) > -Infinity
+      ? datedOn(owner, own, from, 'sought')
+      : datedOn(owner, own, by, writes, from);
+  const opened = openedAt(owner);
+  return opened <= by ? datedOn(owner, own, opened, 'before') : by;
+}
+
+/** The mix time a voice first read anything; Infinity where it has yet to and won't by its controls now. */
+function openedAt<I, O>(voice: Voice<I, O>): number {
+  const { owner, start, cuedAt } = voice;
+  if (owner === null) return start;
+  const under = openedAt(owner);
+  if (!(cuedAt >= under)) return firstPast(owner, ownTimeFor(owner, start), under, 'before');
+  // It was cued playing, though a call in that frame may have moved its owner since.
+  if (voice.begunSeq === voice.cuedSeq || ownerReadingAt(owner, cuedAt) >= start) return cuedAt;
+  return firstPast(owner, ownTimeFor(owner, start), cuedAt, 'after');
+}
+
+/** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
+const past = (t: number): number => t + 1e-9 * Math.max(1, Math.abs(t));
+
+/** Whether a voice that began to read again at `at` is past `elapsed` there, whichever way it runs from it. */
+function readsPast<I, O>(voice: Voice<I, O>, elapsed: number, at: number): boolean {
+  return elapsedAt(voice, at) >= elapsed || elapsedAt(voice, past(at)) >= elapsed;
+}
+
+/** The first mix time after `after` and before `best` that a seek took a voice past `elapsed`; `best` for none. */
+function firstJump<I, O>(voice: Voice<I, O>, elapsed: number, after: number, best: number): number {
+  let first = best;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    for (const { sought, since } of v.stints ?? []) {
+      if (since >= first) break;
+      if (!sought || !(since > after)) continue;
+      if (elapsedAt(voice, since, true) < elapsed && elapsedAt(voice, since) >= elapsed)
+        first = since;
+    }
+  }
+  return first;
+}
+
+/**
+ * The first mix time after `after` and before `best` that the owners of a voice they had taken back
+ * before a start brought it on again, reading past `elapsed`; `best` for none.
+ */
+function firstReturn<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  after: number,
+  best: number,
+): number {
+  let first = best;
+  for (let v = voice.owner; v !== null && v.owner !== null; v = v.owner) {
+    const owner = v.owner;
+    const own = ownTimeFor(owner, v.start);
+    for (let from = after; ; ) {
+      const at = search(owner, own, 1, from, first, FIRST, Infinity);
+      if (!(at < first)) break;
+      from = past(at);
+      if (readsPast(voice, elapsed, at)) first = at;
+    }
+  }
+  return first;
+}
+
+/** The last mix time after `after` a seek put a voice short of `elapsed`, which sends a record there back before its start. */
+function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): number {
+  let best = after;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = stints.length - 1; i >= 0; i--) {
+      const { sought, since } = stints[i] as Stint;
+      if (since <= best) break;
+      if (sought && elapsedAt(voice, since) < elapsed) best = since;
+    }
+  }
+  return best;
+}
+
+/** Whether a voice's clock, and each above it, has only ever run forward as it does now. */
+function plain<I, O>(voice: Voice<I, O>): boolean {
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
+    if (v.stints !== null || v.ramp !== null || !(v.rate > 0)) return false;
+  return true;
+}
+
+/**
+ * The mix time a voice's clock first read `elapsed`, or will by its controls now, through its owners'
+ * clocks. A clock entered already past it, by a seek, answers where that clock would have read it.
+ * `rebuilt` starts from the last seek that rebuilt state or landed short of it, as a stateful record does.
+ */
+export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
+  const { owner, start } = voice;
+  if (!voice.beginless) return firstRead(voice, elapsed, rebuilt);
+  // A voice with no first pass shows every subject from its start, whatever its stagger.
+  return owner === null ? start : firstRead(owner, ownTimeFor(owner, start), rebuilt);
+}
+
 /** The mix time the children of `owner` first read `t`, or will by its controls now. */
 export function firstUnder<I, O>(owner: Voice<I, O>, t: number): number {
-  return origin(owner, ownTimeFor(owner, t), false, false);
+  return firstRead(owner, ownTimeFor(owner, t), false);
+}
+
+function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
+  if (plain(voice)) return nextReach(voice, elapsed);
+  const sent = rebuilt ? lastShort(voice, elapsed, voice.rebuiltAt) : -Infinity;
+  const opened = openedAt(voice);
+  if (!Number.isFinite(opened)) return opened;
+  if (sent >= opened)
+    return elapsedAt(voice, sent) >= elapsed
+      ? datedOn(voice, elapsed, sent, 'sought')
+      : firstSince(voice, elapsed, sent);
+  // Nothing it was sought to while it waited is read before it opens.
+  if (elapsedAt(voice, opened, true) >= elapsed)
+    return datedOn(voice, elapsed, opened, 'before', sent);
+  if (elapsedAt(voice, opened) >= elapsed) return datedOn(voice, elapsed, opened, 'after', sent);
+  return firstSince(voice, elapsed, opened);
+}
+
+/** The mix time from `from`, where it was short of it, that a voice's clock first read `elapsed`. */
+function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
+  const ran = search(voice, elapsed, 1, from, Infinity, FIRST, Infinity);
+  const jumped = firstJump(voice, elapsed, from, ran);
+  const back = firstReturn(voice, elapsed, from, jumped);
+  if (back < jumped) return Math.min(back, datedOn(voice, elapsed, past(back), 'after', from));
+  return jumped < ran ? datedOn(voice, elapsed, jumped, 'sought') : ran;
+}
+
+/** The moment from `from` that a voice was first at `elapsed` or past it, however it got there. */
+function firstPast<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  from: number,
+  writes: 'before' | 'after',
+): number {
+  if (!Number.isFinite(from)) return from;
+  if (writes === 'before' && elapsedAt(voice, from, true) >= elapsed) return from;
+  if (elapsedAt(voice, from) >= elapsed) return from;
+  const ran = search(voice, elapsed, 1, from, Infinity, FIRST, Infinity);
+  return firstReturn(voice, elapsed, from, firstJump(voice, elapsed, from, ran));
 }
 
 interface KeptEnd {

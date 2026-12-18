@@ -32,6 +32,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   state, a `keep` seek of its owner, or a change written while its owner ran back or stood still hid some of
   them. A mark it reached is dated from when it did, and a stateful child whose owner turned back is no longer
   stepped again at the frame its rate is written, nor read differently after a seek back.
+- A subject's start is dated from when its voice first read its delay, through every clock the voice and its owners ran on.
+  It could be dated on a clock left before then, or never, where an owner ran back, was sought, or took the voice past it.
 
 ## 2.0.0
 
