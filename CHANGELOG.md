@@ -34,6 +34,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   stepped again at the frame its rate is written, nor read differently after a seek back.
 - A subject's start is dated from when its voice first read its delay, through every clock the voice and its owners ran on.
   It could be dated on a clock left before then, or never, where an owner ran back, was sought, or took the voice past it.
+- A rate, ramp or seek written while the mix slept, which a mix seek back then ended, plays again from where it was
+  written. It counted from where the seek landed, so the voice jumped ahead by the time between.
+- A host call taped after a `rate` written behind a seek back plays again at the mix time it was made at. It was made
+  at the time the old rate gave, so a voice's seek could land ahead of the mix.
 
 ## 2.0.0
 

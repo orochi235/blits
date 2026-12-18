@@ -45,27 +45,28 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   - **Done:** tasks 1 and 2. In task 3, every query is on the one search in `map.ts`: `crossing`, `lastRunBack`, `originOf`,
     and `endReached`, which replaced `keptEnd` and `endOrigin`. The old walks are gone, but for `localOrigin`, `backFrom`, and
     `readingIn`, which `ownerZone` (trimming) uses until task 4.
-  - **Task 3 is left with scenes to judge.** At `23076e8bf` the gate (`gate12.log`) fails in two tests only, both task 4's:
-    `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in `stints.ts` drops stints an origin needs), and
-    `test/engine/time/origin.test.ts`, "keep the latest once there are more than MOST" (builds a voice with no `stints`).
-  - **The number to move: the scenes that differ from `7da35e5f4`,** by `judge-scene.sh <sha> <n>` in the ledger folder. It runs
-    `same.mjs`'s `owns`, `wait`, and `all` sets on the fleet and scores both builds' origins against what each clock read;
-    `grep -c '^seed' judge<n>.log` counts them. 70 at `fe976a9f1`, 30 at `23076e8bf` (`judge12.log`: `owns` 3, `wait` 0, `all` 27).
-    Each ends as a bug fixed with a test, or a correction the log bears out, noted in the ledger. Take them in this order:
-    1. "old ok new WRONG", likely bugs in the new code, none traced: `owns` 183; `all` 385, 468, 722, and 1216.
-       Most are dated later than the log has them read.
-    2. "none": the origins agree, so it is something else, such as `endReached`, `startedAt`, or a projection. Not looked at.
-    3. "old ok new ok": the log can't tell between them. `owns` 609 goes from 698.9 to 0, which looks wrong.
-    The judge is rough: "WRONG" can be the judge's own error on a time read before the first frame or over a mix seek.
-  - **Then** look at speed. `test/hardening/trim.test.ts` went from 15 s to 79 s on the fleet, as each query walks an
-    untrimmed list; don't run it on this Mac.
+  - **Task 3's scenes are judged.** The number to move was the scenes that differ from the old build by
+    `judge-scene.sh <sha> <n>` in the ledger folder (`grep -c '^seed' judge<n>.log`): 70, then 30, now only corrections the
+    traces bear out, each listed in the ledger. The last gate and judge are `gate18.log` and `judge18.log`; the gate should
+    fail in two tests only, both task 4's: `test/engine/time/trim.test.ts`, "a child freezing after" (`prune` in
+    `stints.ts` drops stints an origin needs), and `test/engine/time/origin.test.ts`, "keep the latest once there are more
+    than MOST" (builds a voice with no `stints`).
+  - **Two of the bugs found are older than this branch** and are fixed on it, so `main` has them until it lands: a change
+    made in a sleep that a seek back ended counted from where the seek landed (`doze.ts`), and a taped call was made again at
+    the wrong mix time after a `rate` written behind a seek back (`replay` in `tape.ts`). `base.patch` in the ledger folder
+    gives the old build both, so the judge compares dates alone; remake it if `src/engine/history` or `time/transport`
+    changes again.
+  - **Next:** speed, then task 4. `test/hardening/trim.test.ts` went from 15 s to 79 s on the fleet, as each query walks an
+    untrimmed list, which task 4's trimming should settle; don't run it on this Mac.
   - **Task 4's design** is the last "Task 4 design" line in the ledger. Nothing of it is written.
   - How `originOf` works: a record starts over at a rebuild or a seek landing short of its time. From there its first forward
     crossing counts, and a clock entered already past it is dated where it would have read it, no later than the entry. A voice
     waits for its start only until it first opens; once begun it plays wherever its clock reads. The moment it opened
     (`openedAt`) is not the date `startedAt` gives.
-  - In the ledger folder's `origin-wip/`: `judge-origin.test.ts` scores two builds' `originOf` against the log,
-    `zz-shrink.test.ts` (copy to `test/`, `JOBS=back:82`) shrinks a scene, and `zz-one.test.ts` traces a shrunk one.
+  - Tools in the ledger folder: `trace-scene.sh <sha> <n> <owns seeds> <all seeds>` shrinks scenes on the fleet and
+    traces the voices whose origins differ; `log-scene.sh <set> <seeds>` runs here and prints the first reads that differ,
+    projections included. `origin-wip/` has the older `judge-origin`, `zz-shrink`, and `zz-one` tests. A fleet job ships
+    uncommitted files too, so take `test/zz-*` away before a gate.
     In this worktree use absolute paths: a `cd` out of it sticks, and an edit then lands in `main`'s checkout.
   - **It can't land before task 4:** a voice with no owner has an untrimmed list until then, beside the trimmed `clocks`.
     A voice an old store paged out has `clocks` and no list until task 4's `fromPast`, so `crossing` misses its past.
