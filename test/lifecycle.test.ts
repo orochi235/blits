@@ -2,8 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
+import { watched } from '../src/engine/mix/debug/watch.js';
 import { mix } from '../src/engine/mix/mixer.js';
+import { ticker } from '../src/engine/time/transport/ticker.js';
 import { transport } from '../src/engine/time/transport/transport.js';
+import { bind } from '../src/engine/voice/bind.js';
 import { keys } from '../src/values/motion/patch.js';
 
 // Every member of a public object that can end says here what it does in each phase, so a member
@@ -397,6 +400,125 @@ describe('a voice handle', () => {
     m.sync(400);
     expect(h.rate).toBe(left);
     expect(m.timing(h).rate).toBe(left);
+  });
+});
+
+// What a host ends itself refuses the calls that would start something, and ending it again does
+// nothing. `quiet` members do nothing once it has ended, `answers` still answer.
+describe('what a host ended itself', () => {
+  interface Ended {
+    /** The public interface its members are read from. */
+    of: [file: string, name: string];
+    make: () => Any;
+    refuses?: Record<string, (x: Any) => unknown>;
+    quiet?: Record<string, (x: Any) => unknown>;
+    answers?: Record<string, (x: Any) => unknown>;
+  }
+  const synced = () => {
+    const m: Any = mix<Part, Pose>(KIT, { history: { ms: 1000, tape }, name: 'm' });
+    m.sync(0);
+    return m;
+  };
+  const entryOf = (m: Any): Any => [...watched().entries()].find((e: Any) => e.mix === m);
+
+  const things: Record<string, Ended> = {
+    'a closed ticker': {
+      of: ['ticker', 'Ticker'],
+      make: () => {
+        const t = ticker({ raf: () => 1, caf: () => {}, now: () => 5 });
+        t.close();
+        return t;
+      },
+      refuses: {
+        add: (t) => t.add(synced()),
+        after: (t) => t.after(() => {}),
+        hold: (t) => t.hold(),
+      },
+      quiet: { close: (t) => t.close(), stop: (t) => t.stop(), wake: (t) => t.wake() },
+      answers: { now: (t) => t.now() },
+    },
+    'a freed hold': {
+      of: ['watch', 'Hold'],
+      make: () => {
+        const hold = entryOf(synced()).hold();
+        hold.free();
+        return hold;
+      },
+      refuses: {
+        rate: (h) => {
+          h.rate = 1;
+        },
+        grid: (h) => {
+          h.grid = 10;
+        },
+        seek: (h) => h.seek(0),
+        step: (h) => h.step(10),
+      },
+      quiet: { free: (h) => h.free() },
+      answers: { mixes: (h) => h.mixes.length, now: (h) => h.now, reach: (h) => h.reach },
+    },
+    'a canceled booker': {
+      of: ['place', 'Booker'],
+      make: () => {
+        const b = synced().book({ clock: () => 0, ahead: 100, late: 40, take: () => undefined });
+        b.cancel();
+        return b;
+      },
+      quiet: { cancel: (b) => b.cancel() },
+      answers: { at: (b) => b.at(10) },
+    },
+  };
+
+  describe.each(Object.entries(things))('%s', (_, thing) => {
+    const all = () => ({ ...thing.refuses, ...thing.quiet, ...thing.answers });
+
+    it('says what every member does', () => {
+      expect(Object.keys(all()).sort()).toEqual(membersOf(...thing.of));
+    });
+    it.each(Object.entries(thing.refuses ?? {}))('refuses %s', (_name, call) => {
+      const ended = thing.make();
+      expect(() => call(ended)).toThrow(/^blits: /);
+    });
+    it.each(Object.entries(thing.quiet ?? {}))('does nothing on %s', (_name, call) => {
+      const ended = thing.make();
+      expect(() => call(ended)).not.toThrow();
+    });
+    it.each(Object.entries(thing.answers ?? {}))('answers %s', (_name, call) => {
+      expect(call(thing.make())).toBeDefined();
+    });
+  });
+
+  it('refuses a cue on a dropped binding, and drops it again quietly', () => {
+    const bound = bind<Part, Pose>(synced(), part);
+    bound.drop();
+    expect(() => bound.cue({ patch: line() })).toThrow(/dropped/);
+    expect(() => bound.drop()).not.toThrow();
+  });
+
+  it('refuses to watch or hold a closed mix, which still reads and plays', () => {
+    const m = synced();
+    const entry = entryOf(m);
+    m.close();
+    expect(() => entry.watch(() => {})).toThrow(/closed/);
+    expect(() => entry.hold()).toThrow(/closed/);
+    expect(entry.read(part)).toEqual({ x: 0, y: 0 });
+    m.cue({ patch: line() });
+    m.sync(100);
+    expect(m.probe(part).x).toBe(10);
+  });
+
+  it('takes a release of an arc that has left, and refuses one of a voice that is no arc', () => {
+    const m = synced();
+    const arc = m.arc({ enter: { patch: line() }, exit: { patch: line() } });
+    arc.fade({ over: 0 });
+    m.sync(10);
+    expect(arc.state).toBe('done');
+    expect(() => arc.release()).not.toThrow();
+    const plain = m.cue({ patch: line() });
+    plain.fade({ over: 0 });
+    m.sync(20);
+    expect(plain.state).toBe('done');
+    expect(() => plain.release()).toThrow(/no arc/);
   });
 });
 
