@@ -92,13 +92,15 @@ export function stintsLeft(
     let from = prior?.until ?? Number.NEGATIVE_INFINITY;
     let sought = prior?.sought ?? false;
     if (prior !== undefined && p.anchorNow > from && n > stintCount(stints)) {
-      // Those between were let go of, as none read further than the ones kept.
+      // Those between were let go of, as none read further than the ones kept since a rebuild. One
+      // among them took the clock where the next begins, so until then it is held.
       const first = elapsedWith(prior, from);
+      const rebuilt = p.rebuilds !== prior.rebuilds;
       stints.push({
-        ...standingOf(p),
+        ...standingOf(rebuilt ? prior : p),
         anchorNow: from,
         anchorElapsed: first,
-        rate: (p.anchorElapsed - first) / (p.anchorNow - from),
+        rate: rebuilt ? 0 : (p.anchorElapsed - first) / (p.anchorNow - from),
         ramp: null,
         from,
         since: from,
@@ -106,7 +108,7 @@ export function stintsLeft(
         sought: false,
       });
       from = p.anchorNow;
-      sought = false;
+      sought = rebuilt;
     }
     if (prior?.cut !== undefined) sought = true;
     stints.push({ ...standingOf(p), from, since: from, n, sought });

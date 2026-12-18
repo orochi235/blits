@@ -367,7 +367,7 @@ export class Voice<I, O> {
    * yet to start, which the next frame passes in order: a seek back to that frame does so again.
    */
   leaps: { seq: number; at: number; pending: Voice<I, O>[] }[] | null = null;
-  /** Every clock it has been given, in the order they were written; null until one is replaced. */
+  /** The clocks it has been given, less those let go of, in the order they were written; null until one is replaced. */
   stints: Stint[] | null = null;
   /** Which of them it runs on, by its `n`. */
   stint = 0;

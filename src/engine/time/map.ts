@@ -107,8 +107,8 @@ function search<I, O>(
       best = met(voice, start, -1, lo, hi, by, best, true);
     return best;
   }
-  // With no owner, each ran only until the next was written.
-  const alone = owner === null;
+  // With no owner, or owners that only ever ran forward, each ran only until the next was written.
+  const alone = owner === null || plain(owner);
   const begin = alone && by.first ? Math.max(0, writtenBy(stints, lo) - 1) : 0;
   for (let k = begin; k < stints.length; k++) {
     // Each took over after those before it were written.
@@ -123,7 +123,18 @@ function search<I, O>(
     if (alone && !by.first && k > 0 && (stints[i + 1] as Stint).since < lo) break;
     // The list has the clock a voice runs on as it was entered.
     const clock = clockOf(voice, stint);
+    const { ramp, rate } = clock;
+    if (alone && ramp === null && !shuts && !(by.jumps && stint.sought && owner !== null)) {
+      if (!(rate * direction > 0)) continue;
+      // Ruled out here where it is clear of the stretch it ran for, as most are.
+      const near = clock.anchorNow + (elapsed - clock.anchorElapsed) / rate;
+      const until = stints[i + 1]?.from;
+      if (near < from - 1e-6 * Math.max(1, Math.abs(from))) continue;
+      if (until !== undefined && near > until + 1e-6 * Math.max(1, Math.abs(until))) continue;
+    }
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
+      // With no ramp it runs one way.
+      if (ramp === null && !(rate * way > 0)) continue;
       const at = readAt(voice, clock, elapsed, way);
       // Sought back to just here, it was already past it.
       if (by.arrives && stint.sought && at === from && backTo(stints, i, elapsed, direction))

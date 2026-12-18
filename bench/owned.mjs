@@ -5,13 +5,15 @@
 // `meet` cues every voice afresh each 20 frames, so each subject's start is looked up. `ends` holds
 // voices past their end, which a seek that keeps state took them over. `turns` turns the inner owner
 // round every 10 frames, across each voice's start, so past clocks build up. `still` plays on untouched.
+// `written` writes the rate of one staggered voice every frame and meets 20 subjects afresh in each, so
+// their starts are looked up among all the clocks it has had.
 import { getHeapStatistics } from 'node:v8';
 import { createHistory } from '@weasel-js/history';
 import { mix, patch, sum } from '../dist/index.js';
 
 const N = Number(process.env.N ?? 500);
 const FRAMES = Number(process.env.FRAMES ?? 600);
-const forms = ['meet', 'ends', 'turns', 'still'];
+const forms = ['meet', 'ends', 'turns', 'still', 'written'];
 const only = process.argv.slice(2);
 const chosen = only.length > 0 ? only : forms;
 const subjects = Array.from({ length: N }, (_, i) => ({ i }));
@@ -49,7 +51,10 @@ for (const [i, form] of chosen.entries()) {
     );
   };
   const t0 = performance.now();
-  cue(form === 'ends' ? 100 : 1e9);
+  let written = null;
+  if (form === 'written')
+    written = m.cue({ owner: inner, patch: stepped(1e9), stagger: delay, freeze: 'both' });
+  else cue(form === 'ends' ? 100 : 1e9);
   let out = 0;
   let now = 0;
   const frame = (f) => {
@@ -60,6 +65,11 @@ for (const [i, form] of chosen.entries()) {
     }
     if (form === 'turns' && f % 10 === 0) inner.rate = (f / 10) % 2 === 0 ? 1 : -1;
     m.sync(now);
+    if (written !== null) {
+      written.rate = 1 + (f % 2);
+      for (let i = 0; i < 20; i++) out += m.probe({ i }).x;
+      return;
+    }
     for (const s of subjects) out += m.probe(s).x;
     if (form === 'ends' && f % 20 === 10) inner.seek(50 + (f % 40) * 10, { state: 'keep' });
   };

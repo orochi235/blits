@@ -311,11 +311,15 @@ export function undozed<I, O>(voice: Voice<I, O>): void {
   const stints = voice.stints;
   if (stints === null) return;
   const { since } = stints[running(voice, stints)] as Stint;
+  // A projection's copy can still hold the live voice's list.
+  let own: Stint[] | null = null;
   for (let i = stints.length - 1; i > 0; i--) {
     const { since: woke, asleep } = stints[i] as Stint;
     if (woke !== since || asleep === undefined) break;
-    stints[i] = asleep;
+    own ??= stints.slice();
+    own[i] = asleep;
   }
+  if (own !== null) voice.stints = own;
 }
 
 /** Takes a voice's stints away, its clock having been set outright. */
