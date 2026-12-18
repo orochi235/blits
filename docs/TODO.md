@@ -34,18 +34,14 @@ Owner tags:
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
   `history/history.ts`) should close it.
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
-- **[agent] 13 scenes replay differently after a seek back, and 9 read differently under `project`**
+- **[agent] 10 scenes replay differently after a seek back, and 8 read differently under `project`**
   (2026-12-17, measured; 1.11.0 fails every one too), of 4,000 in
   `test/hardening/back.test.ts`, which lists them exactly, so a fix takes its seed off. In
   `.playwright-mcp/batch-2026-12-16/repros-4/`, `node shrink2.mjs <seeds>` gives the smallest scene
   that fails.
-  - `back` 1696 and 3784: a child that ran back past its start under a reversed owner is stepped
-    again at the frame its own rate is written. `lastRunBack` (`src/engine/time/map.ts`) looks
-    for the crossing on the new clock, at a mix time before that clock was written. 1031 may be the
-    same.
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
-  - `back` 82, 93, 879, 985, 1243, 1790, 3148, and 3524, and `project` 394, 608, 2410, 2971, 3165,
+  - `back` 82, 93, 879, 985, 1243, 1790, 3148, and 3524, and `project` 394, 608, 2410, 3165,
     3328, and 3597: not traced. Most turn or stop an owner and then seek.
 - **[agent] A child's `seek` or `rate` written while its owner runs back should hold** (ruled 2026-12-17,
   `docs/decisions.md`). Today it doesn't: with the owner at rate -1, `seek(400)` on a child at 1970
@@ -61,14 +57,10 @@ Owner tags:
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
   owner's clock now; a `rate` on the child itself keeps 50. `startedAt` has the right time. An
   `it.fails` in `test/time-map.test.ts` shows it.
-- **[agent] The walks over a voice's past clocks miss times it did cross** (2026-12-17, measured):
-  `test/hardening/crossings.test.ts` checks them against what each clock read, over 2,000 random
-  chains, and lists or counts every wrong answer. What each does to a mark or a step isn't traced.
-  - `crossing` answers a time that never was where no clock running back read it: it takes
-    `backWith`, which runs the clock back past its anchor. Seeds 488, 1174, 1361, and 1496.
-  - `lastRunBack`, for an owned voice, answers a crossing it finds and misses a later jump past the same time. Seed 1303.
-  - The rest lose a clock the voice ran on: one from before a seek that rebuilt state, one written
-    behind or while its owner ran back or stood still, or one an owner's `keep` seek took it off.
+- **[agent] `lastRunBack` misses a crossing in about 1 of 4,000 chains** (2026-12-18, measured):
+  `test/hardening/crossings.test.ts` checks it against what each clock read. Of 12,000 random chains, 725, 3040, and
+  9671 are wrong, two of them where an owner stood at, or stepped to, the edge of its remap as it was sought.
+  `BLITS_CHAIN_SEEDS=2001-12000` sweeps past the 2,000 the suite runs. `originOf` is wrong in 6813 there.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then

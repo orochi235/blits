@@ -38,8 +38,28 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
 - **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
   clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
   the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
-- **Next is step 3,** one list of the clocks a voice ran on in place of `clocks`, `originPrefix`, `earlier`, and `later`. Its
-  plan is `docs/superpowers/plans/2026-12-17-one-clock-list.md`; build it without further approval prompts.
+- **Step 3 is past half built on branch `clock-list`, in `.worktrees/clock-list`:** one list of the clocks a voice was
+  given (`voice.stints`, `src/engine/time/stints.ts`). Build the rest without further approval prompts. The branch's copy of
+  `docs/superpowers/plans/2026-12-17-one-clock-list.md` is the plan; its ledger, with every ruling made, is
+  `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in that worktree.
+  - **Done:** tasks 1 and 2, and in task 3 the search itself (`search` in `map.ts`), with `crossing` and `lastRunBack` on it.
+    `crossing` is right on all 12,000 random chains tried. The search took 1031, 1696, 3784, and 2971 off `back.test.ts`.
+  - **Next is `originOf`,** then `keptEnd`, then deleting `crossed`, `crossedOn`, `backFrom`, `enteredAt`, `ranOn`, and `found`.
+    `.superpowers/sdd/2026-12-17-one-clock-list/origin-wip/` has a first try: `originNew` at the end of `map.ts` (that file
+    predates the last edit to `lastRunBack`, so copy only its new functions), and `zz-origin.test.ts`, which counts where it
+    and `originOf` disagree on the chains. Many differ, and most aren't judged.
+  - What the first try settled about `originOf`: a stateful record counts from the last seek that landed short of it, even
+    where the clock had already run back past it, so that isn't `lastJump`. A voice's reading as it opens comes from its
+    owner's clock then, not its `anchorElapsed`. Old answers can be wrong: on chain 67 it dates a time never read.
+    A clock entered past the time is still dated where it would have read it. Its cost matters: every subject
+    asks again on each rate write, so stop at the first stint that answers.
+  - **It can't land before task 4:** a voice with no owner has an untrimmed list until then, beside the trimmed `clocks`.
+    A voice an old store paged out has `clocks` and no list until task 4's `fromPast`, so `crossing` misses its past.
+  - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
+    this tree.
+  - **To check a commit:** the ledger folder's `launch.sh gate|same <sha> <n>`, in the background, logs to `gate<n>.log` and
+    `same<n>.log` there. `same` shrinks each scene that differs from `7fd6a2f26`. A hook refuses `tsc` and more than one
+    test file a command here. `t.sh <file> <log>` there runs one hardening test; a plain `vitest run` skips that folder.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).

@@ -116,6 +116,10 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 
 ### Task 3: One search
 
+> **Built otherwise:** the search is `search` in `map.ts`, with no `visit`. It keeps the first or last crossing, and
+> narrows a window of mix times as it climbs the owners. `rebuiltAt`, a logged field, starts the `rebuilt` scope.
+> `crossing` and `lastRunBack` are on it. `originOf` and `keptEnd` are not, so `crossed` has only its `'first'` scope in use.
+
 **Files:**
 - Modify: `src/engine/time/map.ts`, `test/hardening/{crossings,back}.test.ts`, `docs/TODO.md`, `CHANGELOG.md`
 
@@ -123,7 +127,7 @@ The voice gains `stints: Stint[] | null` and `stint: number`, the `n` it runs on
 - Produces: `crossings(voice, elapsed, scope, visit)`, as the spec has it, with `stints: 'all' | 'rebuilt'`. A crossing on a
   stint counts where that stint is `inForce` at that mix time, which is the one test for every scope.
 
-- [ ] **Step 1:** Write `crossings` over the list, and run it in `crossings.test.ts` beside each query, counting its own wrong
+- [x] **Step 1:** Write `crossings` over the list, and run it in `crossings.test.ts` beside each query, counting its own wrong
   answers against the log. Expected: fewer than the query's in every row of `KNOWN`, and none in a chain the query gets right.
 - [ ] **Step 2:** Move `crossing`, then `lastRunBack`, `originOf`, and `keptEnd`, a commit each. `datedOn(stint, elapsed)`
   keeps the answer for a clock entered already past the time. Delete `crossed`, `backFrom`, `enteredAt`, `ranOn`,
