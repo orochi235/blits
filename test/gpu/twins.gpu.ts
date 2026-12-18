@@ -476,11 +476,8 @@ for (const [name, ch] of RULES) {
     if (code.blend !== undefined) return LAYERED;
     if (code.lerpAll !== undefined)
       return [...CONTRIBUTIONS.filter((v) => (v[3] as number) >= 0), [0.1, 0.02, 0.01, -0.2]];
-    return NUMBERS.map((x, i) =>
-      Array.from({ length: n }, (_, a) => NUMBERS[(i + 5 * a) % NUMBERS.length] as number).with(
-        0,
-        x,
-      ),
+    return NUMBERS.map((_, i) =>
+      Array.from({ length: n }, (_, a) => NUMBERS[(i + 5 * a) % NUMBERS.length] as number),
     );
   };
   const given = (v: readonly number[]) =>
