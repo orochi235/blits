@@ -43,7 +43,8 @@ The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' 
 **After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
 bug that shows in the physics demo, so it comes before new features.
 
-**Worktrees:** `hold-writes`, `transport-stints`, `scour-landing`, and the four `scour-*` branches merged above can go. `clock-list` is kept, as said below. The `/private/tmp` scratchpad is not kept for good.
+**Worktrees:** only `scour-lifecycle` and `clock-list` are left, the second kept as said below. The `/private/tmp`
+scratchpad is not kept for good.
 
 **Done 2026-12-18**, each with a spec of that date in `docs/superpowers/specs/`: exclusive options are read once
 (`test/option-readers.test.ts`), demos paint from the mix (`test/demos.test.ts`), a voice is let go of in one place
