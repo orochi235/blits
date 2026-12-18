@@ -288,7 +288,7 @@ function readAt<I, O>(
 /**
  * The last mix time after `after` and by `now` a voice's clock ran through `elapsed` in `direction` of
  * mix time; `after` where it has not. A seek that rebuilt its state hides what it ran through before:
- * sought back, it runs again. With `ran`, it doesn't for a voice with an owner.
+ * sought back, it runs again. With `ran`, only one of the topmost clock, its own with no owner, does.
  */
 export function crossing<I, O>(
   voice: Voice<I, O>,
@@ -298,7 +298,9 @@ export function crossing<I, O>(
   direction: number,
   ran = false,
 ): number {
-  const from = ran && voice.owner !== null ? after : Math.max(after, voice.rebuiltAt);
+  let top = voice;
+  if (ran) while (top.owner !== null) top = top.owner;
+  const from = Math.max(after, top.rebuiltAt);
   return search(voice, elapsed, direction, from, now, LAST, after);
 }
 

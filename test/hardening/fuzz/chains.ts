@@ -51,6 +51,8 @@ export interface Chain {
   readonly said: string;
   /** The frame the voice itself was last sought and rebuilt; 0 where it never was. */
   readonly rebuiltAt: number;
+  /** The frame the topmost clock was, the voice's own with no owner. */
+  readonly topRebuiltAt: number;
   /** What its calls did that a walk over the clocks kept today is known to lose sight of. */
   readonly lost: ReadonlySet<Lost>;
   /** Asks when the voice next reads each of `es`, then plays on with no calls, logging. */
@@ -119,6 +121,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
   };
   const lost = new Set<Lost>();
   let rebuiltAt = 0;
+  let topRebuiltAt = 0;
   const cued = () => [...mixerOf(m).cued] as unknown as Clocked[];
   const calls = new Map<number, () => void>();
   for (let n = r.i(7); n > 0; n--) {
@@ -136,6 +139,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
       if (v === undefined) return;
       if (what === 'seek') lost.add('rebuilt');
       if (what === 'seek' && v.holding === null) rebuiltAt = at;
+      if (what === 'seek' && v.owner === null) topRebuiltAt = at;
       if (what === 'keep' && v.holding !== null) lost.add('sought');
       const way = v.owner === null ? 1 : heading(v.owner, m.now, true);
       if (way < 0 || changeAhead(v) >= 0) lost.add('behind');
@@ -160,6 +164,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
     log,
     said: said.join('\n'),
     rebuiltAt,
+    topRebuiltAt,
     lost,
     next: (e) => ({ got: told.get(e), t: (PLAYED - 1) * TICK }),
     on(es) {
@@ -174,7 +179,7 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
     frame(i);
     each?.(c);
   }
-  return Object.assign(c, { rebuiltAt });
+  return Object.assign(c, { rebuiltAt, topRebuiltAt });
 }
 
 /** Whether frame `i` opened further on than the clock runs in a frame, by the frames either side. */

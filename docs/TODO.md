@@ -61,9 +61,9 @@ Owner tags:
   `test/hardening/crossings.test.ts` checks it against what each clock read. Of 12,000 random chains, 725, 3040, and
   9671 are wrong, two of them where an owner stood at, or stepped to, the edge of its remap as it was sought.
   `BLITS_CHAIN_SEEDS=2001-12000` sweeps past the 2,000 the suite runs. `originOf` is wrong in 6813 there.
-- **[maintainer] A seek that rebuilds a voice hides its earlier `coast` only where it has no owner** (2026-12-18,
-  read). Sought back after its end, a voice with no owner reports the `coast` it has yet to reach; a child reports the one
-  it already reached. `crossing` (`src/engine/time/map.ts`) keeps the difference, which is older than the clock list.
+- **[maintainer] A child sought back after its end keeps its old `coast`** (2026-12-18, read). A voice with no owner
+  reports the `coast` it has yet to reach, and so does a child whose topmost owner was sought; a child sought itself, or
+  through an owner in between, reports the one it already reached. `crossing` (`src/engine/time/map.ts`) keeps the difference, which is older than the clock list.
 - **[agent] A rate written on a clock older than the voice's last rebuild keeps that clock's stamp**
   (2026-12-17, read, not reproduced): `unfit` can put a child back on a clock from before a seek
   rebuilt its records (`clockRebuilds` in `src/engine/voice/voice.ts`). A host `rate` write then

@@ -47,8 +47,8 @@ const now = (c: Chain) => (c.log.opened.length - 1) * TICK;
 const last: (way: 1 | -1) => Law = (way) => (c, e) => {
   const got = crossing(c.voice, e, -Infinity, now(c), way, true);
   const want = crossings(c.log, e, way)
-    // With no owner, it is asked what it has run through since a rebuild.
-    .filter((x) => !x.jumped && (c.voice.owner !== null || x.lo >= c.rebuiltAt))
+    // Asked only since the topmost clock was rebuilt.
+    .filter((x) => !x.jumped && x.lo >= c.topRebuiltAt)
     .at(-1);
   if (want === undefined)
     return got === -Infinity || readsAt(c.log, e, got) ? null : `${got}, never crossed`;
