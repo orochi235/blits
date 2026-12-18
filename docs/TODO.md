@@ -11,6 +11,8 @@ Owner tags:
 - **[agent]** — an agent can take it alone
 - **[maintainer]** — needs a call from the owner first
 - **[waiting]** — nothing to do until something outside happens
+- **[scour]** — a scour optimization: a structural change that the skulkr defect data says would end a
+  recurring cluster of defects, with the count to re-read once the areas have delved the changed code
 
 ---
 
@@ -170,6 +172,58 @@ Owner tags:
   Update `package.json`'s exports, the `vitest.config.ts` alias and `site/tsconfig.json`. First check
   that no fix run is queued for `core.testing` or `core.deep`: skulkr names areas by path, so moving
   the files orphans their ledgers.
+
+## Scour optimizations from the defect read of 2026-12-17
+
+A second read of the scour defects (4,483 undismissed, by keyword over each defect's cause and claim, precision
+sampled by hand, each cause confirmed in the code), past the four specs of 2026-12-15 (one notice one stamp, plain
+state, structural rewind, timetable). 98.5% of the corpus is fixed, one site at a time; what each entry names is the
+structure that keeps producing them.
+
+- **[scour] [agent] Turning a time back into a mix time is written six ways.** 83 defects (1.9%), 49 in
+  `engine/time` (d-22d1b535aa and d-4d3a92b17f `time/origin.ts`, d-039e5d4183 `time/owner.ts`, d-28f94b9327
+  `marks/marks.ts`). A voice's clock is held as `clocks`/`Past`, `originPrefix`, `earlier`/`later`, and `rebuilds`,
+  and `forwardOrigin`, `localOrigin`/`readingIn`, `crossing`, `ownedRunBack`, `mixTime`, and `heading` each walk the
+  owner chain and handle direction themselves, across 17 files; each new case (two reversals, a remap plateau, a
+  stall) is fixed in each. Change: one piecewise time map per voice, built through its owners, with a forward lookup
+  and one "every crossing of x" query. Filter: inversion, crossing, monotone, forward-only, reverse leg, turnaround,
+  remap, rate change, under `src/`.
+- **[scour] [agent] Shared scratch buffers and ambient context reused across user callbacks.** 63 (1.4%), 1 high
+  (d-a4aa60242b `geometry/parts.ts`, d-463ffcf898 `color/lch.ts`, d-dfa548a434 `fold/weigh.ts`, d-0f0e9af7d8
+  `motion/motions.ts`). 29 module-level `let`s in `src/`, among them four `depth` counters each guarding re-entry
+  its own way, swappable scratch arrays (`closed.ts` `ys`/`dys`), and an ambient `found` in `time/origin.ts`.
+  Change: a scratch stack taken and given back around each call, and a read context saved and restored rather than
+  reset.
+- **[scour] [agent] Lookup tables with no single release point.** About 50 (1.1%) (d-74cc8e5585 `voice/due.ts`,
+  d-e13fb5fd4b `records/relink.ts`, d-0b81533884 `marks/scored.ts`, d-609de32c26 `time/place.ts`). 78 module-level
+  Map/WeakMap/Set tables, `WeakRef`/`FinalizationRegistry` in 8 files, and hand-tuned sweeps (`held.ts`
+  `rememberKey`'s `nextSweep`), each with its own expiry. Change: one retire event for voices, subjects, and mixes
+  that every table registers against; the structural-rewind spec's declared fields could carry it, since these
+  tables sit outside its counts. History retention is left to that spec.
+- **[scour] [maintainer] "Dropped", "parked" and "done" are checked method by method.** 52 (1.2%) (d-e7b494177f
+  and d-2ec76b63c1 `mix/mixer.ts`, d-c468723fc1 `types/transport.ts`, d-a120b1b784 `voice/handle.ts`). `.dropped`
+  is tested at 45 sites and `.gone` at 62; a method that skips the test is a defect. Change: an explicit lifecycle
+  phase per public object, checked once at the API boundary (for instance, a handle facade per phase). Public
+  surface, so it needs a call.
+- **[scour] [agent] The CPU and WGSL copies of the same math drift apart.** 51 (1.1%) (d-a443e4ed95
+  `gpu/kernel.ts`, d-19190c332c `shader-patch.ts`, d-86d03f3ac2 `wgsl/lch.ts`, d-c8310de811 `wgsl/closed.ts`). Two
+  copies are a decision (`docs/decisions.md`, 2026-11-02), and `test/gpu-twins.test.ts` compares them, but has
+  defects of its own (d-29207ba4f6). Change: generate the WGSL from the law tables, or a property test over every
+  law, CPU against GPU.
+- **[scour] [agent] The patch context (`Setting`) is built in four places.** About 42 (0.9%) (d-153c68ee27,
+  d-1dd36f1d51, d-b19d75faf2, d-674689fa40): `engine/voice/setting.ts`, `testing.ts` (`keptSetting`),
+  `gpu/reads.ts`, and `gpu/hosted.ts`, so `checkPatch` is a second driver of patches. Change: export the engine's
+  setting builder and driver, and have the checker and the GPU code call it.
+- **[scour] [agent] Shader rewriting goes by token spelling, without scope.** 27 (0.6%) (d-185435c448,
+  d-413e38cc48, d-e6f702f5ab). A shared tokenizer exists; a reserved namespace for generated names would end the
+  rest.
+- **[scour] [maintainer] Exclusive options are separate optional fields told apart by key presence.** 31 (0.7%)
+  (d-2ba40508d8, d-f6442cc670, d-a4838ac67b). Change: discriminated unions. Public types, so it needs a call.
+- **[scour] [agent] Site demos keep state outside the mix that the debugger cannot rewind.** About 156 by filter
+  (3.5%; about 70% true on a 30-row sample) (d-50be01297d `explainers/Patch.tsx`, d-c7f084284f
+  `threshold-wipe.ts`, d-bba774a66d `guides/debugging.ts`, d-2a7384c6a9 `kit/playhead.ts`). About 19 of 40 demo
+  files subscribe to `onSeek` by hand to repaint. Change: a demo harness that draws from mix reads every frame and
+  takes host input through one gate, as `live/settle.ts` already does for the focus settle.
 
 ## Speed
 
