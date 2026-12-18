@@ -58,6 +58,10 @@ the spec admits what is still broken, and the 22 failing fuzz scenes are test ca
   `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
   read the same bits as before.
 - **Next:** the hold ruling below, or the next `[scour]` entry.
+- **Comparing transports to the bit:** `bench/same.mjs` never runs a mix back or asks `when`. `B/transport-same.test.ts`
+  does: copy it to `test/`, and the base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
+  `B/same-nest.sh` is the six-setting comparison with a base set in it.
+- **Worktrees:** `.worktrees/transport-stints` is merged and can go. `.worktrees/clock-list` is kept as said above.
 - **Ruled:** a child's `seek` or `rate` written while its owner runs back holds (Mike, 2026-12-17: "ok, hold").
   Unbuilt; its own commit, since it changes what a frame shows. What the child reads once the owner turns forward past
   it is open (`docs/decisions.md`).
