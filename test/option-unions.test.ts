@@ -25,22 +25,32 @@ const loose = <T>(value: unknown): T => value as T;
 const both = (m: Mix<Part, Pose>) => [m.probe(a).x, m.probe(b).x];
 
 describe('a fade', () => {
-  it('is of the whole voice where subject is undefined, whatever else is given', () => {
+  it('refuses a subject given as undefined, and fades nobody', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    const found = new Map<string, Part>().get('gone');
     for (const opts of [
-      { subject: undefined },
-      { subject: undefined, over: 0 },
-      { subject: undefined, at: undefined, over: 0 },
-      { subject: undefined, deadline: undefined, over: 0 },
-    ] satisfies FadeOptions<Part>[]) {
-      const m = mix<Part, Pose>(K);
-      const h = m.cue({ patch: one(), loop: true });
-      m.sync(0);
-      expect(both(m)).toEqual([1, 1]);
-      h.fade(opts);
-      expect(h.state).toBe('done');
-      m.sync(10);
-      expect(both(m)).toEqual([0, 0]);
+      { subject: found },
+      { subject: found, over: 0 },
+      { subject: found, at: 'rest' },
+      Object.create({ subject: undefined }),
+    ]) {
+      expect(() => h.fade(loose(opts))).toThrow(/subject is undefined/);
+      expect(() => m.mute(loose(opts))).toThrow(/subject is undefined/);
     }
+    m.sync(10);
+    expect(h.state).toBe('live');
+    expect(both(m)).toEqual([1, 1]);
+  });
+
+  it('is of the whole voice where every other option is undefined', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    h.fade({ over: undefined, at: undefined, deadline: undefined });
+    expect(h.state).toBe('done');
+    expect(both(m)).toEqual([0, 0]);
   });
 
   it('reads an option a class or a prototype gives, on a handle and on mute alike', () => {
@@ -223,7 +233,6 @@ function types(m: Mix<Part, Pose>, maybe: boolean, name: string | undefined) {
   h.fade(maybe ? { at: 'rest', deadline: 400 } : { over: 400 });
   h.fade({ ...(maybe && { over: 100 }), at: 500 });
   h.fade(maybe ? { subject: a } : undefined);
-  h.fade({ subject: undefined, over: 100 });
   const built: FadeOptions<Part> = {};
   built.over = 100;
   h.fade(built);

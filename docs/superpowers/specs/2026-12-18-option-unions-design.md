@@ -11,7 +11,7 @@ object that mixed two forms was followed in part and ignored in part.
 
 Each set has one reader, called where the host gives the options. The reader
 
-- takes a field left `undefined` as one left out;
+- takes a field left `undefined` as one left out, except a fade's `subject`, which throws;
 - refuses an object of two forms, of none, or with a field its form does not take; and
 - gives back a value with its form as a tag, which is all the engine sees from then on.
 

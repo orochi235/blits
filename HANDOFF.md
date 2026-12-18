@@ -42,9 +42,6 @@ The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' 
 **After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
 bug that shows in the physics demo, so it comes before new features.
 
-**Asked of Mike, not answered:** `fade({ subject: undefined })` now fades the whole voice, as `cue` reads an undefined
-option. A subject lookup that finds nothing then fades everything. He was offered a throw instead.
-
 **Worktrees:** `hold-writes`, `transport-stints`, and the four `scour-*` branches merged above can go once `main` has
 `scour-landing`. `clock-list` is kept, as said below. The `/private/tmp` scratchpad is not kept for good.
 
