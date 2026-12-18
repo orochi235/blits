@@ -170,7 +170,9 @@ DevTools extension's are in their READMEs.
 
 - **Options that exclude each other are read once, where the host gives them** (Mike, 2026-12-18: "i'm ok with those
   changes as long as they make the engine more correct"). A reader refuses two forms, or none, takes a field left
-  `undefined` as one left out, and gives the engine a tagged value: `readAnchor` and `readSpec` (`engine/time/anchor.ts`),
+  `undefined` as one left out, and gives the engine a tagged value. One exception: a fade's `subject` given as
+  `undefined` throws, since a lookup that found nobody would fade the whole voice (Mike, 2026-12-18: "yes to throw").
+  The readers are `readAnchor` and `readSpec` (`engine/time/anchor.ts`),
   `readFade` (`engine/voice/fade-options.ts`), and `readEasing` (`values/motion/easing/easing.ts`). Public types keep
   their field names and mark what a form excludes `?: never`. `test/option-readers.test.ts` refuses a second reader.
   A set checked in one place everywhere keeps its type, since a union there would break callers and fix nothing: a

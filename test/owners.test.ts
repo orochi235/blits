@@ -299,10 +299,10 @@ const tables: Record<string, string[]> = {
 /** Module-level tables that are not weak, by what bounds each. */
 const shared: Record<string, string[]> = {
   'words that never change': [
-    'gpu/wgsl/closed.ts: FORMS',
-    'gpu/wgsl/shader-scope.ts: declarations',
-    'gpu/wgsl/shader-scope.ts: inputs',
-    'gpu/wgsl/shader-scope.ts: keywordAttributes',
+    'gpu/wgsl/authored.ts: BOUND',
+    'gpu/wgsl/authored.ts: INPUTS',
+    'gpu/wgsl/authored.ts: KEYWORD_ARGS',
+    'gpu/wgsl/authored.ts: MODULE',
     'gpu/wgsl/source.ts: access',
     'gpu/wgsl/source.ts: address',
     'gpu/wgsl/source.ts: control',

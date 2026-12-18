@@ -495,7 +495,8 @@ export interface SpanHandle<I = unknown> extends OwnerHandle<I> {
 
 /**
  * How a voice leaves when it is faded. It fades the whole voice, or one subject. An option left
- * undefined is one left out, so `{ subject: undefined }` fades the whole voice.
+ * undefined is one left out, except that `{ subject: undefined }` throws: leave `subject` out to
+ * fade the whole voice.
  *
  * @category blending
  */

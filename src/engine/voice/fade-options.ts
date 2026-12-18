@@ -9,13 +9,15 @@ export type Fade<I> =
 
 /**
  * Reads which fade `opts` asks for, and refuses options of two of them. An option left undefined is
- * one left out, `subject` included, so one given with no value fades the whole voice. The only place
- * a fade's options are told apart.
+ * one left out, but for `subject`: a lookup that found nobody would fade everybody, so it throws.
+ * The only place a fade's options are told apart.
  */
 function readFade<I>(opts: FadeOptions<I> | MuteOptions | undefined): Fade<I> {
   if (opts === undefined) return { kind: 'voice' };
   const { over, at, deadline } = opts;
   const subject = opts.subject as I | undefined;
+  if (subject === undefined && 'subject' in opts)
+    throw new Error("blits: a fade's subject is undefined; leave subject out to fade whole voices");
   if (subject !== undefined && (at !== undefined || deadline !== undefined))
     throw new Error('blits: a subject fade takes neither at nor deadline');
   if (deadline !== undefined && at !== 'rest')

@@ -159,7 +159,12 @@ for (const [k, { page: path, of, mixes, press, slide, watch, drifts }] of demos.
     else {
       const after = await standing(page, mixes[0]);
       const seek = async (to) => {
-        await scrub.fill(String(to));
+        // As a drag does it. `fill` refuses a value the browser gives back rounded, as it can a long one.
+        await scrub.evaluate((bar, value) => {
+          const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+          set.call(bar, value);
+          bar.dispatchEvent(new Event('input', { bubbles: true }));
+        }, String(to));
         await page.waitForTimeout(400);
         return picture();
       };

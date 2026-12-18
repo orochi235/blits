@@ -8,10 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
-- **A fade's option left `undefined` is one left out.** `fade({ subject: undefined, over })` fades the whole voice. It
-  took the subject `undefined` out of the voice and left the rest playing, unless `at` or `deadline` was given too, or
-  the voice was an owner. A mix whose subject is the value `undefined` can no longer fade it alone out of a voice. To
-  fade nobody when there is no subject, test for that before the call.
+- **`fade({ subject: undefined })` throws.** It took the subject `undefined` out of the voice and left the rest
+  playing, or, where the voice was an owner, faded all of it. So a subject lookup that found nobody did nothing, or
+  faded everybody. Test for a missing subject before the call, and leave `subject` out to fade the whole voice. A mix
+  whose subject is the value `undefined` can no longer fade it alone. `mute` refuses the key too.
 - **`fade({ at: 'rest', over })` on a handle no longer compiles.** It always threw. Leave `over` off. `mute` still takes
   the pair, as the owners' ramp, and has a type of its own for it, `MuteOptions`; a variable typed `VoiceFade` that
   holds both is now `MuteOptions`.
