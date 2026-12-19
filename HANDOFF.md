@@ -25,12 +25,12 @@ your own. do whatever is more correct for 1" (1 was what a held write does once 
 On the two `[maintainer]` entries: "i'm ok with those changes as long as they make the engine more correct". And:
 "in general, for engine projects, that should be the primary consideration", now in `CLAUDE.md`.
 
-The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' docs/TODO.md`. Only lifecycle phases is left.
-The rest are on local `main`, not pushed. Don't push or release: Mike says when.
+Every `[scour]` entry of that list is done and on local `main`, not pushed (gated at `a53862f01`). Don't push or release:
+Mike says when.
 
-**In flight (2026-12-18):** branch `scour-lifecycle` (`.worktrees/scour-lifecycle`, off `0b236ac85`). An agent of the
-session of 2026-12-18 is building lifecycle phases. If that session was cleared, look at the branch's commits and its spec,
-`docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
+**Next:** finish the lifecycle table. `test/lifecycle.test.ts` makes a new member of a mix, voice handle, ticker, hold, or
+booker say what it does in each phase; owner and span handles, transports, the GPU side, and the companions' objects were
+only read by hand (`docs/TODO.md`, first under Engine). Filling the table in is what found the defects, so expect more.
 
 **After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
 bug that shows in the physics demo, so it comes before new features.
