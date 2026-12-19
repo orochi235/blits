@@ -38,11 +38,8 @@ the changelogs say what broke. The `lag` entry turned out to be two things, both
 **Gated and on local `main`, unpushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
 hardening, bundles, the site build, the demo panel check, and WebGPU.
 
-**Next:** Mike's answer on the three parked entries below, then his "release": `npm run release -- 3.0.0`.
-
-**For Mike before the tag:** three entries in `docs/TODO.md` were parked for this major, and wait for 4.0 if it ships
-without them: the breaking alternatives from the 2026-12-09 delve, kits rejecting a channel narrower than the pose's
-values, and copying only plain data.
+**Next:** the four breaking changes in `docs/superpowers/specs/2026-12-18-breaking-types-design.md` (Mike approved them
+2026-12-18), gated again, then his "release": `npm run release -- 3.0.0`.
 
 **Worktrees:** `clock-list` is merged, and kept for its ledger and scripts in
 `.superpowers/sdd/2026-12-17-one-clock-list/`: every ruling made is in `progress.md`.

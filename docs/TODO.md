@@ -26,10 +26,6 @@ Owner tags:
   time before the seek toward the copy's own input is no fix: it breaks a seek into the middle of a change made since
   the copy, which is right today. It needs each change of the input kept beside the record, as `bandLog` keeps a
   band's, with its memory and paging settled. The `it.fails` tests in `test/follower-seek.test.ts` show it.
-- **[maintainer] `keys` ignores `pace` and a stop's `handles` on a channel with a `lerpBy`** (2026-12-18): `keyTracks`
-  (`src/values/motion/patch.ts`) makes a path only where `lerpBy` names nothing for the channel. `pace` is for every
-  channel, so that may be meant; `handles` name one. Settle whether `handles` there should throw, and say which in
-  `KeysOptions`.
 - **[agent] Find what else slowed `churn^`, `mixed` and `glowb^` since `6fd784e9a`** (2026-12-08,
   narrowed 2026-12-11): main reads 1.05-1.35x slower than `6fd784e9a`
   (`bench/runs/2026-12-11-scour-cost.txt`), but that range is 4,811 commits, not the scour's
@@ -170,24 +166,15 @@ Owner tags:
   `^1.11.0`, so npm refuses weasel beside 2.0. The override is dev-only; the published panel bundles weasel. Closes
   when a weasel whose peers take `^2.0.0` is installed here, and the override and its lines in
   `scripts/release.mjs` are gone. weasel's side is its own TODO entry on the animator's `face`.
-- **[waiting] Breaking alternatives set aside when the 2026-12-09 delve's questions were ruled to
-  their non-breaking defaults** (each ruled `fix` as docs, or dismissed; take one up only on a call
-  to break): a public way for the host to tell a mix to forget a primitive key, or weak symbol keys
-  once the target reaches ES2023 (`core.history.paging` D34); counting a subject positioned through
-  the host's array plus `moved()` as placed (`core.history.seek.places` D18); a horizon the host
-  gives a paged mix, past which placements and drops are dropped (`core.history.seek.places` D21);
-  `setting<S, H>()` requiring `state` and `host` (`core.testing` D55); contravariant patch subject
-  parameters with `cue` generic over a narrower subject type (`core.types.voice` D39). Parked for the next major release (decided 2026-12-11).
-- **[waiting] Kits reject a channel narrower than the pose's values, in 3.0** (ruled 2026-12-11,
-  `core.types.mix` D50): a kit accepts a channel whose `merge` arithmetic can't handle the values
-  its pose holds. Tightening `Channel`'s type breaks kits that typecheck today, so it waits for the
-  next major release.
-- **[waiting] Copy only plain data, in 3.0** (decided 2026-12-15;
-  `docs/superpowers/specs/2026-12-15-plain-state-design.md`, approach B): would remove most of
-  `src/engine/mix/debug/clone.ts` and `src/testing/deep.ts`. It withdraws documented promises
-  (`Probed.pose`, the default state clone, shared views in folds, `checkPatch`'s symbol, descriptor,
-  `Map` and buffer checks); folds, `checkDriver` and debugger snapshots would still need an isolating
-  copy; and channels whose values change in place would need a way to be sampled.
+- **[agent] The last breaking changes in 3.0** (approved 2026-12-18;
+  `docs/superpowers/specs/2026-12-18-breaking-types-design.md`): kits refuse a channel narrower than the pose's values,
+  `cue` refuses a patch for a narrower subject unless the voice is limited to those subjects, `setting()` requires the
+  `state` and `host` its type promises, and `keys` throws for `handles` on a channel with a `lerpBy`.
+- **[agent] Let the host make a mix forget a primitive subject key** (`core.history.paging` D34): with a `store`, a
+  subject that is a symbol, bigint, or boolean stays in `Keys.primitives` (`src/engine/history/page-records.ts`) for the
+  mix's life. Additive, so any 3.x can take it.
+- **[agent] A horizon for a paged mix** (`core.history.seek.places` D21): with a `store`, placements and drops are kept
+  for good. An option naming how far back a seek may reach would let them go. Additive, so any 3.x can take it.
 
 - **[agent] Finish the one-notice design** (2026-12-16,
   `docs/superpowers/specs/2026-12-15-one-notice-one-stamp-design.md`): `retimed`, `Stamp` and
