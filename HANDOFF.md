@@ -21,10 +21,11 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 **Mike asked** (2026-12-18, about 20:00): "keep going. i want to get ready to release". Before that, on the scour list:
 "do whatever is more correct", and "in general, for engine projects, that should be the primary consideration", now in
-`CLAUDE.md`. Don't push, tag, or release until he says "release".
+`CLAUDE.md`. He had it pushed on 2026-12-19. Don't tag or release until he says "release".
 
-**The version is 3.0.0**, since Unreleased has breaking changes. `node scripts/release.mjs 3.0.0 --dry` prints the rest
-of the plan. The quarks and tone peer ranges take 3.x now, and the script's range check reads `||`.
+**The version is 3.0.0**, since Unreleased has breaking changes. `package.json` and `src/shared.ts` say so already; the
+changelog stays Unreleased, and the companions stay on 2.0.0, until the release script stamps them.
+`node scripts/release.mjs 3.0.0 --dry` prints the rest of the plan. The quarks and tone peer ranges take 3.x now, and the script's range check reads `||`.
 
 **Done**, on top of every `[scour]` entry:
 the lifecycle table covers every public object, the companions' too; `blend` refuses the spec fields it used to drop;
@@ -35,7 +36,7 @@ the changelogs say what broke. The `lag` entry turned out to be two things, both
 - A real, older bug: a follower restored between copies steps too far in the first frame after a seek back. Left out
   too (the agent's call), since the short fix breaks a seek into the middle of a change. `every: 0` is exact.
 
-**Gated and on local `main`, unpushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
+**Gated and pushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
 hardening, bundles, the site build, the demo panel check, and WebGPU.
 
 **The last breaking changes are in too** (Mike approved them 2026-12-18; `2026-12-18-breaking-types-design.md` in

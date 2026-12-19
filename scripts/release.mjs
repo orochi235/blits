@@ -190,8 +190,11 @@ else if (!tagExists(engineTag)) {
     'npx playwright install chromium && npm run test:gpu',
   ]);
 }
-// A run that failed after the release commit has the version in place already; it only needs tagging.
-if (!tagExists(engineTag) && readJson('package.json').version !== version) {
+// A run that failed after the release commit has nothing unreleased left; it only needs tagging. The version alone can't
+// say so, since it may be set ahead of the release.
+const committed =
+  readJson('package.json').version === version && unreleased('CHANGELOG.md') === undefined;
+if (!tagExists(engineTag) && !committed) {
   if (!unreleased('CHANGELOG.md')?.trim())
     throw new Error("the engine's CHANGELOG has nothing under Unreleased");
   stamp('CHANGELOG.md', version);
