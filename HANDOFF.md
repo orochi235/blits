@@ -17,30 +17,38 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## Scour optimizations — current work
+## Getting ready to release 3.0.0 — current work
 
-**Mike asked** (2026-12-17, 19:03): "we should be getting some new todos around scour optimization. let's pick those
-up". Then: "the goal is systemic fixes, not band-aids. just to be clear". On 2026-12-18: "do all the entries you can on
-your own. do whatever is more correct for 1" (1 was what a held write does once its owner turns forward: it goes on).
-On the two `[maintainer]` entries: "i'm ok with those changes as long as they make the engine more correct". And:
-"in general, for engine projects, that should be the primary consideration", now in `CLAUDE.md`.
+**Mike asked** (2026-12-18, about 20:00): "keep going. i want to get ready to release". Before that, on the scour list:
+"do whatever is more correct", and "in general, for engine projects, that should be the primary consideration", now in
+`CLAUDE.md`. Don't push, tag, or release until he says "release".
 
-Every `[scour]` entry of that list is done and on local `main`, not pushed (gated at `a53862f01`). Don't push or release:
-Mike says when.
+**The version is 3.0.0**, since Unreleased has breaking changes. `node scripts/release.mjs 3.0.0 --dry` prints the rest
+of the plan. The quarks and tone peer ranges take 3.x now, and the script's range check reads `||`.
 
-**Next:** finish the lifecycle table. `test/lifecycle.test.ts` makes a new member of a mix, voice handle, ticker, hold, or
-booker say what it does in each phase; owner and span handles, transports, the GPU side, and the companions' objects were
-only read by hand (`docs/TODO.md`, first under Engine). Filling the table in is what found the defects, so expect more.
+**Done on branch `pre-3.0`** (`.worktrees/pre-3.0`), on top of every `[scour]` entry, which local `main` has unpushed:
+the lifecycle table covers every public object, the companions' too; `blend` refuses the spec fields it used to drop;
+the changelogs say what broke. The `lag` entry turned out to be two things, both in `docs/TODO.md` under Engine:
 
-**After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
-bug that shows in the physics demo, so it comes before new features.
+- Not a wrong restore: a forward seek in one jump steps a follower once. Fixing it means replaying recorded input, a
+  feature, so it was left out of the release (the agent's call).
+- A real, older bug: a follower restored between copies steps too far in the first frame after a seek back. Left out
+  too (the agent's call), since the short fix breaks a seek into the middle of a change. `every: 0` is exact.
+
+**Next:** land `pre-3.0` if it is not on `main` yet. Its gate is three fleet jobs, named `pre3-tests`, `pre3-static-3`,
+and `pre3-site-gpu`; every `STAGE` line should end in 0. Then fast-forward `main` and remove the worktree.
+
+**For Mike before the tag:** three entries in `docs/TODO.md` were parked for this major, and wait for 4.0 if it ships
+without them: the breaking alternatives from the 2026-12-09 delve, kits rejecting a channel narrower than the pose's
+values, and copying only plain data.
 
 **Worktrees:** `clock-list` is merged, and kept for its ledger and scripts in
 `.superpowers/sdd/2026-12-17-one-clock-list/`: every ruling made is in `progress.md`.
 
 **Landing:** work in a worktree, merge `main` in, gate that commit, and fast-forward. Several sessions commit to this
 checkout, so ask them to hold while the gate runs. The gate can run as two fleet jobs at once, static stages and tests,
-if both keep the `build` stage.
+if both keep the `build` stage. A local hook refuses `tsc` and more than one test file a command, and refuses the whole
+command, edits in it included.
 
 ## The 2026-12-16 batch
 
