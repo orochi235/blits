@@ -52,7 +52,7 @@
     "of": "guides/physics.ts",
     "mixes": ["physics"],
     "press": "text=Tidy",
-    "drifts": "a lag of a level replays to another value (docs/TODO.md, Engine)"
+    "drifts": "a seek forward in one jump steps a lag once (docs/TODO.md, Engine)"
   },
   {
     "page": "guides/react",

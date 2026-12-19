@@ -18,15 +18,14 @@ Owner tags:
 
 ## Engine
 
-- **[agent] The lifecycle table leaves some public objects out** (2026-12-18): `test/lifecycle.test.ts` takes the members
-  of `Mix`, `Handle`, `Ticker`, `Hold`, and `Booker` from their types, so a new one must say what it does in each phase.
-  A binding, a watched mix, and an arc's `release` have hand-written cases. `OwnerHandle`, `SpanHandle`, `Transport`,
-  `GpuSide`, and the objects of `blits-quarks`, `blits-rapier`, and the other companions were read by hand, and a
-  member added to one of them is not caught. Add them to the table, the companions' in their own packages.
-- **[agent] `mix.blend` overwrites a spec's `weight`, `role`, `patch`, and `within` without a word** (2026-12-18): its type
-  leaves them out with `Omit`, so a `VoiceSpec` in a variable or a JavaScript caller can pass them. `weight`, `role`,
-  and `patch` are dropped, and `within` is kept, though the type refuses it. `replaces` and `as` throw. Refuse all of
-  them where `blend` reads its spec, and mark them `?: never` as `BoundSpec` does.
+- **[agent] A follower restored between copies takes too long a step after a seek back** (2026-12-18, measured):
+  history copies what `slew`, `lag`, and `gate` keep every `every` ms (200 by default), and a seek back puts the last
+  copy back with the time it was made at. If the host changes the input in the first frame after the seek, with no
+  probe where it landed, the whole time since the copy is spent on the new input: a `lag` of 150 ms reads 0.63 where
+  play read 0.11, and a `slew` is already there. `every: 0` is exact, and so is a probe at the landing. Stepping the
+  time before the seek toward the copy's own input is no fix: it breaks a seek into the middle of a change made since
+  the copy, which is right today. It needs each change of the input kept beside the record, as `bandLog` keeps a
+  band's, with its memory and paging settled. The `it.fails` tests in `test/follower-seek.test.ts` show it.
 - **[maintainer] `keys` ignores `pace` and a stop's `handles` on a channel with a `lerpBy`** (2026-12-18): `keyTracks`
   (`src/values/motion/patch.ts`) makes a path only where `lerpBy` names nothing for the channel. `pace` is for every
   channel, so that may be meant; `handles` name one. Settle whether `handles` there should throw, and say which in
@@ -205,12 +204,13 @@ Owner tags:
   Update `package.json`'s exports, the `vitest.config.ts` alias and `site/tsconfig.json`. First check
   that no fix run is queued for `core.testing` or `core.deep`: skulkr names areas by path, so moving
   the files orphans their ledgers.
-- **[agent] A `lag` of a `level` on a weight replays to another value** (2026-12-18, measured at `21a6fb406`, and
-  on `3ce64667f` in the physics demo): cue a voice with `weight: lag(level(0), { riseMs: 150, fallMs: 150 })` on a
-  mix with `history: { ms: 10_000, tape, every: 250, inputs: true }`, and sync it every 16.7 ms. Set the level to 1
-  at frame 46, sync 20 frames more, then seek back to frame 40 and forward again, setting the level to match in
-  `onSeek`. The pose reads 0.055 away from the first pass, or 0.053 where it was probed each frame. The cause is not
-  found. In the physics demo the boxes stand visibly straighter after the seek. Once fixed, drop `drifts`
+- **[maintainer] A seek forward in one jump gives a follower one step, toward the input as it stands at the landing**
+  (2026-12-18, cause found; it was filed as a `lag` of a `level` replaying to another value): a `level` set at frame
+  46 and read each frame to 66 stands at 0.904, and a seek back to 40 and one seek to 66 at 0.945, as if it had been
+  set at 40. Seeks or syncs a frame at a time are exact. The tape keeps the host's calls, not what its signals read,
+  so nothing says when the input changed. To fix it, a forward seek would play recorded input again (the rapier entry
+  under Companions waits on the same), and the call to make is whether recorded input beats what the host's signal
+  reads now. In the physics demo the boxes stand visibly straighter after the panel seeks; once fixed, drop `drifts`
   from `site/scripts/panel-demos.json`.
 
 ## Scour optimizations from the defect read of 2026-12-17

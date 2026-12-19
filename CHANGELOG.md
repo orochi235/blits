@@ -46,6 +46,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `extends` it has to intersect it instead.
 - **A spec that may name `subjects` or a `target` no longer compiles at a bound cue.** A `VoiceSpec` in a variable
   passed the type and threw when it named either. Type it `BoundSpec`.
+- **`blend` refuses a spec that names `patch`, `weight`, `role`, or `within`,** in types and at the call, as it did
+  `replaces` and `as`. From a `VoiceSpec` in a variable or from JavaScript, the first three were dropped without a word,
+  and `within` bounded the members though the type left it out. Leave them out, and type such a variable `BlendSpec`.
+- **A subject or rest fade on an owner's handle throws once the owner has left,** as it does while it plays. It did
+  nothing.
 - `shaderPatch` refuses a body or helper that reads a name the gpu engine's kernel has for its own use, such as
   `values`, `table`, `frame`, or a `blits_` function, and does not declare it. It compiled, and read the engine's
   buffers or worked only beside some channels. Declare the name in `helpers`, or pass the value in `params`,
@@ -53,6 +58,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.
 - `done` resolves, and `played` resolves false, on a voice a seek took back whose cue a new branch then replaced, or

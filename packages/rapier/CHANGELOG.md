@@ -9,7 +9,7 @@ section here.
 ### Breaking
 
 - **`body` and a body's `impulse` throw once the physics is closed.** `body` cued a voice on the mix for a body that no
-  world held, and an impulse was lost. `step`, `sync`, `drop`, and `close` still do nothing to the world.
+  world held, and an impulse was lost. A body's `drive` throws too, whose push no world would read. `step`, `sync`, `drop`, and `close` still do nothing to the world.
 
 ## 0.8.0
 

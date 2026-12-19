@@ -11,6 +11,10 @@ section here.
 - **`emitter.burst` throws once the emitter is dropped,** as its `cue` does. The particles never came, and nothing said
   so. Stop calling it after `drop`.
 
+### Changed
+
+- The `@msb235/blits` peer range takes 3.x as well as 1.3 and 2.x.
+
 ## 0.18.0
 
 ### Breaking

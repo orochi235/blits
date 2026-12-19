@@ -4,6 +4,12 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Changed
+
+- The `@msb235/blits` peer range takes 3.x as well as 1.3 and 2.x.
+
 ## 0.13.0
 
 ### Breaking

@@ -50,9 +50,12 @@ sync after the host picks another branch. The transport lists the parked voices 
    ticker or physics, a freed hold. Ending it again does nothing.
 5. The gpu side answers null once closed, as it does once its device is lost, which is not the host's doing.
 
-The same test lists every member of a closed ticker, a freed hold, and a canceled booker, and holds a dropped
-binding, a closed mix, and an arc that has left to rule 4 or rule 2.
-The transport, the gpu side, owner and span handles, and the companions' objects were read by hand and are not in
-the table yet (`docs/TODO.md`).
+The same test lists every member of owner, span, and arc handles, a transport whose mixes are all dropped, a closed
+ticker and gpu side, a freed hold, a canceled booker, and a dropped binding. Each companion's `test/lifecycle.test.ts`
+lists its own objects, through `test/ended.ts`. Those found a subject fade ignored on an ended owner, a second
+`transport.drop` that threw, and a body's `drive` that went nowhere once its physics closed.
+
+A panel's agent and wire source drop what reaches them once ended, rather than refuse it: the page and the panel end
+apart, and neither can ask the other first.
 
 `timing` throws for a voice a store holds, since the records it reads are not in memory.
