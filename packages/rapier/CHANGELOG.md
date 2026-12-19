@@ -8,6 +8,8 @@ section here.
 
 ### Breaking
 
+- **Types only:** a body's `cue` takes a patch written for bodies, and refuses one written for
+  another kind of subject.
 - **`body` and a body's `impulse` throw once the physics is closed.** `body` cued a voice on the mix for a body that no
   world held, and an impulse was lost. A body's `drive` throws too, whose push no world would read. `step`, `sync`, `drop`, and `close` still do nothing to the world.
 

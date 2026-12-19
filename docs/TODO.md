@@ -166,10 +166,6 @@ Owner tags:
   `^1.11.0`, so npm refuses weasel beside 2.0. The override is dev-only; the published panel bundles weasel. Closes
   when a weasel whose peers take `^2.0.0` is installed here, and the override and its lines in
   `scripts/release.mjs` are gone. weasel's side is its own TODO entry on the animator's `face`.
-- **[agent] The last breaking changes in 3.0** (approved 2026-12-18;
-  `docs/superpowers/specs/2026-12-18-breaking-types-design.md`): kits refuse a channel narrower than the pose's values,
-  `cue` refuses a patch for a narrower subject unless the voice is limited to those subjects, `setting()` requires the
-  `state` and `host` its type promises, and `keys` throws for `handles` on a channel with a `lerpBy`.
 - **[agent] Let the host make a mix forget a primitive subject key** (`core.history.paging` D34): with a `store`, a
   subject that is a symbol, bigint, or boolean stays in `Keys.primitives` (`src/engine/history/page-records.ts`) for the
   mix's life. Additive, so any 3.x can take it.

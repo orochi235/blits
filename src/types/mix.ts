@@ -3,7 +3,7 @@ import type { Channel, Kit } from './channel.js';
 import type { HistoryOptions, Tape } from './history.js';
 import type { Value } from './motion.js';
 import type { Outline } from './outline.js';
-import type { Band, Easing, Patch, Sent, Signal } from './patch.js';
+import type { Band, Easing, PatchFor, Sent, Signal } from './patch.js';
 import type { Booker, BookOptions, Marked } from './place.js';
 import type { Timing, TimingOptions } from './timing.js';
 import type { Trace, TraceOptions } from './trace.js';
@@ -11,8 +11,11 @@ import type { Transport } from './transport.js';
 import type {
   Ball,
   BlendMember,
+  Each,
   Handle,
   MuteOptions,
+  NarrowSpec,
+  NarrowTo,
   OwnerHandle,
   OwnerSpec,
   SpanHandle,
@@ -225,6 +228,15 @@ export type BlendSpec<I, O, H = unknown> = Omit<
 export interface Mix<I, O, H = unknown> {
   /** Cues a voice. Throws when the engine cannot run the patch's form, or the kit lacks a channel. */
   cue(spec: VoiceSpec<I, O, H>): Handle<I>;
+  /** Cues a patch written for only some of the mix's subjects, on those subjects. */
+  cue<J extends I>(spec: NarrowSpec<I, J, O, H>): Handle<I>;
+  /**
+   * The first again: a compiler reports a bad call against the last overload, and reads
+   * `Parameters` off it.
+   *
+   * @internal
+   */
+  cue(spec: VoiceSpec<I, O, H>): Handle<I>;
   /**
    * Cues N voices into one role, their weights split from one signal. They fold as alternatives.
    * The signal is read once per subject per frame on the mix clock: `elapsed` is the mix time,
@@ -236,8 +248,25 @@ export interface Mix<I, O, H = unknown> {
    * and original `cause`. Blends stay in memory and take no paging descriptor.
    */
   blend(
-    // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-    members: readonly (Patch<I, O, any, H> | BlendMember<I, O, H>)[],
+    members: Each<PatchFor<I, O, H> | BlendMember<I, O, H>>,
+    by: Signal<I, H>,
+    spec?: BlendSpec<I, O, H>,
+  ): Handle<I>[];
+  /** Blends patches written for only some of the mix's subjects, on those subjects. */
+  blend<J extends I>(
+    members: Each<PatchFor<J, O, H> | BlendMember<J, O, H>>,
+    by: Signal<J, H>,
+    spec: Omit<BlendSpec<J, O, H>, 'subjects' | 'target' | 'owner'> &
+      Pick<BlendSpec<I, O, H>, 'owner'> &
+      NarrowTo<I, J>,
+  ): Handle<I>[];
+  /**
+   * The first again, as for `cue`.
+   *
+   * @internal
+   */
+  blend(
+    members: Each<PatchFor<I, O, H> | BlendMember<I, O, H>>,
     by: Signal<I, H>,
     spec?: BlendSpec<I, O, H>,
   ): Handle<I>[];

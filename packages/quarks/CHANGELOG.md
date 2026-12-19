@@ -8,6 +8,8 @@ section here.
 
 ### Breaking
 
+- **Types only:** an emitter's `cue` takes a patch written for emitters, on a mix of `unknown` too, and refuses one written for
+  another kind of subject.
 - **`emitter.burst` throws once the emitter is dropped,** as its `cue` does. The particles never came, and nothing said
   so. Stop calling it after `drop`.
 

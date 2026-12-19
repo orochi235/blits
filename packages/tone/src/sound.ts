@@ -6,8 +6,11 @@ import type { Driven, Target } from './drive.js';
 /** A Tone node wired to a mix, and the mix's subject for it. */
 export interface Sound<N, I, O> {
   readonly node: N;
-  /** Cues a voice on this sound alone; the spec omits `subjects` and `target`. */
-  cue(spec: BoundSpec<I, O>): Handle<I>;
+  /**
+   * Cues a voice on this sound alone; the spec omits `subjects` and `target`. Its subject is the
+   * sound, so a patch written for sounds plays here whatever else the mix holds.
+   */
+  cue(spec: BoundSpec<Sound<N, I, O>, O>): Handle<I>;
   /**
    * A new node of the same class from this one's settings (`get()`), wired as a sound of its own:
    * no voices or connections.
@@ -93,7 +96,7 @@ export function wire<I, O, N extends ToneAudioNode>(
   let dropped = false;
   const sound: Sound<N, I, O> = {
     node,
-    cue: (spec) => self.cue(spec),
+    cue: (spec) => self.cue(spec as unknown as BoundSpec<I, O>),
     copy() {
       return createSound(
         host,

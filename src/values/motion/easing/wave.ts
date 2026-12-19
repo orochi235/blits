@@ -1,5 +1,5 @@
 import { refuse } from '../../../refuse.js';
-import type { Kit, Patch } from '../../../types.js';
+import type { Patch, PatchKit } from '../../../types.js';
 import { checkDuration, patch } from '../patch.js';
 
 /**
@@ -26,7 +26,7 @@ export interface WaveOptions<O> {
   depth: { [K in keyof O as NonNullable<O[K]> extends number ? K : never]?: number | undefined };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */
-  kit?: Partial<Kit<O>>;
+  kit?: PatchKit<O>;
 }
 
 /**

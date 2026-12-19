@@ -2,7 +2,7 @@ import type { PennerName } from '../values/motion/easing/penner.js';
 import type { WaveOptions } from '../values/motion/easing/wave.js';
 import type { KeyFace } from '../values/motion/key-face.js';
 import type { KeyHandles, KeyPace } from '../values/motion/key-path.js';
-import type { Kit } from './channel.js';
+import type { PatchKit } from './channel.js';
 import type { Value, Widen } from './motion.js';
 
 /**
@@ -247,7 +247,7 @@ export interface Patch<I, O, S = void, H = unknown> {
    * `writes`, `cue` requires the mix to use the same kind. When that channel has no kind, the mix
    * must use the same channel object.
    */
-  readonly kit?: Partial<Kit<O>>;
+  readonly kit?: PatchKit<O>;
   /** The fields of `setting.host` this patch reads. `cue` refuses a mix whose host lacks one. */
   readonly reads?: readonly string[];
   /**
@@ -324,6 +324,19 @@ export interface Patch<I, O, S = void, H = unknown> {
   pack?(state: S): unknown;
   unpack?(data: unknown): S;
 }
+
+/**
+ * A patch that plays for any subject `I`, which is what `cue` takes. `Patch` alone lets a patch
+ * written for one kind of subject stand for a patch for all of them, as TypeScript compares a
+ * method's parameters both ways.
+ *
+ * @category patch
+ */
+// biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
+export type PatchFor<I, O, H = unknown> = Patch<I, O, any, H> & {
+  // biome-ignore lint/suspicious/noExplicitAny: only the subject is checked here
+  readonly at: (phase: number, subject: I, setting: any) => Partial<O>;
+};
 
 /**
  * A patch's `state` as `patch` takes it: required where `S` excludes undefined, since `at` and

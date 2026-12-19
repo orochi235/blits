@@ -22,8 +22,11 @@ export interface Source<I, O> {
 /** One emission point on a source, and the mix's subject for it. */
 export interface Emitter<I, O> {
   readonly source: Source<I, O>;
-  /** Cues a voice on this emitter alone; the spec omits `subjects` and `target`. */
-  cue(spec: BoundSpec<I, O>): Handle<I>;
+  /**
+   * Cues a voice on this emitter alone; the spec omits `subjects` and `target`. Its subject is the
+   * emitter, so a patch written for emitters plays here whatever else the mix holds.
+   */
+  cue(spec: BoundSpec<Emitter<I, O>, O>): Handle<I>;
   /**
    * Emits `n` particles, floored, at the next write. It is not on the tape, so a seek does not replay
    * it; a burst that has to survive a seek is a patch `send`. Throws once dropped, as `cue` does.
@@ -53,7 +56,7 @@ export function wire<I, O>(host: Host<I, O>, system: ParticleSystem): Source<I, 
       let self: Binding<I, O> | undefined;
       const emitter: Emitter<I, O> = {
         source,
-        cue: (spec) => (self as Binding<I, O>).cue(spec),
+        cue: (spec) => (self as Binding<I, O>).cue(spec as unknown as BoundSpec<I, O>),
         burst(n) {
           if (dropped) throw new Error('blits-quarks: that emitter is dropped');
           host.burst(emitter as unknown as I, n);

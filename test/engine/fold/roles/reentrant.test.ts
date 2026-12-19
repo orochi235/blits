@@ -51,7 +51,7 @@ it('clears axis scratch when another role channel throws in the same probe', () 
   const m = mix<Part, Pose>(
     kit<Pose>({
       v: base,
-      tag: last({
+      tag: last<string>({
         lerp: () => {
           throw new Error('lerp failed');
         },

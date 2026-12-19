@@ -1,0 +1,200 @@
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import {
+  type ArcSpec,
+  bind,
+  type Channel,
+  type Kit,
+  keys,
+  kit,
+  last,
+  type Mix,
+  mix,
+  type Patch,
+  patch,
+  sum,
+  vec,
+} from '../src/index.js';
+import type { Kind } from '../src/show.js';
+import { setting } from '../src/testing.js';
+
+interface Pose {
+  x: number;
+}
+interface Animal {
+  name: string;
+}
+interface Dog extends Animal {
+  bark: number;
+}
+
+const K = kit<Pose>({ x: sum() });
+const dog: Dog = { name: 'rex', bark: 3 };
+const cat: Animal = { name: 'tom' };
+const isDog = (a: Animal): a is Dog => 'bark' in a;
+const barks = patch<Dog, Pose>(100, (_p, d) => ({ x: d.bark }), { writes: ['x'] });
+const named = patch<Animal, Pose>(100, (_p, a) => ({ x: a.name.length }), { writes: ['x'] });
+const still = patch<unknown, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+/** Type checks on calls that would throw or do nothing useful if made. */
+const unmade = (_check: () => void): void => {};
+
+describe('a kit', () => {
+  it('refuses a channel narrower than the values its pose holds', () => {
+    // @ts-expect-error: a sum cannot add the string.
+    kit<{ v: number | string }>({ v: sum() });
+    // @ts-expect-error: nor where the pose may leave the channel out.
+    kit<{ v?: number | string }>({ v: sum() });
+    // @ts-expect-error: a kit written out by hand is held to the same.
+    const byHand: Kit<{ v: number | string }> = { v: sum() };
+    expect(byHand.v.merge(1, 2)).toBe(3);
+  });
+
+  it('takes a channel as wide as the pose, or wider', () => {
+    const any: Channel<unknown> = { merge: (_a, b) => b, lerp: (_a, b) => b };
+    kit<{ v?: number | string }>({ v: last() });
+    kit<{ v?: string }>({ v: last() });
+    kit<{ v: 'a' | 'b' | undefined }>({ v: last<'a' | 'b'>() as Channel<'a' | 'b'> });
+    expectTypeOf(any.merge).toBeFunction();
+  });
+
+  it('takes a vector of a set width for a pose of number[]', () => {
+    kit<{ p: number[] }>({ p: vec(3, sum()) });
+    kit<{ p: readonly number[] }>({ p: vec(3, sum()) });
+  });
+
+  it('types an inline channel by its pose', () => {
+    kit<{ v: number }>({
+      v: {
+        rest: 0,
+        merge: (a, b) => a + b,
+        scale: (v, w) => v * w,
+        lerp: (a, b, u) => a + (b - a) * u,
+      },
+    });
+  });
+
+  it('leaves a patch free to write fewer values than its channel takes', () => {
+    const m = mix<Animal, Pose>(K);
+    const bit: Patch<Animal, { x: 1 | 2 }> = patch<Animal, { x: 1 | 2 }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+    });
+    unmade(() => m.cue({ patch: bit }));
+  });
+});
+
+describe('a patch for some of the subjects', () => {
+  const made = () => mix<Animal, Pose>(K);
+
+  it('is refused on a voice that reaches them all', () => {
+    const m = made();
+    unmade(() => {
+      // @ts-expect-error: a cat has no bark.
+      m.cue({ patch: barks });
+      // @ts-expect-error: nor is a cat among the subjects it was written for.
+      m.cue({ patch: barks, subjects: [cat] });
+      // @ts-expect-error: a plain predicate does not say which type it lets through.
+      m.cue({ patch: barks, target: (a) => a.name === 'rex' });
+      // @ts-expect-error: a blend's members reach them all too.
+      m.blend([barks, still], () => 0);
+      // @ts-expect-error: a member given as an object is held to the same.
+      m.blend([{ patch: barks }, still], () => 0);
+      // @ts-expect-error: a subject bound as an animal may not be a dog.
+      bind(m, cat).cue({ patch: barks });
+    });
+  });
+
+  it('plays where the voice is limited to them', () => {
+    const m = made();
+    m.cue({ patch: barks, subjects: [dog], weight: (d) => (d.bark > 0 ? 1 : 0) });
+    m.cue({ patch: barks, target: isDog });
+    m.blend([barks, barks], () => 0, { subjects: [dog] });
+    bind(m, dog).cue({ patch: barks });
+    m.sync(0);
+    expect(m.probe(dog).x).toBe(12);
+    expect(m.probe(cat).x).toBe(0);
+  });
+
+  it('plays under an owner of the whole mix', () => {
+    const m = made();
+    const owner = m.owns({});
+    m.cue({ patch: barks, subjects: [dog], owner });
+    m.sync(0);
+    expect(m.probe(dog).x).toBe(3);
+  });
+
+  it('needs subjects or a target in an arc part and from a kind', () => {
+    // @ts-expect-error: the part reaches every animal.
+    const open: ArcSpec<Animal, Pose> = { enter: { patch: barks } };
+    // @ts-expect-error: nor is it let in beside a patch that plays for every animal.
+    const beside: ArcSpec<Animal, Pose> = { enter: [{ patch: barks }, { patch: still }] };
+    // @ts-expect-error: a kind's list is held to the same.
+    const listed: Kind<Animal, Pose> = () => [{ patch: barks }, { patch: still }];
+    const limited: ArcSpec<Animal, Pose> = {
+      enter: [{ patch: barks, subjects: [dog] }, { patch: named }],
+      active: { patch: barks, target: isDog },
+    };
+    // @ts-expect-error: so does a kind's bare patch.
+    const bare: Kind<Animal, Pose> = () => barks;
+    const kind: Kind<Animal, Pose> = () => ({ patch: barks, target: isDog });
+    expect([open, beside, listed, limited, bare, kind]).toHaveLength(6);
+  });
+
+  it('is no bar to a patch for more subjects than the mix has', () => {
+    const m = mix<Dog, Pose>(K);
+    m.cue({ patch: named });
+    m.cue({ patch: still });
+    m.cue({ patch: patch(100, (_p, d) => ({ x: d.bark }), { writes: ['x'] }) });
+    m.sync(0);
+    expect(m.probe(dog).x).toBe(7);
+  });
+
+  it("reads a spec's type off `cue` as the plain one", () => {
+    type Spec = Parameters<Mix<Animal, Pose>['cue']>[0];
+    const spec: Spec = { patch: named };
+    expect(spec.patch).toBe(named);
+  });
+});
+
+describe('setting()', () => {
+  it('asks for the state and host its type promises', () => {
+    unmade(() => {
+      // @ts-expect-error: nothing gave the state.
+      setting<{ n: number }>({ elapsed: 5 });
+      // @ts-expect-error: nor with no fields at all.
+      setting<{ n: number }>();
+      // @ts-expect-error: nothing gave the host.
+      setting<void, { level: number }>({ elapsed: 5 });
+    });
+    expect(setting<{ n: number }>({ state: { n: 2 } }).state.n).toBe(2);
+    expect(setting<void, { level: number }>({ host: { level: 4 } }).host.level).toBe(4);
+    expect(setting({ host: { level: 4 } }).host.level).toBe(4);
+    expect(setting<{ n: number } | undefined>({}).state).toBeUndefined();
+    expect(setting().weight).toBe(1);
+  });
+});
+
+describe("a keys stop's handles", () => {
+  type P = { p: number[]; q: number[] };
+  const stops = [
+    { at: 0, delta: { p: [0, 0], q: [0, 0] }, handles: { p: { out: [1, 0] } } },
+    { at: 1, delta: { p: [1, 1], q: [1, 1] } },
+  ];
+  const by = (_a: never, b: never) => b;
+
+  it('are refused on a channel lerpBy interpolates', () => {
+    expect(() => keys<unknown, P>(100, stops, { lerpBy: () => by })).toThrow(
+      'blits: keys stops give handles for "p", which `lerpBy` interpolates; drop one of them',
+    );
+  });
+
+  it('are taken where lerpBy names another channel, or none', () => {
+    expect(() =>
+      keys<unknown, P>(100, stops, { lerpBy: (c) => (c === 'q' ? by : undefined) }),
+    ).not.toThrow();
+    expect(() => keys<unknown, P>(100, stops, { pace: 'path' })).not.toThrow();
+  });
+
+  it('leave pace free to pass over a channel lerpBy interpolates', () => {
+    const plain = stops.map(({ at, delta }) => ({ at, delta }));
+    expect(() => keys<unknown, P>(100, plain, { pace: 'path', lerpBy: () => by })).not.toThrow();
+  });
+});

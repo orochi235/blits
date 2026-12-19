@@ -50,7 +50,7 @@ Below, the glow library's `pulse` and `near` play on five lamps, with a stateful
 
 <Live client:only="react" of="guides/patch-library.ts" />
 
-`setting(fields)` makes the `Setting` a patch is handed inside a mix, for calling [`at`](Patch.at) or [`step`](Patch.step) directly. Any field may be given. The rest read a voice at full weight at the start of its first pass, 1/60 s after the last frame. What the patch sends lands in its `sent` list.
+`setting(fields)` makes the `Setting` a patch is handed inside a mix, for calling [`at`](Patch.at) or [`step`](Patch.step) directly. Any field may be given, and `state` and `host` must be wherever their types leave out `undefined`. The rest read a voice at full weight at the start of its first pass, 1/60 s after the last frame. What the patch sends lands in its `sent` list.
 
 ## Stateful patches
 

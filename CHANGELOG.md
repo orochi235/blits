@@ -8,6 +8,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- **Types only: a kit refuses a channel narrower than the values its pose holds.** `sum()` was taken for a
+  `number | string`, and added or joined whatever the voices gave it. Give a channel that takes every value, or narrow the
+  pose's type. A vector of a set width still fits a `number[]`, and a patch may still write fewer values than its channel
+  takes. A patch's `kit` is typed `PatchKit`, where it was `Partial<Kit>`.
+- **Types only: `cue` refuses a patch written for only some of the mix's subjects,** unless the voice is limited to those
+  by `subjects` of that type or a `target` that is a type guard. The patch was handed every subject, and threw or read
+  `undefined` off the others. `blend` and bound cues are held to it too, and `bind` takes the type of the subject it is
+  given. In an arc's part or a show's kind, `subjects` or any `target` is enough, since a list of voices cannot say
+  which type each is for. `ArcVoice` and `KindVoice` are now types, not interfaces to extend, and a wrapper that assigns
+  `mix.cue` has to write its parameter's type.
+- **Types only: `setting` from `/testing` requires the `state` and `host` its type arguments promise.** Left out, they were
+  `undefined` under a type that said otherwise. Pass them, or let the type allow `undefined`.
+- **`keys` throws for a stop's `handles` on a channel that `lerpBy` interpolates.** They did nothing. Drop the handles, or
+  have `lerpBy` give `undefined` for that channel. `pace` still passes over such a channel.
 - **A mix dropped from its transport is `inert`, and its `next` is `Infinity`.** No frame reaches it, but `inert` could
   stay false for good, so a loop that waited on it never slept, and `next` gave a time to sync at. Test for the drop
   yourself where you read either as "still playing".

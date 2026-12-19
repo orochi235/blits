@@ -726,7 +726,10 @@ it('switches a live voice and its ledger mix without replacing the other handles
         {
           name: 'constant',
           color: 'v2',
-          spec: { patch: patch(500, () => ({ x: 2 }), { writes: ['x'] }), loop: true },
+          spec: {
+            patch: patch<string, Pose>(500, () => ({ x: 2 }), { writes: ['x'] }),
+            loop: true,
+          },
         },
       ],
     },

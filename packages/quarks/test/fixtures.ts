@@ -62,5 +62,5 @@ export function born(s: ParticleSystem): Particle[] {
 
 /** A voice that holds these fields at a constant value. */
 export function hold(d: Partial<Emission>) {
-  return patch<Spot, Emission>(0, () => d, { writes: Object.keys(d) as (keyof Emission)[] });
+  return patch<unknown, Emission>(0, () => d, { writes: Object.keys(d) as (keyof Emission)[] });
 }

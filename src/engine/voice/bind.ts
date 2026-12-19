@@ -31,7 +31,10 @@ export interface Binding<I, O, H = unknown> {
  *
  * @category mix
  */
-export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<I, O, H> {
+export function bind<I, O, H = unknown, J extends I = I>(
+  mix: Mix<I, O, H>,
+  subject: J,
+): Binding<J, O, H> {
   let dropped = false;
   let dropping = false;
   // Weak, and never pruned on `done`: a seek back can bring a voice that ended back on its handle.

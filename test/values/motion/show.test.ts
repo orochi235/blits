@@ -667,7 +667,7 @@ describe('a show', () => {
     m.owns = (spec) => Object.preventExtensions(owns(spec));
     const cue = m.cue.bind(m);
     let called = false;
-    m.cue = (spec) => {
+    m.cue = (spec: Parameters<typeof m.cue>[0]) => {
       called = true;
       return cue(spec);
     };

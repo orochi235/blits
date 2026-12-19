@@ -370,5 +370,7 @@ it('allows nullable replacement values and refuses a fold hook without a rest', 
   m.sync(0);
   expect(m.probe('a').x).toBeNull();
   const invalid = kit<{ x?: number | null }>({ x: { ...channel, fold: (_a, b) => b } });
-  expect(() => mix(invalid).cue({ patch: p })).toThrow(/needs a rest to fold into/);
+  expect(() => mix<string, { x?: number | null }>(invalid).cue({ patch: p })).toThrow(
+    /needs a rest to fold into/,
+  );
 });

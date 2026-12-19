@@ -1,4 +1,4 @@
-import type { OwnerHandle, OwnerSpec, VoiceSpec } from './voice.js';
+import type { Each, Limited, OwnerHandle, OwnerSpec, VoiceSpec } from './voice.js';
 
 type ArcPlaced =
   | 'owner'
@@ -20,8 +20,15 @@ type ArcPlaced =
  *
  * @category score
  */
-export interface ArcVoice<I, O, H = unknown>
-  extends Omit<VoiceSpec<I, O, H>, ArcPlaced>,
+export type ArcVoice<I, O, H = unknown> = ArcFields<I, O, H> & Limited<I, O, H>;
+
+/**
+ * An arc voice's fields besides its patch and its subjects.
+ *
+ * @category score
+ */
+export interface ArcFields<I, O, H = unknown>
+  extends Omit<VoiceSpec<I, O, H>, ArcPlaced | 'patch' | 'subjects' | 'target'>,
     Partial<Record<ArcPlaced, never>> {
   /**
    * How long the part holds the arc, ms on the arc's clock. The default is the pass length after
@@ -39,7 +46,7 @@ export interface ArcVoice<I, O, H = unknown>
  *
  * @category score
  */
-export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I, O, H>[];
+export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | Each<ArcVoice<I, O, H>>;
 
 /**
  * What `arc` takes. It is an owner over three parts that hand over in order, `enter`, `active`

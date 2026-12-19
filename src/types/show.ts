@@ -1,7 +1,7 @@
-import type { ArcHandle, ArcVoice } from './arc.js';
-import type { Easing, Patch } from './patch.js';
+import type { ArcFields, ArcHandle } from './arc.js';
+import type { Easing, PatchFor } from './patch.js';
 import type { Anchor } from './place.js';
-import type { FadeSpec, Handle, OwnerHandle } from './voice.js';
+import type { Each, FadeSpec, Handle, Limited, OwnerHandle } from './voice.js';
 
 /**
  * Data a show can serialize as JSON. Numeric parameters must be finite to round-trip:
@@ -94,7 +94,7 @@ export interface KindCue extends CueBase {
 export interface Piece {
   kind: string;
   params?: { readonly [key: string]: Json };
-  /** How long it holds its part, as an arc voice's {@link ArcVoice.duration | `duration`}. */
+  /** How long it holds its part, as an arc voice's {@link ArcFields.duration | `duration`}. */
   length?: number;
   /** The curve its phase runs through, with the same remap requirements as a kind cue's `ease`. */
   ease?: Ease;
@@ -147,14 +147,15 @@ export interface Show {
  * @category show
  */
 export type KindVoice<I, O, H = unknown> = Omit<
-  ArcVoice<I, O, H>,
+  ArcFields<I, O, H>,
   'duration' | 'score' | 'replaces'
-> & {
-  score?: never;
-  replaces?: never;
-  /** Duration of this voice in an arc piece. The piece’s explicit length takes precedence. */
-  duration?: number;
-};
+> &
+  Limited<I, O, H> & {
+    score?: never;
+    replaces?: never;
+    /** Duration of this voice in an arc piece. The piece’s explicit length takes precedence. */
+    duration?: number;
+  };
 
 /**
  * What a kind is handed besides its params.
@@ -178,8 +179,7 @@ export interface KindInput {
 export type Kind<I, O, H = unknown> = (
   params: { readonly [key: string]: Json },
   input: KindInput,
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-) => Patch<I, O, any, H> | KindVoice<I, O, H> | readonly KindVoice<I, O, H>[];
+) => PatchFor<I, O, H> | KindVoice<I, O, H> | Each<KindVoice<I, O, H>>;
 
 /**
  * A playing show: the owner every cue plays under, and each cue's own handles.

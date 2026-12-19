@@ -186,6 +186,13 @@ DevTools extension's are in their READMEs.
   built: a host holds one handle across the seek that brings its voice back. The rules are in
   `docs/superpowers/specs/2026-12-18-lifecycle-design.md`.
 
+- **Types are strict where a kit, a cue, and a blend take a channel or a patch, not on `Channel` and `Patch`** (2026-12-18).
+  Making their callbacks function properties was tried first: it refused `vec(3, sum())` for a `number[]` pose and gave 440
+  errors here, most of them correct code. `Merges` and `PatchFor` ask only for what would play wrong.
+- **A subject is not counted as placed by `moved()`** (2026-12-18): a written position cannot be told from an unused zero, so
+  unplaced subjects would appear at the origin. **blits keeps copying more than plain data** (2026-12-18): cutting it would
+  let a fold write into a channel's rest. Both had been parked for a major, and were dropped.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

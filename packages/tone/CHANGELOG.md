@@ -6,6 +6,11 @@ section here.
 
 ## Unreleased
 
+### Breaking
+
+- **Types only:** a sound's `cue` takes a patch written for sounds, on a mix of `unknown` too, and refuses one written for
+  another kind of subject.
+
 ### Changed
 
 - The `@msb235/blits` peer range takes 3.x as well as 1.3 and 2.x.

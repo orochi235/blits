@@ -5,8 +5,8 @@ import type {
   Channel,
   Easing,
   Keyframe,
-  Kit,
   Patch,
+  PatchKit,
   PatchState,
   Setting,
   Velocities,
@@ -33,7 +33,7 @@ export interface PatchOptions<I, O, S, H = unknown> {
   /** The channels this patch contributes to. Every key {@link Patch.at | `at`} sets, and no others. Default: `kit`'s. */
   writes?: readonly (keyof O)[];
   /** The channels this patch was written against, which `cue` checks a mix's kit against. */
-  kit?: Partial<Kit<O>>;
+  kit?: PatchKit<O>;
   /** The fields of `setting.host` this patch reads, which `cue` checks the mix's host for. */
   reads?: readonly string[];
   /** Per-subject state. Required where `S` excludes undefined, as {@link PatchState} says. */
@@ -104,13 +104,14 @@ export interface KeysOptions<O> {
   delayBy?: (channel: `${Exclude<keyof O, symbol>}`) => number;
   /**
    * How one channel interpolates, where it should differ from the channel's own `lerp`. A mix hands
-   * every keyed channel its kit's `lerp` unless this names one.
+   * every keyed channel its kit's `lerp` unless this names one. A channel it names travels no path:
+   * `pace` leaves it alone, and a stop giving it {@link Keyframe.handles | `handles`} throws.
    */
   lerpBy?: (
     channel: `${Exclude<keyof O, symbol>}`,
   ) => ((a: never, b: never, u: number) => unknown) | undefined;
   /** The channels these stops were written against, which `cue` checks a mix's kit against. */
-  kit?: Partial<Kit<O>>;
+  kit?: PatchKit<O>;
   /**
    * How a track of vectors keeps its speed along its stops, as {@link KeyPace} describes. Set, every
    * track whose stops are arrays of numbers of one length travels them as a path, curved where a
@@ -207,6 +208,10 @@ function build<O>(
     all.sort((x, y) => x.at - y.at);
     const tail = all.filter((pt) => pt.at !== 0);
     const lerp = opts.lerpBy?.(name);
+    if (lerp !== undefined && handles.size > 0)
+      throw new Error(
+        `blits: keys stops give handles for ${JSON.stringify(name)}, which \`lerpBy\` interpolates; drop one of them`,
+      );
     const plain =
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&

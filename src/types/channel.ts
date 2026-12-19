@@ -58,13 +58,42 @@ declare const replacement: unique symbol;
 export type Replacement<V> = Channel<V> & { readonly [replacement]: true };
 
 /**
+ * What a kit asks of a channel past {@link Channel}: that its `merge` takes every value the pose can
+ * hold there. `Channel` alone lets `Channel<number>` stand for `number | string`, as TypeScript
+ * compares a method's parameters both ways. A list is let off, since `vec(3, sum())` gives a
+ * channel of triples for a pose of `number[]`.
+ *
+ * @category channel
+ */
+export type Merges<V> = [V] extends [readonly unknown[]]
+  ? unknown
+  : { readonly merge: (a: V, b: V) => V };
+
+/**
  * Every channel a mix's subjects have, by name: the shape of a pose, with each value's arithmetic.
- * Make one with `kit`.
+ * Make one with `kit`. Each channel has to take every value the pose can hold: `sum()` is refused
+ * for a `number | string`.
  *
  * @category channel
  */
 export type Kit<O> = {
   readonly [K in keyof O]-?: K extends symbol
+    ? never
+    : Record<never, never> extends Pick<O, K>
+      ? Channel<Exclude<O[K], undefined>> & Merges<Exclude<O[K], undefined>>
+      : Channel<Exclude<O[K], undefined>> &
+          Merges<Exclude<O[K], undefined>> &
+          ({ readonly [replacement]?: never } | { readonly rest: Exclude<O[K], undefined> });
+};
+
+/**
+ * The channels a patch was written against. A patch may write fewer values than a channel takes, so
+ * its channels are not held to {@link Merges}.
+ *
+ * @category channel
+ */
+export type PatchKit<O> = {
+  readonly [K in keyof O]?: K extends symbol
     ? never
     : Record<never, never> extends Pick<O, K>
       ? Channel<Exclude<O[K], undefined>>

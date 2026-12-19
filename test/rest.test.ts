@@ -585,7 +585,7 @@ it('compares the order and contents of cloned collections, including cycles', ()
 
 it('compares the visible bytes of copied DataViews and nested buffers', () => {
   const v = new DataView(Uint8Array.of(7, 0, 1, 7).buffer, 1, 2);
-  const m = mix<null, { value: DataView }>(kit({ value: customRest(v) }));
+  const m = mix<null, { value: DataView }>(kit({ value: customRest<DataView>(v) }));
   m.sync(0);
   expect(m.probe(null).value).not.toBe(v);
   expect(m.atRest(null)).toBe(true);

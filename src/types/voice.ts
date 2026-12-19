@@ -2,7 +2,7 @@ import type { Fit, Order, Strength } from '../engine/time/fit.js';
 import type { Described } from './history.js';
 import type { Doubt } from './mix.js';
 import type { Motion, Value } from './motion.js';
-import type { Easing, Patch, Signal } from './patch.js';
+import type { Easing, Patch, PatchFor, Signal } from './patch.js';
 import type { Anchor, Hit, Placement } from './place.js';
 
 /**
@@ -91,11 +91,10 @@ export interface Finder {
  */
 export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   /**
-   * The patch this voice plays. For a patch that only supports a narrower subject type, give
-   * `subjects` or a `target` limited to the subjects it handles. The type does not check that limit.
+   * The patch this voice plays, for every subject type the mix has. A patch written for only some of
+   * them needs the voice limited to those, as {@link NarrowSpec} says.
    */
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  patch: Patch<I, O, any, H>;
+  patch: PatchFor<I, O, H>;
   /**
    * What `history.revive` rebuilds this spec from. It lets a history {@link HistoryOptions.store | `store`} page the voice out
    * once it has left. A voice without a descriptor, an owner or its child, and a blend member
@@ -307,6 +306,50 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
 }
 
 /**
+ * What `cue` takes for a patch written for only some of the mix's subjects, `J`: a voice's spec with
+ * `subjects` of that type, or a `target` that is a type guard for it.
+ *
+ * @category voice
+ */
+export type NarrowSpec<I, J extends I, O, H = unknown> = Omit<
+  VoiceSpec<J, O, H>,
+  'subjects' | 'target' | 'owner'
+> &
+  Pick<VoiceSpec<I, O, H>, 'owner'> &
+  NarrowTo<I, J>;
+
+/**
+ * The subjects a voice is limited to, in a way its type shows.
+ *
+ * @category voice
+ */
+export type NarrowTo<I, J extends I> =
+  | { subjects: readonly J[]; target?: never }
+  | { target: (subject: I) => subject is J; subjects?: never };
+
+/**
+ * A list whose members are checked one at a time. Given a plain array type, a compiler first merges a
+ * literal's members into one type, and a patch for some subjects can vanish into one for all of them.
+ *
+ * @category voice
+ */
+export type Each<T> = readonly T[] | readonly [];
+
+/**
+ * A voice's patch and its subjects, where a list holds voices for different kinds of subject, as an
+ * arc's part does. A patch for only some of the mix's subjects has to come with `subjects` or a
+ * `target`; whether they are the ones it was written for is not checked.
+ *
+ * @category voice
+ */
+export type Limited<I, O, H = unknown> =
+  | Pick<VoiceSpec<I, O, H>, 'patch' | 'subjects' | 'target'>
+  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
+  | { patch: Patch<I, O, any, H>; subjects: readonly I[]; target?: never }
+  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
+  | { patch: Patch<I, O, any, H>; target: (subject: I) => boolean; subjects?: never };
+
+/**
  * One of `mix.blend`'s members, with the labels it carries in place of the spec's. Each set here
  * replaces the spec's for this member alone. The rest of the spec times and places every member
  * alike, so they stay one blend.
@@ -314,8 +357,7 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
  * @category blending
  */
 export interface BlendMember<I, O, H = unknown> {
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  patch: Patch<I, O, any, H>;
+  patch: PatchFor<I, O, H>;
   /** What other voices call this member by. Default: the spec's `name`. */
   name?: string;
   /** The member's tags. Default: the spec's `tags`. */

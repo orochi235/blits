@@ -20,13 +20,18 @@ export {
 /**
  * A `Setting` for calling a patch's `at` or `step` outside a mix: `keep` holds per owner as a mix's
  * does, and `send` keeps what is sent in `sent`. Any field may be given; the rest read a voice at
- * full weight at the start of its first pass, 1/60 s after the last frame. Omitted `state` and
- * `host` are `undefined` at runtime. Supply each one the tested callback reads.
+ * full weight at the start of its first pass, 1/60 s after the last frame. `state` and `host` are
+ * required where their types exclude undefined, since a callback could read either.
  *
  * @category patch
  */
+// biome-ignore lint/suspicious/noConfusingVoidType: `void` is how a patch with no state types it
+export function setting<S extends void = void>(): Setting<S, unknown> & { sent: unknown[] };
 export function setting<S = void, H = unknown>(
-  fields: Partial<Omit<Setting<S, H>, 'keep' | 'send'>> = {},
+  fields: SettingFields<S, H>,
+): Setting<S, H> & { sent: unknown[] };
+export function setting<S, H>(
+  fields: Partial<SettingFields<S, H>> = {},
 ): Setting<S, H> & { sent: unknown[] } {
   const sent: unknown[] = [];
   const made = new SampleSetting<S, H>(undefined as H, keepIn(), (event) => {
@@ -36,6 +41,17 @@ export function setting<S = void, H = unknown>(
   made.weight = 1;
   return Object.assign(made, fields, { sent });
 }
+
+/**
+ * What `setting` takes: `state` and `host` wherever their types exclude undefined, and any other field.
+ *
+ * @category patch
+ */
+export type SettingFields<S = void, H = unknown> = Partial<
+  Omit<Setting<S, H>, 'keep' | 'send' | 'state' | 'host'>
+> &
+  (undefined extends S ? { readonly state?: S } : { readonly state: S }) &
+  (undefined extends H ? { readonly host?: H } : { readonly host: H });
 
 /** @category patch */
 export interface CheckOptions<I, O, H = unknown> {
