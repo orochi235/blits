@@ -55,6 +55,11 @@ the machine being used.
   `runs/2026-12-18-clock-list-*.txt`) read 0.95–0.98× on its rows, geometric mean 0.972, with `ends`
   allocating 450 → 359 kB a frame and `turns` 470 → 333. Eight `frame.mjs` rows read 0.91–1.04×,
   geometric mean 0.993. `ends`, `fn`, and `rated` are significantly faster, and no row is significantly slower.
+- One place to let go of a voice, options read once, and the compared GPU math (2026-12-18, `b40eea614` against
+  `3ce64667f`, `runs/2026-12-18-scour-landing-*.txt`): over 15 rounds on studio, `fns` frames read 1.025×, which is
+  significant, and no other row is slower: `swapkeys`, and `start.mjs` on `named` and `springs`, read 0.87–1.03×. Seven
+  rounds on keiei before that read 24 rows at a geometric mean of 1.036, with `fns` at 1.23× and the second frame of
+  `named` at 1.26×. Nobody has repeated or explained `fns` there, so compare a later `fns` slowdown against `3ce64667f`.
 - `bench/nest.mjs [form...]` times the motions that borrow buffers for a call: tweens and springs on `ink`, `affine`
   and `quat`, a spring retargeted every frame (`lands`), and a value and velocity read back (`reads`). Run it with
   `AB_BENCH=bench/nest.mjs bench/ab.sh`. Lending every buffer through `src/nest.ts` (2026-12-18, nine rounds against
