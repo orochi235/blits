@@ -22,10 +22,12 @@ export function cueBlend(
     name: _name,
     tags: _tags,
     hits: _hits,
+    within,
     replaces,
     as: paging,
     ...shared
   } = first.spec;
+  if (within !== undefined) throw new Error('blits: a blend gives no member a bound');
   if (replaces !== undefined)
     throw new Error("blits: a blend's members are alternatives, and replace no voice");
   if (paging !== undefined)
