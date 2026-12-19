@@ -18,6 +18,11 @@ Owner tags:
 
 ## Engine
 
+- **[agent] The lifecycle table leaves some public objects out** (2026-12-18): `test/lifecycle.test.ts` takes the members
+  of `Mix`, `Handle`, `Ticker`, `Hold`, and `Booker` from their types, so a new one must say what it does in each phase.
+  A binding, a watched mix, and an arc's `release` have hand-written cases. `OwnerHandle`, `SpanHandle`, `Transport`,
+  `GpuSide`, and the objects of `blits-quarks`, `blits-rapier`, and the other companions were read by hand, and a
+  member added to one of them is not caught. Add them to the table, the companions' in their own packages.
 - **[agent] `mix.blend` overwrites a spec's `weight`, `role`, `patch`, and `within` without a word** (2026-12-18): its type
   leaves them out with `Omit`, so a `VoiceSpec` in a variable or a JavaScript caller can pass them. `weight`, `role`,
   and `patch` are dropped, and `within` is kept, though the type refuses it. `replaces` and `as` throw. Refuse all of

@@ -52,5 +52,7 @@ sync after the host picks another branch. The transport lists the parked voices 
 
 The same test lists every member of a closed ticker, a freed hold, and a canceled booker, and holds a dropped
 binding, a closed mix, and an arc that has left to rule 4 or rule 2.
+The transport, the gpu side, owner and span handles, and the companions' objects were read by hand and are not in
+the table yet (`docs/TODO.md`).
 
 `timing` throws for a voice a store holds, since the records it reads are not in memory.

@@ -1,0 +1,92 @@
+STAGE frame 0
+row                 0b236ac85  2f941a7ee1e96ba9695cf0ed655afbd09e1829a5   ratio      U                                 kB 0b236ac85  kB 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+tweens N=10000 V=1      1.152      1.171   1.016   14.0                                         15.2                                         13.8
+springs N=1000 V=1      0.169      0.170   1.006   11.0                                         36.4                                         36.0
+fns N=10000 V=1         2.575      2.486   0.965   12.0                                       1493.8                                       1497.1
+churn N=1000 V=1        0.160      0.155   0.969   15.5                                         62.1                                         61.5
+4 rows, geometric mean 0.989
+== reads 1 0b236ac85
+state        3.95 ns
+weight       2.98 ns
+rate         8.99 ns
+elapsed      14.72 ns
+set-weight   97.32 ns
+now          4.12 ns
+== reads 1 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        5.04 ns
+weight       2.96 ns
+rate         7.71 ns
+elapsed      12.21 ns
+set-weight   79.95 ns
+now          3.83 ns
+== reads 2 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        4.83 ns
+weight       2.85 ns
+rate         7.37 ns
+elapsed      11.96 ns
+set-weight   79.91 ns
+now          3.83 ns
+== reads 2 0b236ac85
+state        4.33 ns
+weight       3.43 ns
+rate         7.88 ns
+elapsed      14.64 ns
+set-weight   78.56 ns
+now          3.87 ns
+== reads 3 0b236ac85
+state        3.90 ns
+weight       2.90 ns
+rate         7.58 ns
+elapsed      11.95 ns
+set-weight   79.32 ns
+now          3.88 ns
+== reads 3 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        4.87 ns
+weight       2.85 ns
+rate         7.38 ns
+elapsed      11.83 ns
+set-weight   80.51 ns
+now          3.88 ns
+== reads 4 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        5.05 ns
+weight       3.02 ns
+rate         7.83 ns
+elapsed      12.43 ns
+set-weight   97.58 ns
+now          4.42 ns
+== reads 4 0b236ac85
+state        4.09 ns
+weight       3.31 ns
+rate         8.24 ns
+elapsed      12.20 ns
+set-weight   78.65 ns
+now          3.88 ns
+== reads 5 0b236ac85
+state        3.70 ns
+weight       2.96 ns
+rate         7.58 ns
+elapsed      11.82 ns
+set-weight   79.11 ns
+now          4.23 ns
+== reads 5 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        5.78 ns
+weight       3.17 ns
+rate         7.35 ns
+elapsed      11.99 ns
+set-weight   86.47 ns
+now          3.88 ns
+== reads 6 2f941a7ee1e96ba9695cf0ed655afbd09e1829a5
+state        5.13 ns
+weight       2.94 ns
+rate         7.60 ns
+elapsed      12.16 ns
+set-weight   80.48 ns
+now          3.88 ns
+== reads 6 0b236ac85
+state        3.69 ns
+weight       2.96 ns
+rate         7.65 ns
+elapsed      11.79 ns
+set-weight   79.22 ns
+now          4.55 ns
+STAGE reads 0
