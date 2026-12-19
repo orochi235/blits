@@ -11,6 +11,20 @@ change, ahead of compatibility, the size of the change, speed, and convenience (
   `docs/decisions.md`.
 - Speed is still a goal: make the correct version fast, and never trade a right answer for it.
 
+## States every feature has to work in
+
+Most of blits's recurring defects are a feature that works playing forward and fails in a state nobody tried it in. Before building or changing a feature, say what it does in each state below,
+and in two at once, and test the ones it can meet:
+
+- run backward, sought in either direction, or replayed
+- read ahead (projected), read from history, or paged out to a store and back
+- not yet started, finished, parked, or dropped
+- owned by another voice, or in a group, whose own clock turns, stops, or changes rate
+- paused, frozen, or at rate 0, where many frames share one mix time
+
+A new public method gets its row in `test/lifecycle.test.ts`. A checker or debugger asks the engine; it never models
+the engine a second time.
+
 ## Demos run on blits
 
 A demo, example, or explainer on the site shows blits working, so it runs on blits' own clock and
