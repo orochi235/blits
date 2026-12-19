@@ -38,8 +38,14 @@ the changelogs say what broke. The `lag` entry turned out to be two things, both
 **Gated and on local `main`, unpushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
 hardening, bundles, the site build, the demo panel check, and WebGPU.
 
-**Next:** the four breaking changes in `docs/superpowers/specs/2026-12-18-breaking-types-design.md` (Mike approved them
-2026-12-18), gated again, then his "release": `npm run release -- 3.0.0`.
+**The last breaking changes are in too** (Mike approved them 2026-12-18; `2026-12-18-breaking-types-design.md` in
+`docs/superpowers/specs/`): kits refuse narrow channels, `cue` refuses a patch for other subjects, `setting()` asks for
+what it promises, and `keys` refuses `handles` under `lerpBy`. Lint, typecheck, imports, bundles, the site build, the suite
+with lanes on and off, and hardening passed again on it. The demo panel check and WebGPU were not rerun: only types and the
+`keys` refusal changed, and the release runs WebGPU itself. Nothing else is parked for a major. Not tried: his apps
+against the stricter types.
+
+**Next:** his "release": `npm run release -- 3.0.0`.
 
 **Worktrees:** `clock-list` is merged, and kept for its ledger and scripts in
 `.superpowers/sdd/2026-12-17-one-clock-list/`: every ruling made is in `progress.md`.
