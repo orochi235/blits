@@ -625,7 +625,7 @@ interface Mix&lt;I, O, H = unknown&gt; {
      alternatives. Two patches crossfade; more make stops. The signal is read once per subject per
      frame, and every member takes its share of that reading. One spec cues them all; a member given as
      `{ patch, name?, tags?, hits? }` carries those labels in place of the spec's. */</span>
-  blend(members: readonly (Patch&lt;I, O, any, H&gt; | BlendMember&lt;I, O, H&gt;)[], by: Signal&lt;I, H&gt;, spec?: Omit&lt;VoiceSpec&lt;I, O, H&gt;, 'patch' | 'weight' | 'role' | 'locus' | 'within'&gt;): Handle&lt;I&gt;[];
+  blend(members: readonly (Patch&lt;I, O, any, H&gt; | BlendMember&lt;I, O, H&gt;)[], by: Signal&lt;I, H&gt;, spec?: BlendSpec&lt;I, O, H&gt;): Handle&lt;I&gt;[];
   <span class="cm">/** An owner: a voice with no patch that plays the voices cued with `owner: handle` on its own clock. See Score. */</span>
   owns(spec: OwnerSpec&lt;I, H&gt;): Handle&lt;I&gt;;
   <span class="cm">/** A span: an owner that lays out the voices it holds in `order` and fits them into its `duration`. Its handle

@@ -199,6 +199,24 @@ export type Columns<O> = {
 };
 
 /**
+ * What `blend` cues every member with. The blend sets each member's patch, weight, and role itself,
+ * and its members replace no voice, take no bound, and do not page, so it refuses those fields.
+ *
+ * @category mix
+ */
+export type BlendSpec<I, O, H = unknown> = Omit<
+  VoiceSpec<I, O, H>,
+  'patch' | 'weight' | 'role' | 'within' | 'replaces' | 'as'
+> & {
+  patch?: never;
+  weight?: never;
+  role?: never;
+  within?: never;
+  replaces?: never;
+  as?: never;
+};
+
+/**
  * The voices playing over one kit. Each frame, after `sync`, `probe` combines whatever the voices
  * contribute to a subject into that subject's pose, by the arithmetic each channel in the kit sets.
  *
@@ -221,10 +239,7 @@ export interface Mix<I, O, H = unknown> {
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
     members: readonly (Patch<I, O, any, H> | BlendMember<I, O, H>)[],
     by: Signal<I, H>,
-    spec?: Omit<VoiceSpec<I, O, H>, 'patch' | 'weight' | 'role' | 'within' | 'replaces' | 'as'> & {
-      replaces?: never;
-      as?: never;
-    },
+    spec?: BlendSpec<I, O, H>,
   ): Handle<I>[];
 
   /**

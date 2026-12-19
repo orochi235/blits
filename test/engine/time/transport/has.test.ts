@@ -44,7 +44,7 @@ it('answers false for a mix that joined on a branch a later call replaced', () =
   show.sync(80);
   expect([show.has(a), show.has(b), show.has(c)]).toEqual([false, false, true]);
   // Its branch is gone, so it is off the transport, not just answered for.
-  expect(() => show.drop(b)).toThrow('not on this transport');
+  expect(() => b.mute()).toThrow('was dropped from its transport');
 });
 
 it('keeps answering true once the join is older than history keeps', () => {

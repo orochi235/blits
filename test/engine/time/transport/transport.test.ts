@@ -615,7 +615,9 @@ describe('transport', () => {
     runs.cue({ patch: type(1000), subjects: ['r'], loop: false });
     t.drop(runs);
     expect(t.marks(0, 10_000)).toEqual([]);
-    expect(() => t.drop(runs)).toThrow(/not on this transport/);
+    expect(() => runs.mute()).toThrow(/was dropped from its transport/);
+    expect(() => t.drop(runs)).not.toThrow();
+    expect(() => transport().drop(runs)).toThrow(/not on this transport/);
   });
 
   it('keeps the tape to what history reaches, give or take its pruning step', () => {

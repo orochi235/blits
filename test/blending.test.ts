@@ -532,6 +532,27 @@ describe('blend between alternatives', () => {
     expect(m.probe(part).crawl).toBe(0);
   });
 
+  it.each([
+    ['patch', holds('crawl', 1)],
+    ['weight', 0.5],
+    ['role', 'r'],
+    ['within', { center: [0, 0], radius: 1 }],
+    ['replaces', 'other'],
+    ['as', { kind: 'k', data: null }],
+  ])(
+    'refuses a spec that names %s, which its type leaves out, and cues nothing',
+    (field, value) => {
+      const m = mix<Part, Pose>(PART);
+      m.sync(0);
+      const patches = [holds('crawl', 5), holds('crawl', 10)];
+      expect(() => m.blend(patches, level<Part>(0), { [field]: value } as never)).toThrow(
+        /^blits: a blend /,
+      );
+      expect(m.voices()).toHaveLength(0);
+      expect(m.blend(patches, level<Part>(0), { [field]: undefined })).toHaveLength(2);
+    },
+  );
+
   it('refusing one member whose placement waits on itself, cues none of them', () => {
     const m = mix<Part, Pose>(PART);
     m.sync(0);

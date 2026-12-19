@@ -127,8 +127,9 @@ async function onNpm(name, v) {
   throw new Error(`${name}@${v} never appeared on npm`);
 }
 
-/** Whether a `^a.b.c` peer range takes `v`. Any other form of range is left to the workflow's check. */
+/** Whether a peer range takes `v`: `^a.b.c`, or several joined by `||`. Any other form is left to the workflow's check. */
 function takes(range, v) {
+  if (range?.includes('||')) return range.split('||').some((part) => takes(part.trim(), v));
   const m = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(range ?? '');
   if (!m) return true;
   const [a, b, c] = m.slice(1).map(Number);

@@ -340,6 +340,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   fade(opts?: FadeOptions<I>): void {
     const fade = handleFade(opts);
+    if (fade.kind !== 'voice' && this instanceof OwnerVoiceHandle)
+      throw new Error('blits: an owner fades as a whole, not by subject or at rest');
     this.#host.writable('fade');
     const voice = this.#cued;
     if (voice !== null) this.#fade(voice, fade);

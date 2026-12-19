@@ -55,7 +55,7 @@ export interface Body<O, H> {
   readonly simulated: Handle<object>;
   /** Cues a voice on the body's pose. In `Physics.role` it is an alternative to the simulation; outside it, it adds on top. */
   cue(spec: BoundSpec<object, O, H>): Handle<object>;
-  /** Cues a voice on the body's controls. */
+  /** Cues a voice on the body's controls. Throws once the physics is closed. */
   drive(spec: BoundSpec<object, O, H>): Handle<object>;
   /** Applies an impulse once, on the step after the mix's current time, and again on any replay through it. Throws once the physics is closed. */
   impulse(v: readonly number[]): void;
@@ -450,7 +450,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
           if (roleIn(spec) === ROLE) authored.track(body, h);
           return h;
         },
-        drive: (spec) => steer.cue(spec),
+        drive: (spec) => {
+          open();
+          return steer.cue(spec);
+        },
         impulse: (v) => {
           open();
           const copied = [...v];

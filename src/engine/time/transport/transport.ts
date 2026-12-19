@@ -227,7 +227,11 @@ export class Transport implements TransportApi {
     refuseInAnyRead(this.members, 'drop a mix');
     const m = mix as unknown as Member;
     const i = this.members.indexOf(m);
-    if (i < 0) throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
+    if (i < 0) {
+      // Dropped already, so a teardown that drops it again has nothing left to do.
+      if (m.transport === this) return;
+      throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
+    }
     takeOff(this, m, this.replaying ? this.u + this.offset - this.lag : this.last);
     if (this.history !== undefined) {
       const before = replayBefore(this) ?? madeTo(this.tape);

@@ -2,6 +2,7 @@ import type {
   ArcHandle,
   ArcSpec,
   BlendMember,
+  BlendSpec,
   Booker,
   BookOptions,
   Channel,
@@ -158,6 +159,16 @@ import { touch } from './touch.js';
  * every voice.
  */
 export const defaults = { lanes: true, checkMarks: false };
+
+/** The fields of a spec a blend sets for its members or cannot give them, and what to say of each. */
+const BLEND_REFUSES = [
+  ['patch', 'takes its patches as members, and no patch in its spec'],
+  ['weight', 'splits its signal into the weights, and takes no weight in its spec'],
+  ['role', 'makes a role of its own, and takes no role'],
+  ['within', 'gives no member a bound, and takes no within'],
+  ['replaces', 'has members that are alternatives, and replace no voice'],
+  ['as', 'does not page and takes no as descriptor'],
+] as const satisfies readonly (readonly [keyof BlendSpec<unknown, unknown>, string])[];
 
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
 export class Mixer<I, O> implements Mix<I, O> {
@@ -790,14 +801,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   blend(
     members: readonly (Patch<I, O, unknown> | BlendMember<I, O>)[],
     by: Signal<I>,
-    spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'within' | 'as'> = {},
+    spec: BlendSpec<I, O> = {},
   ): Handle<I>[] {
     refuseInRead(this, 'blend');
     this.attached();
-    if (spec.replaces !== undefined)
-      throw new Error("blits: a blend's members are alternatives, and replace no voice");
-    if ((spec as { as?: unknown }).as !== undefined)
-      throw new Error('blits: a blend does not page and takes no as descriptor');
+    for (const [field, why] of BLEND_REFUSES)
+      if (spec[field] !== undefined) throw new Error(`blits: a blend ${why}`);
     const role = `blend:${this.nextId}`;
     const owns = members.map((member) => {
       const own: VoiceSpec<I, O> = {

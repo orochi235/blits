@@ -7,22 +7,16 @@ import { mix } from '../src/engine/mix/mixer.js';
 import { ticker } from '../src/engine/time/transport/ticker.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import { bind } from '../src/engine/voice/bind.js';
+import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { keys } from '../src/values/motion/patch.js';
+import { type Ended, holdsEnded, membersOf } from './ended.js';
+import { fakeDevice } from './gpu-device.js';
 
 // Every member of a public object that can end says here what it does in each phase, so a member
 // added to one fails until it does too. `docs/superpowers/specs/2026-12-18-lifecycle-design.md`
 // has the rules these tables hold to.
 
-/** The names a public interface declares, read from its source. */
-function membersOf(file: string, name: string): string[] {
-  const text = readFileSync(new URL(`../src/types/${file}.ts`, import.meta.url), 'utf8');
-  const body = new RegExp(`^export interface ${name}\\b[^{]*\\{\\n([\\s\\S]*?)^\\}`, 'm').exec(
-    text,
-  );
-  if (body === null) throw new Error(`no interface ${name} in types/${file}.ts`);
-  const names = [...(body[1] as string).matchAll(/^ {2}(?:readonly )?(\w+)\??(?=[<(:])/gm)];
-  return [...new Set(names.map((m) => m[1] as string))].sort();
-}
+const types = (file: string) => new URL(`../src/types/${file}.ts`, import.meta.url);
 
 interface Pose {
   x: number;
@@ -133,7 +127,7 @@ describe('a mix dropped from its transport', () => {
 
   it('says what every member does', () => {
     const said = [reads, refused, others].flatMap((table) => Object.keys(table)).sort();
-    expect(said).toEqual(membersOf('mix', 'Mix'));
+    expect(said).toEqual(membersOf(types('mix'), 'Mix'));
   });
 
   describe.each([false, true])('with history: %s', (history) => {
@@ -295,7 +289,7 @@ describe('a voice handle', () => {
 
   it('says what every member does', () => {
     const said = new Set([...Object.keys(reads), ...Object.keys(writes), 'id']);
-    expect([...said].sort()).toEqual(membersOf('voice', 'Handle'));
+    expect([...said].sort()).toEqual(membersOf(types('voice'), 'Handle'));
   });
 
   describe.each(Object.keys(phases))('%s', (phase) => {
@@ -403,17 +397,234 @@ describe('a voice handle', () => {
   });
 });
 
+describe('an owner handle', () => {
+  const kinds: Record<string, (m: Any) => Any> = {
+    owner: (m) => m.owns({}),
+    span: (m) => m.span({ duration: 500 }),
+    arc: (m) => m.arc({ enter: { patch: line() }, exit: { patch: line() } }),
+  };
+  const phases: Record<string, (m: Any, h: Any) => void> = {
+    on: (m) => m.sync(20),
+    parked: (m) => {
+      m.sync(20);
+      m.seek(5);
+    },
+    'over, having left': (m, h) => {
+      m.sync(20);
+      h.fade({ over: 0 });
+      m.sync(30);
+    },
+    'over, its cue replaced': (m) => {
+      m.sync(20);
+      m.seek(5);
+      m.touch(part);
+    },
+  };
+  const stage = (kind: string, phase: string) => {
+    const m: Any = mix<Part, Pose>(KIT, {
+      history: { ms: 100_000, tape },
+      keyOf: (p: Part) => p.id,
+    });
+    m.sync(0);
+    m.sync(10);
+    const h = kinds[kind]?.(m);
+    const child = kind === 'arc' ? undefined : m.cue({ patch: line(), owner: h });
+    phases[phase]?.(m, h);
+    return { m, h, child };
+  };
+
+  /** Every member these add to a handle's own, with a good call and, where one can be wrong, a bad one. */
+  const own: Record<
+    string,
+    {
+      of: string[];
+      read?: (h: Any) => unknown;
+      good?: (h: Any) => unknown;
+      bad?: (h: Any) => unknown;
+    }
+  > = {
+    ownerHandle: { of: ['owner', 'span', 'arc'], read: (h) => h.ownerHandle },
+    result: { of: ['span'], read: (h) => h.result },
+    fade: {
+      of: ['owner', 'span', 'arc'],
+      good: (h) => h.fade({ over: 50 }),
+      bad: (h) => h.fade({ subject: part }),
+    },
+    release: { of: ['arc'], good: (h) => h.release() },
+  };
+  /** The calls every handle takes, made on an owner's. */
+  const inherited: Record<string, (h: Any) => unknown> = {
+    weight: (h) => {
+      h.weight = 0.5;
+    },
+    rate: (h) => {
+      h.rate = 2;
+    },
+    ramp: (h) => h.ramp(2, 10),
+    seek: (h) => h.seek(5),
+    rise: (h) => h.rise(),
+  };
+
+  it('says what every member does', () => {
+    const declared = [
+      ...membersOf(types('voice'), 'OwnerHandle'),
+      ...membersOf(types('voice'), 'SpanHandle'),
+      ...membersOf(types('arc'), 'ArcHandle'),
+    ];
+    expect(Object.keys(own).sort()).toEqual([...new Set(declared)].sort());
+  });
+
+  describe.each(Object.keys(kinds))('%s', (kind) => {
+    const mine = Object.entries(own).filter(([, member]) => member.of.includes(kind));
+    describe.each(Object.keys(phases))('%s', (phase) => {
+      for (const [name, member] of mine) {
+        if (member.read !== undefined)
+          it(`reads ${name}`, () => {
+            expect(member.read?.(stage(kind, phase).h)).toBeDefined();
+          });
+        if (member.bad !== undefined)
+          it(`refuses a mistake in ${name}`, () => {
+            const { h } = stage(kind, phase);
+            expect(() => member.bad?.(h)).toThrow(/^blits: /);
+          });
+      }
+      const calls = {
+        ...Object.fromEntries(mine.flatMap(([n, m]) => (m.good ? [[n, m.good]] : []))),
+        ...inherited,
+      };
+      if (phase !== 'on')
+        it.each(Object.entries(calls))('takes %s and changes nothing', (_, call) => {
+          const { m, h } = stage(kind, phase);
+          const seen = () => [h.state, h.weight, h.rate, m.tape.undoDepth(), m.voices().length];
+          const before = seen();
+          (call as (h: Any) => unknown)(h);
+          expect(seen()).toEqual(before);
+        });
+    });
+  });
+
+  it.each(['owner', 'span'])('takes its children with it, and settles them: %s', async (kind) => {
+    const { m, h, child } = stage(kind, 'over, having left');
+    m.sync(40);
+    expect(child.state).toBe('done');
+    expect(await settles(child.done)).toBeUndefined();
+    expect(() => m.cue({ patch: line(), owner: h })).toThrow(/^blits: /);
+  });
+
+  it('keeps the result its last fit gave once the span has left', () => {
+    const on = stage('span', 'on');
+    const result = on.h.result;
+    on.h.fade({ over: 0 });
+    on.m.sync(40);
+    expect(on.h.result).toEqual(result);
+  });
+});
+
+// Nothing ends a transport: dropping its last mix leaves a clock that still runs, and takes another.
+describe('a transport whose mixes are all dropped', () => {
+  const stage = () => {
+    const t: Any = transport({ history: { ms: 100_000, tape } });
+    const m: Any = mix<Part, Pose>(KIT, { transport: t });
+    t.sync(0);
+    m.cue({ patch: line(), name: 'v' });
+    t.sync(50);
+    t.drop(m);
+    return { t, m };
+  };
+  const reads: Record<string, [read: (t: Any, m: Any) => unknown, value: unknown]> = {
+    rate: [(t) => t.rate, 1],
+    ramping: [(t) => t.ramping, null],
+    grid: [(t) => t.grid, 0],
+    now: [(t) => t.now, 50],
+    timestamp: [(t) => t.timestamp, 50],
+    time: [(t) => t.time(70), 70],
+    when: [(t) => t.when(70), 70],
+    seq: [(t) => typeof t.seq, 'number'],
+    horizon: [(t) => t.horizon <= 0, true],
+    tape: [(t) => t.tape.undoDepth() > 0, true],
+    history: [(t) => t.history.ms, 100_000],
+    marks: [(t) => t.marks(-1e6, 1e6), []],
+    has: [(t, m) => t.has(m), false],
+    live: [(t) => t.live, false],
+    next: [(t) => typeof t.next(60), 'number'],
+    inert: [(t) => typeof t.inert, 'boolean'],
+    project: [(t, m) => t.project(20).of(m).probe(part).x, 2],
+  };
+  const calls: Record<string, (t: Any, m: Any) => void> = {
+    sync: (t) => {
+      t.sync(80);
+      expect(t.now).toBe(80);
+    },
+    rebase: (t) => {
+      t.rebase();
+      t.sync(500);
+      expect(t.now).toBe(50);
+    },
+    ramp: (t) => {
+      t.ramp(2, 10);
+      expect(t.ramping).toMatchObject({ to: 2 });
+    },
+    seek: (t, m) => {
+      t.seek(20);
+      expect(t.now).toBe(20);
+      expect(t.has(m)).toBe(true);
+      expect(m.probe(part).x).toBe(2);
+    },
+    prepare: (t) => {
+      expect(t.prepare(20)).toBeInstanceOf(Promise);
+    },
+    announce: (t) => {
+      t.announce('late', { score: 's' });
+      expect(t.marks(-1e6, 1e6)).toHaveLength(1);
+    },
+    onWake: (t) => {
+      let woke = 0;
+      t.sync(60);
+      t.onWake(() => woke++);
+      t.rate = 2;
+      expect(woke).toBe(1);
+    },
+    onSeek: (t) => {
+      let at = Number.NaN;
+      t.onSeek((s: Any) => {
+        at = s.at;
+      });
+      t.seek(20);
+      expect(at).toBe(20);
+    },
+    drop: (t, m) => {
+      expect(() => t.drop(m)).not.toThrow();
+      expect(t.has(m)).toBe(false);
+    },
+  };
+
+  it('says what every member does', () => {
+    expect([...Object.keys(reads), ...Object.keys(calls)].sort()).toEqual(
+      membersOf(types('transport'), 'Transport'),
+    );
+  });
+  it.each(Object.entries(reads))('reads %s', (_, [read, value]) => {
+    const { t, m } = stage();
+    expect(read(t, m)).toEqual(value);
+  });
+  it.each(Object.entries(calls))('takes %s', (_, call) => {
+    const { t, m } = stage();
+    call(t, m);
+  });
+  it('takes a new mix', () => {
+    const { t } = stage();
+    const m: Any = mix<Part, Pose>(KIT, { transport: t });
+    m.cue({ patch: line() });
+    t.sync(60);
+    t.sync(70);
+    expect(t.has(m)).toBe(true);
+    expect(m.probe(part).x).toBeGreaterThan(0);
+  });
+});
+
 // What a host ends itself refuses the calls that would start something, and ending it again does
 // nothing. `quiet` members do nothing once it has ended, `answers` still answer.
 describe('what a host ended itself', () => {
-  interface Ended {
-    /** The public interface its members are read from. */
-    of: [file: string, name: string];
-    make: () => Any;
-    refuses?: Record<string, (x: Any) => unknown>;
-    quiet?: Record<string, (x: Any) => unknown>;
-    answers?: Record<string, (x: Any) => unknown>;
-  }
   const synced = () => {
     const m: Any = mix<Part, Pose>(KIT, { history: { ms: 1000, tape }, name: 'm' });
     m.sync(0);
@@ -423,7 +634,7 @@ describe('what a host ended itself', () => {
 
   const things: Record<string, Ended> = {
     'a closed ticker': {
-      of: ['ticker', 'Ticker'],
+      members: () => membersOf(types('ticker'), 'Ticker'),
       make: () => {
         const t = ticker({ raf: () => 1, caf: () => {}, now: () => 5 });
         t.close();
@@ -438,7 +649,7 @@ describe('what a host ended itself', () => {
       answers: { now: (t) => t.now() },
     },
     'a freed hold': {
-      of: ['watch', 'Hold'],
+      members: () => membersOf(types('watch'), 'Hold'),
       make: () => {
         const hold = entryOf(synced()).hold();
         hold.free();
@@ -458,7 +669,7 @@ describe('what a host ended itself', () => {
       answers: { mixes: (h) => h.mixes.length, now: (h) => h.now, reach: (h) => h.reach },
     },
     'a canceled booker': {
-      of: ['place', 'Booker'],
+      members: () => membersOf(types('place'), 'Booker'),
       make: () => {
         const b = synced().book({ clock: () => 0, ahead: 100, late: 40, take: () => undefined });
         b.cancel();
@@ -467,32 +678,45 @@ describe('what a host ended itself', () => {
       quiet: { cancel: (b) => b.cancel() },
       answers: { at: (b) => b.at(10) },
     },
+    'a dropped binding': {
+      members: () => membersOf(new URL('../src/engine/voice/bind.ts', import.meta.url), 'Binding'),
+      make: () => {
+        const bound = bind<Part, Pose>(synced(), part);
+        bound.drop();
+        return bound;
+      },
+      refuses: { cue: (b) => b.cue({ patch: line() }) },
+      quiet: { drop: (b) => b.drop() },
+    },
+    // It answers null, as it does once its device is lost, which the host did not do.
+    'a closed gpu side': {
+      members: () => membersOf(new URL('../src/gpu/side.ts', import.meta.url), 'GpuSide'),
+      make: () => {
+        const m: Any = mix<Part, Pose>(KIT, { engine: gpu({ device: fakeDevice().device }) });
+        const side = gpuOf(m);
+        m.sync(0);
+        side.subjects([part], () => ({}));
+        m.close();
+        return side;
+      },
+      quiet: { close: (g) => g.close(), subjects: (g) => g.subjects([part], () => ({})) },
+      answers: {
+        channel: (g) => g.channel('x'),
+        read: (g) => g.read('x'),
+        ready: (g) => g.ready,
+        reasons: (g) => g.reasons(),
+      },
+    },
   };
 
-  describe.each(Object.entries(things))('%s', (_, thing) => {
-    const all = () => ({ ...thing.refuses, ...thing.quiet, ...thing.answers });
+  for (const [name, thing] of Object.entries(things)) holdsEnded(name, thing);
 
-    it('says what every member does', () => {
-      expect(Object.keys(all()).sort()).toEqual(membersOf(...thing.of));
-    });
-    it.each(Object.entries(thing.refuses ?? {}))('refuses %s', (_name, call) => {
-      const ended = thing.make();
-      expect(() => call(ended)).toThrow(/^blits: /);
-    });
-    it.each(Object.entries(thing.quiet ?? {}))('does nothing on %s', (_name, call) => {
-      const ended = thing.make();
-      expect(() => call(ended)).not.toThrow();
-    });
-    it.each(Object.entries(thing.answers ?? {}))('answers %s', (_name, call) => {
-      expect(call(thing.make())).toBeDefined();
-    });
-  });
-
-  it('refuses a cue on a dropped binding, and drops it again quietly', () => {
-    const bound = bind<Part, Pose>(synced(), part);
-    bound.drop();
-    expect(() => bound.cue({ patch: line() })).toThrow(/dropped/);
-    expect(() => bound.drop()).not.toThrow();
+  it('reads null from a closed gpu side, and takes no list', async () => {
+    const side = things['a closed gpu side']?.make();
+    side.subjects([part], () => ({}));
+    expect(side.channel('x')).toBeNull();
+    expect(await side.read('x')).toBeNull();
+    expect(side.reasons()).toEqual([]);
   });
 
   it('refuses to watch or hold a closed mix, which still reads and plays', () => {

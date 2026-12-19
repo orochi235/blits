@@ -150,7 +150,8 @@ export interface Transport {
    * stood at the drop, including its mix time, host timestamp, frame number, rate, grid, and marks. With history, a
    * seek or projection before or at the frame of the drop reads the mix, whether the frame was
    * read before the drop or after it. Without history,
-   * it is let go. `marks` lists only the mixes on it now.
+   * it is let go. `marks` lists only the mixes on it now. Dropping it again does nothing, and a mix
+   * made on another clock throws.
    */
   drop<I, O, H>(mix: Mix<I, O, H>): void;
 }

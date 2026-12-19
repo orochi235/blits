@@ -41,8 +41,6 @@ import type { Ramp, Voice } from './voice.js';
 
 /** Fades a voice, or one subject out of it. */
 export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<I>): void {
-  if (voice.holding !== null && fade.kind !== 'voice')
-    throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (fade.kind === 'subject') {
     forkStaggers(mix);
     fadeSubject(mix, voice, fade.subject, fade.over);

@@ -57,6 +57,7 @@ export type {
   Band,
   Bend,
   BlendMember,
+  BlendSpec,
   BookedHit,
   Booker,
   BookOptions,
