@@ -1,9 +1,7 @@
 {
   "libs": {
     "weasel": {
-      "packages": [
-        "@weasel-js/*"
-      ],
+      "packages": ["@weasel-js/*"],
       "repo": "~/src/weasel",
       "via": "vite",
       "subscribe": true
