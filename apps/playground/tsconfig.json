@@ -1,5 +1,5 @@
 {
-  "extends": ["./tsconfig.paths.json", "@msb235/alpo/tsconfig.json"],
+  "extends": ["../../tsconfig.paths.json", "@msb235/alpo/tsconfig.json"],
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
