@@ -26,71 +26,17 @@ On the two `[maintainer]` entries: "i'm ok with those changes as long as they ma
 "in general, for engine projects, that should be the primary consideration", now in `CLAUDE.md`.
 
 The number to move is the count of open entries: `grep -c '^- \*\*\[scour\] \[' docs/TODO.md`. Only lifecycle phases is left.
+The rest are on local `main`, not pushed. Don't push or release: Mike says when.
 
-**In flight (2026-12-18):**
-
-1. **Landed on local `main`, not pushed:** `scour-unions`, `scour-demo-harness`, `scour-retire`, and `scour-gpu-twins`,
-   gated together at `b40eea614`. `fade({ subject: undefined })` throws (Mike: "yes to throw"). Don't push or release:
-   Mike says when.
-2. **Its benchmark** against `3ce64667f`: cueing is no slower. `fns` frames read 1.025× over 15 rounds on studio
-   (U 38.5, significant), and 1.23× over 7 on keiei (U 3.5), which nobody has explained or repeated there. The other
-   rows that read slow on keiei, `named`, `springs`, and `swapkeys`, read 0.87–1.03× on studio. Compare a later `fns`
-   slowdown against `3ce64667f` before blaming a later step, and don't tune it now.
-3. **Branch `scour-lifecycle`** (`.worktrees/scour-lifecycle`, off `0b236ac85`): an agent of the session of 2026-12-18 is
-   building lifecycle phases, the last entry. If that session was cleared, look at the branch's commits and
-   its spec, `docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
+**In flight (2026-12-18):** branch `scour-lifecycle` (`.worktrees/scour-lifecycle`, off `0b236ac85`). An agent of the
+session of 2026-12-18 is building lifecycle phases. If that session was cleared, look at the branch's commits and its spec,
+`docs/superpowers/specs/2026-12-18-lifecycle-design.md`, and go on from there. Review it, merge, gate, land.
 
 **After that:** `lag` of a `level` on a weight replays to another value, in `docs/TODO.md` under Engine. It is an engine
 bug that shows in the physics demo, so it comes before new features.
 
-**Worktrees:** only `scour-lifecycle` and `clock-list` are left, the second kept as said below. The `/private/tmp`
-scratchpad is not kept for good.
-
-**Done 2026-12-18**, each with a spec of that date in `docs/superpowers/specs/`: exclusive options are read once
-(`test/option-readers.test.ts`), demos paint from the mix (`test/demos.test.ts`), a voice is let go of in one place
-(`test/released.test.ts`), and the shader's math is compared with the CPU's in Node (`test/gpu-soft.test.ts`).
-
-**Done:** the patch context (`Setting`). `checkPatch` plays a patch in a real mix, and settings are made only in
-`src/engine/voice/setting.ts` and `sample-setting.ts`, which `test/owners.test.ts` enforces.
-
-**Done:** "Shared scratch buffers and ambient context" (2026-12-18; Mike approved the design in chat: "ok"). A call that
-may run a callback borrows its buffers and ambient values from `src/nest.ts`, and `test/owners.test.ts` refuses a module-level
-`let` that isn't on its list, with a reason. The rule covers `let` only: a `const` array written in place, and scratch held on
-a voice or a mix, can still be shared by mistake. Speed is in `bench/README.md` (`bench/nest.mjs`).
-
-**Done:** "Turning a time back into a mix time is written six ways". Mike, 2026-12-17, approving the design
-(`docs/superpowers/specs/2026-12-17-one-time-map-design.md`) with the two changes proposed to him: "yes". The changes:
-the spec admits what is still broken, and the 22 failing fuzz scenes are test cases.
-
-- **Steps 1 and 2 are done** (plan: `docs/superpowers/plans/2026-12-17-one-time-map.md`). Every inverse of a voice's
-  clock is in `src/engine/time/map.ts`, and `test/owners.test.ts` refuses one elsewhere. Results match the old code to
-  the bit, and no benchmark row is significantly slower (`bench/README.md`, "Comparing two builds").
-- **Step 3 is done** (plan: `docs/superpowers/plans/2026-12-17-one-clock-list.md`). A voice keeps one list of the clocks
-  it was given (`voice.stints`, `src/engine/time/stints.ts`), one search in `map.ts` answers every query over it, and
-  `trim.ts` bounds it. Only those and `old-clocks.ts`, which reads stores 2.0.0 or before wrote, may build a stint.
-  Every ruling made is in the ledger, `.superpowers/sdd/2026-12-17-one-clock-list/progress.md` in `.worktrees/clock-list`.
-  It landed with the gate, the bit comparison, and 2,000 trim fuzz seeds clean, and no benchmark row significantly slower
-  (`bench/README.md`, "Comparing two builds"). The worktree is kept for the ledger and its scripts.
-  - A record starts over at a rebuild or a seek landing short of its time. From there its first forward crossing counts, and a
-    clock entered already past it is dated where it would have read it. A voice waits for its start only until it first opens.
-  - A ramp's turn applies from where it turned but is written at the next frame, so a stint's `from` can come before its `since`.
-  - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
-    this tree. It has too few writes for 2.0.0 to let any clock go; `old-clocks.test.ts` covers that by hand.
-- **Step 4 is done:** the transport's clocks are turned around in `map.ts` too, and the owners rule has no exemption.
-  `Pace` keeps its own list; the spec says why. 3,000 random transport scenes, run back and ramped through 0 among them,
-  read the same bits as before.
-- **Comparing transports to the bit:** `bench/same.mjs` never runs a mix back or asks `when`. `B/transport-same.test.ts`
-  does: copy it to `test/`, and the base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
-  `B/same-nest.sh` is the six-setting comparison with a base set in it.
-- **The hold ruling is built** (2026-12-18): a child's `seek` or `rate` written while its owner runs back is listed as
-  applying from -Infinity, so nothing it ran on before comes back. `test/held-writes.test.ts` checks it against a voice
-  with no owner. Once the owner turns forward past such a write, the child goes on with it (`docs/decisions.md`).
-- **The tests that guard it:** `test/hardening/crossings.test.ts` checks the queries against what each clock read,
-  and `test/hardening/back.test.ts` lists the scenes that replay or project wrong. Both hold their known failures
-  exactly, so a fix has to take its own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.
-- **Comparing bits on a node:** force the build (`npx tsc -b --force`), or `same.mjs` can load a stale `dist`. The job
-  that runs all six settings is `B/same-all.sh`; set the base commit in it. The ledger folder's
-  `same-trim.sh` runs it and then 2,000 seeds of the trim fuzz, and `launch.sh gate <sha> <n>` there sends the gate.
+**Worktrees:** `clock-list` is merged, and kept for its ledger and scripts in
+`.superpowers/sdd/2026-12-17-one-clock-list/`: every ruling made is in `progress.md`.
 
 **Landing:** work in a worktree, merge `main` in, gate that commit, and fast-forward. Several sessions commit to this
 checkout, so ask them to hold while the gate runs. The gate can run as two fleet jobs at once, static stages and tests,
@@ -104,7 +50,6 @@ causes, is in `bench/README.md`, "Regressions since v1.11.0".
 
 **Next:** consumers move to 2.0. weasel goes first (`alpo bump blits` there): its animator's peer is `^1.11.0`,
 which blocks any repo that installs it from npm. In this repo a root override stands in (`docs/TODO.md`).
-`landed` is ruled (yes, it counts an unread subject) but not built.
 
 **Settled:** `mix.timing` stays (Mike: "ok do that"). Every read the batch changed was judged a
 correction, but three of 4,000 `project` scenes have since turned up that 1.11.0 read right; they are in
@@ -154,6 +99,21 @@ looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.m
   (`test/owners.test.ts` silently stopped seeing files until it did).
 - **The CI lint (`biome check .`) stops on "nested root configuration"** while a `.worktrees/`
   checkout with its own `biome.json` exists; lint the directories by name meanwhile.
+
+- **`test/owners.test.ts` refuses a module-level `let` only.** A `const` array written in place, and scratch held on a
+  voice or a mix, can still be shared by mistake; a call that may run a callback borrows from `src/nest.ts`.
+- **A voice's clocks** (`src/engine/time/stints.ts`, searched in `map.ts`):
+  - A record starts over at a rebuild or a seek landing short of its time. From there its first forward crossing counts, and a
+    clock entered already past it is dated where it would have read it. A voice waits for its start only until it first opens.
+  - A ramp's turn applies from where it turned but is written at the next frame, so a stint's `from` can come before its `since`.
+  - `test/fixtures/store-2.0.0.json` was written by the published 2.0.0, through `store-scene.mjs`. Don't regenerate it from
+    this tree. It has too few writes for 2.0.0 to let any clock go; `old-clocks.test.ts` covers that by hand.
+- **`test/hardening/crossings.test.ts` and `back.test.ts` hold their known failures exactly**, so a fix has to take its
+  own off. `test/hardening/trim.test.ts` checks a trimmed list against a whole one.
+- **Comparing bits:** force the build (`npx tsc -b --force`), or `same.mjs` can load a stale `dist`. The job that runs all six
+  settings is `B/same-all.sh`; set the base commit in it. `same-trim.sh` in the ledger folder runs it, then 2,000 seeds of the
+  trim fuzz. `bench/same.mjs` never runs a mix back or asks `when`; `B/transport-same.test.ts` does: copy it to `test/`, and the
+  base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
 
 - **Never tag a release without the owner saying "release".**
 - **`npx vitest` hung on this laptop** with no output (seen 2026-11-27); one file at a time ran
