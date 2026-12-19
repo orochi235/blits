@@ -26,7 +26,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 **The version is 3.0.0**, since Unreleased has breaking changes. `node scripts/release.mjs 3.0.0 --dry` prints the rest
 of the plan. The quarks and tone peer ranges take 3.x now, and the script's range check reads `||`.
 
-**Done on branch `pre-3.0`** (`.worktrees/pre-3.0`), on top of every `[scour]` entry, which local `main` has unpushed:
+**Done**, on top of every `[scour]` entry:
 the lifecycle table covers every public object, the companions' too; `blend` refuses the spec fields it used to drop;
 the changelogs say what broke. The `lag` entry turned out to be two things, both in `docs/TODO.md` under Engine:
 
@@ -35,8 +35,10 @@ the changelogs say what broke. The `lag` entry turned out to be two things, both
 - A real, older bug: a follower restored between copies steps too far in the first frame after a seek back. Left out
   too (the agent's call), since the short fix breaks a seek into the middle of a change. `every: 0` is exact.
 
-**Next:** land `pre-3.0` if it is not on `main` yet. Its gate is three fleet jobs, named `pre3-tests`, `pre3-static-3`,
-and `pre3-site-gpu`; every `STAGE` line should end in 0. Then fast-forward `main` and remove the worktree.
+**Gated and on local `main`, unpushed.** Every stage passed: lint, typecheck, imports, the suite with lanes on and off,
+hardening, bundles, the site build, the demo panel check, and WebGPU.
+
+**Next:** Mike's answer on the three parked entries below, then his "release": `npm run release -- 3.0.0`.
 
 **For Mike before the tag:** three entries in `docs/TODO.md` were parked for this major, and wait for 4.0 if it ships
 without them: the breaking alternatives from the 2026-12-09 delve, kits rejecting a channel narrower than the pose's
