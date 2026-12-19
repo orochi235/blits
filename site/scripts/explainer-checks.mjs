@@ -10,6 +10,13 @@ export async function explainerChecks(browser, base) {
     await page.goto(new URL(path, base).href);
     if (path.startsWith('guides/')) await page.locator('.live').first().scrollIntoViewIfNeeded();
   };
+  // Found through its island, which the page is served with. Each figure comes as its island hydrates,
+  // in any order, so the first figure after a heading can be a later demo's.
+  const demoAfter = (heading) =>
+    page
+      .getByRole('heading', { name: heading })
+      .locator('xpath=following::astro-island[1]')
+      .locator('.live');
   const style = (locator, property) =>
     locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
   const contrast = (locator, glow) =>
@@ -93,10 +100,7 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('channel/');
-    await page
-      .getByRole('heading', { name: 'Two kinds of color' })
-      .locator('xpath=following::figure[contains(@class, "live")][1]')
-      .scrollIntoViewIfNeeded();
+    await demoAfter('Two kinds of color').scrollIntoViewIfNeeded();
     const swatches = page.locator('.inks');
     await swatches.waitFor();
     assert.ok(
@@ -263,9 +267,7 @@ export async function explainerChecks(browser, base) {
     assert.notEqual(...lampColors);
 
     await visit('examples/');
-    const crossfade = page
-      .getByRole('heading', { name: 'Crossfade between loops' })
-      .locator('xpath=following::figure[contains(@class, "live")][1]');
+    const crossfade = demoAfter('Crossfade between loops');
     await crossfade.scrollIntoViewIfNeeded();
     assert.equal(await style(crossfade.locator('.dot').first(), 'border-top-style'), 'solid');
     assert.ok(
