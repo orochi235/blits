@@ -320,6 +320,11 @@ export function authored(
       );
   const sources = [body, declarations];
   const tables = new Map(placed.map((table) => [`table_${table.name}`, table]));
+  for (const name of tables.keys())
+    if (module.has(name))
+      throw new Error(
+        `blits: a shader's helpers declare ${name}, which its table ${name.slice(6)} takes; rename the helper or the table`,
+      );
   const bindings: Bindings = {
     params: unused('params_', sources),
     tables,

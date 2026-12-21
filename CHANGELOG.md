@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shader patch whose helpers declare `table_<name>` for one of its tables is refused where it is made. The body called the table and the helpers called the helper, or the body threw a table's arity error at a helper's call.
 - A shader body's `if(subject).x`, `return(params).g`, or `while(out).v` binds without joining the receiver to the keyword before it, which left the kernel unable to compile.
 - A shader patch that reads `BlitsClock` or `BlitsTake` without declaring it is refused where it is made. It reached the kernel's own timing structs.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.

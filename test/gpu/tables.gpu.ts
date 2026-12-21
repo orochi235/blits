@@ -219,8 +219,8 @@ test('tables: helper-owned settings and functions coexist with shader bindings',
     tables: { curve: { width: 2, height: 1 } },
     helpers: `
       struct Settings { gain: f32 }
-      fn table_curve(x: f32, y: f32) -> f32 { return x + y; }
-      fn apply(params: Settings) -> f32 { return table_curve(params.gain, 1.0); }
+      fn curve_sum(x: f32, y: f32) -> f32 { return x + y; }
+      fn apply(params: Settings) -> f32 { return curve_sum(params.gain, 1.0); }
     `,
     wgsl: `let texture_mask = phase;
       out.v = apply(Settings(params.gain)) + table_curve(select(0, 1, texture_mask < 0.5), 0);`,

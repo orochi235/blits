@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { track } from '../src/fling.js';
+import { shaderPatch } from '../src/gpu/shader-patch.js';
 import {
   angle,
   curve,
@@ -314,4 +315,21 @@ it('refuses a shared angle cue that would rewrite existing linear motion runs', 
   expect(() => turn.cue({ patch: moving })).toThrow(/different turns or motion space/);
   line.sync(50);
   expect(line.probe(part).x).toBeCloseTo(180);
+});
+
+it('refuses a shader helper named as one of its tables', () => {
+  const make = (helpers: string, wgsl: string) => () =>
+    shaderPatch<unknown, { v: number }, Record<never, never>, 'grid'>(1, {
+      wgsl,
+      helpers,
+      tables: { grid: { width: 1, height: 1 } },
+      at: () => ({ v: 0 }),
+      writes: ['v'],
+    });
+  const clash = /helpers declare table_grid, which its table grid takes/;
+  expect(make('fn table_grid() -> f32 { return 1.0; }', 'out.v = table_grid();')).toThrow(clash);
+  expect(
+    make('fn table_grid(x: f32, y: f32) -> f32 { return x + y; }', 'out.v = table_grid(0.0, 0.0);'),
+  ).toThrow(clash);
+  expect(make('const table_grid = 1.0;', 'out.v = 0.0;')).toThrow(clash);
 });

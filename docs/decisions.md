@@ -20,6 +20,9 @@ DevTools extension's are in their READMEs.
   differs on purpose. Its tables are keyed by the CPU's, and a test runs every block of its WGSL.
 - **No prefix is reserved in an author's shader** (2026-12-18): generated names avoid the source's own.
   One of the kernel's names read undeclared is refused, since it compiled and read the engine's buffers.
+- **A shader helper named as one of its tables is refused** (2026-12-21, the agent's call): `table_<name>`
+  is the table's binding, and the body called the table where a helper called the helper. Refusing
+  the clash gives the name one meaning, where letting either shadow the other leaves it two.
 - **A musical layer is a companion on the mix's clock, not Tone's `Transport`** (2026-11-04), so
   seek, history and the panel reach it. Unbuilt: the package is to be cut from the Score
   explainer's singalong (`site/src/explainers/score/sing.ts`).
