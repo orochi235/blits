@@ -192,7 +192,7 @@ export default demo((d) => {
 
   const clashKit = kit<GlowPose>({ glow: mul(), tint: color() });
   d.on(clashButton, 'click', () => {
-    const other = mix<Bulb, GlowPose>(clashKit, { name: 'patch-library: mul host' });
+    const other = mix<Bulb, GlowPose>(clashKit, d.options('patch-library: mul host'));
     try {
       other.cue({ patch: pulse, loop: true });
       refused.textContent = 'cue took it';
