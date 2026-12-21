@@ -1,4 +1,4 @@
-import type { NumberRule } from '@pg/blits/kit';
+import type { NumberRuleSpec } from '@pg/blits/kit';
 import { stampCurves } from './curves';
 
 /** How the curves are drawn: thin and many, bold and few, or bold with overlaps adding light and a glow. */
@@ -8,8 +8,8 @@ export type StampEncoding = 'none' | 'hue' | 'opacity' | 'both';
 /** The hues a voice value runs through, low to high. */
 export type StampRamp = 'cool' | 'warm';
 
-export interface StampOptions {
-  rule: NumberRule;
+/** A rule, with the bounds it is held to, and how its stamp is drawn. */
+export interface StampOptions extends NumberRuleSpec {
   /** Side, in px. Default 128. */
   size?: number;
   /** The voices' weight, 0 to 1: at 0 every curve is the fold passed through unchanged. Default 1. */
@@ -46,6 +46,7 @@ const RADIUS = 10 / 128;
  *  what the fold holds so far, drawn through the kit's own channel. */
 export function stampSvg({
   rule,
+  bounds,
   size = 128,
   weight = 1,
   line = 'glowing',
@@ -59,7 +60,7 @@ export function stampSvg({
   const glowing = line === 'glowing';
   // Each curve adds its light to the curves already drawn.
   const blend = glowing ? ' style="mix-blend-mode:plus-lighter"' : '';
-  const paths = stampCurves(rule, look.count, weight)
+  const paths = stampCurves({ rule, ...(bounds ? { bounds } : {}) }, look.count, weight)
     .map((c) => {
       const d = c.runs
         .map((run) =>

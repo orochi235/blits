@@ -67,6 +67,19 @@ it('previews pointer-dependent staggers and targets on the actual plotted subjec
   ).toEqual([NaN, 100, NaN]);
 });
 
+it('previews staggers on subjects where the composition opens: its place, its recorded levels', () => {
+  const c = {
+    ...staggerWave,
+    stage: { kind: 'dots' as const, cols: 3, rows: 1 },
+    place: { code: 's => [s.col + level("shift")(s), s.row]' },
+    levels: [
+      { name: 'shift', value: 0, min: 0, max: 2, moves: [{ at: 0, value: 1 }] },
+      { name: 'late', value: 0, min: 0, max: 2, moves: [{ at: 500, value: 1 }] },
+    ],
+  };
+  expect(delaysOf(c, 's => 100 * around(1)(s) + level("late")(s)')?.values).toEqual([100, 0, 0]);
+});
+
 it('replaces the old spread when stamping delays again', () => {
   const flow = stampDelays(flowOf(staggerWave), staggerWave);
   const next = {
@@ -94,7 +107,7 @@ it('clears stale delay data when the replacement stagger cannot compile', () => 
 });
 
 it('plots a last rule at the given weight against the held value', () => {
-  expect(stampCurves('last', 2, 0, 2).map((c) => c.runs)).toEqual([
+  expect(stampCurves({ rule: 'last' }, 2, 0, 2).map((c) => c.runs)).toEqual([
     [
       [
         [0, 0],
@@ -110,7 +123,7 @@ it('plots a last rule at the given weight against the held value', () => {
       ],
     ],
   ]);
-  expect(stampCurves('last', 2, 1, 2).map((c) => c.runs)).toEqual([
+  expect(stampCurves({ rule: 'last' }, 2, 1, 2).map((c) => c.runs)).toEqual([
     [
       [
         [0, 0.25],
@@ -126,6 +139,16 @@ it('plots a last rule at the given weight against the held value', () => {
       ],
     ],
   ]);
+});
+
+it('flattens a bounded fold where its bounds cut it off, unbroken however steep', () => {
+  const [low, high] = stampCurves({ rule: 'sum', bounds: [0, 1] }, 2, 1, 4);
+  // Voices of -0.5 and 0.5 over a fold from -1 to 1, drawn on a scale from -1 to 1.
+  expect(low?.runs[0]?.map(([, y]) => y)).toEqual([0.5, 0.5, 0.5, 0.5, 0.75]);
+  expect(high?.runs[0]?.map(([, y]) => y)).toEqual([0.5, 0.5, 0.75, 1, 1]);
+  const [, top] = stampCurves({ rule: 'max', bounds: [0, 1] }, 2, 1, 6);
+  expect(top?.runs[0]?.at(-1)?.[1]).toBeLessThan(1);
+  for (const c of stampCurves({ rule: 'mul', bounds: [0, 100] }, 4)) expect(c.runs).toHaveLength(1);
 });
 
 it('blends glowing paths individually', () => {

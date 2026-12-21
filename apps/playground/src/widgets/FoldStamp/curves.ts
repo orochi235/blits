@@ -1,4 +1,4 @@
-import { type NumberRule, numberChannel } from '@pg/blits/kit';
+import { type NumberRule, type NumberRuleSpec, numberChannel } from '@pg/blits/kit';
 
 /** What the stamp sweeps for a rule with no bounds: the fold so far along x, and the voice's value. */
 const SPAN: Record<NumberRule, readonly [number, number]> = {
@@ -12,6 +12,18 @@ const SPAN: Record<NumberRule, readonly [number, number]> = {
   angle: [0, 360],
 };
 
+/** The rules whose output is always one of their inputs or between them, so only an input past a
+ *  bound shows it. */
+const WITHIN: readonly NumberRule[] = ['max', 'min', 'norm'];
+
+/** What the stamp sweeps for a rule: its span, widened to take in its bounds. */
+function sweepOf({ rule, bounds }: NumberRuleSpec): readonly [number, number] {
+  const [lo, hi] = SPAN[rule];
+  if (bounds === undefined) return SPAN[rule];
+  const past = WITHIN.includes(rule) ? (bounds[1] - bounds[0]) / 4 : 0;
+  return [Math.min(lo, bounds[0] - past), Math.max(hi, bounds[1] + past)];
+}
+
 /** One voice value's curve: its place among the voice values (0 to 1), and its points in a unit square. */
 export interface StampCurve {
   t: number;
@@ -21,12 +33,22 @@ export interface StampCurve {
 
 /**
  * The output of `rule` against what the fold holds so far, once for each of `count` voice values,
- * folded by the kit's own channel at `weight`.
+ * folded by the kit's own channel at `weight` and held to its bounds as the mix holds the pose.
  */
-export function stampCurves(rule: NumberRule, count: number, weight = 1, steps = 96): StampCurve[] {
-  const channel = numberChannel({ rule });
-  const [lo, hi] = SPAN[rule];
-  const wrap = rule === 'angle' ? (o: number) => ((o % hi) + hi) % hi : (o: number) => o;
+export function stampCurves(
+  spec: NumberRuleSpec,
+  count: number,
+  weight = 1,
+  steps = 96,
+): StampCurve[] {
+  const { rule } = spec;
+  const channel = numberChannel(spec);
+  const [lo, hi] = sweepOf(spec);
+  const [min, max] = channel.bounds ?? [-Infinity, Infinity];
+  const shown =
+    rule === 'angle'
+      ? (o: number) => ((o % hi) + hi) % hi
+      : (o: number) => Math.min(max, Math.max(min, o));
   const fold = (a: number, v: number) =>
     channel.scale
       ? channel.merge(a, channel.scale(v, weight))
@@ -35,7 +57,7 @@ export function stampCurves(rule: NumberRule, count: number, weight = 1, steps =
     const v = lo + ((hi - lo) * (k + 0.5)) / count;
     return Array.from({ length: steps + 1 }, (_, i) => {
       const a = lo + ((hi - lo) * i) / steps;
-      return [a, wrap(fold(a, v))] as [number, number];
+      return [a, shown(fold(a, v))] as [number, number];
     });
   });
   const ys = raw.flat().map(([, o]) => o);
@@ -47,7 +69,7 @@ export function stampCurves(rule: NumberRule, count: number, weight = 1, steps =
     for (const [a, o] of points) {
       const x = (a - lo) / (hi - lo);
       const y = (o - ylo) / span;
-      if (prev && Math.abs(y - prev[1]) > 0.5) {
+      if (rule === 'angle' && prev && Math.abs(y - prev[1]) > 0.5) {
         // A wrap: end the run where it crosses the edge, and start the next on the opposite one.
         const up = y < prev[1];
         const edge = up ? 1 : 0;

@@ -1,4 +1,4 @@
-import { css, type Handle, toHex } from '@msb235/blits';
+import { type Handle, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
 import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
@@ -8,20 +8,27 @@ import type { Mixed } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
 import { DEFAULT_PALETTE } from './stages/draw';
+import { Staging } from './staging';
 import { drawnWeight } from './weight';
 
+/** A pose as a mix gives it: a channel whose rule has no rest is absent until something writes it. */
+type Read = Partial<Mixed>;
+
 /** The channels a track can draw as a line, each read as one number off a pose. */
-const NUMBERS: readonly [string, (p: Mixed) => number][] = [
-  ['offset x', (p) => p.offset[0] ?? 0],
-  ['offset y', (p) => p.offset[1] ?? 0],
+const NUMBERS: readonly [string, (p: Read) => number | undefined][] = [
+  ['offset x', (p) => p.offset?.[0]],
+  ['offset y', (p) => p.offset?.[1]],
   ['turn', (p) => p.turn],
   ['scale', (p) => p.scale],
   ['opacity', (p) => p.opacity],
   ['glow', (p) => p.glow],
 ];
 
-/** An unwritten color, spelled as `css` spells any color that shows nothing, so the two match. */
-const CLEAR = css([0, 0, 0, 0]);
+/** An unwritten color, which shows nothing. */
+const CLEAR = 'transparent';
+
+/** A replay holds no slider: every level plays as authored and recorded. */
+const HELD: ReadonlyMap<string, number> = new Map();
 
 /** Samples a track takes over a composition's length, by default. */
 export const SAMPLES = 241;
@@ -85,6 +92,8 @@ export function* weighing(
   const built = compile(c, subjects, { listed: false, name: 'score weights' });
   try {
     const { transport, mix, handles, groupHandles } = built;
+    const staging = new Staging();
+    staging.author(c.levels);
     const members = new Map<Handle<Subject>, Handle<Subject>[]>();
     for (const h of handles.values()) {
       for (let owner = h.owner; owner !== undefined; owner = owner.owner) {
@@ -111,6 +120,7 @@ export function* weighing(
       n,
       (host) => {
         mix.drain();
+        staging.stage(built, subjects, HELD, host);
         transport.sync(host);
         pulled = tryPull(mix, subjects, columns, scratch) === null;
       },
@@ -162,6 +172,8 @@ export function* tracing(
   const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
   try {
     const { transport, solos } = built;
+    const staging = new Staging();
+    staging.author(c.levels);
     const out: Traced = {
       comp: c,
       subject,
@@ -171,22 +183,18 @@ export function* tracing(
     };
     const one = subjects[subject] ?? subjects[0];
     if (one === undefined) return out;
-    const colorRule = c.rules?.color?.rule;
-    const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
     const base = packedColor(backdrop);
-    const colorOf = (color: number[] | undefined) => {
-      if (color === undefined) return CLEAR;
-      if (!hasBlend) return css(color);
-      const blended = toHex(color, base);
-      return blended === base ? CLEAR : hexOf(blended);
-    };
-    const poses = new Map<string, Mixed>();
+    // Laid over the accent under every rule, as the stage paints it.
+    const colorOf = (color: number[] | undefined) =>
+      color === undefined || Number.isNaN(color[0]) ? CLEAR : hexOf(toHex(color, base));
+    const poses = new Map<string, Read>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,
       n,
       (host) => {
         for (const m of solos.values()) m.drain();
+        staging.stage(built, subjects, HELD, host);
         transport.sync(host);
         poses.clear();
         for (const [id, m] of solos) {
@@ -210,7 +218,7 @@ export function* tracing(
           const pose = poses.get(id);
           const rows = out.values.get(id);
           NUMBERS.forEach(([name, read], j) => {
-            // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
+            // A `last` or `mean` channel nothing writes yet reads undefined: a gap, as a blank sample is.
             const v =
               name === 'turn' && angles !== null ? angles.get(id)?.unwrapped : pose && read(pose);
             rows?.[j]?.push(v !== undefined && Number.isFinite(v) ? v : Number.NaN);

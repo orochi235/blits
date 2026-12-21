@@ -148,7 +148,7 @@ describe('flowOf', () => {
     expect(edges(c).filter(([, to]) => to === 'expr:voice:v:stagger')).toEqual([]);
   });
 
-  it('chains a voice through its stagger, target and weight, in that order', () => {
+  it('chains a voice through its target, stagger and weight, in the order the mix asks them', () => {
     const c = comp([
       voice({
         weight: { code: '(s) => 0.5' },
@@ -157,9 +157,9 @@ describe('flowOf', () => {
       }),
     ]);
     const e = edges(c);
-    expect(e).toContainEqual(['voice:v', 'step:voice:v:stagger', '']);
-    expect(e).toContainEqual(['step:voice:v:stagger', 'step:voice:v:target', '']);
-    expect(e).toContainEqual(['step:voice:v:target', 'step:voice:v:weight', '']);
+    expect(e).toContainEqual(['voice:v', 'step:voice:v:target', '']);
+    expect(e).toContainEqual(['step:voice:v:target', 'step:voice:v:stagger', '']);
+    expect(e).toContainEqual(['step:voice:v:stagger', 'step:voice:v:weight', '']);
     expect(e).toContainEqual(['step:voice:v:weight', 'ch:glow', '']);
     expect(node(c, 'step:voice:v:target')).toMatchObject({ kind: 'step', label: 'target', hue: 0 });
     expect(itemOf(flowOf(c), 'step:voice:v:weight')).toBe('voice:v');
@@ -170,10 +170,22 @@ describe('flowOf', () => {
     expect(param('voice:v')).toBeUndefined();
   });
 
+  it('stamps a number channel with its bounds, default or authored, in the flow and its fold', () => {
+    const at = 'p => ({ opacity: p, glow: p })';
+    const patch = { kind: 'fn' as const, period: 500, writes: ['opacity', 'glow'] as const, at };
+    const c = {
+      ...comp([voice({ patch: { ...patch, writes: [...patch.writes] } })]),
+      rules: { glow: { rule: 'sum' as const, bounds: [0, 1] as [number, number] } },
+    };
+    expect(node(c, 'ch:opacity')?.stamp).toEqual({ rule: 'mul', bounds: [0, 1] });
+    const folded = foldOf(flowOf(c), 'glow').nodes.find((n) => n.id === 'ch:glow');
+    expect(folded?.stamp).toEqual({ rule: 'sum', bounds: [0, 1] });
+  });
+
   it("stamps a number channel with its rule, at its strongest writer's weight to a tenth", () => {
     const c = comp([voice({ id: 'a', weight: { code: '(s) => 1' } }), voice({ id: 'b' })]);
     const f = flowOf(c);
-    expect(node(c, 'ch:glow')?.stamp).toBe('max');
+    expect(node(c, 'ch:glow')?.stamp).toEqual({ rule: 'max' });
     const lit = stampWeights(
       f,
       new Map([

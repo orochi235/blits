@@ -1,7 +1,7 @@
 // A channel node's outline is the region its fold rule sweeps: the left edge stands for the input
 // range, the right edge for the output, eased between flat ends where ports and the label sit.
 
-import type { NumberRule } from '@pg/blits/kit';
+import type { NumberRule, NumberRuleSpec } from '@pg/blits/kit';
 import type { Bounds, OutlineDef } from '@weasel-js/diagram';
 import { PathBuilder } from '@weasel-js/geom';
 
@@ -31,6 +31,12 @@ const RULES: Record<Rule, { lo: number; hi: number; f: (a: number) => number }> 
 /** The fold rules with an outline of their own; each is registered as `blits:<rule>`. */
 export const FOLD_OUTLINE_RULES = Object.keys(RULES) as Rule[];
 
+/** Those that take bounds, each registered as `blits:<rule>:bounded` too. */
+const BOUNDED_RULES = ['sum', 'mul', 'max', 'min'] as const satisfies readonly Rule[];
+
+/** The share of a rule's output range that typical bounds cut from each end. */
+const CUT = 0.2;
+
 const ease = (t: number) => {
   if (t <= FLAT) return 0;
   if (t >= 1 - FLAT) return 1;
@@ -47,12 +53,13 @@ interface Ends {
   out: (a: number) => number;
 }
 
-function endsOf(rule: Rule): Ends {
+function endsOf(rule: Rule, bounded: boolean): Ends {
   const { lo, hi, f } = RULES[rule];
   const span = hi - lo;
   const ys = Array.from({ length: 65 }, (_, k) => f(lo + (span * k) / 64));
-  const outLo = Math.min(...ys);
-  const outHi = Math.max(...ys);
+  const cut = bounded ? CUT * (Math.max(...ys) - Math.min(...ys)) : 0;
+  const outLo = Math.min(...ys) + cut;
+  const outHi = Math.max(...ys) - cut;
   const r = Math.max(outHi - outLo, 0) / span;
   const shift = ((outLo + outHi) / 2 - (lo + hi) / 2) / span;
   const leftH = r <= 1 ? 1 : FLOOR + (1 - FLOOR) / r;
@@ -69,16 +76,15 @@ function endsOf(rule: Rule): Ends {
   const fit = (y: number) => (y - top) / (Math.max(raw[1] as number, raw[3] as number) - top);
   const [lt, lb, rt, rb] = raw.map(fit) as [number, number, number, number];
   const out = (a: number) => {
-    const v = outHi > outLo ? (f(a) - outLo) / (outHi - outLo) : 0.5;
+    const v =
+      outHi > outLo ? (Math.min(outHi, Math.max(outLo, f(a))) - outLo) / (outHi - outLo) : 0.5;
     return lerp(rb, rt, v);
   };
   return { left: [lt, lb], right: [rt, rb], out };
 }
 
-const ENDS = new Map(FOLD_OUTLINE_RULES.map((rule) => [rule, endsOf(rule)]));
-
-function outline(rule: Rule): OutlineDef {
-  const ends = ENDS.get(rule) as Ends;
+function outline(rule: Rule, bounded = false): OutlineDef {
+  const ends = endsOf(rule, bounded);
   const [lt, lb] = ends.left;
   const [rt, rb] = ends.right;
   // Rows sit in the band every x has, so the label never leaves the shape.
@@ -128,18 +134,25 @@ function outline(rule: Rule): OutlineDef {
 }
 
 /**
- * The outline a channel folding by `rule` wears, or undefined for none. A `norm` channel wears
+ * The outline a channel folding by `spec` wears, or undefined for none; one held to bounds wears its
+ * rule's bounded outline, whose lines gather where the output is cut off. A `norm` channel wears
  * `last`'s funnel, since one voice at full weight hands over its own value (ruled 2026-12-11); a
- * `mean` channel wears it for the same reason.
+ * `mean` channel wears it for the same reason, and bounds leave that funnel as it is.
  */
-export function foldOutlineFor(rule: NumberRule | undefined): string | undefined {
-  if (rule === undefined) return undefined;
-  return `blits:${rule === 'norm' || rule === 'mean' ? 'last' : rule}`;
+export function foldOutlineFor(spec: NumberRuleSpec | undefined): string | undefined {
+  if (spec === undefined) return undefined;
+  const { rule, bounds } = spec;
+  if (rule === 'norm' || rule === 'mean') return 'blits:last';
+  const bounded = bounds !== undefined && (BOUNDED_RULES as readonly string[]).includes(rule);
+  return `blits:${rule}${bounded ? ':bounded' : ''}`;
 }
 
 /** Registers every rule's outline; returns the disposers. */
 export function registerFoldOutlines(
   register: (name: string, def: OutlineDef) => () => void,
 ): (() => void)[] {
-  return FOLD_OUTLINE_RULES.map((rule) => register(`blits:${rule}`, outline(rule)));
+  return [
+    ...FOLD_OUTLINE_RULES.map((rule) => register(`blits:${rule}`, outline(rule))),
+    ...BOUNDED_RULES.map((rule) => register(`blits:${rule}:bounded`, outline(rule, true))),
+  ];
 }

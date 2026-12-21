@@ -129,7 +129,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
   const rules = { ...DEFAULT_RULES, ...comp.rules };
   for (const ch of CHANNELS) {
     if (!written.has(ch)) continue;
-    const rule = ch === 'color' ? undefined : rules[ch].rule;
+    const rule = ch === 'color' ? undefined : rules[ch];
     b.node({
       id: `ch:${ch}`,
       kind: 'channel',

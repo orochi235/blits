@@ -1,11 +1,15 @@
 import { mix, watched } from '@msb235/blits';
+import { hexOf, packedColor } from '@pg/blits/color';
+import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { coursesOf, finish, tracing, tracksOf, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
+import { Player } from '@pg/blits/player';
+import { hexAt } from '@pg/blits/stages/draw';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
 import { describe, expect, it, vi } from 'vitest';
-import { comp, group, subjects, voice } from './helpers';
+import { comp, group, play, subjects, voice } from './helpers';
 
 const bob = voice({
   id: 'bob',
@@ -380,6 +384,33 @@ it('composites blend-mode color traces over the supplied stage accent', () => {
   expect(red).not.toEqual(teal);
 });
 
+it.each(['average', 'replace', 'multiply'] as const)(
+  'traces a fading voice under %s in the colors its solo paints on the stage',
+  (rule) => {
+    const accent = '#2030fe';
+    const c = {
+      ...comp([
+        held('red', {
+          fade: { in: 1000 },
+          patch: { kind: 'keys', period: 500, stops: [{ at: 0, delta: { color: 0xff2020 } }] },
+        }),
+      ]),
+      rules: { color: { rule, type: 'color' as const } },
+    };
+    const traced = finish(tracing(c, subjects, 0, 5, accent));
+    const p = new Player(() => compile(c, subjects, { solos: true, listed: false }), subjects);
+    const { colorAxes } = p.built;
+    const out = Player.columnsFor(subjects.length, colorAxes);
+    const painted = traced.at.map((at) => {
+      play(p, at);
+      p.solo('red', out);
+      const color = hexAt(out.color, 0, colorAxes, packedColor(accent));
+      return Number.isNaN(color) ? 'transparent' : hexOf(color);
+    });
+    expect(traced.colors.get('red')).toEqual(painted);
+  },
+);
+
 it.each([
   ['rgb(0, 128, 255)', '#0080ff', 128],
   ['#08f', '#0088ff', 136],
@@ -423,6 +454,74 @@ it('unwraps full turns between plotted samples using the intermediate frames', (
   const track = coursesOf(c, subjects, 0, 4).get('spin');
   expect(track?.channel).toBe('turn');
   expect(track?.values?.map(Math.round)).toEqual([0, 360, 720, 1080]);
+});
+
+it('leaves a gap for a mean offset nothing writes while the voice’s scale still traces', () => {
+  const patch = {
+    kind: 'keys' as const,
+    period: 1000,
+    stops: [
+      { at: 0, delta: { scale: 1 } },
+      { at: 1, delta: { scale: 2 } },
+    ],
+  };
+  const c = { ...comp([held('grow', { patch })]), rules: { offset: { rule: 'mean' as const } } };
+  const rows = finish(tracing(c, subjects, 0, 5)).values.get('grow');
+  expect(rows?.[0]).toEqual([NaN, NaN, NaN, NaN, NaN]);
+  expect(coursesOf(c, subjects, 0, 5).get('grow')?.channel).toBe('scale');
+});
+
+const mover = {
+  name: 'k',
+  value: 0,
+  min: 0,
+  max: 1,
+  moves: [
+    { at: 0, value: 0 },
+    { at: 1000, value: 1 },
+  ],
+};
+
+it('plays a level’s recorded moves in the weight and channel tracks', () => {
+  const c = {
+    ...comp([
+      held('a', { weight: { code: 'level("k")' } }),
+      held('b', {
+        patch: {
+          kind: 'fn',
+          period: 500,
+          writes: ['glow'],
+          at: '(p, s) => ({ glow: level("k")(s) })',
+        },
+      }),
+    ]),
+    levels: [mover],
+  };
+  const tracks = coursesOf(c, subjects, 0, 5);
+  expect(tracks.get('a')?.weights).toEqual([0, 0, 1, 1, 1]);
+  expect(tracks.get('b')?.channel).toBe('glow');
+  expect(tracks.get('b')?.values).toEqual([0, 0, 1, 1, 1]);
+});
+
+it('weighs and traces subjects where the composition’s place puts them', () => {
+  // Every subject stands a hundred columns away until 1000 ms, then on the pointer.
+  const c = {
+    ...comp([
+      held('near', { weight: { code: 'around(3)' } }),
+      held('lit', {
+        patch: {
+          kind: 'fn',
+          period: 500,
+          writes: ['glow'],
+          at: '(p, s) => ({ glow: around(3)(s) })',
+        },
+      }),
+    ]),
+    place: { code: '(s, t) => (t < 1000 ? [100, 0] : [1, 0.5])' },
+  };
+  const tracks = coursesOf(c, subjects, 0, 5);
+  expect(tracks.get('near')?.weights).toEqual([0, 0, 1, 1, 1]);
+  expect(tracks.get('lit')?.values).toEqual([0, 0, 1, 1, 1]);
 });
 
 it('keeps the owner weight at the opening of its child’s fade', () => {

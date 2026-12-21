@@ -4,6 +4,8 @@ import type { Composition, Expr } from './composition';
 import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
 import { kitOf, type Mixed } from './kit';
+import { valueAt } from './moves';
+import { compilePlace, writePlaces } from './place';
 import { Pointer, usesAround, xyOf } from './pointer';
 import { type Subject, subjectsOf } from './stage';
 import { delaysIn } from './stagger';
@@ -47,7 +49,8 @@ type PreviewScope = Scope & { subjects: readonly Subject[] };
 
 /**
  * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
- * player's mix does, over the stage's positions with the pointer at its center.
+ * player's mix does with the pointer at its center, each as the player stages them at 0 ms: a level
+ * where its recorded moves open, but for one in `moved`, and a subject where `place` puts it.
  */
 function previewScopeOf(
   comp: Composition,
@@ -55,14 +58,18 @@ function previewScopeOf(
   ...extra: Expr[]
 ): PreviewScope {
   const subjects = subjectsOf(comp.stage);
-  const levels = moved?.size
-    ? comp.levels.map((level) => ({ ...level, value: moved.get(level.name) ?? level.value }))
-    : comp.levels;
+  const levels = comp.levels.map((level) => ({
+    ...level,
+    value: moved?.get(level.name) ?? valueAt(level, 0),
+  }));
   const scope = { ...scopeOf(levels), subjects };
   if (!usesAround(comp, ...extra)) return scope;
   const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays', listed: false });
   layer.close();
-  layer.plot(subjects, xyOf(subjects));
+  const xy = xyOf(subjects);
+  const place = comp.place ? compilePlace(comp.place, scope) : null;
+  if (place && 'fn' in place) writePlaces(place, subjects, 0, xy);
+  layer.plot(subjects, xy);
   return { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) };
 }
 
