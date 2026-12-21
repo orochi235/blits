@@ -73,7 +73,7 @@ function work<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, opts: TimingOptions<I>
   /** Asked as if it looped otherwise. */
   const other = span !== voice.span;
   const endless = beginless(voice, span);
-  const { own, by } = clockFor(voice, span);
+  const { own, by } = clockFor(voice, span, now);
   const course = courseOf(voice, own, by);
   const { stages } = course;
 
@@ -299,16 +299,25 @@ const beginless = <I, O>(voice: Voice<I, O>, span: number): boolean =>
     : (voice.spec.rate ?? 1) < 0 && !Number.isFinite(span) && voice.motion === undefined;
 
 /** What the voice asked about runs on, its passes lasting `span`: a clock in place of its own, or its own read further on. */
-function clockFor<I, O>(voice: Voice<I, O>, span: number): { own?: Leg; by: number } {
+function clockFor<I, O>(
+  voice: Voice<I, O>,
+  span: number,
+  now: number,
+): { own?: Leg; by: number } {
   const ends = (ms: number): number => (Number.isFinite(ms) ? ms : 0);
   const sought = voice.spec.seek;
-  const back = (voice.spec.rate ?? 1) < 0;
   if (jumped(voice) && voice.holding === null) {
-    const e = sought ?? (back ? ends(span) : 0);
+    const e = sought ?? ((voice.spec.rate ?? 1) < 0 ? ends(span) : 0);
     return { own: straight(voice.start, e, voice.spec.rate ?? 1), by: 0 };
   }
-  // Cued backward it starts at its last pass's end, wherever the loop asked about puts that.
-  const moved = back && sought === undefined && !voice.written && span !== voice.span;
+  // A clock that starts backward starts at its last pass's end, wherever the loop asked about puts
+  // that: one cued so with no seek, or one whose rate a write turned back before it started, which
+  // nothing had sought.
+  const back = (voice.ramp?.from ?? voice.rate) < 0;
+  const atEnd = voice.written
+    ? voice.unstarted(now) && !voice.pendingSeek && !voice.skipped
+    : sought === undefined;
+  const moved = back && atEnd && span !== voice.span;
   return { by: moved ? ends(span) - ends(voice.span) : 0 };
 }
 

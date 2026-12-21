@@ -212,6 +212,31 @@ describe('loop', () => {
       }
   });
 
+  it('answers as a voice cued with the loop would, for one whose rate a write turned before it started', () => {
+    for (const spec of [{}, { rate: -1 }])
+      for (const [rate, seek] of [
+        [-1, undefined],
+        [-2, undefined],
+        [-1, 50],
+        [1, undefined],
+      ] as const)
+        for (const was of [1, 3] as const) {
+          const m = made();
+          m.sync(0);
+          const write = (h: Handle<number>): void => {
+            if (seek !== undefined) h.seek(seek);
+            h.rate = rate;
+          };
+          const h = m.cue({ patch: on(100), start: 200, ...spec, loop: was });
+          const like = m.cue({ patch: on(100), start: 200, ...spec, loop: 2 });
+          write(h);
+          write(like);
+          expect(m.timing(h, { loop: 2 }), JSON.stringify({ spec, rate, seek, was })).toEqual(
+            m.timing(like),
+          );
+        }
+  });
+
   it('answers for one whose passes were over as it started, or have run out since', () => {
     for (const spec of [{ seek: 500 }, { seek: 500, fade: { out: 50 } }, {}])
       for (const owned of [false, true])
