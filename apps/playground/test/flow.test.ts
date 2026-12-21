@@ -170,10 +170,22 @@ describe('flowOf', () => {
     expect(param('voice:v')).toBeUndefined();
   });
 
+  it('stamps a number channel with its bounds, default or authored, in the flow and its fold', () => {
+    const at = 'p => ({ opacity: p, glow: p })';
+    const patch = { kind: 'fn' as const, period: 500, writes: ['opacity', 'glow'] as const, at };
+    const c = {
+      ...comp([voice({ patch: { ...patch, writes: [...patch.writes] } })]),
+      rules: { glow: { rule: 'sum' as const, bounds: [0, 1] as [number, number] } },
+    };
+    expect(node(c, 'ch:opacity')?.stamp).toEqual({ rule: 'mul', bounds: [0, 1] });
+    const folded = foldOf(flowOf(c), 'glow').nodes.find((n) => n.id === 'ch:glow');
+    expect(folded?.stamp).toEqual({ rule: 'sum', bounds: [0, 1] });
+  });
+
   it("stamps a number channel with its rule, at its strongest writer's weight to a tenth", () => {
     const c = comp([voice({ id: 'a', weight: { code: '(s) => 1' } }), voice({ id: 'b' })]);
     const f = flowOf(c);
-    expect(node(c, 'ch:glow')?.stamp).toBe('max');
+    expect(node(c, 'ch:glow')?.stamp).toEqual({ rule: 'max' });
     const lit = stampWeights(
       f,
       new Map([

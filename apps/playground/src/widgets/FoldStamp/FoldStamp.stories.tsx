@@ -1,4 +1,4 @@
-import { NUMBER_RULES } from '@pg/blits/kit';
+import { NUMBER_RULES, UNBOUNDED } from '@pg/blits/kit';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { FoldStamp, type FoldStampProps } from './FoldStamp';
 import css from './FoldStamp.stories.module.css';
@@ -63,6 +63,19 @@ export const Weights: StoryObj<typeof FoldStamp> = {
         { line: 'bold', encode: 'hue', weight },
       ])}
     />
+  ),
+};
+
+export const Bounded: StoryObj<typeof FoldStamp> = {
+  render: () => (
+    <div className={css.row}>
+      {NUMBER_RULES.filter((rule) => !UNBOUNDED.includes(rule)).map((rule) => (
+        <figure key={rule}>
+          <FoldStamp rule={rule} bounds={[0, 1]} />
+          <figcaption>{rule} [0, 1]</figcaption>
+        </figure>
+      ))}
+    </div>
   ),
 };
 

@@ -1,5 +1,5 @@
 import { hueColor } from '@msb235/blits-panel';
-import type { NumberRule } from '@pg/blits/kit';
+import type { NumberRuleSpec } from '@pg/blits/kit';
 import { gridHeight, gridUrl, stampUrl } from '@pg/widgets/FoldStamp';
 import {
   type ClusterRow,
@@ -66,8 +66,8 @@ const picture = (src: string, height = STAMP): Row => ({
 });
 const gridRow = (g: NonNullable<FlowNode['grid']>) =>
   picture(gridUrl({ ...g, size: STAMP_DRAWN }), gridHeight(g.cols, g.rows, STAMP));
-const stampRow = (rule: NumberRule, weight = 1) =>
-  picture(stampUrl({ rule, weight, size: STAMP_DRAWN }));
+const stampRow = (rule: NumberRuleSpec, weight = 1) =>
+  picture(stampUrl({ ...rule, weight, size: STAMP_DRAWN }));
 
 export const inputPortId = (name: string) => `input:${name}`;
 

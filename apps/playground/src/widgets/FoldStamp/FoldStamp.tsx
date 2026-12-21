@@ -6,18 +6,19 @@ export type { StampEncoding, StampLine, StampRamp } from './stamp';
 export type FoldStampProps = StampOptions;
 
 export function FoldStamp(props: FoldStampProps) {
-  const { rule, size = 128, weight = 1, line, encode, ramp } = props;
+  const { rule, bounds, size = 128, weight = 1, line, encode, ramp } = props;
   const src = useMemo(
     () =>
       stampUrl({
         rule,
+        ...(bounds ? { bounds } : {}),
         size,
         weight,
         ...(line ? { line } : {}),
         ...(encode ? { encode } : {}),
         ...(ramp ? { ramp } : {}),
       }),
-    [rule, size, weight, line, encode, ramp],
+    [rule, bounds, size, weight, line, encode, ramp],
   );
   return (
     <img
@@ -25,7 +26,7 @@ export function FoldStamp(props: FoldStampProps) {
       src={src}
       width={size}
       height={size}
-      alt={`${rule} at weight ${weight}`}
+      alt={`${rule}${bounds ? ` [${bounds.join(', ')}]` : ''} at weight ${weight}`}
     />
   );
 }

@@ -107,7 +107,7 @@ it('clears stale delay data when the replacement stagger cannot compile', () => 
 });
 
 it('plots a last rule at the given weight against the held value', () => {
-  expect(stampCurves('last', 2, 0, 2).map((c) => c.runs)).toEqual([
+  expect(stampCurves({ rule: 'last' }, 2, 0, 2).map((c) => c.runs)).toEqual([
     [
       [
         [0, 0],
@@ -123,7 +123,7 @@ it('plots a last rule at the given weight against the held value', () => {
       ],
     ],
   ]);
-  expect(stampCurves('last', 2, 1, 2).map((c) => c.runs)).toEqual([
+  expect(stampCurves({ rule: 'last' }, 2, 1, 2).map((c) => c.runs)).toEqual([
     [
       [
         [0, 0.25],
@@ -139,6 +139,16 @@ it('plots a last rule at the given weight against the held value', () => {
       ],
     ],
   ]);
+});
+
+it('flattens a bounded fold where its bounds cut it off, unbroken however steep', () => {
+  const [low, high] = stampCurves({ rule: 'sum', bounds: [0, 1] }, 2, 1, 4);
+  // Voices of -0.5 and 0.5 over a fold from -1 to 1, drawn on a scale from -1 to 1.
+  expect(low?.runs[0]?.map(([, y]) => y)).toEqual([0.5, 0.5, 0.5, 0.5, 0.75]);
+  expect(high?.runs[0]?.map(([, y]) => y)).toEqual([0.5, 0.5, 0.75, 1, 1]);
+  const [, top] = stampCurves({ rule: 'max', bounds: [0, 1] }, 2, 1, 6);
+  expect(top?.runs[0]?.at(-1)?.[1]).toBeLessThan(1);
+  for (const c of stampCurves({ rule: 'mul', bounds: [0, 100] }, 4)) expect(c.runs).toHaveLength(1);
 });
 
 it('blends glowing paths individually', () => {

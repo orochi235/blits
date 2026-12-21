@@ -1,4 +1,4 @@
-import type { NumberRule } from '@pg/blits/kit';
+import type { NumberRuleSpec } from '@pg/blits/kit';
 export type FlowKind =
   | 'level'
   | 'signal'
@@ -23,8 +23,8 @@ export interface FlowNode {
   /** Its parameters, each a name then a value, drawn a row apiece under its title bar. */
   params?: readonly (readonly [label: string, value: string])[];
   detail?: string;
-  /** The number rule a channel folds by, drawn as its stamp. */
-  stamp?: NumberRule;
+  /** The number rule a channel folds by, its bounds with it, drawn as its stamp. */
+  stamp?: NumberRuleSpec;
   /** The stage as a grid, a number per subject in stage order, drawn shaded low to high. */
   grid?: { cols: number; rows: number; values: readonly number[] };
   /** Named inputs a parameter plugs into, drawn on its side with their names inside it. */
