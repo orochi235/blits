@@ -319,6 +319,33 @@ describe('writes made as it plays', () => {
     expect(m.probe(0).x).toBe(1);
   });
 
+  it('date a child through an owner’s plateau by the way each stretch runs, not the way it runs now', () => {
+    const curve = (u: number) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2);
+    const m = made();
+    const owner = m.owns({ remap: { window: [0, 400], length: 400, curve } });
+    const h = m.cue({ owner, patch: on(50), start: 100 });
+    m.sync(0);
+    m.sync(260);
+    owner.ramp(-1, 200);
+    const ahead = m.timing(h);
+    m.sync(380);
+    expect(m.timing(h)).toMatchObject({ plays: ahead.plays, shows: ahead.shows });
+    expect(ahead.shows?.from).toBe(100);
+  });
+
+  it('give a child that left the rate it left at, not one its owner took up after', () => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: on(100) });
+    m.cue({ owner, patch: on(1000) });
+    m.sync(0);
+    m.sync(200);
+    owner.rate = 2;
+    m.sync(250);
+    owner.ramp(3, 200);
+    expect(m.timing(h)).toMatchObject({ rate: 1, pass: 100 });
+  });
+
   it('keep what it showed before a seek past its end', () => {
     const m = made();
     const h = m.cue({ patch: on(), start: 100 });

@@ -1,7 +1,7 @@
-import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Clock, clockBoundary, elapsedWith, rateWith } from '../time/clock.js';
-import { ownerReads, runsThrough } from '../time/map.js';
+import { runsThrough } from '../time/map.js';
 import { nextBelow, type Stint } from '../time/stints.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -103,9 +103,12 @@ export function reachStage<I, O>(s: Stage<I, O>, e: number): number {
   return s.under === null ? local : reachChild(s.under, s.owner as Voice<I, O>, local);
 }
 
-/** The mix time the children of `owner`, on stage `s`, read `t`. */
+/**
+ * The mix time the children of `owner`, on stage `s`, read `t`: where a remap holds `t` over a
+ * stretch of the owner's clock, the edge the stage comes to first, by the way it runs.
+ */
 function reachChild<I, O>(s: Stage<I, O>, owner: Voice<I, O>, t: number): number {
-  return reachStage(s, ownerReads(owner, t));
+  return reachStage(s, ownTimeFor(owner, t, s.turn < 0));
 }
 
 export function stageAt<I, O>(stages: readonly Stage<I, O>[], t: number): Stage<I, O> {
@@ -395,17 +398,13 @@ export function paceAt<I, O>(
 ): { rate: number; bent: boolean } {
   let rate = mix.clock.rate;
   let bent = mix.clock.ramping !== null;
-  let voice: Voice<I, O> = course.voice;
+  // Each stage's leg is what its clock did over that stretch; the voice's live clock may since differ.
   for (let s: Stage<I, O> | null = stageAt(course.stages, t); s !== null; s = s.under) {
     const { leg } = s;
-    const local = localAt(s, t);
-    const ramp =
-      leg.curve ??
-      (voice.ramp !== null && local < voice.anchorNow + voice.ramp.over ? voice : null);
-    if (ramp !== null) bent = true;
-    rate *= ramp === null ? leg.rate : rateWith(ramp, local);
+    if (leg.curve !== null) bent = true;
+    rate *= leg.curve === null ? leg.rate : rateWith(leg.curve, localAt(s, t));
     if (s.owner === null || s.under === null) break;
-    voice = s.owner;
+    const voice = s.owner;
     if (voice.remap === null) continue;
     if (voice.remap.curve !== null) bent = true;
     rate *= childSpeed(voice.remap, readStage(s.under, t));

@@ -78,6 +78,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` of a child whose owner's remap holds a stretch of its clock still dates the child's passes by the way each
+  stretch of the owner runs. Asked while an owner a ramp was turning back still ran forward, it put the far side of the
+  turn at the plateau's near edge, and moved once the owner turned.
+- `timing` of a child that left gives the rate it left at, and its `pass`, though its owner took up a ramp after. It gave
+  the ramp's starting rate and no `pass`.
 - `transport.drop` of a mix already dropped does nothing, where it threw. A mix made on another clock still throws.
 - A mix dropped from its transport reads as it stood at the drop. Its pose, `grid`, `rate`, `ramping`, `marks`, and
   `timing` followed whatever the transport's grid, rate, rebase, or announcements did next.
