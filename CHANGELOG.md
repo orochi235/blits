@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` of a voice whose `out` or `end` is anchored to another voice's mark places it as the next sync will while a
+  ramp has yet to turn its owner back, as it did for one anchored to a number. It read the out the last sync placed.
 - `timing` with `{ loop }` of a voice whose rate a write turned backward before it started starts it at the end of the
   passes asked about, as a voice cued with that loop and the same write does. It kept the end of its own passes.
 - `timing`'s `shows` runs to the end of a fade out begun during the passes, as its docs say, where the fade runs on past

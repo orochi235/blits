@@ -483,8 +483,7 @@ describe('an anchored end under an owner a ramp is turning back', () => {
   });
 });
 
-// docs/TODO.md: an end anchored to another voice, while a ramp has yet to turn its owner back.
-it.fails('an end anchored to a sibling under an owner a ramp is turning back ends where it will', () => {
+it('an end anchored to a sibling under an owner a ramp is turning back ends where it will', () => {
   const m = made();
   const owner = m.owns({});
   m.cue({ owner, patch: on(), start: 600, name: 'later' });

@@ -6,7 +6,7 @@ import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
 import { mixTime } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
 
-import { startOf } from '../time/place.js';
+import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
@@ -429,9 +429,10 @@ function returns<I, O>(
 }
 
 /**
- * The fade out set for a voice and not begun: where the host or its anchor puts it. One anchored to a
- * time on its owner's clock is put by that clock as it stands, as the next sync will. While a ramp has
- * yet to turn an owner back, such a time can have none, and is put where the turn will.
+ * The fade out set for a voice and not begun: where the host or its anchor puts it. An anchor is
+ * resolved to a time on its owner's clock, a number or another voice's mark alike, and put by that
+ * clock as it stands, as the next sync will. While a ramp has yet to turn an owner back, such a time
+ * can have none, and is put where the turn will.
  */
 function outOf<I, O>(
   mix: Mixer<I, O>,
@@ -440,11 +441,17 @@ function outOf<I, O>(
   const { outAt, outOver } = voice;
   const over = fadeMsFor(mix, voice.fade.out ?? 0);
   const anchor = voice.spec.anchor;
-  const t = anchor?.out ?? anchor?.end;
-  if (typeof t !== 'number' || above === null || voice.outSet || voice.out !== null)
+  // What was set stands: by the host, by a fade begun, or by a target that has left.
+  const t =
+    anchor === undefined || above === null || voice.outSet || voice.out !== null
+      ? null
+      : outTarget(mix, voice, anchor, false);
+  if (t === null)
     return Number.isFinite(outAt)
       ? { at: outAt, end: outAt + (Number.isNaN(outOver) ? over : fadeMsFor(mix, outOver)) }
       : undefined;
+  // A target with no time now leaves the voice without one, as the next sync will.
+  if (t === undefined || above === null) return undefined;
   let by = mixTime(above.voice, t);
   let start = startOf(voice);
   if (!Number.isFinite(by)) {

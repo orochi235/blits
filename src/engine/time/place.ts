@@ -83,6 +83,23 @@ export function place<I, O>(mix: Mixer<I, O>): void {
   for (let round = 0; round < mix.cued.length && refloor(mix); round++) settle(mix);
 }
 
+/**
+ * The time on its owner's clock a voice's anchored `out` or `end` answers now, as `resolve` gives
+ * it: undefined while its target has none, null for none set or none left to follow. Without
+ * `keep`, a read that only asks, it keeps nothing of what it reads.
+ */
+export function outTarget<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  anchor: Placed,
+  keep = true,
+): number | undefined | null {
+  const length = (anchor as Placed & { [END_LENGTH]?: number })[END_LENGTH];
+  if (length !== undefined && voice.state !== 'pending') return voice.start + length;
+  const by = anchor.out ?? anchor.end;
+  return by === undefined ? null : resolve(mix, by, voice, undefined, 'out', keep);
+}
+
 /** Places every anchored voice, in rounds until none moves. */
 function settle<I, O>(mix: Mixer<I, O>): void {
   for (let round = 0; round <= mix.cued.length; round++) {
@@ -127,14 +144,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
         }
       }
       if (voice.state !== 'fading' && !voice.outSet) {
-        const by = anchor.out ?? anchor.end;
-        const length = (anchor as Placed & { [END_LENGTH]?: number })[END_LENGTH];
-        const t =
-          length !== undefined && voice.state !== 'pending'
-            ? voice.start + length
-            : by === undefined
-              ? null
-              : resolve(mix, by, voice, undefined, 'out');
+        const t = outTarget(mix, voice, anchor);
         if (
           t === undefined ||
           (anchor.end !== undefined && voice.placing && voice.start === Infinity)

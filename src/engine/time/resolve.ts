@@ -36,7 +36,8 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
  * The time an anchor answers on its voice's owner's clock: undefined while its target has none, so
  * its voice waits, and null where nothing it could follow is left, so its voice keeps where its
  * target last put it. A sibling’s start before their owner opens is read on the extended owner
- * clock. Other pre-opening marks answer `before`.
+ * clock. Other pre-opening marks answer `before`. Without `keep`, a read that only asks, it keeps
+ * nothing of what a join's members gave.
  */
 export function resolve<I, O>(
   mix: Mixer<I, O>,
@@ -44,8 +45,9 @@ export function resolve<I, O>(
   self: Voice<I, O>,
   before?: number,
   path = 'start',
+  keep = true,
 ): number | undefined | null {
-  return answer(mix, a, self, before, path).time;
+  return answer(mix, a, self, before, path, keep).time;
 }
 
 /** A known local time, or a lower bound an unresolved member cannot beat. */
@@ -70,6 +72,7 @@ function answer<I, O>(
   self: Voice<I, O>,
   before: number | undefined,
   path: string,
+  keep = true,
 ): Answer {
   const o = self.owner;
   if (typeof a === 'number') return { time: o === null ? mixAt(mix, a - self.offset) : a };
@@ -80,7 +83,7 @@ function answer<I, O>(
     let unknown = false;
     let gone = false;
     for (const [i, m] of a.members.entries()) {
-      const result = member(mix, m, self, before, `${path}.${i}`);
+      const result = member(mix, m, self, before, `${path}.${i}`, keep);
       const t = result.time;
       const bound = result.lower ?? t ?? -Infinity;
       lower = all ? Math.max(lower, bound) : Math.min(lower, bound);
@@ -131,7 +134,7 @@ function answer<I, O>(
 
 /**
  * What one member of a join answers, or the time it last gave once nothing it could follow is left,
- * as a lone anchor keeps its voice where its target last put it.
+ * as a lone anchor keeps its voice where its target last put it. With `keep`, it keeps what it gave.
  */
 function member<I, O>(
   mix: Mixer<I, O>,
@@ -139,15 +142,17 @@ function member<I, O>(
   self: Voice<I, O>,
   before: number | undefined,
   path: string,
+  keep: boolean,
 ): Answer {
-  const result = answer(mix, a, self, before, path);
+  const result = answer(mix, a, self, before, path, keep);
   const t = result.time;
   if (t === undefined) return result;
   if (t === null) {
     const previous = self.answers?.get(path);
     return previous === undefined ? result : { time: previous };
   }
-  if (!Object.is(self.answers?.get(path), t)) {
+  // A read that only asks keeps nothing.
+  if (keep && !Object.is(self.answers?.get(path), t)) {
     self.answers ??= new Map();
     self.answers.set(path, t);
     noteControls(mix, self);
