@@ -399,10 +399,8 @@ export function play(
     r.f();
     if (!r.p(0.25)) return;
     const other = parts[r.i(parts.length)] as Part;
-    // A subject read inside its own `target` or `stagger` is met twice (pinned in test/callbacks.test.ts).
-    if ((kind === 'target' || kind === 'stagger') && other === subject) return;
     const back = m.now - 60;
-    const own = kind === 'target' || kind === 'stagger' ? other : (subject ?? other);
+    const own = subject ?? other;
     const reads: [string, () => unknown][] = [
       [`probes ${own.id}`, () => m.probe(own)],
       [`probes ${other.id}`, () => m.probe(other)],

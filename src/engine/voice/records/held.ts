@@ -98,7 +98,14 @@ export function held<I, O>(
   if (held !== undefined) return held;
   const now = this.sampled;
   const reaches = aimsAt(this, voice, subject, now);
-  if (!reaches) {
+  const delay = reaches ? delayOf(this, voice, subject) : 0;
+  const made = reaches ? freshOf(voice, subject, true) : null;
+  // A read inside `target`, `stagger` or `state` may have met the subject already, and counted it:
+  // that meeting stands, so it is made and counted once.
+  held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (held !== undefined) return held;
+  if (unreached(voice, slot)) return voice.unreached as Subject<unknown>;
+  if (made === null) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes
     // number the subject, a bit by its number says so, where a map entry each grew with voices
@@ -115,8 +122,7 @@ export function held<I, O>(
     else voice.subjects.set(subject, none);
     return none;
   }
-  const delay = delayOf(this, voice, subject);
-  held = freshOf(voice, subject, true);
+  held = made;
   const keys = this.keys;
   const key = keys?.key(subject);
   held.metSeq = this.transport.seq;

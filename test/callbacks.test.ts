@@ -639,6 +639,27 @@ describe('a callback that reads the mix', () => {
       return out;
     });
   });
+  for (const asked of ['target', 'stagger'] as const) {
+    it(`of a subject inside its own \`${asked}\` meets it once`, () => {
+      const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
+      const [first, s] = parts(2) as [Part, Part];
+      const h = hook(1, () => m.probe(s));
+      m.cue({
+        patch: tween('a', { from: 0, to: 1, ms: 100 }),
+        loop: true,
+        ...(asked === 'target'
+          ? { target: () => (h.call(), true) }
+          : { stagger: () => (h.call(), 0) }),
+      });
+      m.sync(0);
+      m.probe(first);
+      h.armed = true;
+      m.probe(s);
+      expect(h.ran).toBe(true);
+      // Counted twice, a fade at rest waited for one subject more than there is.
+      expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
+    });
+  }
 });
 
 it('a follower under an owner standing still at its cue keeps its state through `touch`', () => {
@@ -666,27 +687,6 @@ it('a follower under an owner standing still at its cue keeps its state through 
 // Found by the same programs, in code of history's and the records': each fails today. One that
 // starts to pass is fixed: make it an `it`, and take what `fuzz/callbacks.ts` does to avoid it out.
 describe('known and not yet fixed', () => {
-  it.fails('a subject read inside its own `target` is met once', () => {
-    const m: Mix<Part, Pose> = mix<Part, Pose>(K(), { lanes: true });
-    const [first, s] = parts(2) as [Part, Part];
-    const h = hook(1, () => m.probe(s));
-    m.cue({
-      patch: tween('a', { from: 0, to: 1, ms: 100 }),
-      loop: true,
-      target: () => {
-        h.call();
-        return true;
-      },
-    });
-    m.sync(0);
-    m.probe(first);
-    h.armed = true;
-    m.probe(s);
-    // `held` (`voice/records/held.ts`) makes a second record for it, and counts it seen twice, so a
-    // fade at rest waits for one subject more than there is.
-    expect((m as unknown as Mixer<Part, Pose>).cued[0]?.seen).toBe(2);
-  });
-
   it.fails('a cue the tape makes again is not lost where its callback throws', () => {
     let throws = false;
     const m = mix<Part, Pose>(K(), past);
