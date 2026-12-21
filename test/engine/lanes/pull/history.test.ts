@@ -2,7 +2,7 @@ import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
-import type { Column } from '../../../../src/engine/lanes/pull/layout.js';
+import { type Column, overlaps } from '../../../../src/engine/lanes/pull/layout.js';
 import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
@@ -349,6 +349,13 @@ it('keeps scalar channels and no zero-width vector in pull history', () => {
   const pose = m.pullTrail?.frames(a)[0]?.pose;
   expect(pose).toMatchObject({ x: 0 });
   expect(pose).not.toHaveProperty('p');
+});
+
+it('takes an empty column inside the buffer of another as overlapping nothing', () => {
+  const x = column('x', [0, 0]);
+  const p = { ...column('p', [], 0), out: new Float64Array(x.out.buffer, 8, 0) };
+  expect(overlaps([x, p], 2)).toBe(false);
+  expect(overlaps([x, { ...column('y', [0]), out: x.out.subarray(1) }], 2)).toBe(true);
 });
 
 it.each([
