@@ -110,7 +110,7 @@ export function packHeld<I, O>(
   }
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
-  if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
+  if (h.state !== undefined) p.state = clone(patch.pack ? patch.pack(h.state) : h.state);
   if (sample && h.delta !== null) {
     p.sample = clone(h.delta);
     if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;

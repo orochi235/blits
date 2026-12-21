@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
-import { packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
+import { type PackedRecord, packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -193,4 +193,38 @@ it('restores a live patch’s keeps by owner when its next sample changes call o
   voice.keepOn = unpackHeld(voice, packed);
   reversed = true;
   expect(voice.patch.at(0.25, 'row', voice.setting).x).toBe(6);
+});
+
+/** A patch that sends once a step, its state packed by `pack`. */
+const sender = (pack: (state: { n: number }) => unknown = (state) => ({ ...state })) =>
+  patch<string, { x: number }, { n: number }>(1000, (_phase, _subject, st) => ({ x: st.state.n }), {
+    writes: ['x'],
+    state: () => ({ n: 0 }),
+    step: (state, _dt, subject, setting) => {
+      state.n += subject === 'b' ? 2 : 1;
+      setting.send(state.n);
+    },
+    pack,
+    unpack: (data) => ({ ...(data as { n: number }) }),
+  });
+
+it('packs each state apart when a patch’s pack hands back one object it reuses', () => {
+  const store = memoryStore();
+  const scratch = { n: 0 };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender((state) => Object.assign(scratch, state)) });
+  m.sync(50);
+  expect([m.probe('a').x, m.probe('b').x]).toEqual([5, 10]);
+  m.drop('a');
+  m.drop('b');
+  m.sync(150);
+  const left = [...store.held.values()].filter((r) => r.stream === 'left');
+  expect(left.map((r) => [r.subject, (lifeData(r).data as [PackedRecord])[0].state])).toEqual([
+    ['a', { n: 5 }],
+    ['b', { n: 10 }],
+  ]);
 });

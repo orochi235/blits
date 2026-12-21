@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A patch whose `pack` hands back one object it reuses keeps each subject's own state in a history store. Records that left memory together were handed over holding that one object, so every subject came back with the state of the last one packed.
 - A probe a mix answers from its lanes makes each new array with the channel's `copy`, where it has one. It spread the rest instead, so a channel whose `copy` registers the arrays it makes, as in a `WeakMap`, was handed back one it had never seen.
 - A probe into an `out` that inherits a value for a channel with no rest reads `undefined` there when no voice contributes to it, whichever path answers. A mix answering from its lanes cleared only the pose's own value, so the inherited one showed through as if a voice had given it.
 - A mix lets go of the subjects read before its first sync once it first samples. It kept every primitive subject so read for its whole life, for the debugger's `knows`; a subject read only then is known again once the mix reads it or a voice reaches it.
