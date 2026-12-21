@@ -1,6 +1,6 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { endReached, mixTime, nextReach, originOf } from '../src/engine/time/map.js';
+import { endReached, lastRunBack, mixTime, nextReach, originOf } from '../src/engine/time/map.js';
 import type { Voice } from '../src/engine/voice/voice.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { type Mix, mix, type Patch, sum } from '../src/index.js';
@@ -182,6 +182,53 @@ describe('when a clock reads a time', () => {
     expect(dates()).toEqual([50, 110]);
     m.seek(200);
     expect(dates()).toEqual([50, 110]);
+  });
+
+  it('meets a time where its owner runs back over a seek, its rate written at that seek', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ patch: stepped(1000), owner, loop: false });
+    play(m, 100);
+    h.seek(20, { state: 'keep' });
+    h.rate = 0.5;
+    play(m, 150);
+    owner.rate = -1;
+    play(m, 210);
+    // Its owner reads 100 again at 200, and takes it from 20 back to the 100 it read before the seek.
+    expect(childOf(m).elapsedAt(210)).toBe(90);
+    expect(endReached(childOf(m), 50, 210)).toBe(200);
+  });
+
+  it('meets a time where an owner two above it leaves a step it was sought on', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const curve = (u: number) => Math.floor(u * 4) / 4;
+    const top = m.owns({ remap: { window: [0, 400], length: 400, curve } });
+    const mid = m.owns({ owner: top });
+    const h = m.cue({ patch: stepped(1000), owner: mid, loop: false });
+    play(m, 150);
+    h.seek(250, { state: 'keep' });
+    play(m, 180);
+    top.rate = -1;
+    play(m, 270);
+    // Held at 250 until the top clock runs back off the step's start, at 260.
+    expect(lastRunBack(childOf(m), 150, 180, 270)).toBeCloseTo(260, 6);
+  });
+
+  it('dates a seek made while its owner stood still from the seek, not from when the owner moves on', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ patch: stepped(1000), owner, loop: false });
+    play(m, 100);
+    owner.rate = 0;
+    play(m, 130);
+    h.seek(400, { state: 'keep' });
+    play(m, 200);
+    owner.rate = 1;
+    play(m, 210);
+    expect(endReached(childOf(m), 250, 210)).toBe(130);
   });
 
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.

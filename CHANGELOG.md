@@ -96,6 +96,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child stepped to its start or its end by an owner taking it back over a seek steps to when that happened: where its
+  rate was written at the seek too, where a remap higher up held it there, and where its owner stood still at the seek and
+  then moved on. It was dated from another time, or not at all.
 - A child whose rate is written often keeps the dates of its records where an owner above its own was reversed, and took
   its owner back over a change of rate or a seek. The clock it read furthest on there was let go of, so they moved.
 - A child sought ahead, taken back before that seek by its owner, and turned by an earlier ramp there keeps the dates its

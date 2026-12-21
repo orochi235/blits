@@ -32,8 +32,8 @@ export interface Stint extends Standing {
   /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
   /**
-   * For one listed again as a ramp turned the voice short of it, whose `since` is the turn's: what
-   * made it was done when the first was listed. See `soughtThen`.
+   * For one that jumps where an earlier seek had it jump: listed again as a ramp turned the voice
+   * short of it, or written where that seek applies from and in its place. See `soughtThen`.
    */
   readonly again?: true;
   /** The mix time of the last one a seek made, of it and those before it, or later; -Infinity for none. */
@@ -242,13 +242,15 @@ function add<I, O>(
   const since = now > last.since ? now : last.since;
   // Written where the clock it left began, under an owner, it takes that one's place before there too.
   const replaces = voice.owner !== null && clockBoundary(was) === from;
-  const { from: left } = stints[running(voice, stints)] as Stint;
+  const left = stints[running(voice, stints)] as Stint;
+  const jumps = replaces && left.sought && !sought;
   const stint: Stint = {
     ...standing(voice),
-    from: replaces ? left : from,
+    from: replaces ? left.from : from,
     since,
     n,
-    sought,
+    sought: sought || jumps,
+    ...(jumps && { again: true }),
     soughtBy: sought ? since : last.soughtBy,
   };
   stints.push(stint);
