@@ -89,7 +89,7 @@ describe('a staggered voice that plays on', () => {
     const m = mix<Dot, P>(kit<P>({ x: sum() }));
     m.sync(0);
     m.cue({
-      patch: patch(100, (u, _s, st: { n: number }) => ({ x: u + st.n }), {
+      patch: patch<Dot, P, { n: number }>(100, (u, _s, st) => ({ x: u + st.state.n }), {
         writes: ['x'],
         state: () => ({ n: 1 }),
       }),
