@@ -20,6 +20,8 @@ section here.
   has gone.
 - Collapsing the panel disarms its pick on a slow channel too, where a late report that an earlier
   pick was canceled had made it forget the new one. `arm` and `arming` carry an optional `seq`.
+- Deselecting a mix sends an empty subject list, so a second viewer on the same wire no longer lists
+  the old mix's subjects.
 
 ## 2.0.0
 

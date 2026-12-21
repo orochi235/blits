@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, patch, sum } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
@@ -93,6 +93,35 @@ it('starts every wire subscriber with the current state, then resets samples on 
     source.close();
     stop();
     a.dispose();
+  }
+});
+
+it('replays no subjects of a deselected mix to a later subscriber', () => {
+  const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }), { name: 'deselected' });
+  m.cue({ patch: patch<unknown, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] }), subjects: ['s'] });
+  const [near, far] = joined();
+  const page = agent();
+  const stop = serve(page, near);
+  const source = wireSource(far);
+  const last = <K extends Event['kind']>(events: Event[], kind: K) =>
+    [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }>;
+  try {
+    const first: Event[] = [];
+    source.subscribe((e) => first.push(e));
+    const id = last(first, 'mixes').mixes.find((x) => x.name === 'deselected')?.id as number;
+    source.send({ kind: 'mix', id });
+    expect(last(first, 'subjects').subjects).toHaveLength(1);
+    source.send({ kind: 'mix', id: null });
+    const second: Event[] = [];
+    source.subscribe((e) => second.push(e));
+    expect(last(second, 'subjects').subjects).toEqual([]);
+    expect(last(second, 'voices').voices).toEqual([]);
+    expect(last(second, 'marks').marks).toEqual([]);
+  } finally {
+    source.close();
+    stop();
+    page.dispose();
+    m.close();
   }
 });
 

@@ -241,8 +241,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
     owners = next;
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
-    if (e === null) return;
-    const list = prepared ?? subjectList(e);
+    // With no mix picked, an empty list, as a new subscriber is sent.
+    const list = e === null ? [] : (prepared ?? subjectList(e));
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
