@@ -211,3 +211,32 @@ it.each([1, 2])(
     expect(slider.value).toBe('3200');
   },
 );
+
+it.each([false, true])(
+  'turns the slider off while a debugger holds it, stage paused %s',
+  (paused) => {
+    const { root, slider, seek } = start();
+    vi.advanceTimersByTime(500);
+    // A drag under way when the hold is taken ends there.
+    slider.dispatchEvent(
+      new PointerEvent('pointerdown', { pointerId: 3, button: 0, bubbles: true }),
+    );
+    seek(300);
+    setHeld(root, paused);
+    const entry = watched()
+      .entries()
+      .find((e) => e.name === 'sequence');
+    if (!entry) throw new Error('missing sequence');
+    const hold = entry.hold();
+    vi.advanceTimersByTime(32);
+    expect(slider.disabled).toBe(true);
+    hold.seek(400);
+    expect(slider.value).toBe('400');
+    hold.free();
+    vi.advanceTimersByTime(32);
+    expect(slider.disabled).toBe(false);
+    setHeld(root, false);
+    vi.advanceTimersByTime(160);
+    expect(Number(slider.value)).toBeGreaterThan(400);
+  },
+);

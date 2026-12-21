@@ -1,4 +1,4 @@
-import type { Mix } from '@msb235/blits';
+import { type Mix, watched } from '@msb235/blits';
 import type { Demo } from './demo';
 
 /** Labels a play/pause button for what a click does, with the glyph `glyph.css` draws. */
@@ -85,6 +85,9 @@ export function scrubbed(
  * is recorded over what lies ahead; letting go rebases, and calls `released`. A pointer holds it
  * from its press to its release, and a key until the slider loses focus, or, with `keys`, until the
  * key is up.
+ *
+ * A debugger's hold puts a seek off until it is freed. `locked` answers whether one has the mix, for
+ * the demo's paint to turn the slider off by, and lets go of a drag under way.
  */
 export function timeline(
   d: Pick<Demo, 'on'>,
@@ -95,7 +98,7 @@ export function timeline(
     keys = false,
     released,
   }: { from?: number | (() => number); keys?: boolean; released?: () => void } = {},
-): { readonly held: boolean } {
+): { readonly held: boolean; locked(): boolean } {
   const hand = { held: false, pointer: undefined as number | undefined, keys: new Set<string>() };
   const release = () => {
     if (!hand.held) return;
@@ -140,7 +143,19 @@ export function timeline(
   };
   d.on(slider, 'blur', leave);
   d.on(window, 'blur', leave);
-  return hand;
+  const debug = watched()
+    .entries()
+    .find((entry) => Object.is(entry.mix, mix));
+  return {
+    get held() {
+      return hand.held;
+    },
+    locked() {
+      const locked = debug?.held === true;
+      if (locked) leave();
+      return locked;
+    },
+  };
 }
 
 /** The keys that move a slider. */
