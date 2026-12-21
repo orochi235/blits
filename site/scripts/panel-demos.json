@@ -39,7 +39,8 @@
     "page": "guides/in-order",
     "of": "guides/in-order.ts",
     "mixes": ["in-order"],
-    "press": "text=Data loaded"
+    "press": "text=Data loaded",
+    "locks": "the button is off while the panel holds the mix, which would put its announcement off"
   },
   {
     "page": "guides/patch-library",
