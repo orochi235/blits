@@ -281,9 +281,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const was = standing(voice);
         replaceOwnedClock(voice, now);
         retime(voice, now, r, over);
+        // Before it is listed, so a sleep counts it among its own.
+        this.#host.anchored(voice, now);
         const mixNow = this.#host.mixNow();
         entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
-        this.#host.anchored(voice, now);
       }
       if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice);

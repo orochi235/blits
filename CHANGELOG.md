@@ -159,6 +159,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A voice past the clock writes it keeps whole dates a mark or a delay where its clock crossed it, after running
   ahead, holding, and running back short of it. Trimming joined the clock before the hold to the hold, and the joined
   clock ran on over the stretch it let go of, crossing the mark before the voice did.
+- A seek or rate write made at the mix time a mix went to sleep, before it slept, stays at that time when a later
+  change in the sleep is moved to the wake. Waking moved every clock written at that mix time, so the earlier seek
+  read as made at the wake, in a seek back, a projection, and the dates of what it started.
 
 ## 2.0.0
 

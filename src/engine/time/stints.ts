@@ -325,10 +325,10 @@ export function wokeStints<I, O>(voice: Voice<I, O>, was: number, at: number, no
   const stints = voice.stints;
   if (stints === null) return Number.NaN;
   const { since } = stints[running(voice, stints)] as Stint;
-  // Nothing is written between a sleep's start and its end but in the sleep, whose mix time stands still.
+  // Those the sleep wrote, at the mix time it stood still at; one written then before it began stays.
   for (let i = stints.length - 1; i > 0; i--) {
     const s = stints[i] as Stint;
-    if (s.since !== since) break;
+    if (s.since !== since || s.n < voice.dozedStints) break;
     stints[i] = {
       ...s,
       from: s.from === was ? at : s.from,
