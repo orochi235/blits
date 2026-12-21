@@ -42,6 +42,15 @@ describe('track', () => {
     expect(t.velocity()).toBe(0);
   });
 
+  it('types a velocity as any number, whatever literals it samples', () => {
+    const t = track<0 | 1>();
+    t.add(0, 0);
+    t.add(20, 1);
+    // @ts-expect-error: a slope between two indices is no index.
+    const index: 0 | 1 = t.velocity();
+    expect(index).toBeCloseTo(50, 9);
+  });
+
   it('reads each axis of an array on its own', () => {
     const t = track<number[]>();
     t.add(0, [0, 0]);

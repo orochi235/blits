@@ -1,3 +1,4 @@
+import type { Widen } from '../types/motion.js';
 import { axes, type Value } from '../values/motion/motion.js';
 
 /**
@@ -16,7 +17,7 @@ export interface Track<V extends Value = number> {
    * within `ms` of the latest, from the start of the last pause longer than `stop` on, or zero once
    * the latest is more than `stop` ms before `at`, or with fewer than two samples.
    */
-  velocity(at?: number): V;
+  velocity(at?: number): Widen<V>;
   clear(): void;
 }
 
@@ -89,7 +90,7 @@ export function track<V extends Value = number>(
             out[k] = (tx / tt) * 1000;
           }
       }
-      return (scalar ? out[0] : out) as V;
+      return (scalar ? out[0] : out) as Widen<V>;
     },
     clear() {
       ts.length = 0;

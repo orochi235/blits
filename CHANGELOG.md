@@ -75,6 +75,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   Each voice is now scaled by how fast its clock runs through its rate and its owners', and the replacing voice takes the
   sum divided by its own (a replacing voice cued at rate 0 takes it as at 1). `Handle.read` still answers in the voice's
   own time.
+- **Types only: `Track.velocity` gives `number`s, not the samples' literal types.** A `track<0 | 1>()` typed its slope
+  `0 | 1`, so 50 units a second could index a pair. Take the velocity as a `number`.
 
 ### Fixed
 
