@@ -78,6 +78,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` of a voice that opens past its passes at an edge it freezes at, for its clock to bring back, says when it
+  shows. It said `never`, though its frozen frame shows from its start and its clock takes it back into its passes.
 - `timing` of a child its host wrote to keeps each of its clocks in force from the mix time it was written. A write
   made on a later lap of its owner was dated to the first, and a write made while its owner ran back put the clock it
   replaced out of force where it had already run, so `plays` and `shows` began where the child never played.

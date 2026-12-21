@@ -603,6 +603,18 @@ describe('freezes', () => {
     expect([t.freeze, t.ownersFreeze]).toEqual([undefined, undefined]);
   });
 
+  it('keep one that opens past its passes at the edge it freezes, for its clock to bring back', () => {
+    const m = made();
+    const h = m.cue({ patch: on(), seek: 500, freeze: 'after', start: 100 });
+    m.sync(0);
+    h.ramp(-1, 400);
+    expect(m.timing(h)).toMatchObject({ state: 'shows', shows: { from: 600, to: 1000 } });
+    for (const t of [100, 300, 700]) {
+      m.sync(t);
+      expect(m.probe(0).x).toBe(1);
+    }
+  });
+
   it('hold a frame outside the passes, which stay as they are', () => {
     const m = made();
     const h = m.cue({ patch: on(), start: 100, freeze: 'both' });

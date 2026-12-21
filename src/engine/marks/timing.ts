@@ -315,19 +315,18 @@ function held<I, O>(course: Course<I, O>): boolean {
 
 /**
  * Whether a voice leaves as it goes live, at mix time `opens`: its clock is past the last pass it
- * knows of. A subject staggered later that its spec doesn't name is met only after.
+ * knows of, at an edge it does not freeze at. A subject staggered later that its spec doesn't name is
+ * met only after.
  */
 function spentAt<I, O>(
-  { voice, stages }: Course<I, O>,
+  course: Course<I, O>,
   opens: number,
   span: number,
   endless: boolean,
 ): boolean {
+  const { voice } = course;
   if (voice.holding !== null || !Number.isFinite(opens)) return false;
-  const s = stageAt(stages, opens);
-  const e = readStage(s, opens);
-  if (s.turn < 0) return !endless && e <= voice.soonest;
-  return Number.isFinite(span) && e >= span + voice.latest;
+  return exitOf(course, opens, endless ? Infinity : voice.soonest, span + voice.latest) === opens;
 }
 
 /**
