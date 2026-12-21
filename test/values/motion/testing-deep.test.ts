@@ -492,6 +492,39 @@ it('preserves a concurrent store when restoring an alias probe byte', () => {
   }
 });
 
+it.each([1, Number.POSITIVE_INFINITY])(
+  'finds shared storage another thread writes during %s of its probes',
+  (writes) => {
+    const source = new SharedArrayBuffer(1);
+    const alias = structuredClone(source);
+    const original = Atomics.xor;
+    let left = writes;
+    const probe = vi.spyOn(Atomics, 'xor').mockImplementation(((
+      array: Uint8Array,
+      i: number,
+      value: number,
+    ) => {
+      const was = original(array, i, value);
+      if (left-- > 0) Atomics.store(new Uint8Array(source), 0, 42);
+      return was;
+    }) as typeof Atomics.xor);
+    try {
+      expect(sharedIn(alias, source, 'state')).toBe('state');
+      expect(Atomics.load(new Uint8Array(source), 0)).toBe(42);
+    } finally {
+      probe.mockRestore();
+    }
+  },
+);
+
+it('tells apart shared buffers whose first bytes are each other’s complement', () => {
+  const source = new SharedArrayBuffer(1);
+  const copy = new SharedArrayBuffer(1);
+  new Uint8Array(source)[0] = 255;
+  expect(sharedIn(copy, source, 'state')).toBeUndefined();
+  expect(new Uint8Array(copy)[0]).toBe(0);
+});
+
 it('diagnoses a clone sharing a callable’s writable property', () => {
   const p = cloning(
     () => ({ counter: Object.assign(() => 1, { count: 0 }) }),

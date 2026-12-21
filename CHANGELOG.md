@@ -225,6 +225,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   one of the subject's. It threw on such a buffer and on a `DataView` of it.
 - `checkPatch` takes a `clone` or `unpack` that copies a typed array out of a larger buffer, as `slice()` does. It compared
   the whole buffer and the array's place in it. Where the state holds that buffer another way too, it still does.
+- `checkPatch` reports a `clone` that shares a `SharedArrayBuffer` a worker is writing to. A write to its first byte during
+  the check made the two look separate.
 
 ## 2.0.0
 

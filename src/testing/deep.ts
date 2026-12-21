@@ -486,19 +486,27 @@ const inert = (x: object): boolean =>
     '[object SharedArrayBuffer]',
   ].includes(brand(x));
 
-/** Different SharedArrayBuffer wrappers can address the same bytes. Restore the probe byte. */
+/**
+ * Different SharedArrayBuffer wrappers can address the same bytes, so a byte changed through one is
+ * looked for through the other, then restored. Another thread can write that byte meanwhile, so only
+ * an undisturbed probe tells them apart; one disturbed every time is taken as shared. Each probe
+ * flips other bits, so a source that happens to hold one probe's value does not hold the next.
+ */
 function sameStorage(a: object, b: object): boolean {
   const source = new Uint8Array(a as SharedArrayBuffer);
   const copy = new Uint8Array(b as SharedArrayBuffer);
   if (source.length === 0 || source.length !== copy.length) return false;
-  const first = Atomics.load(source, 0);
-  if (first !== Atomics.load(copy, 0)) return false;
-  const original = Atomics.xor(copy, 0, 255);
-  try {
-    return Atomics.load(source, 0) === (original ^ 255);
-  } finally {
-    Atomics.compareExchange(copy, 0, original ^ 255, original);
+  for (const mask of [255, 1, 2, 4]) {
+    const before = Atomics.load(source, 0);
+    const original = Atomics.xor(copy, 0, mask);
+    const probe = original ^ mask;
+    const seen = Atomics.load(source, 0);
+    const undisturbed = Atomics.load(copy, 0) === probe;
+    Atomics.compareExchange(copy, 0, probe, original);
+    if (seen === probe && before !== probe) return true;
+    if (seen !== probe && undisturbed) return false;
   }
+  return true;
 }
 
 /**
