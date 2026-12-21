@@ -1,4 +1,4 @@
-import { kit, type Mix, mix, patch, sum, ticker } from '@msb235/blits';
+import { kit, type Mix, mix, patch, sum, ticker, transport } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
 
@@ -52,14 +52,17 @@ export default demo((d) => {
     d.closes(m);
     return { name, bar: { el }, mix: m, shown: Number.NaN, changes: [] };
   };
-  const raw = lane('raw', 'raw', mix(BAR, d.options('grid-raw')));
+  // The raw and gridded lanes share a clock. The capped lane is synced less often, so it has its own.
+  const show = transport({ history: d.history() });
+  const raw = lane('raw', 'raw', mix(BAR, d.options('grid-raw', { transport: show })));
   const capped = lane('fps', `fps ${FPS}`, mix(BAR, d.options('grid-fps')));
   const gridded = lane(
     'grid',
     `grid ${FPS}/s`,
-    mix(BAR, d.options('grid-grid', { grid: 1000 / FPS })),
+    mix(BAR, d.options('grid-grid', { transport: show, grid: 1000 / FPS })),
   );
   const all = [raw, capped, gridded];
+  const clocks = [show, capped.mix];
 
   const rate = document.createElement('input');
   rate.type = 'range';
@@ -100,15 +103,13 @@ export default demo((d) => {
     },
   });
   const start = frameTime();
-  for (const l of all) {
-    l.mix.sync(start);
-    l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
-  }
+  for (const c of clocks) c.sync(start);
+  for (const l of all) l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
   frames.add(capped.mix);
   d.stops(() => frames.close());
 
   d.on(rate, 'input', () => {
-    for (const l of all) l.mix.rate = Number(rate.value);
+    for (const c of clocks) c.rate = Number(rate.value);
   });
 
   const pose = { x: 0 };
@@ -128,8 +129,8 @@ export default demo((d) => {
       l.mix.probe(l.bar, pose);
       l.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
     }
-    // The panel seeks one lane at a time, so the lanes' rates can differ.
-    const rates = [...new Set(all.map((l) => l.mix.rate))];
+    // The panel seeks one clock at a time, so their rates can differ.
+    const rates = [...new Set(clocks.map((c) => c.rate))];
     rate.value = String(rates[0]);
     shown.textContent = rates.map((r) => `${r.toFixed(2)}×`).join(' ');
     read.textContent = `new poses a second  ${all
@@ -137,16 +138,18 @@ export default demo((d) => {
       .join('   ')}`;
   };
 
+  // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
+  const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
-    all.map((l) => l.mix),
+    clocks,
     (now) => {
-      raw.mix.sync(now);
-      gridded.mix.sync(now);
+      show.sync(now);
       const tick = queued;
       queued = null;
       tick?.(now);
       count(now);
     },
     paint,
+    { sleep, settle: all.map((l) => l.mix) },
   );
 });

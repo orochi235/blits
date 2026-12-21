@@ -24,6 +24,13 @@ const counts = () => {
     [...text.matchAll(/(raw|fps|grid)\s+(\d+)/g)].map((m) => [m[1], Number(m[2])]),
   );
 };
+const entry = (name: string) => {
+  const found = watched()
+    .entries()
+    .find((e) => e.name === name);
+  if (!found) throw new Error(`missing ${name}`);
+  return found;
+};
 const setRate = (rate: number) => {
   const input = root.querySelector<HTMLInputElement>('input[type=range]') as HTMLInputElement;
   input.value = String(rate);
@@ -49,26 +56,39 @@ it('caps the frame rate in wall time and the grid in mix time', () => {
   expect(half.grid).toBeLessThanOrEqual(7);
 });
 
-it('moves the lanes and the rate slider where the panel seeks them', () => {
+it('counts down to no new poses at rate 0, then sleeps', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(2000);
+  setRate(0);
+  vi.advanceTimersByTime(500);
+  expect(counts().raw).toBeGreaterThan(0);
+  vi.advanceTimersByTime(600);
+  expect(counts()).toEqual({ raw: 0, fps: 0, grid: 0 });
+  const frames = vi.spyOn(window, 'requestAnimationFrame');
+  vi.advanceTimersByTime(500);
+  expect(frames).not.toHaveBeenCalled();
+  setRate(1);
+  vi.advanceTimersByTime(500);
+  expect(counts().raw).toBeGreaterThan(20);
+});
+
+it('moves the lanes and the rate slider where the panel seeks their clocks', () => {
   stop = run(root);
   vi.advanceTimersByTime(1000);
-  const lanes = ['grid-raw', 'grid-fps', 'grid-grid'].map((name) => {
-    const entry = watched()
-      .entries()
-      .find((e) => e.name === name);
-    if (!entry) throw new Error(`missing ${name}`);
-    return entry;
-  });
+  const clocks = [entry('grid-raw'), entry('grid-fps')];
   setRate(0.5);
   vi.advanceTimersByTime(1000);
   const input = root.querySelector('input[type=range]') as HTMLInputElement;
   const readout = root.querySelector('.grid-rate');
-  const bar = () => (root.querySelector('.lane .bar') as HTMLElement).style.left;
-  const held = lanes.map((entry) => entry.hold());
+  const bars = () => [...root.querySelectorAll<HTMLElement>('.lane .bar')].map((b) => b.style.left);
+  const held = clocks.map((e) => e.hold());
   try {
-    const was = bar();
+    const was = bars();
     held[0]?.seek(300);
-    expect(bar()).not.toBe(was);
+    const now = bars();
+    expect(now[0]).not.toBe(was[0]);
+    expect(now[1]).toBe(was[1]);
+    expect(now[2]).not.toBe(was[2]);
     expect(readout?.textContent).toBe('1.00× 0.50×');
     for (const hold of held) hold.seek(300);
     expect(input.value).toBe('1');
