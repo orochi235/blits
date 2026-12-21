@@ -31,7 +31,7 @@ whose answers save to its `answers` collection (`db_list`). Record each answer w
 --why "<his choice as the fixer's direction>" --tenant blits` (skill `skulkr-rule`), then drop the card from `OPEN` in
 the page.
 
-**Running:** the fix drain over every triaged area, two fix runs at a time on the fleet; each lands through blits' gate
+**Running:** the fix drain over every triaged area, several fix runs at a time on the fleet (the drain sets how many); each lands through blits' gate
 and fast-forwards local `main`. `skulkr scour fix ls --tenant blits` shows where it stands; areas above the cut are
 still to run. Report what landed, what failed its gate, and the spend (`<state>/scour/usage.jsonl`, state is
 `~/.local/state/skulkr/blits`). Never push what it lands without Mike's say.
