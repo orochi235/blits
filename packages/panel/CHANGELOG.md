@@ -26,6 +26,7 @@ section here.
   grid of every mix on the transport, or nothing where another mix had a different one.
 - The grid menu no longer lists two options with the same label for a grid close to a preset, such as
   41.67 ms beside 24/s.
+- Tapping a subject on a touchscreen keeps the outline of the row the mouse is over.
 
 ## 2.0.0
 

@@ -83,6 +83,17 @@ describe("a hovered subject's outline", () => {
     await act(async () => root.unmount());
   });
 
+  it('stays while another row is tapped', async () => {
+    const { host, root, sent } = await open(true);
+    const box = [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === 'box');
+    await act(async () => {
+      for (const kind of ['pointerover', 'pointerout'])
+        box?.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerType: 'touch' }));
+    });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: 7 });
+    await act(async () => root.unmount());
+  });
+
   it('clears when the window collapses', async () => {
     const { host, root, sent } = await open(false);
     await act(async () => {

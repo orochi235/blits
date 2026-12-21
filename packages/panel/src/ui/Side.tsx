@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type PointerEvent, useEffect, useRef } from 'react';
 import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
@@ -40,6 +40,9 @@ export function useOutline(
   }, [source]);
   return (id) => hoverOn(source, viewer.current, id);
 }
+
+/** A touch enters and leaves a row too, but only a mouse or pen hovers over one. */
+const canHover = (e: PointerEvent) => e.pointerType !== 'touch';
 
 /** The sidebar: the pick button, the subjects with their filter, and the voices. */
 export function Side({
@@ -88,8 +91,8 @@ export function Side({
               type="button"
               className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
               onClick={() => send({ kind: 'subject', id: x.id })}
-              onPointerEnter={() => hover(x.id)}
-              onPointerLeave={() => hover(null)}
+              onPointerEnter={(e) => canHover(e) && hover(x.id)}
+              onPointerLeave={(e) => canHover(e) && hover(null)}
             >
               {x.label}
             </button>
