@@ -1,0 +1,1172 @@
+{
+ "area": "site.src.live.guides.physics",
+ "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+ "files": [
+  "site/src/live/guides/debugging.ts",
+  "site/src/live/guides/in-order.ts",
+  "site/src/live/guides/patch-library.ts",
+  "site/src/live/guides/physics-spots.ts",
+  "site/src/live/guides/physics.ts",
+  "site/src/live/guides/status-lights.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1636713,
+   "minutes": 1.3912333333333333,
+   "at": "2026-12-20T01:25:37.422Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19912180000000002,
+   "minutes": 1.6877833333333334,
+   "at": "2026-12-20T01:27:19.591Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1596376,
+   "minutes": 1.3063,
+   "at": "2026-12-20T01:28:38.868Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Rewinding the physics demo can leave the Tidy label out of sync with the blend target.",
+   "where": "site/src/live/guides/physics.ts:103 (Tidy click handler)",
+   "severity": "medium",
+   "scenario": "Click Tidy, let the blend settle, then seek in the panel to before the click and resume. The seek removes the marker voice and restores historical signal readings for the seek, but the host level still holds 1. Resuming live or cutting a new branch with a gust can drive the boxes toward their tidy spots while the button says Tidy. The command and the target it controls should restore and replay together.",
+   "size": "design",
+   "cause": "the tape records the marker voice but does not own the host level",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The stage controls cover most of the Tidy button’s click target.",
+   "where": "site/src/live/guides/physics.ts:32 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the physics guide at a normal desktop width and click the center of Tidy. The full-width absolutely positioned stage-controls span starts at 0.45rem with z-index 1 and extends to 0.6rem from the right. It sits over the Tidy button, which starts at 0.75rem from the top and right with no z-index. The span intercepts the click even where it paints nothing. The visible button should receive clicks across its entire target.",
+   "fix": [
+    "site/src/styles/examples.css",
+    "site/src/styles/live.css"
+   ],
+   "size": "line",
+   "cause": "the stage-controls hit area overlaps the physics control",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D11",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Losing focus after a seek overwrites the physics demo’s recorded future.",
+   "where": "site/src/live/guides/physics.ts:133 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Record a gust, use the panel to seek back before it, then switch windows. The default focus settle fades the rewound mix's live voices. Those handle writes cut the recorded future instead of preserving the gust for the next forward seek. Registering a rewindable demo with settle disabled preserves the tape on blur.",
+   "size": "line",
+   "cause": "default settling writes fades on the rewound tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D12",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Repeated gusts can push boxes over the walls and out of the demo.",
+   "where": "site/src/live/guides/physics.ts:105 (canvas click handler)",
+   "severity": "medium",
+   "scenario": "After the boxes land, click the canvas several times in quick succession. Each overlapping gust adds 2 N upward and an independent rightward push. On each 0.36 kg square, two gusts already exceed gravity, and a burst of several can send boxes over the 6 m walls. Once past the right wall the floor ends and the boxes can fall offscreen, with Let go returning them to the escaped simulation state even after Tidy. Repeated use should keep the interactive boxes in the scene.",
+   "size": "function",
+   "cause": "stacking forces in a world with finite walls and no ceiling",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D13",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Tidy rows omit a column when it fits exactly.",
+   "where": "site/src/live/guides/physics-spots.ts:17 (spotsFor)",
+   "severity": "low",
+   "scenario": "At a 164 px canvas width the guide passes width 4.1 and half 0.3. Six boxes and five 0.1 m gaps fit in 4.1 m, but the quotient rounds to 5.999999999999999 before flooring, so twelve boxes go into three rows instead of two.",
+   "size": "line",
+   "cause": "flooring a rounded pitch quotient",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D14",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The temporary blur fade changes the Tidy button label.",
+   "where": "site/src/live/guides/physics.ts:97 (tidy)",
+   "severity": "low",
+   "scenario": "After tidying, move focus to another window while the page remains visible. The loop's blur settling fades all live voices including the marker, so the last settling frame leaves the button labeled Tidy until focus returns, even though no Let go command occurred and the tidy target is still on.",
+   "size": "function",
+   "cause": "inferring command state from a fade also used for focus settling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D15",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Keyboard users cannot trigger a gust.",
+   "where": "site/src/live/guides/physics.ts:105 (demo setup)",
+   "severity": "medium",
+   "scenario": "Tab through the physics demo and press Enter or Space to try its main interaction. Tidy and the stage controls have buttons, but the gust is available only through a click on an unfocusable canvas, so the keyboard cannot send the same push.",
+   "size": "function",
+   "cause": "pointer-only canvas control",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D16",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Seeking from the panel while the stage is paused leaves the physics demo showing its previous pose.",
+   "where": "site/src/live/guides/physics.ts:110 (animation frame registration)",
+   "severity": "medium",
+   "scenario": "Let either guide run, click its stage Pause button, then seek back with the debug panel. The panel moves the mix, but in physics the canvas and Tidy label update only from the stopped frame loop. In scrubbing the dots, ghosts and slider also stay stale because the local range input is the only paused seek path that calls draw. The paused stage should show the sought pose without advancing time.",
+   "fix": [
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "size": "function",
+   "cause": "no draw subscription for external seeks while paused",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D17",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Resizing the paused physics demo stretches the boxes.",
+   "where": "site/src/live/guides/physics.ts:114 (animation frame)",
+   "severity": "low",
+   "scenario": "Pause the physics stage, then narrow the window or rotate a tablet while the stage stays mounted. CSS changes the canvas display width immediately, but the backing buffer and world-to-canvas scale stay at the old width until Play. The browser stretches the last frame horizontally instead of showing square boxes with the narrower fit.",
+   "size": "function",
+   "cause": "canvas sizing only runs during playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D18",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A gust accepted before the first frame can expire without pushing anything.",
+   "where": "site/src/live/guides/physics.ts:105 (canvas click handler)",
+   "severity": "low",
+   "scenario": "On a page open for more than a second, click as soon as Rapier finishes setting up, before the first animation frame. The handler cues a 1,000 ms patch on an unsynced mix at mix time 0. The first sync uses the page's animation timestamp, already past the end of the gust, so the accepted click produces no push.",
+   "size": "line",
+   "cause": "timed input enabled before the mix is first synced",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D21",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "While the debug panel holds the mix, the report slider snaps back to the mix's position instead of staying where the user dragged it",
+   "where": "site/src/live/guides/in-order.ts:185 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the report through the debug panel and drag the report's own slider backward. The hold installed by src/engine/mix/debug/hold.ts queues the host's m.seek until the hold is freed. The immediate refresh reads the unchanged mix and puts the thumb back, while releasing the panel hold later applies the old drag.",
+   "size": "design",
+   "cause": "immediate refresh assumes the host seek runs synchronously under a debug hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D114",
+     "sightings": [
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Data loaded shrinks the scrub range even when the debug panel keeps the recording, so the scrubber hides recorded times it could still seek to",
+   "where": "site/src/live/guides/in-order.ts:137 (onLoad)",
+   "severity": "medium",
+   "scenario": "Press Data loaded once, use the debug panel to hold and seek before that press, then press Data loaded in the demo again. The held tape suppresses recording host calls behind its existing future. The handler still resets the slider maximum as though the new announcement replaced that future, so the report hides part of the recording that the panel can still step or seek through.",
+   "size": "function",
+   "cause": "scrubber endpoint assumes an announcement always branches the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D117",
+     "sightings": [
+      6,
+      7,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "During playback, assistive technology gets only fragments of the report's text",
+   "where": "site/src/live/guides/in-order.ts:44 (typed)",
+   "severity": "medium",
+   "scenario": "Pause the report halfway through a heading or scrub to the beginning. The visible span contains only the typed prefix and the span with the remainder has visibility:hidden, so assistive technology sees a partial or empty heading and similarly incomplete paragraphs. The complete report text should remain readable while only its visual reveal changes.",
+   "fix": [
+    "site/src/styles/guide-in-order.css"
+   ],
+   "size": "function",
+   "cause": "visual masking also hides semantic content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D122",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Resizing the physics canvas leaves the simulated wall and tidy row at the old width",
+   "where": "site/src/live/guides/physics.ts:43 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the demo at a wide viewport and narrow it. The canvas draws at the new client width, but the right wall and tidy destinations stay at the original width, so boxes remain or move outside the visible canvas.",
+   "size": "design",
+   "cause": "simulation geometry captures the initial canvas width",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.react-stage",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Tidy places neighboring physics boxes on top of each other in narrow stages",
+   "where": "site/src/live/guides/physics.ts:76 (tidy cue setup)",
+   "severity": "medium",
+   "scenario": "Click Tidy with a 300 px canvas. Twelve 24 px boxes are spaced about 23 px apart at their fully weighted destinations and visibly overlap in the supposedly tidy row. Below 288 px a single row of twelve nonoverlapping boxes cannot fit at all.",
+   "size": "function",
+   "cause": "one fixed-count row is used regardless of available space",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.react-stage",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The physics controls accept clicks before the simulation can act.",
+   "where": "site/src/live/guides/physics.ts:41 (demo setup)",
+   "severity": "medium",
+   "scenario": "On a slow first visit, click Tidy while Rapier's WASM initialization is pending → the enabled button has no listener yet, and the requested tidy action is lost. If initialization rejects, the promise rejection is unhandled and the same enabled control remains permanently inert.",
+   "size": "function",
+   "cause": "controls are exposed before asynchronous initialization succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.react-stage",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D13",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Physics history omits the input that controls the tidy crossfade.",
+   "where": "site/src/live/guides/physics.ts:51 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let boxes fall, click Tidy, then seek in the panel to before the click → the physics driver can restore its world, but probing the two pose contributions uses the current tidy signal where it needs the earlier input. The same past time can draw different box poses depending on the latest toggle, and the button still reflects that latest toggle.",
+   "size": "design",
+   "cause": "input history is disabled and the toggle lives outside the tape",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.react-stage",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D16",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Tidy positions colliders partly inside the floor.",
+   "where": "site/src/live/guides/physics.ts:76 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the demo at a 300 CSS pixel canvas width and press Tidy → centers are about 22.9 pixels apart for boxes 24 pixels wide, so adjacent boxes overlap. At every width the authored center height is SIZE, putting their bottoms at zero while the floor collider extends to 0.05. Let go hands Rapier overlapping bodies to separate instead of releasing them from clear positions.",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "size": "function",
+   "cause": "fixed one-row layout ignores collider diameter and the floor's upper surface",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.react-stage",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D18",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clicking Tidy twice during a transition can issue the same command twice.",
+   "where": "site/src/live/guides/physics.ts:91 (demo click handler)",
+   "severity": "medium",
+   "scenario": "Click Tidy and click again before the authored weight crosses 0.5 → both clicks set the target to 1, so the second click cannot reverse the transition. The same problem occurs when letting go.",
+   "size": "function",
+   "cause": "toggle reads interpolated weight instead of target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D15",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Widening the canvas can move boxes above the visible stage.",
+   "where": "site/src/live/guides/physics.ts:107 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Mount at 320 px and widen the canvas to 640 px while boxes are falling from the upper spawn row → the same 4.2 m spawn height maps to 336 px above the floor on a 260 px canvas. The width correction also scales vertical positions and sizes, so boxes can disappear above the stage and the contact surface moves relative to the drawn floor.",
+   "size": "function",
+   "cause": "horizontal resize ratio applied to a fixed-height viewport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D16",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Incomplete tidy rows are left-aligned in a full row's slots.",
+   "where": "site/src/live/guides/physics-spots.ts:18 (spotsFor)",
+   "severity": "medium",
+   "scenario": "Tidy twelve boxes on a 640 px canvas → the 16 m world has room for 22 columns, so the sole row uses just the twelve leftmost slots and centers around x = 4.5 m instead of x = 8 m. At narrower widths the same error affects a partially filled last row.",
+   "size": "function",
+   "cause": "row origin uses column capacity instead of occupancy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D20",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A refused canvas context leaves the physics demo blank without an error message.",
+   "where": "site/src/live/guides/physics.ts:47 (Rapier setup)",
+   "severity": "low",
+   "scenario": "If the browser cannot allocate a 2D context and returns null, Rapier can initialize successfully but setup exits with a blank canvas and a permanently disabled Tidy button. The demo should show its startup failure state.",
+   "size": "line",
+   "cause": "missing context takes the same early return as teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D23",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The tidy layout starts an extra row even when another box fits across the current row.",
+   "where": "site/src/live/guides/physics-spots.ts:17 (spotsFor)",
+   "severity": "low",
+   "scenario": "With the demo's 0.3 m half-size and a 4.2 m world (168 px), six boxes fit in 4.1 m including the five gaps. The formula chooses five columns and puts twelve boxes in three rows instead of two.",
+   "size": "line",
+   "cause": "subtracts the gap from available width instead of adding it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D24",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Rotated boxes overlap when they spawn on narrow screens.",
+   "where": "site/src/live/guides/physics.ts:73 (demo setup)",
+   "severity": "medium",
+   "scenario": "At a 200 px canvas width, the first two same-row centers are 0.6 m apart. The first square is upright and the second is rotated 0.4 rad, so the second square's left corner penetrates the first square at creation. The solver starts by forcing intersecting bodies apart instead of starting from separated boxes.",
+   "size": "function",
+   "cause": "fixed six-column spawn ignores rotated collider extents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.redraw",
+    "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.physics",
+      "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+      "id": "D25",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Patch library leaves its controls and stage behind after teardown",
+   "where": "site/src/live/guides/patch-library.ts:90 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop a mounted patch-library demo → the mix, observers, and handlers are disposed, but the appended rig remains visible with dead controls. Remounting into the same root adds a second rig.",
+   "size": "line",
+   "cause": "missing DOM cleanup registration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Patch-library layout notifications can erase a recorded future",
+   "where": "site/src/live/guides/patch-library.ts:110 (measure)",
+   "severity": "medium",
+   "scenario": "Record fault-button toggles, rewind to before them, then resize the window while replay is still behind them → a resize can call the recorded `m.touch()` even if the pointer is outside and every lamp's relative position is identical. That forks playback and loses the later toggles without a change to any patch input.",
+   "size": "function",
+   "cause": "unconditional history write on layout notification",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Patch-library mix created by the clash button has no history",
+   "where": "site/src/live/guides/patch-library.ts:181 (clash button handler)",
+   "severity": "low",
+   "scenario": "Press the clash button → its named test mix is constructed without the tape required by the repository's demo rules. The primary lamp mix uses the demo history options, while this construction bypasses them.",
+   "size": "line",
+   "cause": "direct mix options omit demo history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Physics paint and frame sync both write the tidy animation's input",
+   "where": "site/src/live/guides/physics.ts:136 (paint), site/src/live/guides/physics.ts:162 (frame callback)",
+   "severity": "medium",
+   "scenario": "Toggle Tidy, or seek across a Tidy command with the debug panel → the demo updates the animation's mutable level from paint, and also updates it in the next frame before syncing. Painting after a seek, resize or input can therefore write an animation input. The repository requires paint to probe and draw and the sync callback to sync.",
+   "size": "design",
+   "cause": "frame callbacks bridge a tape command into external signal state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Physics skips the demo's focus-loss settle",
+   "where": "site/src/live/guides/physics.ts:167 (demo setup)",
+   "severity": "low",
+   "scenario": "Change window focus while a gust or tidy transition is in progress → the demo stops at once. The repository requires the mix to settle over 400 ms before stopping on focus loss.",
+   "size": "design",
+   "cause": "settle disabled to keep gain from affecting the simulation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Status text disagrees with the light during a replay",
+   "where": "site/src/live/guides/status-lights.ts:142 (query-cache subscriber)",
+   "severity": "medium",
+   "scenario": "Let a jobs fetch succeed, then seek to the middle of that fetch. The light replays its busy pulse, but the text still says `success, idle` until a live cache event arrives. The page presents the text as an accessible equivalent of the light.",
+   "size": "design",
+   "cause": "text displays live query state while the light displays historical mix state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Removing the demo can overwrite another consumer's online setting",
+   "where": "site/src/live/guides/status-lights.ts:167 (demo cleanup)",
+   "severity": "low",
+   "scenario": "Mount two instances of the demo, toggle Offline in each and leave the second instance offline, then stop the first. If the browser is online, the first instance sets the shared manager online and resumes the other instance's queued requests.",
+   "size": "design",
+   "cause": "teardown resets shared online state without ownership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The patch checker displays results for a flicker that has not been cued yet.",
+   "where": "site/src/live/guides/patch-library.ts:198 (paint)",
+   "severity": "low",
+   "scenario": "Enable a fault, then seek in the panel to before the initial flicker cue → the buttons clear because there is no current flicker, but the checker still shows the future fault report. The readout should clear when there is no current result.",
+   "size": "line",
+   "cause": "the no-current-voice path skips the readout update",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Hover highlights stay at their old location when the page scrolls.",
+   "where": "site/src/live/guides/patch-library.ts:125 (measure registration)",
+   "severity": "low",
+   "scenario": "Hold the mouse still over the lamps and scroll slightly so it remains inside the stage → the stage moves under the pointer without resizing, but the recorded pointer stays at the old stage-relative position until the mouse moves again. The glow should follow the actual pointer-to-lamp distance.",
+   "size": "function",
+   "cause": "geometry refresh only follows pointer and resize events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The type-in exposes report text to screen readers before it is visually revealed.",
+   "where": "site/src/live/guides/in-order.ts:46 (typed)",
+   "severity": "low",
+   "scenario": "Read the heading or report with a screen reader before the text finishes typing, or after scrubbing backward → the invisible suffix remains in the accessibility tree, so the full report is already exposed. The unrevealed suffix should reserve layout space without contributing to the accessible text.",
+   "size": "line",
+   "cause": "the unrevealed suffix only uses visual opacity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Data loaded appears actionable even when the panel prevents it from doing anything.",
+   "where": "site/src/live/guides/in-order.ts:142 (onLoad)",
+   "severity": "low",
+   "scenario": "Hold the mix in the debug panel before announcing Data loaded, then click the enabled button → the handler returns without announcing or queueing anything and the badge never appears, although paint continues to advertise the action as available.",
+   "size": "line",
+   "cause": "button state omits the handler's hold guard",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.redraw",
+  "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+  "reviewAt": "bea7c9da1caf3c7814ccc89537d02d20410f885e",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3350708,
+    "minutes": 3.3156666666666665,
+    "at": "2026-12-10T02:59:49.641Z",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3491292,
+    "minutes": 3.599333333333333,
+    "at": "2026-12-10T03:03:26.579Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.24632120000000002,
+    "minutes": 2.7414,
+    "at": "2026-12-10T03:06:11.876Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4967162,
+    "minutes": 2.808666666666667,
+    "at": "2026-12-11T17:56:53.720Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4216614,
+    "minutes": 2.3098,
+    "at": "2026-12-11T17:59:14.120Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4697584,
+    "minutes": 2.7737,
+    "at": "2026-12-11T18:02:02.858Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4888534,
+    "minutes": 8.2913,
+    "at": "2026-12-11T18:10:22.295Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.42928940000000004,
+    "minutes": 2.0724666666666667,
+    "at": "2026-12-11T18:12:28.717Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5166034,
+    "minutes": 2.9247833333333335,
+    "at": "2026-12-11T18:15:25.652Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.4958114,
+    "minutes": 3.4481166666666665,
+    "at": "2026-12-11T18:18:54.602Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.5320734,
+    "minutes": 3.3058166666666664,
+    "at": "2026-12-11T18:22:13.637Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   }
+  ],
+  "after": 11,
+  "lines": 881
+ },
+ "lines": 959
+}

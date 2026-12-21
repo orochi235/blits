@@ -1,0 +1,168 @@
+{
+ "run": 412,
+ "areas": [
+  {
+   "area": "site.src.live.guides.physics",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ae1481dc5f5aaedf977f3c9646b69c770a47b746",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/in-order.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/in-order.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/physics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] a stopped patch-library demo leaves its rig and dead controls behind (scour): fixed cdfb7d6c2. `demo.ts`'s `stop()` now removes every node added to the root since the demo started, for all demos.",
+       "sha": "cdfb7d6c2"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] layout notices erase the lamps' recorded future (scour): fixed abebb4451. `measure` touches the mix only when a lamp or the pointer has moved 0.01 px or more.",
+       "sha": "abebb4451"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] hover glow stays at its old place when the page scrolls (scour): fixed abebb4451. `measure` also runs on scroll, and `d.on` now listens for scrolls in the capture phase, so nested scrollers count.",
+       "sha": "abebb4451"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] the clash button's mix has no history (scour): fixed 6f2004ea8. No test added.",
+       "sha": "6f2004ea8"
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] the patch checker shows a report before any flicker is cued (scour): not a defect (state can't be reached). The first flicker is cued at the mix's first sync. Panel seeks to the earliest time and to frame 1, and an undo of the tape to its start, all still found that voice, and earlier times throw.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] the type-in exposes its unrevealed text to screen readers (scour): not a defect (deliberate and tested). The test \"keeps the full heading and paragraph available during a partial reveal\", added in 1b7f830c0, requires the full text to stay accessible while it types in.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Data loaded looks clickable while the panel holds the mix (scour): fixed e6435ceb5. One `canLoad()` now decides both the button state and the handler. The button now turns off during a hold, so `panel-check.mjs` takes a `locks` reason that leaves `disabled` out of its comparison, set for this demo only.",
+       "sha": "e6435ceb5"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] status text disagrees with the light during a replay (scour): fixed 236a97695. Each status is now a voice on the tape, and paint reads the text from it. The cache subscriber stays, but only to cue those voices.",
+       "sha": "236a97695"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] removing the demo overwrites another consumer's online setting (scour): fixed 5d4eb7d66. Any change made elsewhere cancels the restore, because comparing values alone fails the reported case, where both demos last set \"offline\". One case remains: if A goes offline, B toggles on and off again, and both then stop, the manager stays offline, since that is what B found.",
+       "sha": "5d4eb7d66"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] physics paint and sync both write the tidy animation's input (scour): fixed 099375a84. The level, lag and share bridge is gone, and the guide's prose is updated.",
+       "sha": "099375a84"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour412-site.src.live.guides.physics-b1",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 21,
+       "total": 21
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.2732900000000003,
+     "minutes": 7.6552
+    }
+   ]
+  }
+ ],
+ "commit": "ae1481dc5f5aaedf977f3c9646b69c770a47b746",
+ "on": "main",
+ "started": "2026-12-21T20:15:45.755Z"
+}
