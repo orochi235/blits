@@ -123,6 +123,8 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
             ? ownerReading(owner, now)
             : Infinity;
       if (!(back <= child.start)) return true;
+      // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
+      if (back < Infinity && startsOn(owner, child.start, back, now)) return true;
     } else if (!child.quietAt(now)) return true;
   }
   return false;
@@ -165,7 +167,8 @@ export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number):
     owner.state === 'pending' ||
     child.state !== 'pending' ||
     t > 0 ||
-    heading(owner, now) >= 0
+    heading(owner, now) >= 0 ||
+    startsOn(owner, child.start, t, now)
   )
     return Number.NaN;
   const at = mixTime(owner, 0);

@@ -601,6 +601,21 @@ it('starts at the held time on a backward owner remap plateau', () => {
   expect(child.state).toBe('live');
 });
 
+it('starts a child on a backward owner remap plateau after its sibling leaves', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ remap: plateau });
+  const first = m.cue({ patch: counted(80), owner, loop: false });
+  const child = m.cue({ patch: clock, owner, start: 100 });
+  m.sync(50);
+  // Its clock turns at 150, on the plateau, between the two frames.
+  owner.ramp(-1, 400);
+  m.sync(300);
+  expect(first.state).toBe('done');
+  expect(owner.state).toBe('live');
+  expect(child.state).toBe('live');
+});
+
 it('replaces a later rate after writing at a restored owner anchor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
