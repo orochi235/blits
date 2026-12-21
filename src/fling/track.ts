@@ -8,8 +8,8 @@ import { axes, type Value } from '../values/motion/motion.js';
  */
 export interface Track<V extends Value = number> {
   /**
-   * Where it was at finite `t`, ms; samples must come in time order, each as wide as the last since
-   * `clear`. One at the time of the last replaces it.
+   * Where it was at finite `t`, ms; samples must come in time order, each as wide as the track's
+   * `axes`. One at the time of the last replaces it.
    */
   add(t: number, x: V): void;
   /**
@@ -21,39 +21,45 @@ export interface Track<V extends Value = number> {
   clear(): void;
 }
 
+interface TrackOptions {
+  /** How far back the slope reads, ms. Default 100. */
+  ms?: number;
+  /** How long a pointer can sit still before letting go and still fling, ms. Default 40. */
+  stop?: number;
+}
+
 /**
  * Tracks a pointer's velocity from its samples, with no listeners of its own: anything that can give
- * a time and a position can feed it.
+ * a time and a position can feed it. `axes` is how many numbers each sample holds; leave it out to
+ * track a plain number. A track with no samples reads a zero that wide.
  *
  * @category fling
  */
-export function track<V extends Value = number>(
-  opts: {
-    /** How far back the slope reads, ms. Default 100. */
-    ms?: number;
-    /** How long a pointer can sit still before letting go and still fling, ms. Default 40. */
-    stop?: number;
-  } = {},
-): Track<V> {
+export function track<V extends number = number>(
+  opts?: TrackOptions & { axes?: undefined },
+): Track<V>;
+export function track<V extends readonly number[]>(
+  opts: TrackOptions & { axes: V['length'] },
+): Track<V>;
+export function track<V extends Value>(opts: TrackOptions & { axes?: number } = {}): Track<V> {
   const span = opts.ms ?? 100;
   const stop = opts.stop ?? 40;
   if (!(span > 0 && span < Number.POSITIVE_INFINITY) || !(stop >= 0))
     throw new RangeError('blits: a track takes a positive, finite ms and a stop of 0 or more');
+  const scalar = opts.axes === undefined;
+  const width = opts.axes ?? 1;
+  if (!(Number.isInteger(width) && width > 0))
+    throw new RangeError('blits: a track takes a whole number of axes, 1 or more');
   const ts: number[] = [];
   const xs: number[][] = [];
-  let scalar = true;
-  // Kept across clear, so an empty track still reads a zero as wide as what it tracks.
-  let width = 1;
   return {
     add(t, x) {
       if (!Number.isFinite(t)) throw new RangeError('blits: a track takes finite sample times');
       const at = axes(x);
-      if (ts.length > 0 && at.length !== width)
+      if (at.length !== width)
         throw new RangeError(
-          `blits: a track holds samples ${width} wide, not ${at.length}; clear it first`,
+          `blits: a track of samples ${width} wide takes none ${at.length} wide; make it with axes: ${at.length}`,
         );
-      scalar = typeof x === 'number';
-      width = at.length;
       // A second sample at the same time replaces the first, so a burst within one tick stays one.
       if (ts.length > 0 && ts[ts.length - 1] === t) {
         xs[xs.length - 1] = at;

@@ -104,7 +104,7 @@ export function fling<I, O, V extends Value>(
   if (opts.home !== undefined && typeof motion.to !== 'function')
     throw new RangeError('blits: a fling with home needs a motion that takes a target');
   const width = axis === 'xy' ? 2 : 1;
-  const path = track<number[]>(opts);
+  const path = track<number[]>({ ms: opts.ms, stop: opts.stop, axes: width });
   let drag: Drag | undefined;
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];

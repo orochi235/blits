@@ -52,7 +52,7 @@ describe('track', () => {
   });
 
   it('reads each axis of an array on its own', () => {
-    const t = track<number[]>();
+    const t = track<number[]>({ axes: 2 });
     t.add(0, [0, 0]);
     t.add(10, [1, -2]);
     const [x, y] = t.velocity();
@@ -60,14 +60,18 @@ describe('track', () => {
     expect(y).toBeCloseTo(-200, 9);
   });
 
-  it('reads a zero on every axis of an array after clear', () => {
-    const t = track<number[]>();
+  it('reads a zero on every axis of an array before a sample and after clear', () => {
+    const t = track<[number, number]>({ axes: 2 });
+    const [vx, vy] = t.velocity();
+    expect([vx, vy]).toEqual([0, 0]);
     t.add(0, [0, 0]);
     t.add(10, [1, 2]);
     t.clear();
     expect(t.velocity()).toEqual([0, 0]);
-    t.add(20, [3, 4]);
-    expect(t.velocity()).toEqual([0, 0]);
+    // @ts-expect-error: a track of arrays says how many axes they have.
+    track<[number, number]>();
+    // @ts-expect-error: and as many as its tuple has.
+    track<[number, number]>({ axes: 3 });
   });
 
   it('keeps the latest of samples at one time, so a burst within a tick stays one sample', () => {
@@ -78,11 +82,9 @@ describe('track', () => {
     expect(t.velocity()).toBeCloseTo(1000, 9);
   });
 
-  it('refuses a sample of another width until cleared', () => {
-    const t = track<number[]>();
-    t.add(0, [0]);
-    expect(() => t.add(10, [1, 2])).toThrow(RangeError);
-    t.clear();
+  it('refuses a sample of another width than its axes', () => {
+    const t = track<number[]>({ axes: 2 });
+    expect(() => t.add(0, [0])).toThrow(RangeError);
     t.add(20, [1, 2]);
     t.add(30, [2, 4]);
     expect(t.velocity()).toEqual([100, 200]);

@@ -77,6 +77,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   own time.
 - **Types only: `Track.velocity` gives `number`s, not the samples' literal types.** A `track<0 | 1>()` typed its slope
   `0 | 1`, so 50 units a second could index a pair. Take the velocity as a `number`.
+- **`track` takes `axes` for samples that are arrays,** as `track<[number, number]>({ axes: 2 })`. Before its first sample
+  such a track read the number `0` under a tuple's type, so destructuring it threw; it now reads a zero on each axis. A
+  sample of another width throws, after `clear` too. A track of plain numbers needs no change.
 
 ### Fixed
 
