@@ -1,0 +1,117 @@
+{
+ "run": 397,
+ "areas": [
+  {
+   "area": "core.voice.due",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2146ccdc84de67bda6ae8141219827c17d8c4f9b",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/timings.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Replacement removes its predecessor before it may start, while the mix dozes (scour): fixed 41954d450",
+       "sha": "41954d450"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Out-only anchor slips past the replacement restriction (scour): fixed 41954d450",
+       "sha": "41954d450"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Refused cue reconfigures a motion another mix plays (scour): fixed d7310c5c7",
+       "sha": "d7310c5c7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Refused cue leaves a GPU timing buffer staged (scour): fixed d7310c5c7",
+       "sha": "d7310c5c7"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Replayed cue's projection copy shares the live `Bound` (scour): fixed e06c930de. Confirmed with a throwaway check that the copy held the live voice's `Bound`. I found no case a user could see, so there is no permanent test and no CHANGELOG line. Owner, holding and blend are still rebound in two places, because a batch copy and a replayed cue genuinely differ there. The new `ownCopy` covers bound and start for both.",
+       "sha": "e06c930de"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Paused voice past its completion edge never completes (scour): fixed 958989e00",
+       "sha": "958989e00"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour397-core.voice.due-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.5094258,
+     "minutes": 17.1111
+    }
+   ]
+  }
+ ],
+ "commit": "2146ccdc84de67bda6ae8141219827c17d8c4f9b",
+ "on": "main",
+ "started": "2026-12-21T19:03:47.205Z"
+}
