@@ -1,0 +1,156 @@
+{
+ "run": 392,
+ "areas": [
+  {
+   "area": "core.time.map",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts",
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/clock.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 5323bd6c7b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5323bd6c7b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 54fe2db24a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "54fe2db24a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 6db5a9dd98 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "6db5a9dd98"
+      },
+      {
+       "id": "D39",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 08ea983388 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "08ea983388"
+      },
+      {
+       "id": "D45",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 798a0d1dfa (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "798a0d1dfa"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 5323bd6c7b (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "5323bd6c7b"
+      },
+      {
+       "id": "D41",
+       "verdict": null,
+       "line": null,
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour392-core.time.map-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 434,
+       "total": 434
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 46.320766666666664
+    }
+   ]
+  }
+ ],
+ "commit": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+ "on": "main",
+ "started": "2026-12-21T18:17:10.645Z"
+}
