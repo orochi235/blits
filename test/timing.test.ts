@@ -291,7 +291,7 @@ describe('writes made as it plays', () => {
     m.sync(500);
     write(h);
     const t = m.timing(h);
-    if (plays === null) expect(t.plays.to).toBe(t.plays.from);
+    if (plays === null) expect(t.plays?.to).toBe(t.plays?.from);
     else expect(t).toMatchObject({ plays });
     if (shows) expect(t.shows).toMatchObject(plays ?? {});
     else expect(t.shows).toBeUndefined();
