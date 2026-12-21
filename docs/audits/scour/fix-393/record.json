@@ -1,0 +1,130 @@
+{
+ "run": 393,
+ "areas": [
+  {
+   "area": "core.gpu.wgsl.authored",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/motion.ts",
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/source.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Authored shaders could read the kernel's `BlitsClock`/`BlitsTake` (scour): fixed 0b6d20e29. The refused names are now read from the kernel's own fixed WGSL; only the names a build generates are still matched by pattern. The test reads a real kernel's module-scope names.",
+       "sha": "0b6d20e29"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Binding a grouped receiver joined it to a keyword, `if(subject).x` → `ifsubject.s_x` (scour): fixed 74abd1223. The replacement keeps the parentheses, so it now gives `if(subject.s_x)`. One existing test expected the bare form and was updated to the new string.",
+       "sha": "74abd1223"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A table binding caught calls meant for a helper with the same name (scour): fixed a24b991f8. A helper declaring `table_<name>` for one of the patch's tables is now refused, and `docs/decisions.md` records why. Question: two older tests (`gpu-patch.test.ts`, `tables.gpu.ts`) and earlier audits had deliberately allowed that name clash. I followed the ruling, renamed the helper in both tests, and you should confirm the reversal is wanted.",
+       "sha": "a24b991f8"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Two patches with identical helpers shared one `var<private>` (scour): fixed 5a7191e46. `Authored.stateful` reports helpers that declare a module-scope `var`. The kernel shares a helper scope only when it has none; otherwise each runner gets its own copy. Question: two voices of the same patch on one subject still share that variable, since they run as one runner. I left that alone.",
+       "sha": "5a7191e46"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] The overdamped spring lost bits just above the old 0.001 series cutoff (scour): fixed 4fc69e2bb. Below z = 1 the GPU now takes the series through z⁹/10! by Horner (up to 9 multiply-adds), and uses the direct form above. A new GPU test failed on the old code (0.000226 against the CPU's 0.000154) and passes now. The test uses a target around 11, because at the reported target of 110 the f32 rounding of the final 110 − 110 alone comes to about 2 ULP, which is over the tolerance.",
+       "sha": "4fc69e2bb"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A continuous `linear` easing became a jump on the GPU (scour): fixed f997c34df. When the curve is made it is marked if two distinct inputs round to the same f32. One `gpuCurve` check is now used by tween, keys, and staggered fade, and a marked curve stays on the CPU with a reason. A curve whose doubled input is equal in f64 still packs. The staggered fade's \"function easing\" reason now uses the shared wording.",
+       "sha": "f997c34df"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A comparison stopped a parenthesized binding from being rewritten (scour): fixed 1bb66725c. `source.ts` now pairs `<` and `>` in one pass that follows WGSL's own template-list rules. The old forward and backward matchers are gone, and every rewrite reads that one result. Tested with the `&&` and `||` variants and with `(subject).x`.",
+       "sha": "1bb66725c"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour393-core.gpu.wgsl.authored-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 444,
+       "total": 444
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.663779,
+     "minutes": 14.1444
+    }
+   ]
+  }
+ ],
+ "commit": "555fd6b6538bbb9160fe33de4dfdf4c3cf853655",
+ "on": "main",
+ "started": "2026-12-21T18:17:16.441Z"
+}
