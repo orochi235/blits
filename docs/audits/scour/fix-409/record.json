@@ -1,0 +1,77 @@
+{
+ "run": 409,
+ "areas": [
+  {
+   "area": "site.src.live.examples.sequence",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/glow.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/sequence.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/live/play.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A captured pen keeps highlighting the first card (scour): fixed a4b59adda. The press now releases the capture for every pointer type, and the touch-only branches are gone. In headless Chromium, a real captured touch dragged from card 1 to card 2 moved the glow, and lifting it cleared the glow. The pen case is covered only by the unit test.",
+       "sha": "a4b59adda"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] Sequence history grows without bound under the panel (scour): fixed bf3dfbff7. It follows the `docs/decisions.md` ruling:",
+       "sha": "bf3dfbff7"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] The sequence slider cannot scrub while the panel holds the mix (scour): fixed 5c56af8c5. The slider is disabled during a hold, and a drag under way ends when the hold begins. The check is in the shared `timeline` helper (`site/src/live/play.ts`). `guides/scrubbing.ts` broke the same rule and is fixed in the same commit.",
+       "sha": "5c56af8c5"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour409-site.src.live.examples.sequence-b1",
+     "verify": {
+      "ok": true,
+      "files": 7,
+      "testFiles": {
+       "failed": 0,
+       "passed": 8,
+       "total": 8
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.4283588000000003,
+     "minutes": 6.170566666666667
+    }
+   ]
+  }
+ ],
+ "commit": "f3f58bee143fb482ce9ef05c7c5ee393f471610c",
+ "on": "main",
+ "started": "2026-12-21T20:08:36.275Z"
+}
