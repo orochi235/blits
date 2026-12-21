@@ -113,8 +113,19 @@ it('preserves shared objects across keep owners and independently restored recor
   );
   expect(copied.kept?.get(owner)).not.toBe(counter);
   const packed = packHeld(voice, held);
+  type Holder = { counter: unknown } | undefined;
+  // The patch that packed it gives the owner its own value back; the other still waits for its owner.
   const first = unpackHeld(voice, packed);
   const second = unpackHeld(voice, packed);
-  expect(first.unkept?.[0]).toBe((first.unkept?.[1] as { counter: unknown } | undefined)?.counter);
-  expect(first.unkept?.[0]).not.toBe(second.unkept?.[0]);
+  expect(first.kept?.get(owner)).toEqual({ value: 2 });
+  expect(first.unkept).toEqual([{ counter: { value: 2 } }]);
+  expect(first.kept?.get(owner)).toBe((first.unkept?.[0] as Holder)?.counter);
+  expect(first.kept?.get(owner)).not.toBe(second.kept?.get(owner));
+  // A patch rebuilt from its descriptor knows no owners, so every value waits in call order.
+  const rebuilt = { patch: {} } as never;
+  const third = unpackHeld(rebuilt, packed);
+  const fourth = unpackHeld(rebuilt, packed);
+  expect(third.unkept).toEqual([{ value: 2 }, { counter: { value: 2 } }]);
+  expect(third.unkept?.[0]).toBe((third.unkept?.[1] as Holder)?.counter);
+  expect(third.unkept?.[0]).not.toBe(fourth.unkept?.[0]);
 });
