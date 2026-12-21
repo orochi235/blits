@@ -25,6 +25,8 @@ interface Size {
   h: number;
 }
 
+type View = Point & Size;
+
 /** Where the window was left, kept per viewer; the corner when nothing was kept. */
 function placed(): Place {
   try {
@@ -39,21 +41,31 @@ function keep(p: Place) {
   } catch {}
 }
 
-function viewport(): Size {
+/** The part of the page's viewport that shows: all of it, until a pinch zooms in on some. */
+function viewport(): View {
+  const v = globalThis.visualViewport;
+  if (v) return { x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height };
   return {
+    x: 0,
+    y: 0,
     w: typeof innerWidth === 'number' ? innerWidth : 1024,
     h: typeof innerHeight === 'number' ? innerHeight : 768,
   };
 }
 
+/** `v` held between two bounds, given in either order. */
+function within(v: number, a: number, b: number): number {
+  return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+}
+
 /**
- * Where a `size` box at (x, y) goes so all of it is in `view`, or its top left corner where it is
- * larger than the view.
+ * Where a `size` box at (x, y) goes so all of it is in `view`, or so it covers the view where it is
+ * larger, which leaves a zoomed-in reader free to pan across it.
  */
-export function onScreen(x: number, y: number, size: Size, view: Size): { x: number; y: number } {
+export function onScreen(x: number, y: number, size: Size, view: View): Point {
   return {
-    x: Math.min(Math.max(0, x), Math.max(0, view.w - size.w)),
-    y: Math.min(Math.max(0, y), Math.max(0, view.h - size.h)),
+    x: within(x, view.x, view.x + view.w - size.w),
+    y: within(y, view.y, view.y + view.h - size.h),
   };
 }
 
@@ -112,14 +124,21 @@ export function usePlace() {
 
   useEffect(() => {
     const resized = () => setView(viewport());
+    const visual = globalThis.visualViewport;
     addEventListener('resize', resized);
-    return () => removeEventListener('resize', resized);
+    visual?.addEventListener('resize', resized);
+    visual?.addEventListener('scroll', resized);
+    return () => {
+      removeEventListener('resize', resized);
+      visual?.removeEventListener('resize', resized);
+      visual?.removeEventListener('scroll', resized);
+    };
   }, []);
 
   const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
   const style = { left: place.x - origin.x, top: place.y - origin.y };
 
-  const save = (open: boolean, x: number, y: number, box: Size, view: Size) => {
+  const save = (open: boolean, x: number, y: number, box: Size, view: View) => {
     const next = { ...onScreen(x, y, box, view), open };
     openNow.current = open;
     setKept(next);

@@ -31,6 +31,7 @@ section here.
 - Dragging the panel ends when the left button is let go, even with another button still down.
 - The floating panel stays in the viewport when a host element with a transform, filter or containment
   positions it. It was placed from that element's corner, and could sit out of reach.
+- The floating panel stays in the part of the page a pinch zoom shows.
 
 ## 2.0.0
 

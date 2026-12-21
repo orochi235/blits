@@ -44,11 +44,14 @@ function viewport(width: number, height: number) {
 }
 
 describe('where the floating panel sits', () => {
-  it('keeps all of the panel on screen, or its top left corner where it is larger', () => {
-    const view = { w: 375, h: 600 };
+  it('keeps all of the panel on screen, or the screen covered where it is larger', () => {
+    const view = { x: 0, y: 0, w: 375, h: 600 };
     expect(onScreen(16, 16, { w: 360, h: 420 }, view)).toEqual({ x: 15, y: 16 });
     expect(onScreen(900, 500, { w: 200, h: 30 }, view)).toEqual({ x: 175, y: 500 });
     expect(onScreen(16, 16, { w: 640, h: 700 }, view)).toEqual({ x: 0, y: 0 });
+    const zoomed = { x: 500, y: 200, w: 300, h: 200 };
+    expect(onScreen(16, 16, { w: 120, h: 40 }, zoomed)).toEqual({ x: 500, y: 200 });
+    expect(onScreen(400, 100, { w: 640, h: 420 }, zoomed)).toEqual({ x: 400, y: 100 });
   });
 
   it('moves back on screen when the viewport narrows under it', async () => {
@@ -63,6 +66,33 @@ describe('where the floating panel sits', () => {
     expect(pill.style.left).toBe('900px');
     await act(async () => viewport(800, 800));
     expect(pill.style.left).toBe('600px');
+    await act(async () => root.unmount());
+  });
+
+  it('comes into the part of the page a pinch zooms in on, as it pans', async () => {
+    const visual = Object.assign(new EventTarget(), {
+      offsetLeft: 0,
+      offsetTop: 0,
+      width: 400,
+      height: 800,
+    });
+    vi.stubGlobal('visualViewport', visual);
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 270, y: 16, open: false }));
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    expect([pill.style.left, pill.style.top]).toEqual(['270px', '16px']);
+    await act(async () => {
+      Object.assign(visual, { width: 200, height: 400 });
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect([pill.style.left, pill.style.top]).toEqual(['80px', '16px']);
+    await act(async () => {
+      Object.assign(visual, { offsetLeft: 100, offsetTop: 300 });
+      visual.dispatchEvent(new Event('scroll'));
+    });
+    expect([pill.style.left, pill.style.top]).toEqual(['180px', '300px']);
     await act(async () => root.unmount());
   });
 

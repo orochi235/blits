@@ -260,3 +260,6 @@ DevTools extension's are in their READMEs.
 - **The sequence example keeps a bounded history** (2026-12-21, the agent's call, scour `site.src.live.examples.sequence`
   D34): three run lengths, not `Infinity`, so a run held under the panel cannot grow it without end. The slider's range
   comes from `horizon`, and a wrap whose opening has left the history starts the run again rather than seek to it.
+- **The panel keeps to the part of the page a pinch zoom shows** (2026-12-21, the agent's call, scour
+  `panel.ui.Panel~b1` D61), and one larger than that part covers it instead of pinning its corner to it. Pinned, the
+  panel would follow every pan, and its far side could never be panned to.
