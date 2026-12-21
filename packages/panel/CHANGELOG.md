@@ -24,6 +24,8 @@ section here.
   the old mix's subjects.
 - The grid menu sets the picked mix's grid while its clock is held, as it does while free. It set the
   grid of every mix on the transport, or nothing where another mix had a different one.
+- The grid menu no longer lists two options with the same label for a grid close to a preset, such as
+  41.67 ms beside 24/s.
 
 ## 2.0.0
 

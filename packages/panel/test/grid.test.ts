@@ -5,7 +5,8 @@ import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
-import { stepOf } from '../src/ui/Clock.js';
+import { gridsWith, stepOf } from '../src/ui/Clock.js';
+import { gridOption } from '../src/ui/time.js';
 
 interface Pose {
   x: number;
@@ -78,4 +79,11 @@ describe('the panel over a gridded mix', () => {
     expect([picked.grid, other.grid]).toEqual([50, 40]);
     a.send({ kind: 'hold', on: false });
   });
+});
+
+it('offers a grid close to a preset in its place, so no two options read the same', () => {
+  const grids = gridsWith(41.67);
+  expect(grids).toContain(41.67);
+  expect(grids.map(gridOption)).toEqual(gridsWith(0).map(gridOption));
+  expect(gridsWith(40).map(gridOption)).toContain('25/s');
 });
