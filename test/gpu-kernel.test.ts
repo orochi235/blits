@@ -314,7 +314,7 @@ describe('WGSL literals', () => {
 it('rewrites grouped runner bindings without rewriting a call result or nested member', () => {
   expect(
     prefixed('((out)).x = (subject).x + f(subject).x + (sample.subject).x + (params).gain;'),
-  ).toBe('out.o_x = subject.s_x + f(subject).x + (sample.subject).x + params_gain;');
+  ).toBe('((out.o_x)) = (subject.s_x) + f(subject).x + (sample.subject).x + (params_gain);');
 });
 
 it('preserves WGSL line breaks when blanking line and block comments', () => {

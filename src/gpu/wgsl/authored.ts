@@ -199,7 +199,9 @@ function boundMembers(
     const into = owner === 'out' ? 'out.o_' : owner === 'subject' ? 'subject.s_' : params;
     const from = tokens[start]?.index as number;
     const to = (tokens[i + 1]?.index as number) + field.length;
-    edits.push({ from, to, text: into + field });
+    // Its parentheses stay, so the receiver never runs into the token before it, as `if(subject).x`.
+    const groups = nameAt - start;
+    edits.push({ from, to, text: `${'('.repeat(groups)}${into}${field}${')'.repeat(groups)}` });
   }
   return { edits, receivers };
 }

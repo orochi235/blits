@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { moduleNames } from '../src/gpu/wgsl/authored.js';
+import { authored, moduleNames } from '../src/gpu/wgsl/authored.js';
 import { wgslTokens } from '../src/gpu/wgsl/source.js';
 import { NAMES, sample } from './gpu/names.gpu.js';
 
@@ -68,4 +68,12 @@ it('keeps the reading of authored WGSL in one module', () => {
       ),
   );
   expect(readers).toEqual(['gpu/wgsl/authored.ts']);
+});
+
+it('binds a grouped member without joining it to the keyword before it', () => {
+  const body = (wgsl: string) => authored(wgsl, '', ['g'], []).scoped('').body;
+  expect(body('if(subject).x > 0.0 { out.v = 1.0; }')).toContain('if(subject.s_x) > 0.0');
+  expect(body('return(params).g;')).toContain('return(params_g);');
+  expect(body('while(out).v < 1.0 { out.v += 1.0; }')).toContain('while(out.o_v) < 1.0');
+  expect(body('out.v = ((subject)).x;')).toContain('out.o_v = ((subject.s_x));');
 });
