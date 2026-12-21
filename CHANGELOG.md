@@ -96,6 +96,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child sought ahead, taken back before that seek by its owner, and turned by an earlier ramp there keeps the dates its
+  records had. The turn counted as a new seek, so a staggered subject already met started over.
 - An owner whose rate is written every frame keeps the clocks that date its children's records where it ran back through
   them, and where a child was sought past what its owner had read. Those could be joined, which moved the dates a little.
 - A record of a child sought past its time, whose clock a ramp or its owner then runs back to it, dates from the seek, as

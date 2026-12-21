@@ -159,6 +159,31 @@ describe('when a clock reads a time', () => {
       expect(markOf(m, h.id, 'coast')).toBe(200);
     });
 
+  it('keeps the date a child’s seek gave a time once a ramp turns the child short of that seek', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ patch: stepped(1000), owner, loop: false });
+    play(m, 100);
+    h.ramp(-1, 40);
+    play(m, 110);
+    owner.seek(300, { state: 'keep' });
+    h.seek(400, { state: 'keep' });
+    const dates = () => [50, 130].map((e) => originOf(childOf(m), e, true));
+    // It first read 50 at 50, and the seek took it past 130.
+    expect(dates()).toEqual([50, 110]);
+    play(m, 120);
+    owner.rate = -1;
+    // Its owner takes it back before the seek, where the ramp's turn lists the seek ahead again.
+    play(m, 350);
+    expect(dates()).toEqual([50, 110]);
+    owner.rate = 1;
+    play(m, 420);
+    expect(dates()).toEqual([50, 110]);
+    m.seek(200);
+    expect(dates()).toEqual([50, 110]);
+  });
+
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.
   it.fails('dates a start from before its owner’s clock was last set', () => {
     const m = mix<number, Pose>({ x: sum() }, history);

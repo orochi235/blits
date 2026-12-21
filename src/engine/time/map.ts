@@ -11,7 +11,7 @@ import {
 } from './clock.js';
 import { clockAt, elapsedAt, ownerReadingAt } from './origin.js';
 import { turnedBack } from './owner.js';
-import { inForce, nextBelow, type Stint, writtenAt, writtenBy } from './stints.js';
+import { inForce, nextBelow, type Stint, soughtThen, writtenAt, writtenBy } from './stints.js';
 
 /**
  * When a clock reads a time, a voice's or a transport's own: the only module that turns a clock or a
@@ -400,9 +400,9 @@ function lastJump<I, O>(
     if (stints === null) continue;
     for (let i = stints.length - 1; i >= 0; i--) {
       const s = stints[i] as Stint;
-      const { sought, since } = s;
+      const { since } = s;
       if (s.soughtBy <= best || since <= best) break;
-      if (!sought || since > now || (before && since === now)) continue;
+      if (!soughtThen(s) || since > now || (before && since === now)) continue;
       if (stays(v, stints, i, own, direction)) continue;
       const left = (elapsedAt(voice, since, true) - elapsed) * direction;
       const landed = (elapsedAt(voice, since) - elapsed) * direction;
@@ -475,7 +475,7 @@ function stintThen<I, O>(
     const s = stints[i] as Stint;
     if (s.since !== by) break;
     if (s.from > t) continue;
-    if (!s.sought) {
+    if (!soughtThen(s)) {
       // Written elsewhere in its owner's time, it was there before its owner was sought to here.
       if (on === undefined && writtenAt(s) !== t) last = s;
       continue;
@@ -593,9 +593,10 @@ function firstJump<I, O>(voice: Voice<I, O>, elapsed: number, after: number, bes
     const stints = v.stints ?? [];
     if (stints.length > 0 && (stints[stints.length - 1] as Stint).soughtBy <= after) continue;
     for (let i = writtenBy(stints, after); i < stints.length; i++) {
-      const { sought, since } = stints[i] as Stint;
+      const s = stints[i] as Stint;
+      const { since } = s;
       if (since >= first) break;
-      if (!sought) continue;
+      if (!soughtThen(s)) continue;
       if (elapsedAt(voice, since, true) < elapsed && elapsedAt(voice, since) >= elapsed)
         first = since;
     }
@@ -641,9 +642,9 @@ function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): nu
     const stints = v.stints ?? [];
     for (let i = stints.length - 1; i >= 0; i--) {
       const s = stints[i] as Stint;
-      const { sought, since } = s;
+      const { since } = s;
       if (s.soughtBy <= best || since <= best) break;
-      if (!sought) continue;
+      if (!soughtThen(s)) continue;
       // Its own can have landed short where another made then took it on from there.
       const short = v === voice && landedOn(voice, s) < elapsed;
       if (short || elapsedAt(voice, since) < elapsed) best = since;

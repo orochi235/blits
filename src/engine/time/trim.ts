@@ -5,7 +5,7 @@ import { LIMIT, MOST } from './limits.js';
 import { openedAt, ownerZone, turnsOf } from './map.js';
 import { ownerReadingAt } from './origin.js';
 import { startOf } from './place.js';
-import type { Stint } from './stints.js';
+import { type Stint, soughtThen } from './stints.js';
 
 /** A stretch of elapsed time, its ends included. */
 type Zone = [from: number, to: number];
@@ -104,7 +104,8 @@ function legsOf<I, O>(voice: Voice<I, O>, stints: readonly Stint[], opened: numb
   const breaks = breaksOf(voice);
   let next = 0;
   for (let i = 0; i < stints.length; i++) {
-    const { since, sought, from } = stints[i] as Stint;
+    const { since, from } = stints[i] as Stint;
+    const sought = soughtThen(stints[i] as Stint);
     const to = (stints[i + 1] as Stint | undefined)?.since ?? since;
     if (to < opened) continue;
     if (!(to > since)) {
@@ -222,8 +223,8 @@ function rangeOf(c: Clock, a: number, b: number): Pick<Leg, 'first' | 'last' | '
 function breaksOf<I, O>(voice: Voice<I, O>): Break[] {
   const out: Break[] = [];
   for (let o = voice.owner; o !== null; o = o.owner) {
-    for (const { since: at, sought } of o.stints ?? [])
-      if (Number.isFinite(at)) out.push({ at, sought });
+    for (const s of o.stints ?? [])
+      if (Number.isFinite(s.since)) out.push({ at: s.since, sought: soughtThen(s) });
     for (const at of turnsOf(o)) out.push({ at, sought: false });
   }
   return out.sort((x, y) => x.at - y.at);
@@ -450,8 +451,8 @@ function join(p: Item, q: Item, peak: boolean): Item {
   const most = Math.max(from.peak, to.peak);
   const last = peak && most > from.first ? most : to.last;
   const over = to.b - from.a;
-  const { clockSince: _, ...rest } = q.stint;
-  const { from: applies, since, n, sought } = p.stint;
+  const { clockSince: _, again: __, ...rest } = q.stint;
+  const { from: applies, since, n, sought, again } = p.stint;
   return {
     first: p.first,
     last: q.last,
@@ -463,6 +464,7 @@ function join(p: Item, q: Item, peak: boolean): Item {
       since,
       n,
       sought,
+      ...(again && { again }),
       anchorNow: from.a,
       anchorElapsed: over > 0 ? from.first : last,
       rate: over > 0 ? (last - from.first) / over : 0,

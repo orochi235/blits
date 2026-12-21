@@ -29,12 +29,22 @@ export interface Stint extends Standing {
   readonly since: number;
   /** How many were written before it, those let go of included. */
   readonly n: number;
-  /** Whether a seek put the voice on it. */
+  /** Whether a seek put the voice on it, or will where its owner's clock reaches it. */
   readonly sought: boolean;
+  /**
+   * For one listed again as a ramp turned the voice short of it, whose `since` is the turn's: what
+   * made it was done when the first was listed. See `soughtThen`.
+   */
+  readonly again?: true;
   /** The mix time of the last one a seek made, of it and those before it, or later; -Infinity for none. */
   readonly soughtBy: number;
   /** For one written in a sleep, as it was before the sync that ended it. */
   readonly asleep?: Stint;
+}
+
+/** Whether a seek was made at a stint's `since`, and not before it: `sought` says only that it jumps there. */
+export function soughtThen(stint: Stint): boolean {
+  return stint.sought && stint.again !== true;
 }
 
 /** What a voice's controls say of its clock, with what one written before it was kept leaves out. */
@@ -271,12 +281,9 @@ export function turned<I, O>(voice: Voice<I, O>, was: Standing, from: number, no
   }
   add(voice, was, from, now, false);
   const list = voice.stints as Stint[];
-  let { since, soughtBy } = list[list.length - 1] as Stint;
-  for (let i = ahead.length - 1; i >= 0; i--) {
-    const again = ahead[i] as Stint;
-    if (again.sought) soughtBy = since;
-    list.push({ ...again, since, n: stintCount(list), soughtBy });
-  }
+  const { since, soughtBy } = list[list.length - 1] as Stint;
+  for (let i = ahead.length - 1; i >= 0; i--)
+    list.push({ ...(ahead[i] as Stint), since, n: stintCount(list), again: true, soughtBy });
   trim(voice, before);
 }
 
