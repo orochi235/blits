@@ -155,6 +155,18 @@ describe.each([true, false])('grid (lanes %s)', (lanes) => {
     expect(m.grid).toBe(25);
     expect(m.probe(dot).x).toBe(310);
   });
+
+  it('a seek back to inside a cell keeps the clock exact, and plays on from there', () => {
+    const m = mix<Dot, Pose>(K, { lanes, grid: 100, history: { ms: 10_000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(300);
+    m.seek(250);
+    expect(m.now).toBe(250);
+    expect(m.probe(dot).x).toBe(200);
+    expect(xAt(m, 360)).toBe(300);
+    expect(m.now).toBe(310);
+  });
 });
 
 describe('grid errors and transports', () => {

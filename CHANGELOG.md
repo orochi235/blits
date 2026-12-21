@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back on a mix with a `grid` leaves `now` at the time sought. It read the time rounded down onto the grid until the next sync, and a grid set there counted its cells from the rounded time.
 - An owner whose `remap` holds its children's clock at a child's start while it runs back stays for that child, which can start there. Where a sibling finished in the same frame, the owner left and the child never played.
 - A span refitted for a child's backdated fade reads its clock by the writes made by then. Under an owner that had since run back, a `rate` written after the fade counted too, and the children still to come were placed and fitted by the wrong time left.
 - A mix lets go of the subjects read before its first sync once it first samples. It kept every primitive subject so read for its whole life, for the debugger's `knows`; a subject read only then is known again once the mix reads it or a voice reaches it.
