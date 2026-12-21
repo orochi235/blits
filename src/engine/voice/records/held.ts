@@ -106,9 +106,13 @@ export function held<I, O>(
     const none = voice.unreached ?? this.unreachedOf(voice, now);
     // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
     if (this.opts.history !== undefined) {
+      // The key first, as for a reached subject: a host's `keyOf` that throws leaves nothing
+      // published, so the next probe asks again.
+      const keys = this.keys;
+      const key = keys?.key(subject);
       const rejected = { ...none, metSeq: this.transport.seq };
       voice.subjects.set(subject, rejected);
-      if (this.keys !== null) rememberKey(voice, subject, this.keys.key(subject));
+      if (keys !== null) rememberKey(voice, subject, key);
       return rejected;
     }
     if (slot >= 0 && voice.named === null) unreach(voice, slot, true);
