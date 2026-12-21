@@ -78,6 +78,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `timing` of a child its host wrote to keeps each of its clocks in force from the mix time it was written. A write
+  made on a later lap of its owner was dated to the first, and a write made while its owner ran back put the clock it
+  replaced out of force where it had already run, so `plays` and `shows` began where the child never played.
 - `timing` of a child whose owner's remap holds a stretch of its clock still dates the child's passes by the way each
   stretch of the owner runs. Asked while an owner a ramp was turning back still ran forward, it put the far side of the
   turn at the plateau's near edge, and moved once the owner turned.

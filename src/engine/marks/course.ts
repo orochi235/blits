@@ -1,8 +1,8 @@
 import { childSpeed, childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type Clock, clockBoundary, elapsedWith, rateWith } from '../time/clock.js';
+import { type Clock, elapsedWith, rateWith } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
-import { nextBelow, type Stint } from '../time/stints.js';
+import { inForce, type Stint } from '../time/stints.js';
 import type { Voice } from '../voice/voice.js';
 
 /**
@@ -124,11 +124,11 @@ export interface Course<I, O> {
 }
 
 /**
- * The course of `voice`'s clock through mix time: as it ran until `now`, and as it will from then on
- * as every clock stands. It runs on both before its owner opens and after, for a caller to cut.
- * `own` puts another clock in its place, and `by` reads it that much further on.
+ * The course of `voice`'s clock through mix time: as it ran, and as it will from now on as every
+ * clock stands. It runs on both before its owner opens and after, for a caller to cut. `own` puts
+ * another clock in its place, and `by` reads it that much further on.
  */
-export function courseOf<I, O>(voice: Voice<I, O>, now: number, own?: Leg, by = 0): Course<I, O> {
+export function courseOf<I, O>(voice: Voice<I, O>, own?: Leg, by = 0): Course<I, O> {
   if (voice.owner === null) {
     const stages: Stage<I, O>[] = [];
     let from = -Infinity;
@@ -158,93 +158,44 @@ export function courseOf<I, O>(voice: Voice<I, O>, now: number, own?: Leg, by = 
     }
     return { voice, stages, above: null };
   }
-  const above = courseOf(voice.owner, now);
+  const owner = voice.owner;
+  const above = courseOf(owner);
   const stages: Stage<I, O>[] = [];
-  const clocks: Clock[] = [voice];
-  if (own === undefined) {
-    const stints = voice.stints;
-    if (stints !== null) {
-      clocks.length = 0;
-      for (let i = stints.length - 1; i >= 0; i = nextBelow(stints, i)) {
-        const s = stints[i] as Stint;
-        clocks.push(s.n === voice.stint ? voice : s);
-      }
-      clocks.reverse();
-    }
-  }
-  if (clocks.length === 1) {
+  const stints = own === undefined ? voice.stints : null;
+  if (stints === null) {
     const legs = own === undefined ? legsOf(voice, -Infinity, Infinity, by) : [own];
-    for (const s of above.stages) along(stages, s, voice.owner, legs, s.from, s.to);
+    for (const s of above.stages) along(stages, s, owner, legs, s.from, s.to);
     return { voice, stages, above };
   }
-  const since = clocks.map((c, i) => (i === 0 ? -Infinity : clockBoundary(c)));
-  const made = writtenAt(above, voice.owner, since, now, clocks.at(-1) === voice);
-  const legs = clocks.map((c) => legsOf(c, -Infinity, Infinity, by));
+  // Every clock it was given stays in force where its owner's clock reads past where it applies from,
+  // from the mix time it was written: cut where each was written and where each applies from.
+  const legs = new Map<Stint, Leg[]>();
   for (const s of above.stages) {
     const cuts = [s.from, s.to];
-    for (const t of made) if (t > s.from && t < s.to) cuts.push(t);
-    if (s.way !== 0)
-      for (const local of since) {
-        const t = reachChild(s, voice.owner, local);
+    for (const st of stints) {
+      if (st.since > s.from && st.since < s.to) cuts.push(st.since);
+      if (s.way !== 0 && Number.isFinite(st.from)) {
+        const t = reachChild(s, owner, st.from);
         if (t > s.from && t < s.to) cuts.push(t);
       }
-    cuts.sort((a, b) => a - b);
+    }
+    cuts.sort((x, y) => x - y);
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1] as number;
       const b = cuts[i] as number;
       if (!(b > a)) continue;
       const mid =
         a === -Infinity ? (b === Infinity ? 0 : b - 1) : b === Infinity ? a + 1 : (a + b) / 2;
-      const local = childTime(s, voice.owner, mid);
-      // An owner's clock back before a change runs the child on the clock before it: see `unfit`.
-      let k = 0;
-      while (
-        k + 1 < clocks.length &&
-        (made[k + 1] as number) <= mid &&
-        local >= (since[k + 1] as number)
-      )
-        k++;
-      along(stages, s, voice.owner, legs[k] as Leg[], a, b);
+      const st = inForce(stints, childTime(s, owner, mid), mid);
+      let on = legs.get(st);
+      if (on === undefined) {
+        on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, by);
+        legs.set(st, on);
+      }
+      along(stages, s, owner, on, a, b);
     }
   }
   return { voice, stages, above };
-}
-
-/**
- * The mix time each of a child's clocks replaced the one before it, given the time on its owner's
- * clock it did: the first the owner's clock read that since the change before. Nothing keeps it, so
- * where the owner passed that time more than once by `now`, the first may be the wrong one; a change
- * made just now, as the `latest` may be, is known.
- */
-function writtenAt<I, O>(
-  above: Course<I, O>,
-  owner: Voice<I, O>,
-  since: readonly number[],
-  now: number,
-  latest: boolean,
-): number[] {
-  const out = [-Infinity];
-  for (let k = 1; k < since.length; k++) {
-    const local = since[k] as number;
-    const least = out[k - 1] as number;
-    let at = now;
-    const just =
-      latest &&
-      k === since.length - 1 &&
-      childTime(stageAt(above.stages, now), owner, now) === local;
-    if (!just)
-      for (const s of above.stages) {
-        if (s.to < least || s.from > now) continue;
-        const lo = Math.max(s.from, least);
-        const hi = Math.min(s.to, now);
-        if ((childTime(s, owner, lo) - local) * (childTime(s, owner, hi) - local) > 0) continue;
-        if (s.way === 0 && childTime(s, owner, hi) !== local) continue;
-        at = s.way === 0 ? lo : Math.min(hi, Math.max(lo, reachChild(s, owner, local)));
-        break;
-      }
-    out.push(at);
-  }
-  return out;
 }
 
 /** Adds a child's stages over its owner's stage `s` from `a` to `b`, on a clock of `legs`. */

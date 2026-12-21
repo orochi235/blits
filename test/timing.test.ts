@@ -255,10 +255,10 @@ describe('writes made as it plays', () => {
   });
 
   it.each([
-    // At 100 at 500, it runs back to 0 from there.
-    ['seek', (h: Handle<number>): void => void h.seek(100), { from: 200, to: 600 }, true],
-    // Turned around past its end, it only runs on from it.
-    ['rate', (h: Handle<number>): void => h.ramp(-1, 0), { from: -1000, to: -600 }, false],
+    // At 100 at 500, it runs back to 0 from there; before, its clock read past its end.
+    ['seek', (h: Handle<number>): void => void h.seek(100), { from: 500, to: 600 }, true],
+    // Turned around past its end, it only runs on from it, and never played before.
+    ['rate', (h: Handle<number>): void => h.ramp(-1, 0), null, false],
   ] as const)('to a child by its %s hold where its owner runs back', (_, write, plays, shows) => {
     const m = made();
     const h = m.cue({ owner: m.owns({ rate: -1, seek: 2000 }), patch: on() });
@@ -266,8 +266,9 @@ describe('writes made as it plays', () => {
     m.sync(500);
     write(h);
     const t = m.timing(h);
-    expect(t).toMatchObject({ plays });
-    if (shows) expect(t.shows).toMatchObject(plays);
+    if (plays === null) expect(t.plays.to).toBe(t.plays.from);
+    else expect(t).toMatchObject({ plays });
+    if (shows) expect(t.shows).toMatchObject(plays ?? {});
     else expect(t.shows).toBeUndefined();
   });
 
@@ -317,6 +318,35 @@ describe('writes made as it plays', () => {
     expect(m.probe(0).x).toBe(0);
     m.sync(950);
     expect(m.probe(0).x).toBe(1);
+  });
+
+  it('to a child hold from the mix time they were made, not where its owner first read that time', () => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: on(1000), seek: -500 });
+    m.cue({ owner, patch: { ...on(5000), at: () => ({ x: 0 }) } });
+    for (const t of [0, 499, 500, 599]) m.sync(t);
+    owner.seek(200);
+    m.sync(700);
+    m.sync(800);
+    // On its owner's second lap past 400: the first ran it on the clock it had, into its passes at 500.
+    h.seek(0);
+    m.sync(801);
+    expect(m.timing(h).shows).toEqual({ from: 500, to: 1800 });
+  });
+
+  it('to a child leave the clock it replaced in force over what came before them', () => {
+    const m = made();
+    const owner = m.owns({});
+    const h = m.cue({ owner, patch: on(1000) });
+    m.cue({ owner, patch: { ...on(5000), at: () => ({ x: 0 }) } });
+    m.sync(0);
+    m.sync(400);
+    owner.rate = -1;
+    m.sync(500);
+    h.rate = 3;
+    m.sync(501);
+    expect(m.timing(h).shows).toEqual({ from: 0, to: 600 });
   });
 
   it('date a child through an owner’s plateau by the way each stretch runs, not the way it runs now', () => {
