@@ -3,11 +3,11 @@ import {
   hue,
   ink,
   kit,
+  layHex,
   mix,
   oklab,
   patch,
   saturation,
-  toHex,
   transport,
 } from '@msb235/blits';
 import { demo } from '../demo';
@@ -200,7 +200,7 @@ export default demo((d) => {
     let fill = 0;
     for (const t of tokens) {
       m.probe(t, pose);
-      const out = toHex(pose.mute ?? NONE, toHex(pose.brand ?? NONE, t.base));
+      const out = layHex([pose.brand ?? NONE, pose.mute ?? NONE], t.base);
       t.el.style.setProperty(t.prop, hex(out));
       if (t.el === primary && t.prop === '--bg') fill = out;
     }

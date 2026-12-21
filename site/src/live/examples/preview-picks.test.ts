@@ -85,3 +85,30 @@ test('a pick that went quiet before it was replaced is still there to seek back 
   expect(draw.mock.lastCall?.[0]).toBe(quiet);
   picks.close();
 });
+
+test('picks replaced while the clock is paused are let go at once', () => {
+  const { show, make, draw, picks } = setup(1000);
+  const played = make(1);
+  picks.keep(played);
+  show.sync(20);
+  show.sync(40);
+  show.rate = 0;
+  const made = [2, 3, 4, 5].map((x) => {
+    const pick = make(x);
+    const close = vi.spyOn(pick.mixes[0], 'close');
+    picks.keep(pick);
+    show.sync(40 + 20 * x);
+    picks.follow();
+    return { pick, close };
+  });
+  const kept = vi.spyOn(played.mixes[0], 'close');
+  expect(made.map(({ close }) => close.mock.calls.length)).toEqual([1, 1, 1, 0]);
+  show.seek(20);
+  picks.follow();
+  expect(draw.mock.lastCall?.[0]).toBe(played);
+  show.seek(40);
+  picks.follow();
+  expect(draw.mock.lastCall?.[0]).toBe(made[3]?.pick);
+  expect(kept).not.toHaveBeenCalled();
+  picks.close();
+});

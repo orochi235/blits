@@ -90,6 +90,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `Hold.setGrid(grid, mix)` sets one mix's grid at once while a debugger holds its clock. Writing `Hold.grid` sets the
   transport's, and threw where another mix on it had a different grid. With no `mix`, or on a transport with a grid of
   its own, it sets the transport's too.
+- **`layHex(poses, under)` lays several color poses over a base and rounds once.** A `toHex` laid over another's result
+  starts from bytes, so a `divide()` pose over a `multiply()` one of the same color missed the base by a byte here and
+  there.
 
 ### Fixed
 

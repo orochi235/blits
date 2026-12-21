@@ -17,10 +17,20 @@ export function handoff<I, O>(
   if (!(over >= 0 && Number.isFinite(over)))
     throw new RangeError('handoff: the fade duration must be finite and nonnegative');
   const subject = subjects[0] as I;
-  mix.probe(subject);
-  const continued = leaving.flatMap((h) => {
+  // `weightOf` includes the mix's gain, which every voice cued here is multiplied by again, and which
+  // is 0 as a focus settle turns round. So the weights are read at full gain.
+  const { gain } = mix;
+  mix.gain = 1;
+  let weights: number[];
+  try {
+    mix.probe(subject);
+    weights = leaving.map((h) => h.weightOf(subject));
+  } finally {
+    mix.gain = gain;
+  }
+  const continued = leaving.flatMap((h, i) => {
     const scene = sceneOf(h);
-    const weight = h.weightOf(subject);
+    const weight = weights[i] as number;
     return scene && weight >= MIN_WEIGHT ? [{ scene, weight, seek: h.elapsed, rate: h.rate }] : [];
   });
   for (const h of leaving) {

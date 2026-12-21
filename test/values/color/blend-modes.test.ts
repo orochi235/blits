@@ -10,8 +10,8 @@ import {
   multiply,
   screen,
 } from '../../../src/values/color/blend-modes.js';
-import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
-import { overlay } from '../../../src/values/color/stack-rules.js';
+import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
+import { divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -237,4 +237,37 @@ it('clips additive headroom in a screen layer before screening it again', () => 
   const twice = addColor.merge(white, white);
   const layer = screenColor.scale?.(twice, 1) as number[];
   expect(toHex(screenColor.merge(layer, layer))).toBe(0xffffff);
+});
+
+describe('layHex', () => {
+  it('lays one pose as toHex does', () => {
+    const rules = [undefined, multiply(), screen(), add(), lighten(), darken(), overlay(), hue()];
+    for (const tint of [...rules.map((rule) => color(rule)), ink()])
+      for (const weight of [0, 0.3, 1]) {
+        const p = pose(tint, [
+          [LAYER, weight],
+          [0x3b5bdb, weight / 2],
+        ]);
+        expect(layHex([p], UNDER)).toBe(toHex(p, UNDER));
+      }
+    expect(layHex([], UNDER)).toBe(UNDER);
+  });
+
+  it('gives the base back under a multiply and a divide by one color', () => {
+    let missed = 0;
+    for (let blue = 0x20; blue <= 0xff; blue++) {
+      const light = 0xffb300 | blue;
+      const cast = pose(color(multiply()), [[light, 1]]);
+      const fix = pose(color(divide()), [[light, 1]]);
+      expect(layHex([cast, fix], 0x808080)).toBe(0x808080);
+      if (toHex(fix, toHex(cast, 0x808080)) !== 0x808080) missed++;
+    }
+    expect(missed).toBeGreaterThan(0);
+  });
+
+  it('clips each color before the next pose is laid', () => {
+    const bright = pose(color(add()), [[0xffffff, 1]]);
+    const half = pose(color(multiply()), [[0x808080, 1]]);
+    expect(layHex([bright, half], 0xffffff)).toBe(0x808080);
+  });
 });

@@ -236,6 +236,12 @@ DevTools extension's are in their READMEs.
   spring, tween or glide that went the long way round an angle, or moved a quaternion's numbers in a
   straight line, was wrong, so consumers on `^1` get the change without a major.
 
+## Color
+
+- **Laying several poses rounds once** (2026-12-21, the agent's call, scour `site.src.live.examples.number-rules` D23):
+  `layHex(poses, under)` keeps linear light between poses, clipped to sRGB after each as `OVER_WGSL` clips, and `toHex`
+  keeps its one pose and its hex `under`. A `toHex` over a `toHex` rounds between the two.
+
 ## Site
 
 - **Priorities**: the vocabulary first, consumers' docs second, the npm pitch third. Astro, since
