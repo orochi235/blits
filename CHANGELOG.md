@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek that brings back a subject's later life from a history store no longer costs an earlier life its step count in a frame both sent in, where the store loads only what `load` asks for. The later life paged again wrote that frame's row without the earlier one.
 - A frame two lives of one subject sent steps in keeps each life's count once in a history store. A voice whose paging failed partway, as when its patch's `pack` threw, lost the earlier life's count on the retry, so a rewind to that life could send its steps again; and each seek back that had a life page again listed it once more.
 - State a patch keeps with `setting.keep` stays with its owner when a record a history store gave back is paged again before every owner has asked for its state. The second paging forgot which owners had, so a read that asked in another order gave one owner's state to another.
 - A patch whose `pack` hands back one object it reuses keeps each subject's own state in a history store. Records that left memory together were handed over holding that one object, so every subject came back with the state of the last one packed.

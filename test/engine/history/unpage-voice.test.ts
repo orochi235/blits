@@ -338,3 +338,39 @@ it('lists a life once in a frame’s sent row however often a seek has it page a
   const row = [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
   expect(row?.data).toMatchObject({ lives: [{}, {}] });
 });
+
+it('keeps a life’s count in a shared row a store gave back without that life’s leaving', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    // The least a store may load: each key's latest records by `t`, and all after it.
+    async load(t: number) {
+      const rows = await disk.load(t);
+      const key = (r: (typeof rows)[number]) => [r.mix, r.stream, r.voice, r.subject].join('|');
+      const latest = new Map<string, number>();
+      for (const r of rows)
+        if (r.at <= t) latest.set(key(r), Math.max(r.at, latest.get(key(r)) ?? r.at));
+      return rows.filter((r) => r.at > t || r.at === latest.get(key(r)));
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store },
+    stepMs: 10,
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.sync(50);
+  m.probe('a');
+  m.drop('a');
+  m.probe('a');
+  const frame = m.seq;
+  m.sync(60);
+  m.drop('a');
+  m.sync(150);
+  const row = () => [...disk.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
+  expect(row()?.data).toMatchObject({ lives: [{}, {}] });
+  await m.prepare(60);
+  m.seek(60);
+  m.sync(250);
+  expect(row()?.data).toMatchObject({ lives: [{}, {}] });
+});
