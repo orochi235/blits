@@ -52,8 +52,7 @@
     "page": "guides/physics",
     "of": "guides/physics.ts",
     "mixes": ["physics"],
-    "press": "text=Tidy",
-    "drifts": "a seek forward in one jump steps a lag once (docs/TODO.md, Engine)"
+    "press": "text=Tidy"
   },
   {
     "page": "guides/react",

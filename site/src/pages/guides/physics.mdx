@@ -10,7 +10,7 @@ import Live from '../../components/Live.tsx';
 
 <p class="lede">blits doesn't simulate anything. <code>@msb235/blits-rapier</code> keeps a <a href="https://rapier.rs">Rapier</a> world inside a mix, so physics plays on the mix's clock: voices push bodies, each body's pose blends with authored motion, and a seek or a debugger's scrub replays the world exactly.</p>
 
-Click the canvas or focus it and press Enter or Space to send a gust through the boxes. **Tidy** crossfades every box from where physics has it to a place in a row; **Let go** hands them back.
+Click the canvas or focus it and press Enter or Space to send a gust through the boxes. **Tidy** moves every box from where physics has it to a place in a row; **Let go** hands them back.
 
 <Live client:only="react" of="guides/physics.ts" />
 
@@ -33,7 +33,7 @@ A body's `controls` is a second subject, with `force` and `torque` channels. `bo
 
 ## The simulation is a voice
 
-Each body's pose comes from a voice, `body.simulated`, that reads the body from the world. It plays in the role `sim.role`, and voices in one [role](../../role/) are alternatives: cue an authored pose in that role and the two crossfade by their weights. The demo hands the boxes over with one [`level`](../../signal/#api-level), eased by [`lag`](../../signal/#api-lag): `physics` takes a `weight` signal for every simulated voice, and the tidy voices weigh the other [`share`](../../signal/#api-share) of the same signal, so the frame loop only syncs and draws. A voice cued outside the role adds on top of wherever physics has the body instead, for a wobble or an offset.
+Each body's pose comes from a voice, `body.simulated`, that reads the body from the world. It plays in the role `sim.role`, and voices in one [role](../../role/) are alternatives: cue an authored pose in that role and the two crossfade by their weights. The demo's **Tidy** cues a move in that role on each box, from where the box is to its place, and writes `body.simulated.weight = 0`, so the move has the role to itself. The world carries a box held that way along with it, so **Let go** fades the moves out and writes the weight back to 1, and physics takes each box from where it was shown. The tape records the cues, the fades, and the weights, so a seek back undoes them and the frame loop only syncs and draws. To blend the two instead, give `physics` a `weight` signal and the authored voices the other [`share`](../../signal/#api-share) of it. A voice cued outside the role adds on top of wherever physics has the body instead, for a wobble or an offset.
 
 ## Seeking
 

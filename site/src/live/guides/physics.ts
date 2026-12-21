@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier2d-compat';
-import { kit, lag, level, patch, share } from '@msb235/blits';
+import { keys, kit, patch } from '@msb235/blits';
 import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
@@ -20,11 +20,12 @@ const gust = patch<object, Pose2>(
   },
 );
 
-// A place in a tidy row, upright.
-const rest = (at: [number, number]) =>
-  patch<object, Pose2>(0, () => ({ position: at, rotation: 0 }), {
-    writes: ['position', 'rotation'],
-  });
+// A move from where a box is to its place in a tidy row, upright.
+const settle = ({ position, rotation }: Pose2, to: [number, number]) =>
+  keys<object, Pose2>(450, [
+    { at: 0, delta: { position, rotation } },
+    { at: 1, delta: { position: to, rotation: 0 }, ease: 'ease-out' },
+  ]);
 
 export default demo((d) => {
   const { root } = d;
@@ -57,16 +58,11 @@ export default demo((d) => {
     .then(() => {
       if (gone) return;
       const width = Math.max(3, canvas.clientWidth / SCALE);
-      // 0 leaves the boxes to physics, 1 puts them in their places; `lag` eases each box between.
-      const tidied = level<object>(0);
-      const toward = lag(tidied, { riseMs: 150, fallMs: 150 });
       const sim = physics(kit<Pose2>(channels2), {
         rapier: RAPIER,
         name: 'physics',
-        // Kept so the debug panel can seek back through the last ten seconds, with what the tidy
-        // level read, so a read back crossfades as it did then.
-        history: { ...d.history(), every: 250, inputs: true },
-        weight: share(toward, 0, 2),
+        // Kept so the debug panel can seek back through the last ten seconds.
+        history: { ...d.history(), every: 250 },
       });
       d.closes(sim);
       sim.body(RAPIER.RigidBodyDesc.fixed(), RAPIER.ColliderDesc.cuboid(width, FLOOR));
@@ -93,27 +89,35 @@ export default demo((d) => {
         ),
       );
 
-      // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
+      // Each box's tidy move plays in the simulation's role, with the simulation at weight 0, so
+      // physics takes the box back from where the move left it. The tape records both.
       const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
-      boxes.forEach((box, i) => {
-        box.cue({
-          patch: rest(spots[i] as [number, number]),
-          role: sim.role,
-          weight: share(toward, 1, 2),
+      const pose = sim.mix.pose();
+      const tidying = () => sim.mix.voices('tidy').filter((h) => h.state !== 'fading');
+      const tidy = () => {
+        boxes.forEach((box, i) => {
+          box.cue({
+            patch: settle(sim.mix.probe(box, pose), spots[i] as [number, number]),
+            role: sim.role,
+            loop: false,
+            freeze: 'after',
+            name: 'tidy',
+            tags: ['tidy'],
+          });
+          box.simulated.weight = 0;
         });
-      });
-      // Keep the command on the tape, even while the authored weight is still changing.
-      const target = patch<object, Pose2>(0, () => ({}), { writes: [] });
-      const tidy = () => sim.mix.voices('tidy-target').find((h) => h.state !== 'fading');
-      const syncTidy = () => tidied.set(tidy() ? 1 : 0);
+      };
+      const letGo = () => {
+        for (const move of tidying()) move.fade({ over: 0 });
+        for (const box of boxes) box.simulated.weight = 1;
+      };
       sim.sync(frameTime());
       button.disabled = false;
       canvas.tabIndex = 0;
       canvas.ariaDisabled = null;
       d.on(button, 'click', () => {
-        const on = tidy();
-        if (on) on.fade({ over: 0 });
-        else sim.mix.cue({ patch: target, subjects: [], tags: ['tidy-target'], name: 'tidy' });
+        if (tidying().length > 0) letGo();
+        else tidy();
       });
       const push = () => {
         if (sim.mix.voices('gust').length > 0) return;
@@ -131,9 +135,7 @@ export default demo((d) => {
         push();
       });
 
-      const pose = sim.mix.pose();
       const paint = () => {
-        syncTidy();
         canvas.width = canvas.clientWidth * devicePixelRatio;
         canvas.height = HEIGHT * devicePixelRatio;
         ctx.scale(devicePixelRatio, devicePixelRatio);
@@ -150,7 +152,7 @@ export default demo((d) => {
           ctx.fillRect(-SIZE * px, -SIZE * px, 2 * SIZE * px, 2 * SIZE * px);
           ctx.restore();
         }
-        const label = tidy() ? 'Let go' : 'Tidy';
+        const label = tidying().length > 0 ? 'Let go' : 'Tidy';
         if (button.textContent !== label) button.textContent = label;
       };
       const resize = new ResizeObserver(d.repaint);
@@ -158,10 +160,7 @@ export default demo((d) => {
       d.stops(() => resize.disconnect());
       d.frame(
         sim.mix,
-        (now) => {
-          syncTidy();
-          sim.sync(now);
-        },
+        (now) => sim.sync(now),
         paint,
         // A settle's gain would weaken the pushes the world integrates, and change where it ends up.
         { sleep: false, settle: false },
