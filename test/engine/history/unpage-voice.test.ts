@@ -327,14 +327,15 @@ it('lists a life once in a frame’s sent row however often a seek has it page a
   };
   let now = 50;
   for (let i = 0; i < 3; i++) {
-    for (const by of [10, 10, 15]) m.sync((now += by));
+    for (const by of [10, 20, 35]) m.sync(now + by);
+    now += 35;
     expect(archived()).toHaveLength(1);
     await m.prepare({ frame });
     m.seek({ frame });
   }
-  m.sync((now += 10));
+  m.sync(now + 10);
   m.drop('a');
-  m.sync((now += 100));
+  m.sync(now + 110);
   const row = [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === frame);
   expect(row?.data).toMatchObject({ lives: [{}, {}] });
 });
