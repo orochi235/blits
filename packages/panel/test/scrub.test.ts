@@ -153,6 +153,7 @@ describe('the scrub bar', () => {
     });
     const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
     expect(step?.disabled).toBe(true);
+    expect(document.querySelector('.bp-note')?.textContent).not.toContain('stepping');
     expect(scrub.disabled).toBe(false);
     await act(async () => root.unmount());
   });

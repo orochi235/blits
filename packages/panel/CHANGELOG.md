@@ -15,6 +15,7 @@ section here.
 - The subject filter keeps dotless ı apart from i, so searching for “kir” no longer lists “kır”.
 - Unmounting or collapsing the panel finishes when another subscriber throws as picking is disarmed.
   A queued draw could still run after the unmount, and the window stayed open.
+- The note over a mix without a tape no longer offers stepping while the step button is disabled.
 
 ## 2.0.0
 
