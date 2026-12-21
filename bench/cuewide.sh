@@ -16,7 +16,7 @@ if [[ "$mode" == build ]]; then
   for side in "$@"; do
     mkdir -p "$sides/$side"
     if [[ "$side" == tree ]]; then
-      git ls-files -co --exclude-standard -z | xargs -0 tar -cf - | tar -x -C "$sides/$side"
+      git ls-files -co --exclude-standard -z | tar --null -cf - -T - | tar -x -C "$sides/$side"
     else
       git archive HEAD | tar -x -C "$sides/$side"
     fi

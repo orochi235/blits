@@ -14,7 +14,7 @@ if [[ -n "${BASE_REV:-}" ]]; then
   git archive "$BASE_REV" | tar -x -C "$tmp/base"
   cp bench/frame.mjs "$tmp/base/bench/frame.mjs"
 else
-  git ls-files -co --exclude-standard -z | xargs -0 tar -cf - | tar -x -C "$tmp/base"
+  git ls-files -co --exclude-standard -z | tar --null -cf - -T - | tar -x -C "$tmp/base"
 fi
 while IFS=$'\t' read -r name file expr; do
   [[ -z "$name" || "$name" == \#* ]] && continue

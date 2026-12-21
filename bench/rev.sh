@@ -21,7 +21,7 @@ extract() {
   local rev="$1" dir="$2" root
   root="$(git rev-parse --show-toplevel)"
   if [[ "$rev" == . ]]; then
-    (cd "$root" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf -) | tar -x -C "$dir"
+    (cd "$root" && git ls-files -co --exclude-standard -z | tar --null -cf - -T -) | tar -x -C "$dir"
   else
     git -C "$root" archive "$(commit_of "$rev")" | tar -x -C "$dir"
   fi

@@ -8,7 +8,7 @@ root="$(pwd)"; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 rounds="$1"; out="$root/$2"
 for side in head dirty; do
   mkdir -p "$tmp/$side"
-  git ls-files -co --exclude-standard -z | xargs -0 tar -cf - | tar -x -C "$tmp/$side"
+  git ls-files -co --exclude-standard -z | tar --null -cf - -T - | tar -x -C "$tmp/$side"
   ln -s "$root/node_modules" "$tmp/$side/node_modules"
 done
 git diff HEAD -- src | (cd "$tmp/head" && git apply -R)
