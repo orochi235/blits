@@ -832,6 +832,24 @@ it('refits a span from its historical clock when a child fade is backdated', () 
   expect(mark?.timestamp).toBe(175);
 });
 
+it('refits a nested span by none of the clocks written after the fade it refits for', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const outer = m.owns({});
+  const span = m.span({ owner: outer, duration: 1000 });
+  const first = m.cue({ owner: span, patch: counted(400), loop: false });
+  m.cue({ owner: span, patch: counted(400), loop: false });
+  m.sync(300);
+  outer.rate = -1;
+  m.sync(400);
+  span.rate = 2;
+  const voice = m.cued.find((v) => v.id === span.id);
+  if (voice === undefined) throw new Error('missing span');
+  expect(first.state).toBe('live');
+  expect(clockOf(voice, 250, true)).toBe(250);
+  expect(clockOf(voice, 350, true)).toBe(250);
+});
+
 it.each([100, 101])('keeps a frozen state when seeking to elapsed %s without rebuilding', (at) => {
   const m = mix<Part, Pose>(K);
   m.sync(0);

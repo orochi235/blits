@@ -78,6 +78,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span refitted for a child's backdated fade reads its clock by the writes made by then. Under an owner that had since run back, a `rate` written after the fade counted too, and the children still to come were placed and fitted by the wrong time left.
 - A mix lets go of the subjects read before its first sync once it first samples. It kept every primitive subject so read for its whole life, for the debugger's `knows`; a subject read only then is known again once the mix reads it or a voice reaches it.
 - `atRest` no longer answers from the pose of a probe or pull made as an aside, such as a patch's read of the subject it is writing. That pose was never given to the host, and where the outer read then threw, `atRest` reported it rather than folding the subject as it stood.
 - A role probe (`probe(subject, out, { role })`) before the first sync, or on a mix with no role voices, reads inside a read as every other probe does, so a channel's `copy` callback that writes to the mix is refused there too; it went through. A role probe made where a sibling mix was dropped this frame reads the mix as it stands, with the members cued since; it read the frame as it stood before the drop and left them out of the pose and `roleWeights`.
