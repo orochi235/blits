@@ -1,0 +1,91 @@
+{
+ "run": 398,
+ "areas": [
+  {
+   "area": "core.voice.records.held",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "34e923366ff8f2dac697778c23792808f1c1a658",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Rejected record published before a fallible `keyOf` (scour): fixed 2638e218f. The key is now looked up before the rejected record is stored, the same order the reached path already used. If `keyOf` throws, nothing is published, and the retry calls `target` again. Test in `test/held-keys.test.ts`; it failed before the fix.",
+       "sha": "2638e218f"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Paused history grows the `metRead` log without limit (scour): fixed 83dd6784b. When the log reaches the next doubling (at least 64 entries), a sweep removes any entry followed by a later one for the same subject with no frame a seek can land on between them. The new `Frames.landsBetween` counts every frame older than the oldest one kept as landable. The test drops one subject 2000 times at rate 0: before the fix the log held 2000 entries, after it fewer than 200. **Question:** this adds an O(n) sweep each time the log length doubles, amortized over the calls that leave a motion voice's `met`.",
+       "sha": "83dd6784b"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] Paged `met` rows lose the object-subject marker (scour): fixed 7db33ca1e. `trimMeetings` now pages through `pageOut`, grouped by subject, so `pageOut` is the only code writing these rows. The `met` branch in `unpage-voice` now reads `objectPage(r)` and skips `GONE`, as `host-touches` does. `revive.ts` already did both. Before the fix, a seek put the bare key `'a'` into `met`. I checked that end to end with a throwaway script that removed the key's ref by hand, because in a test the tape keeps the dropped subject alive. The permanent test checks that the paged row carries the marker.",
+       "sha": "7db33ca1e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] Records listed in `early` kept after the stagger ends (scour): fixed 99d01ab59. Each voice now tracks `earlyUntil`, the latest `since` among its listed records. Every add and every `reorigin` keeps it current, and `unearly` recalculates it, so a stale value only costs an extra pass and never drops a record that is still early. Changes in the engine:",
+       "sha": "99d01ab59"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour398-core.voice.records.held-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 436,
+       "total": 436
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.1012230000000014,
+     "minutes": 16.4155
+    }
+   ]
+  }
+ ],
+ "commit": "34e923366ff8f2dac697778c23792808f1c1a658",
+ "on": "main",
+ "started": "2026-12-21T19:21:07.492Z"
+}
