@@ -9,6 +9,7 @@ import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
+import { ownCopy } from '../history/tape/copy.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { calls } from '../lanes/qualify.js';
 import { checkMarks } from '../marks/marks.js';
@@ -348,6 +349,8 @@ const blends = new WeakMap<object, Map<Blend<unknown, unknown>, Blend<unknown, u
 /** A read ahead's copy of a voice a seek parked, as its cue left it, for the copy `to` to cue. */
 function aheadOf<I, O>(to: Mixer<I, O>, parked: Voice<I, O>): Voice<I, O> {
   const copy = parked.copy(() => undefined);
+  // No live frame has sampled its bound: the cue is yet to play again there.
+  ownCopy(to, parked, copy, false);
   if (parked.owner !== null) {
     const owner = cuedById(to, parked.owner.id);
     if (owner === undefined || owner.holding === null)

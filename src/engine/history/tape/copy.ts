@@ -96,14 +96,29 @@ export function copyVoices<I, O>(
   mirror(mix, c);
   c.cued = voices.map((v) => {
     const copy = each(v);
-    if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
-    copyStart(v, copy);
+    ownCopy(c, v, copy, current);
     const at = pins ? mix.pins?.get(v) : undefined;
     if (at !== undefined) pin(c, copy, at);
     return copy;
   });
   ownBlends(c.cued);
   if (mix.owners !== null) rewire(c.cued, seq);
+}
+
+/**
+ * Gives `copy`, a projection `c`'s copy of `v`, what it keeps of its own apart from `v`: its spatial
+ * bound, read against `c`'s frame and places, and the start `v` recorded. With `current`, the bound
+ * carries the ball the live frame sampled. Every copy a projection makes of a voice, whether there
+ * as the projection is made or cued again as it replays, takes it here.
+ */
+export function ownCopy<I, O>(
+  c: Mixer<I, O>,
+  v: Voice<I, O>,
+  copy: Voice<I, O>,
+  current: boolean,
+): void {
+  if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
+  copyStart(v, copy);
 }
 
 /** Gives a projection's copy what it reads of the live mix as it is, before its voices are copied. */
