@@ -1,0 +1,370 @@
+# fleet (unpinned), onto do --quiet --max-cores 2 --kind bench: AB_BENCH=bench/frame.mjs bench/cpuprof.sh named:10000:1 4 2da8c2195 (v2.0.0) 37c8b0b14
+  waiting for room
+msb-uai  chosen: 11.3 cores free, 15.4G available (sh -c npm ci --silent && AB_BENCH=bench…: no past runs)
+  studio   scored 0.36 against msb-uai's 0.36
+  teitou   scored 0.35 against msb-uai's 0.36
+  keiei    scored 0.05 against msb-uai's 0.36
+  orochi   refuses rotation
+  fleet    40.8 cores spare: 42.8 free on 5 nodes, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's 40.8 cores spare
+  base   37c8b0b1
+  updated blits-wt2 on msb-uai at 37c8b0b1
+  loaded 3.6s: sync blits apply 1.8s, sync blits check 0.9s, start 0.5s, sync blits diff 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    26707b7b on msb-uai
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+onto: plan 8
+== run 1/4 2da8c2195 named:10000:1
+ 1/1  named      N= 10000 V=1     2.537 ms/frame    254 ns/subject·voice  p50    2.497  p99    3.720  worst    5.799  first    62.6 ms  gc   88   56.2 ms    1022.6 kB/frame
+total 12961.6 ms
+   1697.1 ms  13.1%  call fill.js:493
+   1667.1 ms  12.9%  foldWith fold.js:262
+   1192.4 ms   9.2%  patch.writes frame.mjs:67
+   1094.9 ms   8.4%  subject numbers.js:81
+    895.4 ms   6.9%  probe probe.js:10
+    703.8 ms   5.4%  get store.js:23
+    703.2 ms   5.4%  foldDelta gather.js:328
+    620.8 ms   4.8%  rows crowd.js:215
+    418.6 ms   3.2%  row crowd.js:364
+    412.2 ms   3.2%  prepare lanes.js:270
+    385.5 ms   3.0%  ready hosts.js:141
+    315.8 ms   2.4%  primeLaned weigh.js:49
+    304.8 ms   2.4%  exclusive
+    226.9 ms   1.8%  linked fold.js:241
+    163.1 ms   1.3%  filled lanes.js:302
+    162.8 ms   1.3%  passAt clock.js:33
+    138.8 ms   1.1%  copyLaned
+    115.7 ms   0.9%  keep pull.js:28
+    112.7 ms   0.9%  get sampled mixer.js:536
+    110.9 ms   0.9%  subjectAt fill.js:245
+    105.1 ms   0.8%  (garbage collector)
+    104.7 ms   0.8%  (program)
+     97.1 ms   0.7%  probedThisFrame lanes.js:386
+     96.4 ms   0.7%  capped weigh.js:80
+     95.6 ms   0.7%  chain chain.js:16
+     93.1 ms   0.7%  read frame.mjs:741
+     88.9 ms   0.7%  current lanes.js:316
+     86.3 ms   0.7%  keepProbed lane.js:9
+     84.9 ms   0.7%  foldNumber channels.js:143
+     69.1 ms   0.5%  clock bare.js:6
+     68.1 ms   0.5%  over clock.js:23
+     65.7 ms   0.5%  phaseAt clock.js:54
+     56.0 ms   0.4%  overwrite blank.js:60
+     50.0 ms   0.4%  fillAll fill.js:39
+     38.6 ms   0.3%  isReference store.js:1
+     20.3 ms   0.2%  compileSourceTextModule utils:338
+     19.6 ms   0.2%  markSetting weigh.js:69
+     18.5 ms   0.1%  rested turns.js:216
+     16.3 ms   0.1%  setTimes setting.js:129
+     16.1 ms   0.1%  owes lanevoices.js:49
+onto: progress 1/8
+== run 1/4 37c8b0b14 named:10000:1
+ 1/1  named      N= 10000 V=1     2.413 ms/frame    241 ns/subject·voice  p50    2.394  p99    3.200  worst    3.840  first    61.3 ms  gc  159   42.5 ms    1022.0 kB/frame
+total 12378.4 ms
+   1968.0 ms  15.9%  foldWith fold.js:262
+   1716.6 ms  13.9%  call fill.js:493
+    927.3 ms   7.5%  patch.writes frame.mjs:67
+    902.8 ms   7.3%  foldDelta gather.js:336
+    842.8 ms   6.8%  probe probe.js:10
+    684.4 ms   5.5%  rows crowd.js:216
+    665.8 ms   5.4%  get store.js:23
+    450.1 ms   3.6%  row crowd.js:365
+    413.7 ms   3.3%  prepare lanes.js:273
+    355.7 ms   2.9%  subject numbers.js:81
+    324.9 ms   2.6%  primeLaned weigh.js:49
+    319.0 ms   2.6%  exclusive
+    292.6 ms   2.4%  ready hosts.js:143
+    202.7 ms   1.6%  linked fold.js:241
+    171.1 ms   1.4%  filled lanes.js:305
+    167.1 ms   1.3%  passAt clock.js:33
+    130.2 ms   1.1%  copyLaned
+    122.8 ms   1.0%  foldNumber channels.js:143
+    111.4 ms   0.9%  (program)
+    109.0 ms   0.9%  subjectAt fill.js:245
+    102.5 ms   0.8%  chain chain.js:16
+     98.8 ms   0.8%  clock bare.js:6
+     94.4 ms   0.8%  keep pull.js:28
+     92.9 ms   0.8%  probedThisFrame lanes.js:389
+     89.8 ms   0.7%  keepProbed lane.js:9
+     86.4 ms   0.7%  get sampled mixer.js:563
+     82.8 ms   0.7%  capped weigh.js:80
+     82.0 ms   0.7%  read frame.mjs:741
+     81.7 ms   0.7%  current lanes.js:319
+     79.4 ms   0.6%  over clock.js:23
+     74.4 ms   0.6%  phaseAt clock.js:54
+     62.2 ms   0.5%  (garbage collector)
+     52.6 ms   0.4%  overwrite blank.js:89
+     45.8 ms   0.4%  fillAll fill.js:39
+     39.3 ms   0.3%  read
+     35.9 ms   0.3%  isReference store.js:1
+     25.6 ms   0.2%  markSetting weigh.js:69
+     16.5 ms   0.1%  owes lanevoices.js:50
+     16.1 ms   0.1%  rested turns.js:216
+     15.4 ms   0.1%  compileSourceTextModule utils:338
+onto: progress 2/8
+== run 2/4 37c8b0b14 named:10000:1
+ 1/1  named      N= 10000 V=1     2.157 ms/frame    216 ns/subject·voice  p50    2.044  p99    2.909  worst    3.404  first    58.4 ms  gc  159   39.9 ms    1020.5 kB/frame
+total 11092.4 ms
+   1692.9 ms  15.3%  foldWith fold.js:262
+   1210.9 ms  10.9%  call fill.js:493
+    901.9 ms   8.1%  patch.writes frame.mjs:67
+    831.0 ms   7.5%  probe probe.js:10
+    694.2 ms   6.3%  foldDelta gather.js:336
+    688.3 ms   6.2%  get store.js:23
+    622.7 ms   5.6%  rows crowd.js:216
+    440.6 ms   4.0%  prepare lanes.js:273
+    423.7 ms   3.8%  row crowd.js:365
+    416.5 ms   3.8%  exclusive
+    236.5 ms   2.1%  subject numbers.js:81
+    220.0 ms   2.0%  filled lanes.js:305
+    199.3 ms   1.8%  primeLaned weigh.js:49
+    197.5 ms   1.8%  linked fold.js:241
+    196.5 ms   1.8%  ready hosts.js:143
+    162.3 ms   1.5%  passAt clock.js:33
+    145.1 ms   1.3%  copyLaned
+    121.8 ms   1.1%  (program)
+    108.7 ms   1.0%  keep pull.js:28
+    108.7 ms   1.0%  subjectAt fill.js:245
+    108.4 ms   1.0%  read frame.mjs:741
+    100.6 ms   0.9%  clock bare.js:6
+     96.5 ms   0.9%  foldNumber channels.js:143
+     94.2 ms   0.8%  keepProbed lane.js:9
+     92.3 ms   0.8%  chain chain.js:16
+     87.8 ms   0.8%  probedThisFrame lanes.js:389
+     83.4 ms   0.8%  current lanes.js:319
+     82.7 ms   0.7%  get sampled mixer.js:563
+     81.1 ms   0.7%  over clock.js:23
+     70.9 ms   0.6%  phaseAt clock.js:54
+     58.9 ms   0.5%  overwrite blank.js:89
+     58.8 ms   0.5%  (garbage collector)
+     48.8 ms   0.4%  capped weigh.js:80
+     47.2 ms   0.4%  fillAll fill.js:39
+     42.1 ms   0.4%  read
+     36.9 ms   0.3%  isReference store.js:1
+     18.0 ms   0.2%  markSetting weigh.js:69
+     17.9 ms   0.2%  rested turns.js:216
+     17.0 ms   0.2%  setTimes setting.js:129
+     16.1 ms   0.1%  copy copyout.js:8
+onto: progress 3/8
+== run 2/4 2da8c2195 named:10000:1
+ 1/1  named      N= 10000 V=1     2.203 ms/frame    220 ns/subject·voice  p50    2.054  p99    3.670  worst    6.661  first    65.8 ms  gc   79   50.4 ms    1021.8 kB/frame
+total 11320.6 ms
+   1524.5 ms  13.5%  foldWith fold.js:262
+   1069.5 ms   9.4%  call fill.js:493
+    984.4 ms   8.7%  patch.writes frame.mjs:67
+    865.7 ms   7.6%  subject numbers.js:81
+    784.7 ms   6.9%  probe probe.js:10
+    676.2 ms   6.0%  foldDelta gather.js:328
+    670.7 ms   5.9%  get store.js:23
+    641.9 ms   5.7%  rows crowd.js:215
+    432.1 ms   3.8%  row crowd.js:364
+    396.4 ms   3.5%  prepare lanes.js:270
+    297.1 ms   2.6%  exclusive
+    278.5 ms   2.5%  ready hosts.js:141
+    203.7 ms   1.8%  linked fold.js:241
+    189.7 ms   1.7%  filled lanes.js:302
+    178.2 ms   1.6%  primeLaned weigh.js:49
+    166.6 ms   1.5%  passAt clock.js:33
+    144.4 ms   1.3%  copyLaned
+    121.9 ms   1.1%  (program)
+    109.7 ms   1.0%  keep pull.js:28
+    103.7 ms   0.9%  (garbage collector)
+     99.8 ms   0.9%  get sampled mixer.js:536
+     99.7 ms   0.9%  subjectAt fill.js:245
+     96.7 ms   0.9%  current lanes.js:316
+     91.9 ms   0.8%  probedThisFrame lanes.js:386
+     90.2 ms   0.8%  keepProbed lane.js:9
+     86.0 ms   0.8%  read frame.mjs:741
+     82.9 ms   0.7%  chain chain.js:16
+     79.1 ms   0.7%  foldNumber channels.js:143
+     76.3 ms   0.7%  clock bare.js:6
+     73.7 ms   0.7%  over clock.js:23
+     69.4 ms   0.6%  capped weigh.js:80
+     65.8 ms   0.6%  phaseAt clock.js:54
+     57.9 ms   0.5%  overwrite blank.js:60
+     45.1 ms   0.4%  fillAll fill.js:39
+     36.6 ms   0.3%  read
+     35.7 ms   0.3%  isReference store.js:1
+     19.9 ms   0.2%  markSetting weigh.js:69
+     17.6 ms   0.2%  stampRest rests.js:72
+     17.3 ms   0.2%  rested turns.js:216
+     16.5 ms   0.1%  compileSourceTextModule utils:338
+onto: progress 4/8
+== run 3/4 2da8c2195 named:10000:1
+ 1/1  named      N= 10000 V=1     2.141 ms/frame    214 ns/subject·voice  p50    2.009  p99    3.401  worst    6.041  first    59.2 ms  gc   79   52.3 ms    1022.1 kB/frame
+total 10967.3 ms
+   1431.1 ms  13.0%  foldWith fold.js:262
+   1205.9 ms  11.0%  call fill.js:493
+   1038.3 ms   9.5%  patch.writes frame.mjs:67
+    795.9 ms   7.3%  probe probe.js:10
+    679.6 ms   6.2%  get store.js:23
+    646.2 ms   5.9%  foldDelta gather.js:328
+    622.8 ms   5.7%  rows crowd.js:215
+    536.2 ms   4.9%  subject numbers.js:81
+    406.5 ms   3.7%  row crowd.js:364
+    395.8 ms   3.6%  prepare lanes.js:270
+    300.3 ms   2.7%  exclusive
+    217.4 ms   2.0%  ready hosts.js:141
+    199.4 ms   1.8%  filled lanes.js:302
+    195.2 ms   1.8%  primeLaned weigh.js:49
+    194.0 ms   1.8%  linked fold.js:241
+    171.8 ms   1.6%  passAt clock.js:33
+    119.3 ms   1.1%  copyLaned
+    113.0 ms   1.0%  (garbage collector)
+    109.9 ms   1.0%  keep pull.js:28
+    105.7 ms   1.0%  get sampled mixer.js:536
+    102.7 ms   0.9%  (program)
+    100.3 ms   0.9%  probedThisFrame lanes.js:386
+     99.6 ms   0.9%  read frame.mjs:741
+     94.9 ms   0.9%  keepProbed lane.js:9
+     93.9 ms   0.9%  subjectAt fill.js:245
+     93.8 ms   0.9%  chain chain.js:16
+     92.6 ms   0.8%  current lanes.js:316
+     80.5 ms   0.7%  foldNumber channels.js:143
+     80.2 ms   0.7%  clock bare.js:6
+     70.8 ms   0.6%  phaseAt clock.js:54
+     65.1 ms   0.6%  over clock.js:23
+     62.4 ms   0.6%  capped weigh.js:80
+     56.3 ms   0.5%  overwrite blank.js:60
+     52.8 ms   0.5%  fillAll fill.js:39
+     40.7 ms   0.4%  isReference store.js:1
+     21.1 ms   0.2%  compileSourceTextModule utils:338
+     19.5 ms   0.2%  markSetting weigh.js:69
+     15.5 ms   0.1%  stampRest rests.js:72
+     15.4 ms   0.1%  rested turns.js:216
+     14.9 ms   0.1%  copy copyout.js:8
+onto: progress 5/8
+== run 3/4 37c8b0b14 named:10000:1
+ 1/1  named      N= 10000 V=1     2.069 ms/frame    207 ns/subject·voice  p50    1.964  p99    2.759  worst    3.504  first    61.6 ms  gc  159   40.3 ms    1021.5 kB/frame
+total 10610.1 ms
+   1647.4 ms  15.5%  foldWith fold.js:262
+   1194.9 ms  11.3%  call fill.js:493
+    881.9 ms   8.3%  patch.writes frame.mjs:67
+    791.3 ms   7.5%  probe probe.js:10
+    684.7 ms   6.5%  get store.js:23
+    652.7 ms   6.2%  foldDelta gather.js:336
+    595.3 ms   5.6%  rows crowd.js:216
+    418.4 ms   3.9%  prepare lanes.js:273
+    408.2 ms   3.8%  row crowd.js:365
+    319.2 ms   3.0%  exclusive
+    231.1 ms   2.2%  subject numbers.js:81
+    202.4 ms   1.9%  linked fold.js:241
+    187.8 ms   1.8%  ready hosts.js:143
+    184.3 ms   1.7%  primeLaned weigh.js:49
+    176.8 ms   1.7%  filled lanes.js:305
+    157.9 ms   1.5%  passAt clock.js:33
+    131.8 ms   1.2%  copyLaned
+    116.1 ms   1.1%  clock bare.js:6
+    110.5 ms   1.0%  keep pull.js:28
+    109.1 ms   1.0%  (program)
+    102.1 ms   1.0%  subjectAt fill.js:245
+     98.1 ms   0.9%  chain chain.js:16
+     92.5 ms   0.9%  current lanes.js:319
+     92.0 ms   0.9%  keepProbed lane.js:9
+     89.8 ms   0.8%  read frame.mjs:741
+     86.9 ms   0.8%  get sampled mixer.js:563
+     83.8 ms   0.8%  probedThisFrame lanes.js:389
+     80.3 ms   0.8%  foldNumber channels.js:143
+     76.1 ms   0.7%  phaseAt clock.js:54
+     70.9 ms   0.7%  over clock.js:23
+     66.6 ms   0.6%  overwrite blank.js:89
+     56.8 ms   0.5%  (garbage collector)
+     50.3 ms   0.5%  fillAll fill.js:39
+     46.9 ms   0.4%  capped weigh.js:80
+     30.0 ms   0.3%  isReference store.js:1
+     20.1 ms   0.2%  compileSourceTextModule utils:338
+     18.9 ms   0.2%  markSetting weigh.js:69
+     16.6 ms   0.2%  copy copyout.js:8
+     15.9 ms   0.2%  rested turns.js:216
+     15.7 ms   0.1%  owes lanevoices.js:50
+onto: progress 6/8
+== run 4/4 37c8b0b14 named:10000:1
+ 1/1  named      N= 10000 V=1     2.226 ms/frame    223 ns/subject·voice  p50    2.118  p99    2.971  worst    3.855  first    61.4 ms  gc  159   40.5 ms    1020.8 kB/frame
+total 11398.0 ms
+   1727.8 ms  15.2%  foldWith fold.js:262
+   1012.1 ms   8.9%  call fill.js:493
+    878.6 ms   7.7%  probe probe.js:10
+    826.1 ms   7.2%  patch.writes frame.mjs:67
+    680.5 ms   6.0%  subject numbers.js:81
+    674.8 ms   5.9%  get store.js:23
+    615.0 ms   5.4%  foldDelta gather.js:336
+    604.7 ms   5.3%  rows crowd.js:216
+    454.8 ms   4.0%  ready hosts.js:143
+    436.3 ms   3.8%  row crowd.js:365
+    407.0 ms   3.6%  prepare lanes.js:273
+    316.0 ms   2.8%  exclusive
+    309.8 ms   2.7%  primeLaned weigh.js:49
+    206.1 ms   1.8%  linked fold.js:241
+    173.2 ms   1.5%  passAt clock.js:33
+    171.8 ms   1.5%  filled lanes.js:305
+    145.6 ms   1.3%  copyLaned
+    115.5 ms   1.0%  keep pull.js:28
+    108.7 ms   1.0%  (program)
+    105.0 ms   0.9%  clock bare.js:6
+    103.6 ms   0.9%  chain chain.js:16
+     97.9 ms   0.9%  foldNumber channels.js:143
+     97.8 ms   0.9%  probedThisFrame lanes.js:389
+     97.6 ms   0.9%  read frame.mjs:741
+     95.9 ms   0.8%  subjectAt fill.js:245
+     91.3 ms   0.8%  keepProbed lane.js:9
+     81.3 ms   0.7%  over clock.js:23
+     79.9 ms   0.7%  current lanes.js:319
+     78.0 ms   0.7%  get sampled mixer.js:563
+     67.8 ms   0.6%  phaseAt clock.js:54
+     57.0 ms   0.5%  (garbage collector)
+     54.8 ms   0.5%  overwrite blank.js:89
+     51.3 ms   0.4%  capped weigh.js:80
+     48.9 ms   0.4%  fillAll fill.js:39
+     35.7 ms   0.3%  isReference store.js:1
+     22.7 ms   0.2%  compileSourceTextModule utils:338
+     18.0 ms   0.2%  markSetting weigh.js:69
+     17.8 ms   0.2%  rested turns.js:216
+     16.6 ms   0.1%  copy copyout.js:8
+     15.1 ms   0.1%  owes lanevoices.js:50
+onto: progress 7/8
+== run 4/4 2da8c2195 named:10000:1
+ 1/1  named      N= 10000 V=1     2.221 ms/frame    222 ns/subject·voice  p50    2.097  p99    3.528  worst    6.162  first    61.5 ms  gc   78   50.3 ms    1021.9 kB/frame
+total 11373.7 ms
+   1507.9 ms  13.3%  foldWith fold.js:262
+   1220.1 ms  10.7%  call fill.js:493
+    997.3 ms   8.8%  patch.writes frame.mjs:67
+    807.2 ms   7.1%  probe probe.js:10
+    750.8 ms   6.6%  subject numbers.js:81
+    727.1 ms   6.4%  get store.js:23
+    624.3 ms   5.5%  rows crowd.js:215
+    589.1 ms   5.2%  foldDelta gather.js:328
+    432.5 ms   3.8%  row crowd.js:364
+    411.7 ms   3.6%  prepare lanes.js:270
+    306.0 ms   2.7%  exclusive
+    304.6 ms   2.7%  ready hosts.js:141
+    234.7 ms   2.1%  primeLaned weigh.js:49
+    202.6 ms   1.8%  linked fold.js:241
+    178.0 ms   1.6%  passAt clock.js:33
+    167.7 ms   1.5%  filled lanes.js:302
+    127.2 ms   1.1%  copyLaned
+    114.1 ms   1.0%  probedThisFrame lanes.js:386
+    113.9 ms   1.0%  keep pull.js:28
+    111.8 ms   1.0%  (garbage collector)
+    101.8 ms   0.9%  subjectAt fill.js:245
+    101.5 ms   0.9%  (program)
+     97.2 ms   0.9%  get sampled mixer.js:536
+     91.3 ms   0.8%  read frame.mjs:741
+     90.5 ms   0.8%  keepProbed lane.js:9
+     90.3 ms   0.8%  chain chain.js:16
+     89.3 ms   0.8%  current lanes.js:316
+     77.5 ms   0.7%  foldNumber channels.js:143
+     71.7 ms   0.6%  phaseAt clock.js:54
+     67.0 ms   0.6%  clock bare.js:6
+     65.6 ms   0.6%  over clock.js:23
+     58.7 ms   0.5%  overwrite blank.js:60
+     49.8 ms   0.4%  fillAll fill.js:39
+     49.0 ms   0.4%  capped weigh.js:80
+     38.9 ms   0.3%  isReference store.js:1
+     23.2 ms   0.2%  compileSourceTextModule utils:338
+     20.1 ms   0.2%  markSetting weigh.js:69
+     17.5 ms   0.2%  owes lanevoices.js:49
+     16.4 ms   0.1%  rested turns.js:216
+     16.4 ms   0.1%  copy copyout.js:8
+onto: progress 8/8
+EXIT=0
