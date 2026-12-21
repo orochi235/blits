@@ -82,6 +82,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   sample of another width throws, after `clear` too. A track of plain numbers needs no change.
 - **Types only: `fling` refuses a motion that takes only some numbers.** One whose `set`, `push`, or `to` took `0 | 1` passed,
   and was then set to wherever the pointer was. Have them take any `number`, and round there.
+- **Types only: `fling` takes `home` only with a motion that has `to`, as a spring does.** A glide with `home` passed the
+  types and threw. Leave `home` off, or drag a spring.
 
 ### Fixed
 

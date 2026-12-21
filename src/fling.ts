@@ -51,6 +51,18 @@ interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read
   to?: (subject: I, target: Dragged<V>) => void;
 }
 
+/** A motion with a target to send home, as a spring has and a glide does not. */
+interface TargetedMotion<I, O, V extends Value> extends FlingMotion<I, O, V> {
+  to: (subject: I, target: Dragged<V>) => void;
+}
+
+/** Refuses a tuple known to be of another width than two. */
+type TwoWide<V extends readonly number[]> = number extends V['length']
+  ? unknown
+  : [V['length']] extends [2]
+    ? unknown
+    : never;
+
 interface FlingOptions<V extends Value> {
   /** Which pointer axes it follows: `'xy'` moves a subject on two axes. Default `'y'`. */
   axis?: 'x' | 'y' | 'xy';
@@ -61,7 +73,7 @@ interface FlingOptions<V extends Value> {
    * holds it at the edge. Default 120.
    */
   give?: number;
-  /** Where a spring heads after release. Defaults to the release position. */
+  /** Where a spring heads after the drag. Defaults to where it is let go; a glide takes none. */
   home?: V;
   ms?: number;
   stop?: number;
@@ -83,19 +95,27 @@ interface FlingOptions<V extends Value> {
  */
 export function fling<I, O, V extends number = number>(
   target: PointerTarget,
-  motion: FlingMotion<I, O, V>,
+  motion: TargetedMotion<I, O, V>,
   subject: I,
   opts?: FlingOptions<V> & { axis?: 'x' | 'y' },
+): () => void;
+export function fling<I, O, V extends number = number>(
+  target: PointerTarget,
+  motion: FlingMotion<I, O, V>,
+  subject: I,
+  opts?: FlingOptions<V> & { axis?: 'x' | 'y'; home?: undefined },
+): () => void;
+export function fling<I, O, V extends readonly number[]>(
+  target: PointerTarget,
+  motion: TargetedMotion<I, O, V>,
+  subject: I,
+  opts: FlingOptions<NoInfer<V>> & { axis: 'xy' } & TwoWide<V>,
 ): () => void;
 export function fling<I, O, V extends readonly number[]>(
   target: PointerTarget,
   motion: FlingMotion<I, O, V>,
   subject: I,
-  opts: FlingOptions<NoInfer<V>> & { axis: 'xy' } & (number extends V['length']
-      ? unknown
-      : [V['length']] extends [2]
-        ? unknown
-        : never),
+  opts: FlingOptions<NoInfer<V>> & { axis: 'xy'; home?: undefined } & TwoWide<V>,
 ): () => void;
 export function fling<I, O, V extends Value>(
   target: PointerTarget,

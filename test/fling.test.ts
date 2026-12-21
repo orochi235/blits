@@ -689,7 +689,14 @@ it('keeps a subject caught beyond a hard edge there until the drag brings it bac
 it('rejects a home target on a motion with no to method', () => {
   const { motion } = stub<number>(20);
   const { target, fns } = stage();
+  // @ts-expect-error: only a motion with a target takes home.
   expect(() => fling(target, motion, page, { home: 0 })).toThrow(RangeError);
+  const scroll = glide<typeof page, Pose>('y', { from: 0 });
+  // @ts-expect-error: a glide has none.
+  expect(() => fling(target, scroll, page, { scale: -1, home: 0 })).toThrow(RangeError);
+  const pan = glide<typeof page, Pose, number[]>('p', { from: [0, 0] });
+  // @ts-expect-error: nor on two axes.
+  expect(() => fling(target, pan, page, { axis: 'xy', home: [0, 0] })).toThrow(RangeError);
   expect(fns.size).toBe(0);
 });
 
